@@ -154,3 +154,89 @@ fn same_last_token_can_predict_differently_and_requests_are_isolated() {
     assert_eq!(one.decode(2).unwrap(), [0., 0., 0., 3.]);
     assert_eq!(two.decode(BOS).unwrap(), [0., 3., 0., 0.]);
 }
+
+#[test]
+fn extra_stops_are_request_scoped_and_never_fed_back() {
+    use rustilio_engine::PreparedModel;
+    struct EndModel {
+        first: Token,
+        second: Token,
+        events: RefCell<Vec<Event>>,
+    }
+    struct EndSession<'a>(&'a EndModel);
+    impl PreparedModel for EndModel {
+        fn spec(&self) -> ModelSpec {
+            ModelSpec {
+                vocab: 4,
+                eos: 3,
+                max_context: 8,
+            }
+        }
+        fn start(&self) -> Result<Box<dyn ModelSession + '_>> {
+            self.events.borrow_mut().push(Event::Start);
+            Ok(Box::new(EndSession(self)))
+        }
+    }
+    fn scores(winner: Token) -> Vec<f32> {
+        let mut logits = vec![0.; 4];
+        logits[winner as usize] = 1.;
+        logits
+    }
+    impl ModelSession for EndSession<'_> {
+        fn prefill(&mut self, prompt: &[Token]) -> Result<Vec<f32>> {
+            self.0
+                .events
+                .borrow_mut()
+                .push(Event::Prefill(prompt.to_vec()));
+            Ok(scores(self.0.first))
+        }
+        fn decode(&mut self, token: Token) -> Result<Vec<f32>> {
+            self.0.events.borrow_mut().push(Event::Decode(token));
+            Ok(scores(self.0.second))
+        }
+    }
+    for end in [2, 3] {
+        let model = EndModel {
+            first: 1,
+            second: end,
+            events: RefCell::new(Vec::new()),
+        };
+        assert_eq!(
+            Runtime::generate_prepared_with_stops(&model, &[2, 3], 4, &[2]).unwrap(),
+            Generation {
+                tokens: vec![1],
+                stop: Stop::Eos
+            }
+        );
+        assert_eq!(
+            model.events.take(),
+            [Event::Start, Event::Prefill(vec![2, 3]), Event::Decode(1)]
+        );
+    }
+    let model = EndModel {
+        first: 2,
+        second: 3,
+        events: RefCell::new(Vec::new()),
+    };
+    assert_eq!(
+        Runtime::generate_prepared(&model, &[0], 4).unwrap(),
+        Generation {
+            tokens: vec![2],
+            stop: Stop::Eos
+        }
+    );
+    assert_eq!(
+        model.events.take(),
+        [Event::Start, Event::Prefill(vec![0]), Event::Decode(2)]
+    );
+    assert_eq!(
+        Runtime::generate_prepared_with_stops(&model, &[0], 4, &[2]).unwrap(),
+        Generation {
+            tokens: vec![],
+            stop: Stop::Eos
+        }
+    );
+    assert_eq!(model.events.take(), [Event::Start, Event::Prefill(vec![0])]);
+    assert!(Runtime::generate_prepared_with_stops(&model, &[0], 0, &[4]).is_err());
+    assert!(model.events.borrow().is_empty());
+}

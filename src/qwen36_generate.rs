@@ -5,6 +5,7 @@ use crate::{
     Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
     gguf::{Index, Metadata},
     qwen36_block::{BaseDecoderSession, PreparedBaseDecoder},
+    qwen36_chat::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, Qwen36Chat},
     qwen36_head::{PreparedLmHead, QWEN36_VOCAB},
     qwen36_tokenizer::Qwen36Tokenizer,
 };
@@ -13,6 +14,7 @@ pub struct FileBackedQwen36<'i, F> {
     decoder: PreparedBaseDecoder<'i>,
     head: PreparedLmHead<'i>,
     spec: ModelSpec,
+    chat: Option<Qwen36Chat>,
     open: F,
 }
 
@@ -62,6 +64,7 @@ where
                 max_context,
             },
             open,
+            chat: Qwen36Chat::bind(index).ok(),
         })
     }
 
@@ -85,6 +88,37 @@ where
     ) -> Result<TextGeneration> {
         let ids = tokenizer.encode(prompt)?;
         let generation = Runtime::generate_prepared(self, &ids, max_new)?;
+        let text = tokenizer.decode(&generation.tokens)?;
+        Ok(TextGeneration { generation, text })
+    }
+    /// Generate from typed text chat. Output text is raw generated model text;
+    /// this does not split reasoning and visible answer or parse tool calls.
+    pub fn generate_chat(
+        &self,
+        tokenizer: &Qwen36Tokenizer,
+        messages: &[ChatMessage<'_>],
+        options: ChatOptions,
+        max_new: usize,
+    ) -> Result<TextGeneration> {
+        let chat = self.chat.as_ref().ok_or(Error::Shape(
+            "this Qwen3.6 index has no supported chat template",
+        ))?;
+        let prompt = chat.prompt(tokenizer, messages, options)?;
+        // Verify both named tokens resolve to the expected single IDs with
+        // this tokenizer before giving them end-of-generation semantics.
+        if tokenizer.encode("<|im_end|>")? != [self.spec.eos]
+            || tokenizer.encode("<|endoftext|>")? != CHAT_ADDITIONAL_STOPS
+        {
+            return Err(Error::Shape(
+                "Qwen3.6 tokenizer disagrees with the chat stop ids",
+            ));
+        }
+        let generation = Runtime::generate_prepared_with_stops(
+            self,
+            &prompt.ids,
+            max_new,
+            CHAT_ADDITIONAL_STOPS,
+        )?;
         let text = tokenizer.decode(&generation.tokens)?;
         Ok(TextGeneration { generation, text })
     }

@@ -1,0 +1,5 @@
+- [x] Compare the pinned GGUF template and Strata serving paths at the fixed release baseline.
+- [x] Add and independently verify a bounded typed text chat renderer.
+- [x] Implement and verify the shared chat termination contract.
+- [x] Evaluate a real packed chat prompt where exact ranges and resources permit.
+- [x] Preserve prior exact numerical tests and keep the cumulative import gate.
