@@ -1,0 +1,13 @@
+## ADDED Requirements
+
+### Requirement: Final global visit of first core pass
+The bounded CPU proof SHALL execute physical layer 17 with separate four-entry Q/K/V mixtures and MLP depth query and then stop. It SHALL NOT begin the second pass, execute coda layers, or produce logits.
+
+#### Scenario: Independent global visit checks
+- **WHEN** genuine causal positions execute through physical layer 17
+- **THEN** the layer-17 queries, independent ordered routing and hidden output are checked under the unchanged bounds
+- **AND** isolated same-input comparisons do not erase a chained deviation
+
+#### Scenario: Late layer-17 read refusal
+- **WHEN** the final layer-17 MLP convolution read fails
+- **THEN** none of the eighteen staged layer states commit for the pending token and retry matches uninterrupted execution

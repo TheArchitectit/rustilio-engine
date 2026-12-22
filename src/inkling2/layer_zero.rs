@@ -35,6 +35,7 @@ pub struct LayerOutput {
     pub second_block_attention_depth_weights: Option<[f32; 4]>,
     pub global_attention_depth_weights: Option<[[f32; 2]; 3]>,
     pub core_global_attention_depth_weights: Option<[[f32; 3]; 3]>,
+    pub second_block_global_attention_depth_weights: Option<[[f32; 4]; 3]>,
     pub attention_residual: Vec<f32>,
     pub depth_weights: Vec<f32>,
     pub mlp_input: Vec<f32>,
@@ -50,6 +51,7 @@ struct PendingLayer {
     second_block_attention_depth_weights: Option<[f32; 4]>,
     global_attention_depth_weights: Option<[[f32; 2]; 3]>,
     core_global_attention_depth_weights: Option<[[f32; 3]; 3]>,
+    second_block_global_attention_depth_weights: Option<[[f32; 4]; 3]>,
     attention_residual: Vec<f32>,
     depth_weights: Vec<f32>,
     mlp_input: Vec<f32>,
@@ -289,6 +291,59 @@ impl<'a> SecondCoreStaticSegment<'a> {
     }
 }
 
+/// All eighteen visits of the prelude and first core pass. No repeat
+/// pass, coda, vocabulary head, or generation is available here.
+pub struct FirstCorePass<'a>(Vec<PreludeLayer<'a>>);
+impl<'a> FirstCorePass<'a> {
+    pub fn bind(index: &'a Index) -> Result<Self> {
+        Ok(Self(bind_first_core(index, 17)?))
+    }
+    pub fn position(&self) -> usize {
+        self.0[0].attention.position()
+    }
+    pub fn step(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        id: u32,
+    ) -> Result<Vec<LayerOutput>> {
+        stage_stack(&mut self.0, file, backend, id)
+    }
+}
+
+/// Isolated layer 17 with externally supplied first-pass depth inputs.
+pub struct GlobalLayer17<'a>(PreludeLayer<'a>);
+impl<'a> GlobalLayer17<'a> {
+    pub fn bind(index: &'a Index) -> Result<Self> {
+        Ok(Self(PreludeLayer::bind(index, 17)?))
+    }
+    pub fn step(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        [embedding, prelude, first_block, current]: [&[f32]; 4],
+    ) -> Result<LayerOutput> {
+        for state in [embedding, prelude, first_block, current] {
+            if state.len() != HIDDEN {
+                return Err(bad("wrong final global core layer input shape"));
+            }
+            finite(state)?;
+        }
+        let pending = self.0.stage(
+            file,
+            backend,
+            0,
+            Some(Prior {
+                embedding,
+                prelude: Some(prelude),
+                first_block: Some(first_block),
+                current,
+            }),
+        )?;
+        Ok(self.0.commit(pending))
+    }
+}
+
 fn bind_first_core(index: &Index, end: u32) -> Result<Vec<PreludeLayer<'_>>> {
     for (key, value) in [
         ("loop.start", 6),
@@ -360,7 +415,7 @@ impl<'a> PreludeLayer<'a> {
             history: History::default(),
             attention_query: match layer {
                 0 => None,
-                5 | 11 => Some(get("attn_res_query.weight", &[HIDDEN as u64, 3])?),
+                5 | 11 | 17 => Some(get("attn_res_query.weight", &[HIDDEN as u64, 3])?),
                 _ => Some(get("attn_res_query.weight", &[HIDDEN as u64])?),
             },
             depth_query: get("ffn_res_query.weight", &[HIDDEN as u64])?,
@@ -383,9 +438,11 @@ impl<'a> PreludeLayer<'a> {
             second_block_attention_depth_weights,
             global_attention_depth_weights,
             core_global_attention_depth_weights,
+            second_block_global_attention_depth_weights,
         ) = match (self.attention_query, prior) {
             (None, None) => (
                 self.attention.stage(file, backend, id)?,
+                None,
                 None,
                 None,
                 None,
@@ -406,19 +463,30 @@ impl<'a> PreludeLayer<'a> {
                     let [q, k, v] = queries.as_chunks::<HIDDEN>().0 else {
                         return Err(bad("wrong global depth query layout"));
                     };
-                    let (qi, ki, vi, prelude_mix, core_mix) = if self.layer == 11 {
+                    let (qi, ki, vi, prelude_mix, core_mix, second_mix) = if self.layer == 17 {
+                        let saved = prelude.ok_or_else(|| {
+                            bad("global core visit needs the saved prelude bank entry")
+                        })?;
+                        let block = first_block
+                            .ok_or_else(|| bad("global core visit needs the saved first block"))?;
+                        let inputs = [bank, saved, block, current];
+                        let (wq, qi) = depth_mix_many(inputs, q)?;
+                        let (wk, ki) = depth_mix_many(inputs, k)?;
+                        let (wv, vi) = depth_mix_many(inputs, v)?;
+                        (qi, ki, vi, None, None, Some([wq, wk, wv]))
+                    } else if self.layer == 11 {
                         let saved = prelude.ok_or_else(|| {
                             bad("global core visit needs the saved prelude bank entry")
                         })?;
                         let (wq, qi) = depth_mix_many([bank, saved, current], q)?;
                         let (wk, ki) = depth_mix_many([bank, saved, current], k)?;
                         let (wv, vi) = depth_mix_many([bank, saved, current], v)?;
-                        (qi, ki, vi, None, Some([wq, wk, wv]))
+                        (qi, ki, vi, None, Some([wq, wk, wv]), None)
                     } else {
                         let (wq, qi) = depth_mix(bank, current, q)?;
                         let (wk, ki) = depth_mix(bank, current, k)?;
                         let (wv, vi) = depth_mix(bank, current, v)?;
-                        (qi, ki, vi, Some([wq, wk, wv]), None)
+                        (qi, ki, vi, Some([wq, wk, wv]), None, None)
                     };
                     let attention = self.attention.stage_mixed(
                         file,
@@ -427,7 +495,15 @@ impl<'a> PreludeLayer<'a> {
                         qi,
                         Some([ki, vi]),
                     )?;
-                    (attention, None, None, None, prelude_mix, core_mix)
+                    (
+                        attention,
+                        None,
+                        None,
+                        None,
+                        prelude_mix,
+                        core_mix,
+                        second_mix,
+                    )
                 } else if self.layer >= 13 {
                     let saved_prelude = prelude.ok_or_else(|| {
                         bad("static core visit needs the saved prelude bank entry")
@@ -439,7 +515,7 @@ impl<'a> PreludeLayer<'a> {
                     let attention =
                         self.attention
                             .stage_mixed(file, backend, bank.to_vec(), mixed, None)?;
-                    (attention, None, None, Some(weights), None, None)
+                    (attention, None, None, Some(weights), None, None, None)
                 } else if self.layer > 6 {
                     let older = prelude.ok_or_else(|| {
                         bad("static core visit needs the saved prelude bank entry")
@@ -448,13 +524,13 @@ impl<'a> PreludeLayer<'a> {
                     let attention =
                         self.attention
                             .stage_mixed(file, backend, bank.to_vec(), mixed, None)?;
-                    (attention, None, Some(weights), None, None, None)
+                    (attention, None, Some(weights), None, None, None, None)
                 } else {
                     let (depth_weights, mixed) = depth_mix(bank, current, &queries)?;
                     let attention =
                         self.attention
                             .stage_mixed(file, backend, bank.to_vec(), mixed, None)?;
-                    (attention, Some(depth_weights), None, None, None, None)
+                    (attention, Some(depth_weights), None, None, None, None, None)
                 }
             }
             _ => return Err(bad("prelude layer is out of depth order")),
@@ -514,6 +590,7 @@ impl<'a> PreludeLayer<'a> {
             second_block_attention_depth_weights,
             global_attention_depth_weights,
             core_global_attention_depth_weights,
+            second_block_global_attention_depth_weights,
             attention_residual,
             depth_weights,
             mlp_input,
@@ -534,6 +611,8 @@ impl<'a> PreludeLayer<'a> {
             second_block_attention_depth_weights: p.second_block_attention_depth_weights,
             global_attention_depth_weights: p.global_attention_depth_weights,
             core_global_attention_depth_weights: p.core_global_attention_depth_weights,
+            second_block_global_attention_depth_weights: p
+                .second_block_global_attention_depth_weights,
             attention_residual: p.attention_residual,
             depth_weights: p.depth_weights,
             mlp_input: p.mlp_input,

@@ -172,10 +172,8 @@ impl<'a> SwaLayer0<'a> {
 
 impl<'a> PackedAttention<'a> {
     pub(super) fn bind(index: &'a Index, layer: u32) -> Result<Self> {
-        if layer > 16 {
-            return Err(bad(
-                "attention is only bound through the second static core segment",
-            ));
+        if layer > 17 {
+            return Err(bad("attention is only bound through the first core pass"));
         }
         if index.architecture() != Some("inkling2_loop") {
             return Err(bad("prelude attention expects an inkling2_loop GGUF"));
@@ -216,7 +214,7 @@ impl<'a> PackedAttention<'a> {
         // This is the packed-branch layout with raw four-tap coefficients,
         // combined gate/up and a single shared attention input norm.
         let _ = bind_layer("ffn_gate_up_exps.weight", Kind::Nvfp4, &[HIDDEN, 2304, 128])?;
-        let inputs = if matches!(layer, 5 | 11) {
+        let inputs = if matches!(layer, 5 | 11 | 17) {
             let floor = match index
                 .metadata
                 .get("inkling2_loop.attention.log_scale_floor")
