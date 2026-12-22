@@ -9,7 +9,7 @@ use rustilio_engine::{
 };
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nCUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
+const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nText completion requires cargo --features smollm2. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
 
 fn device(value: Option<&String>) -> Result<usize> {
     value.map_or(Ok(0), |v| {
@@ -211,6 +211,35 @@ fn run(args: &[String]) -> Result<()> {
                     }
                 }
                 _ => Err(Error::Request("backend must be cpu or cuda")),
+            }
+        }
+        Some("text") if (4..=5).contains(&args.len()) => {
+            if args[1] != "cpu" {
+                return Err(Error::Request("SmolLM2 text completion requires CPU"));
+            }
+            let max_new = args.get(4).map_or(Ok(16), |s| {
+                s.parse::<usize>()
+                    .map_err(|_| Error::Request("max-new must be a nonnegative integer"))
+            })?;
+            #[cfg(feature = "smollm2")]
+            {
+                let model =
+                    rustilio_engine::smollm2::SmolLm2::load(std::path::Path::new(&args[2]))?;
+                let (text, output) = model.complete(&args[3], max_new)?;
+                println!("{text}");
+                eprintln!(
+                    "backend=cpu tokens={} stop={:?}",
+                    output.tokens.len(),
+                    output.stop
+                );
+                Ok(())
+            }
+            #[cfg(not(feature = "smollm2"))]
+            {
+                let _ = max_new;
+                Err(Error::Backend(
+                    "text completion requires rebuilding with --features smollm2".into(),
+                ))
             }
         }
         Some("check-cuda") if args.len() <= 2 => {

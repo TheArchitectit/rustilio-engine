@@ -14,7 +14,7 @@ cargo run --locked -- run cpu residual
 cargo run --locked -- run cpu contextual
 ```
 
-Run `bash scripts/check-local.sh` for formatting, both test suites, Clippy, the optimized CUDA build, and the CPU CLI checks in one command.
+Run `bash scripts/check-local.sh` for formatting, both test suites, Clippy, the optimized CUDA/SmolLM2 build, and the CPU fixture CLI checks in one command.
 
 Expected fixture results: `bigram` produces `[1, 2]`, `residual` produces `[2, 1]`, and `contextual` produces `[1]` from BOS. All stop on EOS. Tokens are fixture integers, not text. The contextual fixture is genuinely prefix-sensitive: `[1, 0]` generates `[2]`, while `[2, 0]` generates `[1]`. These three different models use one runtime and backend contract.
 
@@ -32,8 +32,8 @@ cargo run --locked --release --features cuda -- check-cuda 0
 ### Verified without a GPU
 
 - All three CPU fixture commands return the expected token sequences.
-- 22 CPU-only and 21 CUDA-feature tests, formatting, Clippy and the optimized CUDA-feature build passed.
-- NVIDIA NVRTC 12.8 compiled the exact embedded matvec, ReLU and add-input kernels to Ada PTX 8.7. NVIDIA `ptxas` 12.8.93 assembled it for `sm_89` into a CUDA binary. This proves compilation and assembly, not device execution.
+- Drop 04 passed 22 default-feature tests and 23 all-feature tests. The separate real CPU checkpoint gate ran two tests, including the real-model case skipped by default. Formatting, Clippy and the optimized all-feature build passed.
+- In Drop 03, NVIDIA NVRTC 12.8 compiled the exact embedded matvec, ReLU and add-input kernels to Ada PTX 8.7. NVIDIA `ptxas` 12.8.93 assembled it for `sm_89` into a CUDA binary. The CUDA source is unchanged in Drop 04. This proves compilation and assembly, not device execution.
 - The CPU-only and missing-driver negative paths exited with status 1 and a diagnostic. Driver JIT, GPU launch, numerical parity and performance are **not yet verified**.
 
 To reproduce the NVRTC-only compilation when NVRTC is available, including on a machine without a GPU:
@@ -44,3 +44,7 @@ ptxas -arch=sm_89 /tmp/rustilio-fp32-sm89.ptx -o /tmp/rustilio-fp32-sm89.cubin
 ```
 
 See [architecture and exclusions](docs/architecture.md) and the [next Claude Code pass](docs/claude-code.md), and the [OpenSpec change](openspec/changes/session-resident-activations/proposal.md).
+
+## Real checkpoint and parity work
+
+Run the optional `smollm2` feature for [pinned SmolLM2 CPU text completion](docs/smollm2.md), with an offline independent comparison. This does not add a Strata model or a CUDA model path. The [pinned v0.2.38 parity inventory](docs/parity/strata-v0.2.38.md) tracks full product scope and acceptance evidence.
