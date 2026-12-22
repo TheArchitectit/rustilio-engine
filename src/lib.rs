@@ -4,6 +4,8 @@
 pub mod cuda;
 pub mod fixtures;
 pub mod pipeline;
+#[cfg(feature = "smollm2")]
+pub mod smollm2;
 
 use pipeline::{Pipeline, PreparedPipeline};
 

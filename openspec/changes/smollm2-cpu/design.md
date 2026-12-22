@@ -1,0 +1,5 @@
+# Design
+
+Use existing `PreparedModel` and `ModelSession`; keep FP32 CPU weights in one object, cached rotary tables immutable, and per-layer KV tensors and position per request. Use Candle's general tensor and NN operations, not a model runner or standalone generation stack. Load only the exact pinned local Safetensors, tokenizer and config; never run checkpoint-supplied Python or download on inference. Dtype, model ID, license and intentionally bounded context are explicit. Simple raw completion avoids conflating a tokenizer check with application-specific chat templates.
+
+Risks: malformed inputs (digest and bounded local reads), unbounded prefill memory (1024 total tokens in this cut, checked before model math), hidden family duplication (source review and same Runtime entry point), tolerance masking token differences (require exact tokens and per-logit checks), weak release claims (actual device and product acceptance stay separate). The CPU adapter's initial attention cache grows by concatenation rather than a paged allocator; no throughput claim.
