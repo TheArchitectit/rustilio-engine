@@ -1,0 +1,6 @@
+# Design
+
+- Keep the two mixers in the model layer. Bind the pinned GGUF shapes and scalars and load prepared matrix projections through the same backend contract as existing engines. Tile projection loading to bound temporary dequantized row allocations. The retained FP32 weights are suitable for the bounded CPU proof, not whole-model memory sizing.
+- State lives with each request, separate from shared prepared weights. The recurrent state is one key-by-value matrix per value head plus three projected convolution frames. Text attention stores normalized and rotated key rows and raw value rows. Do not publish a state change until the final projection succeeds.
+- Use the actual GGUF convention: tiled value heads with key-head index `v_head % key_heads`, preprocessed negative `ssm_a`, already offset query/key RMS weights, and per-query-head interleaved query/gate halves. The original HF checkpoint orders value heads differently. Text-only RoPE rotates 64 split-half dimensions; multimodal offsets are out of scope.
+- Test against an independent NumPy implementation using verified payloads. Write only those payloads to a temporary sparse GGUF so neither implementation reads a whole checkpoint; deny Rust reads outside covered ranges. Use full-prefix attention in the oracle, distinct from live stepping.
