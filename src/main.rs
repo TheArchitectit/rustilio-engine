@@ -9,7 +9,7 @@ use rustilio_engine::{
 };
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nText completion requires cargo --features smollm2. GGUF inspection requires cargo --features gguf. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
+const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nText completion requires cargo --features smollm2. GGUF inspection requires cargo --features gguf. Local chat requires cargo --features local-chat-api. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
 
 fn device(value: Option<&String>) -> Result<usize> {
     value.map_or(Ok(0), |v| {
@@ -288,6 +288,31 @@ fn run(args: &[String]) -> Result<()> {
             {
                 Err(Error::Backend(
                     "Qwen3.6 planning requires rebuilding with --features gguf".into(),
+                ))
+            }
+        }
+        Some("serve-qwen36") if (3..=5).contains(&args.len()) => {
+            #[cfg(feature = "local-chat-api")]
+            {
+                let port = args.get(3).map_or(Ok(8080), |s| {
+                    s.parse::<u16>()
+                        .map_err(|_| Error::Request("port must be an unsigned 16-bit integer"))
+                })?;
+                let context = args.get(4).map_or(Ok(128), |s| {
+                    s.parse::<usize>()
+                        .map_err(|_| Error::Request("context must be a positive integer"))
+                })?;
+                rustilio_engine::local_chat_api::serve_verified_model(
+                    std::path::Path::new(&args[1]),
+                    std::path::Path::new(&args[2]),
+                    port,
+                    context,
+                )
+            }
+            #[cfg(not(feature = "local-chat-api"))]
+            {
+                Err(Error::Backend(
+                    "local chat requires rebuilding with --features local-chat-api".into(),
                 ))
             }
         }
