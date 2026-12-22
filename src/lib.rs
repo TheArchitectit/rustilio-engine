@@ -11,9 +11,13 @@ pub mod qwen36;
 #[cfg(feature = "gguf")]
 pub mod qwen36_block;
 #[cfg(feature = "gguf")]
+pub mod qwen36_head;
+#[cfg(feature = "gguf")]
 pub mod qwen36_memory;
 #[cfg(feature = "gguf")]
 pub mod qwen36_operators;
+#[cfg(feature = "qwen36-tokenizer")]
+pub mod qwen36_tokenizer;
 #[cfg(feature = "smollm2")]
 pub mod smollm2;
 
@@ -288,28 +292,35 @@ fn generate_with<'a>(
         } else {
             session.decode(tokens[step - 1])?
         };
-        if logits.len() != spec.vocab as usize || logits.iter().any(|x| !x.is_finite()) {
-            return Err(Error::InvalidLogits);
-        }
-        let mut best = 0;
-        // Keep the lowest token ID on ties, including signed zero.
-        for index in 1..logits.len() {
-            if logits[index] > logits[best] {
-                best = index;
-            }
-        }
-        if best as Token == spec.eos {
+        let best = greedy_id(&logits, spec.vocab)?;
+        if best == spec.eos {
             return Ok(Generation {
                 tokens,
                 stop: Stop::Eos,
             });
         }
-        tokens.push(best as Token);
+        tokens.push(best);
     }
     Ok(Generation {
         tokens,
         stop: Stop::TokenLimit,
     })
+}
+
+/// Check the complete vocabulary and use the same deterministic greedy rule
+/// in model generation and diagnostic forward sessions.
+pub fn greedy_id(logits: &[f32], vocab: u32) -> Result<Token> {
+    if vocab == 0 || logits.len() != vocab as usize || logits.iter().any(|x| !x.is_finite()) {
+        return Err(Error::InvalidLogits);
+    }
+    let mut best = 0;
+    // Keep the lowest token ID on ties, including signed zero.
+    for index in 1..logits.len() {
+        if logits[index] > logits[best] {
+            best = index;
+        }
+    }
+    Ok(best as Token)
 }
 
 /// Compare finite FP32 values against the CPU oracle using an absolute + relative bound.

@@ -463,6 +463,15 @@ impl BaseDecoderSession<'_, '_> {
         source: &mut (impl Read + Seek),
         token: Token,
     ) -> Result<BaseDecoderOutput> {
+        self.step_with(source, token, |_, output| Ok(output))
+    }
+
+    pub(crate) fn step_with<T, S: Read + Seek>(
+        &mut self,
+        source: &mut S,
+        token: Token,
+        finish: impl FnOnce(&mut S, BaseDecoderOutput) -> Result<T>,
+    ) -> Result<T> {
         if self.len() >= self.limit {
             return Err(Error::Request("Qwen3.6 base decoder context limit reached"));
         }
@@ -486,11 +495,12 @@ impl BaseDecoderSession<'_, '_> {
             &self.model.final_norm,
             self.model.epsilon,
         )?;
+        let output = finish(source, BaseDecoderOutput { layers, hidden })?;
         // Pending closures hold private destinations. Dropping them on an
         // earlier error untouched is the rollback; none commits before RMS.
         for f in pending {
             f();
         }
-        Ok(BaseDecoderOutput { layers, hidden })
+        Ok(output)
     }
 }

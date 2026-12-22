@@ -1,0 +1,5 @@
+- [x] Pin untied packed head and verify tokenizer/embedding compatibility.
+- [x] Project all output rows on CPU with bounded staging and shared greedy selection.
+- [x] Extend atomic base decoder state through the packed head and prove late failure and retry.
+- [x] Compare real raw-prefix encoding and complete vocab projection against the pinned independent reference.
+- [ ] Verify prior regressions and clean import of the cumulative package.

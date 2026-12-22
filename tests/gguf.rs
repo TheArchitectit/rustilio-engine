@@ -1178,3 +1178,146 @@ fn real_qwen36_full_base_decoder_matches_independent_oracle() {
         eprintln!("Process memory evidence: {peak}");
     }
 }
+
+#[cfg(feature = "qwen36-tokenizer")]
+#[derive(Deserialize)]
+struct HeadProof {
+    prompt: String,
+    tokens: Vec<u32>,
+    ids: Vec<u32>,
+    decoded: Vec<String>,
+    logits: Vec<Vec<f32>>,
+    ranking: Vec<Vec<u32>>,
+    gaps: Vec<f64>,
+    coverage: Vec<(u64, u64)>,
+}
+
+#[cfg(feature = "qwen36-tokenizer")]
+#[test]
+#[ignore = "requires strict full packed vocabulary ranges and the exact official Qwen3.6 tokenizer"]
+fn real_qwen36_language_head_matches_independent_vocabulary() {
+    use rustilio_engine::{
+        qwen36_block::PreparedBaseDecoder,
+        qwen36_head::{PreparedLmHead, QWEN36_VOCAB},
+        qwen36_tokenizer::Qwen36Tokenizer,
+    };
+    let root = std::env::var_os("RUSTILIO_Q36_HEAD_PROOF").expect("vocabulary proof folder");
+    let root = Path::new(&root);
+    let base: BaseProof =
+        serde_json::from_reader(File::open(root.join("oracle.json")).unwrap()).unwrap();
+    let head: HeadProof =
+        serde_json::from_reader(File::open(root.join("head-oracle.json")).unwrap()).unwrap();
+    let pack = root.join("range-backed.gguf");
+    let index = Index::inspect(&pack).unwrap();
+    let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
+    assert!(Qwen36Tokenizer::load(&root.join("head-oracle.json")).is_err());
+    assert_eq!(head.prompt, "The capital");
+    let incoming = tokenizer.encode(&head.prompt).unwrap();
+    assert_eq!(incoming, [760, 6511]);
+    assert_eq!(incoming, head.tokens);
+    assert_eq!(incoming, base.ids);
+    assert_eq!(tokenizer.decode(&incoming).unwrap(), head.prompt);
+    assert_eq!(head.ids, [2614, 314]);
+    assert_eq!(head.decoded, [" following", " of"]);
+    assert_eq!(head.coverage.len(), 61);
+    let tensor = &index.tensors["output.weight"];
+    assert_eq!(
+        head.coverage.iter().map(|(a, b)| b - a).sum::<u64>(),
+        tensor.nbytes()
+    );
+    assert_eq!(head.coverage[0].0, tensor.offset());
+    assert_eq!(
+        head.coverage.last().unwrap().1,
+        tensor.offset() + tensor.nbytes()
+    );
+    assert!(head.coverage.windows(2).all(|x| x[0].1 == x[1].0));
+    assert!(head.gaps.iter().all(|&g| g > 1.0));
+    let absent = *head.coverage.last().unwrap();
+    let mut source = CountedCoverage {
+        inner: VerifiedCoverage {
+            file: File::open(&pack).unwrap(),
+            ranges: base.coverage.into_iter().chain(head.coverage).collect(),
+        },
+        reads: 0,
+        bytes: 0,
+        largest_read: 0,
+    };
+    let lm = PreparedLmHead::bind(&index).unwrap();
+    let decoder = PreparedBaseDecoder::prepare_file_backed_cpu(&index, &mut source).unwrap();
+    let mut s = decoder.start(2).unwrap();
+    let mut direct_max = 0.0f32;
+    let mut integrated_max = 0.0f32;
+    for (t, &token) in incoming.iter().enumerate() {
+        let direct = lm.score(&mut source, &base.normalized[t]).unwrap();
+        assert_eq!(direct.greedy, head.ids[t]);
+        direct_max =
+            direct_max.max(check_parity(&head.logits[t], &direct.logits, 2e-4, 2e-5).unwrap());
+        if t == 1 {
+            let at = source
+                .inner
+                .ranges
+                .iter()
+                .position(|x| *x == absent)
+                .unwrap();
+            let item = source.inner.ranges.remove(at);
+            let old: Vec<_> = (0..40)
+                .map(|l| {
+                    s.recurrent_at(l)
+                        .or_else(|| s.kv_at(l, 0))
+                        .map(|(a, b)| (a.to_vec(), b.to_vec()))
+                        .unwrap()
+                })
+                .collect();
+            let err = lm
+                .step(&mut s, &mut source, token)
+                .err()
+                .expect("missing final vocabulary range must fail");
+            assert!(
+                err.to_string()
+                    .contains("outside the authentic provider byte ranges"),
+                "{err}"
+            );
+            assert_eq!(s.positions(), vec![1; 40]);
+            for (l, (a, b)) in old.iter().enumerate() {
+                assert_eq!(
+                    s.recurrent_at(l).or_else(|| s.kv_at(l, 0)),
+                    Some((a.as_slice(), b.as_slice()))
+                );
+                assert!(s.kv_at(l, 1).is_none());
+            }
+            source.inner.ranges.insert(at, item);
+        }
+        let got = lm.step(&mut s, &mut source, token).unwrap();
+        assert_eq!(got.base.layers.len(), 40);
+        assert_eq!(s.positions(), vec![t + 1; 40]);
+        assert_eq!(got.vocab.greedy, head.ids[t]);
+        assert_eq!(
+            tokenizer.decode(&[got.vocab.greedy]).unwrap(),
+            head.decoded[t]
+        );
+        let mut order: Vec<_> = (0..QWEN36_VOCAB).collect();
+        order.sort_unstable_by(|&a, &b| {
+            got.vocab.logits[b as usize]
+                .partial_cmp(&got.vocab.logits[a as usize])
+                .unwrap()
+                .then(a.cmp(&b))
+        });
+        assert_eq!(order[..5], head.ranking[t]);
+        let e = check_parity(&head.logits[t], &got.vocab.logits, 5e-4, 5e-5).unwrap();
+        integrated_max = integrated_max.max(e);
+        eprintln!(
+            "Qwen3.6 raw prefix position {t}: {QWEN36_VOCAB} logits, max_abs={e:.8e}, greedy={} {:?}, winner gap={:.8e}",
+            got.vocab.greedy, head.decoded[t], head.gaps[t]
+        );
+    }
+    assert_eq!(s.positions(), vec![2; 40]);
+    assert!(lm.step(&mut s, &mut source, 314).is_err());
+    assert_eq!(s.positions(), vec![2; 40]);
+    eprintln!(
+        "Vocabulary evidence: direct_max_abs={direct_max:.8e} integrated_max_abs={integrated_max:.8e}, head_packed_bytes={}, source_reads={} packed_bytes={} largest_read={}",
+        tensor.nbytes(),
+        source.reads,
+        source.bytes,
+        source.largest_read
+    );
+}
