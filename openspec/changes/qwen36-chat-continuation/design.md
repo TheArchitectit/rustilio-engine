@@ -1,0 +1,5 @@
+# Design
+
+Use the known verified `Hi` user turn with thinking enabled. Reuse the exact independent first-position result from the packed chat prefix, then independently evaluate each resulting prefix using NumPy through all 40 base layers and the full vocabulary. Do not derive new ranges from Rust routing, output or expected text. Append only newly selected checked packed bytes into a separate guarded overlay. Keep the raw and first-chat compact proofs unmodified and replayable.
+
+Verify the real `generate_chat` API emits the expected continuation through its shared generation loop, agrees across the complete logits at each relevant position, and stops for its actual token and context limits. If the independent/actual sequence reaches either of the two configured real Chat EOS IDs, check that it is not emitted. Otherwise distinguish the earlier shared-loop EOS fixtures from this real model case. Do not broaden the first-chat template subset, infer complete assistant text from a short raw model trace, or conflate selected CPU regions with installed-file, upstream service or device acceptance.

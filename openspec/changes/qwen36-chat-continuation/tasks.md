@@ -1,0 +1,4 @@
+- [x] Plan ordered real chat feedback gates without changing packed template scope.
+- [x] Run an independent continuation and pin newly required packed ranges.
+- [x] Verify actual shared-loop emitted pieces, full logits and real stops.
+- [x] Keep the cumulative import and predecessor replay gates.

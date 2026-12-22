@@ -1622,39 +1622,8 @@ mod qwen36_generation {
         use rustilio_engine::qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat};
         let root = std::env::var_os("RUSTILIO_Q36_CHAT_PROOF").expect("Qwen3.6 packed chat proof");
         let root = Path::new(&root);
-        let model_pack = root.join("ranges-compact.bin");
-        let chat_pack = root.join("ranges-chat.bin");
-        let mut prefix = vec![0; PREFIX as usize];
-        let mut base = File::open(&model_pack).unwrap();
-        base.read_exact(&mut prefix).unwrap();
-        assert_eq!(
-            format!("{:x}", Sha256::digest(&prefix)),
-            "c459e3b583bcc17a3492b19802bc681623b91243e329bc0e864bbd52363ba59f"
-        );
-        let index = Index::parse_prefix(&prefix, LOGICAL).unwrap();
-        drop(prefix);
-        let mut map = audit_file(&root.join("ranges-compact.json"), &mut base, PREFIX, 0);
-        assert_eq!(map.len(), 3430);
-        map.extend(audit_file(
-            &root.join("ranges-chat.json"),
-            &mut File::open(&chat_pack).unwrap(),
-            0,
-            1,
-        ));
-        let covered = sorted_checked(map);
-        let factory = || {
-            Ok(Compact {
-                files: vec![
-                    File::open(&model_pack).unwrap(),
-                    File::open(&chat_pack).unwrap(),
-                ],
-                p: 0,
-                covered: covered.clone(),
-                deny: Rc::new(Cell::new(false)),
-                late: (0, 0),
-                fault_count: Rc::new(Cell::new(0)),
-            })
-        };
+        let (index, covered, files) = chat_sources(root, false);
+        let factory = || Ok(open_chat_sources(&files, &covered));
         let model = FileBackedQwen36::prepare(&index, factory, 16).unwrap();
         let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
         let messages = [ChatMessage::User("Hi")];
@@ -1708,6 +1677,201 @@ mod qwen36_generation {
             assert_eq!(got.text, oracle.text);
             eprintln!("Real Qwen3.6 shared-loop chat result: {got:?}");
         }
+    }
+
+    fn chat_sources(root: &Path, feedback: bool) -> (Index, Rc<Map>, Vec<std::path::PathBuf>) {
+        let model_pack = root.join("ranges-compact.bin");
+        let chat_pack = root.join("ranges-chat.bin");
+        let mut prefix = vec![0; PREFIX as usize];
+        let mut base = File::open(&model_pack).unwrap();
+        base.read_exact(&mut prefix).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&prefix)),
+            "c459e3b583bcc17a3492b19802bc681623b91243e329bc0e864bbd52363ba59f"
+        );
+        let index = Index::parse_prefix(&prefix, LOGICAL).unwrap();
+        drop(prefix);
+        let mut map = audit_file(&root.join("ranges-compact.json"), &mut base, PREFIX, 0);
+        assert_eq!(map.len(), 3430);
+        map.extend(audit_file(
+            &root.join("ranges-chat.json"),
+            &mut File::open(&chat_pack).unwrap(),
+            0,
+            1,
+        ));
+        assert_eq!(map.len(), 7046);
+        let mut files = vec![model_pack, chat_pack];
+        if feedback {
+            let pack = root.join("ranges-chat-feedback.bin");
+            map.extend(audit_file(
+                &root.join("ranges-chat-feedback.json"),
+                &mut File::open(&pack).unwrap(),
+                0,
+                2,
+            ));
+            assert_eq!(map.len(), 7363);
+            assert_eq!(std::fs::metadata(&pack).unwrap().len(), 203_485_440);
+            files.push(pack);
+        }
+        (index, sorted_checked(map), files)
+    }
+
+    fn open_chat_sources(paths: &[std::path::PathBuf], map: &Rc<Map>) -> Compact {
+        Compact {
+            files: paths.iter().map(|p| File::open(p).unwrap()).collect(),
+            p: 0,
+            covered: map.clone(),
+            deny: Rc::new(Cell::new(false)),
+            late: (0, 0),
+            fault_count: Rc::new(Cell::new(0)),
+        }
+    }
+
+    #[derive(Deserialize)]
+    struct FeedbackPosition {
+        logits: Vec<f32>,
+        winner: u32,
+        ranking: Vec<u32>,
+        gap: f64,
+    }
+    #[derive(Deserialize)]
+    struct ChatFeedback {
+        ids: Vec<u32>,
+        tokens: Vec<u32>,
+        text: String,
+        stop: String,
+        context_tokens: Vec<u32>,
+        context_text: String,
+        context_stop: String,
+        predictions: Vec<FeedbackPosition>,
+        stop_ids: Vec<u32>,
+    }
+
+    enum FeedbackGate {
+        Shared,
+        Context,
+        Logits,
+    }
+    fn chat_feedback(gate: FeedbackGate) {
+        use rustilio_engine::qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat};
+        let root = std::env::var_os("RUSTILIO_Q36_CHAT_PROOF")
+            .expect("Qwen3.6 packed chat feedback proof");
+        let root = Path::new(&root);
+        let oracle: ChatFeedback =
+            serde_json::from_reader(File::open(root.join("chat-feedback-oracle.json")).unwrap())
+                .unwrap();
+        assert_eq!(oracle.ids.len(), 11);
+        assert_eq!(oracle.tokens, [8160, 579, 264]);
+        assert_eq!(oracle.text, "Here's a");
+        assert_eq!(oracle.stop, "TokenLimit");
+        assert_eq!(oracle.context_tokens, [8160, 579]);
+        assert_eq!(oracle.context_text, "Here's");
+        assert_eq!(oracle.context_stop, "ContextLimit");
+        assert_eq!(oracle.stop_ids, [248046, 248044]);
+        assert_eq!(oracle.predictions.len(), 3);
+        let (index, covered, files) = chat_sources(root, true);
+        let factory = || Ok(open_chat_sources(&files, &covered));
+        let context = if matches!(gate, FeedbackGate::Context) {
+            13
+        } else {
+            16
+        };
+        let model = FileBackedQwen36::prepare(&index, factory, context).unwrap();
+        let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
+        let messages = [ChatMessage::User("Hi")];
+        let options = ChatOptions {
+            enable_thinking: true,
+            preserve_thinking: false,
+        };
+        let prompt = Qwen36Chat::bind(&index)
+            .unwrap()
+            .prompt(&tokenizer, &messages, options)
+            .unwrap();
+        assert_eq!(prompt.ids, oracle.ids);
+        match gate {
+            FeedbackGate::Shared | FeedbackGate::Context => {
+                let (limit, tokens, text, reason) = if matches!(gate, FeedbackGate::Context) {
+                    (
+                        8,
+                        oracle.context_tokens,
+                        oracle.context_text,
+                        oracle.context_stop,
+                    )
+                } else {
+                    (3, oracle.tokens, oracle.text, oracle.stop)
+                };
+                let want = match reason.as_str() {
+                    "Eos" => Stop::Eos,
+                    "TokenLimit" => Stop::TokenLimit,
+                    "ContextLimit" => Stop::ContextLimit,
+                    _ => panic!("unexpected independent stop {reason}"),
+                };
+                let got = model
+                    .generate_chat(&tokenizer, &messages, options, limit)
+                    .unwrap();
+                assert_eq!(got.generation.tokens, tokens);
+                assert_eq!(got.generation.stop, want);
+                assert_eq!(got.text, text);
+                assert!(
+                    got.generation
+                        .tokens
+                        .iter()
+                        .all(|t| !oracle.stop_ids.contains(t))
+                );
+                eprintln!("Real feedback chat shared-loop result: {got:?}");
+            }
+            FeedbackGate::Logits => {
+                let mut state = model.start_session().unwrap();
+                let mut current = state.prefill(&prompt.ids).unwrap();
+                let mut max = 0.0_f32;
+                for (i, want) in oracle.predictions.iter().enumerate() {
+                    assert_eq!(state.positions(), Some(vec![prompt.ids.len() + i; 40]));
+                    let winner = greedy_id(&current, QWEN36_VOCAB).unwrap();
+                    assert_eq!(winner, want.winner);
+                    let mut ordered: Vec<_> = (0..QWEN36_VOCAB).collect();
+                    ordered.sort_unstable_by(|&a, &b| {
+                        current[b as usize]
+                            .partial_cmp(&current[a as usize])
+                            .unwrap()
+                            .then(a.cmp(&b))
+                    });
+                    assert_eq!(ordered[..5], want.ranking);
+                    let error = check_parity(&want.logits, &current, 5e-4, 5e-5).unwrap();
+                    max = max.max(error);
+                    assert!(want.gap > 1e-4);
+                    eprintln!(
+                        "Chat step {i}: {QWEN36_VOCAB} logits, max_abs={error:.8e}, winner={winner}, gap={:.8e}",
+                        want.gap
+                    );
+                    if i + 1 < oracle.predictions.len() {
+                        assert!(!oracle.stop_ids.contains(&winner));
+                        current = state.decode(winner).unwrap();
+                    }
+                }
+                eprintln!(
+                    "Chat feedback: {} total logits, max_abs={max:.8e}, {} exact spans",
+                    oracle.predictions.len() * QWEN36_VOCAB as usize,
+                    covered.len()
+                );
+            }
+        }
+    }
+    #[test]
+    #[ignore = "requires the three checked Qwen3.6 packed chat feedback range sources"]
+    fn real_chat_feedback_shared_loop() {
+        chat_feedback(FeedbackGate::Shared);
+    }
+
+    #[test]
+    #[ignore = "requires the three checked Qwen3.6 packed chat feedback range sources"]
+    fn real_chat_feedback_context_boundary() {
+        chat_feedback(FeedbackGate::Context);
+    }
+
+    #[test]
+    #[ignore = "requires independent Qwen3.6 full-vocabulary chat continuation oracle"]
+    fn real_chat_feedback_full_logits() {
+        chat_feedback(FeedbackGate::Logits);
     }
 
     #[test]
