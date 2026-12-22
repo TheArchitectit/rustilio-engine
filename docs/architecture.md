@@ -1,7 +1,7 @@
 # Architecture and next boundary
 
 - **Runtime:** validates a prompt, owns the shared greedy loop, and handles EOS, output limits, context limits and deterministic ties. There is one synchronous request at a time. It does not yet own a service, scheduler, or cache allocator.
-- **Models:** expose vocabulary, EOS, context limit and next-token logits. The two fixtures encode different topologies and use operations provided by the same backend. They use only the final input token and have no tokenizer, attention or persistent state.
+- **Models:** expose vocabulary, EOS, context limit and next-token logits. Request-scoped sessions receive one validated prefill and then one decoded token per next prediction. The contextual fixture keeps constant-size incremental state; the compatibility adapter for stateless models replays the prefix. Fixtures have no tokenizer, attention, or KV cache. Model session state is separate per request and drops on success or error.
 - **Backends:** CPU and CUDA implement the same checked row-major FP32 matrix-vector operation. CUDA creates a stream and commits to the requested device. It currently allocates and transfers around each projection; the residual fixture's non-matvec math runs on the host. This is a correctness path, not a throughput path. The only project-level unsafe code is at CUDA library probes and kernel launch.
 
 ## Staging the multi-model platform

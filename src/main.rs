@@ -6,7 +6,7 @@ use rustilio_engine::{
 use rustilio_engine::{Matrix, Model, check_parity};
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual> [device-index]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nCUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
+const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nCUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
 
 fn device(value: Option<&String>) -> Result<usize> {
     value.map_or(Ok(0), |v| {
@@ -73,6 +73,28 @@ fn check_cuda(device: usize) -> Result<()> {
             model.name()
         );
     }
+    for (prompt, expected) in [([1, BOS], 2), ([2, BOS], 1)] {
+        let model = Fixture::Contextual;
+        let max_delta = check_parity(
+            &model.logits(&Cpu, &prompt)?,
+            &model.logits(&gpu, &prompt)?,
+            ATOL,
+            RTOL,
+        )?;
+        let reference = cpu_runtime.generate(&model, &prompt, 8)?;
+        let actual = gpu_runtime.generate(&model, &prompt, 8)?;
+        if actual != reference
+            || actual.tokens != [expected]
+            || actual.stop != rustilio_engine::Stop::Eos
+        {
+            return Err(Error::Backend(format!(
+                "contextual {prompt:?}: expected [{expected}] then EOS, CPU {reference:?}, CUDA {actual:?}"
+            )));
+        }
+        println!(
+            "contextual {prompt:?}: logits max_abs_delta={max_delta:.8e}, generation={actual:?}"
+        );
+    }
     println!("CUDA parity PASS (atol={ATOL}, rtol={RTOL})");
     Ok(())
 }
@@ -88,7 +110,12 @@ fn run(args: &[String]) -> Result<()> {
             let model = match args[2].as_str() {
                 "bigram" => Fixture::Bigram,
                 "residual" => Fixture::Residual,
-                _ => return Err(Error::Request("model must be bigram or residual")),
+                "contextual" => Fixture::Contextual,
+                _ => {
+                    return Err(Error::Request(
+                        "model must be bigram, residual, or contextual",
+                    ));
+                }
             };
             match args[1].as_str() {
                 "cpu" if args.len() == 3 => run_model(&Cpu, "cpu", model),

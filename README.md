@@ -1,7 +1,7 @@
 # RUSTILIO Engine
 Rust Unified Serving and Tensor Inference Layer with Interchangeable Operators.
 
-This independent starter runs two tiny, original token models through one Rust generation loop. The CPU backend is the reference. The optional CUDA backend launches an original row-major FP32 matrix-vector kernel using NVIDIA NVRTC and the CUDA Driver API through `cudarc`. This is a proof of the runtime/model/backend boundary, not a working Qwen or Glimmer inference engine.
+This independent starter runs three tiny, original token models through one Rust generation loop. The CPU backend is the reference. The optional CUDA backend launches an original row-major FP32 matrix-vector kernel using NVIDIA NVRTC and the CUDA Driver API through `cudarc`. This is a proof of the runtime/model/backend boundary, not a working Qwen or Glimmer inference engine.
 
 ## Run it
 
@@ -11,9 +11,10 @@ Rust `1.100.1` on Linux x86-64 was used for verification. The default CPU build 
 cargo test --locked
 cargo run --locked -- run cpu bigram
 cargo run --locked -- run cpu residual
+cargo run --locked -- run cpu contextual
 ```
 
-Expected fixture results: `bigram` produces `[1, 2]`, `residual` produces `[2, 1]`, and both stop on EOS. Tokens are fixture integers, not text. The fixtures intentionally differ: a single bigram projection and a residual model with three projections and a ReLU use the same request loop and backend instead of separate engines.
+Expected fixture results: `bigram` produces `[1, 2]`, `residual` produces `[2, 1]`, and `contextual` produces `[1]` from BOS. All stop on EOS. Tokens are fixture integers, not text. The contextual fixture is genuinely prefix-sensitive: `[1, 0]` generates `[2]`, while `[2, 0]` generates `[1]`. These three different models use one runtime and backend contract.
 
 ## CUDA acceptance on NVIDIA hardware
 
@@ -24,11 +25,11 @@ nvidia-smi
 cargo run --locked --release --features cuda -- check-cuda 0
 ```
 
-`0` is the first visible CUDA device. The command initializes the device, compiles the embedded kernel for its compute capability, loads it, launches work, and checks GPU results against the CPU reference. It checks a 257×17 non-square projection, all four input tokens of both toy models, and exact token/stop parity. FP32 numerical checks use `abs(actual - cpu) <= 1e-5 + 1e-5 * abs(cpu)`. Only the final `CUDA parity PASS` line and zero exit status satisfy this gate. Explicit CUDA requests fail rather than silently switching to CPU.
+`0` is the first visible CUDA device. The command initializes the device, compiles the embedded kernel for its compute capability, loads it, launches work, and checks GPU results against the CPU reference. It checks a 257×17 non-square projection, all four input tokens of all fixtures, two multi-token contextual prompts, and exact token/stop parity. FP32 numerical checks use `abs(actual - cpu) <= 1e-5 + 1e-5 * abs(cpu)`. Only the final `CUDA parity PASS` line and zero exit status satisfy this gate. Explicit CUDA requests fail rather than silently switching to CPU.
 
 ### Verified without a GPU
 
-- Both CPU fixture commands executed and returned the expected token sequences.
+- All three CPU fixture commands return the expected token sequences.
 - CPU-only and CUDA-enabled tests, formatting, and Clippy passed.
 - NVIDIA NVRTC 12.8 compiled the exact embedded CUDA source to Ada PTX 8.7. NVIDIA `ptxas` 12.8.93 assembled it for `sm_89` into a CUDA binary. This proves compilation and assembly, not device execution.
 - CPU-only, missing-driver, and missing-NVRTC negative paths exited with status 1 and a diagnostic. Driver JIT, GPU launch, numerical parity and performance are **not yet verified**.

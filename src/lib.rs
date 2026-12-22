@@ -91,8 +91,45 @@ pub struct ModelSpec {
 
 pub trait Model {
     fn spec(&self) -> ModelSpec;
-    /// Return one finite score per token for the next position.
+    /// Return one finite score per token for the next position from a full prefix.
     fn logits(&self, backend: &dyn Backend, context: &[Token]) -> Result<Vec<f32>>;
+
+    /// Start independent request state. The default is a full-prefix adapter for
+    /// small/reference models. Native sessions can keep incremental state instead.
+    fn start<'a>(&'a self, backend: &'a dyn Backend) -> Result<Box<dyn ModelSession + 'a>> {
+        Ok(Box::new(FullPrefix {
+            model: self,
+            backend,
+            context: Vec::new(),
+        }))
+    }
+}
+
+/// Model-owned state for one request. The runtime calls `prefill` once with a
+/// validated prompt, then calls `decode` with each accepted token only if it
+/// needs another prediction. EOS is never passed to `decode`.
+pub trait ModelSession {
+    fn prefill(&mut self, prompt: &[Token]) -> Result<Vec<f32>>;
+    fn decode(&mut self, token: Token) -> Result<Vec<f32>>;
+}
+
+struct FullPrefix<'a, M: Model + ?Sized> {
+    model: &'a M,
+    backend: &'a dyn Backend,
+    context: Vec<Token>,
+}
+
+impl<M: Model + ?Sized> ModelSession for FullPrefix<'_, M> {
+    fn prefill(&mut self, prompt: &[Token]) -> Result<Vec<f32>> {
+        self.context.clear();
+        self.context.extend_from_slice(prompt);
+        self.model.logits(self.backend, &self.context)
+    }
+
+    fn decode(&mut self, token: Token) -> Result<Vec<f32>> {
+        self.context.push(token);
+        self.model.logits(self.backend, &self.context)
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -139,16 +176,32 @@ impl<'a> Runtime<'a> {
                 "prompt has a token outside the model vocabulary",
             ));
         }
-        let mut context = prompt.to_vec();
         let mut tokens = Vec::new();
-        for _ in 0..max_new {
-            if context.len() == spec.max_context {
+        if max_new == 0 {
+            return Ok(Generation {
+                tokens,
+                stop: Stop::TokenLimit,
+            });
+        }
+        if prompt.len() == spec.max_context {
+            return Ok(Generation {
+                tokens,
+                stop: Stop::ContextLimit,
+            });
+        }
+        let mut session = model.start(self.backend)?;
+        for step in 0..max_new {
+            if tokens.len() == spec.max_context - prompt.len() {
                 return Ok(Generation {
                     tokens,
                     stop: Stop::ContextLimit,
                 });
             }
-            let logits = model.logits(self.backend, &context)?;
+            let logits = if step == 0 {
+                session.prefill(prompt)?
+            } else {
+                session.decode(tokens[step - 1])?
+            };
             if logits.len() != spec.vocab as usize || logits.iter().any(|x| !x.is_finite()) {
                 return Err(Error::InvalidLogits);
             }
@@ -166,7 +219,6 @@ impl<'a> Runtime<'a> {
                 });
             }
             tokens.push(best as Token);
-            context.push(best as Token);
         }
         Ok(Generation {
             tokens,
