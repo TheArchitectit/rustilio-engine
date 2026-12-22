@@ -8,8 +8,12 @@ fn invoke(args: &[&str]) -> Output {
 }
 
 #[test]
-fn cpu_cli_runs_both_models() {
-    for (fixture, expected) in [("bigram", "[1, 2]"), ("residual", "[2, 1]")] {
+fn cpu_cli_runs_all_models() {
+    for (fixture, expected) in [
+        ("bigram", "[1, 2]"),
+        ("residual", "[2, 1]"),
+        ("contextual", "[1]"),
+    ] {
         let out = invoke(&["run", "cpu", fixture]);
         assert!(out.status.success());
         assert_eq!(
