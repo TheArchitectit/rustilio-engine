@@ -3,6 +3,9 @@
 #[cfg(feature = "cuda")]
 pub mod cuda;
 pub mod fixtures;
+pub mod pipeline;
+
+use pipeline::{Pipeline, PreparedPipeline};
 
 #[derive(Debug)]
 pub enum Error {
@@ -65,6 +68,15 @@ impl<'a> Matrix<'a> {
 
 pub trait Backend {
     fn matvec(&self, weights: Matrix<'_>, input: &[f32]) -> Result<Vec<f32>>;
+
+    /// Bind a checked pipeline to this backend. Native device backends can
+    /// keep activation values across all its steps without host round trips.
+    fn prepare_pipeline<'a>(
+        &'a self,
+        plan: Pipeline<'_>,
+    ) -> Result<Box<dyn PreparedPipeline + 'a>> {
+        pipeline::prepare_host(self, plan)
+    }
 
     /// Bind validated weights to this backend. The default owns a host copy;
     /// device backends can upload once and retain their native allocation.

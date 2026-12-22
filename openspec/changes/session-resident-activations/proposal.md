@@ -1,0 +1,5 @@
+# Session-resident FP32 activations
+
+Drop 02 owns prepared weights per model but copies activation values to and from the host around every CUDA projection. The residual fixture therefore has three upload/readback pairs per logits evaluation and applies ReLU and the residual addition on CPU. Prepare a checked FP32 pipeline once per model and give every request its own CUDA activations. Keep one greedy loop and the existing independent full-prefix/CPU reference. A bounded improvement here is one upload and one readback per logits evaluation, with no intermediate host transfers or per-evaluation device allocations on the prepared path.
+
+In scope: linear, in-place ReLU and original-input addition; all three current fixtures; CPU numeric tests, CUDA source compilation, a bounded hardware acceptance command, and a cumulative local-main-only bundle. Out of scope for this stage: device-side sampling, asynchronous serving, arbitrary execution graphs, throughput claims, real-model adapters and their checkpoint/tokenizer choices. No external weights, code, systems or Strata changes.

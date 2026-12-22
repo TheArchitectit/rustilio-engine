@@ -3,7 +3,10 @@ use rustilio_engine::{
     fixtures::{BOS, Fixture},
 };
 #[cfg(feature = "cuda")]
-use rustilio_engine::{Matrix, Model, PreparedModel, check_parity};
+use rustilio_engine::{
+    Matrix, Model, PreparedModel, check_parity,
+    pipeline::{Layer, Pipeline},
+};
 use std::process::ExitCode;
 
 const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nCUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
@@ -24,6 +27,59 @@ fn run_model(backend: &dyn Backend, backend_name: &str, model: Fixture) -> Resul
         generated.tokens,
         generated.stop
     );
+    Ok(())
+}
+
+/// This analytic oracle is independent of the pipeline implementation. Width 257
+/// exercises multiple blocks and a final partial block in both pointwise kernels.
+#[cfg(feature = "cuda")]
+fn check_cuda_workspace(gpu: &rustilio_engine::cuda::Cuda, atol: f32, rtol: f32) -> Result<()> {
+    const WIDTH: u32 = 257;
+    let mut scale = vec![0.0; (WIDTH * WIDTH) as usize];
+    let mut identity = scale.clone();
+    for i in 0..WIDTH {
+        let index = (i * WIDTH + i) as usize;
+        scale[index] = 2.0;
+        identity[index] = 1.0;
+    }
+    let layers = [
+        Layer::Linear(Matrix::new(WIDTH, WIDTH, &scale)?),
+        Layer::Relu,
+        Layer::Linear(Matrix::new(WIDTH, WIDTH, &identity)?),
+        Layer::AddInput,
+    ];
+    let plan = Pipeline::new(&layers)?;
+    let prepared = gpu.prepare_pipeline(plan)?;
+    if prepared.widths() != (WIDTH, WIDTH) {
+        return Err(Error::Shape("unexpected CUDA workspace dimensions"));
+    }
+    let mut workspaces = [prepared.start()?, prepared.start()?];
+    let forward: Vec<_> = (0..WIDTH).map(|i| (i as f32 - 128.0) / 16.0).collect();
+    let reverse: Vec<_> = forward.iter().copied().rev().collect();
+    if !matches!(workspaces[0].evaluate(&[]), Err(Error::Shape(_))) {
+        return Err(Error::Backend(
+            "CUDA workspace accepted wrong input width".into(),
+        ));
+    }
+    for (name, workspace, input) in [
+        ("A-first", 0, &forward),
+        ("B-first", 1, &reverse),
+        ("A-reuse", 0, &reverse),
+        ("B-reuse", 1, &forward),
+        ("A-repeat", 0, &forward),
+    ] {
+        let expected: Vec<_> = input
+            .iter()
+            .map(|&x| if x > 0.0 { 3.0 * x } else { x })
+            .collect();
+        let delta = check_parity(
+            &expected,
+            &workspaces[workspace].evaluate(input)?,
+            atol,
+            rtol,
+        )?;
+        println!("resident activation width {WIDTH} {name}: max_abs_delta={delta:.8e}");
+    }
     Ok(())
 }
 
@@ -67,6 +123,8 @@ fn check_cuda(device: usize) -> Result<()> {
             round + 1
         );
     }
+
+    check_cuda_workspace(&gpu, ATOL, RTOL)?;
 
     for model in Fixture::ALL {
         let prepared = model.prepare(&gpu)?;

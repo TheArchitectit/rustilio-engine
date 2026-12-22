@@ -1,0 +1,32 @@
+## ADDED Requirements
+
+### Requirement: Validate the complete FP32 pipeline layout
+The backend SHALL prepare only a validated pipeline with an initial linear step, compatible linear widths, and an original-input addition only at its original width.
+
+#### Scenario: Inconsistent internal width
+- **WHEN** a later matrix expects a different width or a skip-add cannot match the original width
+- **THEN** layout construction fails before any backend sees the plan
+
+### Requirement: Keep intermediate CUDA activations in the request workspace
+A prepared CUDA pipeline SHALL keep weights on the device and SHALL allocate private input and layer buffers once per request. A successful evaluation SHALL upload the request input, execute all layers on one stream, and read only the final output.
+
+#### Scenario: Interleaved requests
+- **WHEN** two workspaces from the same pipeline execute A, B and A again on one device
+- **THEN** each returns its own result within the parity bound and matches an analytic oracle
+
+#### Scenario: Invalid input or device error
+- **WHEN** input width is wrong
+- **THEN** report a shape error before execution and preserve workspace usability
+- **WHEN** CUDA reports an execution error
+- **THEN** fail the evaluation without CPU fallback and do not reuse that workspace
+
+### Requirement: Preserve fixture generation and separate hardware evidence
+All three prepared fixtures SHALL use the existing shared greedy runtime and retain their CPU token and logit behavior. A CUDA launch SHALL only be recorded as verified after the explicit hardware gate succeeds on an approved GPU.
+
+#### Scenario: Known fixture requests
+- **WHEN** each fixture is exercised with the published prompts
+- **THEN** prepared outputs match known token sequences, including the contextual-prefix distinction
+
+#### Scenario: Offline CUDA tooling only
+- **WHEN** PTX compilation or assembly passes without a successful device run
+- **THEN** label the result compilation only and retain hardware validation as a blocker
