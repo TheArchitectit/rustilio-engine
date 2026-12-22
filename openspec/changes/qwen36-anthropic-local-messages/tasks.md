@@ -1,0 +1,4 @@
+- [x] Inspect pinned Strata request conversion, JSON, count, stop, SSE, and error contracts.
+- [x] Implement bounded loopback adapter and separate its local control, pure count, and real generation gates.
+- [x] Add real packed CPU, official SDK and controlled fixture gates; exercise controlled fixture and SDK failure paths.
+- [ ] Verify the real model and cumulative import before distribution.

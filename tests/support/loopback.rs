@@ -73,7 +73,7 @@ impl SseClient {
         Self { reader, headers }
     }
 
-    pub fn event(&mut self) -> Option<String> {
+    fn frame(&mut self) -> Option<String> {
         use std::io::BufRead;
         let mut size = String::new();
         assert_ne!(self.reader.read_line(&mut size).unwrap(), 0);
@@ -86,15 +86,33 @@ impl SseClient {
         if size == 0 {
             return None;
         }
-        let chunk = String::from_utf8(chunk).unwrap();
-        Some(
-            chunk
+        Some(String::from_utf8(chunk).unwrap())
+    }
+
+    pub fn event(&mut self) -> Option<String> {
+        self.frame().map(|frame| {
+            frame
                 .strip_prefix("data: ")
                 .unwrap()
                 .strip_suffix("\n\n")
                 .unwrap()
-                .to_string(),
-        )
+                .to_string()
+        })
+    }
+
+    #[allow(dead_code)] // Used by Anthropic tests, not the OpenAI-only target.
+    pub fn named(&mut self, expected: &str) -> Value {
+        let frame = self.frame().unwrap();
+        let (name, data) = frame.split_once("\n").unwrap();
+        assert_eq!(name, format!("event: {expected}"));
+        let data = data
+            .strip_prefix("data: ")
+            .unwrap()
+            .strip_suffix("\n\n")
+            .unwrap();
+        let value: Value = serde_json::from_str(data).unwrap();
+        assert_eq!(value["type"], expected);
+        value
     }
 
     pub fn json(&mut self) -> Value {
@@ -103,7 +121,11 @@ impl SseClient {
 
     pub fn done(&mut self) {
         assert_eq!(self.event().as_deref(), Some("[DONE]"));
-        assert_eq!(self.event(), None);
+        self.http_end();
+    }
+
+    pub fn http_end(&mut self) {
+        assert_eq!(self.frame(), None);
         let mut tail = [0; 1];
         assert_eq!(self.reader.read(&mut tail).unwrap(), 0);
     }
@@ -137,6 +159,7 @@ impl SseClient {
 pub enum Sdk {
     Python,
     JavaScript,
+    AnthropicPython,
 }
 
 /// Runs the installed SDK in an isolated process. If the child exits before
@@ -156,6 +179,13 @@ pub fn sdk_client(
                 .expect("activate the pinned SDK's Python interpreter");
             let mut x = std::process::Command::new(python);
             x.arg(script_dir.join("openai_chat.py"));
+            x
+        }
+        Sdk::AnthropicPython => {
+            let python = std::env::var_os("RUSTILIO_ANTHROPIC_PYTHON")
+                .expect("activate the pinned Anthropic SDK's Python interpreter");
+            let mut x = std::process::Command::new(python);
+            x.arg(script_dir.join("anthropic_messages.py"));
             x
         }
         Sdk::JavaScript => {

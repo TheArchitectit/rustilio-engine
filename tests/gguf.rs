@@ -1905,7 +1905,7 @@ mod qwen36_generation {
     }
 
     #[cfg(feature = "local-chat-api")]
-    fn real_answer_case(full_logits: bool, sdk: Option<&'static str>) {
+    fn real_answer_case(full_logits: bool, sdk: Option<(crate::loopback::Sdk, &'static str)>) {
         use rustilio_engine::{
             local_chat_api::{LoopbackChat, MODEL_ID, QwenAnswer},
             qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat},
@@ -1952,19 +1952,36 @@ mod qwen36_generation {
             .prompt(&tokenizer, &msg, options)
             .unwrap();
         assert_eq!(prompt.ids, oracle.ids);
-        if let Some(mode) = sdk {
+        if let Some((sdk, mode)) = sdk {
             use rustilio_engine::{Stop, local_chat_api::ServeOutcome};
             let server = LoopbackChat::bind(0).unwrap();
             let old = openings.get();
-            let child =
-                crate::loopback::sdk_client(crate::loopback::Sdk::Python, server.port(), mode, 1);
-            let outcome = server
-                .serve_one(&QwenAnswer {
-                    model: &model,
-                    tokenizer: &tokenizer,
-                })
-                .unwrap();
+            let anthropic = matches!(sdk, crate::loopback::Sdk::AnthropicPython);
+            let child = crate::loopback::sdk_client(
+                sdk,
+                server.port(),
+                mode,
+                if anthropic { 2 } else { 1 },
+            );
+            let backend = QwenAnswer {
+                model: &model,
+                tokenizer: &tokenizer,
+            };
+            let counted = if anthropic {
+                Some(server.serve_one(&backend).unwrap())
+            } else {
+                None
+            };
+            let count_used_session = openings.get() != old;
+            let outcome = server.serve_one(&backend).unwrap();
             crate::loopback::sdk_output(child);
+            if anthropic {
+                assert_eq!(counted, Some(ServeOutcome::Json(200)));
+                assert!(
+                    !count_used_session,
+                    "Anthropic count_tokens must not open an inference cursor"
+                );
+            }
             let expected = if mode == "real-json" {
                 ServeOutcome::Json(200)
             } else {
@@ -2279,14 +2296,34 @@ mod qwen36_generation {
     #[test]
     #[ignore = "requires Python OpenAI SDK and exact packed Qwen3.6 answer-only evidence"]
     fn official_python_sdk_reads_real_qwen_json() {
-        real_answer_case(false, Some("real-json"));
+        real_answer_case(false, Some((crate::loopback::Sdk::Python, "real-json")));
     }
 
     #[cfg(feature = "local-chat-api")]
     #[test]
     #[ignore = "requires Python OpenAI SDK and exact packed Qwen3.6 answer-only evidence"]
     fn official_python_sdk_reads_real_qwen_sse() {
-        real_answer_case(false, Some("real-sse"));
+        real_answer_case(false, Some((crate::loopback::Sdk::Python, "real-sse")));
+    }
+
+    #[cfg(feature = "local-chat-api")]
+    #[test]
+    #[ignore = "requires Anthropic Python SDK and exact packed Qwen3.6 answer-only evidence"]
+    fn official_anthropic_sdk_counts_and_reads_real_qwen_json() {
+        real_answer_case(
+            false,
+            Some((crate::loopback::Sdk::AnthropicPython, "real-json")),
+        );
+    }
+
+    #[cfg(feature = "local-chat-api")]
+    #[test]
+    #[ignore = "requires Anthropic Python SDK and exact packed Qwen3.6 answer-only evidence"]
+    fn official_anthropic_sdk_counts_and_reads_real_qwen_sse() {
+        real_answer_case(
+            false,
+            Some((crate::loopback::Sdk::AnthropicPython, "real-sse")),
+        );
     }
 }
 

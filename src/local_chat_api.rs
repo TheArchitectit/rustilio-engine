@@ -14,6 +14,8 @@ use std::{
 };
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
+mod anthropic;
+
 pub const MODEL_ID: &str = "qwen3.6-35b-a3b";
 const CHAT_PATH: &str = "/v1/chat/completions";
 const MAX_BODY: usize = 64 * 1024;
@@ -36,6 +38,10 @@ pub struct QwenAnswer<'a, 'i, F> {
 
 pub trait ChatBackend {
     fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure>;
+    /// Exact rendered input size, without opening a generation session.
+    fn count_prompt(&self, _messages: &[ChatMessage<'_>]) -> Result<usize, Failure> {
+        Err(Failure::UnsupportedCount)
+    }
     /// Call `emit` while generating; stop on its first write error.
     fn stream(
         &self,
@@ -61,6 +67,7 @@ pub enum Failure {
     Backend,
     UnsupportedOutput,
     UnsupportedStream,
+    UnsupportedCount,
 }
 
 pub struct StreamAnswer {
@@ -99,14 +106,17 @@ where
     F: Fn() -> crate::Result<R>,
     R: Read + Seek + 'static,
 {
-    fn prompt(&self, messages: &[ChatMessage<'_>]) -> Result<ChatPrompt, Failure> {
-        let prompt = self
-            .model
+    fn render_prompt(&self, messages: &[ChatMessage<'_>]) -> Result<ChatPrompt, Failure> {
+        self.model
             .chat_prompt(self.tokenizer, messages, ANSWER)
             .map_err(|e| match e {
                 Error::Request(msg) => Failure::Invalid(msg),
                 _ => Failure::Backend,
-            })?;
+            })
+    }
+
+    fn prompt(&self, messages: &[ChatMessage<'_>]) -> Result<ChatPrompt, Failure> {
+        let prompt = self.render_prompt(messages)?;
         if prompt.ids.len() >= self.model.spec().max_context {
             return Err(Failure::Context);
         }
@@ -119,6 +129,10 @@ where
     F: Fn() -> crate::Result<R>,
     R: Read + Seek + 'static,
 {
+    fn count_prompt(&self, messages: &[ChatMessage<'_>]) -> Result<usize, Failure> {
+        self.render_prompt(messages).map(|p| p.ids.len())
+    }
+
     fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
         let prompt = self.prompt(messages)?;
         let output = self
@@ -315,26 +329,36 @@ impl LoopbackChat {
     }
     pub fn serve_one(&self, backend: &impl ChatBackend) -> io::Result<ServeOutcome> {
         let mut req = self.server.recv()?;
-        let (input, max_new) = match self.parse(&mut req) {
+        let anthropic = anthropic::Route::of(req.url());
+        let body = match self.read_body(&mut req, anthropic.is_some()) {
+            Ok(body) => body,
+            Err(err) => {
+                return Ok(if anthropic.is_some() {
+                    anthropic::respond_error(req, err, &self.request_stamp())
+                } else {
+                    respond(req, err)
+                });
+            }
+        };
+        if let Some(route) = anthropic {
+            return Ok(anthropic::serve(
+                req,
+                route,
+                &body,
+                &self.request_stamp(),
+                backend,
+            ));
+        }
+        let (input, max_new) = match Self::parse_openai(&req, &body) {
             Ok(parsed) => parsed,
             Err(err) => return Ok(respond(req, err)),
         };
         let messages: Vec<_> = input.messages.iter().map(Message::typed).collect();
-        let (id, clock) = self.identity();
+        let (stamp, clock) = self.identity();
+        let id = format!("chatcmpl-{stamp}");
         if input.stream {
             let mut wire = Sse::new(req, id, clock);
-            let mut write_failed = false;
-            let result = backend.stream(&messages, max_new, &mut |text| {
-                if write_failed {
-                    return Err(io::ErrorKind::BrokenPipe.into());
-                }
-                let sent = wire.content(text);
-                write_failed = sent.is_err();
-                sent
-            });
-            if write_failed {
-                return Ok(ServeOutcome::StreamDisconnected);
-            }
+            let result = drive_stream(backend, &messages, max_new, |text| wire.content(text));
             return Ok(wire.end(
                 result,
                 input.stream_options.is_some_and(|o| o.include_usage),
@@ -365,12 +389,16 @@ impl LoopbackChat {
         let seq = self.next.get();
         self.next.set(seq.wrapping_add(1));
         (
-            format!("chatcmpl-rustilio-{}-{clock}-{seq}", std::process::id()),
+            format!("rustilio-{}-{clock}-{seq}", std::process::id()),
             clock,
         )
     }
 
-    fn parse(&self, req: &mut Request) -> Result<(Input, usize), JsonResponse> {
+    fn request_stamp(&self) -> String {
+        self.identity().0
+    }
+
+    fn read_body(&self, req: &mut Request, is_anthropic: bool) -> Result<Vec<u8>, JsonResponse> {
         if req.remote_addr().is_none_or(|a| !a.ip().is_loopback())
             || !matches!(one_header(req,"Host"), Some(h) if h==format!("127.0.0.1:{}",self.port)||h==format!("localhost:{}",self.port))
             || req.headers().iter().any(|h| h.field.equiv("Origin"))
@@ -382,7 +410,7 @@ impl LoopbackChat {
                 "Only local non-browser clients are supported.",
             ));
         }
-        if req.url() != CHAT_PATH {
+        if req.url() != CHAT_PATH && !is_anthropic {
             return Err(error(
                 404,
                 "invalid_request_error",
@@ -453,7 +481,11 @@ impl LoopbackChat {
                 "Could not read the complete request body.",
             ));
         }
-        let Ok(input) = serde_json::from_slice::<Input>(&body) else {
+        Ok(body)
+    }
+
+    fn parse_openai(req: &Request, body: &[u8]) -> Result<(Input, usize), JsonResponse> {
+        let Ok(input) = serde_json::from_slice::<Input>(body) else {
             return Err(error(
                 400,
                 "invalid_request_error",
@@ -524,8 +556,37 @@ impl LoopbackChat {
     }
 }
 
+fn drive_stream(
+    backend: &impl ChatBackend,
+    messages: &[ChatMessage<'_>],
+    max_new: usize,
+    mut emit: impl FnMut(&str) -> io::Result<()>,
+) -> Result<StreamAnswer, StreamFailure> {
+    let mut write_failed = false;
+    let result = backend.stream(messages, max_new, &mut |text| {
+        if write_failed {
+            return Err(io::ErrorKind::BrokenPipe.into());
+        }
+        let sent = emit(text);
+        write_failed = sent.is_err();
+        sent
+    });
+    if write_failed {
+        Err(StreamFailure::Write(io::ErrorKind::BrokenPipe.into()))
+    } else {
+        result
+    }
+}
+
 type JsonResponse = (u16, Value, Option<&'static str>);
-fn respond(req: Request, (status, body, stop): JsonResponse) -> ServeOutcome {
+fn respond(req: Request, response: JsonResponse) -> ServeOutcome {
+    respond_with_id(req, response, None)
+}
+fn respond_with_id(
+    req: Request,
+    (status, body, stop): JsonResponse,
+    id: Option<&str>,
+) -> ServeOutcome {
     let mut response = Response::from_string(body.to_string())
         .with_status_code(StatusCode(status))
         .with_header(header("Content-Type", "application/json"))
@@ -536,6 +597,9 @@ fn respond(req: Request, (status, body, stop): JsonResponse) -> ServeOutcome {
     }
     if status == 405 {
         response = response.with_header(header("Allow", "POST"));
+    }
+    if let Some(id) = id {
+        response = response.with_header(header("request-id", id));
     }
     let _ = req.respond(response);
     ServeOutcome::Json(status)
@@ -560,6 +624,12 @@ fn failure_description(err: Failure) -> (u16, &'static str, &'static str, &'stat
             "server_error",
             "unsupported_model_output",
             "The model returned output outside the answer-only contract.",
+        ),
+        Failure::UnsupportedCount => (
+            501,
+            "server_error",
+            "unsupported_prompt_count",
+            "This backend does not support prompt counting.",
         ),
         Failure::UnsupportedStream => (
             400,
@@ -591,30 +661,63 @@ fn usage(prompt: usize, completion: usize) -> Value {
     json!({"prompt_tokens":prompt,"completion_tokens":completion,"total_tokens":prompt+completion})
 }
 
-struct Sse {
+struct EventWriter {
     req: Option<Request>,
     out: Option<Box<dyn Write + Send>>,
+}
+impl EventWriter {
+    fn new(req: Request) -> Self {
+        Self {
+            req: Some(req),
+            out: None,
+        }
+    }
+    /// True on admission. There is no successful transition after a write error.
+    fn start(&mut self) -> io::Result<bool> {
+        let Some(req) = self.req.take() else {
+            return Ok(false);
+        };
+        let mut out = req.into_writer();
+        let date = httpdate::fmt_http_date(SystemTime::now());
+        write!(
+            out,
+            "HTTP/1.1 200 OK\r\nDate: {date}\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nTransfer-Encoding: chunked\r\n\r\n"
+        )?;
+        self.out = Some(out);
+        Ok(true)
+    }
+    fn event(&mut self, name: Option<&'static str>, data: &str) -> io::Result<()> {
+        let frame = if let Some(name) = name {
+            format!("event: {name}\ndata: {data}\n\n")
+        } else {
+            format!("data: {data}\n\n")
+        };
+        let out = self.out.as_mut().expect("stream writer after start");
+        write!(out, "{:x}\r\n{frame}\r\n", frame.len())?;
+        out.flush()
+    }
+    fn end_http(&mut self) -> io::Result<()> {
+        let out = self.out.as_mut().expect("stream writer after start");
+        out.write_all(b"0\r\n\r\n")?;
+        out.flush()
+    }
+}
+
+struct Sse {
+    writer: EventWriter,
     id: String,
     clock: u64,
 }
 impl Sse {
     fn new(req: Request, id: String, clock: u64) -> Self {
         Self {
-            req: Some(req),
-            out: None,
+            writer: EventWriter::new(req),
             id,
             clock,
         }
     }
     fn start(&mut self) -> io::Result<()> {
-        if let Some(req) = self.req.take() {
-            let mut out = req.into_writer();
-            let date = httpdate::fmt_http_date(SystemTime::now());
-            write!(
-                out,
-                "HTTP/1.1 200 OK\r\nDate: {date}\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nTransfer-Encoding: chunked\r\n\r\n"
-            )?;
-            self.out = Some(out);
+        if self.writer.start()? {
             self.event(
                 &self
                     .frame(json!({"role":"assistant","content":""}), Value::Null)
@@ -624,16 +727,11 @@ impl Sse {
         Ok(())
     }
     fn event(&mut self, data: &str) -> io::Result<()> {
-        let frame = format!("data: {data}\n\n");
-        let out = self.out.as_mut().expect("stream writer after start");
-        write!(out, "{:x}\r\n{frame}\r\n", frame.len())?;
-        out.flush()
+        self.writer.event(None, data)
     }
     fn done(&mut self) -> io::Result<()> {
         self.event("[DONE]")?;
-        let out = self.out.as_mut().expect("stream writer after start");
-        out.write_all(b"0\r\n\r\n")?;
-        out.flush()
+        self.writer.end_http()
     }
     fn envelope(&self, choices: Value) -> Value {
         json!({"id":self.id,"object":"chat.completion.chunk","created":self.clock,"model":MODEL_ID,"choices":choices})
@@ -676,7 +774,7 @@ impl Sse {
             Err(StreamFailure::Write(_)) => ServeOutcome::StreamDisconnected,
             Err(StreamFailure::Inference(err)) => {
                 let failed = failed(err);
-                if let Some(req) = self.req.take() {
+                if let Some(req) = self.writer.req.take() {
                     return respond(req, failed);
                 }
                 if self
@@ -755,7 +853,7 @@ pub fn serve_verified_model(
     };
     let server = LoopbackChat::bind(port).map_err(input)?;
     println!(
-        "Local text chat ready: http://127.0.0.1:{}/v1/chat/completions",
+        "Local text chat ready: http://127.0.0.1:{0}/v1/chat/completions or http://127.0.0.1:{0}/v1/messages",
         server.port()
     );
     loop {

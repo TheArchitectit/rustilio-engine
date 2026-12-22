@@ -1,5 +1,7 @@
 # Standard clients for local Qwen3.6 text chat
 
+For a separate Anthropic client contract and gate, see [local Anthropic Messages](qwen36-local-anthropic.md). This page is about OpenAI SDK behavior only.
+
 The [loopback JSON](qwen36-local-api.md) and [live SSE](qwen36-local-stream.md) routes use the same tiny, explicitly bounded subset of Chat Completions. The SDK gate uses released, unmodified OpenAI clients and their normal `chat.completions.create` path. It does not contact the OpenAI service or require an OpenAI key. It uses a literal placeholder key with a `127.0.0.1` base URL; this is not authentication, and the endpoint must stay on loopback.
 
 | Client | JSON and SSE fixture checks | Packed-model gate |
