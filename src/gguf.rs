@@ -15,7 +15,7 @@ const MAX_TENSORS: u64 = 32_768;
 const MAX_ITEMS: u64 = 1_048_576;
 const MAX_STRING: u64 = 2 * 1024 * 1024;
 const MAX_NAME: u64 = 1024;
-const MAX_ROW_ELEMENTS: usize = 1_048_576;
+pub(crate) const MAX_ROW_ELEMENTS: usize = 1_048_576;
 
 fn problem(msg: impl std::fmt::Display) -> Error {
     Error::Backend(format!("GGUF: {msg}"))
@@ -65,7 +65,7 @@ impl Kind {
 }
 
 /// `shape` is stored in GGUF order, with the fastest dimension first.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct TensorSpan {
     shape: Vec<u64>,
     kind: Kind,
@@ -95,7 +95,7 @@ impl TensorSpan {
     /// Local index validation alone does not authenticate the original checkpoint.
     pub fn read_rows(
         &self,
-        source: &mut (impl Read + Seek),
+        source: &mut (impl Read + Seek + ?Sized),
         first: u64,
         count: u32,
     ) -> Result<Rows> {
@@ -105,7 +105,7 @@ impl TensorSpan {
     /// Decode only if the actual slice matches a digest from a pinned reference.
     pub fn read_verified_rows(
         &self,
-        source: &mut (impl Read + Seek),
+        source: &mut (impl Read + Seek + ?Sized),
         first: u64,
         count: u32,
         sha256: &str,
@@ -115,7 +115,7 @@ impl TensorSpan {
 
     fn read_checked(
         &self,
-        source: &mut (impl Read + Seek),
+        source: &mut (impl Read + Seek + ?Sized),
         first: u64,
         count: u32,
         digest: Option<&str>,
@@ -173,6 +173,9 @@ impl Rows {
     pub fn into_weights(self) -> Vec<f32> {
         self.weights
     }
+    pub(crate) fn matvec(&self, backend: &dyn Backend, x: &[f32]) -> Result<Vec<f32>> {
+        backend.matvec(Matrix::new(self.count, self.columns, &self.weights)?, x)
+    }
     pub fn prepare<'a>(&self, backend: &'a dyn Backend) -> Result<Box<dyn PreparedMatvec + 'a>> {
         backend.prepare_matvec(Matrix::new(self.count, self.columns, &self.weights)?)
     }
@@ -180,6 +183,7 @@ impl Rows {
 
 #[derive(Debug)]
 pub struct Index {
+    logical_bytes: u64,
     pub alignment: u64,
     pub data_offset: u64,
     pub metadata: BTreeMap<String, Metadata>,
@@ -374,6 +378,7 @@ impl Index {
             return Err(problem("overlapping tensor spans"));
         }
         Ok(Self {
+            logical_bytes,
             alignment,
             data_offset,
             metadata,
@@ -396,6 +401,10 @@ impl Index {
             .read_to_end(&mut prefix)
             .map_err(problem)?;
         Self::parse_prefix(&prefix, actual.len())
+    }
+
+    pub fn logical_bytes(&self) -> u64 {
+        self.logical_bytes
     }
 
     pub fn architecture(&self) -> Option<&str> {

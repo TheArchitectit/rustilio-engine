@@ -36,6 +36,23 @@ def main():
     eps=reader.fields[arch+'.attention.layer_norm_rms_epsilon'].contents()
     rope_base=reader.fields[arch+'.rope.freq_base'].contents()
     tensors={t.name:t for t in reader.tensors}
+    by_kind={}
+    for tensor in tensors.values():
+        item=by_kind.setdefault(str(int(tensor.tensor_type)),dict(tensors=0,encoded_bytes=0))
+        item['tensors']+=1
+        item['encoded_bytes']+=tensor.n_bytes
+    def dense_mixer_totals(layers):
+        matrix_names=({'attn_qkv.weight','attn_gate.weight','ssm_alpha.weight','ssm_beta.weight','ssm_out.weight'},
+                      {'attn_q.weight','attn_k.weight','attn_v.weight','attn_output.weight'})
+        dense=[t for t in tensors.values() if t.name.startswith('blk.')
+               for _,layer,suffix in [t.name.split('.',2)] if int(layer)<layers
+               and suffix in matrix_names[int(int(layer)%4==3)]]
+        return dict(matrices=len(dense),encoded_bytes=sum(t.n_bytes for t in dense),
+                    resident_fp32_weight_bytes=sum(int(np.prod(t.shape,dtype=np.int64))*4 for t in dense))
+    accounting=dict(encoded_by_ggml_type=by_kind,logical_object_bytes=SOURCE['FILE_BYTES'],
+                    tensor_payload_bytes=sum(t.n_bytes for t in tensors.values()),
+                    index_and_header_bytes=reader.data_offset,
+                    all_base_dense_mixers=dense_mixer_totals(40),prefix_dense_mixers=dense_mixer_totals(4))
     corpus=[dict(ids=ids, steps=[[] for _ in ids]) for ids in TOKENS]
     known={(n,0):h for n,h in MIXER['PINS'].items()}
     known.update(SOURCE['MOE_PINS']); known.update(FIRST['PINS'])
@@ -130,7 +147,9 @@ def main():
             del weights
     if not extra.keys() <= coverage.keys(): raise ValueError('unused stack range pin')
     with (args.output/'oracle.json').open('x',encoding='utf-8') as f:
-        json.dump(dict(coverage=list(coverage.values()),cases=corpus),f,separators=(',',':'),allow_nan=False)
+        json.dump(dict(coverage=list(coverage.values()),cases=corpus,memory=accounting),f,separators=(',',':'),allow_nan=False)
+    stat=model.stat()
+    if hasattr(stat,'st_blocks'): print('Proof carrier: logical bytes',stat.st_size,'filesystem allocated bytes',stat.st_blocks*512,flush=True)
     print('Four-block proof:',len(coverage),'ranges;',sum(b-a for a,b in coverage.values()),'bytes without prefix',flush=True)
 
 

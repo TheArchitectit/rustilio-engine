@@ -705,6 +705,7 @@ fn real_qwen36_complete_first_block_matches_independent_oracle() {
 struct StackProof {
     coverage: Vec<(u64, u64)>,
     cases: Vec<StackCase>,
+    memory: serde_json::Value,
 }
 #[derive(Deserialize)]
 struct StackCase {
@@ -729,7 +730,37 @@ struct StackStep {
 #[test]
 #[ignore = "requires pinned four-block GGUF spans and independent full prefix oracle"]
 fn real_qwen36_four_block_stack_matches_independent_oracle() {
-    use rustilio_engine::qwen36_block::PreparedDecoderStack;
+    prove_stack(false);
+}
+
+#[test]
+#[ignore = "requires pinned four-block GGUF spans and independent full prefix oracle"]
+fn real_qwen36_four_block_stack_file_backed_matches_independent_oracle() {
+    prove_stack(true);
+}
+
+struct CountedCoverage {
+    inner: VerifiedCoverage,
+    reads: usize,
+    bytes: usize,
+    largest_read: usize,
+}
+impl Read for CountedCoverage {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let n = self.inner.read(buffer)?;
+        self.reads += 1;
+        self.bytes += n;
+        self.largest_read = self.largest_read.max(buffer.len());
+        Ok(n)
+    }
+}
+impl Seek for CountedCoverage {
+    fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
+        self.inner.seek(to)
+    }
+}
+fn prove_stack(file_backed: bool) {
+    use rustilio_engine::{qwen36_block::PreparedDecoderStack, qwen36_memory};
     let root = std::env::var_os("RUSTILIO_Q36_STACK_PROOF").expect("four-block proof directory");
     let root = Path::new(&root);
     let pack = root.join("range-backed.gguf");
@@ -744,11 +775,102 @@ fn real_qwen36_four_block_stack_matches_independent_oracle() {
     assert_eq!(proof.cases.len(), 2);
     assert_eq!(proof.cases[0].ids, [760, 6511, 314]);
     assert_eq!(proof.cases[1].ids, [2010, 4138]);
-    let mut source = VerifiedCoverage {
-        file: File::open(&pack).unwrap(),
-        ranges: proof.coverage,
+    let memory = qwen36_memory::inspect(&index).unwrap();
+    let actual = serde_json::to_value(&memory).unwrap();
+    if !file_backed {
+        let run = Command::new(env!("CARGO_BIN_EXE_rustilio-engine"))
+            .arg("plan-qwen36")
+            .arg(&pack)
+            .output()
+            .unwrap();
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&run.stdout).unwrap(),
+            actual
+        );
+    }
+    assert_eq!(
+        memory.prefix_dense_mixers.largest_decoded_tile_fp32_bytes,
+        4_194_304
+    );
+    assert_eq!(
+        memory.prefix_dense_mixers.largest_packed_tile_bytes,
+        1_114_112
+    );
+    assert_eq!(memory.prefix_file_backed_retained_dense_mixer_fp32_bytes, 0);
+    for (field, want) in proof.memory.as_object().unwrap() {
+        if field.ends_with("dense_mixers") {
+            for (dimension, x) in want.as_object().unwrap() {
+                assert_eq!(&actual[field][dimension], x, "{field}/{dimension}");
+            }
+        } else {
+            assert_eq!(&actual[field], want, "{field}");
+        }
+    }
+    // A real source contains the selected packed range; deny it during
+    // preparation to distinguish the file-backed plan from eager residency.
+    let span = &index.tensors["blk.3.attn_output.weight"];
+    let dense_span = (span.offset(), span.offset() + span.nbytes());
+    let mut source = CountedCoverage {
+        inner: VerifiedCoverage {
+            file: File::open(&pack).unwrap(),
+            ranges: proof.coverage,
+        },
+        reads: 0,
+        bytes: 0,
+        largest_read: 0,
     };
-    let stack = PreparedDecoderStack::prepare(&index, &mut source, &Cpu).unwrap();
+    let offset = source
+        .inner
+        .ranges
+        .iter()
+        .position(|x| x == &dense_span)
+        .unwrap();
+    if file_backed {
+        source.inner.ranges.remove(offset);
+    }
+    let stack = if file_backed {
+        PreparedDecoderStack::prepare_file_backed_cpu(&index, &mut source).unwrap()
+    } else {
+        PreparedDecoderStack::prepare(&index, &mut source, &Cpu).unwrap()
+    };
+    let prep_bytes = source.bytes;
+    let prep_reads = source.reads;
+    let expected_prep = memory.prefix_file_backed_static_fp32_bytes
+        + if file_backed {
+            0
+        } else {
+            memory.prefix_dense_mixers.encoded_bytes
+        };
+    assert_eq!(prep_bytes as u64, expected_prep);
+    if file_backed {
+        let mut denied = stack.start(3).unwrap();
+        let error = denied
+            .step_token(&mut source, 760)
+            .err()
+            .expect("dense projection read must fail until its packed range is supplied");
+        assert!(
+            error
+                .to_string()
+                .contains("outside the authentic provider byte ranges"),
+            "{error}"
+        );
+        assert_eq!(denied.positions(), [0; 4]);
+        assert!(denied.kv_at(0).is_none());
+        for l in 0..3 {
+            let (s, h) = denied.recurrent_at(l).unwrap();
+            assert!(s.iter().chain(h).all(|&v| v == 0.0));
+        }
+        source.inner.ranges.insert(offset, dense_span);
+    }
+    // Isolate successful and retry step I/O from preparation and laziness check.
+    source.reads = 0;
+    source.bytes = 0;
+    source.largest_read = 0;
     assert!(stack.start(0).is_err());
     assert!(stack.start(1025).is_err());
     let mut sessions = [stack.start(3).unwrap(), stack.start(2).unwrap()];
@@ -788,8 +910,13 @@ fn real_qwen36_four_block_stack_matches_independent_oracle() {
                     })
                     .collect();
                 let missing = c.steps[t][3].denied;
-                let denied = source.ranges.iter().position(|x| x == &missing).unwrap();
-                let removed = source.ranges.remove(denied);
+                let denied = source
+                    .inner
+                    .ranges
+                    .iter()
+                    .position(|x| x == &missing)
+                    .unwrap();
+                let removed = source.inner.ranges.remove(denied);
                 assert_eq!(removed, missing);
                 let e = s
                     .step_token(&mut source, token)
@@ -811,7 +938,7 @@ fn real_qwen36_four_block_stack_matches_independent_oracle() {
                     assert_eq!(s.kv_at(j), Some((k.as_slice(), v.as_slice())));
                 }
                 assert!(s.kv_at(t).is_none());
-                source.ranges.insert(denied, removed);
+                source.inner.ranges.insert(denied, removed);
             }
             let got = s.step_token(&mut source, token).unwrap();
             assert_eq!(s.positions(), [t + 1; 4]);
@@ -886,4 +1013,20 @@ fn real_qwen36_four_block_stack_matches_independent_oracle() {
         }
     }
     eprintln!("Qwen3.6 prefix 160 exact ordered expert choices; margins {margins:?}");
+    eprintln!(
+        "Memory evidence: CPU mode={}, prep_reads={prep_reads}, prep_packed_bytes={prep_bytes}, step_reads={}, step_packed_bytes={}, max_step_read_request={}",
+        if file_backed {
+            "file_backed"
+        } else {
+            "resident"
+        },
+        source.reads,
+        source.bytes,
+        source.largest_read
+    );
+    if let Ok(proc) = std::fs::read_to_string("/proc/self/status")
+        && let Some(peak) = proc.lines().find(|x| x.starts_with("VmHWM:"))
+    {
+        eprintln!("Process memory evidence: {peak}");
+    }
 }

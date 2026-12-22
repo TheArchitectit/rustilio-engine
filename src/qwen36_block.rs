@@ -2,12 +2,12 @@
 use std::io::{Read, Seek};
 
 use crate::{
-    Backend, Error, Result, Token,
+    Backend, Cpu, Error, Result, Token,
     gguf::{Index, Metadata, TensorSpan},
     qwen36::{BlockMoe, MoeOutput},
     qwen36_operators::{
-        AttentionSession, GatedDeltaSession, PreparedAttention, PreparedGatedDelta, ProposedMixer,
-        static_weights,
+        AttentionSession, GatedDeltaSession, PreparedAttention, PreparedGatedDelta,
+        ProjectionStorage, ProposedMixer, static_weights,
     },
 };
 
@@ -59,7 +59,7 @@ impl<'index, 'backend> PreparedDecoderBlock<'index, 'backend> {
         file: &mut (impl Read + Seek),
         backend: &'backend dyn Backend,
     ) -> Result<Self> {
-        Self::prepare(index, 0, file, backend)
+        Self::prepare(index, 0, file, backend, ProjectionStorage::Resident)
     }
 
     fn prepare(
@@ -67,6 +67,7 @@ impl<'index, 'backend> PreparedDecoderBlock<'index, 'backend> {
         layer: u32,
         file: &mut (impl Read + Seek),
         backend: &'backend dyn Backend,
+        storage: ProjectionStorage,
     ) -> Result<Self> {
         let embedding = index
             .tensors
@@ -87,9 +88,13 @@ impl<'index, 'backend> PreparedDecoderBlock<'index, 'backend> {
         // Binding validates both block layouts before accepting input.
         let moe = BlockMoe::bind(index, layer)?;
         let mixer = if (layer + 1).is_multiple_of(4) {
-            Mixer::Attention(PreparedAttention::prepare(index, layer, file, backend)?)
+            Mixer::Attention(PreparedAttention::prepare_with_storage(
+                index, layer, file, backend, storage,
+            )?)
         } else {
-            Mixer::Delta(PreparedGatedDelta::prepare(index, layer, file, backend)?)
+            Mixer::Delta(PreparedGatedDelta::prepare_with_storage(
+                index, layer, file, backend, storage,
+            )?)
         };
         let input_norm = static_weights(index, layer, "attn_norm.weight", &[WIDTH as u64], file)?;
         let pre_moe_norm = static_weights(
@@ -187,8 +192,8 @@ impl DecoderBlockSession<'_, '_, '_> {
             output: mixer,
             commit,
         } = match &mut self.mixer {
-            MixerState::Delta(s) => s.propose(&normalized_input)?,
-            MixerState::Attention(s) => s.propose(&normalized_input)?,
+            MixerState::Delta(s) => s.propose(&normalized_input, Some(file))?,
+            MixerState::Attention(s) => s.propose(&normalized_input, Some(file))?,
         };
         let mixer_residual = add(input, &mixer)?;
         let normalized_pre_moe = rms(&mixer_residual, &block.pre_moe_norm, block.epsilon)?;
@@ -226,12 +231,20 @@ impl<'i, 'b> PreparedDecoderStack<'i, 'b> {
         file: &mut (impl Read + Seek),
         backend: &'b dyn Backend,
     ) -> Result<Self> {
+        Self::prepare_mode(index, file, backend, ProjectionStorage::Resident)
+    }
+    fn prepare_mode(
+        index: &'i Index,
+        file: &mut (impl Read + Seek),
+        backend: &'b dyn Backend,
+        storage: ProjectionStorage,
+    ) -> Result<Self> {
         Ok(Self {
             blocks: [
-                PreparedDecoderBlock::prepare(index, 0, file, backend)?,
-                PreparedDecoderBlock::prepare(index, 1, file, backend)?,
-                PreparedDecoderBlock::prepare(index, 2, file, backend)?,
-                PreparedDecoderBlock::prepare(index, 3, file, backend)?,
+                PreparedDecoderBlock::prepare(index, 0, file, backend, storage)?,
+                PreparedDecoderBlock::prepare(index, 1, file, backend, storage)?,
+                PreparedDecoderBlock::prepare(index, 2, file, backend, storage)?,
+                PreparedDecoderBlock::prepare(index, 3, file, backend, storage)?,
             ],
         })
     }
@@ -248,6 +261,18 @@ impl<'i, 'b> PreparedDecoderStack<'i, 'b> {
             ],
             limit,
         })
+    }
+}
+
+impl<'i> PreparedDecoderStack<'i, 'static> {
+    /// The supplied seekable source for preparation and stepping must be the
+    /// same checked packed object used to produce this index. Only small
+    /// per-layer static weights are read during this preparation.
+    pub fn prepare_file_backed_cpu(
+        index: &'i Index,
+        file: &mut (impl Read + Seek),
+    ) -> Result<Self> {
+        Self::prepare_mode(index, file, &Cpu, ProjectionStorage::FileBacked)
     }
 }
 

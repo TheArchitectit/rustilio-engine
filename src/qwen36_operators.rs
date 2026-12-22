@@ -23,7 +23,15 @@ const QUERY_WIDTH: usize = QUERY_HEADS * ATTENTION_DIM;
 const KV_WIDTH: usize = KV_HEADS * ATTENTION_DIM;
 const ROTARY_DIM: usize = 64;
 const MAX_TEXT_POSITIONS: usize = 1024;
-const TILE_ROWS: usize = 256;
+pub(crate) const TILE_ROWS: usize = 256;
+
+#[derive(Clone, Copy)]
+pub(crate) enum ProjectionStorage {
+    Resident,
+    FileBacked,
+}
+pub(crate) trait WeightSource: Read + Seek {}
+impl<T: Read + Seek> WeightSource for T {}
 
 fn model_error(message: impl std::fmt::Display) -> Error {
     Error::Backend(format!("Qwen3.6 mixer: {message}"))
@@ -81,10 +89,13 @@ fn tensor<'a>(index: &'a Index, layer: u32, suffix: &str, shape: &[u64]) -> Resu
     }
 }
 
-/// Each tile is loaded once and retained across all session starts. The tile width
-/// bounds staging size but is not a CPU vectorization or GPU throughput strategy.
+enum ProjectionWeights<'a> {
+    Resident(Vec<(usize, Box<dyn PreparedMatvec + 'a>)>),
+    FileBacked(TensorSpan, &'a dyn Backend),
+}
+
 struct Projection<'a> {
-    tiles: Vec<(usize, Box<dyn PreparedMatvec + 'a>)>,
+    weights: ProjectionWeights<'a>,
     cols: usize,
     rows: usize,
 }
@@ -96,30 +107,60 @@ impl<'a> Projection<'a> {
         shape: (usize, usize),
         file: &mut (impl Read + Seek),
         backend: &'a dyn Backend,
+        storage: ProjectionStorage,
     ) -> Result<Self> {
         let (cols, rows) = shape;
         let t = tensor(index, layer, suffix, &[cols as u64, rows as u64])?;
-        let mut tiles = Vec::new();
-        for start in (0..rows).step_by(TILE_ROWS) {
-            let count = TILE_ROWS.min(rows - start);
-            let decoded = t.read_rows(file, start as u64, count as u32)?;
-            let handle = decoded.prepare(backend)?;
-            if handle.shape() != (count as u32, cols as u32) {
-                return Err(model_error("backend returned a different prepared shape"));
+        let weights = match storage {
+            ProjectionStorage::Resident => {
+                let mut tiles = Vec::new();
+                for start in (0..rows).step_by(TILE_ROWS) {
+                    let count = TILE_ROWS.min(rows - start);
+                    let decoded = t.read_rows(file, start as u64, count as u32)?;
+                    let handle = decoded.prepare(backend)?;
+                    if handle.shape() != (count as u32, cols as u32) {
+                        return Err(model_error("backend returned a different prepared shape"));
+                    }
+                    tiles.push((count, handle));
+                }
+                ProjectionWeights::Resident(tiles)
             }
-            tiles.push((count, handle));
-        }
-        Ok(Self { tiles, cols, rows })
+            ProjectionStorage::FileBacked => ProjectionWeights::FileBacked(t.clone(), backend),
+        };
+        Ok(Self {
+            weights,
+            cols,
+            rows,
+        })
     }
-    fn apply(&self, x: &[f32]) -> Result<Vec<f32>> {
+    fn apply(&self, x: &[f32], source: &mut Option<&mut dyn WeightSource>) -> Result<Vec<f32>> {
         validate(x, self.cols)?;
         let mut result = Vec::with_capacity(self.rows);
-        for (count, tile) in &self.tiles {
-            let piece = tile.apply(x)?;
-            if piece.len() != *count || piece.iter().any(|v| !v.is_finite()) {
+        let mut append = |count: usize, piece: Vec<f32>| {
+            if piece.len() != count || piece.iter().any(|v| !v.is_finite()) {
                 return Err(Error::InvalidLogits);
             }
             result.extend(piece);
+            Ok(())
+        };
+        match &self.weights {
+            ProjectionWeights::Resident(tiles) => {
+                for (count, tile) in tiles {
+                    append(*count, tile.apply(x)?)?;
+                }
+            }
+            ProjectionWeights::FileBacked(span, backend) => {
+                let file = source.as_deref_mut().ok_or(Error::Request(
+                    "file-backed Qwen3.6 projection requires its indexed source",
+                ))?;
+                for start in (0..self.rows).step_by(TILE_ROWS) {
+                    let count = TILE_ROWS.min(self.rows - start);
+                    let decoded = span.read_rows(file, start as u64, count as u32)?;
+                    // Direct CPU projection consumes the checked tile and leaves
+                    // no prepared backend copy or retained projection weights.
+                    append(count, decoded.matvec(*backend, x)?)?;
+                }
+            }
         }
         Ok(result)
     }
@@ -195,6 +236,16 @@ impl<'a> PreparedGatedDelta<'a> {
         file: &mut (impl Read + Seek),
         backend: &'a dyn Backend,
     ) -> Result<Self> {
+        Self::prepare_with_storage(index, layer, file, backend, ProjectionStorage::Resident)
+    }
+
+    pub(crate) fn prepare_with_storage(
+        index: &Index,
+        layer: u32,
+        file: &mut (impl Read + Seek),
+        backend: &'a dyn Backend,
+        storage: ProjectionStorage,
+    ) -> Result<Self> {
         let layout = Layout::bind(index)?;
         if layer >= 40 || (layer + 1).is_multiple_of(4) {
             return Err(Error::Request(
@@ -215,6 +266,7 @@ impl<'a> PreparedGatedDelta<'a> {
                 (HIDDEN, CONV_WIDTH),
                 file,
                 backend,
+                storage,
             )?,
             gate: Projection::prepare(
                 index,
@@ -223,6 +275,7 @@ impl<'a> PreparedGatedDelta<'a> {
                 (HIDDEN, VALUE_WIDTH),
                 file,
                 backend,
+                storage,
             )?,
             alpha: Projection::prepare(
                 index,
@@ -231,6 +284,7 @@ impl<'a> PreparedGatedDelta<'a> {
                 (HIDDEN, VALUE_HEADS),
                 file,
                 backend,
+                storage,
             )?,
             beta: Projection::prepare(
                 index,
@@ -239,6 +293,7 @@ impl<'a> PreparedGatedDelta<'a> {
                 (HIDDEN, VALUE_HEADS),
                 file,
                 backend,
+                storage,
             )?,
             out: Projection::prepare(
                 index,
@@ -247,6 +302,7 @@ impl<'a> PreparedGatedDelta<'a> {
                 (VALUE_WIDTH, HIDDEN),
                 file,
                 backend,
+                storage,
             )?,
             dt: static_weights(index, layer, "ssm_dt.bias", &[VALUE_HEADS as u64], file)?,
             conv: static_weights(
@@ -286,21 +342,25 @@ impl GatedDeltaSession<'_, '_> {
     }
 
     pub fn step(&mut self, input: &[f32]) -> Result<Vec<f32>> {
-        let ProposedMixer { output, commit } = self.propose(input)?;
+        let ProposedMixer { output, commit } = self.propose(input, None)?;
         commit();
         Ok(output)
     }
 
-    pub(crate) fn propose(&mut self, input: &[f32]) -> Result<ProposedMixer<'_>> {
+    pub(crate) fn propose(
+        &mut self,
+        input: &[f32],
+        mut source: Option<&mut dyn WeightSource>,
+    ) -> Result<ProposedMixer<'_>> {
         validate(input, HIDDEN)?;
         if self.accepted >= MAX_TEXT_POSITIONS {
             return Err(Error::Request("Qwen3.6 local mixer position limit reached"));
         }
         let m = self.model;
-        let raw = m.qkv.apply(input)?;
-        let z = m.gate.apply(input)?;
-        let alpha = m.alpha.apply(input)?;
-        let beta = m.beta.apply(input)?;
+        let raw = m.qkv.apply(input, &mut source)?;
+        let z = m.gate.apply(input, &mut source)?;
+        let alpha = m.alpha.apply(input, &mut source)?;
+        let beta = m.beta.apply(input, &mut source)?;
         let mut mixed = Vec::with_capacity(CONV_WIDTH);
         for (i, weights) in m.conv.as_chunks::<TAPS>().0.iter().enumerate() {
             let mut v = 0.0;
@@ -358,7 +418,7 @@ impl GatedDeltaSession<'_, '_> {
             }
         }
         validate(&next, self.state.len())?;
-        let output = m.out.apply(&projected)?;
+        let output = m.out.apply(&projected, &mut source)?;
         let commit = Box::new(move || {
             self.history.rotate_left(CONV_WIDTH);
             self.history[(TAPS - 2) * CONV_WIDTH..].copy_from_slice(&raw);
@@ -391,6 +451,16 @@ impl<'a> PreparedAttention<'a> {
         file: &mut (impl Read + Seek),
         backend: &'a dyn Backend,
     ) -> Result<Self> {
+        Self::prepare_with_storage(index, layer, file, backend, ProjectionStorage::Resident)
+    }
+
+    pub(crate) fn prepare_with_storage(
+        index: &Index,
+        layer: u32,
+        file: &mut (impl Read + Seek),
+        backend: &'a dyn Backend,
+        storage: ProjectionStorage,
+    ) -> Result<Self> {
         let l = Layout::bind(index)?;
         if layer >= 40 || !(layer + 1).is_multiple_of(4) {
             return Err(Error::Request(
@@ -405,6 +475,7 @@ impl<'a> PreparedAttention<'a> {
                 (HIDDEN, QUERY_WIDTH * 2),
                 file,
                 backend,
+                storage,
             )?,
             key: Projection::prepare(
                 index,
@@ -413,6 +484,7 @@ impl<'a> PreparedAttention<'a> {
                 (HIDDEN, KV_WIDTH),
                 file,
                 backend,
+                storage,
             )?,
             value: Projection::prepare(
                 index,
@@ -421,6 +493,7 @@ impl<'a> PreparedAttention<'a> {
                 (HIDDEN, KV_WIDTH),
                 file,
                 backend,
+                storage,
             )?,
             out: Projection::prepare(
                 index,
@@ -429,6 +502,7 @@ impl<'a> PreparedAttention<'a> {
                 (QUERY_WIDTH, HIDDEN),
                 file,
                 backend,
+                storage,
             )?,
             q_norm: static_weights(
                 index,
@@ -474,19 +548,23 @@ impl AttentionSession<'_, '_> {
             .map(|(k, v)| (k.as_slice(), v.as_slice()))
     }
     pub fn step(&mut self, input: &[f32]) -> Result<Vec<f32>> {
-        let ProposedMixer { output, commit } = self.propose(input)?;
+        let ProposedMixer { output, commit } = self.propose(input, None)?;
         commit();
         Ok(output)
     }
-    pub(crate) fn propose(&mut self, input: &[f32]) -> Result<ProposedMixer<'_>> {
+    pub(crate) fn propose(
+        &mut self,
+        input: &[f32],
+        mut source: Option<&mut dyn WeightSource>,
+    ) -> Result<ProposedMixer<'_>> {
         validate(input, HIDDEN)?;
         if self.cache.len() == self.limit {
             return Err(Error::Request("Qwen3.6 attention context limit reached"));
         }
         let m = self.model;
-        let mut wq = m.query_gate.apply(input)?;
-        let mut k = m.key.apply(input)?;
-        let v = m.value.apply(input)?;
+        let mut wq = m.query_gate.apply(input, &mut source)?;
+        let mut k = m.key.apply(input, &mut source)?;
+        let v = m.value.apply(input, &mut source)?;
         let p = self.cache.len() as f32;
         for head in k.as_chunks_mut::<ATTENTION_DIM>().0 {
             normalize_rotate(head, &m.k_norm, m.epsilon, &m.frequencies, p);
@@ -527,7 +605,7 @@ impl AttentionSession<'_, '_> {
                 *y *= sigmoid(g);
             }
         }
-        let output = m.out.apply(&combined)?;
+        let output = m.out.apply(&combined, &mut source)?;
         let commit = Box::new(move || self.cache.push((k, v)));
         Ok(ProposedMixer { output, commit })
     }
