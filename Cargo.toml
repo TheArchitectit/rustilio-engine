@@ -1,0 +1,15 @@
+[package]
+name = "rustilio-engine"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+default = []
+cuda = ["dep:cudarc"]
+
+[dependencies]
+cudarc = { version = "=0.19.10", optional = true, default-features = false, features = ["std", "driver", "nvrtc", "dynamic-loading", "cuda-12080"] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"

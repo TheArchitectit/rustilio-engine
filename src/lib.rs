@@ -1,0 +1,202 @@
+//! Shared greedy token runtime and a small FP32 backend contract.
+
+#[cfg(feature = "cuda")]
+pub mod cuda;
+pub mod fixtures;
+
+#[derive(Debug)]
+pub enum Error {
+    Shape(&'static str),
+    Request(&'static str),
+    InvalidLogits,
+    Backend(String),
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Shape(msg) => write!(out, "invalid shape: {msg}"),
+            Self::Request(msg) => write!(out, "invalid request: {msg}"),
+            Self::InvalidLogits => write!(out, "model returned invalid logits"),
+            Self::Backend(msg) => write!(out, "{msg}"),
+        }
+    }
+}
+impl std::error::Error for Error {}
+pub type Result<T> = std::result::Result<T, Error>;
+
+#[derive(Clone, Copy)]
+pub struct Matrix<'a> {
+    rows: u32,
+    cols: u32,
+    data: &'a [f32],
+}
+
+impl<'a> Matrix<'a> {
+    pub fn new(rows: u32, cols: u32, data: &'a [f32]) -> Result<Self> {
+        if rows == 0 || cols == 0 {
+            return Err(Error::Shape("dimensions must be nonzero"));
+        }
+        // This also caps the grid and ensures a u32 kernel index cannot wrap.
+        if rows > i32::MAX as u32 {
+            return Err(Error::Shape("too many rows"));
+        }
+        if (rows as usize).checked_mul(cols as usize) != Some(data.len()) {
+            return Err(Error::Shape("weight length must equal rows times columns"));
+        }
+        Ok(Self { rows, cols, data })
+    }
+    pub fn rows(self) -> u32 {
+        self.rows
+    }
+    pub fn cols(self) -> u32 {
+        self.cols
+    }
+    pub fn data(self) -> &'a [f32] {
+        self.data
+    }
+    pub fn check_input(self, input: &[f32]) -> Result<()> {
+        if input.len() != self.cols as usize {
+            return Err(Error::Shape("input length must equal columns"));
+        }
+        Ok(())
+    }
+}
+
+pub trait Backend {
+    fn matvec(&self, weights: Matrix<'_>, input: &[f32]) -> Result<Vec<f32>>;
+}
+
+#[derive(Default, Clone, Copy)]
+pub struct Cpu;
+impl Backend for Cpu {
+    fn matvec(&self, weights: Matrix<'_>, input: &[f32]) -> Result<Vec<f32>> {
+        weights.check_input(input)?;
+        Ok(weights
+            .data()
+            .chunks_exact(weights.cols() as usize)
+            .map(|row| row.iter().zip(input).fold(0.0, |sum, (w, x)| sum + w * x))
+            .collect())
+    }
+}
+
+pub type Token = u32;
+
+#[derive(Clone, Copy)]
+pub struct ModelSpec {
+    pub vocab: u32,
+    pub eos: Token,
+    pub max_context: usize,
+}
+
+pub trait Model {
+    fn spec(&self) -> ModelSpec;
+    /// Return one finite score per token for the next position.
+    fn logits(&self, backend: &dyn Backend, context: &[Token]) -> Result<Vec<f32>>;
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Stop {
+    Eos,
+    TokenLimit,
+    ContextLimit,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Generation {
+    /// Generated tokens only. EOS is not included.
+    pub tokens: Vec<Token>,
+    pub stop: Stop,
+}
+
+pub struct Runtime<'a> {
+    backend: &'a dyn Backend,
+}
+impl<'a> Runtime<'a> {
+    pub fn new(backend: &'a dyn Backend) -> Self {
+        Self { backend }
+    }
+
+    pub fn generate(
+        &self,
+        model: &dyn Model,
+        prompt: &[Token],
+        max_new: usize,
+    ) -> Result<Generation> {
+        let spec = model.spec();
+        if spec.eos >= spec.vocab || spec.max_context == 0 {
+            return Err(Error::Request(
+                "model has an invalid token or context specification",
+            ));
+        }
+        if prompt.is_empty() || prompt.len() > spec.max_context {
+            return Err(Error::Request(
+                "prompt must fit the model's context and be nonempty",
+            ));
+        }
+        if prompt.iter().any(|&token| token >= spec.vocab) {
+            return Err(Error::Request(
+                "prompt has a token outside the model vocabulary",
+            ));
+        }
+        let mut context = prompt.to_vec();
+        let mut tokens = Vec::new();
+        for _ in 0..max_new {
+            if context.len() == spec.max_context {
+                return Ok(Generation {
+                    tokens,
+                    stop: Stop::ContextLimit,
+                });
+            }
+            let logits = model.logits(self.backend, &context)?;
+            if logits.len() != spec.vocab as usize || logits.iter().any(|x| !x.is_finite()) {
+                return Err(Error::InvalidLogits);
+            }
+            let mut best = 0;
+            // Keep the lowest token ID on ties, including signed zero.
+            for index in 1..logits.len() {
+                if logits[index] > logits[best] {
+                    best = index;
+                }
+            }
+            if best as Token == spec.eos {
+                return Ok(Generation {
+                    tokens,
+                    stop: Stop::Eos,
+                });
+            }
+            tokens.push(best as Token);
+            context.push(best as Token);
+        }
+        Ok(Generation {
+            tokens,
+            stop: Stop::TokenLimit,
+        })
+    }
+}
+
+/// Compare finite FP32 values against the CPU oracle using an absolute + relative bound.
+pub fn check_parity(reference: &[f32], actual: &[f32], atol: f32, rtol: f32) -> Result<f32> {
+    if !atol.is_finite() || !rtol.is_finite() || atol < 0.0 || rtol < 0.0 {
+        return Err(Error::Request(
+            "parity tolerances must be finite and nonnegative",
+        ));
+    }
+    if reference.len() != actual.len() || reference.is_empty() {
+        return Err(Error::Shape(
+            "parity requires nonempty vectors of equal length",
+        ));
+    }
+    let mut max_delta = 0.0_f64;
+    for (index, (&expected, &value)) in reference.iter().zip(actual).enumerate() {
+        let delta = (f64::from(expected) - f64::from(value)).abs();
+        let bound = f64::from(atol) + f64::from(rtol) * f64::from(expected).abs();
+        if !expected.is_finite() || !value.is_finite() || delta > bound {
+            return Err(Error::Backend(format!(
+                "parity failed at index {index}: CPU {expected}, backend {value}, tolerance {bound}"
+            )));
+        }
+        max_delta = max_delta.max(delta);
+    }
+    Ok(max_delta as f32)
+}

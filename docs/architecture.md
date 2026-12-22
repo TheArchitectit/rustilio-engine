@@ -1,0 +1,14 @@
+# Architecture and next boundary
+
+- **Runtime:** validates a prompt, owns the shared greedy loop, and handles EOS, output limits, context limits and deterministic ties. There is one synchronous request at a time. It does not yet own a service, scheduler, or cache allocator.
+- **Models:** expose vocabulary, EOS, context limit and next-token logits. The two fixtures encode different topologies and use operations provided by the same backend. They use only the final input token and have no tokenizer, attention or persistent state.
+- **Backends:** CPU and CUDA implement the same checked row-major FP32 matrix-vector operation. CUDA creates a stream and commits to the requested device. It currently allocates and transfers around each projection; the residual fixture's non-matvec math runs on the host. This is a correctness path, not a throughput path. The only project-level unsafe code is at CUDA library probes and kernel launch.
+
+## Staging the multi-model platform
+
+1. Run the hardware parity command on a known-good NVIDIA GPU with approved spare capacity. Save device, driver, NVRTC version, source revision, per-check deltas and exit status. A successful Ada run verifies only that tested device and software stack.
+2. Before adding real model adapters, replace the illustrative host-vector backend seam with model- and session-scoped device tensor handles and explicit upload, dispatch and readback. Define storage ownership and cancellation cleanup. Keep the CPU oracle and require per-op shape, dtype and numerical tests. Do not optimize based on this host-copy starter.
+3. Load one small, license-verified checkpoint into one adapter, with a pinned tokenizer, weights and CPU golden outputs. Start with a small Qwen-family configuration only if its model card and tensor format are verified. Define the adapter's prefill/decode and cache needs, without moving family-specific layout and math into the shared runtime. Validate on one CUDA device before measuring speed or memory.
+4. Add a materially different second adapter, targeting Glimmer only after verifying the exact checkpoint, model license, and reference behavior. Use an independently acquired legal reference for comparison. The pass condition is that both run through the same request loop and serving contract without per-family scheduler or server forks. Add batching, KV-cache policy, optimized kernels, and serving only with a working two-adapter baseline or a specific measured need.
+
+Patterns learned from prior code review informed the boundary only. No Strata files, weights, fixtures or kernels are included. Keep compatibility reference inputs separate from this project, record provenance before adding any external source or weights, and do not set a project license or publish artifacts without the owner's direction. The optional Rust CUDA binding and its dependencies remain governed by their own licenses.
