@@ -1335,7 +1335,7 @@ mod qwen36_generation {
     const PREFIX: u64 = 16 * 1024 * 1024;
     const LOGICAL: u64 = 22_853_663_008;
     type Row = (u64, u64, u64, String, String); // compact, logical, length, label, digest
-    type Map = Vec<(u64, u64, u64)>; // logical start and end, compact start
+    type Map = Vec<(u64, u64, u64, usize)>; // logical start/end, compact start and file index
     #[derive(Deserialize)]
     struct Oracle {
         ids: Vec<u32>,
@@ -1351,7 +1351,7 @@ mod qwen36_generation {
     }
 
     struct Compact {
-        file: File,
+        files: Vec<File>,
         p: u64,
         covered: Rc<Map>,
         deny: Rc<Cell<bool>>,
@@ -1376,11 +1376,11 @@ mod qwen36_generation {
             if buf.is_empty() || self.p == LOGICAL {
                 return Ok(0);
             }
-            let i = self.covered.partition_point(|&(a, _, _)| a <= self.p);
-            let &(a, b, c) = self
+            let i = self.covered.partition_point(|&(a, _, _, _)| a <= self.p);
+            let &(a, b, c, file) = self
                 .covered
                 .get(i.wrapping_sub(1))
-                .filter(|&&(_, b, _)| self.p < b)
+                .filter(|&&(_, b, _, _)| self.p < b)
                 .ok_or_else(|| io::Error::other("unbacked packed range"))?;
             let bytes = (b - self.p).min(buf.len() as u64) as usize;
             if self.deny.get() && self.p < self.late.1 && self.p + bytes as u64 > self.late.0 {
@@ -1389,8 +1389,8 @@ mod qwen36_generation {
                     "deliberately denied final vocabulary tile",
                 ));
             }
-            self.file.seek(SeekFrom::Start(c + self.p - a))?;
-            let n = self.file.read(&mut buf[..bytes])?;
+            self.files[file].seek(SeekFrom::Start(c + self.p - a))?;
+            let n = self.files[file].read(&mut buf[..bytes])?;
             self.p += n as u64;
             Ok(n)
         }
@@ -1435,36 +1435,13 @@ mod qwen36_generation {
             "c459e3b583bcc17a3492b19802bc681623b91243e329bc0e864bbd52363ba59f"
         );
         let index = Index::parse_prefix(&prefix, LOGICAL).unwrap();
-        let rows: Vec<Row> =
-            serde_json::from_reader(File::open(root.join("ranges-compact.json")).unwrap()).unwrap();
-        let mut ranges = Vec::with_capacity(rows.len());
-        let mut cursor = PREFIX;
-        let mut sha = Sha256::new();
-        let mut buf = vec![0; 1024 * 1024];
-        for (c, a, n, label, digest) in rows {
-            assert_eq!(c, cursor);
-            assert!(n > 0 && n <= LOGICAL && a <= LOGICAL - n);
-            {
-                let mut remaining = n;
-                while remaining > 0 {
-                    let k = remaining.min(buf.len() as u64) as usize;
-                    bytes.read_exact(&mut buf[..k]).unwrap();
-                    sha.update(&buf[..k]);
-                    remaining -= k as u64;
-                }
-                assert_eq!(format!("{:x}", sha.finalize_reset()), digest, "{label}");
-            }
-            ranges.push((a, a + n, c));
-            cursor += n;
-        }
-        assert_eq!(cursor, bytes.metadata().unwrap().len());
-        ranges.sort_unstable();
-        assert!(ranges.windows(2).all(|w| w[0].1 <= w[1].0));
-        drop(bytes);
+        let ranges = audit_file(&root.join("ranges-compact.json"), &mut bytes, PREFIX, 0);
         let n_ranges = ranges.len();
+        let cursor = bytes.metadata().unwrap().len();
         assert_eq!(n_ranges, 3430);
         assert_eq!(cursor, 3_914_681_344);
-        let covered = Rc::new(ranges);
+        drop(bytes);
+        let covered = sorted_checked(ranges);
         let tensor = &index.tensors["output.weight"];
         let end = tensor.offset() + tensor.nbytes();
         let late = (end - 2048_u64 / 32 * 34 * 512, end); // final 512 Q8_0 output rows
@@ -1472,7 +1449,7 @@ mod qwen36_generation {
         let fault_count = Rc::new(Cell::new(0));
         let factory = || {
             Ok(Compact {
-                file: File::open(&packed).unwrap(),
+                files: vec![File::open(&packed).unwrap()],
                 p: 0,
                 covered: covered.clone(),
                 deny: deny.clone(),
@@ -1597,4 +1574,296 @@ mod qwen36_generation {
             n_ranges
         );
     }
+
+    fn sorted_checked(mut map: Map) -> Rc<Map> {
+        map.sort_unstable();
+        assert!(map.windows(2).all(|w| w[0].1 <= w[1].0));
+        Rc::new(map)
+    }
+
+    fn audit_file(manifest: &Path, bytes: &mut File, start: u64, file: usize) -> Map {
+        let rows: Vec<Row> = serde_json::from_reader(File::open(manifest).unwrap()).unwrap();
+        let mut ranges = Vec::with_capacity(rows.len());
+        let mut cursor = start;
+        let mut sh = Sha256::new();
+        let mut buf = vec![0u8; 1024 * 1024];
+        assert_eq!(bytes.stream_position().unwrap(), start);
+        for (c, a, n, label, digest) in rows {
+            assert_eq!(c, cursor);
+            assert!(n > 0 && n <= LOGICAL && a <= LOGICAL - n);
+            let mut remaining = n;
+            while remaining > 0 {
+                let k = remaining.min(buf.len() as u64) as usize;
+                bytes.read_exact(&mut buf[..k]).unwrap();
+                sh.update(&buf[..k]);
+                remaining -= k as u64;
+            }
+            assert_eq!(format!("{:x}", sh.finalize_reset()), digest, "{label}");
+            ranges.push((a, a + n, c, file));
+            cursor += n;
+        }
+        assert_eq!(cursor, bytes.metadata().unwrap().len());
+        ranges
+    }
+
+    #[derive(Deserialize)]
+    struct ChatOracle {
+        ids: Vec<u32>,
+        layers: usize,
+        winner: u32,
+        gap: f64,
+        logits: Vec<f32>,
+        ranking: Vec<u32>,
+        text: String,
+        stop: String,
+    }
+
+    fn chat_case(check_logits: bool) {
+        use rustilio_engine::qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat};
+        let root = std::env::var_os("RUSTILIO_Q36_CHAT_PROOF").expect("Qwen3.6 packed chat proof");
+        let root = Path::new(&root);
+        let model_pack = root.join("ranges-compact.bin");
+        let chat_pack = root.join("ranges-chat.bin");
+        let mut prefix = vec![0; PREFIX as usize];
+        let mut base = File::open(&model_pack).unwrap();
+        base.read_exact(&mut prefix).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&prefix)),
+            "c459e3b583bcc17a3492b19802bc681623b91243e329bc0e864bbd52363ba59f"
+        );
+        let index = Index::parse_prefix(&prefix, LOGICAL).unwrap();
+        drop(prefix);
+        let mut map = audit_file(&root.join("ranges-compact.json"), &mut base, PREFIX, 0);
+        assert_eq!(map.len(), 3430);
+        map.extend(audit_file(
+            &root.join("ranges-chat.json"),
+            &mut File::open(&chat_pack).unwrap(),
+            0,
+            1,
+        ));
+        let covered = sorted_checked(map);
+        let factory = || {
+            Ok(Compact {
+                files: vec![
+                    File::open(&model_pack).unwrap(),
+                    File::open(&chat_pack).unwrap(),
+                ],
+                p: 0,
+                covered: covered.clone(),
+                deny: Rc::new(Cell::new(false)),
+                late: (0, 0),
+                fault_count: Rc::new(Cell::new(0)),
+            })
+        };
+        let model = FileBackedQwen36::prepare(&index, factory, 16).unwrap();
+        let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
+        let messages = [ChatMessage::User("Hi")];
+        let options = ChatOptions {
+            enable_thinking: true,
+            preserve_thinking: false,
+        };
+        let oracle: ChatOracle =
+            serde_json::from_reader(File::open(root.join("chat-prefill-oracle.json")).unwrap())
+                .unwrap();
+        assert_eq!(oracle.layers, 40);
+        assert_eq!(oracle.ids.len(), 11);
+        assert!(oracle.gap > 1e-4);
+        let prompt = Qwen36Chat::bind(&index)
+            .unwrap()
+            .prompt(&tokenizer, &messages, options)
+            .unwrap();
+        assert_eq!(prompt.ids, oracle.ids);
+        if check_logits {
+            let mut session = model.start_session().unwrap();
+            let got = session.prefill(&prompt.ids).unwrap();
+            assert_eq!(session.positions(), Some(vec![11; 40]));
+            assert_eq!(greedy_id(&got, QWEN36_VOCAB).unwrap(), oracle.winner);
+            let mut ranked: Vec<_> = (0..QWEN36_VOCAB).collect();
+            ranked.sort_unstable_by(|&a, &b| {
+                got[b as usize]
+                    .partial_cmp(&got[a as usize])
+                    .unwrap()
+                    .then(a.cmp(&b))
+            });
+            assert_eq!(ranked[..5], oracle.ranking);
+            let max = check_parity(&oracle.logits, &got, 5e-4, 5e-5).unwrap();
+            eprintln!(
+                "Real chat prefill: {} tokens, {} logits, max_abs={max:.8e}, winner={}, gap={:.8e}",
+                prompt.ids.len(),
+                got.len(),
+                oracle.winner,
+                oracle.gap
+            );
+        } else {
+            let got = model
+                .generate_chat(&tokenizer, &messages, options, 1)
+                .unwrap();
+            let (stop, expected) = match oracle.stop.as_str() {
+                "Eos" => (Stop::Eos, vec![]),
+                "TokenLimit" => (Stop::TokenLimit, vec![oracle.winner]),
+                other => panic!("unexpected stop {other}"),
+            };
+            assert_eq!(got.generation.stop, stop);
+            assert_eq!(got.generation.tokens, expected);
+            assert_eq!(got.text, oracle.text);
+            eprintln!("Real Qwen3.6 shared-loop chat result: {got:?}");
+        }
+    }
+
+    #[test]
+    #[ignore = "requires independently selected real Qwen3.6 chat prefix ranges"]
+    fn real_chat_prefill_matches_full_vocabulary() {
+        chat_case(true);
+    }
+
+    #[test]
+    #[ignore = "requires independently selected real Qwen3.6 chat prefix ranges"]
+    fn real_chat_prefix_uses_shared_generation() {
+        chat_case(false);
+    }
+}
+
+#[cfg(feature = "qwen36-tokenizer")]
+#[test]
+#[ignore = "requires pinned packed template prefix, tokenizer and independent Jinja output"]
+fn real_qwen36_text_chat_matches_packed_jinja() {
+    use rustilio_engine::{
+        qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat},
+        qwen36_tokenizer::Qwen36Tokenizer,
+    };
+    #[derive(Deserialize)]
+    struct Message {
+        role: String,
+        content: String,
+        reasoning_content: Option<String>,
+    }
+    #[derive(Deserialize)]
+    struct Case {
+        name: String,
+        messages: Vec<Message>,
+        enable_thinking: bool,
+        preserve_thinking: bool,
+        rendered: String,
+        ids: Vec<u32>,
+    }
+    #[derive(Deserialize)]
+    struct Proof {
+        cases: Vec<Case>,
+        stop_ids: Vec<u32>,
+    }
+    let dir = std::env::var_os("RUSTILIO_Q36_CHAT_PROOF").expect("packed chat evidence folder");
+    let dir = Path::new(&dir);
+    let mut prefix = vec![0u8; 16 * 1024 * 1024];
+    File::open(dir.join("ranges-compact.bin"))
+        .unwrap()
+        .read_exact(&mut prefix)
+        .unwrap();
+    let mut index = Index::parse_prefix(&prefix, 22_853_663_008).unwrap();
+    let tokenizer = Qwen36Tokenizer::load(&dir.join("tokenizer.json")).unwrap();
+    let chat = Qwen36Chat::bind(&index).unwrap();
+    let proof: Proof =
+        serde_json::from_reader(File::open(dir.join("chat-oracle.json")).unwrap()).unwrap();
+    assert_eq!(proof.cases.len(), 7);
+    assert_eq!(proof.stop_ids, [248046, 248044]);
+    assert_eq!(tokenizer.encode("<|im_end|>").unwrap(), [proof.stop_ids[0]]);
+    assert_eq!(
+        tokenizer.encode("<|endoftext|>").unwrap(),
+        [proof.stop_ids[1]]
+    );
+    for case in &proof.cases {
+        let messages: Vec<_> = case
+            .messages
+            .iter()
+            .map(|m| match m.role.as_str() {
+                "developer" => ChatMessage::Developer(&m.content),
+                "system" => ChatMessage::System(&m.content),
+                "user" => ChatMessage::User(&m.content),
+                "assistant" => ChatMessage::Assistant {
+                    content: &m.content,
+                    reasoning: m.reasoning_content.as_deref(),
+                },
+                role => panic!("unsupported oracle role {role}"),
+            })
+            .collect();
+        let out = chat
+            .prompt(
+                &tokenizer,
+                &messages,
+                ChatOptions {
+                    enable_thinking: case.enable_thinking,
+                    preserve_thinking: case.preserve_thinking,
+                },
+            )
+            .unwrap();
+        assert_eq!(out.rendered, case.rendered, "{}", case.name);
+        assert_eq!(out.ids, case.ids, "{}", case.name);
+        eprintln!(
+            "{}: {} bytes, {} exact IDs",
+            case.name,
+            out.rendered.len(),
+            out.ids.len()
+        );
+    }
+    let opts = ChatOptions {
+        enable_thinking: true,
+        preserve_thinking: true,
+    };
+    assert!(chat.prompt(&tokenizer, &[], opts).is_err());
+    assert!(
+        chat.prompt(
+            &tokenizer,
+            &[ChatMessage::User("one"), ChatMessage::User("two")],
+            opts
+        )
+        .is_err()
+    );
+    assert!(
+        chat.prompt(
+            &tokenizer,
+            &[
+                ChatMessage::User("one"),
+                ChatMessage::System("instruction"),
+                ChatMessage::User("two")
+            ],
+            opts
+        )
+        .is_err()
+    );
+    for marker in [
+        "<|im_start|>",
+        "<|im_end|>",
+        "<|endoftext|>",
+        "<think>",
+        "</think>",
+        "<tool_response>",
+        "<|vision_start|>",
+    ] {
+        let text = format!("a {marker} b");
+        assert!(
+            chat.prompt(&tokenizer, &[ChatMessage::User(&text)], opts)
+                .is_err(),
+            "{marker}"
+        );
+        let history = [
+            ChatMessage::User("hi"),
+            ChatMessage::Assistant {
+                content: "hello",
+                reasoning: Some(&text),
+            },
+            ChatMessage::User("hi"),
+        ];
+        assert!(chat.prompt(&tokenizer, &history, opts).is_err(), "{marker}");
+    }
+    assert!(
+        chat.prompt(
+            &tokenizer,
+            &[ChatMessage::User(&"x".repeat(256 * 1024 + 1))],
+            opts
+        )
+        .is_err()
+    );
+    if let Some(Metadata::Text(source)) = index.metadata.get_mut("tokenizer.chat_template") {
+        source.push(' ');
+    }
+    assert!(Qwen36Chat::bind(&index).is_err());
 }

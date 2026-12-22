@@ -1,0 +1,7 @@
+# Design
+
+Bind the typed chat renderer to the exact packed template digest and the exact pinned tokenizer. These model bytes carry the Unsloth Jinja template, not the distinct Strata Qwen4 reasoning-effort template. A bounded text-only subset supports up to two initial system/developer headers, alternating user and assistant turns ending in a user turn, explicit reasoning enablement, and an optional reasoning field on historical assistant turns. Match the pack's whitespace, merging, historical reasoning retention and generation suffix. Reject unsupported roles, malformed order and reserved markup in caller text rather than treating it as trusted protocol control. Do not evaluate arbitrary template code in Rust.
+
+Ground the stop set from the exact GGUF and pinned Strata Qwen path. Preserve the raw path's prior primary EOS behavior. If a second chat stop is supported by source, route it through an explicit scoped stop-set option in the existing shared generation loop, not a second selection loop. Use lifecycle spies to prove both end IDs are not emitted or fed back, without counting fixture output as real Qwen EOS.
+
+Independently evaluate the exact GGUF Jinja with Python Jinja2 and encode with the pinned tokenizer, comparing rendered bytes and IDs. For a real short chat prefill, expand the compact CPU range proof only as needed, score all logits independently, and distinguish that from a whole bare-id or upstream service check.

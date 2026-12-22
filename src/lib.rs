@@ -11,6 +11,8 @@ pub mod qwen36;
 #[cfg(feature = "gguf")]
 pub mod qwen36_block;
 #[cfg(feature = "qwen36-tokenizer")]
+pub mod qwen36_chat;
+#[cfg(feature = "qwen36-tokenizer")]
 pub mod qwen36_generate;
 #[cfg(feature = "gguf")]
 pub mod qwen36_head;
@@ -234,7 +236,9 @@ impl<'a> Runtime<'a> {
         prompt: &[Token],
         max_new: usize,
     ) -> Result<Generation> {
-        generate_with(model.spec(), prompt, max_new, || model.start(self.backend))
+        generate_with(model.spec(), prompt, max_new, &[], || {
+            model.start(self.backend)
+        })
     }
 
     /// Use the same request loop with a model whose backend is already bound.
@@ -243,7 +247,18 @@ impl<'a> Runtime<'a> {
         prompt: &[Token],
         max_new: usize,
     ) -> Result<Generation> {
-        generate_with(model.spec(), prompt, max_new, || model.start())
+        Self::generate_prepared_with_stops(model, prompt, max_new, &[])
+    }
+    /// Add request-scoped end IDs without changing a model's primary EOS.
+    pub fn generate_prepared_with_stops(
+        model: &dyn PreparedModel,
+        prompt: &[Token],
+        max_new: usize,
+        additional_stops: &[Token],
+    ) -> Result<Generation> {
+        generate_with(model.spec(), prompt, max_new, additional_stops, || {
+            model.start()
+        })
     }
 }
 
@@ -251,12 +266,16 @@ fn generate_with<'a>(
     spec: ModelSpec,
     prompt: &[Token],
     max_new: usize,
+    additional_stops: &[Token],
     open: impl FnOnce() -> Result<Box<dyn ModelSession + 'a>>,
 ) -> Result<Generation> {
     if spec.eos >= spec.vocab || spec.max_context == 0 {
         return Err(Error::Request(
             "model has an invalid token or context specification",
         ));
+    }
+    if additional_stops.iter().any(|&token| token >= spec.vocab) {
+        return Err(Error::Request("stop token outside the model vocabulary"));
     }
     if prompt.is_empty() || prompt.len() > spec.max_context {
         return Err(Error::Request(
@@ -295,7 +314,7 @@ fn generate_with<'a>(
             session.decode(tokens[step - 1])?
         };
         let best = greedy_id(&logits, spec.vocab)?;
-        if best == spec.eos {
+        if best == spec.eos || additional_stops.contains(&best) {
             return Ok(Generation {
                 tokens,
                 stop: Stop::Eos,
