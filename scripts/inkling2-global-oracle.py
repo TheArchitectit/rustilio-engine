@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Replay exact packed first-global-layer ranges after the independent static prelude."""
+import argparse
+import importlib.util
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location('inkling_static', Path(__file__).with_name('inkling2-static-oracle.py'))
+stack = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(stack)
+PINS = Path(__file__).with_name('inkling2-global-ranges.tsv')
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    for name in ('directory', 'swa_directory', 'first_directory', 'static_directory'):
+        p.add_argument(name, type=Path)
+    a = p.parse_args()
+    pins = {(int(s), int(n)): sha for line in PINS.read_text().splitlines()
+            if line and not line.startswith('#') for s, n, sha in [line.split()]}
+
+    def get(s, n):
+        digest = pins[(s, n)]
+        data = stack.swa.pin.fetch(s, n)
+        stack.swa.pin.pin(data, digest, (s, n))
+        return data
+
+    result = stack.replay(a.directory, a.swa_directory, a.first_directory, get, a.static_directory)
+    if {(s, n) for s, n, _, _ in result['ranges']} != pins.keys():
+        raise ValueError('unexpected global layer proof coverage')
+
+
+if __name__ == '__main__':
+    main()

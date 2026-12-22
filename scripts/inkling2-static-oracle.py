@@ -64,13 +64,60 @@ def attention(inputs, w):
     return branches
 
 
-def replay(directory, swa_dir, first_dir, acquire):
+def global_attention(inputs, w):
+    k_lags, v_lags, out_lags, keys, values = [], [], [], [], []
+    traces = []
+
+    def dynamic_conv(current, history, static, head_taps):
+        chronological = np.stack([np.zeros_like(current)] * (3 - len(history)) + history + [current], axis=1)
+        taps = np.repeat(head_taps.reshape(KH, 4), HEAD, axis=0)
+        out = (current + np.sum(chronological * static, axis=1)
+               + np.sum(chronological[:, ::-1] * taps, axis=1)) / 3
+        history[:] = (history + [swa.bf16(current)])[-3:]
+        return out
+
+    for pos, (qi, ki, vi) in enumerate(inputs):
+        qi, ki, vi = [first.rms(x) * w[f'attn_{n}_inp_norm.weight'][0]
+                      for n, x in zip('qkv', (qi, ki, vi), strict=True)]
+        k_taps = w['attn_k_conv_proj.weight'] @ ki
+        v_taps = w['attn_v_conv_proj.weight'] @ vi
+        k_raw = w['attn_k.weight'] @ ki
+        k = dynamic_conv(k_raw, k_lags, w['attn_k_conv.weight'], k_taps)
+        v = dynamic_conv(w['attn_v.weight'] @ vi, v_lags, w['attn_v_conv.weight'], v_taps)
+        tau = 1.0 + 0.1 * np.log(max(1.0, (pos + 1.0) / 8192.0))
+        q = tau * clip(w['attn_q.weight'] @ qi, HEAD, 22.627416610717773, w['attn_q_clip.weight'])
+        r = tau * clip(w['attn_rel.weight'] @ qi, REL, 8, w['attn_rel_clip.weight'])
+        keys.append(clip(k, HEAD, 22.627416610717773).astype(np.float16).astype(np.float64))
+        values.append(first.rms(v.reshape(KH, HEAD)).astype(np.float16).astype(np.float64))
+        grouped_k = np.repeat(np.stack(keys), QH // KH, axis=1)
+        grouped_v = np.repeat(np.stack(values), QH // KH, axis=1)
+        lags = np.arange(len(keys) - 1, -1, -1)
+        bias = np.zeros((len(lags), QH))
+        near = lags < 1024
+        bias[near, :] = w['attn_rel_bias.weight'][lags[near], :] @ r.T
+        scores = np.einsum('phd,hd->ph', grouped_k, q) / np.sqrt(HEAD) + bias
+        scores = np.concatenate([(w['attn_sink_proj.weight'] @ qi)[None, :], scores], axis=0)
+        prob = np.exp(scores - scores.max(axis=0))
+        prob /= prob.sum(axis=0)
+        attended = np.einsum('ph,phd->hd', prob[1:], grouped_v).ravel() * first.sig(w['attn_gate.weight'] @ qi)
+        branches = conv(w['attn_output.weight'] @ attended, out_lags, w['attn_post_conv.weight'])
+        traces.append(dict(attention=branches, k_tap=k_taps, v_tap=v_taps, k_conv=k, v_conv=v,
+                           gated=attended, raw_key=k_raw))
+    return traces
+
+
+def replay(directory, swa_dir, first_dir, acquire, static_dir=None):
     earlier = json.loads((first_dir / 'oracle.json').read_text())
     if earlier['ids'] != swa.IDS:
         raise ValueError('unexpected initial reference token IDs')
     tensors = swa.index((swa_dir / 'prefix.bin').read_bytes())
     embeddings = [np.asarray(p['embedding']) for p in earlier['paths']]
     residuals = [np.asarray(p['hidden']) for p in earlier['paths']]
+    if static_dir is not None:
+        static = json.loads((static_dir / 'oracle.json').read_text())
+        if static['ids'] != earlier['ids'] or len(static['layers']) != 4:
+            raise ValueError('missing independent static stack reference')
+        residuals = [np.asarray(p['hidden']) for p in static['layers'][-1]]
     directory.mkdir(parents=True, exist_ok=True)
     checkpoints, ranges = [], []
 
@@ -97,16 +144,30 @@ def replay(directory, swa_dir, first_dir, acquire):
             dense = dequantize(q, kind).reshape(rows, cols)
             return swa.bf16(dense) if kind == swa.KINDS.Q8_0 else dense.astype(np.float64)
 
-        for layer in range(1, 5):
+        for layer in range(1, 5) if static_dir is None else [5]:
             names = [*swa.NAMES, 'attn_res_query.weight', 'ffn_res_query.weight', 'ffn_norm.weight',
                      'ffn_post_conv.weight', 'ffn_gate_inp.weight', 'exp_probs_b.bias',
                      'ffn_gate_up_exps.scale', 'ffn_down_exps.scale']
+            if layer == 5:
+                names.remove('attn_norm.weight')
+                names.extend([f'attn_{n}_inp_norm.weight' for n in 'qkv'])
+                names.extend(['attn_k_conv_proj.weight', 'attn_v_conv_proj.weight'])
             before = len(ranges)
             requests = [describe(layer, n) for n in names]
             weights = {n: dequant(req, raw) for n, req, raw in zip(names, requests, pool.map(get, requests), strict=True)}
-            mixes, ins = zip(*(mix(bank, cur, weights['attn_res_query.weight'][0])
-                               for bank, cur in zip(embeddings, residuals, strict=True)), strict=True)
-            branches = attention(ins, weights)
+            global_trace = None
+            if layer == 5:
+                probes = weights['attn_res_query.weight']
+                pairs = [[mix(bank, cur, probe) for probe in probes]
+                         for bank, cur in zip(embeddings, residuals, strict=True)]
+                mixes = [np.stack([m[0] for m in pos]) for pos in pairs]
+                ins = [np.stack([m[1] for m in pos]) for pos in pairs]
+                global_trace = global_attention(ins, weights)
+                branches = [row['attention'] for row in global_trace]
+            else:
+                mixes, ins = zip(*(mix(bank, cur, weights['attn_res_query.weight'][0])
+                                   for bank, cur in zip(embeddings, residuals, strict=True)), strict=True)
+                branches = attention(ins, weights)
             next_residual = [c + b for c, b in zip(residuals, branches, strict=True)]
             paths, selected = [], {}
             for i, (bank, current, attn_mix) in enumerate(zip(embeddings, next_residual, mixes, strict=True)):
@@ -124,6 +185,8 @@ def replay(directory, swa_dir, first_dir, acquire):
                                   attention_residual=current, mlp_mix=mlp_mix, mlp_input=x,
                                   logits=logits, ids=ids, route=route, moe=np.zeros(H),
                                   cutoff=float(scores[order[K-1]] - scores[order[K]])))
+                if global_trace is not None:
+                    paths[-1].update(global_trace[i])
 
             specs = [describe(layer, name, e * rows, rows) for e in sorted(selected)
                      for name, rows in [('ffn_gate_up_exps.weight', 2 * F), ('ffn_down_exps.weight', H)]]
