@@ -1,0 +1,7 @@
+# Design
+
+The GGUF parser already verifies descriptor extents. Record the validated logical length and sum checked descriptor bytes by physical type. Separately identify the exact dense mixer projection spans for text blocks 0–39, excluding the MTP block, and report the subset used by the proven prefix. Show decoded FP32 weight bytes, not an unmeasured peak or a full model memory recommendation.
+
+Keep the existing resident backend route as default. The alternate CPU route binds checked projection descriptors, retains only small static norms and convolution parameters, then reads and decodes a maximum of 256 rows per dense projection tile using the existing GGUF and CPU backend contracts. Drop each tile before reading the next. Expert matrices stay on their existing on-demand path and have their existing separately bounded row limit. Exclude OS page cache, allocator overhead and total off-device storage from core tile-size claims.
+
+Pin inputs with the previous four-block Python oracle and a byte-range wrapper that denies unknown ranges in the sparse carrier. Both CPU strategies must pass the same numeric and late failure gates. Separately remove a mixer span before binding to demonstrate file-backed laziness and recover cleanly when the required read later fails. Report prep and step bytes and process high-water memory from separate runs; document the sparse file's physical allocation and that this is not a complete model, speed or cold-read test.

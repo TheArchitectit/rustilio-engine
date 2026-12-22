@@ -9,7 +9,7 @@ use rustilio_engine::{
 };
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nText completion requires cargo --features smollm2. GGUF inspection requires cargo --features gguf. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
+const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nText completion requires cargo --features smollm2. GGUF inspection requires cargo --features gguf. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
 
 fn device(value: Option<&String>) -> Result<usize> {
     value.map_or(Ok(0), |v| {
@@ -269,6 +269,25 @@ fn run(args: &[String]) -> Result<()> {
             {
                 Err(Error::Backend(
                     "GGUF inspection requires rebuilding with --features gguf".into(),
+                ))
+            }
+        }
+        Some("plan-qwen36") if args.len() == 2 => {
+            #[cfg(feature = "gguf")]
+            {
+                use rustilio_engine::{gguf::Index, qwen36_memory};
+                let index = Index::inspect(std::path::Path::new(&args[1]))?;
+                let plan = qwen36_memory::inspect(&index)?;
+                println!(
+                    "{}",
+                    serde_json::to_string(&plan).map_err(|e| Error::Backend(e.to_string()))?
+                );
+                Ok(())
+            }
+            #[cfg(not(feature = "gguf"))]
+            {
+                Err(Error::Backend(
+                    "Qwen3.6 planning requires rebuilding with --features gguf".into(),
                 ))
             }
         }

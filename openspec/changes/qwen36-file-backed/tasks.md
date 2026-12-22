@@ -1,0 +1,5 @@
+- [x] Compute exact indexed categories and scope exclusions.
+- [x] Bind dense mixer spans without reads and execute through bounded CPU tiles.
+- [x] Run both numerical modes, test protected I/O and rollback, and measure isolated process peaks.
+- [ ] Verify import from a fresh clone of the cumulative archive.
+- [ ] Record central DevGate and RedEye evidence when numerical-case review intake supports it.
