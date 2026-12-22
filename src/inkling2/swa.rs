@@ -13,7 +13,7 @@ use std::{
     io::{Read, Seek},
 };
 
-const HIDDEN: usize = 2304;
+pub(super) const HIDDEN: usize = 2304;
 const HEAD: usize = 128;
 const QUERY_HEADS: usize = 24;
 const KV_HEADS: usize = 8;
@@ -36,9 +36,9 @@ struct CausalState {
 }
 
 #[derive(Default)]
-struct History(VecDeque<Vec<bf16>>);
+pub(super) struct History(VecDeque<Vec<bf16>>);
 impl History {
-    fn preview(&self, coefficients: &[f32], x: &[f32]) -> Vec<f32> {
+    pub(super) fn preview(&self, coefficients: &[f32], x: &[f32]) -> Vec<f32> {
         x.iter()
             .enumerate()
             .map(|(c, &current)| {
@@ -51,14 +51,14 @@ impl History {
             })
             .collect()
     }
-    fn stage(input: &[f32]) -> Result<Vec<bf16>> {
+    pub(super) fn stage(input: &[f32]) -> Result<Vec<bf16>> {
         let row: Vec<_> = input.iter().copied().map(bf16::from_f32).collect();
         if row.iter().any(|x| !x.is_finite()) {
             return Err(bad("nonfinite BF16 short-conv state"));
         }
         Ok(row)
     }
-    fn commit(&mut self, row: Vec<bf16>) {
+    pub(super) fn commit(&mut self, row: Vec<bf16>) {
         if self.0.len() == 3 {
             self.0.pop_front();
         }
@@ -100,6 +100,15 @@ pub struct SwaOutput {
     pub gated_attention: Vec<f32>,
     pub projected: Vec<f32>,
     pub post_convolution: Vec<f32>,
+}
+
+pub(super) struct PendingSwa {
+    pub(super) output: SwaOutput,
+    key: Vec<f16>,
+    value: Vec<f16>,
+    lag_k: Vec<bf16>,
+    lag_v: Vec<bf16>,
+    lag_o: Vec<bf16>,
 }
 
 impl<'a> SwaLayer0<'a> {
@@ -192,6 +201,16 @@ impl<'a> SwaLayer0<'a> {
         backend: &dyn Backend,
         id: u32,
     ) -> Result<SwaOutput> {
+        let pending = self.stage(file, backend, id)?;
+        Ok(self.commit(pending))
+    }
+
+    pub(super) fn stage(
+        &self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        id: u32,
+    ) -> Result<PendingSwa> {
         if id as usize >= VOCAB || self.state.pos >= MAX_POSITION {
             return Err(bad(
                 "token ID or position outside the static attention profile",
@@ -256,29 +275,40 @@ impl<'a> SwaLayer0<'a> {
             History::stage(&v)?,
             History::stage(&projected)?,
         );
+        Ok(PendingSwa {
+            output: SwaOutput {
+                embedding,
+                key_after_short_conv,
+                value_after_short_conv,
+                gated_attention,
+                projected,
+                post_convolution,
+            },
+            key: cache_k,
+            value: cache_v,
+            lag_k,
+            lag_v,
+            lag_o,
+        })
+    }
+
+    pub(super) fn commit(&mut self, p: PendingSwa) -> SwaOutput {
         let s = &mut self.state;
         if s.keys.len() == WINDOW {
             s.keys.pop_front();
             s.values.pop_front();
         }
-        s.keys.push_back(cache_k);
-        s.values.push_back(cache_v);
-        s.k_conv.commit(lag_k);
-        s.v_conv.commit(lag_v);
-        s.o_conv.commit(lag_o);
+        s.keys.push_back(p.key);
+        s.values.push_back(p.value);
+        s.k_conv.commit(p.lag_k);
+        s.v_conv.commit(p.lag_v);
+        s.o_conv.commit(p.lag_o);
         s.pos += 1;
-        Ok(SwaOutput {
-            embedding,
-            key_after_short_conv,
-            value_after_short_conv,
-            gated_attention,
-            projected,
-            post_convolution,
-        })
+        p.output
     }
 }
 
-fn read(t: &TensorSpan, f: &mut (impl Read + Seek)) -> Result<Vec<f32>> {
+pub(super) fn read(t: &TensorSpan, f: &mut (impl Read + Seek)) -> Result<Vec<f32>> {
     Ok(t.read_rows(f, 0, t.rows() as u32)?.into_weights())
 }
 
@@ -309,7 +339,7 @@ fn dense(
     Ok(output)
 }
 
-fn finite(x: &[f32]) -> Result<()> {
+pub(super) fn finite(x: &[f32]) -> Result<()> {
     if x.iter().any(|v| !v.is_finite()) {
         return Err(bad("nonfinite attention values"));
     }
@@ -328,10 +358,10 @@ fn cache_row(x: &[f32]) -> Result<Vec<f16>> {
     }
     Ok(out)
 }
-fn dot(a: &[f32], b: &[f32]) -> f32 {
+pub(super) fn dot(a: &[f32], b: &[f32]) -> f32 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
-fn rms(x: &mut [f32], weights: Option<&[f32]>, eps: f32) -> Result<()> {
+pub(super) fn rms(x: &mut [f32], weights: Option<&[f32]>, eps: f32) -> Result<()> {
     let mean2 = dot(x, x) / x.len() as f32;
     if !mean2.is_finite() {
         return Err(bad("nonfinite RMS energy"));
