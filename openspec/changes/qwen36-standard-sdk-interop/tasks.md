@@ -1,0 +1,4 @@
+- [x] Pin released client distributions and compare the exact supported request/response contract to Strata v0.2.38.
+- [x] Add separate official SDK JSON, SSE and fault-fixture gates, with opt-in real CPU cases.
+- [x] Check the supported fixture request shapes for runtime gaps. No runtime changes were needed.
+- [ ] Run the real-model SDK and import acceptance gates for distribution.

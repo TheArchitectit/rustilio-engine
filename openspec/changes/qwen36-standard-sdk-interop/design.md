@@ -1,0 +1,3 @@
+# Design
+
+Pin official published SDK builds. Run them as isolated clients with a disposable placeholder key, a loopback base URL and no external API calls, redirects, retries, or implicit proxy environment. Assert normal SDK chat methods parse typed/non-stream responses and streaming role, text, finish and usage; exhaust the stream to its normal SDK terminal state. Exercise explicit HTTP and midstream errors without reporting a successful answer. Use a real pinned model for at least one streaming and one JSON SDK call, and keep test-double fault/stop evidence separate. Preserve the existing limits and shared CPU runtime; fix demonstrated incompatibilities instead of silently accepting unknown options or pretending to implement authorization.

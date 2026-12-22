@@ -1905,7 +1905,7 @@ mod qwen36_generation {
     }
 
     #[cfg(feature = "local-chat-api")]
-    fn real_answer_case(full_logits: bool) {
+    fn real_answer_case(full_logits: bool, sdk: Option<&'static str>) {
         use rustilio_engine::{
             local_chat_api::{LoopbackChat, MODEL_ID, QwenAnswer},
             qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat},
@@ -1952,6 +1952,28 @@ mod qwen36_generation {
             .prompt(&tokenizer, &msg, options)
             .unwrap();
         assert_eq!(prompt.ids, oracle.ids);
+        if let Some(mode) = sdk {
+            use rustilio_engine::{Stop, local_chat_api::ServeOutcome};
+            let server = LoopbackChat::bind(0).unwrap();
+            let old = openings.get();
+            let child =
+                crate::loopback::sdk_client(crate::loopback::Sdk::Python, server.port(), mode, 1);
+            let outcome = server
+                .serve_one(&QwenAnswer {
+                    model: &model,
+                    tokenizer: &tokenizer,
+                })
+                .unwrap();
+            crate::loopback::sdk_output(child);
+            let expected = if mode == "real-json" {
+                ServeOutcome::Json(200)
+            } else {
+                ServeOutcome::StreamComplete(Stop::TokenLimit)
+            };
+            assert_eq!(outcome, expected);
+            assert_eq!(openings.get(), old + 1);
+            return;
+        }
         if full_logits {
             let mut session = model.start_session().unwrap();
             let got = session.prefill(&prompt.ids).unwrap();
@@ -2031,14 +2053,14 @@ mod qwen36_generation {
     #[test]
     #[ignore = "requires the four exact packed Qwen3.6 answer-only evidence stores"]
     fn real_answer_only_chat_over_loopback_http() {
-        real_answer_case(false);
+        real_answer_case(false, None);
     }
 
     #[cfg(feature = "local-chat-api")]
     #[test]
     #[ignore = "requires the independently verified Qwen3.6 answer-only full vocabulary"]
     fn real_answer_only_matches_independent_vocabulary() {
-        real_answer_case(true);
+        real_answer_case(true, None);
     }
 
     #[cfg(feature = "local-chat-api")]
@@ -2251,6 +2273,20 @@ mod qwen36_generation {
     #[ignore = "requires independent full-vocabulary scores at both generated positions"]
     fn real_answer_stream_matches_two_independent_vocabularies() {
         real_streaming_answer_case(true);
+    }
+
+    #[cfg(feature = "local-chat-api")]
+    #[test]
+    #[ignore = "requires Python OpenAI SDK and exact packed Qwen3.6 answer-only evidence"]
+    fn official_python_sdk_reads_real_qwen_json() {
+        real_answer_case(false, Some("real-json"));
+    }
+
+    #[cfg(feature = "local-chat-api")]
+    #[test]
+    #[ignore = "requires Python OpenAI SDK and exact packed Qwen3.6 answer-only evidence"]
+    fn official_python_sdk_reads_real_qwen_sse() {
+        real_answer_case(false, Some("real-sse"));
     }
 }
 
