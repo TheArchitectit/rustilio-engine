@@ -1,0 +1,13 @@
+## ADDED Requirements
+
+### Requirement: First-pass global core visit with three depth entries
+The bounded CPU proof SHALL execute physical layer 11 on the first pass using independent global Q, K and V depth queries, separate causal history, and the unchanged three-entry MLP bank. It SHALL NOT begin a repeat pass or access its controller tensors.
+
+#### Scenario: Independent global branch evidence
+- **WHEN** genuine token positions flow through the first twelve physical layers
+- **THEN** their layer-11 depth queries, downstream routed choices, and final outputs are checked against the independent provider-range reference at existing tolerances
+- **AND** any raw intermediate deviation stays visible and separate from same-input operator comparisons
+
+#### Scenario: A late fault in the global core visit
+- **WHEN** the final convolution range of physical layer 11 fails to read
+- **THEN** no staged layer state advances for that token and retry matches an uninterrupted traversal
