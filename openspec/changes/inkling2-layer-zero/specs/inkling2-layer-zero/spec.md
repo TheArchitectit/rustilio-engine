@@ -1,0 +1,15 @@
+## ADDED Requirements
+
+### Requirement: Complete first physical Inkling layer
+The shared packed Inkling adapter SHALL execute the embedding, static attention, queried depth residual, normalized routed MLP, post-MLP short convolution and residual sum for physical layer zero.
+
+#### Scenario: Exact real model activations reach the first-layer output
+- **WHEN** pinned embeddings, SWA and NVFP4 expert bytes process fixed token IDs in causal order
+- **THEN** both branches, routing IDs, intermediate activations and final hidden values agree with the independent numerical reference
+
+### Requirement: Layer state transaction
+The first-layer adapter SHALL NOT advance its attention or MLP state when any required late range or operator fails.
+
+#### Scenario: Final convolution read fails after expert compute
+- **WHEN** an otherwise valid step cannot read the post-MLP convolution tensor
+- **THEN** the same step can be retried from the prior state and reproduces the independent reference
