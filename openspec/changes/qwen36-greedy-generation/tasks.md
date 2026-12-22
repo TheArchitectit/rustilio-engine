@@ -1,0 +1,4 @@
+- [x] Verify the actual packed EOS and shared-loop semantics.
+- [x] Add the prepared raw Qwen3.6 adapter and transactional prefill.
+- [x] Generate independent recursive real-pack tokens and verify text, stops and rollback.
+- [x] Preserve prior exact numerical tests and document the cumulative import gate.

@@ -1321,3 +1321,280 @@ fn real_qwen36_language_head_matches_independent_vocabulary() {
         source.largest_read
     );
 }
+
+#[cfg(feature = "qwen36-tokenizer")]
+mod qwen36_generation {
+    use super::*;
+    use rustilio_engine::{
+        ModelSession, PreparedModel, Stop, greedy_id, qwen36_generate::FileBackedQwen36,
+        qwen36_head::QWEN36_VOCAB, qwen36_tokenizer::Qwen36Tokenizer,
+    };
+    use sha2::{Digest, Sha256};
+    use std::{cell::Cell, rc::Rc};
+
+    const PREFIX: u64 = 16 * 1024 * 1024;
+    const LOGICAL: u64 = 22_853_663_008;
+    type Row = (u64, u64, u64, String, String); // compact, logical, length, label, digest
+    type Map = Vec<(u64, u64, u64)>; // logical start and end, compact start
+    #[derive(Deserialize)]
+    struct Oracle {
+        ids: Vec<u32>,
+        tokens: Vec<u32>,
+        prompt: String,
+        text: String,
+        stop: String,
+        context_tokens: Vec<u32>,
+        context_stop: String,
+        logits: Vec<Vec<f32>>,
+        gaps: Vec<f64>,
+        eos: u32,
+    }
+
+    struct Compact {
+        file: File,
+        p: u64,
+        covered: Rc<Map>,
+        deny: Rc<Cell<bool>>,
+        late: (u64, u64),
+        fault_count: Rc<Cell<usize>>,
+    }
+    impl Seek for Compact {
+        fn seek(&mut self, at: SeekFrom) -> io::Result<u64> {
+            let p = match at {
+                SeekFrom::Start(a) => Some(a),
+                SeekFrom::Current(a) => self.p.checked_add_signed(a),
+                SeekFrom::End(a) => LOGICAL.checked_add_signed(a),
+            }
+            .filter(|p| *p <= LOGICAL)
+            .ok_or_else(|| io::Error::other("invalid logical seek"))?;
+            self.p = p;
+            Ok(p)
+        }
+    }
+    impl Read for Compact {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            if buf.is_empty() || self.p == LOGICAL {
+                return Ok(0);
+            }
+            let i = self.covered.partition_point(|&(a, _, _)| a <= self.p);
+            let &(a, b, c) = self
+                .covered
+                .get(i.wrapping_sub(1))
+                .filter(|&&(_, b, _)| self.p < b)
+                .ok_or_else(|| io::Error::other("unbacked packed range"))?;
+            let bytes = (b - self.p).min(buf.len() as u64) as usize;
+            if self.deny.get() && self.p < self.late.1 && self.p + bytes as u64 > self.late.0 {
+                self.fault_count.set(self.fault_count.get() + 1);
+                return Err(io::Error::other(
+                    "deliberately denied final vocabulary tile",
+                ));
+            }
+            self.file.seek(SeekFrom::Start(c + self.p - a))?;
+            let n = self.file.read(&mut buf[..bytes])?;
+            self.p += n as u64;
+            Ok(n)
+        }
+    }
+    fn proof_root() -> std::path::PathBuf {
+        std::env::var_os("RUSTILIO_Q36_GREEDY_PROOF")
+            .expect("raw Qwen3.6 greedy proof directory")
+            .into()
+    }
+
+    enum Gate {
+        Generation,
+        Limit,
+        Rollback,
+    }
+    #[test]
+    #[ignore = "requires exact packed Qwen3.6 greedy continuation ranges and independent oracle"]
+    fn real_qwen36_raw_greedy_uses_shared_loop() {
+        run(Gate::Generation);
+    }
+
+    #[test]
+    #[ignore = "requires exact packed Qwen3.6 greedy continuation ranges and independent oracle"]
+    fn real_qwen36_raw_greedy_stops_at_context() {
+        run(Gate::Limit);
+    }
+
+    #[test]
+    #[ignore = "requires exact packed Qwen3.6 greedy continuation ranges and independent oracle"]
+    fn real_qwen36_raw_greedy_rolls_back() {
+        run(Gate::Rollback);
+    }
+
+    fn run(gate: Gate) {
+        let root = proof_root();
+        let packed = root.join("ranges-compact.bin");
+        let mut bytes = File::open(&packed).unwrap();
+        let mut prefix = vec![0; PREFIX as usize];
+        bytes.read_exact(&mut prefix).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&prefix)),
+            "c459e3b583bcc17a3492b19802bc681623b91243e329bc0e864bbd52363ba59f"
+        );
+        let index = Index::parse_prefix(&prefix, LOGICAL).unwrap();
+        let rows: Vec<Row> =
+            serde_json::from_reader(File::open(root.join("ranges-compact.json")).unwrap()).unwrap();
+        let mut ranges = Vec::with_capacity(rows.len());
+        let mut cursor = PREFIX;
+        let mut sha = Sha256::new();
+        let mut buf = vec![0; 1024 * 1024];
+        for (c, a, n, label, digest) in rows {
+            assert_eq!(c, cursor);
+            assert!(n > 0 && n <= LOGICAL && a <= LOGICAL - n);
+            {
+                let mut remaining = n;
+                while remaining > 0 {
+                    let k = remaining.min(buf.len() as u64) as usize;
+                    bytes.read_exact(&mut buf[..k]).unwrap();
+                    sha.update(&buf[..k]);
+                    remaining -= k as u64;
+                }
+                assert_eq!(format!("{:x}", sha.finalize_reset()), digest, "{label}");
+            }
+            ranges.push((a, a + n, c));
+            cursor += n;
+        }
+        assert_eq!(cursor, bytes.metadata().unwrap().len());
+        ranges.sort_unstable();
+        assert!(ranges.windows(2).all(|w| w[0].1 <= w[1].0));
+        drop(bytes);
+        let n_ranges = ranges.len();
+        assert_eq!(n_ranges, 3430);
+        assert_eq!(cursor, 3_914_681_344);
+        let covered = Rc::new(ranges);
+        let tensor = &index.tensors["output.weight"];
+        let end = tensor.offset() + tensor.nbytes();
+        let late = (end - 2048_u64 / 32 * 34 * 512, end); // final 512 Q8_0 output rows
+        let deny = Rc::new(Cell::new(false));
+        let fault_count = Rc::new(Cell::new(0));
+        let factory = || {
+            Ok(Compact {
+                file: File::open(&packed).unwrap(),
+                p: 0,
+                covered: covered.clone(),
+                deny: deny.clone(),
+                late,
+                fault_count: fault_count.clone(),
+            })
+        };
+        let mut hole = factory().unwrap();
+        hole.seek(SeekFrom::Start(
+            index.tensors["blk.40.attn_norm.weight"].offset(),
+        ))
+        .unwrap();
+        assert!(hole.read_exact(&mut [0]).is_err());
+        let max_context = if matches!(gate, Gate::Limit) { 4 } else { 8 };
+        let model = FileBackedQwen36::prepare(&index, factory, max_context).unwrap();
+        let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
+        let oracle: Oracle =
+            serde_json::from_reader(File::open(root.join("generation-oracle.json")).unwrap())
+                .unwrap();
+        assert_eq!(oracle.ids, [760, 6511]);
+        assert_eq!(oracle.tokens, [314, 279, 3516]);
+        assert_eq!(oracle.text, " of the United");
+        assert_eq!(oracle.eos, 248046);
+        assert_eq!(model.spec().eos, oracle.eos);
+        assert_eq!(tokenizer.encode(&oracle.prompt).unwrap(), oracle.ids);
+        assert_eq!(oracle.stop, "TokenLimit");
+        assert_eq!(oracle.context_stop, "ContextLimit");
+        if matches!(gate, Gate::Generation) {
+            let output = model.generate_text(&tokenizer, &oracle.prompt, 3).unwrap();
+            assert_eq!(output.generation.tokens, oracle.tokens);
+            assert_eq!(output.text, oracle.text);
+            assert_eq!(output.generation.stop, Stop::TokenLimit);
+            eprintln!(
+                "Real shared-loop continuation: {:?}, {:?}",
+                output.text, output.generation
+            );
+            return;
+        }
+        if matches!(gate, Gate::Limit) {
+            let limit = model.generate_text(&tokenizer, &oracle.prompt, 8).unwrap();
+            assert_eq!(limit.generation.tokens, oracle.context_tokens);
+            assert_eq!(limit.text, " of the");
+            assert_eq!(limit.generation.stop, Stop::ContextLimit);
+            eprintln!(
+                "Real shared-loop context boundary: {:?}, {:?}",
+                limit.text, limit.generation
+            );
+            return;
+        }
+
+        let mut retry = model.start_session().unwrap();
+        deny.set(true);
+        let err = retry.prefill(&oracle.ids).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("deliberately denied final vocabulary tile"),
+            "{err}"
+        );
+        assert_eq!(fault_count.get(), 1);
+        eprintln!("Late prefill fault reached the last head tile");
+        assert!(retry.is_empty() && retry.positions().is_none());
+        assert!(retry.decode(oracle.tokens[0]).is_err());
+        for l in 0..40 {
+            assert!(retry.recurrent_at(l).is_none() && retry.kv_at(l, 0).is_none());
+        }
+        deny.set(false);
+        let first = retry.prefill(&oracle.ids).unwrap();
+        assert_eq!(retry.positions(), Some(vec![2; 40]));
+        assert!(retry.prefill(&oracle.ids).is_err());
+        let mut state = Vec::new();
+        for l in 0..40 {
+            if let Some((a, b)) = retry.recurrent_at(l) {
+                state.push((l, None, a.to_vec(), b.to_vec()));
+            } else {
+                for p in 0..2 {
+                    let (a, b) = retry.kv_at(l, p).unwrap();
+                    state.push((l, Some(p), a.to_vec(), b.to_vec()));
+                }
+            }
+        }
+        assert_eq!(state.len(), 50);
+        deny.set(true);
+        let err = retry.decode(oracle.tokens[0]).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("deliberately denied final vocabulary tile"),
+            "{err}"
+        );
+        assert_eq!(fault_count.get(), 2);
+        eprintln!("Late decode fault reached the last head tile");
+        assert_eq!(retry.positions(), Some(vec![2; 40]));
+        for (l, p, a, b) in &state {
+            let old = match p {
+                None => retry.recurrent_at(*l),
+                Some(i) => retry.kv_at(*l, *i),
+            };
+            assert_eq!(
+                old,
+                Some((a.as_slice(), b.as_slice())),
+                "layer {l}, pos {p:?}"
+            );
+            assert!(retry.kv_at(*l, 2).is_none());
+        }
+        deny.set(false);
+        let second = retry.decode(oracle.tokens[0]).unwrap();
+        let third = retry.decode(oracle.tokens[1]).unwrap();
+        assert_eq!(retry.positions(), Some(vec![4; 40]));
+        assert_eq!(oracle.logits.len(), 3);
+        let mut max = 0.0f32;
+        for (i, got) in [first, second, third].iter().enumerate() {
+            assert_eq!(greedy_id(got, QWEN36_VOCAB).unwrap(), oracle.tokens[i]);
+            let e = check_parity(&oracle.logits[i], got, 5e-4, 5e-5).unwrap();
+            max = max.max(e);
+            assert!(oracle.gaps[i] > 0.02);
+            eprintln!(
+                "Raw Qwen3.6 prediction {i}: max_abs={e:.8e}, winning margin={:.8e}, token={}",
+                oracle.gaps[i], oracle.tokens[i]
+            );
+        }
+        eprintln!(
+            "Raw Qwen3.6 CPU: 744960 compared logits, max_abs={max:.8e}; {} spans, {cursor} compact bytes; 2 exact late failures at prompt and decode",
+            n_ranges
+        );
+    }
+}
