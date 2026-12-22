@@ -171,8 +171,10 @@ impl<'a> SwaLayer0<'a> {
 
 impl<'a> PackedAttention<'a> {
     pub(super) fn bind(index: &'a Index, layer: u32) -> Result<Self> {
-        if layer > 6 {
-            return Err(bad("attention is only bound through the first core visit"));
+        if layer > 10 {
+            return Err(bad(
+                "attention is only bound through the first static core segment",
+            ));
         }
         if index.architecture() != Some("inkling2_loop") {
             return Err(bad("prelude attention expects an inkling2_loop GGUF"));
