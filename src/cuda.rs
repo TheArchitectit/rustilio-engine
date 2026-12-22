@@ -1,5 +1,6 @@
 //! Initial synchronous, single-device CUDA backend. No CPU fallback.
 
+use crate::pipeline::{Layer, Pipeline, PipelineWorkspace, PreparedPipeline, check_width};
 use crate::{Backend, Error, Matrix, PreparedMatvec, Result};
 use cudarc::{
     driver::{CudaContext, CudaFunction, CudaSlice, CudaStream, LaunchConfig, PushKernelArg},
@@ -8,7 +9,6 @@ use cudarc::{
 use std::sync::Arc;
 
 const KERNEL: &str = include_str!("../cuda/matvec.cu");
-const SYMBOL: &str = "matvec_f32";
 const BLOCK_ROWS: u32 = 128;
 
 fn cuda_error(stage: &'static str) -> impl FnOnce(cudarc::driver::DriverError) -> Error {
@@ -36,7 +36,7 @@ fn compile(architecture: &str) -> Result<Ptx> {
     })
 }
 
-/// Compile the exact launch kernel for the Ada parity target without needing a device.
+/// Compile the exact launch kernels for the Ada parity target without needing a device.
 pub fn compile_ada_ptx() -> Result<String> {
     Ok(compile("compute_89")?.to_src())
 }
@@ -44,6 +44,8 @@ pub fn compile_ada_ptx() -> Result<String> {
 pub struct Cuda {
     stream: Arc<CudaStream>,
     matvec: CudaFunction,
+    relu: CudaFunction,
+    add_input: CudaFunction,
     description: String,
 }
 
@@ -63,13 +65,20 @@ impl Cuda {
             .map_err(cuda_error("device capability"))?;
         let ptx = compile(&format!("compute_{major}{minor}"))?;
         let module = ctx.load_module(ptx).map_err(cuda_error("PTX loading"))?;
-        let matvec = module
-            .load_function(SYMBOL)
-            .map_err(cuda_error("kernel lookup"))?;
+        let load = |symbol| {
+            module
+                .load_function(symbol)
+                .map_err(cuda_error("kernel lookup"))
+        };
+        let matvec = load("matvec_f32")?;
+        let relu = load("relu_f32")?;
+        let add_input = load("add_input_f32")?;
         let stream = ctx.new_stream().map_err(cuda_error("stream creation"))?;
         Ok(Self {
             stream,
             matvec,
+            relu,
+            add_input,
             description: format!("device {device}: {name}, sm_{major}{minor}"),
         })
     }
@@ -98,21 +107,7 @@ impl Cuda {
             .stream
             .clone_htod(input)
             .map_err(cuda_error("input transfer"))?;
-        let config = LaunchConfig {
-            grid_dim: (rows.div_ceil(BLOCK_ROWS), 1, 1),
-            block_dim: (BLOCK_ROWS, 1, 1),
-            shared_mem_bytes: 0,
-        };
-        let mut args = self.stream.launch_builder(&self.matvec);
-        args.arg(&mut output_dev)
-            .arg(weights_dev)
-            .arg(&input_dev)
-            .arg(&rows)
-            .arg(&cols);
-        // SAFETY: argument order and widths match the embedded C signature. The
-        // checked shapes cover every read and exactly one thread writes each row.
-        // All buffers are on this context/stream and remain live through the copy.
-        unsafe { args.launch(config) }.map_err(cuda_error("kernel launch"))?;
+        self.dispatch_matvec(weights_dev, rows, cols, &input_dev, &mut output_dev)?;
         // Preallocate initialized memory; the CUDA copy still writes all rows.
         let mut output = vec![0.0_f32; rows as usize];
         self.stream
@@ -122,6 +117,74 @@ impl Cuda {
             .synchronize()
             .map_err(cuda_error("stream synchronization"))?;
         Ok(output)
+    }
+
+    fn dispatch_matvec(
+        &self,
+        weights: &CudaSlice<f32>,
+        rows: u32,
+        cols: u32,
+        input: &CudaSlice<f32>,
+        output: &mut CudaSlice<f32>,
+    ) -> Result<()> {
+        if (rows as usize).checked_mul(cols as usize) != Some(weights.len())
+            || input.len() != cols as usize
+            || output.len() != rows as usize
+            || rows == 0
+            || rows > i32::MAX as u32
+            || cols == 0
+        {
+            return Err(Error::Shape("invalid CUDA matvec buffers"));
+        }
+        let mut args = self.stream.launch_builder(&self.matvec);
+        args.arg(output)
+            .arg(weights)
+            .arg(input)
+            .arg(&rows)
+            .arg(&cols);
+        // SAFETY: exact checked matrix/vector sizes; arguments match the C
+        // signature. Buffers are on this stream, with distinct output storage.
+        unsafe { args.launch(vector_grid(rows)) }.map_err(cuda_error("matvec launch"))?;
+        Ok(())
+    }
+
+    fn dispatch_pointwise(
+        &self,
+        current: &mut CudaSlice<f32>,
+        original: Option<&CudaSlice<f32>>,
+    ) -> Result<()> {
+        // Current is an exact linear layer output, hence fits u32 and is nonzero.
+        let count = u32::try_from(current.len())
+            .ok()
+            .filter(|&count| count > 0 && count <= i32::MAX as u32)
+            .ok_or(Error::Shape("invalid CUDA pointwise width"))?;
+        if original.is_some_and(|buffer| buffer.len() != current.len()) {
+            return Err(Error::Shape("invalid CUDA skip buffer width"));
+        }
+        let kernel = if original.is_some() {
+            &self.add_input
+        } else {
+            &self.relu
+        };
+        let mut args = self.stream.launch_builder(kernel);
+        args.arg(current);
+        if let Some(original) = original {
+            args.arg(original);
+        }
+        args.arg(&count);
+        // SAFETY: each thread owns one in-bounds output element. Skip input is
+        // a separate immutable allocation of the same validated width; both
+        // buffers are on this stream, and argument types match the chosen kernel.
+        unsafe { args.launch(vector_grid(count)) }.map_err(cuda_error("pointwise launch"))?;
+        Ok(())
+    }
+}
+
+fn vector_grid(count: u32) -> LaunchConfig {
+    LaunchConfig {
+        grid_dim: (count.div_ceil(BLOCK_ROWS), 1, 1),
+        block_dim: (BLOCK_ROWS, 1, 1),
+        shared_mem_bytes: 0,
     }
 }
 
@@ -150,6 +213,34 @@ impl Backend for Cuda {
     }
 
     fn prepare_matvec<'a>(&'a self, weights: Matrix<'_>) -> Result<Box<dyn PreparedMatvec + 'a>> {
+        Ok(Box::new(self.upload_weights(weights)?))
+    }
+
+    fn prepare_pipeline<'a>(
+        &'a self,
+        plan: Pipeline<'_>,
+    ) -> Result<Box<dyn PreparedPipeline + 'a>> {
+        let layers = plan
+            .layers()
+            .iter()
+            .map(|layer| {
+                Ok(match *layer {
+                    Layer::Linear(matrix) => CudaLayer::Linear(self.upload_weights(matrix)?),
+                    Layer::Relu => CudaLayer::Relu,
+                    Layer::AddInput => CudaLayer::AddInput,
+                })
+            })
+            .collect::<Result<_>>()?;
+        Ok(Box::new(CudaPipeline {
+            backend: self,
+            layers,
+            widths: plan.widths(),
+        }))
+    }
+}
+
+impl Cuda {
+    fn upload_weights(&self, weights: Matrix<'_>) -> Result<CudaWeights<'_>> {
         let data = self
             .stream
             .clone_htod(weights.data())
@@ -157,11 +248,118 @@ impl Backend for Cuda {
         self.stream
             .synchronize()
             .map_err(cuda_error("weight upload synchronization"))?;
-        Ok(Box::new(CudaWeights {
+        Ok(CudaWeights {
             backend: self,
             data,
             rows: weights.rows(),
             cols: weights.cols(),
+        })
+    }
+}
+
+enum CudaLayer<'a> {
+    Linear(CudaWeights<'a>),
+    Relu,
+    AddInput,
+}
+
+struct CudaPipeline<'a> {
+    backend: &'a Cuda,
+    layers: Vec<CudaLayer<'a>>,
+    widths: (u32, u32),
+}
+
+impl PreparedPipeline for CudaPipeline<'_> {
+    fn widths(&self) -> (u32, u32) {
+        self.widths
+    }
+
+    fn start(&self) -> Result<Box<dyn PipelineWorkspace + '_>> {
+        let alloc = |width: u32| {
+            self.backend
+                .stream
+                .alloc_zeros::<f32>(width as usize)
+                .map_err(cuda_error("workspace allocation"))
+        };
+        let mut activations = vec![alloc(self.widths.0)?];
+        for layer in &self.layers {
+            if let CudaLayer::Linear(weights) = layer {
+                activations.push(alloc(weights.rows)?);
+            }
+        }
+        Ok(Box::new(CudaWorkspace {
+            pipeline: self,
+            activations,
+            failed: false,
         }))
+    }
+}
+
+struct CudaWorkspace<'a> {
+    pipeline: &'a CudaPipeline<'a>,
+    // Index 0 is the unmodified original input. The remaining entries are the
+    // exact outputs of successive linear layers, overwritten on every evaluation.
+    activations: Vec<CudaSlice<f32>>,
+    failed: bool,
+}
+
+impl CudaWorkspace<'_> {
+    fn enqueue(&mut self, input: &[f32], output: &mut [f32]) -> Result<()> {
+        let gpu = self.pipeline.backend;
+        gpu.stream
+            .memcpy_htod(input, &mut self.activations[0])
+            .map_err(cuda_error("workspace input transfer"))?;
+        let mut current = 0;
+        for layer in &self.pipeline.layers {
+            match layer {
+                CudaLayer::Linear(weights) => {
+                    let (prior, next) = self.activations.split_at_mut(current + 1);
+                    gpu.dispatch_matvec(
+                        &weights.data,
+                        weights.rows,
+                        weights.cols,
+                        &prior[current],
+                        &mut next[0],
+                    )?;
+                    current += 1;
+                }
+                CudaLayer::Relu => gpu.dispatch_pointwise(&mut self.activations[current], None)?,
+                CudaLayer::AddInput => {
+                    let (original, rest) = self
+                        .activations
+                        .split_first_mut()
+                        .expect("validated pipeline has input");
+                    gpu.dispatch_pointwise(&mut rest[current - 1], Some(original))?;
+                }
+            }
+        }
+        gpu.stream
+            .memcpy_dtoh(&self.activations[current], output)
+            .map_err(cuda_error("workspace output transfer"))?;
+        Ok(())
+    }
+}
+
+impl PipelineWorkspace for CudaWorkspace<'_> {
+    fn evaluate(&mut self, input: &[f32]) -> Result<Vec<f32>> {
+        if self.failed {
+            return Err(Error::Backend(
+                "CUDA pipeline workspace already failed".into(),
+            ));
+        }
+        check_width(input, self.pipeline.widths.0)?;
+        let mut output = vec![0.0; self.pipeline.widths.1 as usize];
+        let enqueue = self.enqueue(input, &mut output);
+        // Drain submitted work before borrowed host input/output can go out of
+        // scope, including late copy/launch error paths. Keep the first error.
+        let sync = self
+            .pipeline
+            .backend
+            .stream
+            .synchronize()
+            .map_err(cuda_error("workspace synchronization"));
+        let result = enqueue.and(sync);
+        self.failed = result.is_err();
+        result.map(|()| output)
     }
 }

@@ -1,0 +1,7 @@
+# Design
+
+- A checked ordered pipeline starts with a nonempty linear layer; each later step consumes the prior width. Skip-add uses the original, unchanged pipeline input and requires equal widths. Validate the entire layout before uploading weights.
+- A prepared pipeline holds backend-owned immutable weights. A started workspace borrows them and owns distinct mutable activation buffers: the original input and one exact-sized output per linear layer. Pointwise steps use the current buffer in place. CPU defaults to prepared-matrix execution; CUDA takes its own native path and never uses CPU fallback.
+- The CUDA implementation uses one synchronous stream. Complete the copy and work before returning host logits. An execution error after valid input prevents reuse of the affected workspace. Wrong-width input is a recoverable request error and touches no workspace values. Rust ownership keeps borrowed weights alive until all workspaces are dropped. Interleaving workspace calls is supported; concurrency and shared mutable buffers are not part of this contract.
+- Retain the existing unprepared fixture math as a separate CPU oracle. Add a 257-wide hardware skip network with analytically checked output to exercise multi-block ReLU/add, tail threads, scratch overwrite and two interleaved workspaces.
+- Chosen assumption: use one exact buffer per linear, rather than more complex aliasing or a memory planner. Cost increases with depth. This linear pipeline is not an attention or KV-cache design; no real checkpoint is selected in this cut.
