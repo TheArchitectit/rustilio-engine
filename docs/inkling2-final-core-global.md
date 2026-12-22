@@ -1,0 +1,11 @@
+# Inkling-2 Mini final first-pass global visit
+
+The prelude and first core pass of the exact external [Unsloth pack](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/8078d149286eec7193795413b9e0643da6d11fa1/Inkling-2-Mini-UD-Q4_K_XL.gguf) now run through physical layer 17. At the final first-pass visit, separate Q, K and V queries each mix the embedding, saved layer-5 and layer-11 outputs, and the live layer-16 state. The global attention visit has its own causal K/V and dynamic short-convolution history. Attention adds to the incoming residual, then the separate MLP query uses the resulting state with the same three saved vectors. No application of the cross-pass controllers follows this visit.
+
+The independent GGUF and FP64 NumPy reference uses five causal positions (`10, 50, 4096, 8901, 50`) and 58 new SHA-pinned ranges totaling 102,024,192 bytes. All 40 ordered expert choices and 11,520 new final hidden values agree within the unchanged bound, `0.009 + 0.003 * abs(reference)`. The worst chained final absolute error is 0.00675869. The largest Q/K/V depth-weight error is 0.000024080276 and the MLP depth-weight error is 0.0000059604645. The minimum corrected router cutoff gap is 0.0004228324.
+
+No raw stage in this layer-17 chained check misses the mixed bound. The worst absolute K-convolution error is 0.022837639 in the chained check and 0.000045776367 when the layer is run in isolation with the same independent inputs. No adjustment was applied. The two strict raw misses at [layer 5](inkling2-global-prelude.md) and four at [layer 11](inkling2-core-global.md) remain separate, along with their strict isolated passes.
+
+Denying the last layer-17 convolution read at the fourth position leaves the whole token uncommitted. All eighteen layers' hidden outputs on retry and on the following position match an uninterrupted Rust run bit for bit.
+
+Run `PYTHON=<python with gguf and numpy> bash scripts/check-inkling2-final-core-global.sh` for exact range replay. This proof ends before repeat passes, cross-pass controllers, coda layers, tokenizer, full logits and text generation. It does not verify whole-file startup, native `.strata`, first-party execution or GPU execution.

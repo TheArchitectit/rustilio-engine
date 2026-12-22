@@ -125,7 +125,7 @@ def global_attention(inputs, w, trace_raw_value=False):
     return traces
 
 
-def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=None, first_core_dir=None, static_core_dir=None, global_core_dir=None):
+def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=None, first_core_dir=None, static_core_dir=None, global_core_dir=None, second_static_dir=None):
     earlier = json.loads((first_dir / 'oracle.json').read_text())
     if earlier['ids'] != swa.IDS:
         raise ValueError('unexpected initial reference token IDs')
@@ -159,6 +159,11 @@ def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=N
             raise ValueError('missing independent global core reference')
         residuals = [np.asarray(p['hidden']) for p in core_global['layers'][0]]
     next_block_bank = residuals
+    if second_static_dir is not None:
+        second_static = json.loads((second_static_dir / 'oracle.json').read_text())
+        if global_core_dir is None or second_static['ids'] != earlier['ids'] or len(second_static['layers']) != 5:
+            raise ValueError('missing independent second static core reference')
+        residuals = [np.asarray(p['hidden']) for p in second_static['layers'][-1]]
     directory.mkdir(parents=True, exist_ok=True)
     checkpoints, ranges = [], []
 
@@ -185,7 +190,9 @@ def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=N
             dense = dequantize(q, kind).reshape(rows, cols)
             return swa.bf16(dense) if kind == swa.KINDS.Q8_0 else dense.astype(np.float64)
 
-        if global_core_dir is not None:
+        if second_static_dir is not None:
+            physical = [17]
+        elif global_core_dir is not None:
             physical = range(12, 17)
         elif static_core_dir is not None:
             physical = [11]
@@ -199,7 +206,7 @@ def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=N
             names = [*swa.NAMES, 'attn_res_query.weight', 'ffn_res_query.weight', 'ffn_norm.weight',
                      'ffn_post_conv.weight', 'ffn_gate_inp.weight', 'exp_probs_b.bias',
                      'ffn_gate_up_exps.scale', 'ffn_down_exps.scale']
-            if layer in (5, 11):
+            if layer in (5, 11, 17):
                 names.remove('attn_norm.weight')
                 names.extend([f'attn_{n}_inp_norm.weight' for n in 'qkv'])
                 names.extend(['attn_k_conv_proj.weight', 'attn_v_conv_proj.weight'])
@@ -207,9 +214,12 @@ def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=N
             requests = [describe(layer, n) for n in names]
             weights = {n: dequant(req, raw) for n, req, raw in zip(names, requests, pool.map(get, requests), strict=True)}
             global_trace = None
-            if layer in (5, 11):
+            if layer in (5, 11, 17):
                 probes = weights['attn_res_query.weight']
-                if layer == 11:
+                if layer == 17:
+                    pairs = [[mix_four(a, b, c, cur, probe) for probe in probes]
+                             for a, b, c, cur in zip(embeddings, prelude_bank, next_block_bank, residuals, strict=True)]
+                elif layer == 11:
                     pairs = [[mix_three(a, b, cur, probe) for probe in probes]
                              for a, b, cur in zip(embeddings, prelude_bank, residuals, strict=True)]
                 else:
@@ -217,7 +227,7 @@ def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=N
                              for bank, cur in zip(embeddings, residuals, strict=True)]
                 mixes = [np.stack([m[0] for m in pos]) for pos in pairs]
                 ins = [np.stack([m[1] for m in pos]) for pos in pairs]
-                global_trace = global_attention(ins, weights, trace_raw_value=layer == 11)
+                global_trace = global_attention(ins, weights, trace_raw_value=layer in (11, 17))
                 branches = [row['attention'] for row in global_trace]
             elif layer >= 13:
                 mixes, ins = zip(*(mix_four(a, b, c, cur, weights['attn_res_query.weight'][0])
