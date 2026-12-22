@@ -9,6 +9,8 @@ pub mod pipeline;
 #[cfg(feature = "gguf")]
 pub mod qwen36;
 #[cfg(feature = "gguf")]
+pub mod qwen36_block;
+#[cfg(feature = "gguf")]
 pub mod qwen36_operators;
 #[cfg(feature = "smollm2")]
 pub mod smollm2;

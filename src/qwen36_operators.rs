@@ -150,7 +150,7 @@ fn dot(a: &[f32], b: &[f32]) -> f32 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
-fn static_weights(
+pub(crate) fn static_weights(
     index: &Index,
     layer: u32,
     suffix: &str,
@@ -279,6 +279,15 @@ impl GatedDeltaSession<'_, '_> {
     }
 
     pub fn step(&mut self, input: &[f32]) -> Result<Vec<f32>> {
+        self.step_with(input, Ok)
+    }
+
+    // The caller can finish a larger transaction before any recurrence state commits.
+    pub(crate) fn step_with<T>(
+        &mut self,
+        input: &[f32],
+        finish: impl FnOnce(Vec<f32>) -> Result<T>,
+    ) -> Result<T> {
         validate(input, HIDDEN)?;
         if self.accepted >= MAX_TEXT_POSITIONS {
             return Err(Error::Request("Qwen3.6 local mixer position limit reached"));
@@ -345,7 +354,7 @@ impl GatedDeltaSession<'_, '_> {
             }
         }
         validate(&next, self.state.len())?;
-        let result = m.out.apply(&projected)?;
+        let result = finish(m.out.apply(&projected)?)?;
         // Only a successful output commits any part of the state.
         self.history.rotate_left(CONV_WIDTH);
         self.history[(TAPS - 2) * CONV_WIDTH..].copy_from_slice(&raw);

@@ -547,3 +547,156 @@ fn real_qwen36_stateful_mixers_match_independent_oracle() {
         eprintln!("Qwen3.6 {label}: {count} scalar comparisons, max_abs={error:.8e}");
     }
 }
+
+#[derive(Deserialize)]
+struct BlockProof {
+    coverage: Vec<(u64, u64)>,
+    cases: Vec<BlockCase>,
+}
+#[derive(Deserialize)]
+struct BlockCase {
+    ids: Vec<u32>,
+    steps: Vec<BlockStep>,
+}
+#[derive(Deserialize)]
+struct BlockStep {
+    embedding: Vec<f32>,
+    norm: Vec<f32>,
+    mixer: Vec<f32>,
+    residual: Vec<f32>,
+    pre_moe: Vec<f32>,
+    logits: Vec<f32>,
+    expert_ids: Vec<usize>,
+    expert_weights: Vec<f32>,
+    shared_gate: f32,
+    moe: Vec<f32>,
+    output: Vec<f32>,
+    margin: f64,
+    denied: (u64, u64),
+}
+
+#[test]
+#[ignore = "requires pinned checkpoint embeddings and packed first-block reference ranges"]
+fn real_qwen36_complete_first_block_matches_independent_oracle() {
+    use rustilio_engine::qwen36_block::PreparedDecoderBlock;
+    let dir = std::env::var_os("RUSTILIO_Q36_BLOCK_PROOF").expect("first-block proof directory");
+    let dir = Path::new(&dir);
+    let pack = dir.join("range-backed.gguf");
+    let i = Index::inspect(&pack).unwrap();
+    let proof: BlockProof =
+        serde_json::from_reader(File::open(dir.join("oracle.json")).unwrap()).unwrap();
+    assert_eq!(proof.coverage.len(), 132);
+    assert_eq!(
+        proof.coverage.iter().map(|(a, b)| b - a).sum::<u64>(),
+        112_102_784
+    );
+    assert_eq!(proof.cases.len(), 2);
+    assert_eq!(proof.cases[0].ids, [760, 6511, 314]);
+    assert_eq!(proof.cases[1].ids, [2010, 4138]);
+    let mut source = VerifiedCoverage {
+        file: File::open(&pack).unwrap(),
+        ranges: proof.coverage,
+    };
+    let b = PreparedDecoderBlock::prepare_first(&i, &mut source, &Cpu).unwrap();
+    let mut sessions = [b.start(), b.start()];
+    assert!(sessions[0].is_empty());
+    assert!(sessions[0].step_token(&mut source, 248_320).is_err());
+    assert!(sessions[0].step(&mut source, &[0.; 2047]).is_err());
+    assert!(
+        sessions[1]
+            .step(&mut source, &[f32::INFINITY; 2048])
+            .is_err()
+    );
+    assert!(sessions.iter().all(|s| s.is_empty()));
+    let names = [
+        "embedding",
+        "mixer input norm",
+        "recurrent mixer",
+        "mixer residual",
+        "pre-MoE norm",
+        "router logits",
+        "routing weights",
+        "shared gate",
+        "MoE output",
+        "first-block output",
+    ];
+    let tolerances = [0.0, 7e-6, 7e-6, 7e-6, 1e-5, 1e-5, 1e-7, 1e-6, 4e-6, 7e-6];
+    let mut worst = [0.0f32; 10];
+    let mut counts = [0; 10];
+    let mut margin = f64::INFINITY;
+    let mut distinct = std::collections::BTreeSet::new();
+    for t in 0..3 {
+        for (n, c) in proof.cases.iter().enumerate() {
+            let Some(&id) = c.ids.get(t) else { continue };
+            let want = &c.steps[t];
+            let s = &mut sessions[n];
+            assert_eq!(s.len(), t);
+            if t == 1 {
+                let before = s.recurrent_state().to_vec();
+                let history = s.convolution_history().to_vec();
+                assert!(before.iter().any(|&v| v != 0.0));
+                let denied = source
+                    .ranges
+                    .iter()
+                    .position(|x| x == &want.denied)
+                    .unwrap();
+                let range = source.ranges.remove(denied);
+                let err = s
+                    .step_token(&mut source, id)
+                    .err()
+                    .expect("denied expert read must fail");
+                assert!(
+                    err.to_string()
+                        .contains("outside the authentic provider byte ranges"),
+                    "{err}"
+                );
+                assert_eq!(s.len(), t);
+                assert_eq!(s.recurrent_state(), before);
+                assert_eq!(s.convolution_history(), history);
+                source.ranges.insert(denied, range);
+            }
+            let embedding = b.embed(&mut source, id).unwrap();
+            let got = s.step_token(&mut source, id).unwrap();
+            assert_eq!(s.len(), t + 1);
+            assert_eq!(
+                got.moe.expert_ids, want.expert_ids,
+                "session {n}, position {t}"
+            );
+            distinct.extend(got.moe.expert_ids.iter().copied());
+            margin = margin.min(want.margin);
+            let shared_got = [got.moe.shared_gate];
+            let shared_want = [want.shared_gate];
+            for (slot, (exp, real)) in [
+                (want.embedding.as_slice(), embedding.as_slice()),
+                (&want.norm, &got.normalized_input),
+                (&want.mixer, &got.mixer),
+                (&want.residual, &got.mixer_residual),
+                (&want.pre_moe, &got.normalized_pre_moe),
+                (&want.logits, &got.moe.logits),
+                (&want.expert_weights, &got.moe.expert_weights),
+                (&shared_want, &shared_got),
+                (&want.moe, &got.moe.values),
+                (&want.output, &got.values),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                counts[slot] += exp.len();
+                let rel = if slot == 0 { 0.0 } else { 2e-5 };
+                let d = check_parity(exp, real, tolerances[slot], rel)
+                    .unwrap_or_else(|e| panic!("{} session {n} position {t}: {e}", names[slot]));
+                worst[slot] = worst[slot].max(d);
+            }
+        }
+    }
+    assert_eq!((sessions[0].len(), sessions[1].len()), (3, 2));
+    assert_eq!(distinct.len(), 37);
+    assert!(margin >= 0.05);
+    for ((stage, count), error) in names.into_iter().zip(counts).zip(worst) {
+        eprintln!("Qwen3.6 complete block {stage}: {count} scalar comparisons max_abs={error:.8e}");
+    }
+    eprintln!(
+        "Qwen3.6 40 exact ordered expert decisions, {} unique experts, minimum route margin {margin:.8e}",
+        distinct.len()
+    );
+}
