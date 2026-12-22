@@ -1,0 +1,3 @@
+# Design
+
+Reuse the checked GGUF row and backend contracts. Bind the exact folded-layout static attention in physical layer zero, read unpadded token IDs, stage BF16 short-convolution history and the FP16 key/value window until the token succeeds. Use grouped-query attention with learned relative scores, a sink logit with zero-valued contribution, and a sigmoid output gate. Decode Q8_0 explicitly and round projection/embedding weights to BF16 as in the reference CPU import path. Confirm the design with an independent dense NumPy calculation using real pinned ranges. This slice does not construct a model or emit token logits.

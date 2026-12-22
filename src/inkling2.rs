@@ -213,3 +213,5 @@ mod tests {
         assert!((r[1].1 / r[0].1 - 1.0 / sigmoid(2.0) * 0.5).abs() < 1e-5);
     }
 }
+
+pub mod swa;

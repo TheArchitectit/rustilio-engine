@@ -1,0 +1,447 @@
+//! Packed Inkling-2 Mini physical layer-zero static sliding attention.
+//!
+//! No model/session interface: a successful step returns the attention branch,
+//! before the MLP or depth residual mix. State belongs to this bound adapter.
+use super::{bad, sigmoid};
+use crate::{
+    Backend, Matrix, Result,
+    gguf::{Index, Kind, MAX_ROW_ELEMENTS, Metadata, TensorSpan},
+};
+use half::{bf16, f16};
+use std::{
+    collections::VecDeque,
+    io::{Read, Seek},
+};
+
+const HIDDEN: usize = 2304;
+const HEAD: usize = 128;
+const QUERY_HEADS: usize = 24;
+const KV_HEADS: usize = 8;
+const REL: usize = 16;
+const Q: usize = QUERY_HEADS * HEAD;
+const KV: usize = KV_HEADS * HEAD;
+const WINDOW: usize = 1024;
+const MAX_POSITION: usize = 1_048_576;
+const VOCAB: usize = 200_058;
+const VOCAB_PAD: usize = 201_024;
+
+#[derive(Default)]
+struct CausalState {
+    keys: VecDeque<Vec<f16>>,
+    values: VecDeque<Vec<f16>>,
+    k_conv: History,
+    v_conv: History,
+    o_conv: History,
+    pos: usize,
+}
+
+#[derive(Default)]
+struct History(VecDeque<Vec<bf16>>);
+impl History {
+    fn preview(&self, coefficients: &[f32], x: &[f32]) -> Vec<f32> {
+        x.iter()
+            .enumerate()
+            .map(|(c, &current)| {
+                let w = &coefficients[c * 4..c * 4 + 4];
+                let earlier = self.0.iter().zip(&w[3 - self.0.len()..3]);
+                (earlier.fold(0.0, |sum, (row, &weight)| sum + row[c].to_f32() * weight)
+                    + current * w[3]
+                    + current)
+                    / 5.0f32.sqrt()
+            })
+            .collect()
+    }
+    fn stage(input: &[f32]) -> Result<Vec<bf16>> {
+        let row: Vec<_> = input.iter().copied().map(bf16::from_f32).collect();
+        if row.iter().any(|x| !x.is_finite()) {
+            return Err(bad("nonfinite BF16 short-conv state"));
+        }
+        Ok(row)
+    }
+    fn commit(&mut self, row: Vec<bf16>) {
+        if self.0.len() == 3 {
+            self.0.pop_front();
+        }
+        self.0.push_back(row);
+    }
+}
+
+struct Weights<'a> {
+    embedding: &'a TensorSpan,
+    emb_norm: &'a TensorSpan,
+    input_norm: &'a TensorSpan,
+    q: &'a TensorSpan,
+    k: &'a TensorSpan,
+    v: &'a TensorSpan,
+    rel: &'a TensorSpan,
+    sink: &'a TensorSpan,
+    gate: &'a TensorSpan,
+    out: &'a TensorSpan,
+    q_clip: &'a TensorSpan,
+    rel_clip: &'a TensorSpan,
+    rel_bias: &'a TensorSpan,
+    k_conv: &'a TensorSpan,
+    v_conv: &'a TensorSpan,
+    o_conv: &'a TensorSpan,
+}
+
+pub struct SwaLayer0<'a> {
+    w: Weights<'a>,
+    state: CausalState,
+    eps: f32,
+    qk_threshold: f32,
+    rel_threshold: f32,
+}
+
+pub struct SwaOutput {
+    pub embedding: Vec<f32>,
+    pub key_after_short_conv: Vec<f32>,
+    pub value_after_short_conv: Vec<f32>,
+    pub gated_attention: Vec<f32>,
+    pub projected: Vec<f32>,
+    pub post_convolution: Vec<f32>,
+}
+
+impl<'a> SwaLayer0<'a> {
+    pub fn bind(index: &'a Index) -> Result<Self> {
+        if index.architecture() != Some("inkling2_loop") {
+            return Err(bad("static layer zero expects an inkling2_loop GGUF"));
+        }
+        for (name, expected) in [
+            ("embedding_length", HIDDEN),
+            ("attention.key_length", HEAD),
+            ("attention.value_length", HEAD),
+            ("attention.relative_length", REL),
+            ("attention.relative_extent", WINDOW),
+            ("attention.sliding_window", WINDOW),
+            ("shortconv.l_cache", 4),
+            ("vocab_size", VOCAB_PAD),
+            ("vocab_size_unpadded", VOCAB),
+            ("context_length", MAX_POSITION),
+        ] {
+            if index.metadata.get(&format!("inkling2_loop.{name}"))
+                != Some(&Metadata::U32(expected as u32))
+            {
+                return Err(bad(format_args!("unsupported static layer-zero {name}")));
+            }
+        }
+        let scalar = |name| match index.metadata.get(&format!("inkling2_loop.{name}")) {
+            Some(Metadata::F32(x)) if x.is_finite() && *x > 0.0 => Ok(*x),
+            _ => Err(bad(format_args!("missing or invalid {name}"))),
+        };
+        let checked = |name: &str, kind, shape: &[usize]| {
+            let dims: Vec<_> = shape.iter().map(|&n| n as u64).collect();
+            match index.tensors.get(name) {
+                Some(t) if t.shape() == dims && t.kind() == kind => Ok(t),
+                _ => Err(bad(format_args!("invalid or missing {name}"))),
+            }
+        };
+        let f = Kind::F32;
+        let q8 = Kind::Q8_0;
+        // This is the packed-branch layout with raw four-tap coefficients,
+        // combined gate/up and a single shared attention input norm.
+        let _ = checked(
+            "blk.0.ffn_gate_up_exps.weight",
+            Kind::Nvfp4,
+            &[HIDDEN, 2304, 128],
+        )?;
+        if index.tensors.contains_key("blk.0.attn_k_conv_proj.weight")
+            || index.tensors.contains_key("blk.0.attn_q_inp_norm.weight")
+        {
+            return Err(bad(
+                "layer zero is not the supported static attention layout",
+            ));
+        }
+        Ok(Self {
+            state: CausalState::default(),
+            eps: scalar("attention.layer_norm_rms_epsilon")?,
+            qk_threshold: scalar("attention.qk_clip")?,
+            rel_threshold: scalar("attention.relative_clip")?,
+            w: Weights {
+                embedding: checked("token_embd.weight", q8, &[HIDDEN, VOCAB_PAD])?,
+                emb_norm: checked("token_embd_norm.weight", f, &[HIDDEN])?,
+                input_norm: checked("blk.0.attn_norm.weight", f, &[HIDDEN])?,
+                q: checked("blk.0.attn_q.weight", q8, &[HIDDEN, Q])?,
+                k: checked("blk.0.attn_k.weight", q8, &[HIDDEN, KV])?,
+                v: checked("blk.0.attn_v.weight", q8, &[HIDDEN, KV])?,
+                rel: checked("blk.0.attn_rel.weight", q8, &[HIDDEN, QUERY_HEADS * REL])?,
+                sink: checked(
+                    "blk.0.attn_sink_proj.weight",
+                    Kind::Bf16,
+                    &[HIDDEN, QUERY_HEADS],
+                )?,
+                gate: checked("blk.0.attn_gate.weight", q8, &[HIDDEN, Q])?,
+                out: checked("blk.0.attn_output.weight", q8, &[Q, HIDDEN])?,
+                q_clip: checked("blk.0.attn_q_clip.weight", f, &[HEAD, QUERY_HEADS])?,
+                rel_clip: checked("blk.0.attn_rel_clip.weight", f, &[REL, QUERY_HEADS])?,
+                rel_bias: checked("blk.0.attn_rel_bias.weight", f, &[REL, WINDOW])?,
+                k_conv: checked("blk.0.attn_k_conv.weight", f, &[4, KV])?,
+                v_conv: checked("blk.0.attn_v_conv.weight", f, &[4, KV])?,
+                o_conv: checked("blk.0.attn_post_conv.weight", f, &[4, HIDDEN])?,
+            },
+        })
+    }
+
+    pub fn position(&self) -> usize {
+        self.state.pos
+    }
+
+    pub fn step(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        id: u32,
+    ) -> Result<SwaOutput> {
+        if id as usize >= VOCAB || self.state.pos >= MAX_POSITION {
+            return Err(bad(
+                "token ID or position outside the static attention profile",
+            ));
+        }
+        let w = &self.w;
+        let mut embedding = w
+            .embedding
+            .read_rows(file, u64::from(id), 1)?
+            .into_weights();
+        round_bf16(&mut embedding)?;
+        rms(&mut embedding, Some(&read(w.emb_norm, file)?), self.eps)?;
+        let mut hidden = embedding.clone();
+        rms(&mut hidden, Some(&read(w.input_norm, file)?), self.eps)?;
+        let k = dense(w.k, file, backend, &hidden)?;
+        let v = dense(w.v, file, backend, &hidden)?;
+        let key_after_short_conv = self.state.k_conv.preview(&read(w.k_conv, file)?, &k);
+        let value_after_short_conv = self.state.v_conv.preview(&read(w.v_conv, file)?, &v);
+        let mut clipped_k = key_after_short_conv.clone();
+        let mut normed_v = value_after_short_conv.clone();
+        clip_heads(&mut clipped_k, None, HEAD, self.qk_threshold)?;
+        for c in normed_v.as_chunks_mut::<HEAD>().0 {
+            rms(c, None, self.eps)?;
+        }
+        let cache_k = cache_row(&clipped_k)?;
+        let cache_v = cache_row(&normed_v)?;
+        let mut q = dense(w.q, file, backend, &hidden)?;
+        let mut rel = dense(w.rel, file, backend, &hidden)?;
+        clip_heads(
+            &mut q,
+            Some(&read(w.q_clip, file)?),
+            HEAD,
+            self.qk_threshold,
+        )?;
+        clip_heads(
+            &mut rel,
+            Some(&read(w.rel_clip, file)?),
+            REL,
+            self.rel_threshold,
+        )?;
+        let sinks = dense(w.sink, file, backend, &hidden)?;
+        let gates = dense(w.gate, file, backend, &hidden)?;
+        let rel_bias = read(w.rel_bias, file)?;
+        let gated_attention = weighted_attention(
+            &self.state,
+            &q,
+            &rel,
+            &rel_bias,
+            &sinks,
+            &gates,
+            &cache_k,
+            &cache_v,
+        )?;
+        let projected = dense(w.out, file, backend, &gated_attention)?;
+        let post_convolution = self
+            .state
+            .o_conv
+            .preview(&read(w.o_conv, file)?, &projected);
+        finite(&post_convolution)?;
+        let (lag_k, lag_v, lag_o) = (
+            History::stage(&k)?,
+            History::stage(&v)?,
+            History::stage(&projected)?,
+        );
+        let s = &mut self.state;
+        if s.keys.len() == WINDOW {
+            s.keys.pop_front();
+            s.values.pop_front();
+        }
+        s.keys.push_back(cache_k);
+        s.values.push_back(cache_v);
+        s.k_conv.commit(lag_k);
+        s.v_conv.commit(lag_v);
+        s.o_conv.commit(lag_o);
+        s.pos += 1;
+        Ok(SwaOutput {
+            embedding,
+            key_after_short_conv,
+            value_after_short_conv,
+            gated_attention,
+            projected,
+            post_convolution,
+        })
+    }
+}
+
+fn read(t: &TensorSpan, f: &mut (impl Read + Seek)) -> Result<Vec<f32>> {
+    Ok(t.read_rows(f, 0, t.rows() as u32)?.into_weights())
+}
+
+fn dense(
+    t: &TensorSpan,
+    file: &mut (impl Read + Seek),
+    backend: &dyn Backend,
+    input: &[f32],
+) -> Result<Vec<f32>> {
+    finite(input)?;
+    let max_rows = MAX_ROW_ELEMENTS / input.len();
+    let rows = t.rows() as usize;
+    let mut output = Vec::with_capacity(rows);
+    for start in (0..rows).step_by(max_rows) {
+        let take = (rows - start).min(max_rows);
+        let mut array = t.read_rows(file, start as u64, take as u32)?.into_weights();
+        if t.kind() == Kind::Q8_0 {
+            round_bf16(&mut array)?;
+        }
+        let matrix = Matrix::new(take as u32, input.len() as u32, &array)?;
+        let v = backend.prepare_matvec(matrix)?.apply(input)?;
+        if v.len() != take {
+            return Err(bad("wrong backend projection rows"));
+        }
+        finite(&v)?;
+        output.extend(v);
+    }
+    Ok(output)
+}
+
+fn finite(x: &[f32]) -> Result<()> {
+    if x.iter().any(|v| !v.is_finite()) {
+        return Err(bad("nonfinite attention values"));
+    }
+    Ok(())
+}
+fn round_bf16(x: &mut [f32]) -> Result<()> {
+    for v in &mut *x {
+        *v = bf16::from_f32(*v).to_f32();
+    }
+    finite(x)
+}
+fn cache_row(x: &[f32]) -> Result<Vec<f16>> {
+    let out: Vec<_> = x.iter().copied().map(f16::from_f32).collect();
+    if out.iter().any(|v| !v.is_finite()) {
+        return Err(bad("nonfinite FP16 K/V state"));
+    }
+    Ok(out)
+}
+fn dot(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b).map(|(x, y)| x * y).sum()
+}
+fn rms(x: &mut [f32], weights: Option<&[f32]>, eps: f32) -> Result<()> {
+    let mean2 = dot(x, x) / x.len() as f32;
+    if !mean2.is_finite() {
+        return Err(bad("nonfinite RMS energy"));
+    }
+    let r = (mean2 + eps).sqrt().recip();
+    for (i, v) in x.iter_mut().enumerate() {
+        *v *= r * weights.map_or(1.0, |w| w[i]);
+    }
+    finite(x)
+}
+fn clip_heads(x: &mut [f32], weights: Option<&[f32]>, size: usize, max: f32) -> Result<()> {
+    for (h, v) in x.chunks_exact_mut(size).enumerate() {
+        if let Some(w) = weights {
+            for (i, x) in v.iter_mut().enumerate() {
+                *x *= w[h * size + i];
+            }
+        }
+        let l2 = dot(v, v).sqrt();
+        if !l2.is_finite() {
+            return Err(bad("nonfinite clipped attention norm"));
+        }
+        let scale = (max / (l2 + 1e-6)).min(1.0);
+        for x in v {
+            *x *= scale;
+        }
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn weighted_attention(
+    s: &CausalState,
+    q: &[f32],
+    rel: &[f32],
+    rel_table: &[f32],
+    sinks: &[f32],
+    gates: &[f32],
+    k_new: &[f16],
+    v_new: &[f16],
+) -> Result<Vec<f32>> {
+    let skip = usize::from(s.keys.len() == WINDOW);
+    let count = s.keys.len() - skip + 1;
+    let keys = s.keys.iter().skip(skip).map(Vec::as_slice).chain([k_new]);
+    let values = s.values.iter().skip(skip).map(Vec::as_slice).chain([v_new]);
+    let pairs: Vec<_> = keys.zip(values).collect();
+    let mut out = vec![0.0; Q];
+    let scale = (HEAD as f32).sqrt().recip();
+    for (h, o) in out.as_chunks_mut::<HEAD>().0.iter_mut().enumerate() {
+        let q_h = &q[h * HEAD..(h + 1) * HEAD];
+        let r_h = &rel[h * REL..(h + 1) * REL];
+        let kv_h = h / (QUERY_HEADS / KV_HEADS);
+        let k_offset = kv_h * HEAD;
+        let mut scores = Vec::with_capacity(count);
+        for (pos, (k, _)) in pairs.iter().enumerate() {
+            let lag = count - 1 - pos;
+            let dot_qk: f32 = q_h
+                .iter()
+                .zip(&k[k_offset..k_offset + HEAD])
+                .map(|(q, k)| q * k.to_f32())
+                .sum();
+            let relative = dot(r_h, &rel_table[lag * REL..(lag + 1) * REL]);
+            scores.push(dot_qk * scale + relative);
+        }
+        finite(&scores)?;
+        let pivot = scores.iter().copied().fold(sinks[h], f32::max);
+        let mut denom = (sinks[h] - pivot).exp();
+        for (&score, (_, v)) in scores.iter().zip(&pairs) {
+            let weight = (score - pivot).exp();
+            denom += weight;
+            for (acc, x) in o.iter_mut().zip(&v[k_offset..k_offset + HEAD]) {
+                *acc += weight * x.to_f32();
+            }
+        }
+        for (j, acc) in o.iter_mut().enumerate() {
+            *acc *= sigmoid(gates[h * HEAD + j]) / denom;
+        }
+    }
+    finite(&out)?;
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn full_synthetic_window_drops_the_oldest_position_before_new_attention() {
+        let zero = vec![f16::ZERO; KV];
+        let new = vec![f16::from_f32(2.0); KV];
+        let mut state = CausalState {
+            keys: std::iter::repeat_n(zero.clone(), WINDOW).collect(),
+            values: std::iter::repeat_n(zero.clone(), WINDOW).collect(),
+            ..CausalState::default()
+        };
+        state.values[0].fill(f16::from_f32(900.0));
+        let q = vec![0.0; Q];
+        let rel = vec![0.0; QUERY_HEADS * REL];
+        let table = vec![0.0; WINDOW * REL];
+        let result = weighted_attention(
+            &state,
+            &q,
+            &rel,
+            &table,
+            &[0.0; QUERY_HEADS],
+            &q,
+            &zero,
+            &new,
+        )
+        .unwrap();
+        let expected = 1.0 / (WINDOW + 1) as f32;
+        assert!(result.iter().all(|&x| (x - expected).abs() < 1e-8));
+    }
+}
