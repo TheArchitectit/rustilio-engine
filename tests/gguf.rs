@@ -2040,6 +2040,218 @@ mod qwen36_generation {
     fn real_answer_only_matches_independent_vocabulary() {
         real_answer_case(true);
     }
+
+    #[cfg(feature = "local-chat-api")]
+    #[derive(Deserialize)]
+    struct StreamingOracle {
+        #[serde(flatten)]
+        answer: AnswerOracle,
+        input_ids: Vec<u32>,
+        tokens: Vec<u32>,
+    }
+
+    #[cfg(feature = "local-chat-api")]
+    fn real_streaming_answer_case(compare_logits: bool) {
+        use rustilio_engine::{
+            Stop,
+            local_chat_api::{
+                Answer, ChatBackend, Failure, LoopbackChat, MODEL_ID, QwenAnswer, ServeOutcome,
+                StreamAnswer, StreamFailure,
+            },
+            qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat},
+        };
+        let root = std::env::var_os("RUSTILIO_Q36_CHAT_PROOF").expect("Qwen3.6 streaming evidence");
+        let root = Path::new(&root);
+        let oracle: StreamingOracle =
+            serde_json::from_reader(File::open(root.join("answer-stream-oracle.json")).unwrap())
+                .unwrap();
+        let answer = &oracle.answer;
+        assert_eq!(answer.layers, 40);
+        assert_eq!(answer.ids.len(), 13);
+        assert_eq!(oracle.input_ids, [answer.ids.as_slice(), &[9419]].concat());
+        assert_eq!(oracle.tokens, [9419, 0]);
+        assert_eq!(answer.winner, 0);
+        assert_eq!(answer.text, "Hello!");
+        assert_eq!(answer.completion_tokens, 2);
+        assert_eq!(answer.finish_reason, "length");
+        assert!(answer.gap > 4.);
+        let (index, covered, mut files) = chat_sources(root, true);
+        let mut map = Rc::try_unwrap(covered).unwrap();
+        for (file, size, spans, file_id) in [
+            ("answer", 148_369_664, 233, 3),
+            ("answer-stream", 100_190_336, 157, 4),
+        ] {
+            let raw = root.join(format!("ranges-{file}.bin"));
+            assert_eq!(std::fs::metadata(&raw).unwrap().len(), size);
+            let added = audit_file(
+                &root.join(format!("ranges-{file}.json")),
+                &mut File::open(&raw).unwrap(),
+                0,
+                file_id,
+            );
+            assert_eq!(added.len(), spans);
+            map.extend(added);
+            files.push(raw);
+        }
+        assert_eq!(map.len(), 7753);
+        let covered = sorted_checked(map);
+        let model =
+            FileBackedQwen36::prepare(&index, || Ok(open_chat_sources(&files, &covered)), 16)
+                .unwrap();
+        let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
+        assert_eq!(tokenizer.decode(&oracle.tokens).unwrap(), answer.text);
+        if compare_logits {
+            let prompt = Qwen36Chat::bind(&index)
+                .unwrap()
+                .prompt(
+                    &tokenizer,
+                    &[ChatMessage::User("Hi")],
+                    ChatOptions {
+                        enable_thinking: false,
+                        preserve_thinking: false,
+                    },
+                )
+                .unwrap();
+            assert_eq!(prompt.ids, answer.ids);
+            let first: AnswerOracle =
+                serde_json::from_reader(File::open(root.join("answer-oracle.json")).unwrap())
+                    .unwrap();
+            let mut session = model.start_session().unwrap();
+            let initial = session.prefill(&prompt.ids).unwrap();
+            let first_token = greedy_id(&initial, QWEN36_VOCAB).unwrap();
+            assert_eq!(first_token, first.winner);
+            assert_eq!(first_token, oracle.tokens[0]);
+            assert_eq!(session.positions(), Some(vec![13; 40]));
+            let continued = session.decode(first_token).unwrap();
+            assert_eq!(session.positions(), Some(vec![14; 40]));
+            for (i, expected, actual) in [(1, &first, &initial), (2, answer, &continued)] {
+                assert_eq!(greedy_id(actual, QWEN36_VOCAB).unwrap(), expected.winner);
+                let mut top: Vec<_> = (0..QWEN36_VOCAB).collect();
+                top.sort_unstable_by(|&a, &b| {
+                    actual[b as usize]
+                        .total_cmp(&actual[a as usize])
+                        .then(a.cmp(&b))
+                });
+                assert_eq!(top[..5], expected.ranking);
+                let max = check_parity(&expected.logits, actual, 5e-4, 5e-5).unwrap();
+                eprintln!(
+                    "Real streaming prediction {i}: {} scores, max_abs={max:.8e}, winner={}, top5={:?}, gap={:.8e}",
+                    actual.len(),
+                    expected.winner,
+                    expected.ranking,
+                    expected.gap
+                );
+            }
+            return;
+        }
+        // The live client must acknowledge the first text to release the actual
+        // Qwen token observer. The rest of the model runs only after this gate.
+        struct Gate<B> {
+            real: B,
+            after_first: std::sync::mpsc::Receiver<()>,
+        }
+        impl<B: ChatBackend> ChatBackend for Gate<B> {
+            fn complete(&self, messages: &[ChatMessage<'_>], n: usize) -> Result<Answer, Failure> {
+                self.real.complete(messages, n)
+            }
+            fn stream(
+                &self,
+                messages: &[ChatMessage<'_>],
+                n: usize,
+                emit: &mut dyn FnMut(&str) -> std::io::Result<()>,
+            ) -> Result<StreamAnswer, StreamFailure> {
+                let mut first = true;
+                self.real.stream(messages, n, &mut |text| {
+                    emit(text)?;
+                    if first {
+                        first = false;
+                        self.after_first
+                            .recv_timeout(std::time::Duration::from_secs(12))
+                            .map_err(std::io::Error::other)?;
+                    }
+                    Ok(())
+                })
+            }
+        }
+        let (advance, after_first) = std::sync::mpsc::channel();
+        let backend = Gate {
+            real: QwenAnswer {
+                model: &model,
+                tokenizer: &tokenizer,
+            },
+            after_first,
+        };
+        let server = LoopbackChat::bind(0).unwrap();
+        let port = server.port();
+        let client = std::thread::spawn(move || {
+            use serde_json::json;
+            let request=json!({"model":MODEL_ID,"stream":true,"stream_options":{"include_usage":true},"messages":[{"role":"user","content":"Hi"}],"max_completion_tokens":2}).to_string();
+            let mut client = crate::loopback::SseClient::open(
+                port,
+                crate::loopback::request("POST", "/v1/chat/completions", port, &request, ""),
+            );
+            assert!(client.headers.contains("Date: "));
+            let role = client.json();
+            assert_eq!(
+                role["choices"],
+                json!([{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}])
+            );
+            let first = client.json();
+            assert_eq!(
+                first["choices"],
+                json!([{"index":0,"delta":{"content":"Hello"},"finish_reason":null}])
+            );
+            eprintln!("Actual SSE first token received before releasing decode: {first}");
+            advance.send(()).unwrap();
+            let second = client.json();
+            assert_eq!(
+                second["choices"],
+                json!([{"index":0,"delta":{"content":"!"},"finish_reason":null}])
+            );
+            let finish = client.json();
+            assert_eq!(
+                finish["choices"],
+                json!([{"index":0,"delta":{},"finish_reason":"length"}])
+            );
+            assert!(finish.get("usage").is_none());
+            let footer = client.json();
+            assert_eq!(footer["choices"], json!([]));
+            assert_eq!(
+                footer["usage"],
+                json!({"prompt_tokens":13,"completion_tokens":2,"total_tokens":15})
+            );
+            for frame in [&first, &second, &finish, &footer] {
+                for field in ["id", "object", "created", "model"] {
+                    assert_eq!(frame[field], role[field]);
+                }
+            }
+            assert_eq!(role["object"], "chat.completion.chunk");
+            assert_eq!(role["model"], MODEL_ID);
+            client.done();
+            eprintln!(
+                "Actual SSE continuation: {second}\n{finish}\n{footer}\n[DONE] and HTTP chunk terminator"
+            );
+        });
+        assert_eq!(
+            server.serve_one(&backend).unwrap(),
+            ServeOutcome::StreamComplete(Stop::TokenLimit)
+        );
+        client.join().unwrap();
+    }
+
+    #[cfg(feature = "local-chat-api")]
+    #[test]
+    #[ignore = "requires the five exact packed Qwen3.6 answer-only evidence stores"]
+    fn real_live_answer_stream_over_loopback_sse() {
+        real_streaming_answer_case(false);
+    }
+
+    #[cfg(feature = "local-chat-api")]
+    #[test]
+    #[ignore = "requires independent full-vocabulary scores at both generated positions"]
+    fn real_answer_stream_matches_two_independent_vocabularies() {
+        real_streaming_answer_case(true);
+    }
 }
 
 #[cfg(feature = "qwen36-tokenizer")]

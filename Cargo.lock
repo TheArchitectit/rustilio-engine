@@ -1097,6 +1097,8 @@ dependencies = [
  "candle-core",
  "candle-nn",
  "cudarc",
+ "httpdate",
+ "libc",
  "serde",
  "serde_json",
  "sha2",

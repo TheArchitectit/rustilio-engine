@@ -1,0 +1,7 @@
+# Design
+
+Add an observer to the existing generation loop instead of creating a second greedy selector. After accepting a token, notify the observer before the next model decode. On an observed disconnect stop further work at that boundary and drop the request state; do not claim preemption of a model call in progress or instantaneous TCP peer detection.
+
+Use the pinned HTTP parser for bounded local requests, then synchronously flush each SSE event over its response writer. Emit role before the first text frame, stable ID/model across frames, a terminal finish+usage chunk on success, and `[DONE]` only when an actual completion or explicit streamed error has landed. For `stream_options.include_usage`, put usage in a separate empty-choice event, following the pinned Strata path. On failures after streaming starts emit a structured error plus `[DONE]`, with no success finish or usage. Before first SSE, validation or prefill failure remains a stable non-success HTTP JSON response. Return a distinct local outcome for observed disconnects, not synthetic success.
+
+Buffer text at unsafe UTF-8 or reserved-marker boundaries and reject protocol output rather than presenting it as assistant text. Do not emit reasoning, tool deltas, stop strings, keep-alive frames, other routes or remote listeners. Live scope is tested by a loopback client receiving the first text while a real reference-backed model callback is still blocking the next decode, not by chunking a completed response.

@@ -238,9 +238,14 @@ impl<'a> Runtime<'a> {
         prompt: &[Token],
         max_new: usize,
     ) -> Result<Generation> {
-        generate_with(model.spec(), prompt, max_new, &[], || {
-            model.start(self.backend)
-        })
+        generate_with(
+            model.spec(),
+            prompt,
+            max_new,
+            &[],
+            || model.start(self.backend),
+            |_| Ok(()),
+        )
     }
 
     /// Use the same request loop with a model whose backend is already bound.
@@ -258,36 +263,48 @@ impl<'a> Runtime<'a> {
         max_new: usize,
         additional_stops: &[Token],
     ) -> Result<Generation> {
-        generate_with(model.spec(), prompt, max_new, additional_stops, || {
-            model.start()
-        })
+        Self::generate_prepared_observed(model, prompt, max_new, additional_stops, |_| Ok(()))
+    }
+
+    /// Calls `observe` after each accepted non-stop token, before the next decode.
+    /// An observer error aborts the request without any further model work.
+    pub fn generate_prepared_observed<E: From<Error>>(
+        model: &dyn PreparedModel,
+        prompt: &[Token],
+        max_new: usize,
+        additional_stops: &[Token],
+        observe: impl FnMut(Token) -> std::result::Result<(), E>,
+    ) -> std::result::Result<Generation, E> {
+        generate_with(
+            model.spec(),
+            prompt,
+            max_new,
+            additional_stops,
+            || model.start(),
+            observe,
+        )
     }
 }
 
-fn generate_with<'a>(
+fn generate_with<'a, E: From<Error>>(
     spec: ModelSpec,
     prompt: &[Token],
     max_new: usize,
     additional_stops: &[Token],
     open: impl FnOnce() -> Result<Box<dyn ModelSession + 'a>>,
-) -> Result<Generation> {
+    mut observe: impl FnMut(Token) -> std::result::Result<(), E>,
+) -> std::result::Result<Generation, E> {
     if spec.eos >= spec.vocab || spec.max_context == 0 {
-        return Err(Error::Request(
-            "model has an invalid token or context specification",
-        ));
+        return Err(Error::Request("model has an invalid token or context specification").into());
     }
     if additional_stops.iter().any(|&token| token >= spec.vocab) {
-        return Err(Error::Request("stop token outside the model vocabulary"));
+        return Err(Error::Request("stop token outside the model vocabulary").into());
     }
     if prompt.is_empty() || prompt.len() > spec.max_context {
-        return Err(Error::Request(
-            "prompt must fit the model's context and be nonempty",
-        ));
+        return Err(Error::Request("prompt must fit the model's context and be nonempty").into());
     }
     if prompt.iter().any(|&token| token >= spec.vocab) {
-        return Err(Error::Request(
-            "prompt has a token outside the model vocabulary",
-        ));
+        return Err(Error::Request("prompt has a token outside the model vocabulary").into());
     }
     let mut tokens = Vec::new();
     if max_new == 0 {
@@ -323,6 +340,7 @@ fn generate_with<'a>(
             });
         }
         tokens.push(best);
+        observe(best)?;
     }
     Ok(Generation {
         tokens,
