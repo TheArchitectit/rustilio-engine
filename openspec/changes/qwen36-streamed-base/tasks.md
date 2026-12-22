@@ -1,0 +1,5 @@
+- [x] Ground exact base graph depth, end norm and the excluded MTP path.
+- [x] Add bounded, transactional file-backed CPU base path.
+- [x] Acquire and hash the independent real data ranges; compare output and routing across all base layers and final norm.
+- [x] Verify late failure and clean retry without any state contamination; preserve prior regressions.
+- [ ] Verify archive in a clean live clone and record resource measurements and scope.

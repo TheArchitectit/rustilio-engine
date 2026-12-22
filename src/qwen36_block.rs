@@ -355,3 +355,142 @@ fn rms(input: &[f32], gamma: &[f32], epsilon: f32) -> Result<Vec<f32>> {
     }
     Ok(result)
 }
+
+/// Full 40-layer base decoder only. Output is final normalized hidden state,
+/// before the language-model head. Large weights stay in the indexed file.
+pub struct PreparedBaseDecoder<'i> {
+    layers: Vec<PreparedDecoderBlock<'i, 'static>>,
+    final_norm: Vec<f32>,
+    epsilon: f32,
+}
+
+pub struct BaseDecoderSession<'s, 'i> {
+    layers: Vec<DecoderBlockSession<'s, 'i, 'static>>,
+    model: &'s PreparedBaseDecoder<'i>,
+    limit: usize,
+}
+
+pub struct BaseDecoderOutput {
+    pub layers: Vec<BlockOutput>,
+    pub hidden: Vec<f32>,
+}
+
+impl<'i> PreparedBaseDecoder<'i> {
+    /// Index and subsequent reads must refer to the same packed object; the
+    /// caller is responsible for source identity. The GGUF MTP layer is not read.
+    pub fn prepare_file_backed_cpu(
+        index: &'i Index,
+        source: &mut (impl Read + Seek),
+    ) -> Result<Self> {
+        let plan = crate::qwen36_memory::inspect(index)?;
+        let epsilon = match index
+            .metadata
+            .get("qwen35moe.attention.layer_norm_rms_epsilon")
+        {
+            Some(Metadata::F32(x)) if x.is_finite() && *x > 0.0 => *x,
+            _ => {
+                return Err(Error::Shape(
+                    "Qwen3.6 base decoder requires valid RMS epsilon",
+                ));
+            }
+        };
+        let final_norm = index
+            .tensors
+            .get("output_norm.weight")
+            .filter(|t| t.shape() == [WIDTH as u64])
+            .ok_or(Error::Shape(
+                "Qwen3.6 terminal RMS norm missing or wrong shape",
+            ))?
+            .read_rows(source, 0, 1)?
+            .into_weights();
+        let layers = (0..plan.all_base_dense_mixers.layers)
+            .map(|l| {
+                PreparedDecoderBlock::prepare(index, l, source, &Cpu, ProjectionStorage::FileBacked)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        Ok(Self {
+            layers,
+            final_norm,
+            epsilon,
+        })
+    }
+
+    /// Bounded reference path, not the checkpoint's maximum context length.
+    pub fn start(&self, limit: usize) -> Result<BaseDecoderSession<'_, 'i>> {
+        if !(1..=1024).contains(&limit) {
+            return Err(Error::Request(
+                "Qwen3.6 base decoder context must be 1 to 1024",
+            ));
+        }
+        let layers = self
+            .layers
+            .iter()
+            .map(|layer| layer.start_with_limit(limit))
+            .collect::<Result<Vec<_>>>()?;
+        Ok(BaseDecoderSession {
+            layers,
+            model: self,
+            limit,
+        })
+    }
+}
+
+impl BaseDecoderSession<'_, '_> {
+    pub fn len(&self) -> usize {
+        self.layers[0].len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    pub fn positions(&self) -> Vec<usize> {
+        self.layers.iter().map(DecoderBlockSession::len).collect()
+    }
+    pub fn recurrent_at(&self, layer: usize) -> Option<(&[f32], &[f32])> {
+        match &self.layers.get(layer)?.mixer {
+            MixerState::Delta(s) => Some((s.state(), s.history())),
+            MixerState::Attention(_) => None,
+        }
+    }
+    pub fn kv_at(&self, layer: usize, position: usize) -> Option<(&[f32], &[f32])> {
+        match &self.layers.get(layer)?.mixer {
+            MixerState::Attention(s) => s.kv_at(position),
+            MixerState::Delta(_) => None,
+        }
+    }
+
+    pub fn step_token(
+        &mut self,
+        source: &mut (impl Read + Seek),
+        token: Token,
+    ) -> Result<BaseDecoderOutput> {
+        if self.len() >= self.limit {
+            return Err(Error::Request("Qwen3.6 base decoder context limit reached"));
+        }
+        let input = self.model.layers[0].embed(source, token)?;
+        let count = self.layers.len();
+        let mut layers: Vec<BlockOutput> = Vec::with_capacity(count);
+        let mut pending = Vec::with_capacity(count);
+        for layer in &mut self.layers {
+            let current = layers
+                .last()
+                .map_or(input.as_slice(), |prior| prior.values.as_slice());
+            let ProposedBlock { output, commit } = layer.propose(source, current)?;
+            layers.push(output);
+            pending.push(commit);
+        }
+        let final_row = layers
+            .last()
+            .ok_or(Error::Shape("Qwen3.6 base decoder cannot be empty"))?;
+        let hidden = rms(
+            &final_row.values,
+            &self.model.final_norm,
+            self.model.epsilon,
+        )?;
+        // Pending closures hold private destinations. Dropping them on an
+        // earlier error untouched is the rollback; none commits before RMS.
+        for f in pending {
+            f();
+        }
+        Ok(BaseDecoderOutput { layers, hidden })
+    }
+}

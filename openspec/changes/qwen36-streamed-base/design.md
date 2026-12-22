@@ -1,0 +1,9 @@
+# Design
+
+Separate the bounded base decoder from the existing four-block convenience API, while sharing the same checked mixers, MoE and matrix tiles. Read each norm during preparation, keep large matrices on the caller's indexed source, and infer the exact base-layer count by checking packed metadata. Exclude layer 40 (MTP); it is not part of the primary 40-layer graph. Keep explicit small CPU session limits. The terminal result is normalized hidden state before the LM head.
+
+Each layer computes a pending successful output and state change; all requests to read model ranges complete before any layer commits. A read failure in the last block, or failure to calculate the final norm, leaves every layer unchanged. Prior four-block and one-block APIs should remain behaviorally unchanged. Do not add an unverified full text command this increment.
+
+The independent NumPy pipeline retains only one layer's working weights and writes exact-span identities to a resumable test corpus. Each layer feeds from its own reference for all preceding layers and uses full-prefix attention. Use actual real embedding tokens and a deterministic existing sequence across two positions. The oracle acquires only experts its own computation selected, hashes spans, and the Rust test denies sparse holes. Distinguish measured storage and reads from full checkpoint requirements. Keep the extra machine or storage decision deferred until the current verified data path is actually blocked.
+
+Risk: late-layer routing can be near ties. Record the cutoff margins and exact choices. If a case cannot establish stable expert selection under the numeric tolerance, report the ambiguity and do not label that case a full differential pass. Risk: interruption across network batches. Each completed layer checkpoints its independent output and explicit coverage; anything outside it is not accepted as verification.
