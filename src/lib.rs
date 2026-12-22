@@ -10,6 +10,8 @@ pub mod pipeline;
 pub mod qwen36;
 #[cfg(feature = "gguf")]
 pub mod qwen36_block;
+#[cfg(feature = "qwen36-tokenizer")]
+pub mod qwen36_generate;
 #[cfg(feature = "gguf")]
 pub mod qwen36_head;
 #[cfg(feature = "gguf")]

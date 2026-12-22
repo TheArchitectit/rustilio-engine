@@ -43,6 +43,12 @@ impl<'a> PreparedLmHead<'a> {
     }
 
     pub fn score(&self, source: &mut (impl Read + Seek), hidden: &[f32]) -> Result<VocabOutput> {
+        let logits = self.logits(source, hidden)?;
+        let greedy = greedy_id(&logits, QWEN36_VOCAB)?;
+        Ok(VocabOutput { logits, greedy })
+    }
+
+    fn logits(&self, source: &mut (impl Read + Seek), hidden: &[f32]) -> Result<Vec<f32>> {
         if hidden.len() != HIDDEN_WIDTH || hidden.iter().any(|x| !x.is_finite()) {
             return Err(Error::Request(
                 "Qwen3.6 head requires one finite terminal hidden row",
@@ -55,13 +61,24 @@ impl<'a> PreparedLmHead<'a> {
                 .span
                 .read_rows(source, u64::from(first), count)?
                 .matvec(&Cpu, hidden)?;
-            if scores.len() != count as usize {
+            if scores.len() != count as usize || scores.iter().any(|x| !x.is_finite()) {
                 return Err(Error::InvalidLogits);
             }
             logits.extend(scores);
         }
-        let greedy = greedy_id(&logits, QWEN36_VOCAB)?;
-        Ok(VocabOutput { logits, greedy })
+        Ok(logits)
+    }
+
+    #[cfg(feature = "qwen36-tokenizer")]
+    pub(crate) fn step_logits(
+        &self,
+        session: &mut BaseDecoderSession<'_, '_>,
+        source: &mut (impl Read + Seek),
+        token: Token,
+    ) -> Result<Vec<f32>> {
+        session.step_with(source, token, |source, base| {
+            self.logits(source, &base.hidden)
+        })
     }
 
     /// Scores before any of the base decoder's forty layer states are written.
