@@ -1,0 +1,9 @@
+# Design
+
+Use the pre/post mixer norm and residual sequence accepted in Drop 07 for each of layers 0 to 3. The pinned graph selects recurrent mixers for the first three layers and full gated attention for the fourth. Retain the shared backend projection contract, expert range reads and one state machine per request.
+
+A mixer proposes an output with private pending state. It has not changed its position, history, recurrent matrix or KV cache. A block can consume the proposed output, run the MoE and compute its final output without committing. Exactly four block proposals must succeed before all four private state updates run. Dropping any proposal discards the new state. Recurrent updates already compute replacement matrices; attention only proposes one new KV row and never copies the prefix. No cache state commits from a failed fourth block.
+
+A separate NumPy whole-sequence pipeline feeds each reference layer from the previous reference layer, never from Rust. It reads packed metadata and contents using the independent GGUF library, chooses the routed weights and checks exact range hashes. Bound scratch to one sparse carrier and oracle resident weights to one layer. The production components and test preparation do not execute an upstream engine. This prefix does not include end-of-model logits, full model capacity, actual device execution, or serving.
+
+Risk: expert ranking could diverge under mixed precision even with small errors. Check the cutoff margin and assert all chosen identities and order, not just final vectors. Risk: an actual range might be unavailable after late projections. Deliberately remove a selected block-3 expert span; assert no position or cache moves and verify the same retry against the oracle. Central DevGate and RedEye results require working numerical evidence intake; do not infer a pass.

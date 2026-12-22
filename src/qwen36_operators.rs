@@ -161,6 +161,13 @@ pub(crate) fn static_weights(
     Ok(span.read_rows(file, 0, span.rows() as u32)?.into_weights())
 }
 
+// Carries a fully computed mixer output and uncommitted state. It borrows the
+// exact destination until it is either committed or dropped.
+pub(crate) struct ProposedMixer<'a> {
+    pub(crate) output: Vec<f32>,
+    pub(crate) commit: Box<dyn FnOnce() + 'a>,
+}
+
 pub struct PreparedGatedDelta<'a> {
     qkv: Projection<'a>,
     gate: Projection<'a>,
@@ -279,15 +286,12 @@ impl GatedDeltaSession<'_, '_> {
     }
 
     pub fn step(&mut self, input: &[f32]) -> Result<Vec<f32>> {
-        self.step_with(input, Ok)
+        let ProposedMixer { output, commit } = self.propose(input)?;
+        commit();
+        Ok(output)
     }
 
-    // The caller can finish a larger transaction before any recurrence state commits.
-    pub(crate) fn step_with<T>(
-        &mut self,
-        input: &[f32],
-        finish: impl FnOnce(Vec<f32>) -> Result<T>,
-    ) -> Result<T> {
+    pub(crate) fn propose(&mut self, input: &[f32]) -> Result<ProposedMixer<'_>> {
         validate(input, HIDDEN)?;
         if self.accepted >= MAX_TEXT_POSITIONS {
             return Err(Error::Request("Qwen3.6 local mixer position limit reached"));
@@ -354,13 +358,14 @@ impl GatedDeltaSession<'_, '_> {
             }
         }
         validate(&next, self.state.len())?;
-        let result = finish(m.out.apply(&projected)?)?;
-        // Only a successful output commits any part of the state.
-        self.history.rotate_left(CONV_WIDTH);
-        self.history[(TAPS - 2) * CONV_WIDTH..].copy_from_slice(&raw);
-        self.state = next;
-        self.accepted += 1;
-        Ok(result)
+        let output = m.out.apply(&projected)?;
+        let commit = Box::new(move || {
+            self.history.rotate_left(CONV_WIDTH);
+            self.history[(TAPS - 2) * CONV_WIDTH..].copy_from_slice(&raw);
+            self.state = next;
+            self.accepted += 1;
+        });
+        Ok(ProposedMixer { output, commit })
     }
 }
 
@@ -469,6 +474,11 @@ impl AttentionSession<'_, '_> {
             .map(|(k, v)| (k.as_slice(), v.as_slice()))
     }
     pub fn step(&mut self, input: &[f32]) -> Result<Vec<f32>> {
+        let ProposedMixer { output, commit } = self.propose(input)?;
+        commit();
+        Ok(output)
+    }
+    pub(crate) fn propose(&mut self, input: &[f32]) -> Result<ProposedMixer<'_>> {
         validate(input, HIDDEN)?;
         if self.cache.len() == self.limit {
             return Err(Error::Request("Qwen3.6 attention context limit reached"));
@@ -518,8 +528,8 @@ impl AttentionSession<'_, '_> {
             }
         }
         let output = m.out.apply(&combined)?;
-        self.cache.push((k, v));
-        Ok(output)
+        let commit = Box::new(move || self.cache.push((k, v)));
+        Ok(ProposedMixer { output, commit })
     }
 }
 
