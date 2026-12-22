@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Independent packed Inkling static stack oracle, continuing physical layer zero."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+
+from gguf import dequantize
+import numpy as np
+
+spec = importlib.util.spec_from_file_location('inkling_first_layer', Path(__file__).with_name('inkling2-layer-oracle.py'))
+first = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(first)
+swa = first.swa
+PINS = Path(__file__).with_name('inkling2-static-ranges.tsv')
+H, F, E, K = first.H, first.F, first.E, first.K
+HEAD, REL, QH, KH = swa.HEAD, swa.REL, swa.QH, swa.KH
+
+
+def mix(a, b, query):
+    depth = first.rms(np.stack([a, b]))
+    logits = depth @ query / np.sqrt(H)
+    mix_weights = np.exp(logits - logits.max())
+    mix_weights /= mix_weights.sum()
+    return mix_weights, mix_weights @ depth
+
+
+def conv(current, history, taps):
+    rows = [np.zeros_like(current)] * (3 - len(history)) + history + [current]
+    output = (np.sum(np.stack(rows, axis=1) * taps, axis=1) + current) / np.sqrt(5)
+    history[:] = (history + [swa.bf16(current)])[-3:]
+    return output
+
+
+def clip(x, width, threshold, weight=1):
+    x = x.reshape(-1, width) * weight
+    return x * np.minimum(1, threshold / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-6))
+
+
+def attention(inputs, w):
+    k_lags, v_lags, out_lags, keys, values = [], [], [], [], []
+    branches = []
+    for state in inputs:
+        x = first.rms(state) * w['attn_norm.weight'][0]
+        q = clip(w['attn_q.weight'] @ x, HEAD, 22.627416610717773, w['attn_q_clip.weight'])
+        r = clip(w['attn_rel.weight'] @ x, REL, 8.0, w['attn_rel_clip.weight'])
+        k = conv(w['attn_k.weight'] @ x, k_lags, w['attn_k_conv.weight'])
+        v = conv(w['attn_v.weight'] @ x, v_lags, w['attn_v_conv.weight'])
+        keys.append(clip(k, HEAD, 22.627416610717773).astype(np.float16).astype(np.float64))
+        values.append(first.rms(v.reshape(KH, HEAD)).astype(np.float16).astype(np.float64))
+        grouped_k = np.repeat(np.stack(keys[-1024:]), QH // KH, axis=1)
+        grouped_v = np.repeat(np.stack(values[-1024:]), QH // KH, axis=1)
+        lags = np.arange(len(grouped_k) - 1, -1, -1)
+        scores = (np.einsum('phd,hd->ph', grouped_k, q) / np.sqrt(HEAD)
+                  + w['attn_rel_bias.weight'][lags] @ r.T)
+        scores = np.concatenate([(w['attn_sink_proj.weight'] @ x)[None, :], scores], axis=0)
+        prob = np.exp(scores - np.max(scores, axis=0))
+        prob /= np.sum(prob, axis=0)
+        result = np.einsum('ph,phd->hd', prob[1:, :], grouped_v).ravel()
+        result *= first.sig(w['attn_gate.weight'] @ x)
+        branches.append(conv(w['attn_output.weight'] @ result, out_lags, w['attn_post_conv.weight']))
+    return branches
+
+
+def replay(directory, swa_dir, first_dir, acquire):
+    earlier = json.loads((first_dir / 'oracle.json').read_text())
+    if earlier['ids'] != swa.IDS:
+        raise ValueError('unexpected initial reference token IDs')
+    tensors = swa.index((swa_dir / 'prefix.bin').read_bytes())
+    embeddings = [np.asarray(p['embedding']) for p in earlier['paths']]
+    residuals = [np.asarray(p['hidden']) for p in earlier['paths']]
+    directory.mkdir(parents=True, exist_ok=True)
+    checkpoints, ranges = [], []
+
+    def describe(layer, name, first_row=0, n=None):
+        (cols, *outer), kind, offset, size = tensors[f'blk.{layer}.{name}']
+        count = int(np.prod(outer))
+        stride, rem = divmod(size, count)
+        n = count if n is None else n
+        if rem or first_row + n > count:
+            raise ValueError('invalid independent descriptor span')
+        return offset + first_row * stride, n * stride, kind, n, stride, cols
+
+    with (directory / 'ranges.bin').open('wb') as f, ThreadPoolExecutor(max_workers=8) as pool:
+        def get(req):
+            return acquire(req[0], req[1])
+
+        def dequant(req, raw):
+            a, n, kind, rows, stride, cols = req
+            if len(raw) != n:
+                raise ValueError('wrong exact span length')
+            ranges.append([a, n, f.tell(), hashlib.sha256(raw).hexdigest()])
+            f.write(raw)
+            q = np.frombuffer(raw, dtype=np.uint8).reshape(rows, stride)
+            dense = dequantize(q, kind).reshape(rows, cols)
+            return swa.bf16(dense) if kind == swa.KINDS.Q8_0 else dense.astype(np.float64)
+
+        for layer in range(1, 5):
+            names = [*swa.NAMES, 'attn_res_query.weight', 'ffn_res_query.weight', 'ffn_norm.weight',
+                     'ffn_post_conv.weight', 'ffn_gate_inp.weight', 'exp_probs_b.bias',
+                     'ffn_gate_up_exps.scale', 'ffn_down_exps.scale']
+            before = len(ranges)
+            requests = [describe(layer, n) for n in names]
+            weights = {n: dequant(req, raw) for n, req, raw in zip(names, requests, pool.map(get, requests), strict=True)}
+            mixes, ins = zip(*(mix(bank, cur, weights['attn_res_query.weight'][0])
+                               for bank, cur in zip(embeddings, residuals, strict=True)), strict=True)
+            branches = attention(ins, weights)
+            next_residual = [c + b for c, b in zip(residuals, branches, strict=True)]
+            paths, selected = [], {}
+            for i, (bank, current, attn_mix) in enumerate(zip(embeddings, next_residual, mixes, strict=True)):
+                mlp_mix, mixed = mix(bank, current, weights['ffn_res_query.weight'][0])
+                x = first.rms(mixed) * weights['ffn_norm.weight'][0]
+                logits = weights['ffn_gate_inp.weight'] @ x
+                probs = first.sig(logits)
+                scores = probs + weights['exp_probs_b.bias'][0]
+                order = np.argsort(-scores, kind='stable')
+                ids = order[:K]
+                route = 8 * probs[ids] / (probs[ids].sum() + 1e-20)
+                for e, gain in zip(ids, route, strict=True):
+                    selected.setdefault(int(e), []).append((i, gain))
+                paths.append(dict(attention=branches[i], attention_mix=attn_mix,
+                                  attention_residual=current, mlp_mix=mlp_mix, mlp_input=x,
+                                  logits=logits, ids=ids, route=route, moe=np.zeros(H),
+                                  cutoff=float(scores[order[K-1]] - scores[order[K]])))
+
+            specs = [describe(layer, name, e * rows, rows) for e in sorted(selected)
+                     for name, rows in [('ffn_gate_up_exps.weight', 2 * F), ('ffn_down_exps.weight', H)]]
+            requests = iter(specs)
+            raws = iter(pool.map(get, specs))
+            for e, slots in sorted(selected.items()):
+                gu = dequant(next(requests), next(raws))
+                dn = dequant(next(requests), next(raws))
+                x = np.stack([paths[i]['mlp_input'] for i, _ in slots], axis=-1)
+                gate, up = np.split((gu @ x) * weights['ffn_gate_up_exps.scale'][0, e], 2, axis=0)
+                act = 4 * np.tanh(gate / 4) * first.sig(gate) * (25 * np.tanh(up / 25))
+                out = (dn @ act) * weights['ffn_down_exps.scale'][0, e]
+                for j, (i, gain) in enumerate(slots):
+                    paths[i]['moe'] += gain * out[:, j]
+            hist, residuals = [], []
+            for path in paths:
+                path['post'] = conv(path['moe'], hist, weights['ffn_post_conv.weight'])
+                path['hidden'] = path['attention_residual'] + path['post']
+                residuals.append(path['hidden'])
+                for key, value in path.items():
+                    if isinstance(value, np.ndarray):
+                        path[key] = value.tolist()
+            checkpoints.append(paths)
+            print(f"physical layer {layer}: {len(ranges) - before} spans, {len(selected)} distinct experts", flush=True)
+    obj = dict(ids=earlier['ids'], layers=checkpoints, ranges=sorted(ranges))
+    (directory / 'oracle.json').write_text(json.dumps(obj, allow_nan=False))
+    return obj
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('directory', type=Path)
+    p.add_argument('swa_directory', type=Path)
+    p.add_argument('first_directory', type=Path)
+    a = p.parse_args()
+    pins = {(int(s), int(n)): sha for line in PINS.read_text().splitlines()
+            if line and not line.startswith('#') for s, n, sha in [line.split()]}
+
+    def get(s, n):
+        digest = pins[(s, n)]
+        data = swa.pin.fetch(s, n)
+        swa.pin.pin(data, digest, (s, n))
+        return data
+
+    result = replay(a.directory, a.swa_directory, a.first_directory, get)
+    if {(s, n) for s, n, _, _ in result['ranges']} != pins.keys():
+        raise ValueError('unexpected static stack coverage')
+
+
+if __name__ == '__main__':
+    main()
