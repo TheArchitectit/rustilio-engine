@@ -9,7 +9,7 @@ use rustilio_engine::{
 };
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nText completion requires cargo --features smollm2. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
+const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nText completion requires cargo --features smollm2. GGUF inspection requires cargo --features gguf. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
 
 fn device(value: Option<&String>) -> Result<usize> {
     value.map_or(Ok(0), |v| {
@@ -239,6 +239,36 @@ fn run(args: &[String]) -> Result<()> {
                 let _ = max_new;
                 Err(Error::Backend(
                     "text completion requires rebuilding with --features smollm2".into(),
+                ))
+            }
+        }
+        Some("inspect-gguf") if args.len() == 2 => {
+            #[cfg(feature = "gguf")]
+            {
+                use rustilio_engine::gguf::Index;
+                let index = Index::inspect(std::path::Path::new(&args[1]))?;
+                let mut kinds = std::collections::BTreeMap::new();
+                for tensor in index.tensors.values() {
+                    *kinds.entry(tensor.kind() as u32).or_insert(0u64) += 1;
+                }
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "scope": "gguf_v3_index_only",
+                        "architecture": index.architecture(),
+                        "index_data_offset": index.data_offset,
+                        "alignment": index.alignment,
+                        "metadata_fields": index.metadata.len(),
+                        "tensors": index.tensors.len(),
+                        "ggml_types": kinds,
+                    })
+                );
+                Ok(())
+            }
+            #[cfg(not(feature = "gguf"))]
+            {
+                Err(Error::Backend(
+                    "GGUF inspection requires rebuilding with --features gguf".into(),
                 ))
             }
         }

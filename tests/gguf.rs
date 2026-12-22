@@ -1,0 +1,359 @@
+#![cfg(feature = "gguf")]
+
+use rustilio_engine::{
+    Cpu, check_parity,
+    gguf::{Index, Metadata},
+};
+use serde::Deserialize;
+use std::{
+    collections::BTreeMap,
+    fs::File,
+    io::{self, Cursor, Read, Seek, SeekFrom},
+    path::Path,
+    process::Command,
+};
+
+#[derive(Clone, Copy)]
+struct Entry<'a> {
+    name: &'a str,
+    shape: &'a [u64],
+    kind: u32,
+    offset: u64,
+}
+fn s(dst: &mut Vec<u8>, text: &str) {
+    dst.extend_from_slice(&(text.len() as u64).to_le_bytes());
+    dst.extend_from_slice(text.as_bytes());
+}
+fn header(tensors: &[Entry<'_>], alignment: u32) -> Vec<u8> {
+    let mut result = b"GGUF\x03\0\0\0".to_vec();
+    result.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
+    result.extend_from_slice(&1u64.to_le_bytes());
+    s(&mut result, "general.alignment");
+    result.extend_from_slice(&4u32.to_le_bytes());
+    result.extend_from_slice(&alignment.to_le_bytes());
+    for t in tensors {
+        s(&mut result, t.name);
+        result.extend_from_slice(&(t.shape.len() as u32).to_le_bytes());
+        for d in t.shape {
+            result.extend_from_slice(&d.to_le_bytes());
+        }
+        result.extend_from_slice(&t.kind.to_le_bytes());
+        result.extend_from_slice(&t.offset.to_le_bytes());
+    }
+    let pad_to = alignment.max(1) as usize;
+    result.resize(result.len().div_ceil(pad_to) * pad_to, 0);
+    result
+}
+const A: Entry<'static> = Entry {
+    name: "a",
+    shape: &[2048, 2],
+    kind: 0,
+    offset: 0,
+};
+const B: Entry<'static> = Entry {
+    name: "b",
+    shape: &[2048, 2],
+    kind: 0,
+    offset: 16384,
+};
+
+#[test]
+fn bounded_index_checks_tensor_alignment_extents_and_types() {
+    let valid = header(&[A, B], 32);
+    let capacity = valid.len() as u64 + 32768;
+    let index = Index::parse_prefix(&valid, capacity).unwrap();
+    assert_eq!(index.data_offset, valid.len() as u64);
+    assert_eq!(index.tensors["b"].offset(), index.data_offset + 16384);
+    let cases = [
+        (vec![A, Entry { offset: 32, ..B }], "overlapping"),
+        (vec![A, Entry { offset: 1, ..B }], "unaligned"),
+        (vec![A, Entry { name: "a", ..B }], "duplicate"),
+        (vec![A, Entry { shape: &[0], ..B }], "zero dimension"),
+        (
+            vec![
+                A,
+                Entry {
+                    shape: &[3],
+                    kind: 12,
+                    ..B
+                },
+            ],
+            "whole number",
+        ),
+        (vec![A, Entry { kind: 444, ..B }], "unsupported tensor type"),
+        (
+            vec![
+                A,
+                Entry {
+                    shape: &[64, 1 << 40, 1 << 40],
+                    ..B
+                },
+            ],
+            "row count overflow",
+        ),
+        (
+            vec![
+                A,
+                Entry {
+                    shape: &[u64::MAX],
+                    ..B
+                },
+            ],
+            "row byte count overflow",
+        ),
+        (
+            vec![
+                A,
+                Entry {
+                    offset: u64::MAX - 31,
+                    ..B
+                },
+            ],
+            "tensor start overflow",
+        ),
+        (vec![A, Entry { offset: 32768, ..B }], "extends beyond"),
+    ];
+    for (entries, expected) in cases {
+        let err = Index::parse_prefix(&header(&entries, 32), capacity).unwrap_err();
+        assert!(
+            err.to_string().contains(expected),
+            "{err}, expected {expected}"
+        );
+    }
+    assert!(Index::parse_prefix(&header(&[A], 0), capacity).is_err());
+    assert!(Index::parse_prefix(&valid[..valid.len() - 1], capacity).is_err());
+    let mut nonzero_pad = valid.clone();
+    *nonzero_pad.last_mut().unwrap() = 1;
+    assert!(
+        Index::parse_prefix(&nonzero_pad, capacity)
+            .unwrap_err()
+            .to_string()
+            .contains("padding")
+    );
+    let mut wrong = valid.clone();
+    wrong[4] = 2;
+    assert!(Index::parse_prefix(&wrong, capacity).is_err());
+    let mut enormous = valid.clone();
+    enormous[8..16].copy_from_slice(&u64::MAX.to_le_bytes());
+    assert!(Index::parse_prefix(&enormous, capacity).is_err());
+}
+
+#[test]
+fn row_limits_check_ranges_before_reading_and_reject_nonfinite() {
+    let t = Entry {
+        name: "sample",
+        shape: &[4, 4],
+        kind: 0,
+        offset: 0,
+    };
+    let prefix = header(&[t], 32);
+    let span = Index::parse_prefix(&prefix, prefix.len() as u64 + 64).unwrap();
+    let span = &span.tensors["sample"];
+    let mut source = Cursor::new(prefix.clone());
+    for (start, len) in [(4, 1), (0, 0), (u64::MAX, 1), (3, 2)] {
+        assert!(
+            span.read_rows(&mut source, start, len)
+                .unwrap_err()
+                .to_string()
+                .contains("fit tensor")
+        );
+        assert_eq!(source.position(), 0);
+    }
+    assert!(span.read_rows(&mut source, 0, 1).is_err());
+    let mut bytes = prefix.clone();
+    bytes.extend_from_slice(&[0; 64]);
+    assert!(
+        span.read_verified_rows(&mut Cursor::new(bytes.clone()), 0, 1, "different")
+            .unwrap_err()
+            .to_string()
+            .contains("SHA-256")
+    );
+    bytes[prefix.len()..prefix.len() + 4].copy_from_slice(&f32::NAN.to_le_bytes());
+    assert!(
+        span.read_rows(&mut Cursor::new(bytes), 0, 1)
+            .unwrap_err()
+            .to_string()
+            .contains("invalid values")
+    );
+}
+
+#[derive(Deserialize)]
+struct Oracle {
+    data_offset: u64,
+    alignment: u64,
+    metadata_count: usize,
+    tensors: BTreeMap<String, Tensor>,
+    samples: Vec<Sample>,
+    scalar_metadata: BTreeMap<String, serde_json::Value>,
+    array_counts: BTreeMap<String, u64>,
+    moe: MoeOracle,
+    coverage: Vec<(u64, u64)>,
+}
+#[derive(Deserialize)]
+struct Tensor {
+    shape: Vec<u64>,
+    kind: u32,
+    offset: u64,
+    nbytes: u64,
+}
+#[derive(Deserialize)]
+struct Sample {
+    name: String,
+    first: u64,
+    rows: u32,
+    encoded_sha256: String,
+    weights: Vec<f32>,
+    input_vector: Vec<f32>,
+    results: Vec<Vec<f32>>,
+}
+
+#[derive(Deserialize)]
+struct MoeOracle {
+    input_vector: Vec<f32>,
+    logits: Vec<f32>,
+    expert_ids: Vec<usize>,
+    expert_weights: Vec<f32>,
+    shared_gate: f32,
+    values: Vec<f32>,
+}
+
+// The sparse carrier is a GGUF reader convenience. Never supply its holes as
+// model data. Only reads entirely inside individually verified ranges are legal.
+struct VerifiedCoverage {
+    file: File,
+    ranges: Vec<(u64, u64)>,
+}
+impl Seek for VerifiedCoverage {
+    fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
+        self.file.seek(to)
+    }
+}
+impl Read for VerifiedCoverage {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let start = self.file.stream_position()?;
+        let end = start
+            .checked_add(buffer.len() as u64)
+            .ok_or_else(|| io::Error::other("coverage range overflow"))?;
+        if !self.ranges.iter().any(|&(a, b)| a <= start && end <= b) {
+            return Err(io::Error::other(
+                "read outside the authentic provider byte ranges",
+            ));
+        }
+        self.file.read(buffer)
+    }
+}
+
+#[test]
+#[ignore = "requires exact pinned real-pack ranges and independent gguf oracle"]
+fn real_qwen36_all_descriptors_and_quant_rows_match_independent_oracle() {
+    let corpus = std::env::var_os("RUSTILIO_Q36_GGUF_PROOF").expect("real pack proof dir");
+    let dir = Path::new(&corpus);
+    let pack = dir.join("range-backed.gguf");
+    let oracle: Oracle =
+        serde_json::from_reader(File::open(dir.join("oracle.json")).unwrap()).unwrap();
+    let i = Index::inspect(&pack).unwrap();
+    assert_eq!(i.metadata.len(), 55);
+    assert_eq!(i.metadata.len(), oracle.metadata_count);
+    assert_eq!(i.tensors.len(), 753);
+    assert_eq!(i.tensors.len(), oracle.tensors.len());
+    assert_eq!(i.data_offset, 10_991_392);
+    assert_eq!(i.data_offset, oracle.data_offset);
+    assert_eq!(i.alignment, oracle.alignment);
+    assert_eq!(i.architecture(), Some("qwen35moe"));
+    assert_eq!(oracle.scalar_metadata.len(), 16);
+    for (key, expected) in &oracle.scalar_metadata {
+        let actual = match &i.metadata[key] {
+            Metadata::U32(v) => serde_json::json!(v),
+            Metadata::Text(v) => serde_json::json!(v),
+            _ => panic!("unexpected metadata type for {key}"),
+        };
+        assert_eq!(&actual, expected, "{key}");
+    }
+    assert_eq!(oracle.array_counts.len(), 3);
+    for (key, count) in &oracle.array_counts {
+        if let Metadata::Array { count: got, .. } = i.metadata[key] {
+            assert_eq!(&got, count, "{key}");
+        } else {
+            panic!("array missing: {key}");
+        }
+    }
+    for (name, t) in &oracle.tensors {
+        let actual = &i.tensors[name];
+        assert_eq!(
+            (
+                actual.shape(),
+                actual.kind() as u32,
+                actual.offset(),
+                actual.nbytes()
+            ),
+            (t.shape.as_slice(), t.kind, t.offset, t.nbytes),
+            "{name}"
+        );
+    }
+    let mut f = File::open(&pack).unwrap();
+    assert_eq!(oracle.samples.len(), 6);
+    let mut seen = std::collections::BTreeSet::new();
+    for s in oracle.samples {
+        let tensor = &i.tensors[&s.name];
+        assert!(seen.insert(tensor.kind()));
+        let rows = tensor
+            .read_verified_rows(&mut f, s.first, s.rows, &s.encoded_sha256)
+            .unwrap();
+        let weights_error = check_parity(&s.weights, rows.weights(), 1e-6, 1e-6).unwrap();
+        let prepared = rows.prepare(&Cpu).unwrap();
+        drop(rows); // Our existing backend owns its prepared weights.
+        let reverse: Vec<_> = s.input_vector.iter().copied().rev().collect();
+        assert_eq!(s.results.len(), 2);
+        for (r, (input, expected)) in [(&s.input_vector, &s.results[0]), (&reverse, &s.results[1])]
+            .into_iter()
+            .enumerate()
+        {
+            let output = prepared.apply(input).unwrap();
+            let projection_error = check_parity(expected, &output, 1e-4, 1e-5).unwrap();
+            eprintln!(
+                "{} {:?} rows {}..{} pass {r}: weights_delta={weights_error:.8e} projection_delta={projection_error:.8e}",
+                s.name,
+                tensor.kind(),
+                s.first,
+                s.first + u64::from(s.rows)
+            );
+        }
+    }
+    let mut covered = VerifiedCoverage {
+        file: File::open(&pack).unwrap(),
+        ranges: oracle.coverage,
+    };
+    covered.seek(SeekFrom::Start(1_000_000_000)).unwrap();
+    assert!(covered.read_exact(&mut [0]).is_err());
+    let moe = rustilio_engine::qwen36::BlockMoe::bind(&i, 0).unwrap();
+    assert!(rustilio_engine::qwen36::BlockMoe::bind(&i, 41).is_err());
+    assert!(moe.forward(&mut covered, &Cpu, &[]).is_err());
+    let expected = oracle.moe;
+    let result = moe
+        .forward(&mut covered, &Cpu, &expected.input_vector)
+        .unwrap();
+    assert_eq!(result.expert_ids, expected.expert_ids);
+    assert_eq!(result.expert_ids, [229, 216, 196, 109, 74, 101, 105, 34]);
+    assert_eq!(result.values.len(), 2048);
+    let logits = check_parity(&expected.logits, &result.logits, 1e-4, 1e-5).unwrap();
+    let route = check_parity(&expected.expert_weights, &result.expert_weights, 1e-6, 1e-5).unwrap();
+    let shared = check_parity(&[expected.shared_gate], &[result.shared_gate], 1e-6, 1e-5).unwrap();
+    let ffn = check_parity(&expected.values, &result.values, 2e-4, 2e-4).unwrap();
+    eprintln!(
+        "Qwen3.6 Block 0 MoE max absolute deltas: logits={logits:.8e} route={route:.8e} shared={shared:.8e} ffn={ffn:.8e}"
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_rustilio-engine"))
+        .arg("inspect-gguf")
+        .arg(pack)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let cli: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(cli["scope"], "gguf_v3_index_only");
+    assert_eq!(cli["architecture"], "qwen35moe");
+    assert_eq!(cli["tensors"], 753);
+}

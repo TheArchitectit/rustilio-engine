@@ -1,0 +1,3 @@
+# Design
+
+Bind the first Strata-family slice to the exact release-supported Qwen3.6 UD-Q4_K_XL object with provider ranges verified by size and hash. Keep the bounded local index, row dequantization/projection contract and single-token MoE mathematics distinct. Route through `Backend::prepare_matvec`; do not create another model runner. Candle 0.11.1 dequantizes the explicitly allowed kinds; separate GGUF/NumPy decode and FP64 math form the oracle. The locally inspected index is structural, not full artifact authenticity. The test carrier is sparse and never supplies zero holes as weights; slice verification occurs before the reference stage. Use no bundled checkpoint content. Selected candidate and limitations are itemized in `docs/qwen36-gguf.md`.
