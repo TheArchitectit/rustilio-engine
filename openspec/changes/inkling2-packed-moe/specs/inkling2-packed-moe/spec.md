@@ -1,0 +1,23 @@
+## ADDED Requirements
+
+### Requirement: Bounded Inkling GGUF indexing
+The shared GGUF reader SHALL accept NVFP4 tag 40 with 64-value 36-byte blocks while retaining alignment, bounds and overlap checks on all tensor extents.
+
+#### Scenario: Second actual release-listed family
+- **WHEN** the pinned Inkling-2-Mini GGUF index is inspected
+- **THEN** every descriptor, tag, offset and extent agrees with an independent reader
+
+#### Scenario: Invalid packed layout
+- **WHEN** an NVFP4 row width is not a whole block or the descriptor exceeds the logical object
+- **THEN** indexing fails before decoding tensor payloads
+
+### Requirement: Checked Inkling routed expert transform
+The Inkling operator SHALL require validated metadata, tensor shapes, physical kinds and finite input before producing a bias-corrected top-k SiTU expert output using the shared backend.
+
+#### Scenario: Actual layer-zero routed experts
+- **WHEN** the transform runs on a controlled normalized activation using verified real expert ranges
+- **THEN** raw router logits, selected expert IDs, uncorrected normalized routing weights and the combined output agree with the independent reference within declared tolerances
+
+#### Scenario: Missing selected payload
+- **WHEN** a required tensor range is unavailable in the range corpus
+- **THEN** validation fails rather than substituting sparse bytes

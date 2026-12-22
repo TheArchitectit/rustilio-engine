@@ -39,6 +39,7 @@ pub enum Kind {
     Q5K = 13,
     Q6K = 14,
     Bf16 = 30,
+    Nvfp4 = 40,
 }
 impl Kind {
     fn from_tag(tag: u32) -> Result<Self> {
@@ -49,18 +50,27 @@ impl Kind {
             13 => Self::Q5K,
             14 => Self::Q6K,
             30 => Self::Bf16,
+            40 => Self::Nvfp4,
             _ => return Err(problem(format_args!("unsupported tensor type {tag}"))),
         })
     }
-    fn dtype(self) -> GgmlDType {
-        match self {
+    fn geometry(self) -> (u64, u64) {
+        match self.dtype() {
+            Some(dtype) => (dtype.block_size() as u64, dtype.type_size() as u64),
+            None => (64, 36),
+        }
+    }
+
+    pub(crate) fn dtype(self) -> Option<GgmlDType> {
+        Some(match self {
             Self::F32 => GgmlDType::F32,
             Self::Q8_0 => GgmlDType::Q8_0,
             Self::Q4K => GgmlDType::Q4K,
             Self::Q5K => GgmlDType::Q5K,
             Self::Q6K => GgmlDType::Q6K,
             Self::Bf16 => GgmlDType::BF16,
-        }
+            Self::Nvfp4 => return None,
+        })
     }
 }
 
@@ -144,11 +154,15 @@ impl TensorSpan {
         {
             return Err(problem("row range does not match the pinned SHA-256"));
         }
-        let cpu = candle_core::Device::Cpu;
-        let weights = qtensor_from_ggml(self.kind.dtype(), raw, vec![elems], &cpu)
-            .and_then(|q| q.dequantize(&cpu))
-            .and_then(|v| v.to_vec1::<f32>())
-            .map_err(problem)?;
+        let weights = if let Some(dtype) = self.kind.dtype() {
+            let cpu = candle_core::Device::Cpu;
+            qtensor_from_ggml(dtype, raw, vec![elems], &cpu)
+                .and_then(|q| q.dequantize(&cpu))
+                .and_then(|v| v.to_vec1::<f32>())
+                .map_err(problem)?
+        } else {
+            decode_nvfp4(raw, elems)?
+        };
         if weights.len() != elems || weights.iter().any(|x| !x.is_finite()) {
             return Err(problem("decoded row has invalid values"));
         }
@@ -158,6 +172,38 @@ impl TensorSpan {
             weights,
         })
     }
+}
+
+// A GGML NVFP4 block stores four unsigned E4M3 scales, followed by
+// four eight-byte groups. Low and high nibbles are the two halves of
+// each 16-value group, not interleaved adjacent values.
+fn decode_nvfp4(raw: &[u8], elems: usize) -> Result<Vec<f32>> {
+    const E2M1: [f32; 16] = [
+        0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 0.0, -0.5, -1.0, -1.5, -2.0, -3.0, -4.0, -6.0,
+    ];
+    if !elems.is_multiple_of(64) || raw.len() != elems / 64 * 36 {
+        return Err(problem("invalid NVFP4 block extent"));
+    }
+    let mut out = Vec::with_capacity(elems);
+    for block in raw.as_chunks::<36>().0 {
+        for (&encoded, packed) in block[..4].iter().zip(block[4..].as_chunks::<8>().0) {
+            if encoded & 0x80 != 0 {
+                return Err(problem("invalid unsigned NVFP4 scale"));
+            }
+            let exp = encoded >> 3;
+            let frac = f32::from(encoded & 7);
+            let scale = if encoded == 0x7f {
+                0.0
+            } else if exp == 0 {
+                frac * (1.0 / 512.0)
+            } else {
+                (1.0 + frac / 8.0) * 2.0f32.powi(i32::from(exp) - 7)
+            };
+            out.extend(packed.iter().map(|b| scale * E2M1[usize::from(b & 15)]));
+            out.extend(packed.iter().map(|b| scale * E2M1[usize::from(b >> 4)]));
+        }
+    }
+    Ok(out)
 }
 
 #[derive(Debug)]
@@ -325,13 +371,12 @@ impl Index {
             if !offset.is_multiple_of(alignment) {
                 return Err(problem("unaligned tensor offset"));
             }
-            let dtype = kind.dtype();
-            let per_block = dtype.block_size() as u64;
+            let (per_block, block_bytes) = kind.geometry();
             if !shape[0].is_multiple_of(per_block) {
                 return Err(problem("quantized row is not a whole number of blocks"));
             }
             let row_bytes = (shape[0] / per_block)
-                .checked_mul(dtype.type_size() as u64)
+                .checked_mul(block_bytes)
                 .ok_or_else(|| problem("tensor row byte count overflow"))?;
             let rows = shape[1..]
                 .iter()
