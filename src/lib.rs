@@ -65,6 +65,43 @@ impl<'a> Matrix<'a> {
 
 pub trait Backend {
     fn matvec(&self, weights: Matrix<'_>, input: &[f32]) -> Result<Vec<f32>>;
+
+    /// Bind validated weights to this backend. The default owns a host copy;
+    /// device backends can upload once and retain their native allocation.
+    fn prepare_matvec<'a>(&'a self, weights: Matrix<'_>) -> Result<Box<dyn PreparedMatvec + 'a>> {
+        Ok(Box::new(HostWeights {
+            backend: self,
+            rows: weights.rows(),
+            cols: weights.cols(),
+            data: weights.data().to_vec(),
+        }))
+    }
+}
+
+/// An immutable, backend-bound FP32 projection. Callers cannot feed it a
+/// different device or context. Input vectors and output remain host values.
+pub trait PreparedMatvec {
+    fn shape(&self) -> (u32, u32);
+    fn apply(&self, input: &[f32]) -> Result<Vec<f32>>;
+}
+
+struct HostWeights<'a, B: Backend + ?Sized> {
+    backend: &'a B,
+    rows: u32,
+    cols: u32,
+    data: Vec<f32>,
+}
+
+impl<B: Backend + ?Sized> PreparedMatvec for HostWeights<'_, B> {
+    fn shape(&self) -> (u32, u32) {
+        (self.rows, self.cols)
+    }
+
+    fn apply(&self, input: &[f32]) -> Result<Vec<f32>> {
+        let weights = Matrix::new(self.rows, self.cols, &self.data)?;
+        weights.check_input(input)?;
+        self.backend.matvec(weights, input)
+    }
 }
 
 #[derive(Default, Clone, Copy)]
@@ -103,6 +140,13 @@ pub trait Model {
             context: Vec::new(),
         }))
     }
+}
+
+/// A model with weights already bound to its backend. Its request state can
+/// borrow the reusable weights but cannot outlive them.
+pub trait PreparedModel {
+    fn spec(&self) -> ModelSpec;
+    fn start(&self) -> Result<Box<dyn ModelSession + '_>>;
 }
 
 /// Model-owned state for one request. The runtime calls `prefill` once with a
@@ -160,71 +204,88 @@ impl<'a> Runtime<'a> {
         prompt: &[Token],
         max_new: usize,
     ) -> Result<Generation> {
-        let spec = model.spec();
-        if spec.eos >= spec.vocab || spec.max_context == 0 {
-            return Err(Error::Request(
-                "model has an invalid token or context specification",
-            ));
-        }
-        if prompt.is_empty() || prompt.len() > spec.max_context {
-            return Err(Error::Request(
-                "prompt must fit the model's context and be nonempty",
-            ));
-        }
-        if prompt.iter().any(|&token| token >= spec.vocab) {
-            return Err(Error::Request(
-                "prompt has a token outside the model vocabulary",
-            ));
-        }
-        let mut tokens = Vec::new();
-        if max_new == 0 {
-            return Ok(Generation {
-                tokens,
-                stop: Stop::TokenLimit,
-            });
-        }
-        if prompt.len() == spec.max_context {
+        generate_with(model.spec(), prompt, max_new, || model.start(self.backend))
+    }
+
+    /// Use the same request loop with a model whose backend is already bound.
+    pub fn generate_prepared(
+        model: &dyn PreparedModel,
+        prompt: &[Token],
+        max_new: usize,
+    ) -> Result<Generation> {
+        generate_with(model.spec(), prompt, max_new, || model.start())
+    }
+}
+
+fn generate_with<'a>(
+    spec: ModelSpec,
+    prompt: &[Token],
+    max_new: usize,
+    open: impl FnOnce() -> Result<Box<dyn ModelSession + 'a>>,
+) -> Result<Generation> {
+    if spec.eos >= spec.vocab || spec.max_context == 0 {
+        return Err(Error::Request(
+            "model has an invalid token or context specification",
+        ));
+    }
+    if prompt.is_empty() || prompt.len() > spec.max_context {
+        return Err(Error::Request(
+            "prompt must fit the model's context and be nonempty",
+        ));
+    }
+    if prompt.iter().any(|&token| token >= spec.vocab) {
+        return Err(Error::Request(
+            "prompt has a token outside the model vocabulary",
+        ));
+    }
+    let mut tokens = Vec::new();
+    if max_new == 0 {
+        return Ok(Generation {
+            tokens,
+            stop: Stop::TokenLimit,
+        });
+    }
+    if prompt.len() == spec.max_context {
+        return Ok(Generation {
+            tokens,
+            stop: Stop::ContextLimit,
+        });
+    }
+    let mut session = open()?;
+    for step in 0..max_new {
+        if tokens.len() == spec.max_context - prompt.len() {
             return Ok(Generation {
                 tokens,
                 stop: Stop::ContextLimit,
             });
         }
-        let mut session = model.start(self.backend)?;
-        for step in 0..max_new {
-            if tokens.len() == spec.max_context - prompt.len() {
-                return Ok(Generation {
-                    tokens,
-                    stop: Stop::ContextLimit,
-                });
-            }
-            let logits = if step == 0 {
-                session.prefill(prompt)?
-            } else {
-                session.decode(tokens[step - 1])?
-            };
-            if logits.len() != spec.vocab as usize || logits.iter().any(|x| !x.is_finite()) {
-                return Err(Error::InvalidLogits);
-            }
-            let mut best = 0;
-            // Keep the lowest token ID on ties, including signed zero.
-            for index in 1..logits.len() {
-                if logits[index] > logits[best] {
-                    best = index;
-                }
-            }
-            if best as Token == spec.eos {
-                return Ok(Generation {
-                    tokens,
-                    stop: Stop::Eos,
-                });
-            }
-            tokens.push(best as Token);
+        let logits = if step == 0 {
+            session.prefill(prompt)?
+        } else {
+            session.decode(tokens[step - 1])?
+        };
+        if logits.len() != spec.vocab as usize || logits.iter().any(|x| !x.is_finite()) {
+            return Err(Error::InvalidLogits);
         }
-        Ok(Generation {
-            tokens,
-            stop: Stop::TokenLimit,
-        })
+        let mut best = 0;
+        // Keep the lowest token ID on ties, including signed zero.
+        for index in 1..logits.len() {
+            if logits[index] > logits[best] {
+                best = index;
+            }
+        }
+        if best as Token == spec.eos {
+            return Ok(Generation {
+                tokens,
+                stop: Stop::Eos,
+            });
+        }
+        tokens.push(best as Token);
     }
+    Ok(Generation {
+        tokens,
+        stop: Stop::TokenLimit,
+    })
 }
 
 /// Compare finite FP32 values against the CPU oracle using an absolute + relative bound.

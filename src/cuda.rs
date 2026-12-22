@@ -1,8 +1,8 @@
 //! Initial synchronous, single-device CUDA backend. No CPU fallback.
 
-use crate::{Backend, Error, Matrix, Result};
+use crate::{Backend, Error, Matrix, PreparedMatvec, Result};
 use cudarc::{
-    driver::{CudaContext, CudaFunction, CudaStream, LaunchConfig, PushKernelArg},
+    driver::{CudaContext, CudaFunction, CudaSlice, CudaStream, LaunchConfig, PushKernelArg},
     nvrtc::{CompileOptions, Ptx, compile_ptx_with_opts},
 };
 use std::sync::Arc;
@@ -79,19 +79,21 @@ impl Cuda {
     }
 }
 
-impl Backend for Cuda {
-    fn matvec(&self, weights: Matrix<'_>, input: &[f32]) -> Result<Vec<f32>> {
-        weights.check_input(input)?;
-        let rows = weights.rows();
-        let cols = weights.cols();
+impl Cuda {
+    fn apply_resident(
+        &self,
+        weights_dev: &CudaSlice<f32>,
+        rows: u32,
+        cols: u32,
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        if input.len() != cols as usize {
+            return Err(Error::Shape("input length must equal columns"));
+        }
         let mut output_dev = self
             .stream
             .alloc_zeros::<f32>(rows as usize)
             .map_err(cuda_error("output allocation"))?;
-        let weights_dev = self
-            .stream
-            .clone_htod(weights.data())
-            .map_err(cuda_error("weight transfer"))?;
         let input_dev = self
             .stream
             .clone_htod(input)
@@ -103,7 +105,7 @@ impl Backend for Cuda {
         };
         let mut args = self.stream.launch_builder(&self.matvec);
         args.arg(&mut output_dev)
-            .arg(&weights_dev)
+            .arg(weights_dev)
             .arg(&input_dev)
             .arg(&rows)
             .arg(&cols);
@@ -120,5 +122,46 @@ impl Backend for Cuda {
             .synchronize()
             .map_err(cuda_error("stream synchronization"))?;
         Ok(output)
+    }
+}
+
+struct CudaWeights<'a> {
+    backend: &'a Cuda,
+    data: CudaSlice<f32>,
+    rows: u32,
+    cols: u32,
+}
+
+impl PreparedMatvec for CudaWeights<'_> {
+    fn shape(&self) -> (u32, u32) {
+        (self.rows, self.cols)
+    }
+
+    fn apply(&self, input: &[f32]) -> Result<Vec<f32>> {
+        self.backend
+            .apply_resident(&self.data, self.rows, self.cols, input)
+    }
+}
+
+impl Backend for Cuda {
+    fn matvec(&self, weights: Matrix<'_>, input: &[f32]) -> Result<Vec<f32>> {
+        weights.check_input(input)?;
+        self.prepare_matvec(weights)?.apply(input)
+    }
+
+    fn prepare_matvec<'a>(&'a self, weights: Matrix<'_>) -> Result<Box<dyn PreparedMatvec + 'a>> {
+        let data = self
+            .stream
+            .clone_htod(weights.data())
+            .map_err(cuda_error("weight upload"))?;
+        self.stream
+            .synchronize()
+            .map_err(cuda_error("weight upload synchronization"))?;
+        Ok(Box::new(CudaWeights {
+            backend: self,
+            data,
+            rows: weights.rows(),
+            cols: weights.cols(),
+        }))
     }
 }

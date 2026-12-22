@@ -1,6 +1,9 @@
 //! Original, deterministic toy token models; no upstream code or weights.
 
-use crate::{Backend, Error, Matrix, Model, ModelSession, ModelSpec, Result, Token};
+use crate::{
+    Backend, Error, Matrix, Model, ModelSession, ModelSpec, PreparedMatvec, PreparedModel, Result,
+    Token,
+};
 
 pub const BOS: Token = 0;
 const SPEC: ModelSpec = ModelSpec {
@@ -16,6 +19,35 @@ pub enum Fixture {
     Contextual,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Projection {
+    Bigram,
+    Up,
+    Down,
+    ResidualHead,
+    ContextHead,
+}
+
+impl Projection {
+    fn weights(self) -> Result<Matrix<'static>> {
+        match self {
+            Self::Bigram => Matrix::new(
+                4,
+                4,
+                &[
+                    0., 0., 0., 0., 3., 0., 0., 0., 0., 3., 0., 0., 0., 0., 3., 3.,
+                ],
+            ),
+            Self::Up => Matrix::new(3, 2, &[1., 0., 0., 1., 1., 1.]),
+            Self::Down => Matrix::new(2, 3, &[0.5, 0., 0.125, 0., 0.5, 0.125]),
+            Self::ResidualHead => Matrix::new(4, 2, &[0., 0., 2., 0., -1., -1., 0., 2.]),
+            Self::ContextHead => {
+                Matrix::new(4, 3, &[0., 0., 0., 3., 0., 0., 0., 3., 0., 0., 0., 3.])
+            }
+        }
+    }
+}
+
 impl Fixture {
     pub const ALL: [Self; 3] = [Self::Bigram, Self::Residual, Self::Contextual];
     pub fn name(self) -> &'static str {
@@ -25,15 +57,68 @@ impl Fixture {
             Self::Contextual => "contextual",
         }
     }
+
+    /// Load model-scope weights once; keep this value across requests.
+    pub fn prepare(self, backend: &dyn Backend) -> Result<PreparedFixture<'_>> {
+        let keys: &[Projection] = match self {
+            Self::Bigram => &[Projection::Bigram],
+            Self::Residual => &[Projection::Up, Projection::Down, Projection::ResidualHead],
+            Self::Contextual => &[Projection::ContextHead],
+        };
+        let projections = keys
+            .iter()
+            .map(|&key| Ok((key, backend.prepare_matvec(key.weights()?)?)))
+            .collect::<Result<_>>()?;
+        Ok(PreparedFixture {
+            model: self,
+            projections,
+        })
+    }
 }
 
-struct ContextSession<'a> {
-    backend: &'a dyn Backend,
+pub struct PreparedFixture<'a> {
+    model: Fixture,
+    projections: Vec<(Projection, Box<dyn PreparedMatvec + 'a>)>,
+}
+
+trait ProjectionRunner {
+    fn project(&self, key: Projection, input: &[f32]) -> Result<Vec<f32>>;
+}
+struct Unprepared<'a>(&'a dyn Backend);
+
+impl ProjectionRunner for Unprepared<'_> {
+    fn project(&self, key: Projection, input: &[f32]) -> Result<Vec<f32>> {
+        self.0.matvec(key.weights()?, input)
+    }
+}
+impl ProjectionRunner for &PreparedFixture<'_> {
+    fn project(&self, key: Projection, input: &[f32]) -> Result<Vec<f32>> {
+        let (_, projection) = self
+            .projections
+            .iter()
+            .find(|(id, _)| *id == key)
+            .ok_or(Error::Shape("missing prepared fixture projection"))?;
+        projection.apply(input)
+    }
+}
+
+struct FixtureSession<R> {
+    model: Fixture,
+    runner: R,
     odd_ones: bool,
     last: Option<Token>,
 }
 
-impl ContextSession<'_> {
+impl<R: ProjectionRunner> FixtureSession<R> {
+    fn new(model: Fixture, runner: R) -> Self {
+        Self {
+            model,
+            runner,
+            odd_ones: false,
+            last: None,
+        }
+    }
+
     fn observe(&mut self, token: Token) -> Result<()> {
         if token >= SPEC.vocab {
             return Err(Error::Request("fixture token is out of range"));
@@ -44,20 +129,41 @@ impl ContextSession<'_> {
     }
 
     fn score(&self) -> Result<Vec<f32>> {
-        // BOS predicts 1 or 2 depending on parity of earlier 1s. Other tokens
-        // predict EOS. State size does not grow with sequence length.
-        const HEAD: [f32; 12] = [0., 0., 0., 3., 0., 0., 0., 3., 0., 0., 0., 3.];
-        let input = match self.last {
-            Some(BOS) if self.odd_ones => [0., 1., 0.],
-            Some(BOS) => [1., 0., 0.],
-            Some(_) => [0., 0., 1.],
-            None => return Err(Error::Request("fixture needs a last token")),
-        };
-        self.backend.matvec(Matrix::new(4, 3, &HEAD)?, &input)
+        let token = self
+            .last
+            .ok_or(Error::Request("fixture needs a last token"))?;
+        match self.model {
+            Fixture::Bigram => {
+                let mut one_hot = [0.; 4];
+                one_hot[token as usize] = 1.0;
+                self.runner.project(Projection::Bigram, &one_hot)
+            }
+            Fixture::Residual => {
+                const EMBED: [[f32; 2]; 4] = [[-1., -1.], [0., 2.], [2., 0.], [0., 2.]];
+                let residual = EMBED[token as usize];
+                let hidden = self.runner.project(Projection::Up, &residual)?;
+                let hidden: Vec<_> = hidden.into_iter().map(|x| x.max(0.)).collect();
+                let projected = self.runner.project(Projection::Down, &hidden)?;
+                let [a, b] = projected.as_slice() else {
+                    return Err(Error::Shape("invalid residual projection"));
+                };
+                let mixed = [a + residual[0], b + residual[1]];
+                self.runner.project(Projection::ResidualHead, &mixed)
+            }
+            Fixture::Contextual => {
+                // BOS predicts 1 or 2 depending on parity of earlier 1s. Other tokens predict EOS.
+                let input = match token {
+                    BOS if self.odd_ones => [0., 1., 0.],
+                    BOS => [1., 0., 0.],
+                    _ => [0., 0., 1.],
+                };
+                self.runner.project(Projection::ContextHead, &input)
+            }
+        }
     }
 }
 
-impl ModelSession for ContextSession<'_> {
+impl<R: ProjectionRunner> ModelSession for FixtureSession<R> {
     fn prefill(&mut self, prompt: &[Token]) -> Result<Vec<f32>> {
         self.odd_ones = false;
         self.last = None;
@@ -81,56 +187,18 @@ impl Model for Fixture {
         SPEC
     }
     fn start<'a>(&'a self, backend: &'a dyn Backend) -> Result<Box<dyn ModelSession + 'a>> {
-        if matches!(self, Self::Contextual) {
-            Ok(Box::new(ContextSession {
-                backend,
-                odd_ones: false,
-                last: None,
-            }))
-        } else {
-            Ok(Box::new(crate::FullPrefix {
-                model: self,
-                backend,
-                context: Vec::new(),
-            }))
-        }
+        Ok(Box::new(FixtureSession::new(*self, Unprepared(backend))))
     }
-
     fn logits(&self, backend: &dyn Backend, context: &[Token]) -> Result<Vec<f32>> {
-        let token = *context
-            .last()
-            .ok_or(Error::Request("fixture needs a last token"))? as usize;
-        if token >= SPEC.vocab as usize {
-            return Err(Error::Request("fixture token is out of range"));
-        }
-        match self {
-            Self::Contextual => self.start(backend)?.prefill(context),
-            Self::Bigram => {
-                // BOS -> 1 -> 2 -> EOS.
-                const TABLE: [f32; 16] = [
-                    0., 0., 0., 0., 3., 0., 0., 0., 0., 3., 0., 0., 0., 0., 3., 3.,
-                ];
-                let mut one_hot = [0.; 4];
-                one_hot[token] = 1.0;
-                backend.matvec(Matrix::new(4, 4, &TABLE)?, &one_hot)
-            }
-            Self::Residual => {
-                // Learned-vector-shaped input, a non-square projection, ReLU and a skip connection.
-                // BOS -> 2 -> 1 -> EOS.
-                const EMBED: [[f32; 2]; 4] = [[-1., -1.], [0., 2.], [2., 0.], [0., 2.]];
-                const UP: [f32; 6] = [1., 0., 0., 1., 1., 1.];
-                const DOWN: [f32; 6] = [0.5, 0., 0.125, 0., 0.5, 0.125];
-                const HEAD: [f32; 8] = [0., 0., 2., 0., -1., -1., 0., 2.];
-                let residual = EMBED[token];
-                let hidden = backend.matvec(Matrix::new(3, 2, &UP)?, &residual)?;
-                let hidden: Vec<_> = hidden.into_iter().map(|x| x.max(0.)).collect();
-                let projected = backend.matvec(Matrix::new(2, 3, &DOWN)?, &hidden)?;
-                let [a, b] = projected.as_slice() else {
-                    return Err(Error::Shape("invalid residual projection"));
-                };
-                let mixed = [a + residual[0], b + residual[1]];
-                backend.matvec(Matrix::new(4, 2, &HEAD)?, &mixed)
-            }
-        }
+        FixtureSession::new(*self, Unprepared(backend)).prefill(context)
+    }
+}
+
+impl PreparedModel for PreparedFixture<'_> {
+    fn spec(&self) -> ModelSpec {
+        SPEC
+    }
+    fn start(&self) -> Result<Box<dyn ModelSession + '_>> {
+        Ok(Box::new(FixtureSession::new(self.model, self)))
     }
 }
