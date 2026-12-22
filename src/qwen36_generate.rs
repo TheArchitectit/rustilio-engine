@@ -122,23 +122,31 @@ where
         prompt: &ChatPrompt,
         max_new: usize,
     ) -> Result<TextGeneration> {
-        // Verify both named tokens resolve to the expected single IDs with
-        // this tokenizer before giving them end-of-generation semantics.
+        let generation = self.observe_chat_prompt(tokenizer, prompt, max_new, |_| Ok(()))?;
+        let text = tokenizer.decode(&generation.tokens)?;
+        Ok(TextGeneration { generation, text })
+    }
+
+    pub(crate) fn observe_chat_prompt<E: From<Error>>(
+        &self,
+        tokenizer: &Qwen36Tokenizer,
+        prompt: &ChatPrompt,
+        max_new: usize,
+        observe: impl FnMut(Token) -> std::result::Result<(), E>,
+    ) -> std::result::Result<Generation, E> {
+        // Verify both named tokens resolve to the expected single IDs.
         if tokenizer.encode("<|im_end|>")? != [self.spec.eos]
             || tokenizer.encode("<|endoftext|>")? != CHAT_ADDITIONAL_STOPS
         {
-            return Err(Error::Shape(
-                "Qwen3.6 tokenizer disagrees with the chat stop ids",
-            ));
+            return Err(Error::Shape("Qwen3.6 tokenizer disagrees with the chat stop ids").into());
         }
-        let generation = Runtime::generate_prepared_with_stops(
+        Runtime::generate_prepared_observed(
             self,
             &prompt.ids,
             max_new,
             CHAT_ADDITIONAL_STOPS,
-        )?;
-        let text = tokenizer.decode(&generation.tokens)?;
-        Ok(TextGeneration { generation, text })
+            observe,
+        )
     }
 }
 

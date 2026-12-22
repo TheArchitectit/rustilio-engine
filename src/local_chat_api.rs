@@ -1,14 +1,14 @@
-//! Loopback-only, answer-only, non-streaming chat using the prepared Qwen3.6 runtime.
+//! Loopback-only, answer-only chat using the prepared Qwen3.6 runtime.
 use crate::{
-    Error, PreparedModel, Stop,
-    qwen36_chat::{ChatMessage, ChatOptions},
+    Error, PreparedModel, Stop, Token,
+    qwen36_chat::{ChatMessage, ChatOptions, ChatPrompt},
     qwen36_generate::FileBackedQwen36,
     qwen36_tokenizer::Qwen36Tokenizer,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
-    io::{self, Read, Seek},
+    io::{self, Read, Seek, Write},
     net::{Ipv4Addr, SocketAddrV4, TcpListener},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -36,6 +36,15 @@ pub struct QwenAnswer<'a, 'i, F> {
 
 pub trait ChatBackend {
     fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure>;
+    /// Call `emit` while generating; stop on its first write error.
+    fn stream(
+        &self,
+        _messages: &[ChatMessage<'_>],
+        _max_new: usize,
+        _emit: &mut dyn FnMut(&str) -> io::Result<()>,
+    ) -> Result<StreamAnswer, StreamFailure> {
+        Err(Failure::UnsupportedStream.into())
+    }
 }
 
 pub struct Answer {
@@ -51,14 +60,46 @@ pub enum Failure {
     Context,
     Backend,
     UnsupportedOutput,
+    UnsupportedStream,
 }
 
-impl<F, R> ChatBackend for QwenAnswer<'_, '_, F>
+pub struct StreamAnswer {
+    pub prompt_tokens: usize,
+    pub completion_tokens: usize,
+    pub stop: Stop,
+}
+
+#[derive(Debug)]
+pub enum StreamFailure {
+    Inference(Failure),
+    Write(io::Error),
+}
+
+impl From<Failure> for StreamFailure {
+    fn from(value: Failure) -> Self {
+        Self::Inference(value)
+    }
+}
+impl From<Error> for StreamFailure {
+    fn from(_: Error) -> Self {
+        Failure::Backend.into()
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ServeOutcome {
+    Json(u16),
+    StreamComplete(Stop),
+    StreamFailed,
+    StreamDisconnected,
+}
+
+impl<F, R> QwenAnswer<'_, '_, F>
 where
     F: Fn() -> crate::Result<R>,
     R: Read + Seek + 'static,
 {
-    fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
+    fn prompt(&self, messages: &[ChatMessage<'_>]) -> Result<ChatPrompt, Failure> {
         let prompt = self
             .model
             .chat_prompt(self.tokenizer, messages, ANSWER)
@@ -69,6 +110,17 @@ where
         if prompt.ids.len() >= self.model.spec().max_context {
             return Err(Failure::Context);
         }
+        Ok(prompt)
+    }
+}
+
+impl<F, R> ChatBackend for QwenAnswer<'_, '_, F>
+where
+    F: Fn() -> crate::Result<R>,
+    R: Read + Seek + 'static,
+{
+    fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
+        let prompt = self.prompt(messages)?;
         let output = self
             .model
             .generate_chat_prompt(self.tokenizer, &prompt, max_new)
@@ -95,6 +147,98 @@ where
             stop: output.generation.stop,
         })
     }
+
+    fn stream(
+        &self,
+        messages: &[ChatMessage<'_>],
+        max_new: usize,
+        emit: &mut dyn FnMut(&str) -> io::Result<()>,
+    ) -> Result<StreamAnswer, StreamFailure> {
+        let prompt = self.prompt(messages)?;
+        let mut tokens = Vec::with_capacity(max_new);
+        let mut text = SafeText::new(self.tokenizer);
+        let generation =
+            self.model
+                .observe_chat_prompt(self.tokenizer, &prompt, max_new, |id: Token| {
+                    if (248044..=248069).contains(&id) {
+                        return Err(StreamFailure::from(Failure::UnsupportedOutput));
+                    }
+                    tokens.push(id);
+                    text.send(&self.tokenizer.decode(&tokens)?, false, emit)
+                })?;
+        text.send(&self.tokenizer.decode(&tokens)?, true, emit)?;
+        Ok(StreamAnswer {
+            prompt_tokens: prompt.ids.len(),
+            completion_tokens: generation.tokens.len(),
+            stop: generation.stop,
+        })
+    }
+}
+
+// Re-decode at most 32 accepted IDs with the pinned ByteLevel decoder. A
+// trailing replacement may be an incomplete scalar; hold it until it is
+// resolved or the generation ends. Hold proper marker prefixes as well.
+struct SafeText {
+    emitted: String,
+    markers: Vec<String>,
+    longest_marker: usize,
+}
+
+impl SafeText {
+    fn new(tokenizer: &Qwen36Tokenizer) -> Self {
+        Self::from_markers(tokenizer.control_tokens().collect())
+    }
+    fn from_markers(markers: Vec<String>) -> Self {
+        let longest_marker = markers.iter().map(String::len).max().unwrap_or(0);
+        Self {
+            emitted: String::new(),
+            markers,
+            longest_marker,
+        }
+    }
+
+    fn send(
+        &mut self,
+        text: &str,
+        terminal: bool,
+        emit: &mut dyn FnMut(&str) -> io::Result<()>,
+    ) -> Result<(), StreamFailure> {
+        if self.markers.iter().any(|marker| text.contains(marker))
+            || !text.starts_with(&self.emitted)
+        {
+            return Err(Failure::UnsupportedOutput.into());
+        }
+        let mut stable = text;
+        if !terminal {
+            stable = stable.trim_end_matches('�');
+        }
+        let hold = stable
+            .char_indices()
+            .rev()
+            .take_while(|(i, _)| stable.len() - i < self.longest_marker)
+            .filter_map(|(i, _)| {
+                let suffix = &stable[i..];
+                self.markers
+                    .iter()
+                    .any(|marker| marker.starts_with(suffix))
+                    .then_some(suffix.len())
+            })
+            .max()
+            .unwrap_or(0);
+        stable = &stable[..stable.len() - hold];
+        if !stable.starts_with(&self.emitted) {
+            return Err(Failure::UnsupportedOutput.into());
+        }
+        let delta = &stable[self.emitted.len()..];
+        if !delta.is_empty() {
+            emit(delta).map_err(StreamFailure::Write)?;
+            self.emitted.push_str(delta);
+        }
+        if terminal && hold != 0 {
+            return Err(Failure::UnsupportedOutput.into());
+        }
+        Ok(())
+    }
 }
 
 #[derive(Deserialize)]
@@ -106,10 +250,18 @@ struct Input {
     max_completion_tokens: Option<usize>,
     #[serde(default)]
     stream: bool,
+    stream_options: Option<StreamOptions>,
     n: Option<u32>,
     temperature: Option<f32>,
     chat_template_kwargs: Option<Template>,
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StreamOptions {
+    #[serde(default)]
+    include_usage: bool,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Template {
@@ -161,95 +313,130 @@ impl LoopbackChat {
     pub fn port(&self) -> u16 {
         self.port
     }
-    pub fn serve_one(&self, backend: &impl ChatBackend) -> io::Result<()> {
+    pub fn serve_one(&self, backend: &impl ChatBackend) -> io::Result<ServeOutcome> {
         let mut req = self.server.recv()?;
-        let (status, json, stop) = self.handle(&mut req, backend);
-        let mut response = Response::from_string(json.to_string())
-            .with_status_code(StatusCode(status))
-            .with_header(header("Content-Type", "application/json"))
-            .with_header(header("Cache-Control", "no-store"))
-            .with_header(header("X-Content-Type-Options", "nosniff"));
-        if let Some(stop) = stop {
-            response = response.with_header(header("X-Rustilio-Stop-Reason", stop));
+        let (input, max_new) = match self.parse(&mut req) {
+            Ok(parsed) => parsed,
+            Err(err) => return Ok(respond(req, err)),
+        };
+        let messages: Vec<_> = input.messages.iter().map(Message::typed).collect();
+        let (id, clock) = self.identity();
+        if input.stream {
+            let mut wire = Sse::new(req, id, clock);
+            let mut write_failed = false;
+            let result = backend.stream(&messages, max_new, &mut |text| {
+                if write_failed {
+                    return Err(io::ErrorKind::BrokenPipe.into());
+                }
+                let sent = wire.content(text);
+                write_failed = sent.is_err();
+                sent
+            });
+            if write_failed {
+                return Ok(ServeOutcome::StreamDisconnected);
+            }
+            return Ok(wire.end(
+                result,
+                input.stream_options.is_some_and(|o| o.include_usage),
+            ));
         }
-        if status == 405 {
-            response = response.with_header(header("Allow", "POST"));
-        }
-        // A disconnected loopback client must not end the server loop.
-        let _ = req.respond(response);
-        Ok(())
+        let result = match backend.complete(&messages, max_new) {
+            Err(err) => failed(err),
+            Ok(answer) => {
+                let (finish, why) = finish_reason(&answer.stop);
+                (
+                    200,
+                    json!({
+                        "id":id,"object":"chat.completion","created":clock,"model":MODEL_ID,
+                        "choices":[{"index":0,"message":{"role":"assistant","content":answer.text},"finish_reason":finish}],
+                        "usage":usage(answer.prompt_tokens, answer.completion_tokens),
+                    }),
+                    Some(why),
+                )
+            }
+        };
+        Ok(respond(req, result))
     }
-    fn handle(
-        &self,
-        req: &mut Request,
-        backend: &impl ChatBackend,
-    ) -> (u16, Value, Option<&'static str>) {
+
+    fn identity(&self) -> (String, u64) {
+        let clock = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let seq = self.next.get();
+        self.next.set(seq.wrapping_add(1));
+        (
+            format!("chatcmpl-rustilio-{}-{clock}-{seq}", std::process::id()),
+            clock,
+        )
+    }
+
+    fn parse(&self, req: &mut Request) -> Result<(Input, usize), JsonResponse> {
         if req.remote_addr().is_none_or(|a| !a.ip().is_loopback())
             || !matches!(one_header(req,"Host"), Some(h) if h==format!("127.0.0.1:{}",self.port)||h==format!("localhost:{}",self.port))
             || req.headers().iter().any(|h| h.field.equiv("Origin"))
         {
-            return error(
+            return Err(error(
                 403,
                 "invalid_request_error",
                 "local_only",
                 "Only local non-browser clients are supported.",
-            );
+            ));
         }
         if req.url() != CHAT_PATH {
-            return error(
+            return Err(error(
                 404,
                 "invalid_request_error",
                 "not_found",
                 "Route not found.",
-            );
+            ));
         }
         if req.method() != &Method::Post {
-            return error(
+            return Err(error(
                 405,
                 "invalid_request_error",
                 "method_not_allowed",
                 "Use POST for this route.",
-            );
+            ));
         }
         if !one_header(req, "Content-Type")
             .and_then(|s| s.split(';').next())
             .is_some_and(|s| s.trim().eq_ignore_ascii_case("application/json"))
         {
-            return error(
+            return Err(error(
                 415,
                 "invalid_request_error",
                 "unsupported_media_type",
                 "Use application/json.",
-            );
+            ));
         }
         if req
             .headers()
             .iter()
             .any(|h| h.field.equiv("Transfer-Encoding"))
         {
-            return error(
+            return Err(error(
                 400,
                 "invalid_request_error",
                 "unsupported_transfer_encoding",
                 "Send a bounded Content-Length.",
-            );
+            ));
         }
         let Some(n) = one_header(req, "Content-Length").and_then(|s| s.parse::<usize>().ok())
         else {
-            return error(
+            return Err(error(
                 411,
                 "invalid_request_error",
                 "length_required",
                 "Send a Content-Length.",
-            );
+            ));
         };
         if n > MAX_BODY {
-            return error(
+            return Err(error(
                 413,
                 "invalid_request_error",
                 "request_too_large",
                 "Chat JSON exceeds 64 KiB.",
-            );
+            ));
         }
         let mut body = Vec::with_capacity(n);
         if req
@@ -259,131 +446,251 @@ impl LoopbackChat {
             .is_err()
             || body.len() != n
         {
-            return error(
+            return Err(error(
                 400,
                 "invalid_request_error",
                 "incomplete_body",
                 "Could not read the complete request body.",
-            );
+            ));
         }
         let Ok(input) = serde_json::from_slice::<Input>(&body) else {
-            return error(
+            return Err(error(
                 400,
                 "invalid_request_error",
                 "invalid_chat_request",
                 "Malformed chat JSON or unsupported request field.",
-            );
+            ));
         };
         if input.model != MODEL_ID {
-            return error(
+            return Err(error(
                 404,
                 "invalid_request_error",
                 "model_not_found",
                 "The requested model is not loaded.",
-            );
+            ));
         }
-        if input.stream
+        if (!input.stream && input.stream_options.is_some())
             || input.n.is_some_and(|n| n != 1)
             || input.temperature.is_some_and(|t| t != 0.)
             || input
                 .chat_template_kwargs
+                .as_ref()
                 .is_some_and(|t| t.enable_thinking)
         {
-            return error(
+            return Err(error(
                 400,
                 "invalid_request_error",
                 "unsupported_chat_option",
-                "This endpoint supports one greedy, non-streaming, answer-only completion.",
-            );
+                "This endpoint supports one greedy, answer-only completion.",
+            ));
         }
         if [input.max_completion_tokens, input.max_tokens]
             .into_iter()
             .flatten()
             .any(|n| !(1..=MAX_NEW).contains(&n))
         {
-            return error(
+            return Err(error(
                 400,
                 "invalid_request_error",
                 "invalid_token_budget",
                 "Set a positive token budget no greater than 32.",
-            );
+            ));
         }
         let Some(max_new) = input.max_completion_tokens.or(input.max_tokens) else {
-            return error(
+            return Err(error(
                 400,
                 "invalid_request_error",
                 "token_budget_required",
                 "Specify max_completion_tokens or max_tokens.",
-            );
+            ));
         };
-        let messages: Vec<_> = input.messages.iter().map(Message::typed).collect();
-        if messages.is_empty() || messages.len() > 128 {
-            return error(
+        if input.messages.is_empty() || input.messages.len() > 128 {
+            return Err(error(
                 400,
                 "invalid_request_error",
                 "invalid_messages",
                 "Provide 1 to 128 plain-text messages.",
-            );
+            ));
         }
-        let answer = match backend.complete(&messages, max_new) {
-            Ok(answer) => answer,
-            Err(Failure::Invalid(msg)) => {
-                return error(400, "invalid_request_error", "invalid_messages", msg);
-            }
-            Err(Failure::Context) => {
-                return error(
-                    400,
-                    "invalid_request_error",
-                    "context_length_exceeded",
-                    "The chat prompt leaves no context room for an answer.",
-                );
-            }
-            Err(Failure::Backend) => {
-                return error(
-                    503,
-                    "server_error",
-                    "inference_failed",
-                    "The model could not complete the request.",
-                );
-            }
-            Err(Failure::UnsupportedOutput) => {
-                return error(
-                    502,
-                    "server_error",
-                    "unsupported_model_output",
-                    "The model returned output outside the answer-only contract.",
-                );
-            }
-        };
-        let (finish, why) = match answer.stop {
-            Stop::Eos => ("stop", "eos"),
-            Stop::TokenLimit => ("length", "token_limit"),
-            Stop::ContextLimit => ("length", "context_limit"),
-        };
-        let clock = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs());
-        let seq = self.next.get();
-        self.next.set(seq.wrapping_add(1));
-        let id = format!("chatcmpl-rustilio-{}-{clock}-{seq}", std::process::id());
-        (
-            200,
-            json!({
-                "id":id,"object":"chat.completion","created":clock,"model":MODEL_ID,
-                "choices":[{"index":0,"message":{"role":"assistant","content":answer.text},"finish_reason":finish}],
-                "usage":{"prompt_tokens":answer.prompt_tokens,"completion_tokens":answer.completion_tokens,"total_tokens":answer.prompt_tokens+answer.completion_tokens},
-            }),
-            Some(why),
-        )
+        if input.stream && req.http_version() != &tiny_http::HTTPVersion(1, 1) {
+            return Err(error(
+                400,
+                "invalid_request_error",
+                "unsupported_stream_http_version",
+                "Streaming requires HTTP/1.1.",
+            ));
+        }
+        Ok((input, max_new))
     }
 }
 
-fn error(status: u16, kind: &str, code: &str, message: &str) -> (u16, Value, Option<&'static str>) {
+type JsonResponse = (u16, Value, Option<&'static str>);
+fn respond(req: Request, (status, body, stop): JsonResponse) -> ServeOutcome {
+    let mut response = Response::from_string(body.to_string())
+        .with_status_code(StatusCode(status))
+        .with_header(header("Content-Type", "application/json"))
+        .with_header(header("Cache-Control", "no-store"))
+        .with_header(header("X-Content-Type-Options", "nosniff"));
+    if let Some(stop) = stop {
+        response = response.with_header(header("X-Rustilio-Stop-Reason", stop));
+    }
+    if status == 405 {
+        response = response.with_header(header("Allow", "POST"));
+    }
+    let _ = req.respond(response);
+    ServeOutcome::Json(status)
+}
+fn failure_description(err: Failure) -> (u16, &'static str, &'static str, &'static str) {
+    match err {
+        Failure::Invalid(msg) => (400, "invalid_request_error", "invalid_messages", msg),
+        Failure::Context => (
+            400,
+            "invalid_request_error",
+            "context_length_exceeded",
+            "The chat prompt leaves no context room for an answer.",
+        ),
+        Failure::Backend => (
+            503,
+            "server_error",
+            "inference_failed",
+            "The model could not complete the request.",
+        ),
+        Failure::UnsupportedOutput => (
+            502,
+            "server_error",
+            "unsupported_model_output",
+            "The model returned output outside the answer-only contract.",
+        ),
+        Failure::UnsupportedStream => (
+            400,
+            "invalid_request_error",
+            "unsupported_chat_option",
+            "This backend does not support streaming.",
+        ),
+    }
+}
+fn failed(err: Failure) -> JsonResponse {
+    let (status, kind, code, msg) = failure_description(err);
+    error(status, kind, code, msg)
+}
+fn error(status: u16, kind: &str, code: &str, message: &str) -> JsonResponse {
     (
         status,
         json!({"error":{"type":kind,"code":code,"message":message}}),
         None,
     )
+}
+fn finish_reason(stop: &Stop) -> (&'static str, &'static str) {
+    match stop {
+        Stop::Eos => ("stop", "eos"),
+        Stop::TokenLimit => ("length", "token_limit"),
+        Stop::ContextLimit => ("length", "context_limit"),
+    }
+}
+fn usage(prompt: usize, completion: usize) -> Value {
+    json!({"prompt_tokens":prompt,"completion_tokens":completion,"total_tokens":prompt+completion})
+}
+
+struct Sse {
+    req: Option<Request>,
+    out: Option<Box<dyn Write + Send>>,
+    id: String,
+    clock: u64,
+}
+impl Sse {
+    fn new(req: Request, id: String, clock: u64) -> Self {
+        Self {
+            req: Some(req),
+            out: None,
+            id,
+            clock,
+        }
+    }
+    fn start(&mut self) -> io::Result<()> {
+        if let Some(req) = self.req.take() {
+            let mut out = req.into_writer();
+            let date = httpdate::fmt_http_date(SystemTime::now());
+            write!(
+                out,
+                "HTTP/1.1 200 OK\r\nDate: {date}\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nTransfer-Encoding: chunked\r\n\r\n"
+            )?;
+            self.out = Some(out);
+            self.event(
+                &self
+                    .frame(json!({"role":"assistant","content":""}), Value::Null)
+                    .to_string(),
+            )?;
+        }
+        Ok(())
+    }
+    fn event(&mut self, data: &str) -> io::Result<()> {
+        let frame = format!("data: {data}\n\n");
+        let out = self.out.as_mut().expect("stream writer after start");
+        write!(out, "{:x}\r\n{frame}\r\n", frame.len())?;
+        out.flush()
+    }
+    fn done(&mut self) -> io::Result<()> {
+        self.event("[DONE]")?;
+        let out = self.out.as_mut().expect("stream writer after start");
+        out.write_all(b"0\r\n\r\n")?;
+        out.flush()
+    }
+    fn envelope(&self, choices: Value) -> Value {
+        json!({"id":self.id,"object":"chat.completion.chunk","created":self.clock,"model":MODEL_ID,"choices":choices})
+    }
+    fn frame(&self, delta: Value, reason: Value) -> Value {
+        self.envelope(json!([{"index":0,"delta":delta,"finish_reason":reason}]))
+    }
+    fn content(&mut self, text: &str) -> io::Result<()> {
+        if text.is_empty() {
+            return Ok(());
+        }
+        self.start()?;
+        self.event(&self.frame(json!({"content":text}), Value::Null).to_string())
+    }
+    fn success(&mut self, answer: &StreamAnswer, split_usage: bool) -> io::Result<()> {
+        self.start()?;
+        let mut finish = self.frame(json!({}), json!(finish_reason(&answer.stop).0));
+        let usage = usage(answer.prompt_tokens, answer.completion_tokens);
+        if split_usage {
+            self.event(&finish.to_string())?;
+            let mut tail = self.envelope(json!([]));
+            tail["usage"] = usage;
+            self.event(&tail.to_string())?;
+        } else {
+            finish["usage"] = usage;
+            self.event(&finish.to_string())?;
+        }
+        self.done()
+    }
+    fn end(
+        mut self,
+        result: Result<StreamAnswer, StreamFailure>,
+        split_usage: bool,
+    ) -> ServeOutcome {
+        match result {
+            Ok(answer) => match self.success(&answer, split_usage) {
+                Ok(()) => ServeOutcome::StreamComplete(answer.stop),
+                Err(_) => ServeOutcome::StreamDisconnected,
+            },
+            Err(StreamFailure::Write(_)) => ServeOutcome::StreamDisconnected,
+            Err(StreamFailure::Inference(err)) => {
+                let failed = failed(err);
+                if let Some(req) = self.req.take() {
+                    return respond(req, failed);
+                }
+                if self
+                    .event(&failed.1.to_string())
+                    .and_then(|()| self.done())
+                    .is_ok()
+                {
+                    ServeOutcome::StreamFailed
+                } else {
+                    ServeOutcome::StreamDisconnected
+                }
+            }
+        }
+    }
 }
 fn header(name: &str, value: &str) -> Header {
     Header::from_bytes(name.as_bytes(), value.as_bytes()).expect("static response header")
@@ -453,5 +760,50 @@ pub fn serve_verified_model(
     );
     loop {
         server.serve_one(&backend).map_err(input)?;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_gate_withholds_fragmented_control_and_incomplete_scalars() {
+        let new = || SafeText::from_markers(vec!["<think>".into(), "</think>".into()]);
+        let mut got = Vec::new();
+        let mut gate = new();
+        {
+            let mut emit = |s: &str| {
+                got.push(s.to_string());
+                Ok(())
+            };
+            gate.send("Hello <thi", false, &mut emit).unwrap();
+            assert!(matches!(
+                gate.send("Hello <think>", false, &mut emit),
+                Err(StreamFailure::Inference(Failure::UnsupportedOutput))
+            ));
+        }
+        assert_eq!(got, ["Hello "]);
+
+        got.clear();
+        let mut gate = new();
+        {
+            let mut emit = |s: &str| {
+                got.push(s.to_string());
+                Ok(())
+            };
+            gate.send("ok�", false, &mut emit).unwrap();
+            gate.send("ok✓<th", false, &mut emit).unwrap();
+            gate.send("ok✓<the", false, &mut emit).unwrap();
+            gate.send("ok✓<the", true, &mut emit).unwrap();
+        }
+        assert_eq!(got, ["ok", "✓", "<the"]);
+
+        let mut gate = new();
+        let mut emit = |_: &str| -> io::Result<()> { panic!("incomplete marker cannot escape") };
+        assert!(matches!(
+            gate.send("</thi", true, &mut emit),
+            Err(StreamFailure::Inference(Failure::UnsupportedOutput))
+        ));
     }
 }

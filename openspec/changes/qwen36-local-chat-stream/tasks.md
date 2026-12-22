@@ -1,0 +1,4 @@
+- [x] Compare the pinned Strata SSE shape, usage option and error terminator against the current loopback server.
+- [x] Add truly live per-token observation and guarded text framing.
+- [x] Verify real response, all terminal/error shapes and disconnect handling over local client sockets.
+- [ ] Verify the cumulative import and previous acceptance gates.

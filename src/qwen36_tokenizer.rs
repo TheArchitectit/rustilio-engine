@@ -38,6 +38,14 @@ impl Qwen36Tokenizer {
         }
         Ok(e.get_ids().to_vec())
     }
+    #[cfg(feature = "local-chat-api")]
+    pub(crate) fn control_tokens(&self) -> impl Iterator<Item = String> + '_ {
+        (248044..=248069).map(|id| {
+            self.0
+                .id_to_token(id)
+                .expect("pinned control token inventory")
+        })
+    }
     pub fn decode(&self, ids: &[Token]) -> Result<String> {
         if ids.iter().any(|t| self.0.id_to_token(*t).is_none()) {
             return Err(failure("no text token for one of the requested IDs"));

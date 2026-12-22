@@ -23,7 +23,8 @@ def read(file):
 def main(args):
     root=args.root
     pins=REF['enum_pins']()
-    for name in ('qwen36-chat-prefill','qwen36-chat-continuation','qwen36-answer'):
+    purpose='answer-stream' if args.feedback else 'answer'
+    for name in ('qwen36-chat-prefill','qwen36-chat-continuation','qwen36-answer','qwen36-answer-stream'):
         manifest=ROOT/f'{name}-ranges.tsv'
         if manifest.exists():
             data={k:v[0] for k,v in BASE['spec_pins'](manifest).items()}
@@ -31,8 +32,10 @@ def main(args):
                 raise ValueError(f'overlapping pin table: {manifest.name}')
             pins.update(data)
     sources=[('compact',SRC['PREFIX_BYTES']),('chat',0),('chat-feedback',0),('answer',0)]
-    overlay=root/'ranges-answer.bin'
-    spanmap=root/'ranges-answer.json'
+    if args.feedback:
+        sources.append((purpose,0))
+    overlay=root/f'ranges-{purpose}.bin'
+    spanmap=root/f'ranges-{purpose}.json'
     overlay.touch(exist_ok=True)
     cache={}; logical=[]; extra=[]
     with (root/'ranges-compact.bin').open('rb') as src:
@@ -41,8 +44,8 @@ def main(args):
     tensors,eps,rope,eos,labels=REF['indexes'](prefix,root)
     for name,cursor in sources:
         path=root/f'ranges-{name}.bin'
-        rows=read(root/f'ranges-{name}.json') if name!='answer' or spanmap.exists() else []
-        if name=='answer':
+        rows=read(root/f'ranges-{name}.json') if name!=purpose or spanmap.exists() else []
+        if name==purpose:
             extra=rows
         with path.open('rb') as f:
             for p,a,n,key,digest in rows:
@@ -80,9 +83,13 @@ def main(args):
     ids=tok.encode(case['rendered'],add_special_tokens=False).ids
     if ids!=case['ids'] or len(ids)!=13 or data['stop_ids']!=[eos,248044] or case['enable_thinking']:
         raise ValueError('wrong independently rendered no-thinking prompt')
-    progress=root/'answer-progress.json'
-    state=read(progress) if progress.exists() else dict(ids=ids,layers=0,hidden=None,logits=None)
-    if state['ids']!=ids:
+    seed=read(root/'answer-oracle.json') if args.feedback else None
+    if seed and (seed['ids']!=ids or seed['layers']!=40 or seed['winner'] in data['stop_ids'] or seed['winner']!=int(np.argmax(seed['logits']))):
+        raise ValueError('missing independently computed answer-only first token')
+    path_ids=ids+([seed['winner']] if seed else [])
+    progress=root/f'{purpose}-progress.json'
+    state=read(progress) if progress.exists() else dict(ids=ids,input_ids=path_ids,layers=0,hidden=None,logits=None)
+    if state['ids']!=ids or state.get('input_ids',ids)!=path_ids:
         raise ValueError('stale answer case')
 
     def get(req):
@@ -118,31 +125,33 @@ def main(args):
                 state.update(layers=layer,hidden=x.tolist())
                 WRITE(spanmap,extra);WRITE(progress,state)
                 print(f'Answer-only prefix layer {layer-1:02}: {len(extra)} new spans',flush=True)
-            last=CHAT['prefix_hidden'](ids,state['layers'],state['hidden'],args.through,eps,rope,load,checkpoint)
+            last=CHAT['prefix_hidden'](path_ids,state['layers'],state['hidden'],args.through,eps,rope,load,checkpoint)
             if state['layers']==40:
                 logits,order=CHAT['full_logits'](last,eps,load,get,pool)
                 winner=int(order[0]); gap=float(logits[winner]-logits[order[1]])
                 if gap<=1e-4 or labels[winner]!=tok.id_to_token(winner):
                     raise ValueError('uncertain independent answer token')
                 ended=winner in data['stop_ids']
-                state.update(logits=logits.tolist(),ranking=order.tolist(),winner=winner,gap=gap, text=tok.decode([] if ended else [winner],skip_special_tokens=False),finish_reason='stop' if ended else 'length',completion_tokens=0 if ended else 1)
+                tokens=([seed['winner']] if seed else [])+([] if ended else [winner])
+                state.update(logits=logits.tolist(),ranking=order.tolist(),winner=winner,gap=gap,tokens=tokens,text=tok.decode(tokens,skip_special_tokens=False),finish_reason='stop' if ended else 'length',completion_tokens=len(tokens))
                 WRITE(progress,state)
                 print('Independent answer-only token:',winner,repr(state['text']),state['finish_reason'],'gap',gap,flush=True)
     if state['logits'] is not None:
-        WRITE(root/'answer-oracle.json',state)
+        WRITE(root/f'{purpose}-oracle.json',state)
     if args.derive:
         lines=['# Tensor\tFirst row\tSHA-256\tEncoded bytes']
         for _,_,n,k,h in sorted(extra,key=lambda r:r[3]):
             if k not in pins:
                 name,row=k.rsplit(':',1)
                 lines.append(f'{name}\t{row}\t{h}\t{n}')
-        (root/'answer-new-pins.tsv').write_text('\n'.join(lines)+'\n',encoding='ascii')
+        (root/f'{purpose}-new-pins.tsv').write_text('\n'.join(lines)+'\n',encoding='ascii')
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('root',type=Path)
     p.add_argument('--through',type=int,default=40)
+    p.add_argument('--feedback',action='store_true',help='use the independent first answer prediction as the second-step input')
     m=p.add_mutually_exclusive_group()
     m.add_argument('--derive',action='store_true')
     m.add_argument('--audit',action='store_true')
