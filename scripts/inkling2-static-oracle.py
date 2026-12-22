@@ -72,7 +72,7 @@ def attention(inputs, w):
     return branches
 
 
-def global_attention(inputs, w):
+def global_attention(inputs, w, trace_raw_value=False):
     k_lags, v_lags, out_lags, keys, values = [], [], [], [], []
     traces = []
 
@@ -91,7 +91,8 @@ def global_attention(inputs, w):
         v_taps = w['attn_v_conv_proj.weight'] @ vi
         k_raw = w['attn_k.weight'] @ ki
         k = dynamic_conv(k_raw, k_lags, w['attn_k_conv.weight'], k_taps)
-        v = dynamic_conv(w['attn_v.weight'] @ vi, v_lags, w['attn_v_conv.weight'], v_taps)
+        v_raw = w['attn_v.weight'] @ vi
+        v = dynamic_conv(v_raw, v_lags, w['attn_v_conv.weight'], v_taps)
         tau = 1.0 + 0.1 * np.log(max(1.0, (pos + 1.0) / 8192.0))
         q = tau * clip(w['attn_q.weight'] @ qi, HEAD, 22.627416610717773, w['attn_q_clip.weight'])
         r = tau * clip(w['attn_rel.weight'] @ qi, REL, 8, w['attn_rel_clip.weight'])
@@ -111,10 +112,12 @@ def global_attention(inputs, w):
         branches = conv(w['attn_output.weight'] @ attended, out_lags, w['attn_post_conv.weight'])
         traces.append(dict(attention=branches, k_tap=k_taps, v_tap=v_taps, k_conv=k, v_conv=v,
                            gated=attended, raw_key=k_raw))
+        if trace_raw_value:
+            traces[-1]['raw_value'] = v_raw
     return traces
 
 
-def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=None, first_core_dir=None):
+def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=None, first_core_dir=None, static_core_dir=None):
     earlier = json.loads((first_dir / 'oracle.json').read_text())
     if earlier['ids'] != swa.IDS:
         raise ValueError('unexpected initial reference token IDs')
@@ -137,6 +140,11 @@ def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=N
         if global_dir is None or core['ids'] != earlier['ids'] or len(core['layers']) != 1:
             raise ValueError('missing independent first core reference')
         residuals = [np.asarray(p['hidden']) for p in core['layers'][0]]
+    if static_core_dir is not None:
+        core_static = json.loads((static_core_dir / 'oracle.json').read_text())
+        if first_core_dir is None or core_static['ids'] != earlier['ids'] or len(core_static['layers']) != 4:
+            raise ValueError('missing independent static core reference')
+        residuals = [np.asarray(p['hidden']) for p in core_static['layers'][-1]]
     directory.mkdir(parents=True, exist_ok=True)
     checkpoints, ranges = [], []
 
@@ -163,12 +171,19 @@ def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=N
             dense = dequantize(q, kind).reshape(rows, cols)
             return swa.bf16(dense) if kind == swa.KINDS.Q8_0 else dense.astype(np.float64)
 
-        physical = range(7, 11) if first_core_dir is not None else ([6] if global_dir is not None else ([5] if static_dir is not None else range(1, 5)))
+        if static_core_dir is not None:
+            physical = [11]
+        elif first_core_dir is not None:
+            physical = range(7, 11)
+        elif global_dir is not None:
+            physical = [6]
+        else:
+            physical = [5] if static_dir is not None else range(1, 5)
         for layer in physical:
             names = [*swa.NAMES, 'attn_res_query.weight', 'ffn_res_query.weight', 'ffn_norm.weight',
                      'ffn_post_conv.weight', 'ffn_gate_inp.weight', 'exp_probs_b.bias',
                      'ffn_gate_up_exps.scale', 'ffn_down_exps.scale']
-            if layer == 5:
+            if layer in (5, 11):
                 names.remove('attn_norm.weight')
                 names.extend([f'attn_{n}_inp_norm.weight' for n in 'qkv'])
                 names.extend(['attn_k_conv_proj.weight', 'attn_v_conv_proj.weight'])
@@ -176,13 +191,17 @@ def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=N
             requests = [describe(layer, n) for n in names]
             weights = {n: dequant(req, raw) for n, req, raw in zip(names, requests, pool.map(get, requests), strict=True)}
             global_trace = None
-            if layer == 5:
+            if layer in (5, 11):
                 probes = weights['attn_res_query.weight']
-                pairs = [[mix(bank, cur, probe) for probe in probes]
-                         for bank, cur in zip(embeddings, residuals, strict=True)]
+                if layer == 11:
+                    pairs = [[mix_three(a, b, cur, probe) for probe in probes]
+                             for a, b, cur in zip(embeddings, prelude_bank, residuals, strict=True)]
+                else:
+                    pairs = [[mix(bank, cur, probe) for probe in probes]
+                             for bank, cur in zip(embeddings, residuals, strict=True)]
                 mixes = [np.stack([m[0] for m in pos]) for pos in pairs]
                 ins = [np.stack([m[1] for m in pos]) for pos in pairs]
-                global_trace = global_attention(ins, weights)
+                global_trace = global_attention(ins, weights, trace_raw_value=layer == 11)
                 branches = [row['attention'] for row in global_trace]
             elif layer >= 7:
                 mixes, ins = zip(*(mix_three(a, b, cur, weights['attn_res_query.weight'][0])

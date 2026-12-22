@@ -1,4 +1,4 @@
-//! Packed Inkling-2 Mini static sliding and first global prelude attention.
+//! Packed Inkling-2 Mini static sliding and bounded global prelude and core attention.
 //!
 //! No model/session interface: a successful step returns the attention branch,
 //! before the MLP or depth residual mix. State belongs to this bound adapter.
@@ -134,6 +134,7 @@ pub struct SwaOutput {
     pub dynamic_kv_taps: Option<[Vec<f32>; 2]>,
     pub key_before_short_conv: Vec<f32>,
     pub key_after_short_conv: Vec<f32>,
+    pub value_before_short_conv: Vec<f32>,
     pub value_after_short_conv: Vec<f32>,
     pub gated_attention: Vec<f32>,
     pub projected: Vec<f32>,
@@ -171,9 +172,9 @@ impl<'a> SwaLayer0<'a> {
 
 impl<'a> PackedAttention<'a> {
     pub(super) fn bind(index: &'a Index, layer: u32) -> Result<Self> {
-        if layer > 10 {
+        if layer > 11 {
             return Err(bad(
-                "attention is only bound through the first static core segment",
+                "attention is only bound through the first global core visit",
             ));
         }
         if index.architecture() != Some("inkling2_loop") {
@@ -215,7 +216,7 @@ impl<'a> PackedAttention<'a> {
         // This is the packed-branch layout with raw four-tap coefficients,
         // combined gate/up and a single shared attention input norm.
         let _ = bind_layer("ffn_gate_up_exps.weight", Kind::Nvfp4, &[HIDDEN, 2304, 128])?;
-        let inputs = if layer == 5 {
+        let inputs = if matches!(layer, 5 | 11) {
             let floor = match index
                 .metadata
                 .get("inkling2_loop.attention.log_scale_floor")
@@ -441,6 +442,7 @@ impl<'a> PackedAttention<'a> {
                 dynamic_kv_taps: taps,
                 key_before_short_conv: k,
                 key_after_short_conv,
+                value_before_short_conv: v,
                 value_after_short_conv,
                 gated_attention,
                 projected,
