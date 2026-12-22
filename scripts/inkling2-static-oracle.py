@@ -106,7 +106,7 @@ def global_attention(inputs, w):
     return traces
 
 
-def replay(directory, swa_dir, first_dir, acquire, static_dir=None):
+def replay(directory, swa_dir, first_dir, acquire, static_dir=None, global_dir=None):
     earlier = json.loads((first_dir / 'oracle.json').read_text())
     if earlier['ids'] != swa.IDS:
         raise ValueError('unexpected initial reference token IDs')
@@ -118,6 +118,11 @@ def replay(directory, swa_dir, first_dir, acquire, static_dir=None):
         if static['ids'] != earlier['ids'] or len(static['layers']) != 4:
             raise ValueError('missing independent static stack reference')
         residuals = [np.asarray(p['hidden']) for p in static['layers'][-1]]
+    if global_dir is not None:
+        global_trace = json.loads((global_dir / 'oracle.json').read_text())
+        if static_dir is None or global_trace['ids'] != earlier['ids'] or len(global_trace['layers']) != 1:
+            raise ValueError('missing independent global layer reference')
+        residuals = [np.asarray(p['hidden']) for p in global_trace['layers'][0]]
     directory.mkdir(parents=True, exist_ok=True)
     checkpoints, ranges = [], []
 
@@ -144,7 +149,8 @@ def replay(directory, swa_dir, first_dir, acquire, static_dir=None):
             dense = dequantize(q, kind).reshape(rows, cols)
             return swa.bf16(dense) if kind == swa.KINDS.Q8_0 else dense.astype(np.float64)
 
-        for layer in range(1, 5) if static_dir is None else [5]:
+        physical = [6] if global_dir is not None else ([5] if static_dir is not None else range(1, 5))
+        for layer in physical:
             names = [*swa.NAMES, 'attn_res_query.weight', 'ffn_res_query.weight', 'ffn_norm.weight',
                      'ffn_post_conv.weight', 'ffn_gate_inp.weight', 'exp_probs_b.bias',
                      'ffn_gate_up_exps.scale', 'ffn_down_exps.scale']
@@ -168,10 +174,17 @@ def replay(directory, swa_dir, first_dir, acquire, static_dir=None):
                 mixes, ins = zip(*(mix(bank, cur, weights['attn_res_query.weight'][0])
                                    for bank, cur in zip(embeddings, residuals, strict=True)), strict=True)
                 branches = attention(ins, weights)
-            next_residual = [c + b for c, b in zip(residuals, branches, strict=True)]
+            next_residual = branches if layer == 6 else [c + b for c, b in zip(residuals, branches, strict=True)]
             paths, selected = [], {}
             for i, (bank, current, attn_mix) in enumerate(zip(embeddings, next_residual, mixes, strict=True)):
-                mlp_mix, mixed = mix(bank, current, weights['ffn_res_query.weight'][0])
+                if layer == 6:
+                    depth = first.rms(np.stack([bank, residuals[i], current]))
+                    score = depth @ weights['ffn_res_query.weight'][0] / np.sqrt(H)
+                    mlp_mix = np.exp(score - score.max())
+                    mlp_mix /= mlp_mix.sum()
+                    mixed = mlp_mix @ depth
+                else:
+                    mlp_mix, mixed = mix(bank, current, weights['ffn_res_query.weight'][0])
                 x = first.rms(mixed) * weights['ffn_norm.weight'][0]
                 logits = weights['ffn_gate_inp.weight'] @ x
                 probs = first.sig(logits)

@@ -16,6 +16,7 @@ const DEPTH_RMS_EPS: f32 = 1e-6;
 const STATIC_LAYERS: u32 = 5;
 
 struct PreludeLayer<'a> {
+    layer: u32,
     attention: PackedAttention<'a>,
     experts: PackedMoe<'a>,
     attention_query: Option<&'a TensorSpan>,
@@ -32,7 +33,7 @@ pub struct LayerOutput {
     pub attention_depth_weights: Option<[f32; 2]>,
     pub global_attention_depth_weights: Option<[[f32; 2]; 3]>,
     pub attention_residual: Vec<f32>,
-    pub depth_weights: [f32; 2],
+    pub depth_weights: Vec<f32>,
     pub mlp_input: Vec<f32>,
     pub experts: MoeOutput,
     pub post_mlp_convolution: Vec<f32>,
@@ -44,7 +45,7 @@ struct PendingLayer {
     attention_depth_weights: Option<[f32; 2]>,
     global_attention_depth_weights: Option<[[f32; 2]; 3]>,
     attention_residual: Vec<f32>,
-    depth_weights: [f32; 2],
+    depth_weights: Vec<f32>,
     mlp_input: Vec<f32>,
     experts: MoeOutput,
     post_mlp_convolution: Vec<f32>,
@@ -150,6 +151,40 @@ impl<'a> GlobalLayer5<'a> {
     }
 }
 
+/// Six prelude layers and the first visit of physical layer six. This
+/// type has no path to repeat a visit or apply cross-pass controllers.
+pub struct FirstCoreVisit<'a>(Vec<PreludeLayer<'a>>);
+impl<'a> FirstCoreVisit<'a> {
+    pub fn bind(index: &'a Index) -> Result<Self> {
+        for (key, value) in [
+            ("loop.start", 6),
+            ("loop.end", 18),
+            ("loop.count", 3),
+            ("block_count", 24),
+        ] {
+            if index.metadata.get(&format!("inkling2_loop.{key}")) != Some(&Metadata::U32(value)) {
+                return Err(bad("unsupported first core visit schedule"));
+            }
+        }
+        Ok(Self(
+            (0..=6)
+                .map(|layer| PreludeLayer::bind(index, layer))
+                .collect::<Result<_>>()?,
+        ))
+    }
+    pub fn position(&self) -> usize {
+        self.0[0].attention.position()
+    }
+    pub fn step(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        id: u32,
+    ) -> Result<Vec<LayerOutput>> {
+        stage_stack(&mut self.0, file, backend, id)
+    }
+}
+
 fn stage_stack(
     layers: &mut [PreludeLayer<'_>],
     file: &mut (impl Read + Seek),
@@ -198,6 +233,7 @@ impl<'a> PreludeLayer<'a> {
             return Err(bad("unsupported depth residual schedule"));
         }
         Ok(Self {
+            layer,
             attention,
             experts,
             eps,
@@ -256,14 +292,23 @@ impl<'a> PreludeLayer<'a> {
             };
         let bank = &attention.output.embedding;
         let mut attention_residual = attention.output.post_convolution.clone();
-        if let Some((_, previous)) = prior {
+        if self.layer != 6
+            && let Some((_, previous)) = prior
+        {
             for (x, &prev) in attention_residual.iter_mut().zip(previous) {
                 *x += prev;
             }
         }
         finite(&attention_residual)?;
         let query = read(self.depth_query, file)?;
-        let (depth_weights, mut mlp_input) = depth_mix(bank, &attention_residual, &query)?;
+        let (depth_weights, mut mlp_input) = if self.layer == 6 {
+            let (_, previous) =
+                prior.ok_or_else(|| bad("first core visit needs the prelude output"))?;
+            depth_mix_first_boundary([bank, previous, &attention_residual], &query)?
+        } else {
+            let (w, out) = depth_mix(bank, &attention_residual, &query)?;
+            (w.to_vec(), out)
+        };
         rms(&mut mlp_input, Some(&read(self.mlp_norm, file)?), self.eps)?;
         let experts = self.experts.forward(file, backend, &mlp_input)?;
         let post_mlp_convolution = self
@@ -326,4 +371,27 @@ fn depth_mix(earlier: &[f32], current: &[f32], query: &[f32]) -> Result<([f32; 2
         .collect();
     finite(&out)?;
     Ok((weights, out))
+}
+
+fn depth_mix_first_boundary(states: [&[f32]; 3], query: &[f32]) -> Result<(Vec<f32>, Vec<f32>)> {
+    let mut bank = states.map(<[f32]>::to_vec);
+    let mut scores = [0.0; 3];
+    let scale = (HIDDEN as f32).sqrt().recip();
+    for (s, state) in scores.iter_mut().zip(&mut bank) {
+        rms(state, None, DEPTH_RMS_EPS)?;
+        *s = scale * dot(state, query);
+    }
+    finite(&scores)?;
+    let peak = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let weights = scores.map(|v| (v - peak).exp());
+    let total = weights.iter().sum::<f32>();
+    let weights = weights.map(|v| v / total);
+    let mut out = vec![0.0; HIDDEN];
+    for (w, state) in weights.iter().zip(bank) {
+        for (y, x) in out.iter_mut().zip(state) {
+            *y += w * x;
+        }
+    }
+    finite(&out)?;
+    Ok((weights.to_vec(), out))
 }
