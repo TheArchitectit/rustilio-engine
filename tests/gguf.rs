@@ -1030,3 +1030,151 @@ fn prove_stack(file_backed: bool) {
         eprintln!("Process memory evidence: {peak}");
     }
 }
+
+#[derive(Deserialize)]
+struct BaseProof {
+    ids: Vec<u32>,
+    blocks: Vec<BaseLayerProof>,
+    normalized: Vec<Vec<f32>>,
+    coverage: Vec<(u64, u64)>,
+}
+#[derive(Deserialize)]
+struct BaseLayerProof {
+    output: Vec<Vec<f32>>,
+    ids: Vec<Vec<usize>>,
+    weights: Vec<Vec<f32>>,
+    margins: Vec<f64>,
+    denied: (u64, u64),
+}
+
+#[test]
+#[ignore = "requires exact pinned two-position base decoder ranges and independent full-base oracle"]
+fn real_qwen36_full_base_decoder_matches_independent_oracle() {
+    use rustilio_engine::qwen36_block::PreparedBaseDecoder;
+    let root = std::env::var_os("RUSTILIO_Q36_BASE_PROOF").expect("full-base proof directory");
+    let root = Path::new(&root);
+    let pack = root.join("range-backed.gguf");
+    let index = Index::inspect(&pack).unwrap();
+    let proof: BaseProof =
+        serde_json::from_reader(File::open(root.join("oracle.json")).unwrap()).unwrap();
+    assert_eq!(proof.ids, [760, 6511]);
+    assert_eq!(proof.blocks.len(), 40);
+    assert_eq!(proof.normalized.len(), 2);
+    let n_ranges = proof.coverage.len();
+    let range_bytes = proof.coverage.iter().map(|(a, b)| b - a).sum::<u64>();
+    let mut source = CountedCoverage {
+        inner: VerifiedCoverage {
+            file: File::open(&pack).unwrap(),
+            ranges: proof.coverage,
+        },
+        reads: 0,
+        bytes: 0,
+        largest_read: 0,
+    };
+    assert_eq!(n_ranges, 2476);
+    assert_eq!(range_bytes, 2_788_334_336);
+    for name in ["output.weight", "blk.40.attn_norm.weight"] {
+        source
+            .seek(SeekFrom::Start(index.tensors[name].offset()))
+            .unwrap();
+        assert!(
+            source.read_exact(&mut [0u8]).is_err(),
+            "excluded tensor {name} should not be backed by proof bytes"
+        );
+    }
+    let decoder = PreparedBaseDecoder::prepare_file_backed_cpu(&index, &mut source).unwrap();
+    let prep_bytes = source.bytes;
+    assert!(prep_bytes < 10_000_000);
+    assert!(decoder.start(0).is_err());
+    let mut session = decoder.start(2).unwrap();
+    assert!(session.is_empty());
+    assert!(session.step_token(&mut source, 248_320).is_err());
+    assert_eq!(session.positions(), vec![0; 40]);
+    let mut layer_errors = [0.0f32; 40];
+    let mut exact = 0;
+    let max_output_abs = 5e-5;
+    let rel = 5e-5;
+    let mut last_error = 0.0f32;
+    let mut min_rank_gap = f64::INFINITY;
+    let mut prob_error = 0.0f32;
+    for (t, &token) in proof.ids.iter().enumerate() {
+        assert_eq!(session.positions(), vec![t; 40]);
+        if t == 1 {
+            let (a, b) = proof.blocks[39].denied;
+            let idx = source
+                .inner
+                .ranges
+                .iter()
+                .position(|r| *r == (a, b))
+                .unwrap();
+            let range = source.inner.ranges.remove(idx);
+            // Snapshot every real state word, not just the independently checked
+            // hidden output. The method returns no staged data on error.
+            let states: Vec<_> = (0..40)
+                .map(|layer| {
+                    session
+                        .recurrent_at(layer)
+                        .or_else(|| session.kv_at(layer, 0))
+                        .map(|(one, two)| (one.to_vec(), two.to_vec()))
+                        .unwrap()
+                })
+                .collect();
+            let error = session
+                .step_token(&mut source, token)
+                .err()
+                .expect("last layer must fail with selected expert span removed");
+            assert!(
+                error
+                    .to_string()
+                    .contains("outside the authentic provider byte ranges"),
+                "{error}"
+            );
+            assert_eq!(session.positions(), vec![1; 40]);
+            for (l, (want1, want2)) in states.iter().enumerate() {
+                assert_eq!(
+                    session.recurrent_at(l).or_else(|| session.kv_at(l, 0)),
+                    Some((want1.as_slice(), want2.as_slice())),
+                    "layer {l}"
+                );
+                assert!(session.kv_at(l, 1).is_none());
+            }
+            source.inner.ranges.insert(idx, range);
+        }
+        let out = session.step_token(&mut source, token).unwrap();
+        assert_eq!(session.positions(), vec![t + 1; 40]);
+        assert_eq!(out.layers.len(), 40);
+        for (l, (real, want)) in out.layers.iter().zip(&proof.blocks).enumerate() {
+            assert_eq!(real.moe.expert_ids, want.ids[t], "position {t}, layer {l}");
+            exact += real.moe.expert_ids.len();
+            min_rank_gap = min_rank_gap.min(want.margins[t]);
+            let d = check_parity(&want.output[t], &real.values, max_output_abs, rel)
+                .unwrap_or_else(|e| panic!("position {t}, layer {l}: {e}"));
+            layer_errors[l] = layer_errors[l].max(d);
+            let d = check_parity(&want.weights[t], &real.moe.expert_weights, 8e-6, rel)
+                .unwrap_or_else(|e| panic!("position {t}, route layer {l}: {e}"));
+            prob_error = prob_error.max(d);
+        }
+        last_error =
+            last_error.max(check_parity(&proof.normalized[t], &out.hidden, 5e-5, rel).unwrap());
+    }
+    assert_eq!(exact, 640);
+    assert!(min_rank_gap >= 1e-4);
+    assert_eq!(session.positions(), vec![2; 40]);
+    assert!(session.step_token(&mut source, 6511).is_err());
+    assert_eq!(session.positions(), vec![2; 40]);
+    for (l, e) in layer_errors.into_iter().enumerate() {
+        eprintln!("Qwen3.6 layer {l:02}: 4096 comparisons, max_abs={e:.8e}");
+    }
+    eprintln!(
+        "Qwen3.6 terminal normalized hidden, 4096 comparisons max_abs={last_error:.8e}; 640 ordered experts exact, probability max_abs={prob_error:.8e}, expert margin={min_rank_gap:.8e}"
+    );
+    eprintln!(
+        "Base resource evidence: prep_bytes={prep_bytes} total_reads={} total_packed_bytes={} largest_read={} range_count={n_ranges} pinned_range_bytes={range_bytes}",
+        source.reads, source.bytes, source.largest_read
+    );
+    if let Ok(proc) = std::fs::read_to_string("/proc/self/status")
+        && let Some(peak) = proc.lines().find(|x| x.starts_with("VmHWM:"))
+    {
+        eprintln!("Process memory evidence: {peak}");
+    }
+}
