@@ -24,6 +24,7 @@ fn problem(msg: impl std::fmt::Display) -> Error {
 #[derive(Debug, PartialEq)]
 pub enum Metadata {
     U32(u32),
+    F32(f32),
     Text(String),
     Array { element: u32, count: u64 },
     Scalar,
@@ -169,6 +170,9 @@ impl Rows {
     pub fn weights(&self) -> &[f32] {
         &self.weights
     }
+    pub fn into_weights(self) -> Vec<f32> {
+        self.weights
+    }
     pub fn prepare<'a>(&self, backend: &'a dyn Backend) -> Result<Box<dyn PreparedMatvec + 'a>> {
         backend.prepare_matvec(Matrix::new(self.count, self.columns, &self.weights)?)
     }
@@ -228,6 +232,7 @@ impl<'a> Input<'a> {
     fn meta(&mut self, kind: u32) -> Result<Metadata> {
         Ok(match kind {
             4 => Metadata::U32(self.u32()?),
+            6 => Metadata::F32(f32::from_bits(self.u32()?)),
             8 => Metadata::Text(self.string(MAX_STRING)?.to_owned()),
             9 => {
                 let element = self.u32()?;

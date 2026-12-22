@@ -357,3 +357,193 @@ fn real_qwen36_all_descriptors_and_quant_rows_match_independent_oracle() {
     assert_eq!(cli["architecture"], "qwen35moe");
     assert_eq!(cli["tensors"], 753);
 }
+
+#[derive(Deserialize)]
+struct MixerProof {
+    coverage: Vec<(u64, u64)>,
+    cases: Vec<MixerCase>,
+}
+#[derive(Deserialize)]
+struct MixerCase {
+    input: Vec<Vec<f32>>,
+    gdn: RecurrentProof,
+    attention: AttentionProof,
+}
+#[derive(Deserialize)]
+struct RecurrentProof {
+    output: Vec<Vec<f32>>,
+    state: Vec<Vec<f32>>,
+    history: Vec<Vec<f32>>,
+}
+#[derive(Deserialize)]
+struct AttentionProof {
+    output: Vec<Vec<f32>>,
+    key: Vec<Vec<f32>>,
+    value: Vec<Vec<f32>>,
+}
+
+#[test]
+#[ignore = "requires exact pinned real-pack tensor ranges and independent NumPy oracle"]
+fn real_qwen36_stateful_mixers_match_independent_oracle() {
+    use rustilio_engine::qwen36_operators::{PreparedAttention, PreparedGatedDelta};
+    let corpus = std::env::var_os("RUSTILIO_Q36_OPERATORS_PROOF").expect("real pack proof dir");
+    let dir = Path::new(&corpus);
+    let pack = dir.join("range-backed.gguf");
+    let proof: MixerProof =
+        serde_json::from_reader(File::open(dir.join("oracle.json")).unwrap()).unwrap();
+    assert_eq!(
+        proof
+            .cases
+            .iter()
+            .map(|c| c.input.len())
+            .collect::<Vec<_>>(),
+        [5, 3]
+    );
+    let index = Index::inspect(&pack).unwrap();
+    assert_eq!(proof.coverage.len(), 15);
+    assert_eq!(
+        proof.coverage.iter().map(|(a, b)| b - a).sum::<u64>(),
+        65_276_672
+    );
+    let mut source = VerifiedCoverage {
+        file: File::open(&pack).unwrap(),
+        ranges: proof.coverage,
+    };
+    assert!(PreparedAttention::prepare(&index, 0, &mut source, &Cpu).is_err());
+    assert!(PreparedGatedDelta::prepare(&index, 3, &mut source, &Cpu).is_err());
+    assert!(PreparedGatedDelta::prepare(&index, 40, &mut source, &Cpu).is_err());
+    // A valid but unauthenticated layer must not read from sparse carrier holes.
+    assert!(PreparedGatedDelta::prepare(&index, 1, &mut source, &Cpu).is_err());
+    struct CheckedCpu(std::cell::Cell<bool>);
+    impl rustilio_engine::Backend for CheckedCpu {
+        fn matvec(
+            &self,
+            weights: rustilio_engine::Matrix<'_>,
+            x: &[f32],
+        ) -> rustilio_engine::Result<Vec<f32>> {
+            if self.0.get() && x.len() == 4096 {
+                return Err(rustilio_engine::Error::Backend(
+                    "injected final output projection failure".into(),
+                ));
+            }
+            Cpu.matvec(weights, x)
+        }
+    }
+    let backend = CheckedCpu(std::cell::Cell::new(false));
+    let gdn = PreparedGatedDelta::prepare(&index, 0, &mut source, &backend).unwrap();
+    let attention = PreparedAttention::prepare(&index, 3, &mut source, &backend).unwrap();
+    assert!(attention.start(0).is_err());
+    assert!(attention.start(1025).is_err());
+    let mut g = [gdn.start(), gdn.start()];
+    let mut a = [attention.start(5).unwrap(), attention.start(3).unwrap()];
+    let labels = [
+        "gdn output",
+        "gdn state",
+        "gdn history",
+        "attention output",
+        "attention key",
+        "attention value",
+    ];
+    let abs = [2e-5f32, 2e-6, 8e-6, 2e-5, 2e-5, 8e-6];
+    let mut worst = [0.0f32; 6];
+    let mut total = [0; 6];
+    for t in 0..5 {
+        for (i, c) in proof.cases.iter().enumerate() {
+            let Some(x) = c.input.get(t) else {
+                continue;
+            };
+            assert_eq!((g[i].len(), a[i].len()), (t, t));
+            if t == 1 {
+                let before_state = g[i].state().to_vec();
+                let before_history = g[i].history().to_vec();
+                let (k, v) = a[i].kv_at(0).unwrap();
+                let before_kv = (k.to_vec(), v.to_vec());
+                backend.0.set(true);
+                assert!(
+                    g[i].step(x)
+                        .unwrap_err()
+                        .to_string()
+                        .contains("injected final")
+                );
+                assert!(
+                    a[i].step(x)
+                        .unwrap_err()
+                        .to_string()
+                        .contains("injected final")
+                );
+                backend.0.set(false);
+                assert_eq!((g[i].len(), a[i].len()), (1, 1));
+                assert_eq!(g[i].state(), before_state);
+                assert_eq!(g[i].history(), before_history);
+                assert_eq!(
+                    a[i].kv_at(0),
+                    Some((before_kv.0.as_slice(), before_kv.1.as_slice()))
+                );
+                assert!(a[i].kv_at(1).is_none());
+            }
+            let rec_out = g[i].step(x).unwrap();
+            let att_out = a[i].step(x).unwrap();
+            let state: Vec<_> = g[i]
+                .state()
+                .iter()
+                .skip(731)
+                .step_by(2593)
+                .copied()
+                .collect();
+            let history: Vec<_> = g[i]
+                .history()
+                .iter()
+                .skip(113)
+                .step_by(357)
+                .copied()
+                .collect();
+            let (key, value) = a[i].kv_at(t).unwrap();
+            for (j, (expect, got)) in [
+                (c.gdn.output[t].as_slice(), rec_out.as_slice()),
+                (&c.gdn.state[t], &state),
+                (&c.gdn.history[t], &history),
+                (&c.attention.output[t], &att_out),
+                (&c.attention.key[t], key),
+                (&c.attention.value[t], value),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                total[j] += expect.len();
+                let e = check_parity(expect, got, abs[j], 2e-5)
+                    .unwrap_or_else(|e| panic!("{} session {i} position {t}: {e}", labels[j]));
+                worst[j] = worst[j].max(e);
+            }
+            // Failed calls must leave both state and lengths unchanged, including
+            // repeated attempts after the selected session reaches its limit.
+            let new_state = g[i].state().to_vec();
+            let new_history = g[i].history().to_vec();
+            let new_key = key.to_vec();
+            let new_value = value.to_vec();
+            let mut nonfinite = x.clone();
+            nonfinite[3] = f32::NAN;
+            assert!(g[i].step(&nonfinite).is_err());
+            assert!(g[i].step(&x[..1024]).is_err());
+            assert!(a[i].step(&nonfinite).is_err());
+            assert!(a[i].step(&x[..1024]).is_err());
+            if t + 1 == c.input.len() {
+                assert!(a[i].step(x).is_err());
+            }
+            assert_eq!((g[i].len(), a[i].len()), (t + 1, t + 1));
+            assert_eq!(g[i].state(), new_state);
+            assert_eq!(g[i].history(), new_history);
+            assert_eq!(
+                a[i].kv_at(t).unwrap(),
+                (new_key.as_slice(), new_value.as_slice())
+            );
+        }
+    }
+    assert_eq!(
+        (g[0].len(), g[1].len(), a[0].len(), a[1].len()),
+        (5, 3, 5, 3)
+    );
+    assert!(a[1].kv_at(3).is_none());
+    for ((label, error), count) in labels.into_iter().zip(worst).zip(total) {
+        eprintln!("Qwen3.6 {label}: {count} scalar comparisons, max_abs={error:.8e}");
+    }
+}
