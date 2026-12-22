@@ -132,3 +132,66 @@ impl SseClient {
         drop(self);
     }
 }
+
+#[allow(dead_code)] // Shared by the direct-wire fixture and exact model test targets.
+pub enum Sdk {
+    Python,
+    JavaScript,
+}
+
+/// Runs the installed SDK in an isolated process. If the child exits before
+/// sending all planned requests, a few deliberately invalid loopback requests
+/// release the blocking test server. Their 404s cannot pass the success gates.
+#[allow(dead_code)]
+pub fn sdk_client(
+    sdk: Sdk,
+    port: u16,
+    mode: &'static str,
+    planned: usize,
+) -> std::thread::JoinHandle<std::process::Output> {
+    let script_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/sdk");
+    let mut cmd = match sdk {
+        Sdk::Python => {
+            let python = std::env::var_os("RUSTILIO_OPENAI_PYTHON")
+                .expect("activate the pinned SDK's Python interpreter");
+            let mut x = std::process::Command::new(python);
+            x.arg(script_dir.join("openai_chat.py"));
+            x
+        }
+        Sdk::JavaScript => {
+            let mut x = std::process::Command::new("node");
+            x.arg(script_dir.join("openai_chat.cjs"));
+            x
+        }
+    };
+    cmd.env_clear().arg(port.to_string()).arg(mode);
+    if let Some(path) = std::env::var_os("PATH") {
+        cmd.env("PATH", path);
+    }
+    if let Sdk::JavaScript = sdk {
+        cmd.arg(std::env::var_os("RUSTILIO_OPENAI_NODE_ROOT").expect("install the pinned JS SDK"));
+    }
+    std::thread::spawn(move || {
+        let output = cmd.output();
+        for _ in 0..planned {
+            if let Ok(mut sock) = TcpStream::connect(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)) {
+                let fallback = request("GET", "/sdk-test-child-exited", port, "", "");
+                let _ = sock.write_all(fallback.as_bytes());
+            }
+        }
+        output.expect("could not run the pinned SDK client")
+    })
+}
+
+#[allow(dead_code)]
+pub fn sdk_output(run: std::thread::JoinHandle<std::process::Output>) {
+    let result = run.join().expect("SDK test child did not exit normally");
+    let out = String::from_utf8_lossy(&result.stdout);
+    let err = String::from_utf8_lossy(&result.stderr);
+    assert!(
+        result.status.success(),
+        "SDK exited {}\n{out}\n{err}",
+        result.status
+    );
+    eprint!("{out}{err}");
+}

@@ -514,3 +514,67 @@ fn tcp_reset_stops_future_decode_and_does_not_end_server() {
     assert_eq!(status, 200);
     assert_eq!(answer["choices"][0]["message"]["content"], "Hello");
 }
+
+#[test]
+#[ignore = "requires the released OpenAI Python and JavaScript SDKs"]
+fn official_sdks_read_the_suite_and_raise_on_failures() {
+    use rustilio_engine::{Stop, local_chat_api::ServeOutcome};
+    for sdk in [wire::Sdk::Python, wire::Sdk::JavaScript] {
+        let server = LoopbackChat::bind(0).unwrap();
+        let child = wire::sdk_client(sdk, server.port(), "fixture", 7);
+        let json = Fixture {
+            calls: Cell::new(0),
+        };
+        struct SdkBackend<'a>(&'a Fixture);
+        impl ChatBackend for SdkBackend<'_> {
+            fn complete(
+                &self,
+                messages: &[ChatMessage<'_>],
+                max_new: usize,
+            ) -> Result<Answer, Failure> {
+                self.0.complete(messages, max_new)
+            }
+            fn stream(
+                &self,
+                messages: &[ChatMessage<'_>],
+                max_new: usize,
+                emit: &mut dyn FnMut(&str) -> std::io::Result<()>,
+            ) -> Result<
+                rustilio_engine::local_chat_api::StreamAnswer,
+                rustilio_engine::local_chat_api::StreamFailure,
+            > {
+                let mode = match messages {
+                    [ChatMessage::User("ok")] => Mode::Normal,
+                    [ChatMessage::User("late fault")] => Mode::DecodeFault,
+                    [ChatMessage::User("early fault")] => Mode::PrefillFault,
+                    _ => return Err(Failure::Invalid("Unexpected SDK fixture input.").into()),
+                };
+                Live {
+                    mode,
+                    gate: None,
+                    decoded: Cell::new(0),
+                    emitted: Cell::new(0),
+                }
+                .stream(&[ChatMessage::User("ok")], max_new, emit)
+            }
+        }
+        let mut outcomes = Vec::new();
+        for _ in 0..7 {
+            outcomes.push(server.serve_one(&SdkBackend(&json)).unwrap());
+        }
+        wire::sdk_output(child);
+        assert_eq!(
+            outcomes,
+            [
+                ServeOutcome::Json(200),
+                ServeOutcome::StreamComplete(Stop::TokenLimit),
+                ServeOutcome::StreamComplete(Stop::TokenLimit),
+                ServeOutcome::Json(404),
+                ServeOutcome::StreamFailed,
+                ServeOutcome::Json(503),
+                ServeOutcome::Json(200)
+            ]
+        );
+        assert_eq!(json.calls.get(), 2);
+    }
+}
