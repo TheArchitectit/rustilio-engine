@@ -1,11 +1,14 @@
-//! Complete block 0 of the pinned packed Qwen3.6 text layout, not a model adapter.
+//! Complete block 0 and verified four-layer prefix of the pinned packed Qwen3.6 text layout.
 use std::io::{Read, Seek};
 
 use crate::{
     Backend, Error, Result, Token,
     gguf::{Index, Metadata, TensorSpan},
     qwen36::{BlockMoe, MoeOutput},
-    qwen36_operators::{GatedDeltaSession, PreparedGatedDelta, static_weights},
+    qwen36_operators::{
+        AttentionSession, GatedDeltaSession, PreparedAttention, PreparedGatedDelta, ProposedMixer,
+        static_weights,
+    },
 };
 
 const WIDTH: usize = 2048;
@@ -16,14 +19,28 @@ pub struct PreparedDecoderBlock<'index, 'backend> {
     input_norm: Vec<f32>,
     pre_moe_norm: Vec<f32>,
     epsilon: f32,
-    mixer: PreparedGatedDelta<'backend>,
+    mixer: Mixer<'backend>,
     moe: BlockMoe<'index>,
     backend: &'backend dyn Backend,
 }
 
 pub struct DecoderBlockSession<'session, 'index, 'backend> {
     block: &'session PreparedDecoderBlock<'index, 'backend>,
-    mixer: GatedDeltaSession<'session, 'backend>,
+    mixer: MixerState<'session, 'backend>,
+}
+
+enum Mixer<'a> {
+    Delta(PreparedGatedDelta<'a>),
+    Attention(PreparedAttention<'a>),
+}
+enum MixerState<'session, 'backend> {
+    Delta(GatedDeltaSession<'session, 'backend>),
+    Attention(AttentionSession<'session, 'backend>),
+}
+
+struct ProposedBlock<'a> {
+    output: BlockOutput,
+    commit: Box<dyn FnOnce() + 'a>,
 }
 
 /// Diagnostic stage outputs for numerical acceptance, not model logits.
@@ -39,6 +56,15 @@ pub struct BlockOutput {
 impl<'index, 'backend> PreparedDecoderBlock<'index, 'backend> {
     pub fn prepare_first(
         index: &'index Index,
+        file: &mut (impl Read + Seek),
+        backend: &'backend dyn Backend,
+    ) -> Result<Self> {
+        Self::prepare(index, 0, file, backend)
+    }
+
+    fn prepare(
+        index: &'index Index,
+        layer: u32,
         file: &mut (impl Read + Seek),
         backend: &'backend dyn Backend,
     ) -> Result<Self> {
@@ -59,12 +85,16 @@ impl<'index, 'backend> PreparedDecoderBlock<'index, 'backend> {
             }
         };
         // Binding validates both block layouts before accepting input.
-        let moe = BlockMoe::bind(index, 0)?;
-        let mixer = PreparedGatedDelta::prepare(index, 0, file, backend)?;
-        let input_norm = static_weights(index, 0, "attn_norm.weight", &[WIDTH as u64], file)?;
+        let moe = BlockMoe::bind(index, layer)?;
+        let mixer = if (layer + 1).is_multiple_of(4) {
+            Mixer::Attention(PreparedAttention::prepare(index, layer, file, backend)?)
+        } else {
+            Mixer::Delta(PreparedGatedDelta::prepare(index, layer, file, backend)?)
+        };
+        let input_norm = static_weights(index, layer, "attn_norm.weight", &[WIDTH as u64], file)?;
         let pre_moe_norm = static_weights(
             index,
-            0,
+            layer,
             "post_attention_norm.weight",
             &[WIDTH as u64],
             file,
@@ -93,25 +123,42 @@ impl<'index, 'backend> PreparedDecoderBlock<'index, 'backend> {
     }
 
     pub fn start(&self) -> DecoderBlockSession<'_, 'index, 'backend> {
-        DecoderBlockSession {
-            block: self,
-            mixer: self.mixer.start(),
-        }
+        // Public block preparation is recurrent block 0. Both implementations
+        // also accept the fixed valid cap used here.
+        self.start_with_limit(1024)
+            .expect("fixed valid Qwen3.6 cache limit")
+    }
+
+    fn start_with_limit(&self, limit: usize) -> Result<DecoderBlockSession<'_, 'index, 'backend>> {
+        let mixer = match &self.mixer {
+            Mixer::Delta(m) => MixerState::Delta(m.start()),
+            Mixer::Attention(m) => MixerState::Attention(m.start(limit)?),
+        };
+        Ok(DecoderBlockSession { block: self, mixer })
     }
 }
 
 impl DecoderBlockSession<'_, '_, '_> {
     pub fn len(&self) -> usize {
-        self.mixer.len()
+        match &self.mixer {
+            MixerState::Delta(s) => s.len(),
+            MixerState::Attention(s) => s.len(),
+        }
     }
     pub fn is_empty(&self) -> bool {
-        self.mixer.is_empty()
+        self.len() == 0
     }
     pub fn recurrent_state(&self) -> &[f32] {
-        self.mixer.state()
+        match &self.mixer {
+            MixerState::Delta(s) => s.state(),
+            MixerState::Attention(_) => &[],
+        }
     }
     pub fn convolution_history(&self) -> &[f32] {
-        self.mixer.history()
+        match &self.mixer {
+            MixerState::Delta(s) => s.history(),
+            MixerState::Attention(_) => &[],
+        }
     }
 
     pub fn step_token(
@@ -124,26 +171,130 @@ impl DecoderBlockSession<'_, '_, '_> {
     }
 
     pub fn step(&mut self, file: &mut (impl Read + Seek), input: &[f32]) -> Result<BlockOutput> {
+        let ProposedBlock { output, commit } = self.propose(file, input)?;
+        commit();
+        Ok(output)
+    }
+
+    fn propose(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        input: &[f32],
+    ) -> Result<ProposedBlock<'_>> {
         let block = self.block;
         let normalized_input = rms(input, &block.input_norm, block.epsilon)?;
-        let (mixer, mixer_residual, normalized_pre_moe, moe, values) =
-            self.mixer.step_with(&normalized_input, |mixer| {
-                let mixer_residual = add(input, &mixer)?;
-                let normalized_pre_moe = rms(&mixer_residual, &block.pre_moe_norm, block.epsilon)?;
-                let moe = block
-                    .moe
-                    .forward(file, block.backend, &normalized_pre_moe)?;
-                let values = add(&mixer_residual, &moe.values)?;
-                Ok((mixer, mixer_residual, normalized_pre_moe, moe, values))
-            })?;
-        Ok(BlockOutput {
-            normalized_input,
-            mixer,
-            mixer_residual,
-            normalized_pre_moe,
-            moe,
-            values,
+        let ProposedMixer {
+            output: mixer,
+            commit,
+        } = match &mut self.mixer {
+            MixerState::Delta(s) => s.propose(&normalized_input)?,
+            MixerState::Attention(s) => s.propose(&normalized_input)?,
+        };
+        let mixer_residual = add(input, &mixer)?;
+        let normalized_pre_moe = rms(&mixer_residual, &block.pre_moe_norm, block.epsilon)?;
+        let moe = block
+            .moe
+            .forward(file, block.backend, &normalized_pre_moe)?;
+        let values = add(&mixer_residual, &moe.values)?;
+        Ok(ProposedBlock {
+            output: BlockOutput {
+                normalized_input,
+                mixer,
+                mixer_residual,
+                normalized_pre_moe,
+                moe,
+                values,
+            },
+            commit,
         })
+    }
+}
+
+/// First four complete blocks only: three recurrent layers, then full attention.
+pub struct PreparedDecoderStack<'i, 'b> {
+    blocks: [PreparedDecoderBlock<'i, 'b>; 4],
+}
+
+pub struct DecoderStackSession<'s, 'i, 'b> {
+    blocks: [DecoderBlockSession<'s, 'i, 'b>; 4],
+    limit: usize,
+}
+
+impl<'i, 'b> PreparedDecoderStack<'i, 'b> {
+    pub fn prepare(
+        index: &'i Index,
+        file: &mut (impl Read + Seek),
+        backend: &'b dyn Backend,
+    ) -> Result<Self> {
+        Ok(Self {
+            blocks: [
+                PreparedDecoderBlock::prepare(index, 0, file, backend)?,
+                PreparedDecoderBlock::prepare(index, 1, file, backend)?,
+                PreparedDecoderBlock::prepare(index, 2, file, backend)?,
+                PreparedDecoderBlock::prepare(index, 3, file, backend)?,
+            ],
+        })
+    }
+    pub fn start(&self, limit: usize) -> Result<DecoderStackSession<'_, 'i, 'b>> {
+        let [a, b, c, d] = &self.blocks;
+        // Check the cap before constructing three large recurrent session buffers.
+        let d = d.start_with_limit(limit)?;
+        Ok(DecoderStackSession {
+            blocks: [
+                a.start_with_limit(limit)?,
+                b.start_with_limit(limit)?,
+                c.start_with_limit(limit)?,
+                d,
+            ],
+            limit,
+        })
+    }
+}
+
+impl DecoderStackSession<'_, '_, '_> {
+    pub fn len(&self) -> usize {
+        self.blocks[0].len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    pub fn positions(&self) -> [usize; 4] {
+        std::array::from_fn(|i| self.blocks[i].len())
+    }
+
+    pub fn recurrent_at(&self, layer: usize) -> Option<(&[f32], &[f32])> {
+        match &self.blocks.get(layer)?.mixer {
+            MixerState::Delta(s) => Some((s.state(), s.history())),
+            MixerState::Attention(_) => None,
+        }
+    }
+    pub fn kv_at(&self, position: usize) -> Option<(&[f32], &[f32])> {
+        match &self.blocks[3].mixer {
+            MixerState::Attention(s) => s.kv_at(position),
+            MixerState::Delta(_) => None,
+        }
+    }
+
+    pub fn step_token(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        token: Token,
+    ) -> Result<[BlockOutput; 4]> {
+        if self.len() >= self.limit {
+            return Err(Error::Request("Qwen3.6 prefix context limit reached"));
+        }
+        let input = self.blocks[0].block.embed(file, token)?;
+        let [a, b, c, d] = &mut self.blocks;
+        let p0 = a.propose(file, &input)?;
+        let p1 = b.propose(file, &p0.output.values)?;
+        let p2 = c.propose(file, &p1.output.values)?;
+        let p3 = d.propose(file, &p2.output.values)?;
+        // Nothing was written to any session before this point. These are
+        // private, non-fallible state installs, each bound to its own session.
+        Ok([p0, p1, p2, p3].map(|ProposedBlock { output, commit }| {
+            commit();
+            output
+        }))
     }
 }
 

@@ -700,3 +700,190 @@ fn real_qwen36_complete_first_block_matches_independent_oracle() {
         distinct.len()
     );
 }
+
+#[derive(Deserialize)]
+struct StackProof {
+    coverage: Vec<(u64, u64)>,
+    cases: Vec<StackCase>,
+}
+#[derive(Deserialize)]
+struct StackCase {
+    ids: Vec<u32>,
+    steps: Vec<[StackStep; 4]>,
+}
+#[derive(Deserialize)]
+struct StackStep {
+    output: Vec<f32>,
+    mixer: Vec<f32>,
+    moe: Vec<f32>,
+    ids: Vec<usize>,
+    prob: Vec<f32>,
+    margin: f64,
+    denied: (u64, u64),
+    state: Option<Vec<f32>>,
+    history: Option<Vec<f32>>,
+    key: Option<Vec<f32>>,
+    value: Option<Vec<f32>>,
+}
+
+#[test]
+#[ignore = "requires pinned four-block GGUF spans and independent full prefix oracle"]
+fn real_qwen36_four_block_stack_matches_independent_oracle() {
+    use rustilio_engine::qwen36_block::PreparedDecoderStack;
+    let root = std::env::var_os("RUSTILIO_Q36_STACK_PROOF").expect("four-block proof directory");
+    let root = Path::new(&root);
+    let pack = root.join("range-backed.gguf");
+    let index = Index::inspect(&pack).unwrap();
+    let proof: StackProof =
+        serde_json::from_reader(File::open(root.join("oracle.json")).unwrap()).unwrap();
+    assert_eq!(proof.coverage.len(), 465);
+    assert_eq!(
+        proof.coverage.iter().map(|(a, b)| b - a).sum::<u64>(),
+        412_531_584
+    );
+    assert_eq!(proof.cases.len(), 2);
+    assert_eq!(proof.cases[0].ids, [760, 6511, 314]);
+    assert_eq!(proof.cases[1].ids, [2010, 4138]);
+    let mut source = VerifiedCoverage {
+        file: File::open(&pack).unwrap(),
+        ranges: proof.coverage,
+    };
+    let stack = PreparedDecoderStack::prepare(&index, &mut source, &Cpu).unwrap();
+    assert!(stack.start(0).is_err());
+    assert!(stack.start(1025).is_err());
+    let mut sessions = [stack.start(3).unwrap(), stack.start(2).unwrap()];
+    assert!(sessions[0].step_token(&mut source, 248_320).is_err());
+    assert!(sessions.iter().all(|s| s.is_empty()));
+    assert_eq!(sessions[0].positions(), [0; 4]);
+    let names = [
+        "complete output",
+        "mixer output",
+        "MoE output",
+        "routing weights",
+        "recurrent state or key cache",
+        "convolution history or value cache",
+    ];
+    let abs = [3e-5, 3e-5, 3e-5, 2e-6, 1e-5, 2e-5];
+    let mut max = [[0.0f32; 6]; 4];
+    let mut counts = [[0; 6]; 4];
+    let mut margins = [f64::INFINITY; 4];
+    let mut routes: [std::collections::BTreeSet<usize>; 4] =
+        std::array::from_fn(|_| std::collections::BTreeSet::new());
+    for t in 0..3 {
+        for (n, c) in proof.cases.iter().enumerate() {
+            let Some(&token) = c.ids.get(t) else { continue };
+            let s = &mut sessions[n];
+            assert_eq!(s.positions(), [t; 4]);
+            if t > 0 {
+                let states: Vec<_> = (0..3)
+                    .map(|l| {
+                        let (state, history) = s.recurrent_at(l).unwrap();
+                        (state.to_vec(), history.to_vec())
+                    })
+                    .collect();
+                let cache: Vec<_> = (0..t)
+                    .map(|j| {
+                        let (k, v) = s.kv_at(j).unwrap();
+                        (k.to_vec(), v.to_vec())
+                    })
+                    .collect();
+                let missing = c.steps[t][3].denied;
+                let denied = source.ranges.iter().position(|x| x == &missing).unwrap();
+                let removed = source.ranges.remove(denied);
+                assert_eq!(removed, missing);
+                let e = s
+                    .step_token(&mut source, token)
+                    .err()
+                    .expect("last block must fail when its selected expert is denied");
+                assert!(
+                    e.to_string()
+                        .contains("outside the authentic provider byte ranges"),
+                    "{e}"
+                );
+                assert_eq!(s.positions(), [t; 4]);
+                for (l, (state, history)) in states.iter().enumerate() {
+                    assert_eq!(
+                        s.recurrent_at(l),
+                        Some((state.as_slice(), history.as_slice()))
+                    );
+                }
+                for (j, (k, v)) in cache.iter().enumerate() {
+                    assert_eq!(s.kv_at(j), Some((k.as_slice(), v.as_slice())));
+                }
+                assert!(s.kv_at(t).is_none());
+                source.ranges.insert(denied, removed);
+            }
+            let got = s.step_token(&mut source, token).unwrap();
+            assert_eq!(s.positions(), [t + 1; 4]);
+            for (l, (got, exp)) in got.iter().zip(&c.steps[t]).enumerate() {
+                assert_eq!(
+                    got.moe.expert_ids, exp.ids,
+                    "block {l} session {n} step {t}"
+                );
+                routes[l].extend(exp.ids.iter().copied());
+                margins[l] = margins[l].min(exp.margin);
+                let (want0, got0, want1, got1) = if l < 3 {
+                    let (state, history) = s.recurrent_at(l).unwrap();
+                    (
+                        exp.state.as_ref().unwrap(),
+                        state
+                            .iter()
+                            .skip(731)
+                            .step_by(2593)
+                            .copied()
+                            .collect::<Vec<_>>(),
+                        exp.history.as_ref().unwrap(),
+                        history
+                            .iter()
+                            .skip(113)
+                            .step_by(357)
+                            .copied()
+                            .collect::<Vec<_>>(),
+                    )
+                } else {
+                    let (k, v) = s.kv_at(t).unwrap();
+                    (
+                        exp.key.as_ref().unwrap(),
+                        k.to_vec(),
+                        exp.value.as_ref().unwrap(),
+                        v.to_vec(),
+                    )
+                };
+                for (j, (want, real)) in [
+                    (exp.output.as_slice(), got.values.as_slice()),
+                    (&exp.mixer, &got.mixer),
+                    (&exp.moe, &got.moe.values),
+                    (&exp.prob, &got.moe.expert_weights),
+                    (want0, &got0),
+                    (want1, &got1),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    counts[l][j] += want.len();
+                    let err = check_parity(want, real, abs[j], 4e-5).unwrap_or_else(|e| {
+                        panic!("block {l} {} session {n} step {t}: {e}", names[j])
+                    });
+                    max[l][j] = max[l][j].max(err);
+                }
+            }
+            if t + 1 == c.ids.len() {
+                assert!(s.step_token(&mut source, token).is_err());
+                assert_eq!(s.positions(), [t + 1; 4]);
+            }
+        }
+    }
+    assert_eq!(sessions[0].positions(), [3; 4]);
+    assert_eq!(sessions[1].positions(), [2; 4]);
+    assert_eq!(routes.map(|s| s.len()), [37, 29, 33, 34]);
+    assert!(margins.iter().all(|&m| m >= 0.022));
+    for l in 0..4 {
+        for j in 0..6 {
+            eprintln!(
+                "Qwen3.6 prefix block {l} {}: {} numbers max_abs={:.8e}",
+                names[j], counts[l][j], max[l][j]
+            );
+        }
+    }
+    eprintln!("Qwen3.6 prefix 160 exact ordered expert choices; margins {margins:?}");
+}
