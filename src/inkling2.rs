@@ -215,4 +215,5 @@ mod tests {
 }
 
 pub mod layer_zero;
+pub mod repeat_entry;
 pub mod swa;

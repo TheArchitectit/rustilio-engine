@@ -623,7 +623,11 @@ impl<'a> PreludeLayer<'a> {
     }
 }
 
-fn depth_mix(earlier: &[f32], current: &[f32], query: &[f32]) -> Result<([f32; 2], Vec<f32>)> {
+pub(super) fn depth_mix(
+    earlier: &[f32],
+    current: &[f32],
+    query: &[f32],
+) -> Result<([f32; 2], Vec<f32>)> {
     let mut bank = earlier.to_vec();
     let mut head = current.to_vec();
     rms(&mut bank, None, DEPTH_RMS_EPS)?;

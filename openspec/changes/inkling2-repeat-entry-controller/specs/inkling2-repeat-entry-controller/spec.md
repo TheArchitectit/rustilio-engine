@@ -1,0 +1,9 @@
+## ADDED Requirements
+
+### Requirement: First repeated-layer cross-pass controller operators
+The bounded diagnostic SHALL use four separate depth queries over the saved first-block output and final first-pass output. The four folded controllers SHALL use their own parameters and original unnormalized current and message values in the final combination.
+
+#### Scenario: Previous-pass state drives the four messages
+- **WHEN** checked first-pass predecessor values feed the repeated layer-6 boundary
+- **THEN** message depth weights, vectors and controlled outputs are compared against independently decoded exact model ranges
+- **AND** any controlled operator input is distinguished from end-to-end repeated-layer execution

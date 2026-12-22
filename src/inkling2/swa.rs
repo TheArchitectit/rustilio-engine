@@ -482,7 +482,7 @@ pub(super) fn read(t: &TensorSpan, f: &mut (impl Read + Seek)) -> Result<Vec<f32
     Ok(t.read_rows(f, 0, t.rows() as u32)?.into_weights())
 }
 
-fn dense(
+pub(super) fn dense(
     t: &TensorSpan,
     file: &mut (impl Read + Seek),
     backend: &dyn Backend,
