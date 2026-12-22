@@ -17,6 +17,62 @@ RMS, SILU, SIGMOID, WRITE = (REF[x] for x in ('RMS','SILU','SIGMOID','WRITE'))
 FETCH, VERIFY, MATRIX = (SRC[x] for x in ('fetch','verify','matrix'))
 
 
+def prefix_hidden(ids, start_layer, hidden, through, eps, rope, load, checkpoint):
+    if hidden is None:
+        em=load([('token_embd.weight',i,1) for i in sorted(set(ids))])
+        x=np.asarray([em[f'token_embd.weight:{i}'][0] for i in ids],dtype=np.float64)
+    else:
+        x=np.asarray(hidden,dtype=np.float64)
+    for l in range(start_layer,through):
+        stem=f'blk.{l}.'
+        a=l%4==3
+        suffixes=MIXER['ATTENTION' if a else 'GDN']
+        required=[(stem+n,0,None) for n in suffixes]+[(stem+'attn_norm.weight',0,1),(stem+'post_attention_norm.weight',0,1),(stem+'ffn_gate_inp.weight',0,256)]
+        required.extend((stem+n,i,r) for n,i,r in BASE['SHARED'])
+        w=load(required)
+        mix={'blk.'+('3.' if a else '0.')+n:w.pop(stem+n+':0') for n in suffixes}
+        raw=RMS(x,w[stem+'attn_norm.weight:0'][0],eps)
+        y=x+np.asarray((MIXER['attention'](raw,mix,eps,rope) if a else MIXER['recurrent'](raw,mix,eps))['output'])
+        del mix
+        h=RMS(y,w[stem+'post_attention_norm.weight:0'][0],eps)
+        score=h @ w[stem+'ffn_gate_inp.weight:0'].T
+        order=np.argsort(-score,axis=1,kind='stable')
+        rank=np.take_along_axis(score,order,axis=1)
+        if min(rank[:,7]-rank[:,8])<1e-4:
+            raise ValueError(f'near tied selection at layer {l}')
+        top=order[:,:8]
+        prob=np.exp(rank[:,:8]-rank[:,:1]);prob/=prob.sum(axis=1,keepdims=True)
+        w.update(load([(stem+n,int(e)*r,r) for e in np.unique(top) for n,r in BASE['ROUTED']]))
+        def expert(names,v):
+            gate,up,down=(w[k] for k in names)
+            return down @ (SILU(gate @ v)*(up @ v))
+        result=[]
+        for j,row in enumerate(h):
+            shared=float(SIGMOID(w[stem+'ffn_gate_inp_shexp.weight:0'][0] @ row))
+            mo=shared*expert([stem+n+':0' for n,_,_ in BASE['SHARED'][:3]],row)
+            for e,f in zip(top[j],prob[j]):
+                mo+=f*expert([f'{stem}{n}:{int(e)*r}' for n,r in BASE['ROUTED']],row)
+            result.append(y[j]+mo)
+        x=np.asarray(result,dtype=np.float64)
+        checkpoint(l+1,x)
+    return x
+
+
+def full_logits(x, eps, load, get, pool):
+    norm=load([('output_norm.weight',0,1)])['output_norm.weight:0'][0]
+    hidden=RMS(x[-1],norm,eps)
+    def score(first):
+        _,_,_,_,matrix,old=get(('output.weight',first,min(HEAD['ROWS'],248320-first)))
+        if old is None:
+            raise ValueError('output tile absent from prior verified proof')
+        return matrix @ hidden
+    values=np.concatenate(list(pool.map(score,range(0,248320,HEAD['ROWS']))))
+    order=np.argsort(-values,kind='stable')[:5]
+    if not np.isfinite(values).all():
+        raise ValueError('nonfinite head')
+    return values,order
+
+
 def run(args):
     folder = args.root
     pins = REF['enum_pins']()
@@ -114,57 +170,13 @@ def run(args):
                         cache[key]=(overlay,start,at,len(packed),h)
                 out.flush()
                 return w
-            if state['hidden'] is None:
-                em=load([('token_embd.weight',i,1) for i in sorted(set(ids))])
-                x=np.asarray([em[f'token_embd.weight:{i}'][0] for i in ids],dtype=np.float64)
-            else:
-                x=np.asarray(state['hidden'],dtype=np.float64)
-            for l in range(state['layers'],args.through):
-                stem=f'blk.{l}.'
-                a=l%4==3
-                suffixes=MIXER['ATTENTION' if a else 'GDN']
-                required=[(stem+n,0,None) for n in suffixes]+[(stem+'attn_norm.weight',0,1),(stem+'post_attention_norm.weight',0,1),(stem+'ffn_gate_inp.weight',0,256)]
-                required.extend((stem+n,i,r) for n,i,r in BASE['SHARED'])
-                w=load(required)
-                mix={'blk.'+('3.' if a else '0.')+n:w.pop(stem+n+':0') for n in suffixes}
-                raw=RMS(x,w[stem+'attn_norm.weight:0'][0],eps)
-                y=x+np.asarray((MIXER['attention'](raw,mix,eps,rope) if a else MIXER['recurrent'](raw,mix,eps))['output'])
-                del mix
-                h=RMS(y,w[stem+'post_attention_norm.weight:0'][0],eps)
-                score=h @ w[stem+'ffn_gate_inp.weight:0'].T
-                order=np.argsort(-score,axis=1,kind='stable')
-                rank=np.take_along_axis(score,order,axis=1)
-                if min(rank[:,7]-rank[:,8])<1e-4:
-                    raise ValueError(f'near tied selection at layer {l}')
-                top=order[:,:8]
-                prob=np.exp(rank[:,:8]-rank[:,:1]);prob/=prob.sum(axis=1,keepdims=True)
-                w.update(load([(stem+n,int(e)*r,r) for e in np.unique(top) for n,r in BASE['ROUTED']]))
-                def expert(names,v):
-                    gate,up,down=(w[k] for k in names)
-                    return down @ (SILU(gate @ v)*(up @ v))
-                result=[]
-                for j,row in enumerate(h):
-                    shared=float(SIGMOID(w[stem+'ffn_gate_inp_shexp.weight:0'][0] @ row))
-                    mo=shared*expert([stem+n+':0' for n,_,_ in BASE['SHARED'][:3]],row)
-                    for e,f in zip(top[j],prob[j]):
-                        mo+=f*expert([f'{stem}{n}:{int(e)*r}' for n,r in BASE['ROUTED']],row)
-                    result.append(y[j]+mo)
-                x=np.asarray(result,dtype=np.float64)
-                state.update(layers=l+1,hidden=x.tolist())
+            def checkpoint(layer, x):
+                state.update(layers=layer,hidden=x.tolist())
                 WRITE(manifest,new_rows);WRITE(progress,state)
-                print(f'Chat prefix, layer {l:02}, {len(new_rows)} added exact spans',flush=True)
+                print(f'Chat prefix, layer {layer-1:02}, {len(new_rows)} added exact spans',flush=True)
+            x=prefix_hidden(ids,state['layers'],state['hidden'],args.through,eps,rope,load,checkpoint)
             if state['layers']==40:
-                norm=load([('output_norm.weight',0,1)])['output_norm.weight:0'][0]
-                hidden=RMS(x[-1],norm,eps)
-                def score(first):
-                    _,_,_,_,matrix,old=get(('output.weight',first,min(HEAD['ROWS'],248320-first)))
-                    if old is None:
-                        raise ValueError('output tile absent from prior verified proof')
-                    return matrix @ hidden
-                values=np.concatenate(list(pool.map(score,range(0,248320,HEAD['ROWS']))))
-                order=np.argsort(-values,kind='stable')[:5]
-                if not np.isfinite(values).all():
-                    raise ValueError('nonfinite head')
+                values,order=full_logits(x,eps,load,get,pool)
                 state.update(logits=values.tolist(), winner=int(order[0]), ranking=order.tolist(),gap=float(values[order[0]]-values[order[1]]))
                 WRITE(progress,state)
                 print('Real chat prefix prediction:',state['winner'],'gap',state['gap'],flush=True)
