@@ -85,7 +85,7 @@ struct Weights<'a> {
     o_conv: &'a TensorSpan,
 }
 
-pub struct SwaLayer0<'a> {
+pub(super) struct StaticSwa<'a> {
     w: Weights<'a>,
     state: CausalState,
     eps: f32,
@@ -111,8 +111,33 @@ pub(super) struct PendingSwa {
     lag_o: Vec<bf16>,
 }
 
+pub struct SwaLayer0<'a>(StaticSwa<'a>);
+
 impl<'a> SwaLayer0<'a> {
     pub fn bind(index: &'a Index) -> Result<Self> {
+        Ok(Self(StaticSwa::bind(index, 0)?))
+    }
+    pub fn position(&self) -> usize {
+        self.0.position()
+    }
+    pub fn step(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        id: u32,
+    ) -> Result<SwaOutput> {
+        let staged = self.0.stage(file, backend, id)?;
+        Ok(self.0.commit(staged))
+    }
+}
+
+impl<'a> StaticSwa<'a> {
+    pub(super) fn bind(index: &'a Index, layer: u32) -> Result<Self> {
+        if layer > 4 {
+            return Err(bad(
+                "static attention is only bound for physical layers 0 to 4",
+            ));
+        }
         if index.architecture() != Some("inkling2_loop") {
             return Err(bad("static layer zero expects an inkling2_loop GGUF"));
         }
@@ -145,20 +170,22 @@ impl<'a> SwaLayer0<'a> {
                 _ => Err(bad(format_args!("invalid or missing {name}"))),
             }
         };
+        let layer_name = |suffix| format!("blk.{layer}.{suffix}");
+        let bind_layer = |suffix, kind, dims: &[usize]| checked(&layer_name(suffix), kind, dims);
         let f = Kind::F32;
         let q8 = Kind::Q8_0;
         // This is the packed-branch layout with raw four-tap coefficients,
         // combined gate/up and a single shared attention input norm.
-        let _ = checked(
-            "blk.0.ffn_gate_up_exps.weight",
-            Kind::Nvfp4,
-            &[HIDDEN, 2304, 128],
-        )?;
-        if index.tensors.contains_key("blk.0.attn_k_conv_proj.weight")
-            || index.tensors.contains_key("blk.0.attn_q_inp_norm.weight")
+        let _ = bind_layer("ffn_gate_up_exps.weight", Kind::Nvfp4, &[HIDDEN, 2304, 128])?;
+        if index
+            .tensors
+            .contains_key(&layer_name("attn_k_conv_proj.weight"))
+            || index
+                .tensors
+                .contains_key(&layer_name("attn_q_inp_norm.weight"))
         {
             return Err(bad(
-                "layer zero is not the supported static attention layout",
+                "physical layer is not the supported static attention layout",
             ));
         }
         Ok(Self {
@@ -169,40 +196,26 @@ impl<'a> SwaLayer0<'a> {
             w: Weights {
                 embedding: checked("token_embd.weight", q8, &[HIDDEN, VOCAB_PAD])?,
                 emb_norm: checked("token_embd_norm.weight", f, &[HIDDEN])?,
-                input_norm: checked("blk.0.attn_norm.weight", f, &[HIDDEN])?,
-                q: checked("blk.0.attn_q.weight", q8, &[HIDDEN, Q])?,
-                k: checked("blk.0.attn_k.weight", q8, &[HIDDEN, KV])?,
-                v: checked("blk.0.attn_v.weight", q8, &[HIDDEN, KV])?,
-                rel: checked("blk.0.attn_rel.weight", q8, &[HIDDEN, QUERY_HEADS * REL])?,
-                sink: checked(
-                    "blk.0.attn_sink_proj.weight",
-                    Kind::Bf16,
-                    &[HIDDEN, QUERY_HEADS],
-                )?,
-                gate: checked("blk.0.attn_gate.weight", q8, &[HIDDEN, Q])?,
-                out: checked("blk.0.attn_output.weight", q8, &[Q, HIDDEN])?,
-                q_clip: checked("blk.0.attn_q_clip.weight", f, &[HEAD, QUERY_HEADS])?,
-                rel_clip: checked("blk.0.attn_rel_clip.weight", f, &[REL, QUERY_HEADS])?,
-                rel_bias: checked("blk.0.attn_rel_bias.weight", f, &[REL, WINDOW])?,
-                k_conv: checked("blk.0.attn_k_conv.weight", f, &[4, KV])?,
-                v_conv: checked("blk.0.attn_v_conv.weight", f, &[4, KV])?,
-                o_conv: checked("blk.0.attn_post_conv.weight", f, &[4, HIDDEN])?,
+                input_norm: bind_layer("attn_norm.weight", f, &[HIDDEN])?,
+                q: bind_layer("attn_q.weight", q8, &[HIDDEN, Q])?,
+                k: bind_layer("attn_k.weight", q8, &[HIDDEN, KV])?,
+                v: bind_layer("attn_v.weight", q8, &[HIDDEN, KV])?,
+                rel: bind_layer("attn_rel.weight", q8, &[HIDDEN, QUERY_HEADS * REL])?,
+                sink: bind_layer("attn_sink_proj.weight", Kind::Bf16, &[HIDDEN, QUERY_HEADS])?,
+                gate: bind_layer("attn_gate.weight", q8, &[HIDDEN, Q])?,
+                out: bind_layer("attn_output.weight", q8, &[Q, HIDDEN])?,
+                q_clip: bind_layer("attn_q_clip.weight", f, &[HEAD, QUERY_HEADS])?,
+                rel_clip: bind_layer("attn_rel_clip.weight", f, &[REL, QUERY_HEADS])?,
+                rel_bias: bind_layer("attn_rel_bias.weight", f, &[REL, WINDOW])?,
+                k_conv: bind_layer("attn_k_conv.weight", f, &[4, KV])?,
+                v_conv: bind_layer("attn_v_conv.weight", f, &[4, KV])?,
+                o_conv: bind_layer("attn_post_conv.weight", f, &[4, HIDDEN])?,
             },
         })
     }
 
     pub fn position(&self) -> usize {
         self.state.pos
-    }
-
-    pub fn step(
-        &mut self,
-        file: &mut (impl Read + Seek),
-        backend: &dyn Backend,
-        id: u32,
-    ) -> Result<SwaOutput> {
-        let pending = self.stage(file, backend, id)?;
-        Ok(self.commit(pending))
     }
 
     pub(super) fn stage(
@@ -223,7 +236,22 @@ impl<'a> SwaLayer0<'a> {
             .into_weights();
         round_bf16(&mut embedding)?;
         rms(&mut embedding, Some(&read(w.emb_norm, file)?), self.eps)?;
-        let mut hidden = embedding.clone();
+        self.stage_mixed(file, backend, embedding.clone(), embedding)
+    }
+
+    pub(super) fn stage_mixed(
+        &self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        embedding: Vec<f32>,
+        mut hidden: Vec<f32>,
+    ) -> Result<PendingSwa> {
+        if self.state.pos >= MAX_POSITION || hidden.len() != HIDDEN || embedding.len() != HIDDEN {
+            return Err(bad(
+                "invalid position or hidden vector for the static attention layer",
+            ));
+        }
+        let w = &self.w;
         rms(&mut hidden, Some(&read(w.input_norm, file)?), self.eps)?;
         let k = dense(w.k, file, backend, &hidden)?;
         let v = dense(w.v, file, backend, &hidden)?;

@@ -1,0 +1,15 @@
+## ADDED Requirements
+
+### Requirement: Depth mixing across packed static layers
+The Inkling static prelude SHALL run physical layers zero through four and preserve the original depth-bank state while each layer threads its own current residual and causal state.
+
+#### Scenario: Five true static layers are independently checked
+- **WHEN** exact pinned embeddings and packed weights are processed through five static layers over several token positions
+- **THEN** the attention and MLP depth scores, real selected experts and resulting hidden activations agree with the independent oracle within declared tolerances
+
+### Requirement: Atomic static prelude step
+The Inkling static prelude SHALL stage all five layers for a token before committing any new K/V or short-convolution state.
+
+#### Scenario: A late read fails in the last static layer
+- **WHEN** a required tensor range is denied after earlier layers stage the token
+- **THEN** no layer advances and the restored range yields the same output as an uninterrupted reference traversal

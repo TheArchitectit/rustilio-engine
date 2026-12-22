@@ -3,14 +3,11 @@
 use rustilio_engine::{Cpu, check_parity, gguf::Index, inkling2::layer_zero::LayerZero};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::{
-    collections::BTreeMap,
-    fs,
-    io::{self, Read, Seek, SeekFrom},
-    path::Path,
-};
+use std::{fs, path::Path};
 
-type Span = (u64, u64, usize, String);
+#[path = "support/inkling_ranges.rs"]
+mod ranges;
+use ranges::{Pack, Ranges, Span};
 
 #[derive(Deserialize)]
 struct Header {
@@ -36,82 +33,6 @@ struct Position {
     post: Vec<f32>,
     hidden: Vec<f32>,
     cutoff_gap: f32,
-}
-
-struct Ranges {
-    spans: Vec<Span>,
-    payload: Vec<u8>,
-}
-impl Ranges {
-    fn load(dir: &Path, spans: Vec<Span>, pins: &str) -> Self {
-        let expected: BTreeMap<_, _> = pins
-            .lines()
-            .filter(|line| !line.starts_with('#') && !line.is_empty())
-            .map(|line| {
-                let mut p = line.split_ascii_whitespace();
-                let a: u64 = p.next().unwrap().parse().unwrap();
-                let n: u64 = p.next().unwrap().parse().unwrap();
-                ((a, n), p.next().unwrap())
-            })
-            .collect();
-        assert_eq!(expected.len(), spans.len());
-        assert!(spans.windows(2).all(|w| w[0].0 + w[0].1 <= w[1].0));
-        let payload = fs::read(dir.join("ranges.bin")).unwrap();
-        assert_eq!(payload.len() as u64, spans.iter().map(|s| s.1).sum::<u64>());
-        for (a, n, at, sha) in &spans {
-            assert_eq!(expected[&(*a, *n)], sha);
-            assert_eq!(
-                *sha,
-                format!("{:x}", Sha256::digest(&payload[*at..*at + *n as usize]))
-            );
-        }
-        Self { spans, payload }
-    }
-}
-
-struct Pack<'a> {
-    parts: [&'a Ranges; 2],
-    offset: u64,
-    deny: Option<u64>,
-}
-impl Seek for Pack<'_> {
-    fn seek(&mut self, pos: SeekFrom) -> io::Result<u64> {
-        match pos {
-            SeekFrom::Start(v) => {
-                self.offset = v;
-                Ok(v)
-            }
-            _ => Err(io::Error::other("only absolute seeks supported")),
-        }
-    }
-}
-impl Read for Pack<'_> {
-    fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
-        let start = self.offset;
-        let end = start
-            .checked_add(out.len() as u64)
-            .ok_or_else(|| io::Error::other("proof read extent overflow"))?;
-        if self.deny.is_some_and(|pos| pos >= start && pos < end) {
-            return Err(io::Error::other(
-                "deliberate final MLP convolution read failure",
-            ));
-        }
-        for r in self.parts {
-            if let Some((a, _, at, _)) = r
-                .spans
-                .iter()
-                .find(|&&(a, n, ..)| a <= start && end <= a + n)
-            {
-                let i = at + (start - a) as usize;
-                out.copy_from_slice(&r.payload[i..i + out.len()]);
-                self.offset = end;
-                return Ok(out.len());
-            }
-        }
-        Err(io::Error::other(
-            "no exact provider range for this layer read",
-        ))
-    }
 }
 
 #[test]
