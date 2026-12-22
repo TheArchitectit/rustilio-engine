@@ -1,0 +1,3 @@
+# Design
+
+Layer five uses three learned depth queries and separate Q, K and V normalization. Head-specific dynamic taps augment the four static short-convolution taps on K/V, using opposite lag order and the global 1/3 normalization. All prior keys are retained within an explicit local reference cap rather than a sliding window. Relative bias becomes zero outside its extent. Q and relative probes receive position scaling only after their clipping. FP16 K/V and BF16 convolution state stay private until all six layers succeed. Keep the previous absolute-plus-relative precision limits for stack comparisons and report actual absolute errors separately.

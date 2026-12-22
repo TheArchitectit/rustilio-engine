@@ -1,9 +1,9 @@
-//! Checked static physical Inkling layers and their causal state transaction.
-//! The public first-layer diagnostic remains usable on its own. This prelude
-//! stops before the first global/dynamic attention layer.
+//! Checked physical Inkling prelude layers and their causal state transaction.
+//! The first layer, static segment, isolated global layer, and complete prelude
+//! can be tested together without entering the loop or creating a model session.
 use super::{
     MoeOutput, PackedMoe, bad,
-    swa::{HIDDEN, History, PendingSwa, StaticSwa, SwaOutput, dot, finite, read, rms},
+    swa::{HIDDEN, History, PackedAttention, PendingSwa, SwaOutput, dot, finite, read, rms},
 };
 use crate::{
     Backend, Result,
@@ -15,8 +15,8 @@ use std::io::{Read, Seek};
 const DEPTH_RMS_EPS: f32 = 1e-6;
 const STATIC_LAYERS: u32 = 5;
 
-struct StaticLayer<'a> {
-    attention: StaticSwa<'a>,
+struct PreludeLayer<'a> {
+    attention: PackedAttention<'a>,
     experts: PackedMoe<'a>,
     attention_query: Option<&'a TensorSpan>,
     depth_query: &'a TensorSpan,
@@ -30,6 +30,7 @@ pub struct LayerOutput {
     pub attention: SwaOutput,
     /// Layer zero starts from the embedding without an attention depth query.
     pub attention_depth_weights: Option<[f32; 2]>,
+    pub global_attention_depth_weights: Option<[[f32; 2]; 3]>,
     pub attention_residual: Vec<f32>,
     pub depth_weights: [f32; 2],
     pub mlp_input: Vec<f32>,
@@ -41,6 +42,7 @@ pub struct LayerOutput {
 struct PendingLayer {
     attention: PendingSwa,
     attention_depth_weights: Option<[f32; 2]>,
+    global_attention_depth_weights: Option<[[f32; 2]; 3]>,
     attention_residual: Vec<f32>,
     depth_weights: [f32; 2],
     mlp_input: Vec<f32>,
@@ -50,11 +52,11 @@ struct PendingLayer {
     lag: Vec<bf16>,
 }
 
-pub struct LayerZero<'a>(StaticLayer<'a>);
+pub struct LayerZero<'a>(PreludeLayer<'a>);
 
 impl<'a> LayerZero<'a> {
     pub fn bind(index: &'a Index) -> Result<Self> {
-        Ok(Self(StaticLayer::bind(index, 0)?))
+        Ok(Self(PreludeLayer::bind(index, 0)?))
     }
     pub fn position(&self) -> usize {
         self.0.attention.position()
@@ -72,13 +74,13 @@ impl<'a> LayerZero<'a> {
 
 /// Exactly physical layers 0 through 4 in one stack. No global attention,
 /// loop-visit or language-model endpoint is exposed by this type.
-pub struct StaticPrelude<'a>(Vec<StaticLayer<'a>>);
+pub struct StaticPrelude<'a>(Vec<PreludeLayer<'a>>);
 
 impl<'a> StaticPrelude<'a> {
     pub fn bind(index: &'a Index) -> Result<Self> {
         Ok(Self(
             (0..STATIC_LAYERS)
-                .map(|layer| StaticLayer::bind(index, layer))
+                .map(|layer| PreludeLayer::bind(index, layer))
                 .collect::<Result<_>>()?,
         ))
     }
@@ -91,30 +93,89 @@ impl<'a> StaticPrelude<'a> {
         backend: &dyn Backend,
         id: u32,
     ) -> Result<Vec<LayerOutput>> {
-        let mut staged: Vec<PendingLayer> = Vec::with_capacity(STATIC_LAYERS as usize);
-        for layer in &self.0 {
-            let current = staged.last().map(|p| {
-                // Before the next attention-residual group, the one older
-                // bank entry is still the token's initial embedding.
-                (
-                    staged[0].attention.output.embedding.as_slice(),
-                    p.hidden.as_slice(),
-                )
-            });
-            staged.push(layer.stage(file, backend, id, current)?);
-        }
-        Ok(self
-            .0
-            .iter_mut()
-            .zip(staged)
-            .map(|(layer, p)| layer.commit(p))
-            .collect())
+        stage_stack(&mut self.0, file, backend, id)
     }
 }
 
-impl<'a> StaticLayer<'a> {
+/// Six physical layers before the first loop visit. The global reference cache
+/// enforces a bounded local diagnostic limit rather than a whole-model context.
+pub struct Prelude<'a>(Vec<PreludeLayer<'a>>);
+impl<'a> Prelude<'a> {
+    pub fn bind(index: &'a Index) -> Result<Self> {
+        Ok(Self(
+            (0..=STATIC_LAYERS)
+                .map(|layer| PreludeLayer::bind(index, layer))
+                .collect::<Result<_>>()?,
+        ))
+    }
+    pub fn position(&self) -> usize {
+        self.0[0].attention.position()
+    }
+    pub fn step(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        id: u32,
+    ) -> Result<Vec<LayerOutput>> {
+        stage_stack(&mut self.0, file, backend, id)
+    }
+}
+
+/// Isolated physical global layer five. The caller supplies the embedding
+/// and the output of physical layer four; this does not mint model logits.
+pub struct GlobalLayer5<'a>(PreludeLayer<'a>);
+impl<'a> GlobalLayer5<'a> {
+    pub fn bind(index: &'a Index) -> Result<Self> {
+        Ok(Self(PreludeLayer::bind(index, 5)?))
+    }
+    pub fn position(&self) -> usize {
+        self.0.attention.position()
+    }
+    pub fn step(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        embedding: &[f32],
+        layer_four: &[f32],
+    ) -> Result<LayerOutput> {
+        if embedding.len() != HIDDEN || layer_four.len() != HIDDEN {
+            return Err(bad("wrong global layer input shape"));
+        }
+        finite(embedding)?;
+        finite(layer_four)?;
+        let pending = self
+            .0
+            .stage(file, backend, 0, Some((embedding, layer_four)))?;
+        Ok(self.0.commit(pending))
+    }
+}
+
+fn stage_stack(
+    layers: &mut [PreludeLayer<'_>],
+    file: &mut (impl Read + Seek),
+    backend: &dyn Backend,
+    id: u32,
+) -> Result<Vec<LayerOutput>> {
+    let mut staged: Vec<PendingLayer> = Vec::with_capacity(layers.len());
+    for layer in &*layers {
+        let prior = staged.last().map(|p| {
+            (
+                staged[0].attention.output.embedding.as_slice(),
+                p.hidden.as_slice(),
+            )
+        });
+        staged.push(layer.stage(file, backend, id, prior)?);
+    }
+    Ok(layers
+        .iter_mut()
+        .zip(staged)
+        .map(|(layer, p)| layer.commit(p))
+        .collect())
+}
+
+impl<'a> PreludeLayer<'a> {
     fn bind(index: &'a Index, layer: u32) -> Result<Self> {
-        let attention = StaticSwa::bind(index, layer)?;
+        let attention = PackedAttention::bind(index, layer)?;
         let experts = PackedMoe::bind(index, layer)?;
         let get = |suffix, shape: &[u64]| {
             let name = format!("blk.{layer}.{suffix}");
@@ -141,9 +202,11 @@ impl<'a> StaticLayer<'a> {
             experts,
             eps,
             history: History::default(),
-            attention_query: (layer != 0)
-                .then(|| get("attn_res_query.weight", &[HIDDEN as u64]))
-                .transpose()?,
+            attention_query: match layer {
+                0 => None,
+                5 => Some(get("attn_res_query.weight", &[HIDDEN as u64, 3])?),
+                _ => Some(get("attn_res_query.weight", &[HIDDEN as u64])?),
+            },
             depth_query: get("ffn_res_query.weight", &[HIDDEN as u64])?,
             mlp_norm: get("ffn_norm.weight", &[HIDDEN as u64])?,
             mlp_conv: get("ffn_post_conv.weight", &[4, HIDDEN as u64])?,
@@ -157,17 +220,40 @@ impl<'a> StaticLayer<'a> {
         id: u32,
         prior: Option<(&[f32], &[f32])>,
     ) -> Result<PendingLayer> {
-        let (attention, attention_depth_weights) = match (self.attention_query, prior) {
-            (None, None) => (self.attention.stage(file, backend, id)?, None),
-            (Some(query), Some((bank, prior))) => {
-                let (depth_weights, mixed) = depth_mix(bank, prior, &read(query, file)?)?;
-                let attention = self
-                    .attention
-                    .stage_mixed(file, backend, bank.to_vec(), mixed)?;
-                (attention, Some(depth_weights))
-            }
-            _ => return Err(bad("static layer is out of depth order")),
-        };
+        let (attention, attention_depth_weights, global_attention_depth_weights) =
+            match (self.attention_query, prior) {
+                (None, None) => (self.attention.stage(file, backend, id)?, None, None),
+                (Some(query), Some((bank, prior))) => {
+                    let queries = read(query, file)?;
+                    if queries.len() == HIDDEN * 3 {
+                        let [q, k, v] = queries.as_chunks::<HIDDEN>().0 else {
+                            return Err(bad("wrong global depth query layout"));
+                        };
+                        let (wq, qi) = depth_mix(bank, prior, q)?;
+                        let (wk, ki) = depth_mix(bank, prior, k)?;
+                        let (wv, vi) = depth_mix(bank, prior, v)?;
+                        let attention = self.attention.stage_mixed(
+                            file,
+                            backend,
+                            bank.to_vec(),
+                            qi,
+                            Some([ki, vi]),
+                        )?;
+                        (attention, None, Some([wq, wk, wv]))
+                    } else {
+                        let (depth_weights, mixed) = depth_mix(bank, prior, &queries)?;
+                        let attention = self.attention.stage_mixed(
+                            file,
+                            backend,
+                            bank.to_vec(),
+                            mixed,
+                            None,
+                        )?;
+                        (attention, Some(depth_weights), None)
+                    }
+                }
+                _ => return Err(bad("prelude layer is out of depth order")),
+            };
         let bank = &attention.output.embedding;
         let mut attention_residual = attention.output.post_convolution.clone();
         if let Some((_, previous)) = prior {
@@ -194,6 +280,7 @@ impl<'a> StaticLayer<'a> {
         Ok(PendingLayer {
             attention,
             attention_depth_weights,
+            global_attention_depth_weights,
             attention_residual,
             depth_weights,
             mlp_input,
@@ -210,6 +297,7 @@ impl<'a> StaticLayer<'a> {
         LayerOutput {
             attention,
             attention_depth_weights: p.attention_depth_weights,
+            global_attention_depth_weights: p.global_attention_depth_weights,
             attention_residual: p.attention_residual,
             depth_weights: p.depth_weights,
             mlp_input: p.mlp_input,
