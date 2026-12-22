@@ -1,7 +1,7 @@
 # RUSTILIO Engine
 Rust Unified Serving and Tensor Inference Layer with Interchangeable Operators.
 
-This independent starter runs three tiny, original token models through one Rust generation loop. The CPU backend is the reference. The optional CUDA backend launches an original row-major FP32 matrix-vector kernel using NVIDIA NVRTC and the CUDA Driver API through `cudarc`. This is a proof of the runtime/model/backend boundary, not a working Qwen or Glimmer inference engine.
+This independent starter runs three tiny, original token models through one Rust generation loop. The CPU backend is the reference. The optional CUDA backend launches an original row-major FP32 matrix-vector kernel using NVIDIA NVRTC and the CUDA Driver API through `cudarc`. The CLI prepares model projections once and uses an independent prefill/decode session per request. The CUDA path keeps FP32 projection weights on the device while a prepared model lives; its input vectors and outputs still move between host and device for each projection. This is not a working Qwen or Glimmer inference engine.
 
 ## Run it
 
@@ -25,7 +25,7 @@ nvidia-smi
 cargo run --locked --release --features cuda -- check-cuda 0
 ```
 
-`0` is the first visible CUDA device. The command initializes the device, compiles the embedded kernel for its compute capability, loads it, launches work, and checks GPU results against the CPU reference. It checks a 257×17 non-square projection, all four input tokens of all fixtures, two multi-token contextual prompts, and exact token/stop parity. FP32 numerical checks use `abs(actual - cpu) <= 1e-5 + 1e-5 * abs(cpu)`. Only the final `CUDA parity PASS` line and zero exit status satisfy this gate. Explicit CUDA requests fail rather than silently switching to CPU.
+`0` is the first visible CUDA device. The command initializes the device, compiles the embedded kernel for its compute capability, loads it, launches work, and checks GPU results against the CPU reference. It checks a 257×17 non-square projection, reuses one uploaded matrix for three dispatches with two distinct inputs, then checks all four input tokens of all prepared fixtures, two multi-token contextual prompts, and exact token/stop parity. FP32 numerical checks use `abs(actual - cpu) <= 1e-5 + 1e-5 * abs(cpu)`. Only the final `CUDA parity PASS` line and zero exit status satisfy this gate. Explicit CUDA requests fail rather than silently switching to CPU.
 
 ### Verified without a GPU
 

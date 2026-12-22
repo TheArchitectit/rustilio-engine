@@ -3,7 +3,7 @@ use rustilio_engine::{
     fixtures::{BOS, Fixture},
 };
 #[cfg(feature = "cuda")]
-use rustilio_engine::{Matrix, Model, check_parity};
+use rustilio_engine::{Matrix, Model, PreparedModel, check_parity};
 use std::process::ExitCode;
 
 const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nCUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
@@ -16,7 +16,8 @@ fn device(value: Option<&String>) -> Result<usize> {
 }
 
 fn run_model(backend: &dyn Backend, backend_name: &str, model: Fixture) -> Result<()> {
-    let generated = Runtime::new(backend).generate(&model, &[BOS], 8)?;
+    let prepared = model.prepare(backend)?;
+    let generated = Runtime::generate_prepared(&prepared, &[BOS], 8)?;
     println!(
         "backend={backend_name} model={} tokens={:?} stop={:?}",
         model.name(),
@@ -48,20 +49,38 @@ fn check_cuda(device: usize) -> Result<()> {
     )?;
     println!("FP32 matvec 257x17: max_abs_delta={max_delta:.8e}");
 
-    let cpu_runtime = Runtime::new(&Cpu);
-    let gpu_runtime = Runtime::new(&gpu);
+    // Reuse one upload across new inputs, then repeat the first input.
+    let resident = gpu.prepare_matvec(matrix)?;
+    let reverse: Vec<_> = input.iter().copied().rev().collect();
+    if resident.shape() != (257, 17) {
+        return Err(Error::Shape("unexpected prepared projection dimensions"));
+    }
+    for (round, vector) in [&input, &reverse, &input].into_iter().enumerate() {
+        let delta = check_parity(
+            &Cpu.matvec(matrix, vector)?,
+            &resident.apply(vector)?,
+            ATOL,
+            RTOL,
+        )?;
+        println!(
+            "resident FP32 matvec 257x17 round {}: max_abs_delta={delta:.8e}",
+            round + 1
+        );
+    }
+
     for model in Fixture::ALL {
+        let prepared = model.prepare(&gpu)?;
         let mut max_delta = 0.0_f32;
         for token in 0..model.spec().vocab {
             max_delta = max_delta.max(check_parity(
                 &model.logits(&Cpu, &[token])?,
-                &model.logits(&gpu, &[token])?,
+                &prepared.start()?.prefill(&[token])?,
                 ATOL,
                 RTOL,
             )?);
         }
-        let reference = cpu_runtime.generate(&model, &[BOS], 8)?;
-        let actual = gpu_runtime.generate(&model, &[BOS], 8)?;
+        let reference = Runtime::new(&Cpu).generate(&model, &[BOS], 8)?;
+        let actual = Runtime::generate_prepared(&prepared, &[BOS], 8)?;
         if actual != reference {
             return Err(Error::Backend(format!(
                 "{} generation mismatch: CPU {reference:?}, CUDA {actual:?}",
@@ -69,31 +88,32 @@ fn check_cuda(device: usize) -> Result<()> {
             )));
         }
         println!(
-            "{}: logits max_abs_delta={max_delta:.8e}, generation={actual:?}",
+            "{}: prepared logits max_abs_delta={max_delta:.8e}, generation={actual:?}",
             model.name()
         );
-    }
-    for (prompt, expected) in [([1, BOS], 2), ([2, BOS], 1)] {
-        let model = Fixture::Contextual;
-        let max_delta = check_parity(
-            &model.logits(&Cpu, &prompt)?,
-            &model.logits(&gpu, &prompt)?,
-            ATOL,
-            RTOL,
-        )?;
-        let reference = cpu_runtime.generate(&model, &prompt, 8)?;
-        let actual = gpu_runtime.generate(&model, &prompt, 8)?;
-        if actual != reference
-            || actual.tokens != [expected]
-            || actual.stop != rustilio_engine::Stop::Eos
-        {
-            return Err(Error::Backend(format!(
-                "contextual {prompt:?}: expected [{expected}] then EOS, CPU {reference:?}, CUDA {actual:?}"
-            )));
+        if matches!(model, Fixture::Contextual) {
+            for (prompt, expected) in [([1, BOS], 2), ([2, BOS], 1)] {
+                let delta = check_parity(
+                    &model.logits(&Cpu, &prompt)?,
+                    &prepared.start()?.prefill(&prompt)?,
+                    ATOL,
+                    RTOL,
+                )?;
+                let reference = Runtime::new(&Cpu).generate(&model, &prompt, 8)?;
+                let actual = Runtime::generate_prepared(&prepared, &prompt, 8)?;
+                if actual != reference
+                    || actual.tokens != [expected]
+                    || actual.stop != rustilio_engine::Stop::Eos
+                {
+                    return Err(Error::Backend(format!(
+                        "contextual {prompt:?}: expected [{expected}] then EOS, CPU {reference:?}, CUDA {actual:?}"
+                    )));
+                }
+                println!(
+                    "contextual {prompt:?}: prepared logits max_abs_delta={delta:.8e}, generation={actual:?}"
+                );
+            }
         }
-        println!(
-            "contextual {prompt:?}: logits max_abs_delta={max_delta:.8e}, generation={actual:?}"
-        );
     }
     println!("CUDA parity PASS (atol={ATOL}, rtol={RTOL})");
     Ok(())
