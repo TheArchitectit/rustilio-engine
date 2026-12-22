@@ -1,0 +1,27 @@
+# Local Qwen3.6 answer-only chat API
+
+This is a deliberately scoped, non-streaming `POST /v1/chat/completions` endpoint. It uses the same prepared Qwen3.6 CPU decoder and shared generation loop as the [text chat library](qwen36-chat.md), with the pinned template's thinking-disabled suffix. It is not a drop-in implementation of all OpenAI client features or the pinned Strata service. The [tagged request dispatch](https://raw.githubusercontent.com/Niko1221/Strata/91eb3c22e7e3986030e2304a5d6c77d7672c3494/terminal/serve/server.py) and [non-streaming response collector](https://raw.githubusercontent.com/Niko1221/Strata/91eb3c22e7e3986030e2304a5d6c77d7672c3494/terminal/serve/server_parts/openai_api.py) ground the route and response envelope. No upstream service was run for this proof.
+
+## Run against a complete local model
+
+```sh
+cargo run --release --locked --features local-chat-api -- serve-qwen36 /path/to/model.gguf /path/to/tokenizer.json 8080 128
+```
+
+The server binds only `127.0.0.1`, uses a single serial inference handler, and accepts local non-browser clients with the matching loopback Host and no Origin. It has no authentication, remote mode or deployment configuration. Use it on a trusted local machine; do not proxy it to an external network. Port `0` asks the OS for a free port and requires reading the announced address. The CPU context policy is 1 to 1024 positions; the default is 128. The CLI validates the exact complete pinned 22,853,663,008-byte GGUF SHA-256 and tokenizer before binding. This takes time; supplying the selected proof ranges as a CLI file cannot pass its whole-file digest. This whole-file startup path is not exercised here with a full model file.
+
+```sh
+curl --noproxy '*' http://127.0.0.1:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"qwen3.6-35b-a3b","messages":[{"role":"user","content":"Hi"}],"max_completion_tokens":1,"stream":false}'
+```
+
+Use `qwen3.6-35b-a3b`, plain string messages, and an integer budget from 1 to 32 in `max_completion_tokens` or `max_tokens`; if both are valid the newer spelling wins. Unlike Strata's larger service, this slice intentionally requires a positive bound rather than using the entire remaining context by default. `n` can be absent or 1, `temperature` absent or 0, and `stream` absent or false. The only supported template option is `enable_thinking:false`; the adapter already uses it when the option is omitted. The message rules remain those of the [typed template](qwen36-chat.md), without a public history reasoning field. Unknown/unsupported fields are rejected, including tools, multimodal content, sampling, stream options, response schema, and stop strings. The endpoint accepts bounded Content-Length requests up to 64 KiB, not chunked request bodies.
+
+A success JSON has `id`, `object: "chat.completion"`, `created`, `model`, one assistant choice, and basic usage counts. `finish_reason` is `stop` for EOS and `length` for a token or context limit. `X-Rustilio-Stop-Reason` distinguishes `eos`, `token_limit` and `context_limit`. Usage counts encoded prompt IDs and emitted completion token IDs; non-emitted EOS is not counted. There are no reasoning or caching counters. Invalid or unsupported requests get a non-success JSON `error` envelope; an unknown model is 404, a prompt leaving no room is 400, an unhandled model output control marker is 502, and other inference failure is 503. Raw port, header and validation policy do not constitute production security or load certification. Unmarked model text is not semantically classified as final answer text by this adapter.
+
+## Reproduce the checked response
+
+Use the same exact packed range sources as [chat continuation](qwen36-chat-continuation.md), plus a checked answer-only overlay, then run `bash scripts/check-qwen36-local-api.sh /path/to/evidence-dir`. Python renders the exact no-thinking Jinja and runs the full CPU reference on the resulting 13 IDs. The HTTP proof uses a real ephemeral loopback server and client with the real prepared Qwen CPU path, backed by the guarded selected provider bytes rather than a fully installed file. It checks assistant text `Hello`, `finish_reason: "length"`, and usage `13 + 1 = 14` for the one-token allowance. The runtime stop fixtures separately exercise EOS and context; this real HTTP response does not reach real Qwen EOS. It is a single model token, not a fully evaluated assistant response.
+
+No network deployment, browser/desktop UI, streaming, cancellation of an in-flight decode, MCP, tools, auth, full model installation, independently executed upstream service, GPU or performance acceptance is claimed.

@@ -1,5 +1,9 @@
 #![cfg(feature = "gguf")]
 
+#[cfg(feature = "local-chat-api")]
+#[path = "support/loopback.rs"]
+mod loopback;
+
 use rustilio_engine::{
     Cpu, check_parity,
     gguf::{Index, Metadata},
@@ -1884,6 +1888,157 @@ mod qwen36_generation {
     #[ignore = "requires independently selected real Qwen3.6 chat prefix ranges"]
     fn real_chat_prefix_uses_shared_generation() {
         chat_case(false);
+    }
+
+    #[cfg(feature = "local-chat-api")]
+    #[derive(Deserialize)]
+    struct AnswerOracle {
+        ids: Vec<u32>,
+        layers: usize,
+        winner: u32,
+        text: String,
+        gap: f64,
+        finish_reason: String,
+        completion_tokens: usize,
+        logits: Vec<f32>,
+        ranking: Vec<u32>,
+    }
+
+    #[cfg(feature = "local-chat-api")]
+    fn real_answer_case(full_logits: bool) {
+        use rustilio_engine::{
+            local_chat_api::{LoopbackChat, MODEL_ID, QwenAnswer},
+            qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat},
+        };
+        let root =
+            std::env::var_os("RUSTILIO_Q36_CHAT_PROOF").expect("Qwen3.6 packed answer-only proof");
+        let root = Path::new(&root);
+        let oracle: AnswerOracle =
+            serde_json::from_reader(File::open(root.join("answer-oracle.json")).unwrap()).unwrap();
+        assert_eq!(oracle.layers, 40);
+        assert_eq!(oracle.ids.len(), 13);
+        assert_eq!(oracle.winner, 9419);
+        assert_eq!(oracle.text, "Hello");
+        assert_eq!(oracle.completion_tokens, 1);
+        assert_eq!(oracle.finish_reason, "length");
+        assert!(oracle.gap > 2.);
+        let (index, covered, mut files) = chat_sources(root, true);
+        let mut map = Rc::try_unwrap(covered).unwrap();
+        let extra = root.join("ranges-answer.bin");
+        assert_eq!(std::fs::metadata(&extra).unwrap().len(), 148_369_664);
+        map.extend(audit_file(
+            &root.join("ranges-answer.json"),
+            &mut File::open(&extra).unwrap(),
+            0,
+            3,
+        ));
+        assert_eq!(map.len(), 7596);
+        files.push(extra);
+        let covered = sorted_checked(map);
+        let openings = Cell::new(0);
+        let factory = || {
+            openings.set(openings.get() + 1);
+            Ok(open_chat_sources(&files, &covered))
+        };
+        let model = FileBackedQwen36::prepare(&index, factory, 16).unwrap();
+        let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
+        let options = ChatOptions {
+            enable_thinking: false,
+            preserve_thinking: false,
+        };
+        let msg = [ChatMessage::User("Hi")];
+        let prompt = Qwen36Chat::bind(&index)
+            .unwrap()
+            .prompt(&tokenizer, &msg, options)
+            .unwrap();
+        assert_eq!(prompt.ids, oracle.ids);
+        if full_logits {
+            let mut session = model.start_session().unwrap();
+            let got = session.prefill(&prompt.ids).unwrap();
+            assert_eq!(session.positions(), Some(vec![13; 40]));
+            assert_eq!(greedy_id(&got, QWEN36_VOCAB).unwrap(), oracle.winner);
+            let mut top: Vec<_> = (0..QWEN36_VOCAB).collect();
+            top.sort_unstable_by(|&a, &b| {
+                got[b as usize]
+                    .partial_cmp(&got[a as usize])
+                    .unwrap()
+                    .then(a.cmp(&b))
+            });
+            assert_eq!(top[..5], oracle.ranking);
+            let max = check_parity(&oracle.logits, &got, 5e-4, 5e-5).unwrap();
+            eprintln!(
+                "Real answer-only prefix: {} exact logits compared, max_abs={max:.8e}, winner={}, gap={:.8e}",
+                got.len(),
+                oracle.winner,
+                oracle.gap
+            );
+        } else {
+            let server = LoopbackChat::bind(0).unwrap();
+            let backend = QwenAnswer {
+                model: &model,
+                tokenizer: &tokenizer,
+            };
+            let req = |messages: serde_json::Value| {
+                serde_json::json!({"model":MODEL_ID,"messages":messages,"max_completion_tokens":1,"stream":false,"chat_template_kwargs":{"enable_thinking":false}}).to_string()
+            };
+            let route = "/v1/chat/completions";
+            let post = |b: &str| {
+                crate::loopback::roundtrip(
+                    &server,
+                    &backend,
+                    crate::loopback::request("POST", route, server.port(), b, ""),
+                )
+            };
+            let old = openings.get();
+            let (status, _, err) = post(&req(
+                serde_json::json!([{"role":"user","content":"<|im_start|>"}]),
+            ));
+            assert_eq!(status, 400);
+            assert_eq!(err["error"]["code"], "invalid_messages");
+            assert_eq!(openings.get(), old);
+            let (status, _, err) = post(&req(
+                serde_json::json!([{"role":"user","content":"abc ".repeat(65)}]),
+            ));
+            assert_eq!(status, 400);
+            assert_eq!(err["error"]["code"], "context_length_exceeded");
+            assert_eq!(openings.get(), old);
+            let (status, headers, result) =
+                post(&req(serde_json::json!([{"role":"user","content":"Hi"}])));
+            assert_eq!(status, 200, "{result}");
+            assert_eq!(result["object"], "chat.completion");
+            assert_eq!(result["model"], MODEL_ID);
+            assert!(result["id"].as_str().unwrap().starts_with("chatcmpl-"));
+            assert!(result["created"].as_u64().is_some_and(|v| v > 0));
+            assert_eq!(
+                result["choices"][0],
+                serde_json::json!({"index":0,"message":{"role":"assistant","content":oracle.text},"finish_reason":oracle.finish_reason})
+            );
+            assert_eq!(
+                result["usage"],
+                serde_json::json!({"prompt_tokens":13,"completion_tokens":1,"total_tokens":14})
+            );
+            assert!(
+                headers
+                    .to_ascii_lowercase()
+                    .contains("x-rustilio-stop-reason: token_limit")
+            );
+            assert_eq!(openings.get(), old + 1);
+            eprintln!("Verified real HTTP response: {headers}\n{result}");
+        }
+    }
+
+    #[cfg(feature = "local-chat-api")]
+    #[test]
+    #[ignore = "requires the four exact packed Qwen3.6 answer-only evidence stores"]
+    fn real_answer_only_chat_over_loopback_http() {
+        real_answer_case(false);
+    }
+
+    #[cfg(feature = "local-chat-api")]
+    #[test]
+    #[ignore = "requires the independently verified Qwen3.6 answer-only full vocabulary"]
+    fn real_answer_only_matches_independent_vocabulary() {
+        real_answer_case(true);
     }
 }
 

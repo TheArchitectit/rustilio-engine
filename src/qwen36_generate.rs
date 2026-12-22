@@ -5,7 +5,7 @@ use crate::{
     Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
     gguf::{Index, Metadata},
     qwen36_block::{BaseDecoderSession, PreparedBaseDecoder},
-    qwen36_chat::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, Qwen36Chat},
+    qwen36_chat::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, ChatPrompt, Qwen36Chat},
     qwen36_head::{PreparedLmHead, QWEN36_VOCAB},
     qwen36_tokenizer::Qwen36Tokenizer,
 };
@@ -100,10 +100,28 @@ where
         options: ChatOptions,
         max_new: usize,
     ) -> Result<TextGeneration> {
+        let prompt = self.chat_prompt(tokenizer, messages, options)?;
+        self.generate_chat_prompt(tokenizer, &prompt, max_new)
+    }
+
+    pub(crate) fn chat_prompt(
+        &self,
+        tokenizer: &Qwen36Tokenizer,
+        messages: &[ChatMessage<'_>],
+        options: ChatOptions,
+    ) -> Result<ChatPrompt> {
         let chat = self.chat.as_ref().ok_or(Error::Shape(
             "this Qwen3.6 index has no supported chat template",
         ))?;
-        let prompt = chat.prompt(tokenizer, messages, options)?;
+        chat.prompt(tokenizer, messages, options)
+    }
+
+    pub(crate) fn generate_chat_prompt(
+        &self,
+        tokenizer: &Qwen36Tokenizer,
+        prompt: &ChatPrompt,
+        max_new: usize,
+    ) -> Result<TextGeneration> {
         // Verify both named tokens resolve to the expected single IDs with
         // this tokenizer before giving them end-of-generation semantics.
         if tokenizer.encode("<|im_end|>")? != [self.spec.eos]

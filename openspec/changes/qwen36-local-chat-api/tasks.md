@@ -1,0 +1,4 @@
+- [x] Pin the first API subset to Strata's tagged non-streaming request and response sources.
+- [x] Add local protocol handling and stop/error fixture tests.
+- [x] Independently verify a real no-thinking packed input and loopback response.
+- [x] Keep the cumulative import and local regression gates separate from deployment.
