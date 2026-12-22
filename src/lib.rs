@@ -5,6 +5,8 @@ pub mod cuda;
 pub mod fixtures;
 #[cfg(feature = "gguf")]
 pub mod gguf;
+#[cfg(feature = "gguf")]
+pub mod inkling2;
 #[cfg(feature = "local-chat-api")]
 pub mod local_chat_api;
 pub mod pipeline;
