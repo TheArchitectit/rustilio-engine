@@ -578,3 +578,435 @@ fn official_sdks_read_the_suite_and_raise_on_failures() {
         assert_eq!(json.calls.get(), 2);
     }
 }
+
+const MESSAGES_PATH: &str = "/v1/messages";
+const COUNT_PATH: &str = "/v1/messages/count_tokens";
+const VERSION: &str = "anthropic-version: 2023-06-01\r\n";
+
+struct AnthropicFixture {
+    live: Live,
+    completions: Cell<usize>,
+    counts: Cell<usize>,
+}
+impl AnthropicFixture {
+    fn new(mode: Mode, gate: Option<std::sync::mpsc::Receiver<()>>) -> Self {
+        Self {
+            live: Live {
+                mode,
+                gate,
+                decoded: Cell::new(0),
+                emitted: Cell::new(0),
+            },
+            completions: Cell::new(0),
+            counts: Cell::new(0),
+        }
+    }
+    fn accepts(messages: &[ChatMessage<'_>]) {
+        assert!(matches!(
+            messages,
+            [ChatMessage::User("ok" | "late fault" | "early fault")]
+                | [
+                    ChatMessage::System("leading text"),
+                    ChatMessage::User("old"),
+                    ChatMessage::Assistant {
+                        content: "past",
+                        reasoning: None
+                    },
+                    ChatMessage::User("ok")
+                ]
+        ));
+    }
+}
+impl ChatBackend for AnthropicFixture {
+    fn count_prompt(&self, messages: &[ChatMessage<'_>]) -> Result<usize, Failure> {
+        Self::accepts(messages);
+        self.counts.set(self.counts.get() + 1);
+        Ok(2)
+    }
+    fn complete(&self, messages: &[ChatMessage<'_>], _: usize) -> Result<Answer, Failure> {
+        Self::accepts(messages);
+        self.completions.set(self.completions.get() + 1);
+        let (text, n, stop) = match self.live.mode {
+            Mode::PrefillFault | Mode::DecodeFault => return Err(Failure::Backend),
+            Mode::ImmediateEos => ("", 0, rustilio_engine::Stop::Eos),
+            Mode::Short => ("Hello", 1, rustilio_engine::Stop::ContextLimit),
+            _ => ("Hello", 1, rustilio_engine::Stop::TokenLimit),
+        };
+        Ok(Answer {
+            text: text.into(),
+            prompt_tokens: 2,
+            completion_tokens: n,
+            stop,
+        })
+    }
+    fn stream(
+        &self,
+        messages: &[ChatMessage<'_>],
+        n: usize,
+        emit: &mut dyn FnMut(&str) -> std::io::Result<()>,
+    ) -> Result<
+        rustilio_engine::local_chat_api::StreamAnswer,
+        rustilio_engine::local_chat_api::StreamFailure,
+    > {
+        Self::accepts(messages);
+        match messages {
+            [ChatMessage::User("late fault")] => Live {
+                mode: Mode::DecodeFault,
+                gate: None,
+                decoded: Cell::new(0),
+                emitted: Cell::new(0),
+            }
+            .stream(&[ChatMessage::User("ok")], n, emit),
+            [ChatMessage::User("early fault")] => Live {
+                mode: Mode::PrefillFault,
+                gate: None,
+                decoded: Cell::new(0),
+                emitted: Cell::new(0),
+            }
+            .stream(&[ChatMessage::User("ok")], n, emit),
+            _ => self.live.stream(&[ChatMessage::User("ok")], n, emit),
+        }
+    }
+}
+
+fn anthropic_input(stream: bool, n: usize) -> Value {
+    json!({"model":MODEL_ID,"messages":[{"role":"user","content":[{"type":"text","text":"o"},{"type":"text","text":"k"}]}],"max_tokens":n,"thinking":{"type":"disabled"},"stream":stream})
+}
+
+#[test]
+fn anthropic_text_json_and_pure_count_use_the_same_typed_input() {
+    let server = LoopbackChat::bind(0).unwrap();
+    let backend = AnthropicFixture::new(Mode::Normal, None);
+    let port = server.port();
+    let mut input = anthropic_input(false, 1);
+    input["system"] = json!([{"type":"text","text":"leading "},{"type":"text","text":"text"}]);
+    input["messages"].as_array_mut().unwrap().splice(
+        0..0,
+        [
+            json!({"role":"user","content":"old"}),
+            json!({"role":"assistant","content":[{"type":"text","text":"past"}]}),
+        ],
+    );
+    let send = |path: &str, input: &Value, backend: &AnthropicFixture| {
+        wire::roundtrip(
+            &server,
+            backend,
+            wire::request("POST", path, port, &input.to_string(), VERSION),
+        )
+    };
+    let (status, headers, body) = send("/v1/v1/messages/?beta=true", &input, &backend);
+    assert_eq!(status, 200);
+    assert!(headers.contains("X-Rustilio-Stop-Reason: token_limit"));
+    assert_eq!(body["type"], "message");
+    assert_eq!(body["role"], "assistant");
+    assert_eq!(body["model"], MODEL_ID);
+    assert!(body["id"].as_str().unwrap().starts_with("msg_"));
+    assert_eq!(body["content"], json!([{"type":"text","text":"Hello"}]));
+    assert_eq!(body["stop_reason"], "max_tokens");
+    assert_eq!(body["stop_sequence"], Value::Null);
+    assert_eq!(
+        body["usage"],
+        json!({"input_tokens":2,"output_tokens":1,"cache_creation_input_tokens":0,"cache_read_input_tokens":0})
+    );
+    input.as_object_mut().unwrap().remove("stream");
+    input.as_object_mut().unwrap().remove("max_tokens");
+    let (status, _, body) = send(COUNT_PATH, &input, &backend);
+    assert_eq!(status, 200);
+    assert_eq!(body, json!({"input_tokens":2}));
+    assert_eq!(backend.completions.get(), 1);
+    assert_eq!(backend.counts.get(), 1);
+    let blank = AnthropicFixture::new(Mode::ImmediateEos, None);
+    let (_, _, end) = send(MESSAGES_PATH, &anthropic_input(false, 1), &blank);
+    assert_eq!(end["stop_reason"], "end_turn");
+    assert_eq!(end["content"], json!([]));
+    assert_eq!(end["usage"]["output_tokens"], 0);
+    let short = AnthropicFixture::new(Mode::Short, None);
+    let (_, h, end) = send(MESSAGES_PATH, &anthropic_input(false, 9), &short);
+    assert_eq!(end["stop_reason"], "max_tokens");
+    assert!(h.contains("X-Rustilio-Stop-Reason: context_limit"));
+}
+
+#[test]
+fn anthropic_rejects_unsupported_input_with_its_error_envelope() {
+    let server = LoopbackChat::bind(0).unwrap();
+    let port = server.port();
+    let backend = AnthropicFixture::new(Mode::Normal, None);
+    let mut cases = Vec::new();
+    for (field, value, code) in [
+        ("model", json!("other"), "model_not_found"),
+        ("max_tokens", json!(33), "invalid_token_budget"),
+        ("max_tokens", json!(0), "invalid_token_budget"),
+        (
+            "thinking",
+            json!({"type":"enabled","budget_tokens":1024}),
+            "invalid_messages_request",
+        ),
+        (
+            "thinking",
+            json!({"type":"disabled","budget_tokens":1024}),
+            "invalid_messages_request",
+        ),
+        ("tools", json!([]), "invalid_messages_request"),
+        ("stop_sequences", json!(["."]), "invalid_messages_request"),
+        ("temperature", json!(0.5), "unsupported_sampling"),
+        (
+            "messages",
+            json!([{"role":"assistant","content":"wrong"}]),
+            "invalid_messages",
+        ),
+        (
+            "messages",
+            json!([{"role":"user","content":[{"type":"image","source":{}}]}]),
+            "invalid_messages_request",
+        ),
+        (
+            "messages",
+            json!([{"role":"user","content":[{"type":"text","text":"ok","cache_control":{"type":"ephemeral"}}]}]),
+            "invalid_messages_request",
+        ),
+        (
+            "messages",
+            json!([{"role":"user","content":[]}]),
+            "invalid_messages",
+        ),
+    ] {
+        let mut input = anthropic_input(false, 1);
+        input[field] = value;
+        cases.push((
+            "POST",
+            MESSAGES_PATH,
+            input.to_string(),
+            VERSION,
+            if field == "model" { 404 } else { 400 },
+            code,
+        ));
+    }
+    cases.extend([
+        (
+            "POST",
+            MESSAGES_PATH,
+            "{}".into(),
+            "anthropic-version: 2026-01-01\r\n",
+            400,
+            "unsupported_anthropic_version",
+        ),
+        (
+            "POST",
+            MESSAGES_PATH,
+            "{}".into(),
+            "anthropic-beta: tools\r\n",
+            400,
+            "unsupported_beta",
+        ),
+        (
+            "POST",
+            MESSAGES_PATH,
+            "{}".into(),
+            "anthropic-version: 2023-06-01\r\nanthropic-version: 2026-10-21\r\n",
+            400,
+            "unsupported_anthropic_version",
+        ),
+        (
+            "GET",
+            MESSAGES_PATH,
+            "{}".into(),
+            VERSION,
+            405,
+            "method_not_allowed",
+        ),
+        (
+            "POST",
+            COUNT_PATH,
+            anthropic_input(false, 1).to_string(),
+            VERSION,
+            400,
+            "unsupported_count_option",
+        ),
+        (
+            "POST",
+            MESSAGES_PATH,
+            "{}".into(),
+            "Origin: https://example.invalid\r\n",
+            403,
+            "local_only",
+        ),
+        (
+            "POST",
+            MESSAGES_PATH,
+            "z".repeat(65537),
+            VERSION,
+            413,
+            "request_too_large",
+        ),
+    ]);
+    for (method, path, body, header, status, code) in cases {
+        let (actual, headers, err) = wire::roundtrip(
+            &server,
+            &backend,
+            wire::request(method, path, port, &body, header),
+        );
+        assert_eq!(actual, status, "{err}");
+        assert_eq!(err["type"], "error");
+        assert_eq!(
+            err["error"]["type"],
+            match status {
+                403 => "permission_error",
+                404 => "not_found_error",
+                413 => "request_too_large",
+                _ => "invalid_request_error",
+            }
+        );
+        assert_eq!(err["error"]["code"], code);
+        let id = err["request_id"].as_str().unwrap();
+        assert!(id.starts_with("req_") && headers.contains(&format!("request-id: {id}")));
+        assert!(err.get("content").is_none());
+    }
+    assert_eq!(backend.counts.get(), 0);
+    assert_eq!(backend.completions.get(), 0);
+}
+
+#[test]
+fn anthropic_named_sse_is_live_and_never_finishes_after_an_error() {
+    use rustilio_engine::{Stop, local_chat_api::ServeOutcome};
+    for (mode, expected) in [
+        (Mode::Normal, ServeOutcome::StreamComplete(Stop::TokenLimit)),
+        (Mode::ImmediateEos, ServeOutcome::StreamComplete(Stop::Eos)),
+        (Mode::DecodeFault, ServeOutcome::StreamFailed),
+    ] {
+        let server = LoopbackChat::bind(0).unwrap();
+        let port = server.port();
+        let (go, gate) = std::sync::mpsc::channel();
+        let backend = AnthropicFixture::new(mode, Some(gate));
+        let client = std::thread::spawn(move || {
+            let mut client = wire::SseClient::open(
+                port,
+                wire::request(
+                    "POST",
+                    MESSAGES_PATH,
+                    port,
+                    &anthropic_input(true, 2).to_string(),
+                    VERSION,
+                ),
+            );
+            let start = client.named("message_start");
+            assert_eq!(start["message"]["model"], MODEL_ID);
+            assert_eq!(start["message"]["content"], json!([]));
+            assert_eq!(start["message"]["stop_reason"], Value::Null);
+            assert_eq!(start["message"]["usage"]["input_tokens"], 2);
+            assert_eq!(start["message"]["usage"]["output_tokens"], 0);
+            if !matches!(mode, Mode::ImmediateEos) {
+                assert_eq!(
+                    client.named("content_block_start")["content_block"],
+                    json!({"type":"text","text":""})
+                );
+                assert_eq!(
+                    client.named("content_block_delta")["delta"],
+                    json!({"type":"text_delta","text":"Hello"})
+                );
+                go.send(()).unwrap();
+            }
+            match mode {
+                Mode::DecodeFault => {
+                    let fault = client.named("error");
+                    assert_eq!(fault["error"]["type"], "api_error");
+                    assert_eq!(fault["error"]["code"], "inference_failed");
+                    assert!(fault.get("usage").is_none());
+                }
+                _ => {
+                    let eos = matches!(mode, Mode::ImmediateEos);
+                    if !eos {
+                        assert_eq!(client.named("content_block_delta")["delta"]["text"], "!");
+                        assert_eq!(client.named("content_block_stop")["index"], 0);
+                    }
+                    let end = client.named("message_delta");
+                    assert_eq!(
+                        end["delta"],
+                        json!({"stop_reason":if eos {"end_turn"} else {"max_tokens"},"stop_sequence":null})
+                    );
+                    assert_eq!(end["usage"]["output_tokens"], if eos { 0 } else { 2 });
+                    client.named("message_stop");
+                }
+            }
+            client.http_end();
+        });
+        assert_eq!(server.serve_one(&backend).unwrap(), expected);
+        client.join().unwrap();
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn anthropic_detected_tcp_reset_cannot_complete() {
+    use rustilio_engine::local_chat_api::ServeOutcome;
+    let server = LoopbackChat::bind(0).unwrap();
+    let port = server.port();
+    let (go, gate) = std::sync::mpsc::channel();
+    let backend = AnthropicFixture::new(Mode::Reset, Some(gate));
+    let client = std::thread::spawn(move || {
+        let mut client = wire::SseClient::open(
+            port,
+            wire::request(
+                "POST",
+                MESSAGES_PATH,
+                port,
+                &anthropic_input(true, 9).to_string(),
+                VERSION,
+            ),
+        );
+        client.named("message_start");
+        client.named("content_block_start");
+        assert_eq!(
+            client.named("content_block_delta")["delta"]["text"],
+            "Hello"
+        );
+        client.reset();
+        go.send(()).unwrap();
+    });
+    assert_eq!(
+        server.serve_one(&backend).unwrap(),
+        ServeOutcome::StreamDisconnected
+    );
+    client.join().unwrap();
+    assert_eq!(backend.live.decoded.get(), 1);
+    assert_eq!(backend.live.emitted.get(), 1);
+    let (s, _, b) = wire::roundtrip(
+        &server,
+        &backend,
+        wire::request(
+            "POST",
+            MESSAGES_PATH,
+            port,
+            &anthropic_input(false, 1).to_string(),
+            VERSION,
+        ),
+    );
+    assert_eq!(s, 200);
+    assert_eq!(b["content"][0]["text"], "Hello");
+}
+
+#[test]
+#[ignore = "requires the released Anthropic Python SDK"]
+fn official_anthropic_sdk_reads_messages_count_and_failures() {
+    use rustilio_engine::{Stop, local_chat_api::ServeOutcome};
+    let server = LoopbackChat::bind(0).unwrap();
+    let backend = AnthropicFixture::new(Mode::Normal, None);
+    let child = wire::sdk_client(wire::Sdk::AnthropicPython, server.port(), "fixture", 7);
+    let outcomes = (0..7)
+        .map(|_| server.serve_one(&backend).unwrap())
+        .collect::<Vec<_>>();
+    wire::sdk_output(child);
+    assert_eq!(
+        outcomes,
+        [
+            ServeOutcome::Json(200),
+            ServeOutcome::Json(200),
+            ServeOutcome::StreamComplete(Stop::TokenLimit),
+            ServeOutcome::Json(404),
+            ServeOutcome::Json(503),
+            ServeOutcome::StreamFailed,
+            ServeOutcome::Json(200)
+        ]
+    );
+    assert_eq!(backend.completions.get(), 2);
+    assert_eq!(backend.counts.get(), 4);
+}
