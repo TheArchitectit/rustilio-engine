@@ -1,8 +1,9 @@
 //! Compact absolute GGUF range coverage for real Inkling tests.
 use sha2::{Digest, Sha256};
 use std::{
+    cell::RefCell,
     collections::BTreeMap,
-    fs,
+    fs::File,
     io::{self, Read, Seek, SeekFrom},
     path::Path,
 };
@@ -11,7 +12,7 @@ pub type Span = (u64, u64, usize, String);
 
 pub struct Ranges {
     spans: Vec<Span>,
-    payload: Vec<u8>,
+    payload: RefCell<File>,
 }
 impl Ranges {
     pub fn load(dir: &Path, spans: Vec<Span>, pins: &str) -> Self {
@@ -27,16 +28,32 @@ impl Ranges {
             .collect();
         assert_eq!(expected.len(), spans.len());
         assert!(spans.windows(2).all(|w| w[0].0 + w[0].1 <= w[1].0));
-        let payload = fs::read(dir.join("ranges.bin")).unwrap();
-        assert_eq!(payload.len() as u64, spans.iter().map(|s| s.1).sum::<u64>());
+        let mut payload = File::open(dir.join("ranges.bin")).unwrap();
+        let length = payload.metadata().unwrap().len();
+        assert_eq!(length, spans.iter().map(|s| s.1).sum::<u64>());
+        let mut buf = vec![0_u8; 65_536];
         for (a, n, at, sha) in &spans {
             assert_eq!(expected[&(*a, *n)], sha);
-            assert_eq!(
-                *sha,
-                format!("{:x}", Sha256::digest(&payload[*at..*at + *n as usize]))
+            let offset = *at as u64;
+            assert!(
+                offset <= length && *n <= length - offset,
+                "compact coverage outside proof store"
             );
+            payload.seek(SeekFrom::Start(offset)).unwrap();
+            let mut remaining = *n;
+            let mut hash = Sha256::new();
+            while remaining > 0 {
+                let size = remaining.min(buf.len() as u64) as usize;
+                payload.read_exact(&mut buf[..size]).unwrap();
+                hash.update(&buf[..size]);
+                remaining -= size as u64;
+            }
+            assert_eq!(*sha, format!("{:x}", hash.finalize()));
         }
-        Self { spans, payload }
+        Self {
+            spans,
+            payload: RefCell::new(payload),
+        }
     }
 }
 
@@ -73,8 +90,10 @@ impl<const N: usize> Read for Pack<'_, N> {
                 .iter()
                 .find(|&&(a, n, ..)| a <= start && end <= a + n)
             {
-                let i = at + (start - a) as usize;
-                out.copy_from_slice(&r.payload[i..i + out.len()]);
+                let offset = *at as u64 + (start - a);
+                let mut payload = r.payload.borrow_mut();
+                payload.seek(SeekFrom::Start(offset))?;
+                payload.read_exact(out)?;
                 self.offset = end;
                 return Ok(out.len());
             }
