@@ -1,0 +1,8 @@
+# Design and risk controls
+
+- The independent llama.cpp graph at `972b5fc` and tagged Strata `v0.2.38` agree on pre-normalized mixer, residual, post-attention normalization, MoE, and final residual. Norm weights in GGUF already carry the checkpoint offsets. The first block uses Gated DeltaNet. Text token embeddings can feed that block without guessing a tokenizer/template.
+- Share the existing Rust mixer, bounded GGUF index/row API and MoE primitive. This API validates the real block-0 shape. It adds neither a new runtime nor a separate token generator.
+- Block state must not move when expert I/O fails after the mixer calculated its provisional update. The mixer evaluates a private finish callback on the provisional output before it commits state. The block's callback applies residual and experts. Existing mixer callers keep their original step semantics.
+- The FP64 oracle reads independently indexed and dequantized GGUF rows. It derives routed expert IDs from actual checkpoint embeddings, recurrence and router, then loads only the independently selected pinned expert ranges. Check exact ordered routes with a minimum top-8 margin. Verify the pinned embeddings and all bytes needed by the oracle; no whole-model execution.
+- Risk: storing unverified or duplicate sparse checkpoint carriers can hide unexpected data or consume the budget. Store one temporary carrier at a time, check each required byte range and refuse unknown ranges in Rust. No credentials, payload bytes or full-model claims in the package.
+- CPU proof is the present release gate. Actual CUDA, central DevGate ingestion and RedEye acceptance require their own working infrastructure and cannot be reported as executed here.
