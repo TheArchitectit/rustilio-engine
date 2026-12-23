@@ -124,8 +124,17 @@ fn text(raw_dir: Vec<u8>, page: u64) -> ExactRanges {
     text_with_tensor_format(raw_dir, page, "F32")
 }
 fn text_with_tensor_format(raw_dir: Vec<u8>, page: u64, format: &str) -> ExactRanges {
-    let raw = r#"{"arch":"inkling2_loop","format":"strata-v1.1","build":"test","section1_bytes":4,"section4_bytes":16,"num_physical_layers":1,"num_experts_per_layer":2,"trunk_tensors":[{"name":"a","format":"F32","shape":[1],"offset":0,"bytes":4}]}"#;
-    let m = raw_zstd(raw.replace("F32", format).as_bytes());
+    text_with_tensor_shape(raw_dir, page, format, &[1], 4)
+}
+fn text_with_tensor_shape(
+    raw_dir: Vec<u8>,
+    page: u64,
+    format: &str,
+    shape: &[u64],
+    tensor_bytes: u64,
+) -> ExactRanges {
+    let raw = serde_json::json!({"arch":"inkling2_loop","format":"strata-v1.1","build":"test","section1_bytes":tensor_bytes,"section4_bytes":16,"num_physical_layers":1,"num_experts_per_layer":2,"trunk_tensors":[{"name":"a","format":format,"shape":shape,"offset":0,"bytes":tensor_bytes}]});
+    let m = raw_zstd(raw.to_string().as_bytes());
     let table = if page == 4096 { 16 } else { 32 };
     let mut h = header(false, table);
     for (i, data, offset, flags) in [(0, &m, page, 0), (3, &raw_dir, 2 * page, 1)] {
@@ -139,7 +148,7 @@ fn text_with_tensor_format(raw_dir: Vec<u8>, page: u64, format: &str) -> ExactRa
             Sha256::digest(data).into(),
         );
     }
-    section(&mut h, table, 1, 3 * page, 4, 0, [0; 32]);
+    section(&mut h, table, 1, 3 * page, tensor_bytes, 0, [0; 32]);
     section(&mut h, table, 4, 4 * page, 16, 0, [0; 32]);
     ExactRanges::new(5 * page, h)
         .add(page, m)
@@ -503,5 +512,144 @@ fn exact_native_value_windows_match_independent_cpp_bits() {
     assert_eq!((cases, nvalues, range_bytes), (9, 8373, 26148));
     eprintln!(
         "{cases} bounded value windows, {nvalues} fp32 bit patterns, {range_bytes} raw provider bytes"
+    );
+}
+
+#[test]
+fn q8_row_window_uses_selected_scale_and_splits_exact_reads() {
+    let base = 3 * 4096;
+    let selected = base + 4;
+    let codes = base + 2 * 4 + 5 + 1;
+    let source = text_with_tensor_shape(directory(), 4096, "Q8_ROW", &[2, 5], 18)
+        .add(selected, 0.5f32.to_le_bytes().to_vec())
+        .add(codes, vec![128, 0, 127]);
+    let mut reader = NativeTensorReader::open(source).unwrap();
+    assert_eq!(
+        reader.read_q8_row_fp32("a", 1, 1, 3).unwrap(),
+        vec![-64.0, 0.0, 63.5]
+    );
+    assert_eq!(&reader.into_inner().read[3..], &[(selected, 4), (codes, 3)]);
+}
+
+#[test]
+fn q8_row_preflight_rejects_shape_length_format_bounds_and_large_requests() {
+    let valid = text_with_tensor_shape(directory(), 4096, "Q8_ROW", &[2, 5], 18);
+    let mut reader = NativeTensorReader::open(valid).unwrap();
+    for (name, row, start, count) in [
+        ("missing", 0, 0, 1),
+        ("a", 2, 0, 1),
+        ("a", 0, 4, 2),
+        ("a", 0, 5, 1),
+        ("a", u64::MAX, 0, 1),
+        ("a", 0, u64::MAX, 1),
+        ("a", 0, 0, 0),
+        ("a", 0, 0, MAX_FP32_WINDOW_ELEMENTS + 1),
+    ] {
+        assert!(reader.read_q8_row_fp32(name, row, start, count).is_err());
+    }
+    assert_eq!(reader.into_inner().read.len(), 3);
+    for (format, shape, bytes) in [
+        ("F32", &[1][..], 4),
+        ("Q8_ROW", &[2][..], 10),
+        ("Q8_ROW", &[2, 5][..], 17),
+        ("Q8_ROW", &[2, 5][..], 19),
+    ] {
+        let source = text_with_tensor_shape(directory(), 4096, format, shape, bytes);
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        assert!(reader.read_q8_row_fp32("a", 0, 0, 1).is_err());
+        assert_eq!(reader.into_inner().read.len(), 3);
+    }
+    let mut reader = NativeTensorReader::open(vision(vision_manifest("inkling2_vision"))).unwrap();
+    assert!(reader.read_q8_row_fp32("a", 0, 0, 1).is_err());
+    assert_eq!(reader.into_inner().read.len(), 2);
+}
+
+#[test]
+fn q8_row_rejects_nonfinite_scale_and_reports_missing_payload() {
+    let scale_at = 3 * 4096;
+    for s in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 1.0] {
+        let source = text_with_tensor_shape(directory(), 4096, "Q8_ROW", &[2, 5], 18)
+            .add(scale_at, s.to_le_bytes().to_vec());
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let error = reader
+            .read_q8_row_fp32("a", 0, 2, 1)
+            .unwrap_err()
+            .to_string();
+        let observed = reader.into_inner().read;
+        if s.is_finite() {
+            assert!(error.contains("non-metadata read"));
+            assert_eq!(&observed[3..], &[(scale_at, 4), (scale_at + 10, 1)]);
+        } else {
+            assert!(error.contains("not finite"));
+            assert_eq!(&observed[3..], &[(scale_at, 4)]);
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires exact provider metadata plus C++-planned two-range Q8_ROW samples"]
+fn exact_q8row_windows_match_independent_cpp_bits() {
+    let meta = std::env::var("INKLING_NATIVE_METADATA").expect("provider metadata directory");
+    let values = std::env::var("INKLING_NATIVE_Q8_VALUES").expect("provider Q8 directory");
+    let packs = [
+        ("sq10", 10_471_526_400, 10471514112, 10471403520),
+        ("sq15", 14_348_316_672, 14348304384, 14348193792),
+    ];
+    let mut total = (0, 0, 0);
+    for (key, extent, manifest, experts) in packs {
+        let m = Path::new(&meta).join(key);
+        let q = Path::new(&values).join(key);
+        let b = |file: &str| fs::read(m.join(file)).unwrap();
+        let mut source = ExactRanges::new(extent, b("header.bin"))
+            .add(manifest, b("section0.bin"))
+            .add(experts, b("section3.bin"));
+        let expected = fs::read_to_string(q.join("bits.tsv")).unwrap();
+        let rows: Vec<_> = expected
+            .lines()
+            .map(|s| s.split('\t').collect::<Vec<_>>())
+            .collect();
+        assert_eq!(rows.len(), 3, "{key}");
+        let mut requests = Vec::new();
+        for x in &rows {
+            let n: usize = x[3].parse().unwrap();
+            let a: u64 = x[4].parse().unwrap();
+            let b: u64 = x[5].parse().unwrap();
+            let scale = fs::read(q.join(format!("{a}.bin"))).unwrap();
+            let payload = fs::read(q.join(format!("{b}.bin"))).unwrap();
+            assert_eq!(scale.len(), 4);
+            assert_eq!(payload.len(), n);
+            let expected_scale: u32 = x[6].parse().unwrap();
+            assert_eq!(
+                u32::from_le_bytes(scale.as_slice().try_into().unwrap()),
+                expected_scale
+            );
+            source = source.add(a, scale).add(b, payload);
+            requests.extend([(a, 4), (b, n)]);
+            total.0 += 1;
+            total.1 += n;
+            total.2 += n + 4;
+        }
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        for x in &rows {
+            let n: usize = x[3].parse().unwrap();
+            let expected: Vec<u32> = x[7..].iter().map(|v| v.parse().unwrap()).collect();
+            let actual = reader
+                .read_q8_row_fp32(x[0], x[1].parse().unwrap(), x[2].parse().unwrap(), n)
+                .unwrap();
+            assert_eq!(expected.len(), n);
+            assert!(
+                actual.iter().map(|v| v.to_bits()).eq(expected),
+                "{key} {} row {} start {}",
+                x[0],
+                x[1],
+                x[2]
+            );
+        }
+        assert_eq!(&reader.into_inner().read[3..], requests, "{key}");
+    }
+    assert_eq!(total, (6, 3806, 3830));
+    eprintln!(
+        "Q8_ROW: {} windows, {} exact FP32 products, {} provider bytes",
+        total.0, total.1, total.2
     );
 }

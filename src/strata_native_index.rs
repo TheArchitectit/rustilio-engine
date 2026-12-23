@@ -1,6 +1,6 @@
 //! Bounded metadata index for Inkling text and vision native packs. This does
 //! not verify the weight sections or run a model. A bound reader can return
-//! small fixed-width windows of Section 1 values.
+//! bounded Section 1 windows: fixed-width values or Q8_ROW text-trunk values.
 
 use std::{
     collections::HashSet,
@@ -472,8 +472,9 @@ impl NativeIndex {
     }
 }
 
-/// Maximum number of values in a single fixed-width read. At most 4 MiB
-/// of raw storage and 4 MiB of decoded FP32 are needed for the request.
+/// Maximum number of values in a fixed-width or Q8_ROW window. Fixed-width
+/// reads use at most 4 MiB raw and 4 MiB decoded; Q8_ROW uses at most 1 MiB
+/// of codes plus one four-byte scale and 4 MiB decoded.
 pub const MAX_FP32_WINDOW_ELEMENTS: usize = 1024 * 1024;
 
 /// A native index bound to the reader from which it was parsed. Do not change
@@ -534,15 +535,7 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         // lies in Section 1 and the complete section lies inside the file.
         let at = self.index.header.sections[1].offset + t.offset + start_byte;
         let mut raw = vec![0; nbytes as usize];
-        self.source
-            .seek(SeekFrom::Start(at))
-            .and_then(|p| {
-                if p != at {
-                    return Err(std::io::Error::other("unexpected tensor seek position"));
-                }
-                self.source.read_exact(&mut raw)
-            })
-            .map_err(|e| invalid(&e.to_string()))?;
+        self.read_exact_at(at, &mut raw)?;
         let decoded = if width == 4 {
             raw.as_chunks::<4>()
                 .0
@@ -557,6 +550,82 @@ impl<R: Read + Seek> NativeTensorReader<R> {
                 .collect()
         };
         Ok(decoded)
+    }
+
+    /// Request a bounded window within one Q8_ROW text tensor row. Reads the
+    /// selected LE F32 scale and the requested signed-byte payload as two
+    /// logical read_exact spans. A partial-fill reader may need more calls,
+    /// and an adapter may prefetch. Returns IEEE F32 products without a BF16
+    /// downcast.
+    pub fn read_q8_row_fp32(
+        &mut self,
+        name: &str,
+        row: u64,
+        start: u64,
+        count: usize,
+    ) -> Result<Vec<f32>> {
+        if !(1..=MAX_FP32_WINDOW_ELEMENTS).contains(&count) {
+            return Err(invalid("Q8_ROW window outside element limit"));
+        }
+        if !matches!(self.index.kind, Kind::Text { .. }) {
+            return Err(invalid("Q8_ROW reads require a text trunk"));
+        }
+        let t = self
+            .index
+            .tensors
+            .iter()
+            .find(|t| t.name == name)
+            .ok_or_else(|| invalid("tensor not in Section 1 index"))?;
+        if t.format != "Q8_ROW" {
+            return Err(invalid("tensor is not Q8_ROW"));
+        }
+        let &[rows, columns] = t.shape.as_slice() else {
+            return Err(invalid("Q8_ROW tensor is not rank two"));
+        };
+        if columns
+            .checked_add(4)
+            .and_then(|stride| rows.checked_mul(stride))
+            != Some(t.bytes)
+        {
+            return Err(invalid("Q8_ROW byte length does not match shape"));
+        }
+        if row >= rows
+            || !start
+                .checked_add(count as u64)
+                .is_some_and(|end| end <= columns)
+        {
+            return Err(invalid("Q8_ROW window exceeds indexed row extent"));
+        }
+        // Pack stores all row scales, then all quantized rows. The shape
+        // check and bounds prove both requests stay inside the indexed tensor
+        // and keep the checked whole Section 1 arithmetic valid.
+        let base = self.index.header.sections[1].offset + t.offset;
+        let scale_at = base + row * 4;
+        let codes_at = base + rows * 4 + row * columns + start;
+        let mut scale = [0; 4];
+        self.read_exact_at(scale_at, &mut scale)?;
+        let scale = f32::from_le_bytes(scale);
+        if !scale.is_finite() {
+            return Err(invalid("Q8_ROW scale is not finite"));
+        }
+        let mut raw = vec![0; count];
+        self.read_exact_at(codes_at, &mut raw)?;
+        Ok(raw
+            .iter()
+            .map(|&q| f32::from(i8::from_ne_bytes([q])) * scale)
+            .collect())
+    }
+
+    fn read_exact_at(&mut self, at: u64, raw: &mut [u8]) -> Result<()> {
+        self.source
+            .seek(SeekFrom::Start(at))
+            .and_then(|p| {
+                if p != at {
+                    return Err(std::io::Error::other("unexpected tensor seek position"));
+                }
+                self.source.read_exact(raw)
+            })
+            .map_err(|e| invalid(&e.to_string()))
     }
 }
 
