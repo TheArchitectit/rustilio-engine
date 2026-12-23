@@ -1,0 +1,15 @@
+## ADDED Requirements
+
+### Requirement: Interior layer-19 coda residual
+
+The physical layer-19 adapter SHALL keep the four earlier bank states, mix those states plus the current row for attention, add the current row to the attention output, and mix the same bank plus that residual for the routed MLP.
+
+#### Scenario: Actual packed interior coda with controlled inputs
+
+- **WHEN** exact physical layer-19 ranges and the five controlled input groups are used directly or connected to the tested layer-18 output
+- **THEN** depth weights, ordered expert IDs, aggregate attention and MLP values and final hidden state SHALL match the independent proof within the stated bounds.
+
+#### Scenario: Unavailable final convolution data
+
+- **WHEN** a late read fails after attention and MLP staging
+- **THEN** the isolated layer-19 position SHALL not advance, and retry on valid bytes SHALL reproduce the tested uninterrupted results bitwise.
