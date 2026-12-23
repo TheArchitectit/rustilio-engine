@@ -20,8 +20,10 @@ mod mlp_boundary;
 pub use mlp_boundary::{NativeScalarMlpSession, NativeScalarMlpStep};
 mod routed_experts;
 mod sk_experts;
+mod token_boundaries;
 pub use expert_rows::{MAX_NATIVE_EXPERT_BODY_BYTES, NativeExpertMatrix};
 pub use routed_experts::NativeRoutedExpertOutput;
+pub use token_boundaries::{MAX_NATIVE_HEAD_TILE_ROWS, NativeScalarEmbedding, NativeScalarHead};
 
 const HEADER_BYTES: usize = 4096;
 const MAX_METADATA: u64 = 8 * 1024 * 1024;
@@ -91,6 +93,7 @@ pub struct NativeIndex {
     expert_geometry: Option<(u64, u64)>,
     scalar_router_profile: bool,
     scalar_mlp_profile: bool,
+    scalar_token_profile: Option<token_boundaries::TokenProfile>,
 }
 
 #[derive(Deserialize)]
@@ -422,6 +425,8 @@ impl NativeIndex {
         let scalar_router_profile =
             routed_experts::supports_router_profile(manifest.config.as_ref());
         let scalar_mlp_profile = mlp_boundary::supports_mlp_profile(manifest.config.as_ref());
+        let scalar_token_profile =
+            token_boundaries::TokenProfile::from_config(manifest.config.as_ref());
         let trunk_extent = header.sections[1].bytes;
         let (kind, tensors, experts, vram_order) =
             match (manifest.arch.as_str(), manifest.format.as_str()) {
@@ -491,6 +496,7 @@ impl NativeIndex {
             expert_geometry,
             scalar_router_profile,
             scalar_mlp_profile,
+            scalar_token_profile,
         })
     }
 

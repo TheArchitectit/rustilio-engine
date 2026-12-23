@@ -125,15 +125,19 @@ impl<R: Read + Seek> NativeTensorReader<R> {
 }
 
 fn scalar_logit(x: &[f32], weight: &[f32]) -> f32 {
+    // Tagged scalar router matmul adds a zero bias; the correction bias
+    // applies to the sigmoid scores, not to the logits.
+    scalar_dense_dot(x, weight) + 0.0
+}
+
+pub(super) fn scalar_dense_dot(x: &[f32], weight: &[f32]) -> f32 {
     let mut lanes = [0.0; 4];
     for (a, b) in x.as_chunks::<4>().0.iter().zip(weight.as_chunks::<4>().0) {
         for i in 0..4 {
             lanes[i] += a[i] * b[i];
         }
     }
-    // The tagged scalar matmul adds its zero bias after the dot; the real
-    // correction bias applies to the sigmoid scores below, not the logits.
-    ((lanes[0] + lanes[1]) + (lanes[2] + lanes[3])) + 0.0
+    (lanes[0] + lanes[1]) + (lanes[2] + lanes[3])
 }
 
 fn select(logits: &[f32], bias: &[f32]) -> Result<Vec<(u16, f32)>> {
