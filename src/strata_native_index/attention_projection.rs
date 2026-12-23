@@ -908,6 +908,143 @@ mod tests {
         assert!(head.to_string().contains("unsupported native head codec"));
     }
 
+    fn synthetic_head_reader(format: &str, width: usize) -> NativeTensorReader<NoWeights> {
+        const PADDED: usize = 201024;
+        let mut reader = projection_reader(vec![
+            Tensor {
+                name: "model.llm.norm.weight".to_owned(),
+                format: "F32".to_owned(),
+                shape: vec![H as u64],
+                offset: 0,
+                bytes: (4 * H) as u64,
+            },
+            Tensor {
+                name: "model.llm.unembed.weight".to_owned(),
+                format: format.to_owned(),
+                shape: vec![PADDED as u64, H as u64],
+                offset: 16_384,
+                bytes: (PADDED * width) as u64,
+            },
+        ]);
+        let cfg = serde_json::json!({"text_config": {
+            "vocab_size": PADDED, "unpadded_vocab_size": 200058, "hidden_size": H,
+            "rms_norm_eps": 1e-6, "final_logit_softcapping": 30.0,
+        }});
+        reader.index.scalar_token_profile =
+            super::super::token_boundaries::TokenProfile::from_config(Some(&cfg));
+        reader
+    }
+
+    #[test]
+    fn native_public_head_rejects_supported_codecs_with_bad_extent_before_io() {
+        for (format, width) in [("BF16", H * 2), ("S6_K", H / 256 * 198)] {
+            let mut reader = synthetic_head_reader(format, width);
+            reader.index.tensors[1].bytes -= 1;
+            let short = reader.eval_native_text_head_scalar(&[0.0; H]).unwrap_err();
+            assert!(
+                short
+                    .to_string()
+                    .contains("invalid native token matrix geometry"),
+                "{format}: {short}"
+            );
+        }
+    }
+
+    #[test]
+    fn native_public_head_restarts_exact_plan_after_last_tile_read_failure() {
+        use super::super::token_boundaries::MAX_NATIVE_HEAD_TILE_ROWS as TILE;
+        const ROW: usize = H * 2;
+        const VOCAB: usize = 200058;
+        const HEAD_AT: u64 = 16_384;
+        const TIED: [usize; 2] = [3, VOCAB - 1];
+
+        struct HeadRead {
+            block: usize,
+            total: usize,
+            seek_pending_read: bool,
+            fail_last_once: bool,
+        }
+        impl Seek for HeadRead {
+            fn seek(&mut self, target: SeekFrom) -> io::Result<u64> {
+                assert!(!self.seek_pending_read);
+                let expected = if self.block == 0 {
+                    0
+                } else {
+                    HEAD_AT + ((self.block - 1) * TILE * ROW) as u64
+                };
+                assert_eq!(target, SeekFrom::Start(expected));
+                self.seek_pending_read = true;
+                Ok(expected)
+            }
+        }
+        impl Read for HeadRead {
+            fn read(&mut self, dest: &mut [u8]) -> io::Result<usize> {
+                assert!(self.seek_pending_read);
+                self.seek_pending_read = false;
+                self.total += 1;
+                if self.block == 0 {
+                    assert_eq!(dest.len(), 4 * H);
+                    for element in dest.as_chunks_mut::<4>().0 {
+                        *element = 1.0_f32.to_le_bytes();
+                    }
+                    self.block += 1;
+                } else {
+                    let first = (self.block - 1) * TILE;
+                    assert!(first < VOCAB, "padding request");
+                    let rows = TILE.min(VOCAB - first);
+                    assert_eq!(dest.len(), rows * ROW);
+                    self.block += 1;
+                    if first + rows == VOCAB {
+                        assert!(rows < TILE, "fixture must cover a short tail tile");
+                        self.block = 0;
+                        if std::mem::take(&mut self.fail_last_once) {
+                            return Err(io::Error::other(
+                                "synthetic final native head tile failure",
+                            ));
+                        }
+                    }
+                    dest.fill(0);
+                    for id in TIED
+                        .into_iter()
+                        .filter(|id| (first..first + rows).contains(id))
+                    {
+                        let at = (id - first) * ROW;
+                        dest[at..at + 2].copy_from_slice(&0x3f80_u16.to_le_bytes());
+                    }
+                }
+                Ok(dest.len())
+            }
+        }
+        let mut reader = NativeTensorReader {
+            index: synthetic_head_reader("BF16", ROW).index,
+            source: HeadRead {
+                block: 0,
+                total: 0,
+                seek_pending_read: false,
+                fail_last_once: true,
+            },
+        };
+        let mut input = [0.0; H];
+        input[0] = 1.0;
+        let reads = 1 + VOCAB.div_ceil(TILE);
+        let err = reader.eval_native_text_head_scalar(&input).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("synthetic final native head tile failure")
+        );
+        assert_eq!(reader.source.total, reads);
+        let retry = reader.eval_native_text_head_scalar(&input).unwrap();
+        assert_eq!(reader.source.total, 2 * reads);
+        assert_eq!(retry.winning_id, TIED[0]);
+        assert_eq!(retry.scores.len(), VOCAB);
+        let winner = retry.scores[TIED[0]];
+        assert!(winner > 0.0);
+        for (id, score) in retry.scores.iter().enumerate() {
+            let expected = if TIED.contains(&id) { winner } else { 0.0 };
+            assert_eq!(score.to_bits(), expected.to_bits(), "score {id}");
+        }
+    }
+
     #[test]
     fn native_projection_bfloat16_alias_matches_canonical_row_plan() {
         for format in ["BF16", "bfloat16"] {

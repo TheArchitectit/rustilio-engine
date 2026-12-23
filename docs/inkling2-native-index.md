@@ -123,7 +123,7 @@ Each visit holds 13,824 lag bytes and 36,864 static tap bytes before allocation 
 
 ## Staged FP16 row for scalar GQA
 
-`prepare_append` rounds and validates a single K/V row without allocating a page or publishing cache state. The preview includes the pending row and the exact future local eviction range. `eval_staged` runs the same scalar GQA evaluator against that preview. Dropping it leaves the accepted cursor, ring and pages unchanged; `commit` publishes the prepared row. Immediate `append` still performs the prepare and commit together. The exclusive borrow keeps one pending row tied to its own visit cache, and the preview holds 4 KiB of row bits. A commit can allocate a 256 KiB page and is not an aggregate or allocator transaction. This is not a full token transaction: ShortConv, other visits, output and host budgeting remain separate.
+`prepare_append` rounds and validates a single K/V row without allocating a page or publishing cache state. The preview includes the pending row and the exact future local eviction range. `eval_staged` runs the same scalar GQA evaluator against that preview. Dropping it leaves the accepted cursor, ring and pages unchanged; `commit` publishes the prepared row. Immediate `append` still performs the prepare and commit together. The exclusive borrow keeps one pending row tied to its own visit cache, and the preview holds 4 KiB of row bits. A sparse-cache commit can allocate a 256 KiB page; reserved local commits reuse existing pages. Neither is an aggregate or allocator transaction. This is not a full token transaction: ShortConv, other visits, output and host budgeting remain separate.
 
 ## Staged ShortConv lag updates
 
