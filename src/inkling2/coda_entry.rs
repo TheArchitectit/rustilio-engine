@@ -1,4 +1,4 @@
-//! Controlled Inkling coda visits for physical layers 18 and 19.
+//! Controlled Inkling coda visits for physical layers 18 through 20.
 //! This operator accepts explicit predecessor banks and does not run repeated passes.
 use super::{
     MoeOutput, PackedMoe, bad,
@@ -14,6 +14,7 @@ use std::io::{Read, Seek};
 
 const ENTRY: u32 = 18;
 const NEXT: u32 = 19;
+const Q8: u32 = 20;
 
 pub struct CodaEntryInput<'a> {
     pub embedding: &'a [f32],
@@ -61,6 +62,7 @@ struct PendingMlp {
 }
 
 pub struct CodaStatic19<'a>(CodaVisit<'a>);
+pub struct CodaStatic20<'a>(CodaVisit<'a>);
 pub struct CodaEntry18<'a>(CodaVisit<'a>);
 
 struct CodaVisit<'a> {
@@ -86,7 +88,7 @@ impl<'a> CodaVisit<'a> {
             if index.metadata.get(&format!("inkling2_loop.{name}"))
                 != Some(&Metadata::U32(expected))
             {
-                return Err(bad("unsupported first coda visit schedule"));
+                return Err(bad("unsupported coda visit schedule"));
             }
         }
         let eps = match index
@@ -108,9 +110,14 @@ impl<'a> CodaVisit<'a> {
             attn: match physical {
                 ENTRY => PackedAttention::bind_coda_entry(index)?,
                 NEXT => PackedAttention::bind_coda_next(index)?,
+                Q8 => PackedAttention::bind_coda_q8(index)?,
                 _ => return Err(bad("unsupported coda physical visit")),
             },
-            moe: PackedMoe::bind(index, physical)?,
+            moe: if physical == Q8 {
+                PackedMoe::bind_unscaled_q8_coda20(index)?
+            } else {
+                PackedMoe::bind(index, physical)?
+            },
             attn_query: t("attn_res_query.weight", &[HIDDEN as u64])?,
             mlp_query: t("ffn_res_query.weight", &[HIDDEN as u64])?,
             mlp_norm: t("ffn_norm.weight", &[HIDDEN as u64])?,
@@ -222,15 +229,45 @@ impl<'a> CodaStatic19<'a> {
         backend: &dyn Backend,
         input: CodaStaticInput<'_>,
     ) -> Result<CodaStaticOutput> {
+        self.0.step_interior(file, backend, input)
+    }
+}
+
+impl<'a> CodaStatic20<'a> {
+    pub fn bind(index: &'a Index) -> Result<Self> {
+        Ok(Self(CodaVisit::bind_visit(index, Q8)?))
+    }
+    pub fn position(&self) -> usize {
+        self.0.attn.position()
+    }
+
+    /// An interior visit reuses the existing four snapshots and adds back its current residual.
+    pub fn step(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        input: CodaStaticInput<'_>,
+    ) -> Result<CodaStaticOutput> {
+        self.0.step_interior(file, backend, input)
+    }
+}
+
+impl CodaVisit<'_> {
+    /// An interior visit reuses the existing four snapshots and adds back its current residual.
+    fn step_interior(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        input: CodaStaticInput<'_>,
+    ) -> Result<CodaStaticOutput> {
         let CodaStaticInput { bank, current } = input;
         let [a, b, c, d] = bank;
         let states = [a, b, c, d, current];
         check(&states)?;
-        let (attention_mix, attention_in) = depth_mix(states, &read(self.0.attn_query, file)?)?;
-        let attn =
-            self.0
-                .attn
-                .stage_mixed(file, backend, a.to_vec(), attention_in.clone(), None)?;
+        let (attention_mix, attention_in) = depth_mix(states, &read(self.attn_query, file)?)?;
+        let attn = self
+            .attn
+            .stage_mixed(file, backend, a.to_vec(), attention_in.clone(), None)?;
         let attention_residual: Vec<_> = attn
             .output
             .post_convolution
@@ -239,8 +276,8 @@ impl<'a> CodaStatic19<'a> {
             .map(|(x, y)| x + y)
             .collect();
         finite(&attention_residual)?;
-        let pending = self.0.stage_mlp(file, backend, bank, &attention_residual)?;
-        let attention = self.0.commit(attn, pending.lag);
+        let pending = self.stage_mlp(file, backend, bank, &attention_residual)?;
+        let attention = self.commit(attn, pending.lag);
         Ok(CodaStaticOutput {
             attention_mix,
             attention_in,

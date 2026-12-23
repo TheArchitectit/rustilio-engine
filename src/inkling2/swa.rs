@@ -186,6 +186,10 @@ impl<'a> PackedAttention<'a> {
         Self::bind_for_layer(index, 19)
     }
 
+    pub(super) fn bind_coda_q8(index: &'a Index) -> Result<Self> {
+        Self::bind_for_layer(index, 20)
+    }
+
     fn bind_for_layer(index: &'a Index, layer: u32) -> Result<Self> {
         if index.architecture() != Some("inkling2_loop") {
             return Err(bad("prelude attention expects an inkling2_loop GGUF"));
@@ -225,7 +229,8 @@ impl<'a> PackedAttention<'a> {
         let q8 = Kind::Q8_0;
         // This is the packed-branch layout with raw four-tap coefficients,
         // combined gate/up and a single shared attention input norm.
-        let _ = bind_layer("ffn_gate_up_exps.weight", Kind::Nvfp4, &[HIDDEN, 2304, 128])?;
+        let expert_kind = if layer == 20 { Kind::Q8_0 } else { Kind::Nvfp4 };
+        let _ = bind_layer("ffn_gate_up_exps.weight", expert_kind, &[HIDDEN, 2304, 128])?;
         let inputs = if matches!(layer, 5 | 11 | 17) {
             let floor = match index
                 .metadata

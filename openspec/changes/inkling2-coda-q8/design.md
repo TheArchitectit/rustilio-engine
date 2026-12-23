@@ -1,0 +1,1 @@
+Keep the existing scaled adapter binding contract. An explicit layer-20 binder requires both Q8_0 projections and absence of side scales. Reuse the interior recurrence with independent visit state. Verify against real independently pinned input ranges in both proof modes.
