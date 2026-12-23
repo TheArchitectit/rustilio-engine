@@ -10,8 +10,8 @@ use super::mlp_boundary::rms_unweighted;
 use super::routed_experts::scalar_dense_dot;
 use super::{Kind, NativeTensorReader, invalid};
 
-const CORE_START: usize = 6;
-const CORE_END: usize = 18;
+pub(super) const CORE_START: usize = 6;
+pub(super) const CORE_END: usize = 18;
 const PASSES: usize = 3;
 const RANK: usize = 64;
 
