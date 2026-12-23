@@ -5,8 +5,12 @@ use std::io::{Read, Seek};
 use crate::Result;
 
 use super::attention_projection::{HEAD_DIM, HEADS, KV_HEADS, LAYERS, Q, REL_DIM};
+use super::kv_fp16::NativeScalarKvView;
 use super::routed_experts::scalar_dense_dot;
-use super::{Kind, NativeScalarFp16Kv, NativeScalarKvMode, NativeTensorReader, invalid};
+use super::{
+    Kind, NativeScalarFp16Kv, NativeScalarFp16KvAppend, NativeScalarKvMode, NativeTensorReader,
+    invalid,
+};
 
 const EXTENT: usize = 1024;
 const REL_WIDTH: usize = EXTENT + 1;
@@ -88,6 +92,26 @@ impl NativeScalarGqa {
     pub fn eval(
         &self,
         cache: &NativeScalarFp16Kv,
+        position: u32,
+        inputs: NativeScalarGqaInputs<'_>,
+    ) -> Result<NativeScalarGqaOutput> {
+        self.eval_view(cache, position, inputs)
+    }
+
+    /// Evaluate the pending position with the row rounded to tagged FP16 and
+    /// included in attention. Neither this call nor evaluation failure commits
+    /// the staged cache row; the caller owns the enclosing transaction.
+    pub fn eval_staged(
+        &self,
+        cache: &NativeScalarFp16KvAppend<'_>,
+        inputs: NativeScalarGqaInputs<'_>,
+    ) -> Result<NativeScalarGqaOutput> {
+        self.eval_view(cache, cache.position(), inputs)
+    }
+
+    fn eval_view(
+        &self,
+        cache: &impl NativeScalarKvView,
         position: u32,
         inputs: NativeScalarGqaInputs<'_>,
     ) -> Result<NativeScalarGqaOutput> {

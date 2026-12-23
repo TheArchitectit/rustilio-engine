@@ -27,7 +27,7 @@ mod expert_rows;
 mod gqa;
 pub use gqa::{NativeScalarGqa, NativeScalarGqaInputs, NativeScalarGqaOutput};
 mod kv_fp16;
-pub use kv_fp16::{NativeScalarFp16Kv, NativeScalarKvMode};
+pub use kv_fp16::{NativeScalarFp16Kv, NativeScalarFp16KvAppend, NativeScalarKvMode};
 mod loop_controller;
 pub use loop_controller::{NativeScalarControllerKind, NativeScalarLoopController};
 mod mlp_boundary;
