@@ -214,6 +214,7 @@ mod tests {
     }
 }
 
+pub mod coda_entry;
 pub mod layer_zero;
 pub mod output_head;
 pub mod repeat_entry;

@@ -175,6 +175,14 @@ impl<'a> PackedAttention<'a> {
         if layer > 17 {
             return Err(bad("attention is only bound through the first core pass"));
         }
+        Self::bind_for_layer(index, layer)
+    }
+
+    pub(super) fn bind_coda_entry(index: &'a Index) -> Result<Self> {
+        Self::bind_for_layer(index, 18)
+    }
+
+    fn bind_for_layer(index: &'a Index, layer: u32) -> Result<Self> {
         if index.architecture() != Some("inkling2_loop") {
             return Err(bad("prelude attention expects an inkling2_loop GGUF"));
         }

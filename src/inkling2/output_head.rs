@@ -168,10 +168,13 @@ fn check_state(state: &[f32]) -> Result<()> {
     Ok(())
 }
 
-fn depth_mix(states: [&[f32]; 5], query: &[f32]) -> Result<([f32; 5], Vec<f32>)> {
+pub(super) fn depth_mix<const N: usize>(
+    states: [&[f32]; N],
+    query: &[f32],
+) -> Result<([f32; N], Vec<f32>)> {
     let mut bank = states.map(<[f32]>::to_vec);
     let scale = (H as f32).sqrt().recip();
-    let mut scores = [0.0; 5];
+    let mut scores = [0.0; N];
     for (score, state) in scores.iter_mut().zip(&mut bank) {
         rms(state, None, EPS)?;
         *score = scale * dot(state, query);
