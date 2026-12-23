@@ -1,8 +1,8 @@
 //! Bounded metadata index for Inkling text and vision native packs. The bound
 //! reader offers Section 1 windows, Section 4 scalar SF4/MX8 rows, and bounded
 //! scalar SF4/MX8 and S_K expert evaluation, with or without native top-eight
-//! routing and one-token reduction. It does not verify weight section digests
-//! or run the model graph.
+//! routing and one-token reduction. A separate session adds RMS normalization,
+//! static MLP ShortConv and residual. No weight digest or model graph runs here.
 
 use std::{
     collections::HashSet,
@@ -16,6 +16,8 @@ use sha2::{Digest, Sha256};
 use crate::{Error, Result};
 
 mod expert_rows;
+mod mlp_boundary;
+pub use mlp_boundary::{NativeScalarMlpSession, NativeScalarMlpStep};
 mod routed_experts;
 mod sk_experts;
 pub use expert_rows::{MAX_NATIVE_EXPERT_BODY_BYTES, NativeExpertMatrix};
@@ -88,6 +90,7 @@ pub struct NativeIndex {
     raw_manifest: Vec<u8>,
     expert_geometry: Option<(u64, u64)>,
     scalar_router_profile: bool,
+    scalar_mlp_profile: bool,
 }
 
 #[derive(Deserialize)]
@@ -418,6 +421,7 @@ impl NativeIndex {
         });
         let scalar_router_profile =
             routed_experts::supports_router_profile(manifest.config.as_ref());
+        let scalar_mlp_profile = mlp_boundary::supports_mlp_profile(manifest.config.as_ref());
         let trunk_extent = header.sections[1].bytes;
         let (kind, tensors, experts, vram_order) =
             match (manifest.arch.as_str(), manifest.format.as_str()) {
@@ -486,6 +490,7 @@ impl NativeIndex {
             raw_manifest,
             expert_geometry,
             scalar_router_profile,
+            scalar_mlp_profile,
         })
     }
 
@@ -521,6 +526,15 @@ impl<R: Read + Seek> NativeTensorReader<R> {
 
     pub fn into_inner(self) -> R {
         self.source
+    }
+
+    fn is_exact_f32_tensor(&self, name: &str, shape: &[u64], elements: usize) -> bool {
+        self.index.tensors.iter().any(|t| {
+            t.name == name
+                && t.format == "F32"
+                && t.shape == shape
+                && t.bytes == 4 * elements as u64
+        })
     }
 
     /// Request a nonempty contiguous storage-order window from a named

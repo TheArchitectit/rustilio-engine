@@ -17,6 +17,7 @@ struct ExactRanges {
     pieces: BTreeMap<u64, Vec<u8>>,
     read: Vec<(u64, usize)>,
     short_body_at: Option<u64>,
+    fail_once_on: Option<(u64, usize)>,
 }
 impl ExactRanges {
     fn new(extent: u64, h: Vec<u8>) -> Self {
@@ -26,6 +27,7 @@ impl ExactRanges {
             pieces: BTreeMap::from([(0, h)]),
             read: Vec::new(),
             short_body_at: None,
+            fail_once_on: None,
         }
     }
     fn add(mut self, at: u64, data: Vec<u8>) -> Self {
@@ -36,6 +38,15 @@ impl ExactRanges {
 impl Read for ExactRanges {
     fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
         self.read.push((self.at, b.len()));
+        if let Some((target, remaining)) = &mut self.fail_once_on
+            && self.at == *target
+        {
+            *remaining -= 1;
+            if *remaining == 0 {
+                self.fail_once_on = None;
+                return Err(io::Error::other("injected native body read failure"));
+            }
+        }
         if !self
             .at
             .checked_add(b.len() as u64)
@@ -1316,4 +1327,163 @@ fn exact_native_sk_indexed_reader_matches_tagged_scalar_cpu() {
         assert_eq!(&reader.into_inner().read[3..], expected);
     }
     assert_eq!(counts, (6, 22388736, 27648));
+}
+
+#[test]
+#[ignore = "requires exact native static MLP boundary reference and selected expert bodies"]
+fn exact_native_scalar_mlp_boundary_matches_tagged_causal_history() {
+    let root = std::env::var("INKLING_NATIVE_MLP_BOUNDARY").unwrap();
+    let root = Path::new(&root);
+    let meta = std::env::var("INKLING_NATIVE_METADATA").unwrap();
+    let meta = Path::new(&meta);
+    let mut total = (0, 0, 0);
+    for (key, layer) in [("sq20", 0), ("sq10", 20)] {
+        let dir = root.join(key);
+        let m = meta.join(key);
+        let h: serde_json::Value =
+            serde_json::from_slice(&fs::read(m.join("header.json")).unwrap()).unwrap();
+        let off = |i: usize| h["sections"][i]["offset"].as_u64().unwrap();
+        let read = |f: &str| fs::read(m.join(f)).unwrap();
+        let mut source = ExactRanges::new(h["size"].as_u64().unwrap(), read("header.bin"))
+            .add(off(0), read("section0.bin"))
+            .add(off(3), read("section3.bin"));
+        let plan: serde_json::Value =
+            serde_json::from_slice(&fs::read(dir.join("ranges.json")).unwrap()).unwrap();
+        let plan = &plan[&layer.to_string()];
+        let trunk = plan["trunk"].as_array().unwrap();
+        let bodies = plan["bodies"].as_array().unwrap();
+        let selected = plan["selected_by_variant"].as_array().unwrap();
+        let mut trunk_reads = Vec::new();
+        let mut body_reads = Vec::new();
+        for (entries, reads) in [(trunk, &mut trunk_reads), (bodies, &mut body_reads)] {
+            for e in entries {
+                let at = e["at"].as_u64().unwrap();
+                let n = e["bytes"].as_u64().unwrap() as usize;
+                let data = fs::read(dir.join(format!("{at}.bin"))).unwrap();
+                assert_eq!(data.len(), n);
+                assert_eq!(
+                    format!("{:x}", Sha256::digest(&data)),
+                    e["sha256"].as_str().unwrap()
+                );
+                source = source.add(at, data);
+                reads.push((at, n));
+                total.0 += n;
+            }
+        }
+        assert_eq!((trunk_reads.len(), body_reads.len()), (4, 15));
+        let read_set = |variant: usize| {
+            let mut order = trunk_reads[2..].to_vec();
+            for id in selected[variant].as_array().unwrap() {
+                let k = id.as_u64().unwrap().to_string();
+                let i = bodies
+                    .iter()
+                    .position(|b| b["label"].as_str() == Some(&k))
+                    .unwrap();
+                order.push(body_reads[i]);
+            }
+            order
+        };
+        let first = read_set(0);
+        let second = read_set(1);
+        let failed = second.last().unwrap().0;
+        source.fail_once_on = Some((failed, 1 + usize::from(first.iter().any(|r| r.0 == failed))));
+        let mut expected = trunk_reads[..2].to_vec();
+        let carrier = fs::read_to_string(dir.join(format!("{layer}-bits.tsv"))).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(carrier.as_bytes())),
+            plan["reference_sha256"].as_str().unwrap()
+        );
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        assert!(reader.start_native_scalar_mlp(24).is_err());
+        let mut session = reader.start_native_scalar_mlp(layer).unwrap();
+        assert!(session.history_bf16_bits().iter().all(|&x| x == 0));
+        assert!(session.step(&[0.0], &[0.0; 2304]).is_err());
+        assert!(session.step(&[f32::MAX; 2304], &[0.0; 2304]).is_err());
+        let parts: Vec<_> = carrier.lines().collect();
+        assert_eq!(parts.len(), 4 * 7);
+        for (pos, rows) in parts.as_chunks::<7>().0.iter().enumerate() {
+            let v = pos % 2;
+            let input: Vec<_> = (0_i32..2304)
+                .map(|i| {
+                    let r = (i * if v == 0 { 17 } else { 97 } + if v == 0 { 3 } else { 19 }) % 251;
+                    (r - 125) as f32 * if v == 0 { 1.0 / 256.0 } else { 1.0 / 512.0 }
+                })
+                .collect();
+            let residual: Vec<_> = (0..2304)
+                .map(|i| (((i * 13 + pos * 29) % 127) as i32 - 63) as f32 * (1.0 / 128.0))
+                .collect();
+            let order = if v == 0 { &first } else { &second };
+            if pos == 1 {
+                let before = session.history_bf16_bits().to_vec();
+                assert!(
+                    session
+                        .step(&input, &residual)
+                        .unwrap_err()
+                        .to_string()
+                        .contains("injected native body read failure")
+                );
+                assert_eq!(session.history_bf16_bits(), before);
+                expected.extend(order);
+            }
+            let actual = session.step(&input, &residual).unwrap();
+            expected.extend(order);
+            for (i, phase, values) in [
+                (0, "normalized", &actual.normalized),
+                (1, "logits", &actual.routed.logits),
+                (3, "reduced", &actual.routed.values),
+                (4, "convolved", &actual.convolved),
+                (5, "output", &actual.values),
+            ] {
+                let mut oracle = rows[i].split('\t');
+                assert_eq!(oracle.next(), Some(phase));
+                let bits: Vec<u32> = oracle.map(|v| v.parse().unwrap()).collect();
+                let mut n = 0;
+                let mut peak = 0.0_f32;
+                for (a, &b) in values.iter().zip(&bits) {
+                    n += usize::from(a.to_bits() != b);
+                    peak = peak.max((*a - f32::from_bits(b)).abs());
+                }
+                assert_eq!(values.len(), bits.len());
+                assert_eq!(n, 0, "{key} L{layer} p{pos} {phase}: peak {peak}");
+                total.1 += bits.len();
+            }
+            let pairs: Vec<_> = rows[2].split('\t').collect();
+            assert_eq!(pairs[0], "selected");
+            assert_eq!(pairs.len(), 17);
+            assert!(
+                actual
+                    .routed
+                    .selected
+                    .iter()
+                    .map(|&(id, w)| (id, w.to_bits()))
+                    .eq(pairs[1..]
+                        .as_chunks::<2>()
+                        .0
+                        .iter()
+                        .map(|&[id, w]| (id.parse().unwrap(), w.parse().unwrap())))
+            );
+            total.1 += 8;
+            let mut bf16 = rows[6].split('\t');
+            assert_eq!(bf16.next(), Some("history"));
+            assert!(
+                session
+                    .history_bf16_bits()
+                    .iter()
+                    .copied()
+                    .eq(bf16.map(|v| v.parse::<u16>().unwrap())),
+                "{key} L{layer} p{pos} history"
+            );
+            total.2 += session.history_bf16_bits().len();
+        }
+        drop(session);
+        let new = reader.start_native_scalar_mlp(layer).unwrap();
+        assert!(new.history_bf16_bits().iter().all(|&x| x == 0));
+        drop(new);
+        expected.extend(&trunk_reads[..2]);
+        assert_eq!(&reader.into_inner().read[3..], expected);
+        eprintln!(
+            "{key} L{layer}: four causal positions, exact routed/F32 boundary and BF16 history with rollback"
+        );
+    }
+    assert_eq!(total, (113155072, 74816, 55296));
 }
