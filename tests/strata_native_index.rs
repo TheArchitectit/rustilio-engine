@@ -2011,3 +2011,81 @@ fn exact_native_precache_matches_tagged_bf16_lags_and_phase_bits() {
     }
     assert_eq!(count, (151_060, 122_880));
 }
+
+#[test]
+#[ignore = "requires synthetic tagged SlotKvPages FP16 trace; no model fixtures"]
+fn exact_native_fp16_kv_matches_tagged_page_and_codec_bits() {
+    use rustilio_engine::strata_native_index::{NativeScalarFp16Kv, NativeScalarKvMode};
+    let path = std::env::var("INKLING_NATIVE_FP16_KV_REFERENCE").unwrap();
+    let bits = fs::read_to_string(path).unwrap();
+    assert_eq!(
+        format!("{:x}", Sha256::digest(bits.as_bytes())),
+        "d2ae71719df5eee2b6b13607e01bc8b7266b2d9e41884662d7e0e3d43d9a92f8"
+    );
+    let mut lines = bits.lines();
+    let mut local = NativeScalarFp16Kv::new(NativeScalarKvMode::Local, 1027).unwrap();
+    let mut global = NativeScalarFp16Kv::new(NativeScalarKvMode::Global, 1027).unwrap();
+    let mut rows = 0;
+    let mut compare = |mode: &str, pos: u32, cache: &NativeScalarFp16Kv| {
+        let mut row = lines.next().unwrap().split('\t');
+        assert_eq!(row.next(), Some(mode));
+        assert_eq!(row.next().unwrap().parse::<u32>().unwrap(), pos);
+        let (k, v) = cache.stored_bits(pos).unwrap();
+        let [kf, vf] = cache.load(pos).unwrap();
+        let expected: Vec<u32> = row.map(|x| x.parse().unwrap()).collect();
+        let output: Vec<u32> = k
+            .iter()
+            .chain(v)
+            .map(|&x| u32::from(x))
+            .chain(kf.iter().chain(&vf).map(|x| x.to_bits()))
+            .collect();
+        assert_eq!(output.len(), 4096);
+        assert_eq!(output.len(), expected.len());
+        let first = output.iter().zip(&expected).position(|(a, b)| a != b);
+        assert_eq!(first, None, "{mode} row {pos}");
+        rows += 1;
+    };
+    for pos in 0..1027 {
+        let make = |is_value: bool| {
+            let edge = [
+                0, 0x80000000, 0x33000000, 0xb3000000, 0x33800000, 0x387fe000, 0x3f801000,
+                0xbf801000, 0x3fffe000, 0x3f7ff000, 0x477fe000, 0xc77fe000,
+            ];
+            (0_i32..1024)
+                .map(|col| {
+                    if col < edge.len() as i32 {
+                        f32::from_bits(
+                            edge[(col as usize + pos as usize + usize::from(is_value))
+                                % edge.len()],
+                        )
+                    } else {
+                        let offset = if is_value { 97 } else { 17 };
+                        (((pos as i32 * 257 + col * 53 + offset) % 16381) - 8190) as f32 / 4096.0
+                    }
+                })
+                .collect::<Vec<_>>()
+        };
+        let [k, v] = [make(false), make(true)];
+        if pos == 1024 {
+            let old = local.load(0).unwrap();
+            assert!(local.append(&k, &[f32::MAX; 1024]).is_err());
+            assert_eq!(local.next_position(), pos);
+            assert_eq!(local.load(0).unwrap(), old);
+        }
+        assert_eq!(local.append(&k, &v).unwrap(), pos);
+        assert_eq!(global.append(&k, &v).unwrap(), pos);
+        if [0, 63, 64, 1023, 1024, 1026].contains(&pos) {
+            compare("local", pos, &local);
+            compare("global", pos, &global);
+        }
+    }
+    compare("global", 0, &global);
+    compare("local", 3, &local);
+    assert!(local.load(0).is_err());
+    assert!(local.stored_bits(2).is_err());
+    assert!(global.load(1027).is_err());
+    assert_eq!(local.readable_positions(), 3..1027);
+    assert_eq!(global.readable_positions(), 0..1027);
+    assert_eq!(rows, 14);
+    assert_eq!(lines.next(), None);
+}
