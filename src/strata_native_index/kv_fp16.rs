@@ -65,6 +65,11 @@ impl NativeScalarFp16Kv {
         })
     }
 
+    /// Addressing mode used to select visible positions.
+    pub fn mode(&self) -> NativeScalarKvMode {
+        self.mode
+    }
+
     /// The next logical position, even if the context limit was reached.
     pub fn next_position(&self) -> u32 {
         self.next
