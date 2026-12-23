@@ -1,4 +1,4 @@
-//! One checked Inkling-2 Mini routed MLP transform from packed external GGUF weights.
+//! Checked Inkling-2 Mini routed MLP transform from packed external GGUF weights.
 //!
 //! The caller supplies one already-normalized activation. This is not a full
 //! layer, tokenizer, model session, or native Strata checkpoint implementation.
@@ -16,9 +16,8 @@ pub struct PackedMoe<'a> {
     router: &'a TensorSpan,
     bias: &'a TensorSpan,
     gate_up: &'a TensorSpan,
-    gate_up_scale: &'a TensorSpan,
     down: &'a TensorSpan,
-    down_scale: &'a TensorSpan,
+    scales: Option<[&'a TensorSpan; 2]>,
     hidden: u32,
     inner: u32,
     experts: u32,
@@ -38,6 +37,14 @@ pub struct MoeOutput {
 impl<'a> PackedMoe<'a> {
     /// Bind one physical layer of the folded gate/up, scaled NVFP4 layout.
     pub fn bind(index: &'a Index, layer: u32) -> Result<Self> {
+        Self::bind_layout(index, layer, Kind::Nvfp4)
+    }
+
+    fn bind_unscaled_q8_coda20(index: &'a Index) -> Result<Self> {
+        Self::bind_layout(index, 20, Kind::Q8_0)
+    }
+
+    fn bind_layout(index: &'a Index, layer: u32, expert_kind: Kind) -> Result<Self> {
         if index.architecture() != Some("inkling2_loop") {
             return Err(bad("expected an inkling2_loop GGUF"));
         }
@@ -67,6 +74,22 @@ impl<'a> PackedMoe<'a> {
             }
         };
         let (h, f, e) = (u64::from(hidden), u64::from(inner), u64::from(experts));
+        let scales = match expert_kind {
+            Kind::Nvfp4 => Some([
+                checked("ffn_gate_up_exps.scale", Kind::F32, &[e])?,
+                checked("ffn_down_exps.scale", Kind::F32, &[e])?,
+            ]),
+            Kind::Q8_0 if layer == 20 => {
+                if ["ffn_gate_up_exps.scale", "ffn_down_exps.scale"]
+                    .iter()
+                    .any(|suffix| index.tensors.contains_key(&format!("blk.{layer}.{suffix}")))
+                {
+                    return Err(bad("unexpected scales on unscaled Q8_0 coda experts"));
+                }
+                None
+            }
+            _ => return Err(bad("unsupported expert layout")),
+        };
         Ok(Self {
             hidden,
             inner,
@@ -77,10 +100,9 @@ impl<'a> PackedMoe<'a> {
             linear_beta: f32_meta("activation.situ_linear_beta")?,
             router: checked("ffn_gate_inp.weight", Kind::F32, &[h, e])?,
             bias: checked("exp_probs_b.bias", Kind::F32, &[e])?,
-            gate_up: checked("ffn_gate_up_exps.weight", Kind::Nvfp4, &[h, 2 * f, e])?,
-            gate_up_scale: checked("ffn_gate_up_exps.scale", Kind::F32, &[e])?,
-            down: checked("ffn_down_exps.weight", Kind::Nvfp4, &[f, h, e])?,
-            down_scale: checked("ffn_down_exps.scale", Kind::F32, &[e])?,
+            gate_up: checked("ffn_gate_up_exps.weight", expert_kind, &[h, 2 * f, e])?,
+            down: checked("ffn_down_exps.weight", expert_kind, &[f, h, e])?,
+            scales,
         })
     }
 
@@ -97,19 +119,24 @@ impl<'a> PackedMoe<'a> {
         let bias = self.bias.read_rows(file, 0, 1)?.into_weights();
         let selected = route(&logits, &bias, self.k, self.route_scale)?;
         let (expert_ids, expert_weights): (Vec<_>, Vec<_>) = selected.iter().copied().unzip();
-        let gu_scales = self.gate_up_scale.read_rows(file, 0, 1)?.into_weights();
-        let dn_scales = self.down_scale.read_rows(file, 0, 1)?.into_weights();
-        if gu_scales
-            .iter()
-            .chain(&dn_scales)
-            .any(|&s| s.is_nan() || s <= 0.0)
-        {
-            return Err(bad("required expert scales must be positive"));
-        }
+        let scales = match self.scales {
+            Some([gate_up, down]) => {
+                let gu = gate_up.read_rows(file, 0, 1)?.into_weights();
+                let dn = down.read_rows(file, 0, 1)?.into_weights();
+                if gu.iter().chain(&dn).any(|&s| s.is_nan() || s <= 0.0) {
+                    return Err(bad("required expert scales must be positive"));
+                }
+                Some([gu, dn])
+            }
+            None => None,
+        };
         let mut scatter = selected;
         scatter.sort_unstable_by_key(|&(id, _)| id);
         let mut values = vec![0.0; input.len()];
         for (id, weight) in scatter {
+            let (gu_scale, dn_scale) = scales
+                .as_ref()
+                .map_or((1.0, 1.0), |[gu, dn]| (gu[id], dn[id]));
             let width = u64::from(self.inner);
             let base = id as u64 * 2 * width;
             let gate = project(self.gate_up, file, base, self.inner, backend, input)?;
@@ -118,7 +145,7 @@ impl<'a> PackedMoe<'a> {
                 .into_iter()
                 .zip(up)
                 .map(|(g, u)| {
-                    let (g, u) = (g * gu_scales[id], u * gu_scales[id]);
+                    let (g, u) = (g * gu_scale, u * gu_scale);
                     self.beta
                         * (g / self.beta).tanh()
                         * sigmoid(g)
@@ -128,7 +155,7 @@ impl<'a> PackedMoe<'a> {
             let first = id as u64 * u64::from(self.hidden);
             let output = project(self.down, file, first, self.hidden, backend, &activated)?;
             for (sum, value) in values.iter_mut().zip(output) {
-                *sum += (value * dn_scales[id]) * weight;
+                *sum += (value * dn_scale) * weight;
             }
         }
         if values.iter().any(|v| !v.is_finite()) {
