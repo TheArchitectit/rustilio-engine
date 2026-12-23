@@ -1,0 +1,1 @@
+INF-01: controlled coda final hidden and four-bank output depth. INF-06: all unpadded CPU logits on two actual Rust controlled coda results. Lifecycle: denied final norm and weight tile, no partial state or unsolicited scoring.
