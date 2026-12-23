@@ -15,6 +15,8 @@ use sha2::{Digest, Sha256};
 
 use crate::{Error, Result};
 
+mod attention_projection;
+pub use attention_projection::{NativeAttentionInputs, NativeScalarAttentionProjections};
 mod expert_rows;
 mod mlp_boundary;
 pub use mlp_boundary::{NativeScalarMlpSession, NativeScalarMlpStep};
@@ -94,6 +96,7 @@ pub struct NativeIndex {
     scalar_router_profile: bool,
     scalar_mlp_profile: bool,
     scalar_token_profile: Option<token_boundaries::TokenProfile>,
+    scalar_attention_profile: Option<attention_projection::AttentionProfile>,
 }
 
 #[derive(Deserialize)]
@@ -427,6 +430,8 @@ impl NativeIndex {
         let scalar_mlp_profile = mlp_boundary::supports_mlp_profile(manifest.config.as_ref());
         let scalar_token_profile =
             token_boundaries::TokenProfile::from_config(manifest.config.as_ref());
+        let scalar_attention_profile =
+            attention_projection::AttentionProfile::from_config(manifest.config.as_ref());
         let trunk_extent = header.sections[1].bytes;
         let (kind, tensors, experts, vram_order) =
             match (manifest.arch.as_str(), manifest.format.as_str()) {
@@ -497,6 +502,7 @@ impl NativeIndex {
             scalar_router_profile,
             scalar_mlp_profile,
             scalar_token_profile,
+            scalar_attention_profile,
         })
     }
 

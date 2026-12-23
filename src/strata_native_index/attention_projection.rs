@@ -1,0 +1,418 @@
+//! Source-bound native scalar attention input RMS and dense projections.
+
+use std::io::{Read, Seek};
+
+use crate::Result;
+
+use super::expert_rows::SCALAR_HIDDEN as H;
+use super::mlp_boundary::rms;
+use super::routed_experts::scalar_dense_dot;
+use super::{Kind, NativeTensorReader, invalid};
+
+const LAYERS: usize = 24;
+const HEADS: usize = 24;
+const KV_HEADS: usize = 8;
+const HEAD_DIM: usize = 128;
+const REL_DIM: usize = 16;
+const TAPS: usize = 4;
+const Q: usize = HEADS * HEAD_DIM;
+const KV: usize = KV_HEADS * HEAD_DIM;
+const MAX_PACKED_MATRIX_BYTES: usize = Q * H * 4;
+
+#[derive(Debug)]
+pub(super) struct AttentionProfile(u32);
+
+impl AttentionProfile {
+    pub(super) fn from_config(config: Option<&serde_json::Value>) -> Option<Self> {
+        let c = config?.get("text_config")?;
+        for (name, expected) in [
+            ("hidden_size", H),
+            ("num_hidden_layers", LAYERS),
+            ("num_attention_heads", HEADS),
+            ("num_key_value_heads", KV_HEADS),
+            ("head_dim", HEAD_DIM),
+            ("d_rel", REL_DIM),
+            ("swa_num_attention_heads", HEADS),
+            ("swa_num_key_value_heads", KV_HEADS),
+            ("swa_head_dim", HEAD_DIM),
+            ("sconv_kernel_size", TAPS),
+        ] {
+            if c.get(name)?.as_u64()? != expected as u64 {
+                return None;
+            }
+        }
+        if c.get("rms_norm_eps")?.as_f64()? != 1e-6 {
+            return None;
+        }
+        let mut mask = 0;
+        for value in c.get("local_layer_ids")?.as_array()? {
+            let id = value.as_u64()?;
+            if id >= LAYERS as u64 || mask & (1 << id) != 0 {
+                return None;
+            }
+            mask |= 1 << id;
+        }
+        Some(Self(mask))
+    }
+
+    fn is_local(&self, layer: usize) -> bool {
+        self.0 & (1 << layer) != 0
+    }
+}
+
+/// One controlled token's post-depth-mix, post-controller attention inputs.
+/// This API does not compute or validate a visit's upstream activations.
+#[derive(Clone, Copy)]
+pub enum NativeAttentionInputs<'a> {
+    /// Local attention with one shared vector, which is normalized once.
+    SharedLocal(&'a [f32]),
+    /// Three post-controller vectors. Local attention uses the same norm
+    /// weights for all three; global attention uses the separate Q/K/V norms.
+    Split {
+        query: &'a [f32],
+        key: &'a [f32],
+        value: &'a [f32],
+    },
+}
+
+/// Scalar projections before local/global K/V ShortConv, clipping or attention.
+#[derive(Debug)]
+pub struct NativeScalarAttentionProjections {
+    pub query_norm: Vec<f32>,
+    pub key_norm: Vec<f32>,
+    pub value_norm: Vec<f32>,
+    pub query: Vec<f32>,
+    pub key_raw: Vec<f32>,
+    pub value_raw: Vec<f32>,
+    pub relative_raw: Vec<f32>,
+    pub sink: Vec<f32>,
+    pub gate: Vec<f32>,
+    /// Global-only K and V dynamic ShortConv tap projections respectively.
+    pub global_taps: Option<[Vec<f32>; 2]>,
+}
+
+#[derive(Clone, Copy)]
+enum Layout {
+    Float,
+    Bfloat,
+    RowQ8,
+}
+
+struct Matrix {
+    layout: Layout,
+    at: u64,
+    size: usize,
+    rows: usize,
+}
+
+impl<R: Read + Seek> NativeTensorReader<R> {
+    /// Evaluate the native scalar projection boundary for a physical layer.
+    /// All descriptors and the finite, full hidden inputs are checked before
+    /// weight I/O. It reads one norm or complete packed matrix at a time, at
+    /// most 28,311,552 packed bytes, through the source-bound reader.
+    /// This stage owns no history and does not run attention or a model visit.
+    pub fn eval_native_attention_projections_scalar(
+        &mut self,
+        layer: usize,
+        inputs: NativeAttentionInputs<'_>,
+    ) -> Result<NativeScalarAttentionProjections> {
+        if !matches!(
+            self.index.kind,
+            Kind::Text {
+                physical_layers: LAYERS,
+                ..
+            }
+        ) || layer >= LAYERS
+        {
+            return Err(invalid("invalid native attention layer"));
+        }
+        let is_local = self
+            .index
+            .scalar_attention_profile
+            .as_ref()
+            .ok_or_else(|| invalid("unsupported native attention profile"))?
+            .is_local(layer);
+        let args = match inputs {
+            NativeAttentionInputs::SharedLocal(x) if is_local => [x; 3],
+            NativeAttentionInputs::SharedLocal(_) => {
+                return Err(invalid("global native attention needs separate inputs"));
+            }
+            NativeAttentionInputs::Split { query, key, value } => [query, key, value],
+        };
+        if args
+            .iter()
+            .any(|x| x.len() != H || x.iter().any(|v| !v.is_finite()))
+        {
+            return Err(invalid(
+                "native attention projection needs finite full hidden vectors",
+            ));
+        }
+        let prefix = format!("model.llm.layers.{layer}");
+        let names = if is_local {
+            ["attn_norm.weight"; 3]
+        } else {
+            [
+                "q_input_norm.weight",
+                "k_input_norm.weight",
+                "v_input_norm.weight",
+            ]
+        };
+        let norms = names.map(|x| format!("{prefix}.{x}"));
+        if norms
+            .iter()
+            .any(|n| !self.is_exact_f32_tensor(n, &[H as u64], H))
+        {
+            return Err(invalid("invalid native attention RMS tensor"));
+        }
+        let query = self.projection_matrix(&prefix, "wq_du.weight", Q)?;
+        let key = self.projection_matrix(&prefix, "wk_dv.weight", KV)?;
+        let value = self.projection_matrix(&prefix, "wv_dv.weight", KV)?;
+        let rel = self.projection_matrix(&prefix, "wr_du.weight", HEADS * REL_DIM)?;
+        let sink = self.projection_matrix(&prefix, "attn_sink_proj.weight", HEADS)?;
+        let gate = self.projection_matrix(&prefix, "gate_attn.weight", Q)?;
+        let dynamic = if is_local {
+            None
+        } else {
+            Some([
+                self.projection_matrix(&prefix, "k_sconv.weight_proj", KV_HEADS * TAPS)?,
+                self.projection_matrix(&prefix, "v_sconv.weight_proj", KV_HEADS * TAPS)?,
+            ])
+        };
+
+        let first = self.read_fp32(&norms[0], 0, H)?;
+        let query_norm = rms(args[0], &first)?;
+        let [key_norm, value_norm] = if is_local {
+            if matches!(inputs, NativeAttentionInputs::SharedLocal(_)) {
+                [query_norm.clone(), query_norm.clone()]
+            } else {
+                [rms(args[1], &first)?, rms(args[2], &first)?]
+            }
+        } else {
+            [
+                rms(args[1], &self.read_fp32(&norms[1], 0, H)?)?,
+                rms(args[2], &self.read_fp32(&norms[2], 0, H)?)?,
+            ]
+        };
+        let query = self.project(query, &query_norm)?;
+        let key_raw = self.project(key, &key_norm)?;
+        let value_raw = self.project(value, &value_norm)?;
+        let relative_raw = self.project(rel, &query_norm)?;
+        let sink = self.project(sink, &query_norm)?;
+        let gate = self.project(gate, &query_norm)?;
+        let global_taps = if let Some([k, v]) = dynamic {
+            Some([self.project(k, &key_norm)?, self.project(v, &value_norm)?])
+        } else {
+            None
+        };
+        Ok(NativeScalarAttentionProjections {
+            query_norm,
+            key_norm,
+            value_norm,
+            query,
+            key_raw,
+            value_raw,
+            relative_raw,
+            sink,
+            gate,
+            global_taps,
+        })
+    }
+
+    fn projection_matrix(&self, prefix: &str, name: &str, rows: usize) -> Result<Matrix> {
+        let label = format!("{prefix}.attn.{name}");
+        let t = self
+            .index
+            .tensors
+            .iter()
+            .find(|t| t.name == label)
+            .ok_or_else(|| invalid("missing native attention projection tensor"))?;
+        let (layout, stride) = match t.format.as_str() {
+            "F32" => (Layout::Float, 4 * H),
+            "BF16" => (Layout::Bfloat, 2 * H),
+            "Q8_ROW" => (Layout::RowQ8, H + 4),
+            _ => return Err(invalid("unsupported native attention projection codec")),
+        };
+        let size = rows * stride;
+        if t.shape != [rows as u64, H as u64]
+            || t.bytes != size as u64
+            || size > MAX_PACKED_MATRIX_BYTES
+        {
+            return Err(invalid("invalid native attention projection geometry"));
+        }
+        let at = self.index.header.sections[1].offset + t.offset;
+        Ok(Matrix {
+            layout,
+            at,
+            size,
+            rows,
+        })
+    }
+
+    fn project(&mut self, m: Matrix, input: &[f32]) -> Result<Vec<f32>> {
+        let mut packed = vec![0; m.size];
+        self.read_exact_at(m.at, &mut packed)?;
+        let mut result = Vec::with_capacity(m.rows);
+        let mut row = [0.0; H];
+        for i in 0..m.rows {
+            match m.layout {
+                Layout::Float => {
+                    for (&bits, out) in packed[i * 4 * H..(i + 1) * 4 * H]
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
+                        .zip(&mut row)
+                    {
+                        *out = f32::from_le_bytes(bits);
+                    }
+                }
+                Layout::Bfloat => {
+                    for (&bits, out) in packed[i * 2 * H..(i + 1) * 2 * H]
+                        .as_chunks::<2>()
+                        .0
+                        .iter()
+                        .zip(&mut row)
+                    {
+                        *out = f32::from_bits(u32::from(u16::from_le_bytes(bits)) << 16);
+                    }
+                }
+                Layout::RowQ8 => {
+                    let scale = f32::from_le_bytes(packed.as_chunks::<4>().0[i]);
+                    if !scale.is_finite() {
+                        return Err(invalid("non-finite native attention Q8_ROW scale"));
+                    }
+                    let start = m.rows * 4 + i * H;
+                    for (&bits, out) in packed[start..start + H].iter().zip(&mut row) {
+                        *out = f32::from(i8::from_ne_bytes([bits])) * scale;
+                    }
+                }
+            }
+            // The tagged dense projection includes zero bias after its dot.
+            let val = scalar_dense_dot(input, &row) + 0.0;
+            if !val.is_finite() {
+                return Err(invalid("non-finite native attention projection"));
+            }
+            result.push(val);
+        }
+        Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::strata_native_index::{Header, NativeIndex, Section, Tensor};
+    use std::io::{self, SeekFrom};
+
+    fn profile() -> serde_json::Value {
+        serde_json::json!({"text_config":{
+            "hidden_size": H, "num_hidden_layers": LAYERS, "num_attention_heads": HEADS,
+            "num_key_value_heads": KV_HEADS, "head_dim": HEAD_DIM, "d_rel": REL_DIM,
+            "swa_num_attention_heads": HEADS, "swa_num_key_value_heads": KV_HEADS,
+            "swa_head_dim": HEAD_DIM, "sconv_kernel_size": TAPS, "rms_norm_eps": 1e-6,
+            "local_layer_ids": [0, 20]
+        }})
+    }
+
+    #[test]
+    fn native_attention_profile_requires_exact_dims_and_unambiguous_local_ids() {
+        let mut config = profile();
+        let p = AttentionProfile::from_config(Some(&config)).unwrap();
+        assert!(p.is_local(0));
+        assert!(p.is_local(20));
+        assert!(!p.is_local(5));
+        config["text_config"]["local_layer_ids"] = serde_json::json!([0, 0]);
+        assert!(AttentionProfile::from_config(Some(&config)).is_none());
+        config["text_config"]["local_layer_ids"] = serde_json::json!([24]);
+        assert!(AttentionProfile::from_config(Some(&config)).is_none());
+        config["text_config"]["local_layer_ids"] = serde_json::json!([0, 20]);
+        config["text_config"]["swa_head_dim"] = serde_json::json!(64);
+        assert!(AttentionProfile::from_config(Some(&config)).is_none());
+    }
+
+    struct NoWeights;
+    impl Read for NoWeights {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            panic!("weight read before all descriptors were checked")
+        }
+    }
+    impl Seek for NoWeights {
+        fn seek(&mut self, _: SeekFrom) -> io::Result<u64> {
+            panic!("weight seek before all descriptors were checked")
+        }
+    }
+
+    #[test]
+    fn malformed_last_global_matrix_is_rejected_before_any_weight_request() {
+        let mut tensors: Vec<_> = ["q", "k", "v"]
+            .map(|name| Tensor {
+                name: format!("model.llm.layers.5.{name}_input_norm.weight"),
+                format: "F32".to_owned(),
+                shape: vec![H as u64],
+                offset: 0,
+                bytes: (4 * H) as u64,
+            })
+            .into();
+        tensors.extend(
+            [
+                ("wq_du.weight", Q),
+                ("wk_dv.weight", KV),
+                ("wv_dv.weight", KV),
+                ("wr_du.weight", HEADS * REL_DIM),
+                ("attn_sink_proj.weight", HEADS),
+                ("gate_attn.weight", Q),
+                ("k_sconv.weight_proj", KV_HEADS * TAPS),
+                ("v_sconv.weight_proj", KV_HEADS * TAPS),
+            ]
+            .map(|(name, rows)| Tensor {
+                name: format!("model.llm.layers.5.attn.{name}"),
+                format: "F32".to_owned(),
+                shape: vec![rows as u64, H as u64],
+                offset: 0,
+                bytes: (rows * 4 * H) as u64,
+            }),
+        );
+        tensors.last_mut().unwrap().bytes -= 1;
+        let mut reader = NativeTensorReader {
+            source: NoWeights,
+            index: NativeIndex {
+                header: Header {
+                    flags: 0,
+                    profile: 1,
+                    page_size: 4096,
+                    tile_layout_id: 0,
+                    sections: std::array::from_fn(|_| Section::default()),
+                    engram_digest: [0; 32],
+                },
+                kind: Kind::Text {
+                    build: "test".to_owned(),
+                    physical_layers: LAYERS,
+                    experts_per_layer: 128,
+                },
+                tensors,
+                experts: vec![],
+                vram_order: vec![],
+                raw_manifest: vec![],
+                expert_geometry: None,
+                scalar_router_profile: false,
+                scalar_mlp_profile: false,
+                scalar_token_profile: None,
+                scalar_attention_profile: AttentionProfile::from_config(Some(&profile())),
+            },
+        };
+        let x = [0.0; H];
+        let err = reader
+            .eval_native_attention_projections_scalar(
+                5,
+                NativeAttentionInputs::Split {
+                    query: &x,
+                    key: &x,
+                    value: &x,
+                },
+            )
+            .unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("invalid native attention projection geometry")
+        );
+    }
+}
