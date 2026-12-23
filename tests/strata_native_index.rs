@@ -1050,17 +1050,39 @@ fn native_routing_rejects_bad_descriptors_scores_and_selected_codecs() {
 #[test]
 #[ignore = "requires exact SQv2-20 native router and selected expert bodies"]
 fn exact_native_routed_scalar_matches_tagged_cpu() {
-    let meta = Path::new(&std::env::var("INKLING_NATIVE_METADATA").unwrap()).join("sq20");
-    let ranges = std::env::var("INKLING_NATIVE_ROUTED_EXPERTS").unwrap();
-    let ranges = Path::new(&ranges);
+    let root = std::env::var("INKLING_NATIVE_ROUTED_EXPERTS").unwrap();
+    assert_native_routed_scalar(
+        "sq20",
+        Path::new(&root),
+        &[(0, 0, 35913728), (20, 1, 65798144)],
+    );
+}
+
+#[test]
+#[ignore = "requires exact native SQ-10 and SQ-15 S_K router and selected expert bodies"]
+fn exact_native_sk_routed_scalar_matches_tagged_cpu() {
+    let root = std::env::var("INKLING_NATIVE_SK_ROUTED").unwrap();
+    let root = Path::new(&root);
+    assert_native_routed_scalar("sq10", &root.join("sq10-l20"), &[(20, 1, 23437312)]);
+    assert_native_routed_scalar("sq15", &root.join("sq15-l20"), &[(20, 1, 33390592)]);
+}
+
+fn assert_native_routed_scalar(
+    key: &str,
+    ranges: &Path,
+    expected_counts: &[(usize, usize, usize)],
+) {
+    let meta = Path::new(&std::env::var("INKLING_NATIVE_METADATA").unwrap()).join(key);
+    let metadata: serde_json::Value =
+        serde_json::from_slice(&fs::read(meta.join("header.json")).unwrap()).unwrap();
+    let offset = |k: usize| metadata["sections"][k]["offset"].as_u64().unwrap();
     let plan: serde_json::Value =
         serde_json::from_slice(&fs::read(ranges.join("ranges.json")).unwrap()).unwrap();
     let read = |f: &str| fs::read(meta.join(f)).unwrap();
-    let expected_counts = [(0, 0_usize, 35913728), (20, 1, 65798144)];
-    for (layer, variant, body_bytes) in expected_counts {
-        let mut source = ExactRanges::new(19_374_768_128, read("header.bin"))
-            .add(19374751744, read("section0.bin"))
-            .add(19374620672, read("section3.bin"));
+    for &(layer, variant, body_bytes) in expected_counts {
+        let mut source = ExactRanges::new(metadata["size"].as_u64().unwrap(), read("header.bin"))
+            .add(offset(0), read("section0.bin"))
+            .add(offset(3), read("section3.bin"));
         let row = &plan[&layer.to_string()];
         assert_eq!(row["variant"].as_u64(), Some(variant as u64));
         let header_range = row["trunk"].as_array().unwrap();
@@ -1162,11 +1184,11 @@ fn exact_native_routed_scalar_matches_tagged_cpu() {
             (128, 8, 2304)
         );
         eprintln!(
-            "layer {layer}, exact 128 logits, 8 IDs and weights, 2304 reduced values; weight bodies {body_bytes} bytes"
+            "{key} layer {layer}, exact 128 logits, 8 IDs and weights, 2304 reduced values; weight bodies {body_bytes} bytes"
         );
         let mut source = reader.into_inner();
         assert_eq!(&source.read[3..], exact_reads);
-        if layer != 0 {
+        if key != "sq20" || layer != 0 {
             continue;
         }
 
@@ -1225,4 +1247,73 @@ fn exact_native_routed_scalar_matches_tagged_cpu() {
         assert!(matches(&retry.values, &parts[2][1..]));
         assert_eq!(&reader.into_inner().read[3..], exact_reads);
     }
+}
+
+#[test]
+#[ignore = "requires exact native SQ-10/SQ-15 complete S_K expert bodies"]
+fn exact_native_sk_indexed_reader_matches_tagged_scalar_cpu() {
+    let metadata = std::env::var("INKLING_NATIVE_METADATA").unwrap();
+    let sk = std::env::var("INKLING_NATIVE_SK_EXPERTS").unwrap();
+    let mut counts = (0, 0, 0);
+    for key in ["sq10", "sq15"] {
+        let meta = Path::new(&metadata).join(key);
+        let raw = Path::new(&sk).join(key);
+        let m: serde_json::Value =
+            serde_json::from_slice(&fs::read(meta.join("header.json")).unwrap()).unwrap();
+        let read = |f: &str| fs::read(meta.join(f)).unwrap();
+        let offset = |s: usize| m["sections"][s]["offset"].as_u64().unwrap();
+        let mut source = ExactRanges::new(m["size"].as_u64().unwrap(), read("header.bin"))
+            .add(offset(0), read("section0.bin"))
+            .add(offset(3), read("section3.bin"));
+        let bits = fs::read_to_string(raw.join("bits.tsv")).unwrap();
+        let mut expected = Vec::new();
+        for line in bits.lines() {
+            let r: Vec<_> = line.split('\t').collect();
+            let at = r[4].parse::<u64>().unwrap();
+            let n = r[5].parse::<usize>().unwrap();
+            let body = fs::read(raw.join(format!("{at}.bin"))).unwrap();
+            assert_eq!(body.len(), n);
+            source = source.add(at, body);
+            expected.extend([(at, n); 2]);
+            counts.0 += 1;
+            counts.1 += n;
+        }
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        for line in bits.lines() {
+            let r: Vec<_> = line.split('\t').collect();
+            let layer = r[0].parse().unwrap();
+            let id = r[1].parse().unwrap();
+            assert_eq!(r.len(), 7 + 2 * 5760);
+            for variant in [0, 1] {
+                let input: Vec<_> = (0..2304)
+                    .map(|i| {
+                        let n = (i * if variant == 0 { 17 } else { 97 }
+                            + if variant == 0 { 3 } else { 19 })
+                            % 251;
+                        (n - 125) as f32
+                            * if variant == 0 {
+                                1.0 / 256.0
+                            } else {
+                                1.0 / 512.0
+                            }
+                    })
+                    .collect();
+                let values = reader
+                    .eval_native_expert_scalar_fp32(layer, id, &input)
+                    .unwrap();
+                let expected = &r[7 + variant * 5760 + 3456..7 + (variant + 1) * 5760];
+                assert!(
+                    values
+                        .iter()
+                        .map(|v| v.to_bits())
+                        .eq(expected.iter().map(|v| v.parse::<u32>().unwrap())),
+                    "{key} {layer} {id}, variant {variant}"
+                );
+                assert_eq!(values.len(), 2304);
+                counts.2 += values.len();
+            }
+        }
+        assert_eq!(&reader.into_inner().read[3..], expected);
+    }
+    assert_eq!(counts, (6, 22388736, 27648));
 }

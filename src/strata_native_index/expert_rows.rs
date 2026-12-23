@@ -1,8 +1,9 @@
-//! Native Section 4 homogeneous SF4 and MX8 scalar rows and expert evaluation.
+//! Native Section 4 expert lookup, scalar rows and whole-expert evaluation.
 
 use std::io::{Read, Seek};
 
-use super::{Kind, MAX_FP32_WINDOW_ELEMENTS, NativeTensorReader, invalid};
+use super::sk_experts::SkPlan;
+use super::{Expert, Kind, MAX_FP32_WINDOW_ELEMENTS, NativeTensorReader, invalid};
 use crate::Result;
 
 /// Expert matrix in the packed native artifact; gate/up uses its original
@@ -24,12 +25,22 @@ pub const MAX_NATIVE_EXPERT_BODY_BYTES: usize = 16 * 1024 * 1024;
 pub(super) const SCALAR_HIDDEN: usize = 2304;
 pub(super) const SCALAR_INTERMEDIATE: u64 = 1152;
 
-pub(super) struct ExpertPlan {
+struct ExpertPlan {
     codec: Codec,
     body_at: u64,
-    body_bytes: u32,
     gate_up: MatrixSpan,
     down: MatrixSpan,
+}
+
+enum ScalarLayout {
+    Lossless(ExpertPlan),
+    Sk(SkPlan),
+}
+
+pub(super) struct CheckedScalarExpert {
+    at: u64,
+    bytes: u32,
+    layout: ScalarLayout,
 }
 
 #[derive(Clone, Copy)]
@@ -132,7 +143,7 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             gate_up,
             down,
             ..
-        } = self.expert_plan(physical_layer, expert_id)?;
+        } = self.expert_plan(self.expert_entry(physical_layer, expert_id)?)?;
         let (selected, outer_at) = match matrix {
             NativeExpertMatrix::GateUp => (gate_up, 0),
             NativeExpertMatrix::Down => (down, 8),
@@ -170,7 +181,7 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         Ok(out)
     }
 
-    fn expert_plan(&self, physical_layer: usize, expert_id: u16) -> Result<ExpertPlan> {
+    fn expert_entry(&self, physical_layer: usize, expert_id: u16) -> Result<&Expert> {
         let Kind::Text {
             physical_layers,
             experts_per_layer,
@@ -185,10 +196,13 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         // The checked index already validated the directory geometry and the
         // local expert ID permutation within each consecutive physical layer.
         let first = physical_layer * experts_per_layer;
-        let expert = self.index.experts[first..first + experts_per_layer]
+        self.index.experts[first..first + experts_per_layer]
             .iter()
             .find(|e| e.expert_id == expert_id)
-            .ok_or_else(|| invalid("expert address missing from directory"))?;
+            .ok_or_else(|| invalid("expert address missing from directory"))
+    }
+
+    fn expert_plan(&self, expert: &Expert) -> Result<ExpertPlan> {
         let codec = match (expert.gate_up_code, expert.down_code) {
             (15, 15) => Codec::Sf4,
             (16, 16) => Codec::Mx8,
@@ -214,19 +228,19 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         Ok(ExpertPlan {
             codec,
             body_at: self.index.header.sections[4].offset + expert.body_offset,
-            body_bytes: expert.body_bytes,
             gate_up,
             down,
         })
     }
 
-    /// Evaluate a single SF4/MX8 expert with the tagged Inkling-2-Mini scalar
+    /// Evaluate one homogeneous SF4/MX8 or S2_K through S5_K expert with the tagged scalar
     /// dot ordering, fixed SiTU and a bounded full Expert Body read. Takes
     /// caller-supplied F32 hidden state, not a full model activation path.
     /// Does not reduce experts or request other bodies. The
     /// body read is one logical span at the supplied reader interface; no
     /// promise is made about adapter prefetching. Returns no partial output
-    /// on read, scale or arithmetic failure. Does not verify a Section 4
+    /// on read, scale or arithmetic failure. Allows mixed S_K gate/up and
+    /// down codes in that range. Does not verify a Section 4
     /// digest or routing and is not tied to an inference graph.
     pub fn eval_native_expert_scalar_fp32(
         &mut self,
@@ -235,7 +249,7 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         input: &[f32],
     ) -> Result<Vec<f32>> {
         let plan = self.scalar_expert_plan(physical_layer, expert_id)?;
-        if input.len() != plan.gate_up.columns as usize || input.iter().any(|x| !x.is_finite()) {
+        if input.len() != SCALAR_HIDDEN || input.iter().any(|x| !x.is_finite()) {
             return Err(invalid(
                 "native scalar expert requires a finite full hidden vector",
             ));
@@ -247,26 +261,42 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         &self,
         physical_layer: usize,
         expert_id: u16,
-    ) -> Result<ExpertPlan> {
-        let plan = self.expert_plan(physical_layer, expert_id)?;
-        if plan.gate_up.columns != SCALAR_HIDDEN as u64 || plan.down.columns != SCALAR_INTERMEDIATE
-        {
+    ) -> Result<CheckedScalarExpert> {
+        let entry = self.expert_entry(physical_layer, expert_id)?;
+        if self.index.expert_geometry != Some((SCALAR_HIDDEN as u64, SCALAR_INTERMEDIATE)) {
             return Err(invalid("unsupported native scalar expert dimensions"));
         }
-        if plan.body_bytes as usize > MAX_NATIVE_EXPERT_BODY_BYTES {
+        if entry.body_bytes as usize > MAX_NATIVE_EXPERT_BODY_BYTES {
             return Err(invalid("native scalar expert body exceeds read limit"));
         }
-        Ok(plan)
+        let layout = if SkPlan::supports(entry.gate_up_code, entry.down_code) {
+            ScalarLayout::Sk(SkPlan::new(
+                entry.gate_up_code,
+                entry.down_code,
+                entry.down_offset,
+                entry.body_bytes,
+            )?)
+        } else {
+            ScalarLayout::Lossless(self.expert_plan(entry)?)
+        };
+        Ok(CheckedScalarExpert {
+            at: self.index.header.sections[4].offset + entry.body_offset,
+            bytes: entry.body_bytes,
+            layout,
+        })
     }
 
     pub(super) fn eval_planned_scalar_expert(
         &mut self,
-        plan: &ExpertPlan,
+        plan: &CheckedScalarExpert,
         input: &[f32],
     ) -> Result<Vec<f32>> {
-        let mut body = vec![0; plan.body_bytes as usize];
-        self.read_exact_at(plan.body_at, &mut body)?;
-        let (_, _, output) = evaluate_body(plan, &body, input)?;
+        let mut body = vec![0; plan.bytes as usize];
+        self.read_exact_at(plan.at, &mut body)?;
+        let (_, _, output) = match &plan.layout {
+            ScalarLayout::Lossless(layout) => evaluate_body(layout, &body, input)?,
+            ScalarLayout::Sk(layout) => layout.evaluate(&body, input)?,
+        };
         Ok(output)
     }
 }
@@ -358,7 +388,7 @@ fn matrix_dot(
     Ok(output)
 }
 
-type ScalarExpertPhases = (Vec<f32>, Vec<f32>, Vec<f32>);
+pub(super) type ScalarExpertPhases = (Vec<f32>, Vec<f32>, Vec<f32>);
 
 fn evaluate_body(plan: &ExpertPlan, body: &[u8], input: &[f32]) -> Result<ScalarExpertPhases> {
     let (gu_outer, dn_outer) = if matches!(plan.codec, Codec::Sf4) {
@@ -370,7 +400,13 @@ fn evaluate_body(plan: &ExpertPlan, body: &[u8], input: &[f32]) -> Result<Scalar
         (1.0, 1.0)
     };
     let gate_up = matrix_dot(plan.codec, body, plan.gate_up, gu_outer, input)?;
-    let activation: Vec<_> = gate_up
+    let activation = situ(&gate_up);
+    let output = matrix_dot(plan.codec, body, plan.down, dn_outer, &activation)?;
+    Ok((gate_up, activation, output))
+}
+
+pub(super) fn situ(gate_up: &[f32]) -> Vec<f32> {
+    gate_up
         .as_chunks::<2>()
         .0
         .iter()
@@ -378,9 +414,7 @@ fn evaluate_body(plan: &ExpertPlan, body: &[u8], input: &[f32]) -> Result<Scalar
             let sig = 1.0 / (1.0 + (-g).exp());
             (4.0 * (g / 4.0).tanh() * sig) * (25.0 * (u / 25.0).tanh())
         })
-        .collect();
-    let output = matrix_dot(plan.codec, body, plan.down, dn_outer, &activation)?;
-    Ok((gate_up, activation, output))
+        .collect()
 }
 
 fn dot_row(codec: Codec, p: &[u8], sc: &[u8], outer: f32, x: &[f32]) -> f32 {
@@ -459,7 +493,6 @@ mod controlled_provider_phases {
             let plan = ExpertPlan {
                 codec,
                 body_at: at.parse().unwrap(),
-                body_bytes: n as u32,
                 gate_up: gu,
                 down: dn,
             };
