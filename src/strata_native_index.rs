@@ -28,6 +28,8 @@ mod gqa;
 pub use gqa::{NativeScalarGqa, NativeScalarGqaInputs, NativeScalarGqaOutput};
 mod kv_fp16;
 pub use kv_fp16::{NativeScalarFp16Kv, NativeScalarKvMode};
+mod loop_controller;
+pub use loop_controller::{NativeScalarControllerKind, NativeScalarLoopController};
 mod mlp_boundary;
 pub use mlp_boundary::{NativeScalarMlpSession, NativeScalarMlpStep};
 mod routed_experts;
@@ -110,6 +112,7 @@ pub struct NativeIndex {
     scalar_precache_profile: bool,
     scalar_gqa_profile: bool,
     scalar_attention_tail_profile: bool,
+    scalar_controller_profile: bool,
 }
 
 #[derive(Deserialize)]
@@ -450,6 +453,8 @@ impl NativeIndex {
         let scalar_gqa_profile = gqa::supports_gqa_profile(manifest.config.as_ref());
         let scalar_attention_tail_profile =
             attention_tail::supports_tail_profile(manifest.config.as_ref());
+        let scalar_controller_profile =
+            loop_controller::supports_controller_profile(manifest.config.as_ref());
         let trunk_extent = header.sections[1].bytes;
         let (kind, tensors, experts, vram_order) =
             match (manifest.arch.as_str(), manifest.format.as_str()) {
@@ -524,6 +529,7 @@ impl NativeIndex {
             scalar_precache_profile,
             scalar_gqa_profile,
             scalar_attention_tail_profile,
+            scalar_controller_profile,
         })
     }
 

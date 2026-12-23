@@ -2509,3 +2509,125 @@ fn exact_native_depth_residual_matches_tagged_base() {
     assert_eq!(checked, 82_944);
     eprintln!("exact native residual mix: {checked} F32 bits");
 }
+
+#[test]
+#[ignore = "requires pinned native loop controller ranges and tagged scalar phase trace"]
+fn exact_native_loop_controller_matches_tagged_scalar_output() {
+    use rustilio_engine::strata_native_index::NativeScalarControllerKind as Part;
+    let root = std::env::var("INKLING_NATIVE_LOOP_CONTROLLER").unwrap();
+    let meta = std::env::var("INKLING_NATIVE_METADATA").unwrap();
+    let mut checked = 0;
+    for (key, layer, parts, digest) in [
+        (
+            "sq10",
+            6,
+            [("attn", Part::Attention), ("mlp", Part::Mlp)],
+            "e51bc3a566555d236f12f2df4a138b21da45a0f1b9760c22af2c0ac7365a2df5",
+        ),
+        (
+            "sq20",
+            11,
+            [("k", Part::Key), ("v", Part::Value)],
+            "c0b2a7e734cb892ba575d67e5eb975835d2cf2c1a6dbbf89273092f346503f2d",
+        ),
+    ] {
+        let d = Path::new(&root).join(key);
+        let m = Path::new(&meta).join(key);
+        let metadata = |f: &str| fs::read(m.join(f)).unwrap();
+        let header: serde_json::Value = serde_json::from_slice(&metadata("header.json")).unwrap();
+        let off = |i: usize| header["sections"][i]["offset"].as_u64().unwrap();
+        let mut source = ExactRanges::new(header["size"].as_u64().unwrap(), metadata("header.bin"))
+            .add(off(0), metadata("section0.bin"))
+            .add(off(3), metadata("section3.bin"));
+        let plan: serde_json::Value =
+            serde_json::from_slice(&fs::read(d.join("ranges.json")).unwrap()).unwrap();
+        assert_eq!(plan["layer"].as_u64(), Some(layer as u64));
+        let spans = plan["spans"].as_array().unwrap();
+        let expected = parts.iter().flat_map(|(part, _)| {
+            [
+                ("down_weight", 1_179_648),
+                ("gain_weight", 589_824),
+                ("forget_weight", 589_824),
+            ]
+            .map(|(w, n)| (format!("{part}.{w}"), n))
+        });
+        assert_eq!(spans.len(), 6);
+        let mut reads = Vec::new();
+        for (span, (label, n)) in spans.iter().zip(expected) {
+            assert_eq!(span["label"].as_str(), Some(label.as_str()));
+            assert_eq!(span["bytes"].as_u64(), Some(n as u64));
+            let at = span["at"].as_u64().unwrap();
+            let data = fs::read(d.join(format!("{at}.bin"))).unwrap();
+            assert_eq!(data.len(), n);
+            assert_eq!(
+                format!("{:x}", Sha256::digest(&data)),
+                span["sha256"].as_str().unwrap()
+            );
+            source = source.add(at, data);
+            reads.push((at, n));
+        }
+        source.fail_once_on = Some((reads[2].0, 1));
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let bits = fs::read_to_string(d.join("bits.tsv")).unwrap();
+        assert_eq!(format!("{:x}", Sha256::digest(bits.as_bytes())), digest);
+        let mut lines = bits.lines();
+        assert!(
+            reader
+                .load_native_scalar_loop_controller(5, parts[0].1)
+                .is_err()
+        );
+        assert!(
+            reader
+                .load_native_scalar_loop_controller(18, parts[0].1)
+                .is_err()
+        );
+        assert!(
+            reader
+                .load_native_scalar_loop_controller(layer, parts[0].1)
+                .is_err()
+        );
+        for (part, kind) in parts {
+            let loaded = reader
+                .load_native_scalar_loop_controller(layer, kind)
+                .unwrap();
+            assert!(loaded.eval(&[0.0; 2303], &[0.0; 2304]).is_err());
+            assert!(loaded.eval(&[0.0; 2304], &[f32::NAN; 2304]).is_err());
+            assert!(loaded.eval(&[0.0; 2304], &[f32::MAX; 2304]).is_err());
+            for scenario in 0_i32..4 {
+                let mut current = (0_i32..2304)
+                    .map(|i| (((i * (71 + scenario * 6) + 7) % 509) - 254) as f32 / 128.0)
+                    .collect::<Vec<_>>();
+                let mut message = (0_i32..2304)
+                    .map(|i| {
+                        (((i * (43 + scenario * 2) + 5 + scenario * 17) % 503) - 251) as f32 / 256.0
+                    })
+                    .collect::<Vec<_>>();
+                if scenario == 1 || scenario == 3 {
+                    current.fill(0.0);
+                }
+                if scenario == 2 || scenario == 3 {
+                    message.fill(0.0);
+                }
+                let out = loaded.eval(&current, &message).unwrap();
+                let mut fields = lines.next().unwrap().split('\t');
+                assert_eq!(fields.next(), Some(part));
+                assert_eq!(fields.next().unwrap().parse::<i32>().unwrap(), scenario);
+                for (i, v) in out.into_iter().enumerate() {
+                    assert_eq!(
+                        v.to_bits(),
+                        fields.next().unwrap().parse::<u32>().unwrap(),
+                        "{key} {part} {scenario} {i}"
+                    );
+                    checked += 1;
+                }
+                assert_eq!(fields.next(), None);
+            }
+        }
+        assert_eq!(lines.next(), None);
+        let actual = reader.into_inner().read;
+        assert_eq!(&actual[3..6], &reads[..3]);
+        assert_eq!(&actual[6..], reads);
+    }
+    assert_eq!(checked, 36_864);
+    eprintln!("exact native loop controller: {checked} F32 bits");
+}
