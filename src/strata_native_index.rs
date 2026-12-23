@@ -20,6 +20,8 @@ pub use attention_precache::{NativeScalarPrecacheSession, NativeScalarPrecacheSt
 mod attention_projection;
 pub use attention_projection::{NativeAttentionInputs, NativeScalarAttentionProjections};
 mod expert_rows;
+mod kv_fp16;
+pub use kv_fp16::{NativeScalarFp16Kv, NativeScalarKvMode};
 mod mlp_boundary;
 pub use mlp_boundary::{NativeScalarMlpSession, NativeScalarMlpStep};
 mod routed_experts;
