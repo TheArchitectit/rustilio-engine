@@ -15,6 +15,8 @@ use sha2::{Digest, Sha256};
 
 use crate::{Error, Result};
 
+mod attention_tail;
+pub use attention_tail::{NativeScalarAttentionTail, NativeScalarAttentionTailStep};
 mod attention_precache;
 pub use attention_precache::{NativeScalarPrecacheSession, NativeScalarPrecacheStep};
 mod attention_projection;
@@ -105,6 +107,7 @@ pub struct NativeIndex {
     scalar_attention_profile: Option<attention_projection::AttentionProfile>,
     scalar_precache_profile: bool,
     scalar_gqa_profile: bool,
+    scalar_attention_tail_profile: bool,
 }
 
 #[derive(Deserialize)]
@@ -443,6 +446,8 @@ impl NativeIndex {
         let scalar_precache_profile =
             attention_precache::supports_precache_profile(manifest.config.as_ref());
         let scalar_gqa_profile = gqa::supports_gqa_profile(manifest.config.as_ref());
+        let scalar_attention_tail_profile =
+            attention_tail::supports_tail_profile(manifest.config.as_ref());
         let trunk_extent = header.sections[1].bytes;
         let (kind, tensors, experts, vram_order) =
             match (manifest.arch.as_str(), manifest.format.as_str()) {
@@ -516,6 +521,7 @@ impl NativeIndex {
             scalar_attention_profile,
             scalar_precache_profile,
             scalar_gqa_profile,
+            scalar_attention_tail_profile,
         })
     }
 

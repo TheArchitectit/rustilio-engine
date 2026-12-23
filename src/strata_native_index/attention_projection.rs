@@ -98,11 +98,13 @@ enum Layout {
     RowQ8,
 }
 
-struct Matrix {
+#[derive(Clone, Copy)]
+pub(super) struct Matrix {
     layout: Layout,
     at: u64,
     size: usize,
     rows: usize,
+    cols: usize,
 }
 
 impl<R: Read + Seek> NativeTensorReader<R> {
@@ -219,6 +221,19 @@ impl<R: Read + Seek> NativeTensorReader<R> {
     }
 
     fn projection_matrix(&self, prefix: &str, name: &str, rows: usize) -> Result<Matrix> {
+        self.projection_matrix_width(prefix, name, rows, H)
+    }
+
+    pub(super) fn projection_matrix_width(
+        &self,
+        prefix: &str,
+        name: &str,
+        rows: usize,
+        cols: usize,
+    ) -> Result<Matrix> {
+        if !matches!(cols, H | Q) || !(1..=Q).contains(&rows) {
+            return Err(invalid("unsupported native attention matrix dimensions"));
+        }
         let label = format!("{prefix}.attn.{name}");
         let t = self
             .index
@@ -227,13 +242,13 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             .find(|t| t.name == label)
             .ok_or_else(|| invalid("missing native attention projection tensor"))?;
         let (layout, stride) = match t.format.as_str() {
-            "F32" => (Layout::Float, 4 * H),
-            "BF16" | "bfloat16" => (Layout::Bfloat, 2 * H),
-            "Q8_ROW" => (Layout::RowQ8, H + 4),
+            "F32" => (Layout::Float, 4 * cols),
+            "BF16" | "bfloat16" => (Layout::Bfloat, 2 * cols),
+            "Q8_ROW" => (Layout::RowQ8, cols + 4),
             _ => return Err(invalid("unsupported native attention projection codec")),
         };
         let size = rows * stride;
-        if t.shape != [rows as u64, H as u64]
+        if t.shape != [rows as u64, cols as u64]
             || t.bytes != size as u64
             || size > MAX_PACKED_MATRIX_BYTES
         {
@@ -245,32 +260,35 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             at,
             size,
             rows,
+            cols,
         })
     }
 
-    fn project(&mut self, m: Matrix, input: &[f32]) -> Result<Vec<f32>> {
+    pub(super) fn project(&mut self, m: Matrix, input: &[f32]) -> Result<Vec<f32>> {
         let mut packed = vec![0; m.size];
         self.read_exact_at(m.at, &mut packed)?;
         let mut result = Vec::with_capacity(m.rows);
-        let mut row = [0.0; H];
+        let cols = m.cols;
+        let mut storage = [0.0; Q];
+        let row = &mut storage[..cols];
         for i in 0..m.rows {
             match m.layout {
                 Layout::Float => {
-                    for (&bits, out) in packed[i * 4 * H..(i + 1) * 4 * H]
+                    for (&bits, out) in packed[i * 4 * cols..(i + 1) * 4 * cols]
                         .as_chunks::<4>()
                         .0
                         .iter()
-                        .zip(&mut row)
+                        .zip(row.iter_mut())
                     {
                         *out = f32::from_le_bytes(bits);
                     }
                 }
                 Layout::Bfloat => {
-                    for (&bits, out) in packed[i * 2 * H..(i + 1) * 2 * H]
+                    for (&bits, out) in packed[i * 2 * cols..(i + 1) * 2 * cols]
                         .as_chunks::<2>()
                         .0
                         .iter()
-                        .zip(&mut row)
+                        .zip(row.iter_mut())
                     {
                         *out = f32::from_bits(u32::from(u16::from_le_bytes(bits)) << 16);
                     }
@@ -280,14 +298,14 @@ impl<R: Read + Seek> NativeTensorReader<R> {
                     if !scale.is_finite() {
                         return Err(invalid("non-finite native attention Q8_ROW scale"));
                     }
-                    let start = m.rows * 4 + i * H;
-                    for (&bits, out) in packed[start..start + H].iter().zip(&mut row) {
+                    let start = m.rows * 4 + i * cols;
+                    for (&bits, out) in packed[start..start + cols].iter().zip(row.iter_mut()) {
                         *out = f32::from(i8::from_ne_bytes([bits])) * scale;
                     }
                 }
             }
             // The tagged dense projection includes zero bias after its dot.
-            let val = scalar_dense_dot(input, &row) + 0.0;
+            let val = scalar_dense_dot(input, row) + 0.0;
             if !val.is_finite() {
                 return Err(invalid("non-finite native attention projection"));
             }
@@ -369,8 +387,83 @@ mod tests {
                 scalar_attention_profile: AttentionProfile::from_config(Some(&profile())),
                 scalar_precache_profile: false,
                 scalar_gqa_profile: false,
+                scalar_attention_tail_profile: false,
             },
         }
+    }
+
+    fn gqa_query() -> Tensor {
+        Tensor {
+            name: "model.llm.layers.5.attn.rel_logits_proj.proj".to_owned(),
+            format: "F32".to_owned(),
+            shape: vec![16, 1024],
+            offset: 4096,
+            bytes: 65_536,
+        }
+    }
+
+    #[test]
+    fn native_gqa_rejects_profile_layer_and_geometry_before_weight_io() {
+        let mut reader = projection_reader(vec![gqa_query()]);
+        let bad_profile = reader.load_native_scalar_gqa(5).err().unwrap();
+        assert!(
+            bad_profile
+                .to_string()
+                .contains("unsupported native GQA profile or layer")
+        );
+        reader.index.scalar_gqa_profile = true;
+        let bad_layer = reader.load_native_scalar_gqa(LAYERS).err().unwrap();
+        assert!(
+            bad_layer
+                .to_string()
+                .contains("unsupported native GQA profile or layer")
+        );
+        for (shape, bytes) in [(vec![1024, 16], 65_536), (vec![16, 1024], 65_532)] {
+            reader.index.tensors[0].shape = shape;
+            reader.index.tensors[0].bytes = bytes;
+            let err = reader.load_native_scalar_gqa(5).err().unwrap();
+            assert!(
+                err.to_string()
+                    .contains("invalid native relative projection geometry")
+            );
+        }
+    }
+
+    #[test]
+    fn native_gqa_rejects_non_finite_weights_after_one_exact_read() {
+        struct OneRead {
+            reads: usize,
+        }
+        impl Read for OneRead {
+            fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
+                assert_eq!(self.reads, 0);
+                assert_eq!(b.len(), 65_536);
+                self.reads += 1;
+                b.fill(0);
+                b.last_chunk_mut::<4>()
+                    .unwrap()
+                    .copy_from_slice(&f32::NAN.to_le_bytes());
+                Ok(b.len())
+            }
+        }
+        impl Seek for OneRead {
+            fn seek(&mut self, at: SeekFrom) -> io::Result<u64> {
+                assert_eq!(at, SeekFrom::Start(4096));
+                Ok(4096)
+            }
+        }
+        let mut index = projection_reader(vec![gqa_query()]).index;
+        index.scalar_gqa_profile = true;
+        let mut reader = NativeTensorReader {
+            source: OneRead { reads: 0 },
+            index,
+        };
+        let err = reader.load_native_scalar_gqa(5).err().unwrap();
+        assert!(
+            err.to_string()
+                .contains("non-finite native relative projection weight")
+        );
+        assert_eq!(reader.source.reads, 1);
     }
 
     #[test]
