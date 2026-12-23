@@ -15,6 +15,8 @@ use sha2::{Digest, Sha256};
 
 use crate::{Error, Result};
 
+mod attention_precache;
+pub use attention_precache::{NativeScalarPrecacheSession, NativeScalarPrecacheStep};
 mod attention_projection;
 pub use attention_projection::{NativeAttentionInputs, NativeScalarAttentionProjections};
 mod expert_rows;
@@ -97,6 +99,7 @@ pub struct NativeIndex {
     scalar_mlp_profile: bool,
     scalar_token_profile: Option<token_boundaries::TokenProfile>,
     scalar_attention_profile: Option<attention_projection::AttentionProfile>,
+    scalar_precache_profile: bool,
 }
 
 #[derive(Deserialize)]
@@ -432,6 +435,8 @@ impl NativeIndex {
             token_boundaries::TokenProfile::from_config(manifest.config.as_ref());
         let scalar_attention_profile =
             attention_projection::AttentionProfile::from_config(manifest.config.as_ref());
+        let scalar_precache_profile =
+            attention_precache::supports_precache_profile(manifest.config.as_ref());
         let trunk_extent = header.sections[1].bytes;
         let (kind, tensors, experts, vram_order) =
             match (manifest.arch.as_str(), manifest.format.as_str()) {
@@ -503,6 +508,7 @@ impl NativeIndex {
             scalar_mlp_profile,
             scalar_token_profile,
             scalar_attention_profile,
+            scalar_precache_profile,
         })
     }
 

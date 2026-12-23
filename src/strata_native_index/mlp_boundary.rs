@@ -146,11 +146,11 @@ pub(super) fn rms(input: &[f32], weights: &[f32]) -> Result<Vec<f32>> {
     Ok(y)
 }
 
-fn widen(u: u16) -> f32 {
+pub(super) fn widen(u: u16) -> f32 {
     f32::from_bits(u32::from(u) << 16)
 }
 
-fn tagged_bf16(v: f32) -> u16 {
+pub(super) fn tagged_bf16(v: f32) -> u16 {
     let bits = v.to_bits();
     ((bits + (0x7fff + ((bits >> 16) & 1))) >> 16) as u16
 }
