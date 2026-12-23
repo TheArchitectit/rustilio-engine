@@ -8,6 +8,7 @@ use super::attention_projection::{
     HEAD_DIM, HEADS, KV, KV_HEADS, LAYERS, NativeAttentionInputs, NativeScalarAttentionProjections,
     REL_DIM, TAPS,
 };
+use super::lag_stage::NativeScalarLagStage;
 use super::mlp_boundary::{rms, tagged_bf16, widen};
 use super::{Kind, NativeTensorReader, invalid};
 
@@ -166,6 +167,14 @@ impl<R: Read + Seek> NativeScalarPrecacheSession<'_, R> {
     /// Evaluate caller-provided pre-projection inputs on this reader/layer and
     /// prepare one position. Any error leaves both lags and position unchanged.
     pub fn step(&mut self, inputs: NativeAttentionInputs<'_>) -> Result<NativeScalarPrecacheStep> {
+        Ok(self.prepare(inputs)?.commit())
+    }
+
+    /// Prepare an output and both K/V lag deltas without advancing the session.
+    pub fn prepare(
+        &mut self,
+        inputs: NativeAttentionInputs<'_>,
+    ) -> Result<NativeScalarLagStage<'_, NativeScalarPrecacheStep, 2>> {
         if self.position > LAST_POSITION {
             return Err(invalid("native pre-cache position overflow"));
         }
@@ -227,17 +236,8 @@ impl<R: Read + Seek> NativeScalarPrecacheSession<'_, R> {
         if query.iter().chain(&relative_raw).any(|x| !x.is_finite()) {
             return Err(invalid("non-finite native pre-cache tau result"));
         }
-        let position = self.position;
-        for (history, newest) in [
-            (&mut self.key_history, key_newest),
-            (&mut self.value_history, value_newest),
-        ] {
-            history.copy_within(KV.., 0);
-            history[(LAGS - 1) * KV..].copy_from_slice(&newest);
-        }
-        self.position += 1;
-        Ok(NativeScalarPrecacheStep {
-            position,
+        let output = NativeScalarPrecacheStep {
+            position: self.position,
             tau,
             key_convolved,
             value_convolved,
@@ -247,7 +247,15 @@ impl<R: Read + Seek> NativeScalarPrecacheSession<'_, R> {
             value,
             sink,
             gate,
-        })
+        };
+        Ok(NativeScalarLagStage::new(
+            output,
+            [
+                (&mut self.key_history, key_newest),
+                (&mut self.value_history, value_newest),
+            ],
+            Some(&mut self.position),
+        ))
     }
 }
 

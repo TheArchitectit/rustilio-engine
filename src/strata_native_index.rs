@@ -28,6 +28,8 @@ mod gqa;
 pub use gqa::{NativeScalarGqa, NativeScalarGqaInputs, NativeScalarGqaOutput};
 mod kv_fp16;
 pub use kv_fp16::{NativeScalarFp16Kv, NativeScalarFp16KvAppend, NativeScalarKvMode};
+mod lag_stage;
+pub use lag_stage::NativeScalarLagStage;
 mod loop_controller;
 pub use loop_controller::{NativeScalarControllerKind, NativeScalarLoopController};
 mod mlp_boundary;
