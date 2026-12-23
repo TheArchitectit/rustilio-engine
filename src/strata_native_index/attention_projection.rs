@@ -388,6 +388,7 @@ mod tests {
                 scalar_precache_profile: false,
                 scalar_gqa_profile: false,
                 scalar_attention_tail_profile: false,
+                scalar_controller_profile: false,
             },
         }
     }
@@ -570,6 +571,102 @@ mod tests {
         assert_eq!(retry.position, 8);
         assert_eq!(session.next_position(), 9);
         assert_ne!(session.history_bf16_bits(), prior);
+    }
+
+    #[test]
+    fn native_controller_checks_last_matrix_before_weight_io() {
+        use crate::strata_native_index::NativeScalarControllerKind;
+        let mut tensors: Vec<_> = [
+            ("down_weight", 64, 2 * H),
+            ("gain_weight", H, 64),
+            ("forget_weight", H, 64),
+        ]
+        .map(|(name, rows, cols)| Tensor {
+            name: format!("model.llm.layers.6.controllers.attn.{name}"),
+            format: "F32".to_owned(),
+            shape: vec![rows as u64, cols as u64],
+            offset: 0,
+            bytes: (rows * cols * 4) as u64,
+        })
+        .into();
+        tensors.last_mut().unwrap().shape.swap(0, 1);
+        let mut reader = projection_reader(tensors);
+        let profile = reader
+            .load_native_scalar_loop_controller(6, NativeScalarControllerKind::Attention)
+            .err()
+            .unwrap();
+        assert!(
+            profile
+                .to_string()
+                .contains("unsupported native loop controller profile or layer")
+        );
+        reader.index.scalar_controller_profile = true;
+        let geometry = reader
+            .load_native_scalar_loop_controller(6, NativeScalarControllerKind::Attention)
+            .err()
+            .unwrap();
+        assert!(
+            geometry
+                .to_string()
+                .contains("invalid native loop controller matrix descriptor")
+        );
+    }
+
+    #[test]
+    fn native_depth_rejects_transposed_and_non_finite_split_query() {
+        const BYTES: usize = 3 * H * 4;
+        struct DepthQueryRead {
+            reads: usize,
+        }
+        impl Read for DepthQueryRead {
+            fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
+                assert_eq!(self.reads, 0);
+                assert_eq!(b.len(), BYTES);
+                self.reads += 1;
+                b.fill(0);
+                b.last_chunk_mut::<4>()
+                    .unwrap()
+                    .copy_from_slice(&f32::NAN.to_le_bytes());
+                Ok(b.len())
+            }
+        }
+        impl Seek for DepthQueryRead {
+            fn seek(&mut self, at: SeekFrom) -> io::Result<u64> {
+                assert_eq!(at, SeekFrom::Start(4096));
+                Ok(4096)
+            }
+        }
+        let query = Tensor {
+            name: "model.llm.attn_res.attn_queries.4".to_owned(),
+            format: "F32".to_owned(),
+            shape: vec![H as u64, 3],
+            offset: 4096,
+            bytes: BYTES as u64,
+        };
+        let zero = [0.0; H];
+        let mut malformed = projection_reader(vec![query]);
+        malformed.index.scalar_attention_tail_profile = true;
+        let err = malformed
+            .native_scalar_attention_depth(5, &[&zero], &zero)
+            .unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("invalid native depth residual query tensor")
+        );
+        let mut index = malformed.index;
+        index.tensors[0].shape.swap(0, 1);
+        let mut non_finite = NativeTensorReader {
+            source: DepthQueryRead { reads: 0 },
+            index,
+        };
+        let err = non_finite
+            .native_scalar_attention_depth(5, &[&zero], &zero)
+            .unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("non-finite native depth residual query weight")
+        );
+        assert_eq!(non_finite.source.reads, 1);
     }
 
     #[test]
