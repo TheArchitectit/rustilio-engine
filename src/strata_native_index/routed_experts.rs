@@ -39,7 +39,8 @@ impl<R: Read + Seek> NativeTensorReader<R> {
     /// Run bounded tagged scalar CPU routing, expert evaluation and reduction
     /// for one pre-normalized caller-supplied native Inkling-2-Mini vector.
     /// Requests only the layer's F32 router weight and bias, then one complete
-    /// body per selected SF4 or MX8 expert. One logical span per tensor/body at
+    /// body per selected supported expert (SF4, MX8, or S2_K through S5_K).
+    /// One logical span per tensor/body at
     /// the supplied reader; adapters may short-fill or read ahead. No result is
     /// returned unless all selected experts and the reduction succeed. Does
     /// not run normalization, post-MLP ShortConv, residual or the model graph.

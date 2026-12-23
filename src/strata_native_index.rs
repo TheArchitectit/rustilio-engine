@@ -1,6 +1,6 @@
 //! Bounded metadata index for Inkling text and vision native packs. The bound
 //! reader offers Section 1 windows, Section 4 scalar SF4/MX8 rows, and bounded
-//! homogeneous scalar expert evaluation, with or without native top-eight
+//! scalar SF4/MX8 and S_K expert evaluation, with or without native top-eight
 //! routing and one-token reduction. It does not verify weight section digests
 //! or run the model graph.
 
@@ -17,6 +17,7 @@ use crate::{Error, Result};
 
 mod expert_rows;
 mod routed_experts;
+mod sk_experts;
 pub use expert_rows::{MAX_NATIVE_EXPERT_BODY_BYTES, NativeExpertMatrix};
 pub use routed_experts::NativeRoutedExpertOutput;
 
