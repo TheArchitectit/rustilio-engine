@@ -6,6 +6,7 @@ use crate::Result;
 
 use super::attention_projection::{LAYERS, NativeAttentionInputs};
 use super::expert_rows::SCALAR_HIDDEN as H;
+use super::loop_controller::{CORE_END, CORE_START};
 use super::mlp_boundary::rms_unweighted;
 use super::routed_experts::scalar_dense_dot;
 use super::{Kind, NativeTensorReader, invalid};
@@ -34,6 +35,15 @@ impl NativeScalarAttentionDepth {
             Self::Split { query, key, value } => NativeAttentionInputs::Split { query, key, value },
         }
     }
+}
+
+/// Four controller messages from the previous core pass, in tagged order.
+#[derive(Debug)]
+pub struct NativeScalarCoreMessages {
+    pub attention: Vec<f32>,
+    pub key: Vec<f32>,
+    pub value: Vec<f32>,
+    pub mlp: Vec<f32>,
 }
 
 impl<R: Read + Seek> NativeTensorReader<R> {
@@ -74,6 +84,67 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         self.native_depth_profile(layer)?;
         let name = format!("model.llm.attn_res.mlp_queries.{layer}");
         Ok(self.mix_native_depth(&name, 1, blocks, current)?.remove(0))
+    }
+
+    /// Mix the previous core pass's single retained interior block and final
+    /// residual into the four later-pass controller inputs. The caller owns
+    /// the pass boundary, block capture and choosing when to use the messages.
+    pub fn native_scalar_core_messages(
+        &mut self,
+        layer: usize,
+        prior_block: &[f32],
+        prior_output: &[f32],
+    ) -> Result<NativeScalarCoreMessages> {
+        self.native_depth_profile(layer)?;
+        if !self.index.scalar_controller_profile || !(CORE_START..CORE_END).contains(&layer) {
+            return Err(invalid(
+                "unsupported native cross-pass message profile or layer",
+            ));
+        }
+        if !valid_hidden(prior_block) || !valid_hidden(prior_output) {
+            return Err(invalid("invalid native cross-pass bank vector"));
+        }
+        const Q: &str = "model.llm.middle_cycle_cross_pass_queries";
+        const KV: &str = "model.llm.middle_cycle_cross_pass_kv_queries";
+        const QUERY_ROWS: usize = 2 * (CORE_END - CORE_START);
+        let shape = [QUERY_ROWS as u64, H as u64];
+        if [Q, KV]
+            .iter()
+            .any(|name| !self.is_exact_f32_tensor(name, &shape, QUERY_ROWS * H))
+        {
+            return Err(invalid("invalid native cross-pass query tensor"));
+        }
+        let states = [rms_unweighted(prior_block)?, rms_unweighted(prior_output)?];
+        let start = (2 * (layer - CORE_START) * H) as u64;
+        let q = self.read_fp32(Q, start, 2 * H)?;
+        let kv = self.read_fp32(KV, start, 2 * H)?;
+        if q.iter().chain(&kv).any(|v| !v.is_finite()) {
+            return Err(invalid("non-finite native cross-pass query weight"));
+        }
+        Ok(NativeScalarCoreMessages {
+            attention: mix_query(&q[..H], &states)?,
+            key: mix_query(&kv[..H], &states)?,
+            value: mix_query(&kv[H..], &states)?,
+            mlp: mix_query(&q[H..], &states)?,
+        })
+    }
+
+    /// Mix the four surviving saved blocks and the final residual immediately
+    /// before the output norm. The native text head applies that norm itself.
+    pub fn native_scalar_pre_head_depth(
+        &mut self,
+        blocks: &[&[f32]],
+        current: &[f32],
+    ) -> Result<Vec<f32>> {
+        self.native_depth_profile(LAYERS - 1)?;
+        if !self.index.scalar_controller_profile || blocks.len() != 4 {
+            return Err(invalid(
+                "unsupported native output depth profile or block count",
+            ));
+        }
+        Ok(self
+            .mix_native_depth("model.llm.attn_res.output_query", 1, blocks, current)?
+            .remove(0))
     }
 
     fn native_depth_profile(&self, layer: usize) -> Result<bool> {

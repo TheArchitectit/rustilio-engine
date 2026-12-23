@@ -670,6 +670,74 @@ mod tests {
     }
 
     #[test]
+    fn native_controller_rejects_nan_in_final_forget_lane_after_exact_reads() {
+        use crate::strata_native_index::NativeScalarControllerKind;
+        const RANGES: [(u64, usize); 3] = [
+            (4096, 1_179_648),
+            (2_000_000, 589_824),
+            (3_000_000, 589_824),
+        ];
+        struct ControllerRead {
+            seeks: usize,
+            reads: usize,
+        }
+        impl Seek for ControllerRead {
+            fn seek(&mut self, at: SeekFrom) -> io::Result<u64> {
+                assert_eq!(self.seeks, self.reads);
+                let (offset, _) = RANGES[self.seeks];
+                assert_eq!(at, SeekFrom::Start(offset));
+                self.seeks += 1;
+                Ok(offset)
+            }
+        }
+        impl Read for ControllerRead {
+            fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
+                assert_eq!(self.seeks, self.reads + 1);
+                assert_eq!(b.len(), RANGES[self.reads].1);
+                b.fill(0);
+                if self.reads == 2 {
+                    b.last_chunk_mut::<4>()
+                        .unwrap()
+                        .copy_from_slice(&f32::NAN.to_le_bytes());
+                }
+                self.reads += 1;
+                Ok(b.len())
+            }
+        }
+        let matrices = [
+            ("down_weight", 64, 2 * H),
+            ("gain_weight", H, 64),
+            ("forget_weight", H, 64),
+        ];
+        let tensors = matrices
+            .into_iter()
+            .zip(RANGES)
+            .map(|((name, rows, cols), (offset, bytes))| Tensor {
+                name: format!("model.llm.layers.6.controllers.attn.{name}"),
+                format: "F32".to_owned(),
+                shape: vec![rows as u64, cols as u64],
+                offset,
+                bytes: bytes as u64,
+            })
+            .collect();
+        let mut index = projection_reader(tensors).index;
+        index.scalar_controller_profile = true;
+        let mut reader = NativeTensorReader {
+            source: ControllerRead { seeks: 0, reads: 0 },
+            index,
+        };
+        let err = reader
+            .load_native_scalar_loop_controller(6, NativeScalarControllerKind::Attention)
+            .err()
+            .unwrap();
+        assert!(
+            err.to_string()
+                .contains("non-finite native loop controller weight")
+        );
+        assert_eq!((reader.source.seeks, reader.source.reads), (3, 3));
+    }
+
+    #[test]
     fn native_projection_bfloat16_alias_matches_canonical_row_plan() {
         for format in ["BF16", "bfloat16"] {
             let reader = projection_reader(vec![Tensor {
