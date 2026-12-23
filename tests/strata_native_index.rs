@@ -2089,3 +2089,98 @@ fn exact_native_fp16_kv_matches_tagged_page_and_codec_bits() {
     assert_eq!(rows, 14);
     assert_eq!(lines.next(), None);
 }
+
+#[test]
+#[ignore = "requires pinned native relative projection ranges and tagged scalar GQA trace"]
+fn exact_native_fp16_gqa_matches_tagged_relative_and_gated_heads() {
+    use rustilio_engine::strata_native_index::{
+        NativeScalarFp16Kv, NativeScalarGqaInputs, NativeScalarKvMode,
+    };
+    let root = std::env::var("INKLING_NATIVE_GQA").unwrap();
+    let meta = std::env::var("INKLING_NATIVE_METADATA").unwrap();
+    let mut total = 0;
+    for (key, layer, mode, digest) in [
+        (
+            "sq10",
+            0,
+            NativeScalarKvMode::Local,
+            "94159741f2e0840c7537bec847e6b3f5a108f8bedbd6f20febcad18e73d68679",
+        ),
+        (
+            "sq20",
+            5,
+            NativeScalarKvMode::Global,
+            "7fef45d82fef4a1b240bc7d44220dac7f4f947130c501bc2502c5bf3c38d3d6c",
+        ),
+    ] {
+        let d = Path::new(&root).join(key);
+        let m = Path::new(&meta).join(key);
+        let metadata = |f: &str| fs::read(m.join(f)).unwrap();
+        let header: serde_json::Value = serde_json::from_slice(&metadata("header.json")).unwrap();
+        let off = |i: usize| header["sections"][i]["offset"].as_u64().unwrap();
+        let plan: serde_json::Value =
+            serde_json::from_slice(&fs::read(d.join("ranges.json")).unwrap()).unwrap();
+        assert_eq!(plan["layer"].as_u64(), Some(layer as u64));
+        let at = plan["at"].as_u64().unwrap();
+        let data = fs::read(d.join(format!("{at}.bin"))).unwrap();
+        assert_eq!(data.len(), 65536);
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&data)),
+            plan["sha256"].as_str().unwrap()
+        );
+        let source = ExactRanges::new(header["size"].as_u64().unwrap(), metadata("header.bin"))
+            .add(off(0), metadata("section0.bin"))
+            .add(off(3), metadata("section3.bin"))
+            .add(at, data);
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let eval = reader.load_native_scalar_gqa(layer).unwrap();
+        assert_eq!(&reader.into_inner().read[3..], &[(at, 65536)]);
+        let mut cache = NativeScalarFp16Kv::new(mode, 1027).unwrap();
+        let bits = fs::read_to_string(d.join("bits.tsv")).unwrap();
+        assert_eq!(format!("{:x}", Sha256::digest(bits.as_bytes())), digest);
+        let mut lines = bits.lines();
+        let make = |n: i32, mul: i32, add: i32, div: i32, scale: f32| {
+            (0..n)
+                .map(|i| (((i * mul + add) % div) - div / 2) as f32 * scale)
+                .collect::<Vec<_>>()
+        };
+        for p in 0_i32..=1026 {
+            let k = make(1024, 53, 11 + p * 73, 503, 1.0 / 256.0);
+            let v = make(1024, 39, 17 + p * 79, 521, 1.0 / 128.0);
+            assert_eq!(cache.append(&k, &v).unwrap(), p as u32);
+            if ![0, 64, 1026].contains(&p) {
+                continue;
+            }
+            let q = make(3072, 113, 3 + p * 3, 503, 1.0 / 128.0);
+            let r = make(384, 97, 11 + p * 5, 251, 1.0 / 128.0);
+            let sink = make(24, 23, 47 + p * 7, 127, 1.0 / 16.0);
+            let gate = make(3072, 73, 7 + p * 3, 239, 1.0 / 64.0);
+            let input = NativeScalarGqaInputs {
+                query: &q,
+                relative: &r,
+                sink: &sink,
+                gate: &gate,
+            };
+            assert!(eval.eval(&cache, p as u32 + 1, input).is_err());
+            let out = eval.eval(&cache, p as u32, input).unwrap();
+            assert_eq!(lines.next().unwrap(), format!("position\t{p}"));
+            for (name, phase) in [
+                ("relative", out.relative_bias),
+                ("attention", out.attention),
+            ] {
+                let mut line = lines.next().unwrap().split('\t');
+                assert_eq!(line.next(), Some(name));
+                let expected: Vec<u32> = line.map(|x| x.parse().unwrap()).collect();
+                assert_eq!(phase.len(), expected.len());
+                let first = phase
+                    .iter()
+                    .zip(&expected)
+                    .position(|(v, &b)| v.to_bits() != b);
+                assert_eq!(first, None, "{key} pos {p} {name}");
+                total += phase.len();
+            }
+        }
+        assert_eq!(lines.next(), None);
+    }
+    assert_eq!(total, 166_032);
+}

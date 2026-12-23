@@ -368,6 +368,7 @@ mod tests {
                 scalar_token_profile: None,
                 scalar_attention_profile: AttentionProfile::from_config(Some(&profile())),
                 scalar_precache_profile: false,
+                scalar_gqa_profile: false,
             },
         }
     }
