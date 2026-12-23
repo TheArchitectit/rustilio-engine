@@ -40,8 +40,8 @@ impl<'a> PackedMoe<'a> {
         Self::bind_layout(index, layer, Kind::Nvfp4)
     }
 
-    fn bind_unscaled_q8_coda20(index: &'a Index) -> Result<Self> {
-        Self::bind_layout(index, 20, Kind::Q8_0)
+    fn bind_unscaled_q8_coda(index: &'a Index, layer: u32) -> Result<Self> {
+        Self::bind_layout(index, layer, Kind::Q8_0)
     }
 
     fn bind_layout(index: &'a Index, layer: u32, expert_kind: Kind) -> Result<Self> {
@@ -79,7 +79,7 @@ impl<'a> PackedMoe<'a> {
                 checked("ffn_gate_up_exps.scale", Kind::F32, &[e])?,
                 checked("ffn_down_exps.scale", Kind::F32, &[e])?,
             ]),
-            Kind::Q8_0 if layer == 20 => {
+            Kind::Q8_0 if (20..=22).contains(&layer) => {
                 if ["ffn_gate_up_exps.scale", "ffn_down_exps.scale"]
                     .iter()
                     .any(|suffix| index.tensors.contains_key(&format!("blk.{layer}.{suffix}")))

@@ -22,39 +22,40 @@ def mix(states,query):
     return weights, weights @ normalized
 
 
-def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('prior',type=Path);p.add_argument('output',type=Path)
-    p.add_argument('--retained',type=Path); a=p.parse_args()
-    prior=a.prior.resolve(strict=True); out=a.output.resolve()
-    prior_dirs={prior}
-    if out in prior_dirs or (a.retained and out==a.retained.resolve(strict=True)):
-        p.error('output must not replace prior or retained proof inputs')
+def run(physical, prior_sha, pins, prior_dir, output_dir, retained_dir=None):
+    """Evaluate one static Q8_0 interior visit against an earlier pinned oracle."""
+    if physical not in (20, 21, 22):
+        raise ValueError('unsupported static unscaled coda visit')
+    prior=prior_dir.resolve(strict=True); out=output_dir.resolve()
+    retained_dir=retained_dir.resolve(strict=True) if retained_dir else None
+    if out == prior or (retained_dir and out == retained_dir):
+        raise ValueError('output must not replace prior or retained proof inputs')
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
-        p.error('output must be a new or empty directory')
+        raise ValueError('output must be a new or empty directory')
     prefix=(prior/'prefix.bin').read_bytes(); ix=swa.index(prefix); out.mkdir(parents=True,exist_ok=True)
     (out/'prefix.bin').write_bytes(prefix)
-    pinned={(int(s),int(n)):sha for text in PINS.read_text().splitlines() if text and not text.startswith('#') for s,n,sha in [text.split()]}
-    raw=(prior/'oracle.json').read_bytes(); swa.pin.pin(raw,CODA19_SHA,'independent layer 19')
+    pinned={(int(s),int(n)):sha for text in pins.read_text().splitlines() if text and not text.startswith('#') for s,n,sha in [text.split()]}
+    raw=(prior/'oracle.json').read_bytes(); swa.pin.pin(raw,prior_sha,f'independent layer {physical-1}')
     trace=json.loads(raw)
-    if trace['ids']!=swa.IDS or trace['physical_layer']!=19: raise ValueError('incorrect preceding coda proof')
+    if trace['ids']!=swa.IDS or trace['physical_layer']!=physical-1: raise ValueError('incorrect preceding coda proof')
     states=[]
     for row in trace['paths']:
         states.append(np.asarray([*row['depth_states'][:4],row['hidden']],np.float32).astype(np.float64))
     def desc(name,begin=0,size=None):
-        (cols,*shape),kind,start,extent=ix['blk.20.'+name]; rows=int(np.prod(shape)); stride,rem=divmod(extent,rows); size=rows if size is None else size
+        (cols,*shape),kind,start,extent=ix[f'blk.{physical}.{name}']; rows=int(np.prod(shape)); stride,rem=divmod(extent,rows); size=rows if size is None else size
         assert not rem and size > 0 and begin + size <= rows
         return (start+begin*stride,size*stride,kind,size,stride,cols)
     def acquire(req):
         at,n,*_=req
-        if a.retained:
+        if retained_dir:
             off=retained[at,n]
-            with (a.retained/'ranges.bin').open('rb') as f: f.seek(off); raw=f.read(n)
+            with (retained_dir/'ranges.bin').open('rb') as f: f.seek(off); raw=f.read(n)
         else:
             raw=swa.pin.fetch(at,n)
         assert len(raw)==n
         swa.pin.pin(raw,pinned[at,n],(at,n))
         return raw
-    retained={(at,n):off for at,n,off,_ in json.loads((a.retained/'oracle.json').read_text())['ranges']} if a.retained else {}
+    retained={(at,n):off for at,n,off,_ in json.loads((retained_dir/'oracle.json').read_text())['ranges']} if retained_dir else {}
     assertions = ('attn_res_query.weight','ffn_res_query.weight','ffn_norm.weight','ffn_post_conv.weight','ffn_gate_inp.weight',
                   'exp_probs_b.bias')
     names=[*swa.NAMES,*assertions]; ranges=[]
@@ -95,9 +96,18 @@ def main():
     ranges.sort(); table={(at,n):sha for at,n,_,sha in ranges}
     if pinned!=table or len(table)!=len(ranges):
         raise ValueError('actual coverage does not match the pin table')
-    obj={'ids':swa.IDS,'physical_layer':20,'paths':paths,'ranges':ranges}
+    obj={'ids':swa.IDS,'physical_layer':physical,'paths':paths,'ranges':ranges}
     raw=(json.dumps(obj,allow_nan=False,separators=(',',':'))+'\n').encode(); (out/'oracle.json').write_bytes(raw)
-    print(f'layer 20 / {len(paths)} controlled positions / {len(experts)} distinct experts / {len(ranges)} exact spans / {sum(n for _,n,_,_ in ranges)} bytes / SHA-256 {hashlib.sha256(raw).hexdigest()}')
+    print(f'layer {physical} / {len(paths)} controlled positions / {len(experts)} distinct experts / {len(ranges)} exact spans / {sum(n for _,n,_,_ in ranges)} bytes / SHA-256 {hashlib.sha256(raw).hexdigest()}')
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('prior',type=Path);p.add_argument('output',type=Path)
+    p.add_argument('--retained',type=Path); a=p.parse_args()
+    try:
+        run(20,CODA19_SHA,PINS,a.prior,a.output,a.retained)
+    except ValueError as err:
+        p.error(str(err))
+
 
 if __name__=='__main__':
     main()

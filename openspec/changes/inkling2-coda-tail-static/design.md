@@ -1,0 +1,1 @@
+Bind exactly physical 21 and 22 with the supported Q8_0 expert kind and no side scales. Stage layer 21 and use its staged hidden output and the same four bank entries for layer 22. Only convert pending values to committed states after both operations succeed. Reuse the existing NumPy static Q8_0 reference without changing the pinned layer-20 proof.
