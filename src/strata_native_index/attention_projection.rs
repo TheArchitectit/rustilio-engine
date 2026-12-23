@@ -467,6 +467,112 @@ mod tests {
     }
 
     #[test]
+    fn native_attention_tail_late_arithmetic_failures_leave_lags_uncommitted() {
+        const TAP_AT: u64 = 0;
+        const O_AT: u64 = 65_536;
+        const O_BYTES: usize = H * (Q + 4);
+        struct TailWeights {
+            at: u64,
+        }
+        impl Seek for TailWeights {
+            fn seek(&mut self, at: SeekFrom) -> io::Result<u64> {
+                let SeekFrom::Start(at) = at else {
+                    panic!("unexpected weight seek");
+                };
+                self.at = at;
+                Ok(at)
+            }
+        }
+        impl Read for TailWeights {
+            fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
+                b.fill(0);
+                match self.at {
+                    TAP_AT => {
+                        assert_eq!(b.len(), H * TAPS * 4);
+                        b[12..16].copy_from_slice(&2.0f32.to_le_bytes());
+                    }
+                    O_AT => {
+                        assert_eq!(b.len(), O_BYTES);
+                        b[..4].copy_from_slice(&1.0f32.to_le_bytes());
+                        b[4..8].copy_from_slice(&1.0f32.to_le_bytes());
+                        b[4 * H] = 1;
+                        b[4 * H + Q + 1] = 1;
+                    }
+                    _ => panic!("unexpected weight position"),
+                }
+                Ok(b.len())
+            }
+        }
+        let mut index = projection_reader(vec![
+            Tensor {
+                name: "model.llm.layers.5.attn.wo_ud.weight".to_owned(),
+                format: "Q8_ROW".to_owned(),
+                shape: vec![H as u64, Q as u64],
+                offset: O_AT,
+                bytes: O_BYTES as u64,
+            },
+            Tensor {
+                name: "model.llm.layers.5.attn_sconv.weight".to_owned(),
+                format: "F32".to_owned(),
+                shape: vec![H as u64, 1, TAPS as u64],
+                offset: TAP_AT,
+                bytes: (H * TAPS * 4) as u64,
+            },
+        ])
+        .index;
+        index.scalar_attention_tail_profile = true;
+        let mut reader = NativeTensorReader {
+            source: TailWeights { at: 0 },
+            index,
+        };
+        let mut session = reader.start_native_scalar_attention_tail(5, 7).unwrap();
+        let mut x = [0.0; Q];
+        let mut residual = [0.0; H];
+        x[..2].copy_from_slice(&[1.0, 2.0]);
+        assert_eq!(session.step(&x, &residual).unwrap().position, 7);
+        let prior = session.history_bf16_bits().to_vec();
+        assert_ne!(prior[2 * H], 0);
+        // No nonzero taps at channel 1: the F32 ShortConv stays finite,
+        // but rounding the successful F32 projection to BF16 yields infinity.
+        x[1] = f32::MAX;
+        let err = session.step(&x, &residual).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("non-finite native ShortConv or rounded history")
+        );
+        assert_eq!(session.next_position(), 8);
+        assert_eq!(session.history_bf16_bits(), prior);
+        // The F32 projection and BF16 narrowing both succeed on channel 0,
+        // but its two-times current tap overflows during ShortConv.
+        x[..2].copy_from_slice(&[2e38, 2.0]);
+        let err = session.step(&x, &residual).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("non-finite native ShortConv or rounded history")
+        );
+        assert_eq!(session.next_position(), 8);
+        assert_eq!(session.history_bf16_bits(), prior);
+        // Here ShortConv and BF16 history staging succeed; only the final
+        // non-block residual add overflows. The staged history must not land.
+        x[0] = 1e38;
+        residual[0] = f32::MAX;
+        let err = session.step(&x, &residual).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("non-finite native attention tail residual")
+        );
+        assert_eq!(session.next_position(), 8);
+        assert_eq!(session.history_bf16_bits(), prior);
+        x[0] = 3.0;
+        residual[0] = 0.0;
+        let retry = session.step(&x, &residual).unwrap();
+        assert_eq!(retry.output_projection[..2], [3.0, 2.0]);
+        assert_eq!(retry.position, 8);
+        assert_eq!(session.next_position(), 9);
+        assert_ne!(session.history_bf16_bits(), prior);
+    }
+
+    #[test]
     fn native_projection_bfloat16_alias_matches_canonical_row_plan() {
         for format in ["BF16", "bfloat16"] {
             let reader = projection_reader(vec![Tensor {
