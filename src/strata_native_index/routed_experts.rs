@@ -51,43 +51,12 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         physical_layer: usize,
         input: &[f32],
     ) -> Result<NativeRoutedExpertOutput> {
-        let Kind::Text {
-            physical_layers,
-            experts_per_layer,
-            ..
-        } = &self.index.kind
-        else {
-            return Err(invalid("native scalar routing requires a text pack"));
-        };
-        if physical_layer >= *physical_layers
-            || *experts_per_layer != EXPERTS
-            || self.index.expert_geometry != Some((HIDDEN as u64, INTER))
-            || !self.index.scalar_router_profile
-        {
-            return Err(invalid("unsupported native scalar routing geometry"));
-        }
         if input.len() != HIDDEN || input.iter().any(|v| !v.is_finite()) {
             return Err(invalid(
                 "native scalar routing requires a finite full hidden vector",
             ));
         }
-        let prefix = format!("model.llm.layers.{physical_layer}.mlp.gate");
-        let weight_name = format!("{prefix}.weight");
-        let bias_name = format!("{prefix}.bias");
-        for (name, shape, n) in [
-            (
-                &weight_name,
-                &[EXPERTS as u64, HIDDEN as u64][..],
-                EXPERTS * HIDDEN,
-            ),
-            (&bias_name, &[EXPERTS as u64][..], EXPERTS),
-        ] {
-            if !self.index.tensors.iter().any(|t| {
-                t.name == *name && t.format == "F32" && t.shape == shape && t.bytes == 4 * n as u64
-            }) {
-                return Err(invalid("missing or invalid native F32 router tensor"));
-            }
-        }
+        let (weight_name, bias_name) = self.checked_routing_tensors(physical_layer)?;
         let weight = self.read_fp32(&weight_name, 0, EXPERTS * HIDDEN)?;
         let bias = self.read_fp32(&bias_name, 0, EXPERTS)?;
         let logits: Vec<_> = weight
@@ -116,6 +85,42 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             selected,
             values,
         })
+    }
+    pub(super) fn checked_routing_tensors(
+        &self,
+        physical_layer: usize,
+    ) -> Result<(String, String)> {
+        let Kind::Text {
+            physical_layers,
+            experts_per_layer,
+            ..
+        } = &self.index.kind
+        else {
+            return Err(invalid("native scalar routing requires a text pack"));
+        };
+        if physical_layer >= *physical_layers
+            || *experts_per_layer != EXPERTS
+            || self.index.expert_geometry != Some((HIDDEN as u64, INTER))
+            || !self.index.scalar_router_profile
+        {
+            return Err(invalid("unsupported native scalar routing geometry"));
+        }
+        let prefix = format!("model.llm.layers.{physical_layer}.mlp.gate");
+        let weight_name = format!("{prefix}.weight");
+        let bias_name = format!("{prefix}.bias");
+        for (name, shape, n) in [
+            (
+                &weight_name,
+                &[EXPERTS as u64, HIDDEN as u64][..],
+                EXPERTS * HIDDEN,
+            ),
+            (&bias_name, &[EXPERTS as u64][..], EXPERTS),
+        ] {
+            if !self.is_exact_f32_tensor(name, shape, n) {
+                return Err(invalid("missing or invalid native F32 router tensor"));
+            }
+        }
+        Ok((weight_name, bias_name))
     }
 }
 
