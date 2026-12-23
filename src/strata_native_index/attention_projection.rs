@@ -531,7 +531,15 @@ mod tests {
     #[test]
     fn native_detached_stages_share_one_reader_without_crossing_sources_or_state() {
         let mut reader = synthetic_attention_tail_reader();
-        let mut wrong = projection_reader(vec![]);
+        // Same exact fixture descriptors, fresh reader instance, no weight I/O.
+        let other = synthetic_attention_tail_reader();
+        assert_eq!(other.index.header, reader.index.header);
+        assert_eq!(other.index.kind, reader.index.kind);
+        assert_eq!(other.index.tensors, reader.index.tensors);
+        let mut wrong = NativeTensorReader {
+            source: NoWeights,
+            index: other.index,
+        };
         let mut a = reader.load_native_scalar_attention_tail_core(5, 7).unwrap();
         let mut b = reader
             .load_native_scalar_attention_tail_core(5, 10)
