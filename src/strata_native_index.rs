@@ -1,6 +1,6 @@
 //! Bounded metadata index for Inkling text and vision native packs. This does
 //! not verify the weight sections or run a model. A bound reader can return
-//! bounded Section 1 windows: fixed-width values or Q8_ROW text-trunk values.
+//! bounded Section 1 windows and scalar SF4/MX8 expert rows from Section 4.
 
 use std::{
     collections::HashSet,
@@ -12,6 +12,9 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 use crate::{Error, Result};
+
+mod expert_rows;
+pub use expert_rows::NativeExpertMatrix;
 
 const HEADER_BYTES: usize = 4096;
 const MAX_METADATA: u64 = 8 * 1024 * 1024;
@@ -78,6 +81,7 @@ pub struct NativeIndex {
     /// Optional global directory order, not per-layer expert identifiers.
     pub vram_order: Vec<u16>,
     raw_manifest: Vec<u8>,
+    expert_geometry: Option<(u64, u64)>,
 }
 
 #[derive(Deserialize)]
@@ -93,6 +97,7 @@ struct Manifest {
     num_tensors: Option<usize>,
     trunk_tensors: Option<Vec<Tensor>>,
     tensors: Option<Vec<Tensor>>,
+    config: Option<serde_json::Value>,
 }
 
 fn invalid(description: &str) -> Error {
@@ -398,6 +403,13 @@ impl NativeIndex {
         {
             return Err(invalid("manifest and header page sizes disagree"));
         }
+        let expert_geometry = manifest.config.as_ref().and_then(|c| {
+            let tc = c.get("text_config")?;
+            Some((
+                tc.get("hidden_size")?.as_u64()?,
+                tc.get("intermediate_size")?.as_u64()?,
+            ))
+        });
         let trunk_extent = header.sections[1].bytes;
         let (kind, tensors, experts, vram_order) =
             match (manifest.arch.as_str(), manifest.format.as_str()) {
@@ -464,6 +476,7 @@ impl NativeIndex {
             experts,
             vram_order,
             raw_manifest,
+            expert_geometry,
         })
     }
 
@@ -472,15 +485,16 @@ impl NativeIndex {
     }
 }
 
-/// Maximum number of values in a fixed-width or Q8_ROW window. Fixed-width
-/// reads use at most 4 MiB raw and 4 MiB decoded; Q8_ROW uses at most 1 MiB
-/// of codes plus one four-byte scale and 4 MiB decoded.
+/// Maximum number of values in a fixed-width or Q8_ROW window, or columns
+/// in a decoded expert row. Fixed-width reads use at most 4 MiB raw and
+/// 4 MiB decoded; Q8_ROW uses at most 1 MiB of codes plus one four-byte
+/// scale and 4 MiB decoded.
 pub const MAX_FP32_WINDOW_ELEMENTS: usize = 1024 * 1024;
 
 /// A native index bound to the reader from which it was parsed. Do not change
-/// the underlying file between index creation and reads. Section 1 is not
-/// hashed by this adapter; callers needing full weight integrity verify the
-/// full artifact separately.
+/// the underlying file between index creation and reads. This adapter hashes
+/// neither Section 1 nor Section 4; verify the full artifact separately when
+/// weight integrity is needed.
 pub struct NativeTensorReader<R> {
     source: R,
     index: NativeIndex,
