@@ -1,0 +1,15 @@
+## ADDED Requirements
+
+### Requirement: All unpadded Inkling output scores
+
+For a valid normalized activation and finite checked intermediates, the operator SHALL return exactly one softcapped score per unpadded token ID in ascending ID order, plus the shared greedy selection. The operator SHALL request weights in bounded tiles and SHALL NOT request padded output rows.
+
+#### Scenario: Exact full packed vocabulary with controlled activation
+
+- **WHEN** the two tested controlled normalized states are projected with the exact provider ranges
+- **THEN** every one of the 200,058 scores per input SHALL match the independently bounded oracle, and both greedy IDs SHALL match exactly.
+
+#### Scenario: Unavailable final tile
+
+- **WHEN** the final weight tile cannot be read after valid earlier tiles
+- **THEN** the operator SHALL return an error without returning intermediate scores or a greedy token.

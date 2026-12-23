@@ -5,6 +5,7 @@ use super::swa::{dot, finite, rms};
 use crate::{
     Backend, Error, Matrix, Result, Token,
     gguf::{Index, Kind, MAX_ROW_ELEMENTS, Metadata, TensorSpan},
+    greedy_id,
 };
 use half::bf16;
 use std::io::{Read, Seek};
@@ -21,6 +22,11 @@ pub struct OutputHead<'a> {
     query: &'a TensorSpan,
     norm: &'a TensorSpan,
     rows: &'a TensorSpan,
+}
+
+pub struct VocabularyScores {
+    pub logits: Vec<f32>,
+    pub greedy: Token,
 }
 
 pub struct OutputDepth {
@@ -86,6 +92,24 @@ impl<'a> OutputHead<'a> {
             mixed,
             normalized,
         })
+    }
+
+    /// Scores all unpadded token IDs with bounded per-read weight storage.
+    /// No scores or greedy ID are returned on an incomplete projection.
+    pub fn score_all(
+        &self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        normalized: &[f32],
+    ) -> Result<VocabularyScores> {
+        check_state(normalized)?;
+        let mut logits = Vec::with_capacity(VOCAB as usize);
+        for first in (0..VOCAB).step_by(TILE as usize) {
+            let count = TILE.min(VOCAB - first);
+            logits.extend(self.score_span(file, backend, normalized, first, count)?);
+        }
+        let greedy = greedy_id(&logits, VOCAB)?;
+        Ok(VocabularyScores { logits, greedy })
     }
 
     /// Scores a bounded contiguous span of unpadded token IDs in row order.
