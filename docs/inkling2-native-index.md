@@ -1,6 +1,6 @@
 # Inkling native pack metadata index
 
-The optional `strata-native-index` Rust feature indexes the Inkling `.strata` v1.1 text trunk and expert directory, or the vision tensor catalog. It runs in the same library as the inference engine, but it is not an inference loader and is not connected to the model catalog or GGUF CPU graph. `NativeIndex` does not read weights. The separate `NativeTensorReader` offers bounded fixed-width Section 1 windows only; it does not request expert bodies, draft tensors, lossless tables, or images.
+The optional `strata-native-index` Rust feature indexes the Inkling `.strata` v1.1 text trunk and expert directory, or the vision tensor catalog. It runs in the same library as the inference engine, but it is not an inference loader and is not connected to the model catalog or GGUF CPU graph. `NativeIndex` does not read weights. The separate `NativeTensorReader` offers bounded fixed-width and Q8_ROW Section 1 windows only; it does not request expert bodies, draft tensors, lossless tables, or images.
 
 `NativeIndex::read` accepts a seekable reader and reads the 4 KiB leading frame, Section 0, and (for text) Section 3. It identifies a unique aligned, ordered-by-ID, non-overlapping layout from the frame and the input extent; a version string alone does not distinguish 4 KiB from 16 KiB. It checks Section 0 and Section 3 against their header digests before decoding, limits metadata reads and the Zstd window/output, checks a declared Zstd content size and checksum, and rejects out-of-range tensor/expert descriptors. In the manifest, only the trunk or vision descriptors are indexed. The available quantized trunk formats are indexed by explicit range; no quant block layouts are verified. The manifest identifies Vision-v2 even though that release file has header profile 2. Malformed input handling is deliberately stricter than upstream's legacy 4 KiB fallback.
 
@@ -19,10 +19,16 @@ Exact-range reference: [Strata's pinned native pack tree](https://huggingface.co
 
 The separate `exact_native_value_windows_match_independent_cpp_bits` gate uses `INKLING_NATIVE_METADATA` and `INKLING_NATIVE_VALUES`. Across the four pinned packs, it checks nine fixed-width windows (26,148 exact provider bytes, 8,373 decoded values). The tagged C++ reader and tagged Inkling JSON parser choose the absolute ranges independently of Rust; the C++ reference decodes the captured bytes to FP32 bits. The Rust comparison checks all values by bit pattern and verifies that the supplied reader received the planned offsets and lengths, without any request for adjacent weight bytes. Sampling a vision tensor verifies native value access only, not a visual operation.
 
+## Bounded Q8_ROW text values
+
+`read_q8_row_fp32(name, row, start, count)` reads one rank-two text-trunk window. The packed tensor starts with all row scales as little-endian F32 values, followed by packed signed int8 values in row order. The reader checks the declared shape, exact packed length and bounds before requesting the selected four-byte scale and column slice. The count cap is the same as for the fixed-width reader. A non-finite scale is rejected before the code slice; no partial result is returned. Output is F32 `signed_code * scale`, with no BF16 downcast. `read_fp32` still refuses quantized input.
+
+The `exact_q8row_windows_match_independent_cpp_bits` test uses `INKLING_NATIVE_METADATA` and `INKLING_NATIVE_Q8_VALUES`. It checks the six SQ-10 and SQ-15 embedding/attention windows against C++ reference FP32 products from twelve exact provider ranges (3,830 bytes, 3,806 products). The tagged C++ file reader and Inkling JSON parser independently set the ranges. The Rust test observes two calls per window with its exact-fill adapter, one for each logical `read_exact` span. A partial-fill reader can need more calls, and a buffering adapter can request more underlying bytes. This does not verify GPU reduction, BF16 downcast, a full digest, or any expert codec. SQv2-20 and Vision-v2 are covered by the separate fixed-width gate, not this one.
+
 Default tests require no model or network:
 
 ```sh
 cargo test --locked --features strata-native-index --test strata_native_index
 ```
 
-Full native loading and weight integrity, quantized tensor decoding, expert dequantization, text/vision inference, DFlash, device acceptance, and the separate linked GGUF repeated-visit numerical gate remain open.
+Full native loading and weight integrity, remaining quantized codecs, expert dequantization, text/vision inference, DFlash, device acceptance, and the separate linked GGUF repeated-visit numerical gate remain open.
