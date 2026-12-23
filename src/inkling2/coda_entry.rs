@@ -3,6 +3,7 @@
 use super::{
     MoeOutput, PackedMoe, bad,
     output_head::{OutputDepth, OutputHead, VocabularyScores, depth_mix},
+    schedule::{CpuVisitSchedule, validate_profile},
     swa::{HIDDEN, History, PackedAttention, PendingSwa, SwaOutput, finite, read, rms},
 };
 use crate::{
@@ -135,19 +136,11 @@ struct CodaVisit<'a> {
 
 impl<'a> CodaVisit<'a> {
     fn bind_visit(index: &'a Index, physical: u32) -> Result<Self> {
-        for (name, expected) in [
-            ("loop.start", 6),
-            ("loop.end", ENTRY),
-            ("loop.count", 3),
-            ("block_count", 24),
-            ("attn_res.block_size", 6),
-        ] {
-            if index.metadata.get(&format!("inkling2_loop.{name}"))
-                != Some(&Metadata::U32(expected))
-            {
-                return Err(bad("unsupported coda visit schedule"));
-            }
-        }
+        validate_profile(index)?;
+        Self::bind_scheduled_visit(index, physical)
+    }
+
+    fn bind_scheduled_visit(index: &'a Index, physical: u32) -> Result<Self> {
         let eps = match index
             .metadata
             .get("inkling2_loop.attention.layer_norm_rms_epsilon")
@@ -517,15 +510,13 @@ impl CodaVisit<'_> {
 
 impl<'a> CodaHeadSession<'a> {
     pub fn bind(index: &'a Index) -> Result<Self> {
+        let schedule = CpuVisitSchedule::bind(index)?;
+        let [a, b, c, d, e, f] = schedule.coda();
+        let bind = |visit: &super::schedule::Visit| {
+            CodaVisit::bind_scheduled_visit(index, u32::from(visit.physical_layer))
+        };
         Ok(Self {
-            visits: [
-                CodaVisit::bind_visit(index, ENTRY)?,
-                CodaVisit::bind_visit(index, NEXT)?,
-                CodaVisit::bind_visit(index, Q8_FIRST)?,
-                CodaVisit::bind_visit(index, TAIL_FIRST)?,
-                CodaVisit::bind_visit(index, TAIL_LAST)?,
-                CodaVisit::bind_visit(index, EXIT)?,
-            ],
+            visits: [bind(a)?, bind(b)?, bind(c)?, bind(d)?, bind(e)?, bind(f)?],
             head: OutputHead::bind(index)?,
         })
     }

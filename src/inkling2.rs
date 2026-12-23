@@ -8,6 +8,8 @@ use crate::{
 };
 use std::io::{Read, Seek};
 
+pub mod schedule;
+
 fn bad(message: impl std::fmt::Display) -> Error {
     Error::Backend(format!("Inkling-2 MoE: {message}"))
 }

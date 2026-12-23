@@ -233,6 +233,7 @@ pub struct Index {
     pub alignment: u64,
     pub data_offset: u64,
     pub metadata: BTreeMap<String, Metadata>,
+    bool_arrays: BTreeMap<String, Box<[bool]>>,
     pub tensors: BTreeMap<String, TensorSpan>,
 }
 
@@ -279,8 +280,9 @@ impl<'a> Input<'a> {
             _ => Err(problem("unknown or nested metadata type")),
         }
     }
-    fn meta(&mut self, kind: u32) -> Result<Metadata> {
-        Ok(match kind {
+    fn meta(&mut self, kind: u32) -> Result<(Metadata, Option<&'a [u8]>)> {
+        let mut boolean = None;
+        let value = match kind {
             4 => Metadata::U32(self.u32()?),
             6 => Metadata::F32(f32::from_bits(self.u32()?)),
             8 => Metadata::Text(self.string(MAX_STRING)?.to_owned()),
@@ -297,8 +299,11 @@ impl<'a> Input<'a> {
                 } else {
                     let width = Self::scalar_width(element)?;
                     let values = self.bytes(width * count as usize)?;
-                    if element == 7 && values.iter().any(|&x| x > 1) {
-                        return Err(problem("invalid boolean array"));
+                    if element == 7 {
+                        if values.iter().any(|&x| x > 1) {
+                            return Err(problem("invalid boolean array"));
+                        }
+                        boolean = Some(values);
                     }
                 }
                 Metadata::Array { element, count }
@@ -311,7 +316,8 @@ impl<'a> Input<'a> {
                 }
                 Metadata::Scalar
             }
-        })
+        };
+        Ok((value, boolean))
     }
 }
 
@@ -335,13 +341,18 @@ impl Index {
             return Err(problem("index counts exceed limits or no tensors declared"));
         }
         let mut metadata = BTreeMap::new();
+        let mut bool_arrays = BTreeMap::new();
         for _ in 0..metadata_count {
             let key = input.string(MAX_NAME)?;
             if key.is_empty() || metadata.contains_key(key) {
                 return Err(problem("duplicate or empty metadata key"));
             }
             let kind = input.u32()?;
-            metadata.insert(key.to_owned(), input.meta(kind)?);
+            let (value, boolean) = input.meta(kind)?;
+            metadata.insert(key.to_owned(), value);
+            if let Some(values) = boolean {
+                bool_arrays.insert(key.to_owned(), values.iter().map(|&v| v != 0).collect());
+            }
         }
         let alignment = match metadata.get("general.alignment") {
             None => 32,
@@ -427,8 +438,19 @@ impl Index {
             alignment,
             data_offset,
             metadata,
+            bool_arrays,
             tensors,
         })
+    }
+
+    /// Return the validated values of a boolean metadata array, if present.
+    /// Other array element types still retain only the metadata summary.
+    pub fn metadata_bool_array(&self, key: &str) -> Option<&[bool]> {
+        let Metadata::Array { element: 7, count } = self.metadata.get(key)? else {
+            return None;
+        };
+        let values = self.bool_arrays.get(key)?;
+        (values.len() as u64 == *count).then_some(values.as_ref())
     }
 
     pub fn inspect(path: &Path) -> Result<Self> {
