@@ -215,5 +215,6 @@ mod tests {
 }
 
 pub mod layer_zero;
+pub mod output_head;
 pub mod repeat_entry;
 pub mod swa;
