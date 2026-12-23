@@ -103,13 +103,9 @@ impl<'a> OutputHead<'a> {
         normalized: &[f32],
     ) -> Result<VocabularyScores> {
         check_state(normalized)?;
-        let mut logits = Vec::with_capacity(VOCAB as usize);
-        for first in (0..VOCAB).step_by(TILE as usize) {
-            let count = TILE.min(VOCAB - first);
-            logits.extend(self.score_span(file, backend, normalized, first, count)?);
-        }
-        let greedy = greedy_id(&logits, VOCAB)?;
-        Ok(VocabularyScores { logits, greedy })
+        collect_vocabulary_scores(|first, count| {
+            self.score_span(file, backend, normalized, first, count)
+        })
     }
 
     /// Scores a bounded contiguous span of unpadded token IDs in row order.
@@ -151,6 +147,18 @@ impl<'a> OutputHead<'a> {
     }
 }
 
+fn collect_vocabulary_scores(
+    mut score_tile: impl FnMut(Token, u32) -> Result<Vec<f32>>,
+) -> Result<VocabularyScores> {
+    let mut logits = Vec::with_capacity(VOCAB as usize);
+    for first in (0..VOCAB).step_by(TILE as usize) {
+        let count = TILE.min(VOCAB - first);
+        logits.extend(score_tile(first, count)?);
+    }
+    let greedy = greedy_id(&logits, VOCAB)?;
+    Ok(VocabularyScores { logits, greedy })
+}
+
 fn check_state(state: &[f32]) -> Result<()> {
     if state.len() != H || state.iter().any(|x| !x.is_finite()) {
         return Err(Error::Request(
@@ -181,4 +189,50 @@ fn depth_mix(states: [&[f32]; 5], query: &[f32]) -> Result<([f32; 5], Vec<f32>)>
     }
     finite(&mixed)?;
     Ok((weights, mixed))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn complete_vocabulary_visits_contiguous_tiles_and_favors_the_lower_tied_id() {
+        let mut called = Vec::new();
+        let scores = collect_vocabulary_scores(|first, count| {
+            called.push((first, count));
+            let mut tile = vec![0.0; count as usize];
+            for tied in [454, 455] {
+                if (first..first + count).contains(&tied) {
+                    tile[(tied - first) as usize] = 30.0;
+                }
+            }
+            Ok(tile)
+        })
+        .unwrap();
+        assert_eq!(called.len(), 440);
+        assert_eq!(called[0], (0, 455));
+        assert_eq!(called[439], (199_745, 313));
+        assert!(
+            called
+                .windows(2)
+                .all(|w| w[0].1 == 455 && w[0].0 + w[0].1 == w[1].0)
+        );
+        assert_eq!(scores.logits.len(), 200_058);
+        assert_eq!(&scores.logits[453..457], &[0.0, 30.0, 30.0, 0.0]);
+        assert_eq!(scores.greedy, 454);
+    }
+
+    #[test]
+    fn vocabulary_tile_failure_stops_before_the_next_tile_without_a_result() {
+        let mut called = Vec::new();
+        let res = collect_vocabulary_scores(|first, count| {
+            called.push((first, count));
+            if first == 910 {
+                return Err(Error::Backend("controlled tile failure".into()));
+            }
+            Ok(vec![0.0; count as usize])
+        });
+        assert!(matches!(res, Err(Error::Backend(_))));
+        assert_eq!(called, [(0, 455), (455, 455), (910, 455)]);
+    }
 }
