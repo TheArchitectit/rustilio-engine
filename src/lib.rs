@@ -34,6 +34,8 @@ pub mod qwen36_operators;
 pub mod qwen36_tokenizer;
 #[cfg(feature = "smollm2")]
 pub mod smollm2;
+#[cfg(feature = "strata-native-index")]
+pub mod strata_native_index;
 
 use pipeline::{Pipeline, PreparedPipeline};
 
