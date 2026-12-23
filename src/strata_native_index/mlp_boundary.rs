@@ -125,13 +125,13 @@ impl<R: Read + Seek> NativeScalarMlpSession<'_, R> {
     }
 }
 
-fn rms(input: &[f32], weights: &[f32]) -> Result<Vec<f32>> {
+pub(super) fn rms(input: &[f32], weights: &[f32]) -> Result<Vec<f32>> {
     let mut ss = 0.0;
     for &v in input {
         ss += v * v;
     }
     if !ss.is_finite() {
-        return Err(invalid("non-finite native MLP RMS energy"));
+        return Err(invalid("non-finite native RMS energy"));
     }
     let inv = 1.0 / (ss / input.len() as f32 + EPS).sqrt();
     // Tagged native CPU association differs from the GGUF path.
@@ -141,7 +141,7 @@ fn rms(input: &[f32], weights: &[f32]) -> Result<Vec<f32>> {
         .map(|(&x, &w)| (x * inv) * w)
         .collect();
     if y.iter().any(|v| !v.is_finite()) {
-        return Err(invalid("non-finite native MLP normalized input"));
+        return Err(invalid("non-finite native normalized input"));
     }
     Ok(y)
 }

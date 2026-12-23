@@ -1487,3 +1487,197 @@ fn exact_native_scalar_mlp_boundary_matches_tagged_causal_history() {
     }
     assert_eq!(total, (113155072, 74816, 55296));
 }
+
+#[test]
+fn native_token_boundaries_reject_unrecognized_profile_without_weight_reads() {
+    let source = text(directory(), 4096);
+    let mut reader = NativeTensorReader::open(source).unwrap();
+    assert!(reader.read_native_text_embedding_scalar(0).is_err());
+    assert!(reader.eval_native_text_head_scalar(&[0.0; 2304]).is_err());
+    assert_eq!(reader.into_inner().read.len(), 3);
+}
+
+#[test]
+#[ignore = "requires the pinned SQ-10 and SQv2-20 token windows and full unpadded head ranges"]
+fn exact_native_token_boundaries_match_tagged_scalar_cpu() {
+    use rustilio_engine::strata_native_index::MAX_NATIVE_HEAD_TILE_ROWS;
+
+    struct Trace {
+        file: fs::File,
+        metadata: ExactRanges,
+        spans: Vec<(u64, u64, u64)>,
+        calls: Vec<(u64, usize)>,
+    }
+    impl Read for Trace {
+        fn read(&mut self, data: &mut [u8]) -> io::Result<usize> {
+            let at = self.metadata.at;
+            self.calls.push((at, data.len()));
+            if self.metadata.pieces.contains_key(&at) {
+                return self.metadata.read(data);
+            }
+            let n = self.spans.partition_point(|s| s.0 <= at);
+            let (start, len, packed) = n
+                .checked_sub(1)
+                .map(|i| self.spans[i])
+                .filter(|s| at - s.0 + data.len() as u64 <= s.1)
+                .ok_or_else(|| io::Error::other("read outside acquired token ranges"))?;
+            debug_assert!(at - start < len);
+            self.file.seek(SeekFrom::Start(packed + at - start))?;
+            self.file.read_exact(data)?;
+            self.metadata.at += data.len() as u64;
+            Ok(data.len())
+        }
+    }
+    impl Seek for Trace {
+        fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
+            self.metadata.seek(to)
+        }
+    }
+
+    fn compare<'a>(label: &str, values: &[f32], reference: impl Iterator<Item = &'a str>) {
+        let bits: Vec<u32> = reference.map(|s| s.parse().unwrap()).collect();
+        assert_eq!(bits.len(), values.len(), "{label} length");
+        let mut mismatches = values
+            .iter()
+            .zip(bits)
+            .enumerate()
+            .filter_map(|(i, (v, r))| (v.to_bits() != r).then_some((i, v.to_bits(), r)));
+        let first = mismatches.next();
+        assert!(
+            first.is_none(),
+            "{label}: {} bit mismatches; first {first:?}",
+            1 + mismatches.count()
+        );
+    }
+
+    const H: usize = 2304;
+    const V: usize = 200058;
+    let root = std::env::var("INKLING_NATIVE_TOKEN_BOUNDARIES").unwrap();
+    let meta = std::env::var("INKLING_NATIVE_METADATA").unwrap();
+    for (key, digest, stride) in [
+        (
+            "sq10",
+            "4240dcf191def9458949b40892246b11b7e7293856624c5e193d5a4df7414e54",
+            1782,
+        ),
+        (
+            "sq20",
+            "ddc9bad51e07fcaed9cb872446319fde2d2a20ba12ad8a199e5070e63dc9612e",
+            4608,
+        ),
+    ] {
+        let d = Path::new(&root).join(key);
+        let table = fs::read_to_string(d.join("bits.tsv")).unwrap();
+        assert_eq!(format!("{:x}", Sha256::digest(table.as_bytes())), digest);
+        let mut lines = table.lines();
+        let plan: serde_json::Value =
+            serde_json::from_slice(&fs::read(d.join("ranges.json")).unwrap()).unwrap();
+        let spans = plan["spans"].as_array().unwrap();
+        let span = |label: &str| {
+            spans
+                .iter()
+                .find(|s| s["label"].as_str() == Some(label))
+                .map(|s| {
+                    (
+                        s["at"].as_u64().unwrap(),
+                        s["bytes"].as_u64().unwrap() as usize,
+                    )
+                })
+        };
+        let m = Path::new(&meta).join(key);
+        let geometry: serde_json::Value =
+            serde_json::from_slice(&fs::read(m.join("header.json")).unwrap()).unwrap();
+        let read = |name: &str| fs::read(m.join(name)).unwrap();
+        let offset = |i: usize| geometry["sections"][i]["offset"].as_u64().unwrap();
+        let metadata = ExactRanges::new(geometry["size"].as_u64().unwrap(), read("header.bin"))
+            .add(offset(0), read("section0.bin"))
+            .add(offset(3), read("section3.bin"));
+        let mut packed = 0;
+        let mut mapping: Vec<_> = spans
+            .iter()
+            .map(|span| {
+                let entry = (
+                    span["at"].as_u64().unwrap(),
+                    span["bytes"].as_u64().unwrap(),
+                    packed,
+                );
+                packed += entry.1;
+                entry
+            })
+            .collect();
+        mapping.sort_unstable();
+        assert!(
+            mapping
+                .windows(2)
+                .all(|pair| pair[0].0 + pair[0].1 <= pair[1].0)
+        );
+        let file = fs::File::open(d.join("ranges.dat")).unwrap();
+        assert_eq!(file.metadata().unwrap().len(), packed);
+        let trace = Trace {
+            file,
+            metadata,
+            spans: mapping,
+            calls: Vec::new(),
+        };
+        let mut reader = NativeTensorReader::open(trace).unwrap();
+        assert!(reader.read_native_text_embedding_scalar(V).is_err());
+        assert!(reader.eval_native_text_head_scalar(&[0.0]).is_err());
+        assert!(reader.eval_native_text_head_scalar(&[f32::NAN; H]).is_err());
+        let mut expected = Vec::new();
+        for tok in [0, 10, 50, 4096, 8901, V - 1] {
+            let mut fields = lines.next().unwrap().split('\t');
+            assert_eq!(fields.next(), Some("embed"));
+            assert_eq!(fields.next().unwrap().parse::<usize>().unwrap(), tok);
+            let embedding = reader.read_native_text_embedding_scalar(tok).unwrap();
+            expected.push(span("embednorm").unwrap());
+            expected.extend(span(&format!("scale-{tok}")));
+            expected.push(span(&format!("emb-{tok}")).unwrap());
+            compare(
+                &format!("{key} {tok} embedding"),
+                &embedding.raw,
+                fields.by_ref().take(H),
+            );
+            compare(
+                &format!("{key} {tok} embedding norm"),
+                &embedding.normalized,
+                fields,
+            );
+        }
+        let input: Vec<_> = (0_i32..H as i32)
+            .map(|i| (((i * 97 + 7) % 503) - 251) as f32 / 128.0)
+            .collect();
+        let output = reader.eval_native_text_head_scalar(&input).unwrap();
+        let mut norm = lines.next().unwrap().split('\t');
+        assert_eq!(norm.next(), Some("headnorm"));
+        compare(&format!("{key} head norm"), &output.normalized, norm);
+        let mut scores = lines.next().unwrap().split('\t');
+        assert_eq!(scores.next(), Some("scores"));
+        compare(&format!("{key} head scores"), &output.scores, scores);
+        let mut winner = lines.next().unwrap().split('\t');
+        assert_eq!(winner.next(), Some("winner"));
+        assert_eq!(
+            winner.next().unwrap().parse::<usize>().unwrap(),
+            output.winning_id
+        );
+        assert_eq!(
+            winner.next().unwrap().parse::<u32>().unwrap(),
+            output.scores[output.winning_id].to_bits()
+        );
+        assert_eq!(winner.next(), None);
+        assert_eq!(lines.next(), None);
+        assert_eq!(output.scores.len(), V);
+        expected.push(span("headnorm").unwrap());
+        let head_start = plan["unpadded_head"]["at"].as_u64().unwrap();
+        assert_eq!(
+            plan["unpadded_head"]["row_bytes"].as_u64().unwrap(),
+            stride as u64
+        );
+        expected.extend((0..V).step_by(MAX_NATIVE_HEAD_TILE_ROWS).map(|first| {
+            (
+                head_start + (first * stride) as u64,
+                MAX_NATIVE_HEAD_TILE_ROWS.min(V - first) * stride,
+            )
+        }));
+        assert_eq!(&reader.into_inner().calls[3..], expected);
+    }
+}
