@@ -1,7 +1,7 @@
 #![cfg(feature = "strata-native-index")]
 
 use rustilio_engine::strata_native_index::{
-    Kind, MAX_FP32_WINDOW_ELEMENTS, NativeIndex, NativeTensorReader,
+    Kind, MAX_FP32_WINDOW_ELEMENTS, NativeExpertMatrix, NativeIndex, NativeTensorReader,
 };
 use sha2::{Digest, Sha256};
 use std::{
@@ -652,4 +652,129 @@ fn exact_q8row_windows_match_independent_cpp_bits() {
         "Q8_ROW: {} windows, {} exact FP32 products, {} provider bytes",
         total.0, total.1, total.2
     );
+}
+
+#[test]
+fn expert_rows_refuse_mixed_or_nonlossless_codes_without_weight_reads() {
+    let mut d = directory();
+    d[2] = 15;
+    d[3] = 16;
+    let mut reader = NativeTensorReader::open(text(d, 4096)).unwrap();
+    assert!(
+        reader
+            .read_native_expert_row_fp32(0, 1, NativeExpertMatrix::GateUp, 0)
+            .unwrap_err()
+            .to_string()
+            .contains("codec pair")
+    );
+    assert_eq!(reader.into_inner().read.len(), 3);
+    let mut reader = NativeTensorReader::open(vision(vision_manifest("inkling2_vision"))).unwrap();
+    assert!(
+        reader
+            .read_native_expert_row_fp32(0, 0, NativeExpertMatrix::Down, 0)
+            .is_err()
+    );
+    assert_eq!(reader.into_inner().read.len(), 2);
+}
+
+#[test]
+#[ignore = "requires exact SQv2-20 metadata and tagged C++ expert row references"]
+fn exact_native_sf4_mx8_rows_match_tagged_scalar_decoder() {
+    let m = Path::new(&std::env::var("INKLING_NATIVE_METADATA").unwrap()).join("sq20");
+    let v = Path::new(&std::env::var("INKLING_NATIVE_EXPERT_VALUES").unwrap()).join("sq20");
+    let read = |f: &str| fs::read(m.join(f)).unwrap();
+    let mut source = ExactRanges::new(19_374_768_128, read("header.bin"))
+        .add(19374751744, read("section0.bin"))
+        .add(19374620672, read("section3.bin"));
+    let reference = fs::read_to_string(v.join("bits.tsv")).unwrap();
+    let rows: Vec<_> = reference
+        .lines()
+        .map(|line| line.split('\t').collect::<Vec<_>>())
+        .collect();
+    assert_eq!(rows.len(), 6);
+    let mut expected_reads = Vec::new();
+    let mut counts = (0, 0, 0, 0);
+    for x in &rows {
+        let code: u8 = x[4].parse().unwrap();
+        match code {
+            15 => counts.0 += 1,
+            16 => counts.1 += 1,
+            _ => panic!("wrong oracle codec"),
+        };
+        counts.2 += x[5].parse::<usize>().unwrap();
+        for pair in x[6..12].as_chunks::<2>().0 {
+            let at: u64 = pair[0].parse().unwrap();
+            let n: usize = pair[1].parse().unwrap();
+            if n == 0 {
+                assert_eq!(code, 16);
+                assert_eq!(at, 0);
+                continue;
+            }
+            let raw = fs::read(v.join(format!("{at}.bin"))).unwrap();
+            assert_eq!(raw.len(), n);
+            source = source.add(at, raw);
+            expected_reads.push((at, n));
+            counts.3 += n;
+        }
+    }
+    let mut reader = NativeTensorReader::open(source).unwrap();
+    for (layer, id, row) in [(24, 0, 0), (0, 128, 0), (0, 62, 2304)] {
+        assert!(
+            reader
+                .read_native_expert_row_fp32(layer, id, NativeExpertMatrix::GateUp, row)
+                .is_err()
+        );
+    }
+    for x in &rows {
+        let matrix = match x[2] {
+            "gu" => NativeExpertMatrix::GateUp,
+            "down" => NativeExpertMatrix::Down,
+            _ => panic!("unexpected matrix"),
+        };
+        let actual = reader
+            .read_native_expert_row_fp32(
+                x[0].parse().unwrap(),
+                x[1].parse().unwrap(),
+                matrix,
+                x[3].parse().unwrap(),
+            )
+            .unwrap();
+        let expected: Vec<u32> = x[12..].iter().map(|v| v.parse().unwrap()).collect();
+        assert_eq!(expected.len(), x[5].parse::<usize>().unwrap());
+        assert_eq!(actual.len(), expected.len());
+        assert!(
+            actual.iter().map(|x| x.to_bits()).eq(expected),
+            "layer {} expert {} matrix {} row {}",
+            x[0],
+            x[1],
+            x[2],
+            x[3]
+        );
+    }
+    let mut source = reader.into_inner();
+    assert_eq!(&source.read[3..], expected_reads);
+    assert_eq!(counts, (3, 3, 11520, 9204));
+    assert_eq!(expected_reads.len(), 15);
+    eprintln!(
+        "SF4/MX8: six expert rows, scalar {} exact FP32 bits, {} provider bytes in {} spans",
+        counts.2,
+        counts.3,
+        expected_reads.len()
+    );
+    for denominator in [0.0f32, f32::NAN] {
+        let first_outer = expected_reads[0].0;
+        source.pieces.get_mut(&first_outer).unwrap()[4..8]
+            .copy_from_slice(&denominator.to_le_bytes());
+        source.read.clear();
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        assert!(
+            reader
+                .read_native_expert_row_fp32(0, 62, NativeExpertMatrix::GateUp, 0)
+                .unwrap_err()
+                .to_string()
+                .contains("outer scale")
+        );
+        source = reader.into_inner();
+        assert_eq!(&source.read[3..], &expected_reads[..1]);
+    }
 }
