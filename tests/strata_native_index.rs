@@ -2147,8 +2147,8 @@ fn exact_native_fp16_gqa_matches_tagged_relative_and_gated_heads() {
         for p in 0_i32..=1026 {
             let k = make(1024, 53, 11 + p * 73, 503, 1.0 / 256.0);
             let v = make(1024, 39, 17 + p * 79, 521, 1.0 / 128.0);
-            assert_eq!(cache.append(&k, &v).unwrap(), p as u32);
             if ![0, 64, 1026].contains(&p) {
+                assert_eq!(cache.append(&k, &v).unwrap(), p as u32);
                 continue;
             }
             let q = make(3072, 113, 3 + p * 3, 503, 1.0 / 128.0);
@@ -2161,8 +2161,30 @@ fn exact_native_fp16_gqa_matches_tagged_relative_and_gated_heads() {
                 sink: &sink,
                 gate: &gate,
             };
+            {
+                let stage = cache.prepare_append(&k, &v).unwrap();
+                let mut invalid = input;
+                invalid.query = &q[..3071];
+                assert!(eval.eval_staged(&stage, invalid).is_err());
+            }
+            assert_eq!(cache.next_position(), p as u32);
+            let stage = cache.prepare_append(&k, &v).unwrap();
+            let preview = eval.eval_staged(&stage, input).unwrap();
+            assert_eq!(stage.commit(), p as u32);
             assert!(eval.eval(&cache, p as u32 + 1, input).is_err());
             let out = eval.eval(&cache, p as u32, input).unwrap();
+            for (staged, accepted) in [
+                (&preview.relative_bias, &out.relative_bias),
+                (&preview.attention, &out.attention),
+            ] {
+                assert_eq!(staged.len(), accepted.len());
+                assert!(
+                    staged
+                        .iter()
+                        .zip(accepted)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
+            }
             assert_eq!(lines.next().unwrap(), format!("position\t{p}"));
             for (name, phase) in [
                 ("relative", out.relative_bias),

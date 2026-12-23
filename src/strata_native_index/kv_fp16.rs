@@ -47,6 +47,21 @@ pub struct NativeScalarFp16Kv {
     pages: BTreeMap<u32, Page>,
 }
 
+/// One validated encoded K/V row which is visible only through its staged
+/// view. Dropping this value leaves the accepted cache and local ring intact.
+pub struct NativeScalarFp16KvAppend<'a> {
+    cache: &'a mut NativeScalarFp16Kv,
+    key: [u16; KV],
+    value: [u16; KV],
+}
+
+pub(super) trait NativeScalarKvView {
+    fn mode(&self) -> NativeScalarKvMode;
+    fn next_position(&self) -> u32;
+    fn readable_positions(&self) -> std::ops::Range<u32>;
+    fn load(&self, position: u32) -> Result<[Vec<f32>; 2]>;
+}
+
 impl NativeScalarFp16Kv {
     /// Create an empty cache for up to the requested number of positions,
     /// capped at the declared Inkling-2-Mini model envelope of 1,048,576.
@@ -77,12 +92,7 @@ impl NativeScalarFp16Kv {
 
     /// Absolute positions whose data is accepted and still readable.
     pub fn readable_positions(&self) -> std::ops::Range<u32> {
-        let start = if self.mode == NativeScalarKvMode::Local {
-            self.next.saturating_sub(WINDOW)
-        } else {
-            0
-        };
-        start..self.next
+        visible(self.mode, self.next)
     }
 
     /// Append one prepared K/V position. Both vectors are validated and rounded
@@ -90,18 +100,26 @@ impl NativeScalarFp16Kv {
     /// infinity are rejected. No caller can read a prior occupant of a local
     /// ring slot by supplying its expired absolute position.
     pub fn append(&mut self, key: &[f32], value: &[f32]) -> Result<u32> {
+        Ok(self.prepare_append(key, value)?.commit())
+    }
+
+    /// Encode a new row without writing it or allocating a page. The preview
+    /// has the same logical visible range that the committed row would have.
+    pub fn prepare_append(
+        &mut self,
+        key: &[f32],
+        value: &[f32],
+    ) -> Result<NativeScalarFp16KvAppend<'_>> {
         if self.next == self.limit {
             return Err(invalid("native FP16 cache context exhausted"));
         }
-        let k = encode(key)?;
-        let v = encode(value)?;
-        let pos = self.next;
-        let (page, offset) = self.address(pos);
-        let dst = self.pages.entry(page).or_insert_with(Page::empty);
-        dst.key[offset..offset + KV].copy_from_slice(&k);
-        dst.value[offset..offset + KV].copy_from_slice(&v);
-        self.next += 1;
-        Ok(pos)
+        let key = encode(key)?;
+        let value = encode(value)?;
+        Ok(NativeScalarFp16KvAppend {
+            cache: self,
+            key,
+            value,
+        })
     }
 
     /// CPU FP16 storage bits for the requested visible absolute position.
@@ -123,11 +141,7 @@ impl NativeScalarFp16Kv {
     /// Widen the stored FP16 K and V row to the original CPU load format.
     pub fn load(&self, position: u32) -> Result<[Vec<f32>; 2]> {
         let (k, v) = self.stored_bits(position)?;
-        Ok([k, v].map(|row| {
-            row.iter()
-                .map(|&bits| f16::from_bits(bits).to_f32())
-                .collect()
-        }))
+        Ok([widen(k), widen(v)])
     }
 
     fn address(&self, position: u32) -> (u32, usize) {
@@ -138,6 +152,84 @@ impl NativeScalarFp16Kv {
         };
         (row / PAGE, (row % PAGE) as usize * KV)
     }
+}
+
+impl NativeScalarFp16KvAppend<'_> {
+    /// Absolute position of this pending row.
+    pub fn position(&self) -> u32 {
+        self.cache.next
+    }
+
+    /// The visible range if this row were accepted, including previewed local
+    /// eviction. The accepted cache is unchanged while the preview is borrowed.
+    pub fn readable_positions(&self) -> std::ops::Range<u32> {
+        visible(self.cache.mode, self.position() + 1)
+    }
+
+    pub fn stored_bits(&self, position: u32) -> Result<(&[u16], &[u16])> {
+        if !self.readable_positions().contains(&position) {
+            return Err(invalid("native FP16 staged cache position is not readable"));
+        }
+        if position == self.position() {
+            return Ok((&self.key, &self.value));
+        }
+        self.cache.stored_bits(position)
+    }
+
+    /// Publish the validated row to its page and advance the accepted cursor.
+    pub fn commit(self) -> u32 {
+        let pos = self.position();
+        let (page, offset) = self.cache.address(pos);
+        let dst = self.cache.pages.entry(page).or_insert_with(Page::empty);
+        dst.key[offset..offset + KV].copy_from_slice(&self.key);
+        dst.value[offset..offset + KV].copy_from_slice(&self.value);
+        self.cache.next += 1;
+        pos
+    }
+}
+
+impl NativeScalarKvView for NativeScalarFp16Kv {
+    fn mode(&self) -> NativeScalarKvMode {
+        self.mode()
+    }
+    fn next_position(&self) -> u32 {
+        self.next_position()
+    }
+    fn readable_positions(&self) -> std::ops::Range<u32> {
+        self.readable_positions()
+    }
+    fn load(&self, position: u32) -> Result<[Vec<f32>; 2]> {
+        self.load(position)
+    }
+}
+
+impl NativeScalarKvView for NativeScalarFp16KvAppend<'_> {
+    fn mode(&self) -> NativeScalarKvMode {
+        self.cache.mode
+    }
+    fn next_position(&self) -> u32 {
+        self.position() + 1
+    }
+    fn readable_positions(&self) -> std::ops::Range<u32> {
+        self.readable_positions()
+    }
+    fn load(&self, position: u32) -> Result<[Vec<f32>; 2]> {
+        let (k, v) = self.stored_bits(position)?;
+        Ok([widen(k), widen(v)])
+    }
+}
+
+fn visible(mode: NativeScalarKvMode, next: u32) -> std::ops::Range<u32> {
+    let start = if mode == NativeScalarKvMode::Local {
+        next.saturating_sub(WINDOW)
+    } else {
+        0
+    };
+    start..next
+}
+
+fn widen(bits: &[u16]) -> Vec<f32> {
+    bits.iter().map(|&x| f16::from_bits(x).to_f32()).collect()
 }
 
 fn encode(row: &[f32]) -> Result<[u16; KV]> {
@@ -182,6 +274,42 @@ fn tagged_fp16(x: f32) -> u16 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn staged_cache_preview_rolls_back_page_birth_and_local_wrap() {
+        let mut global = NativeScalarFp16Kv::new(NativeScalarKvMode::Global, 2).unwrap();
+        {
+            let stage = global.prepare_append(&[1.0; KV], &[-0.0; KV]).unwrap();
+            assert_eq!(stage.position(), 0);
+            assert_eq!(stage.readable_positions(), 0..1);
+            assert_eq!(stage.stored_bits(0).unwrap().1[0], 0x8000);
+        }
+        assert_eq!(global.next_position(), 0);
+        assert!(global.pages.is_empty());
+        let mut local = NativeScalarFp16Kv::new(NativeScalarKvMode::Local, 1026).unwrap();
+        for pos in 0..1024 {
+            local.append(&[pos as f32; KV], &[-0.0; KV]).unwrap();
+        }
+        {
+            let stage = local.prepare_append(&[1024.0; KV], &[3.0; KV]).unwrap();
+            assert_eq!(stage.readable_positions(), 1..1025);
+            assert!(stage.stored_bits(0).is_err());
+            assert_eq!(stage.stored_bits(1).unwrap().0[0], tagged_fp16(1.0));
+            assert_eq!(stage.stored_bits(1024).unwrap().0[0], tagged_fp16(1024.0));
+            assert!(stage.stored_bits(1025).is_err());
+        }
+        assert_eq!(local.readable_positions(), 0..1024);
+        assert_eq!(local.stored_bits(0).unwrap().1[0], 0x8000);
+        assert_eq!(
+            local
+                .prepare_append(&[1024.0; KV], &[3.0; KV])
+                .unwrap()
+                .commit(),
+            1024
+        );
+        assert_eq!(local.readable_positions(), 1..1025);
+        assert_eq!(local.stored_bits(1024).unwrap().1[0], tagged_fp16(3.0));
+    }
 
     #[test]
     fn invalid_rows_and_full_context_do_not_mutate_cache() {

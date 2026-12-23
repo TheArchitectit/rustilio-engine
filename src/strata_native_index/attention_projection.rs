@@ -738,6 +738,86 @@ mod tests {
     }
 
     #[test]
+    fn native_cross_pass_rejects_last_descriptor_and_non_finite_selected_lane() {
+        const WINDOW: usize = 2 * H * 4;
+        const Q_AT: u64 = 4096;
+        const KV_AT: u64 = 262_144;
+        const LAST_WINDOW: u64 = (22 * H * 4) as u64;
+        struct CrossPassRead {
+            seeks: usize,
+            reads: usize,
+        }
+        impl Seek for CrossPassRead {
+            fn seek(&mut self, at: SeekFrom) -> io::Result<u64> {
+                assert_eq!(self.seeks, self.reads);
+                let offset = [Q_AT + LAST_WINDOW, KV_AT + LAST_WINDOW][self.seeks];
+                assert_eq!(at, SeekFrom::Start(offset));
+                self.seeks += 1;
+                Ok(offset)
+            }
+        }
+        impl Read for CrossPassRead {
+            fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
+                assert_eq!(self.seeks, self.reads + 1);
+                assert_eq!(b.len(), WINDOW);
+                b.fill(0);
+                if self.reads == 1 {
+                    b.last_chunk_mut::<4>()
+                        .unwrap()
+                        .copy_from_slice(&f32::NAN.to_le_bytes());
+                }
+                self.reads += 1;
+                Ok(b.len())
+            }
+        }
+        let tensors = [
+            (
+                "model.llm.middle_cycle_cross_pass_queries",
+                Q_AT,
+                vec![24, H as u64],
+            ),
+            (
+                "model.llm.middle_cycle_cross_pass_kv_queries",
+                KV_AT,
+                vec![H as u64, 24],
+            ),
+        ]
+        .map(|(name, offset, shape)| Tensor {
+            name: name.to_owned(),
+            format: "F32".to_owned(),
+            shape,
+            offset,
+            bytes: (24 * H * 4) as u64,
+        })
+        .into();
+        let zero = [0.0; H];
+        let mut malformed = projection_reader(tensors);
+        malformed.index.scalar_attention_tail_profile = true;
+        malformed.index.scalar_controller_profile = true;
+        let err = malformed
+            .native_scalar_core_messages(17, &zero, &zero)
+            .unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("invalid native cross-pass query tensor")
+        );
+        let mut index = malformed.index;
+        index.tensors[1].shape.swap(0, 1);
+        let mut non_finite = NativeTensorReader {
+            source: CrossPassRead { seeks: 0, reads: 0 },
+            index,
+        };
+        let err = non_finite
+            .native_scalar_core_messages(17, &zero, &zero)
+            .unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("non-finite native cross-pass query weight")
+        );
+        assert_eq!((non_finite.source.seeks, non_finite.source.reads), (2, 2));
+    }
+
+    #[test]
     fn native_projection_bfloat16_alias_matches_canonical_row_plan() {
         for format in ["BF16", "bfloat16"] {
             let reader = projection_reader(vec![Tensor {
