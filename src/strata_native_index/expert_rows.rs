@@ -1,4 +1,4 @@
-//! Native Section 4 homogeneous SF4 and MX8 expert row reads only.
+//! Native Section 4 homogeneous SF4 and MX8 scalar rows and expert evaluation.
 
 use std::io::{Read, Seek};
 
@@ -17,6 +17,17 @@ pub enum NativeExpertMatrix {
 enum Codec {
     Sf4,
     Mx8,
+}
+
+/// Maximum bytes read for a single complete native expert body, including padding.
+pub const MAX_NATIVE_EXPERT_BODY_BYTES: usize = 16 * 1024 * 1024;
+
+struct ExpertPlan {
+    codec: Codec,
+    body_at: u64,
+    body_bytes: u32,
+    gate_up: MatrixSpan,
+    down: MatrixSpan,
 }
 
 #[derive(Clone, Copy)]
@@ -113,6 +124,51 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         matrix: NativeExpertMatrix,
         row: u64,
     ) -> Result<Vec<f32>> {
+        let ExpertPlan {
+            codec,
+            body_at,
+            gate_up,
+            down,
+            ..
+        } = self.expert_plan(physical_layer, expert_id)?;
+        let (selected, outer_at) = match matrix {
+            NativeExpertMatrix::GateUp => (gate_up, 0),
+            NativeExpertMatrix::Down => (down, 8),
+        };
+        let ((packed_at, packed_n), (scales_at, scales_n)) = selected.row(row)?;
+        let outer = if matches!(codec, Codec::Sf4) {
+            let mut header = [0; 8];
+            self.read_exact_at(body_at + outer_at, &mut header)?;
+            sf4_outer(&header)?
+        } else {
+            1.0
+        };
+        let mut packed = vec![0; packed_n];
+        let mut scales = vec![0; scales_n];
+        self.read_exact_at(body_at + packed_at, &mut packed)?;
+        self.read_exact_at(body_at + scales_at, &mut scales)?;
+        let mut out = Vec::with_capacity(selected.columns as usize);
+        match codec {
+            Codec::Sf4 => {
+                for (p, &s) in packed.as_chunks::<8>().0.iter().zip(&scales) {
+                    let block_scale = e4m3(s) * outer;
+                    for &pair in p {
+                        out.push(e2m1(pair & 15) * block_scale);
+                        out.push(e2m1(pair >> 4) * block_scale);
+                    }
+                }
+            }
+            Codec::Mx8 => {
+                for (p, &s) in packed.as_chunks::<32>().0.iter().zip(&scales) {
+                    let block_scale = ue8m0(s);
+                    out.extend(p.iter().map(|&code| e4m3(code) * block_scale));
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    fn expert_plan(&self, physical_layer: usize, expert_id: u16) -> Result<ExpertPlan> {
         let Kind::Text {
             physical_layers,
             experts_per_layer,
@@ -153,55 +209,45 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             hidden,
             intermediate,
         )?;
-        let (selected, outer_at) = match matrix {
-            NativeExpertMatrix::GateUp => (gate_up, 0),
-            NativeExpertMatrix::Down => (down, 8),
-        };
-        let ((packed_at, packed_n), (scales_at, scales_n)) = selected.row(row)?;
-        // The index and matrix plan bound all relative requests to the complete
-        // listed expert, which was itself contained in the checked Section 4.
-        let body_at = self.index.header.sections[4].offset + expert.body_offset;
-        let outer = if matches!(codec, Codec::Sf4) {
-            let mut header = [0; 8];
-            self.read_exact_at(body_at + outer_at, &mut header)?;
-            let numerator = f32::from_le_bytes(header[..4].try_into().unwrap());
-            let denominator = f32::from_le_bytes(header[4..].try_into().unwrap());
-            let ratio = numerator / denominator;
-            if !numerator.is_finite()
-                || numerator < 0.0
-                || !denominator.is_finite()
-                || denominator <= 0.0
-                || !ratio.is_finite()
-            {
-                return Err(invalid("invalid SF4 outer scale pair"));
-            }
-            ratio
-        } else {
-            1.0
-        };
-        let mut packed = vec![0; packed_n];
-        let mut scales = vec![0; scales_n];
-        self.read_exact_at(body_at + packed_at, &mut packed)?;
-        self.read_exact_at(body_at + scales_at, &mut scales)?;
-        let mut out = Vec::with_capacity(selected.columns as usize);
-        match codec {
-            Codec::Sf4 => {
-                for (p, &s) in packed.as_chunks::<8>().0.iter().zip(&scales) {
-                    let block_scale = e4m3(s) * outer;
-                    for &pair in p {
-                        out.push(e2m1(pair & 15) * block_scale);
-                        out.push(e2m1(pair >> 4) * block_scale);
-                    }
-                }
-            }
-            Codec::Mx8 => {
-                for (p, &s) in packed.as_chunks::<32>().0.iter().zip(&scales) {
-                    let block_scale = ue8m0(s);
-                    out.extend(p.iter().map(|&code| e4m3(code) * block_scale));
-                }
-            }
+        Ok(ExpertPlan {
+            codec,
+            body_at: self.index.header.sections[4].offset + expert.body_offset,
+            body_bytes: expert.body_bytes,
+            gate_up,
+            down,
+        })
+    }
+
+    /// Evaluate a single SF4/MX8 expert with the tagged Inkling-2-Mini scalar
+    /// dot ordering, fixed SiTU and a bounded full Expert Body read. Takes
+    /// caller-supplied F32 hidden state, not a full model activation path.
+    /// Does not reduce experts or request other bodies. The
+    /// body read is one logical span at the supplied reader interface; no
+    /// promise is made about adapter prefetching. Returns no partial output
+    /// on read, scale or arithmetic failure. Does not verify a Section 4
+    /// digest or routing and is not tied to an inference graph.
+    pub fn eval_native_expert_scalar_fp32(
+        &mut self,
+        physical_layer: usize,
+        expert_id: u16,
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        let plan = self.expert_plan(physical_layer, expert_id)?;
+        if plan.gate_up.columns != 2304 || plan.down.columns != 1152 {
+            return Err(invalid("unsupported native scalar expert dimensions"));
         }
-        Ok(out)
+        if input.len() != plan.gate_up.columns as usize || input.iter().any(|x| !x.is_finite()) {
+            return Err(invalid(
+                "native scalar expert requires a finite full hidden vector",
+            ));
+        }
+        if plan.body_bytes as usize > MAX_NATIVE_EXPERT_BODY_BYTES {
+            return Err(invalid("native scalar expert body exceeds read limit"));
+        }
+        let mut body = vec![0; plan.body_bytes as usize];
+        self.read_exact_at(plan.body_at, &mut body)?;
+        let (_, _, output) = evaluate_body(&plan, &body, input)?;
+        Ok(output)
     }
 }
 
@@ -253,5 +299,183 @@ mod tests {
                 .unwrap(),
             ((48, 32), (81, 1))
         );
+    }
+}
+
+fn sf4_outer(bytes: &[u8; 8]) -> Result<f32> {
+    let (a, b) = bytes.split_at(4);
+    let numerator = f32::from_le_bytes(a.try_into().unwrap());
+    let denominator = f32::from_le_bytes(b.try_into().unwrap());
+    let ratio = numerator / denominator;
+    if !numerator.is_finite()
+        || numerator < 0.0
+        || !denominator.is_finite()
+        || denominator <= 0.0
+        || !ratio.is_finite()
+    {
+        return Err(invalid("invalid SF4 outer scale pair"));
+    }
+    Ok(ratio)
+}
+
+fn matrix_dot(
+    codec: Codec,
+    body: &[u8],
+    plan: MatrixSpan,
+    outer: f32,
+    x: &[f32],
+) -> Result<Vec<f32>> {
+    let mut output = Vec::with_capacity(plan.rows as usize);
+    for row in 0..plan.rows {
+        let ((p, pn), (s, sn)) = plan.row(row)?;
+        let (p, s) = (p as usize, s as usize);
+        let y = dot_row(codec, &body[p..p + pn], &body[s..s + sn], outer, x);
+        if !y.is_finite() {
+            return Err(invalid("non-finite native scalar expert dot"));
+        }
+        output.push(y);
+    }
+    Ok(output)
+}
+
+type ScalarExpertPhases = (Vec<f32>, Vec<f32>, Vec<f32>);
+
+fn evaluate_body(plan: &ExpertPlan, body: &[u8], input: &[f32]) -> Result<ScalarExpertPhases> {
+    let (gu_outer, dn_outer) = if matches!(plan.codec, Codec::Sf4) {
+        (
+            sf4_outer(body[..8].try_into().unwrap())?,
+            sf4_outer(body[8..16].try_into().unwrap())?,
+        )
+    } else {
+        (1.0, 1.0)
+    };
+    let gate_up = matrix_dot(plan.codec, body, plan.gate_up, gu_outer, input)?;
+    let activation: Vec<_> = gate_up
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&[g, u]| {
+            let sig = 1.0 / (1.0 + (-g).exp());
+            (4.0 * (g / 4.0).tanh() * sig) * (25.0 * (u / 25.0).tanh())
+        })
+        .collect();
+    let output = matrix_dot(plan.codec, body, plan.down, dn_outer, &activation)?;
+    Ok((gate_up, activation, output))
+}
+
+fn dot_row(codec: Codec, p: &[u8], sc: &[u8], outer: f32, x: &[f32]) -> f32 {
+    let mut total = 0.0f32;
+    match codec {
+        Codec::Sf4 => {
+            for ((block, &s), xb) in p
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .zip(sc)
+                .zip(x.as_chunks::<16>().0)
+            {
+                let mut subtotal = 0.0;
+                for (j, &b) in block.iter().enumerate() {
+                    subtotal += e2m1(b & 15) * xb[j * 2] + e2m1(b >> 4) * xb[j * 2 + 1];
+                }
+                total += subtotal * (e4m3(s) * outer);
+            }
+        }
+        Codec::Mx8 => {
+            for ((block, &s), xb) in p
+                .as_chunks::<32>()
+                .0
+                .iter()
+                .zip(sc)
+                .zip(x.as_chunks::<32>().0)
+            {
+                let mut a = [0.0f32; 4];
+                for (b, x) in block.as_chunks::<4>().0.iter().zip(xb.as_chunks::<4>().0) {
+                    for lane in 0..4 {
+                        a[lane] += e4m3(b[lane]) * x[lane];
+                    }
+                }
+                total += ((a[0] + a[1]) + (a[2] + a[3])) * ue8m0(s);
+            }
+        }
+    }
+    total
+}
+
+#[cfg(test)]
+mod controlled_provider_phases {
+    use super::*;
+    use std::{fs, path::Path};
+
+    #[test]
+    #[ignore = "requires exact SQv2-20 complete scalar controlled expert references"]
+    fn exact_native_scalar_expert_phases_match_tagged_cpu() {
+        let dir = std::env::var("INKLING_NATIVE_FULL_EXPERT").unwrap();
+        let dir = Path::new(&dir).join("sq20");
+        let carrier = fs::read_to_string(dir.join("bits.tsv")).unwrap();
+        let mut cases = 0;
+        for line in carrier.lines() {
+            let x: Vec<_> = line.split('\t').collect();
+            assert_eq!(x.len(), 6 + 2 * (2304 + 1152 + 2304));
+            let (layer, id, code, at, n, down) = (
+                x[0],
+                x[1],
+                x[2],
+                x[3],
+                x[4].parse::<u64>().unwrap(),
+                x[5].parse::<u64>().unwrap(),
+            );
+            let data = fs::read(dir.join(format!("{at}.bin"))).unwrap();
+            assert_eq!(data.len() as u64, n);
+            let codec = if code == "15" {
+                Codec::Sf4
+            } else {
+                assert_eq!(code, "16");
+                Codec::Mx8
+            };
+            let head = if matches!(codec, Codec::Sf4) { 16 } else { 0 };
+            let gu = MatrixSpan::new(codec, head, down, 2304, 2304).unwrap();
+            let dn = MatrixSpan::new(codec, down, n, 2304, 1152).unwrap();
+            let plan = ExpertPlan {
+                codec,
+                body_at: at.parse().unwrap(),
+                body_bytes: n as u32,
+                gate_up: gu,
+                down: dn,
+            };
+            let mut expected = x[6..].iter().map(|b| f32::from_bits(b.parse().unwrap()));
+            for variant in [0, 1] {
+                let input: Vec<_> = (0..2304)
+                    .map(|i| {
+                        let x = (i * if variant == 0 { 17 } else { 97 }
+                            + if variant == 0 { 3 } else { 19 })
+                            % 251;
+                        (x - 125) as f32
+                            * if variant == 0 {
+                                1.0 / 256.0
+                            } else {
+                                1.0 / 512.0
+                            }
+                    })
+                    .collect();
+                let (gate_up, activation, output) = evaluate_body(&plan, &data, &input).unwrap();
+                for (label, vals) in [("gu", &gate_up), ("act", &activation), ("down", &output)] {
+                    let mut diff = 0;
+                    let mut max = 0.0f32;
+                    for (a, b) in vals.iter().zip(expected.by_ref().take(vals.len())) {
+                        diff += usize::from(a.to_bits() != b.to_bits());
+                        max = max.max((*a - b).abs());
+                    }
+                    eprintln!(
+                        "layer {layer} id {id} codec {code} variant {variant} phase {label}: diff {diff}/{} peak {max:.9e}",
+                        vals.len()
+                    );
+                    assert_eq!(diff, 0, "full real expert reference mismatch");
+                }
+                cases += 1;
+            }
+            assert!(expected.next().is_none());
+        }
+        assert_eq!(cases, 4);
     }
 }

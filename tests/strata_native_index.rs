@@ -16,6 +16,7 @@ struct ExactRanges {
     at: u64,
     pieces: BTreeMap<u64, Vec<u8>>,
     read: Vec<(u64, usize)>,
+    short_body_at: Option<u64>,
 }
 impl ExactRanges {
     fn new(extent: u64, h: Vec<u8>) -> Self {
@@ -24,6 +25,7 @@ impl ExactRanges {
             at: 0,
             pieces: BTreeMap::from([(0, h)]),
             read: Vec::new(),
+            short_body_at: None,
         }
     }
     fn add(mut self, at: u64, data: Vec<u8>) -> Self {
@@ -40,6 +42,17 @@ impl Read for ExactRanges {
             .is_some_and(|end| end <= self.extent)
         {
             return Err(io::Error::other("read past known extent"));
+        }
+        if let Some(start) = self.short_body_at {
+            let short = &self.pieces[&start];
+            if self.at == start && b.len() == short.len() + 1 {
+                b[..short.len()].copy_from_slice(short);
+                self.at += short.len() as u64;
+                return Ok(short.len());
+            }
+            if self.at == start + short.len() as u64 && b.len() == 1 {
+                return Ok(0);
+            }
         }
         let data = self
             .pieces
@@ -777,4 +790,204 @@ fn exact_native_sf4_mx8_rows_match_tagged_scalar_decoder() {
         source = reader.into_inner();
         assert_eq!(&source.read[3..], &expected_reads[..1]);
     }
+}
+
+fn scalar_expert_fixture(
+    body_bytes: u32,
+    down_at: u32,
+    codec: (u8, u8),
+    hidden: u32,
+    data: Option<Vec<u8>>,
+) -> ExactRanges {
+    const BODY_AT: u64 = 16384;
+    let raw = serde_json::json!({"arch":"inkling2_loop","format":"strata-v1.1","build":"test","section1_bytes":4,"section4_bytes":body_bytes,"num_physical_layers":1,"num_experts_per_layer":1,"config":{"text_config":{"hidden_size":hidden,"intermediate_size":1152}},"trunk_tensors":[{"name":"a","format":"F32","shape":[1],"offset":0,"bytes":4}]});
+    let m = raw_zstd(raw.to_string().as_bytes());
+    let mut dir = vec![0; 32];
+    dir[2] = codec.0;
+    dir[3] = codec.1;
+    dir[16..20].copy_from_slice(&body_bytes.to_le_bytes());
+    dir[20..24].copy_from_slice(&down_at.to_le_bytes());
+    let mut h = header(false, 16);
+    for (id, bytes, at) in [(0, &m, 4096), (3, &dir, 8192)] {
+        section(
+            &mut h,
+            16,
+            id,
+            at,
+            bytes.len() as u64,
+            0,
+            Sha256::digest(bytes).into(),
+        );
+    }
+    section(&mut h, 16, 1, 12288, 4, 0, [0; 32]);
+    section(&mut h, 16, 4, BODY_AT, u64::from(body_bytes), 0, [0; 32]);
+    let source = ExactRanges::new(BODY_AT + u64::from(body_bytes), h)
+        .add(4096, m)
+        .add(8192, dir);
+    match data {
+        Some(data) => source.add(BODY_AT, data),
+        None => source,
+    }
+}
+
+#[test]
+fn native_scalar_expert_failures_never_return_partial_values() {
+    const DOWN: u32 = 16 + 2304 * (2304 / 2 + 2304 / 16);
+    const LEN: u32 = DOWN + 2304 * (1152 / 2 + 1152 / 16);
+    let input = [0.0; 2304];
+    for (source, needle) in [
+        (
+            scalar_expert_fixture(16 * 1024 * 1024 + 1, DOWN, (15, 15), 2304, None),
+            "body exceeds read limit",
+        ),
+        (
+            scalar_expert_fixture(LEN, DOWN - 1, (15, 15), 2304, None),
+            "exceeds body region",
+        ),
+        (
+            scalar_expert_fixture(LEN - 1, DOWN, (15, 15), 2304, None),
+            "exceeds body region",
+        ),
+        (
+            scalar_expert_fixture(LEN, DOWN, (15, 16), 2304, None),
+            "codec pair",
+        ),
+        (
+            scalar_expert_fixture(LEN, DOWN, (15, 15), 1152, None),
+            "scalar expert dimensions",
+        ),
+    ] {
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let error = reader
+            .eval_native_expert_scalar_fp32(0, 0, &input)
+            .unwrap_err();
+        assert!(error.to_string().contains(needle), "{error}");
+        assert_eq!(reader.into_inner().read.len(), 3);
+    }
+    let mut source =
+        scalar_expert_fixture(LEN, DOWN, (15, 15), 2304, Some(vec![0; LEN as usize - 1]));
+    source.short_body_at = Some(16384);
+    let mut reader = NativeTensorReader::open(source).unwrap();
+    let error = reader
+        .eval_native_expert_scalar_fp32(0, 0, &input)
+        .unwrap_err();
+    assert!(
+        error.to_string().contains("failed to fill whole buffer"),
+        "{error}"
+    );
+    let mut source = reader.into_inner();
+    assert_eq!(
+        &source.read[3..],
+        &[(16384, LEN as usize), (16384 + u64::from(LEN) - 1, 1)]
+    );
+    source.read.clear();
+    source.short_body_at = None;
+    source
+        .pieces
+        .get_mut(&16384)
+        .unwrap()
+        .resize(LEN as usize, 0);
+    let mut reader = NativeTensorReader::open(source).unwrap();
+    let error = reader
+        .eval_native_expert_scalar_fp32(0, 0, &input)
+        .unwrap_err();
+    assert!(error.to_string().contains("outer scale"), "{error}");
+    let mut source = reader.into_inner();
+    assert_eq!(&source.read[3..], &[(16384, LEN as usize)]);
+    source.read.clear();
+    let body = source.pieces.get_mut(&16384).unwrap();
+    for at in [0, 4, 8, 12] {
+        body[at..at + 4].copy_from_slice(&1.0f32.to_le_bytes());
+    }
+    body[16] = 0x77;
+    let scale = 16 + 2304 * (2304 / 2);
+    body[scale] = 0x38;
+    let mut reader = NativeTensorReader::open(source).unwrap();
+    let error = reader
+        .eval_native_expert_scalar_fp32(0, 0, &[f32::MAX; 2304])
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("non-finite native scalar expert dot")
+    );
+    assert_eq!(
+        reader.eval_native_expert_scalar_fp32(0, 0, &input).unwrap(),
+        input
+    );
+    assert_eq!(&reader.into_inner().read[3..], &[(16384, LEN as usize); 2]);
+}
+
+#[test]
+#[ignore = "requires exact SQv2-20 metadata and complete scalar controlled expert references"]
+fn exact_complete_homogeneous_native_expert_reader() {
+    let m = Path::new(&std::env::var("INKLING_NATIVE_METADATA").unwrap()).join("sq20");
+    let v = Path::new(&std::env::var("INKLING_NATIVE_FULL_EXPERT").unwrap()).join("sq20");
+    let read = |f: &str| fs::read(m.join(f)).unwrap();
+    let mut source = ExactRanges::new(19_374_768_128, read("header.bin"))
+        .add(19374751744, read("section0.bin"))
+        .add(19374620672, read("section3.bin"));
+    let ref_text = fs::read_to_string(v.join("bits.tsv")).unwrap();
+    let refs: Vec<_> = ref_text
+        .lines()
+        .map(|l| l.split('\t').collect::<Vec<_>>())
+        .collect();
+    assert_eq!(refs.len(), 2);
+    let mut expect_reads = Vec::new();
+    let mut actual_values = 0;
+    for line in &refs {
+        let at = line[3].parse::<u64>().unwrap();
+        let n = line[4].parse::<usize>().unwrap();
+        let blob = fs::read(v.join(format!("{at}.bin"))).unwrap();
+        assert_eq!(blob.len(), n);
+        source = source.add(at, blob);
+        expect_reads.extend([(at, n); 2]);
+    }
+    let mut reader = NativeTensorReader::open(source).unwrap();
+    for invalid in [&[][..], &[f32::NAN; 2304][..]] {
+        assert!(
+            reader
+                .eval_native_expert_scalar_fp32(0, 62, invalid)
+                .is_err()
+        );
+    }
+    assert!(
+        reader
+            .eval_native_expert_scalar_fp32(24, 62, &[0.0; 2304])
+            .is_err()
+    );
+    for line in refs {
+        let layer = line[0].parse().unwrap();
+        let expert = line[1].parse().unwrap();
+        assert_eq!(line.len(), 6 + 2 * 5760);
+        for variant in [0, 1] {
+            let input: Vec<_> = (0..2304)
+                .map(|i| {
+                    let code = (i * if variant == 0 { 17 } else { 97 }
+                        + if variant == 0 { 3 } else { 19 })
+                        % 251;
+                    (code - 125) as f32
+                        * if variant == 0 {
+                            1.0 / 256.0
+                        } else {
+                            1.0 / 512.0
+                        }
+                })
+                .collect();
+            let result = reader
+                .eval_native_expert_scalar_fp32(layer, expert, &input)
+                .unwrap();
+            let expected = &line[6 + variant * 5760 + 3456..6 + (variant + 1) * 5760];
+            assert!(
+                result
+                    .iter()
+                    .map(|v| v.to_bits())
+                    .eq(expected.iter().map(|v| v.parse::<u32>().unwrap())),
+                "{layer}/{expert}, {variant}"
+            );
+            actual_values += result.len();
+        }
+    }
+    assert_eq!(&reader.into_inner().read[3..], expect_reads);
+    assert_eq!(actual_values, 9216);
 }
