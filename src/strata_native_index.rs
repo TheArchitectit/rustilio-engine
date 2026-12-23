@@ -1,5 +1,6 @@
 //! Bounded metadata index for Inkling text and vision native packs. This does
-//! not verify the weight sections, materialize tensors, or run a model.
+//! not verify the weight sections or run a model. A bound reader can return
+//! small fixed-width windows of Section 1 values.
 
 use std::{
     collections::HashSet,
@@ -468,6 +469,94 @@ impl NativeIndex {
 
     pub fn manifest_bytes(&self) -> &[u8] {
         &self.raw_manifest
+    }
+}
+
+/// Maximum number of values in a single fixed-width read. At most 4 MiB
+/// of raw storage and 4 MiB of decoded FP32 are needed for the request.
+pub const MAX_FP32_WINDOW_ELEMENTS: usize = 1024 * 1024;
+
+/// A native index bound to the reader from which it was parsed. Do not change
+/// the underlying file between index creation and reads. Section 1 is not
+/// hashed by this adapter; callers needing full weight integrity verify the
+/// full artifact separately.
+pub struct NativeTensorReader<R> {
+    source: R,
+    index: NativeIndex,
+}
+
+impl<R: Read + Seek> NativeTensorReader<R> {
+    pub fn open(mut source: R) -> Result<Self> {
+        let index = NativeIndex::read(&mut source)?;
+        Ok(Self { source, index })
+    }
+
+    pub fn index(&self) -> &NativeIndex {
+        &self.index
+    }
+
+    pub fn into_inner(self) -> R {
+        self.source
+    }
+
+    /// Request a nonempty contiguous storage-order window from a named
+    /// Section 1 tensor through the supplied reader. An adapter may prefetch;
+    /// use a non-prefetching source if underlying I/O must match the request.
+    /// F32 bit patterns are preserved and BF16 is widened exactly, with its
+    /// bits as the high half of the F32 pattern. Quantized descriptors are not
+    /// supported here.
+    pub fn read_fp32(&mut self, name: &str, start: u64, count: usize) -> Result<Vec<f32>> {
+        if !(1..=MAX_FP32_WINDOW_ELEMENTS).contains(&count) {
+            return Err(invalid("tensor window outside element limit"));
+        }
+        let t = self
+            .index
+            .tensors
+            .iter()
+            .find(|t| t.name == name)
+            .ok_or_else(|| invalid("tensor not in Section 1 index"))?;
+        let width = match t.format.as_str() {
+            "F32" => 4,
+            "BF16" | "bfloat16" => 2,
+            _ => return Err(invalid("tensor format does not support fixed-width read")),
+        };
+        let start_byte = start
+            .checked_mul(width)
+            .ok_or_else(|| invalid("tensor window start overflows"))?;
+        let nbytes = count as u64 * width;
+        if !start_byte
+            .checked_add(nbytes)
+            .is_some_and(|end| end <= t.bytes)
+        {
+            return Err(invalid("tensor window exceeds indexed tensor extent"));
+        }
+        // The immutable index already established that the complete tensor
+        // lies in Section 1 and the complete section lies inside the file.
+        let at = self.index.header.sections[1].offset + t.offset + start_byte;
+        let mut raw = vec![0; nbytes as usize];
+        self.source
+            .seek(SeekFrom::Start(at))
+            .and_then(|p| {
+                if p != at {
+                    return Err(std::io::Error::other("unexpected tensor seek position"));
+                }
+                self.source.read_exact(&mut raw)
+            })
+            .map_err(|e| invalid(&e.to_string()))?;
+        let decoded = if width == 4 {
+            raw.as_chunks::<4>()
+                .0
+                .iter()
+                .map(|&b| f32::from_le_bytes(b))
+                .collect()
+        } else {
+            raw.as_chunks::<2>()
+                .0
+                .iter()
+                .map(|&b| f32::from_bits(u32::from(u16::from_le_bytes(b)) << 16))
+                .collect()
+        };
+        Ok(decoded)
     }
 }
 

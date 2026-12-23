@@ -1,6 +1,8 @@
 #![cfg(feature = "strata-native-index")]
 
-use rustilio_engine::strata_native_index::{Kind, NativeIndex};
+use rustilio_engine::strata_native_index::{
+    Kind, MAX_FP32_WINDOW_ELEMENTS, NativeIndex, NativeTensorReader,
+};
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
@@ -119,7 +121,11 @@ fn vision(raw: Vec<u8>) -> ExactRanges {
     ExactRanges::new(49152, h).add(32768, raw)
 }
 fn text(raw_dir: Vec<u8>, page: u64) -> ExactRanges {
-    let m=raw_zstd(br#"{"arch":"inkling2_loop","format":"strata-v1.1","build":"test","section1_bytes":4,"section4_bytes":16,"num_physical_layers":1,"num_experts_per_layer":2,"trunk_tensors":[{"name":"a","format":"F32","shape":[1],"offset":0,"bytes":4}]}"#);
+    text_with_tensor_format(raw_dir, page, "F32")
+}
+fn text_with_tensor_format(raw_dir: Vec<u8>, page: u64, format: &str) -> ExactRanges {
+    let raw = r#"{"arch":"inkling2_loop","format":"strata-v1.1","build":"test","section1_bytes":4,"section4_bytes":16,"num_physical_layers":1,"num_experts_per_layer":2,"trunk_tensors":[{"name":"a","format":"F32","shape":[1],"offset":0,"bytes":4}]}"#;
+    let m = raw_zstd(raw.replace("F32", format).as_bytes());
     let table = if page == 4096 { 16 } else { 32 };
     let mut h = header(false, table);
     for (i, data, offset, flags) in [(0, &m, page, 0), (3, &raw_dir, 2 * page, 1)] {
@@ -343,4 +349,159 @@ fn exact_provider_slices_match_tagged_reference() {
             source.read.len()
         );
     }
+}
+
+#[test]
+fn fp32_windows_preserve_bits_and_skip_adjacent_bytes() {
+    let source = text(directory(), 4096).add(3 * 4096, 0x7fc00042u32.to_le_bytes().to_vec());
+    let mut text = NativeTensorReader::open(source).unwrap();
+    assert_eq!(text.read_fp32("a", 0, 1).unwrap()[0].to_bits(), 0x7fc00042);
+    assert_eq!(text.into_inner().read.last(), Some(&(3 * 4096, 4)));
+
+    let source =
+        vision(vision_manifest("inkling2_vision")).add(16386, 0x8000u16.to_le_bytes().to_vec());
+    let mut vision = NativeTensorReader::open(source).unwrap();
+    assert_eq!(
+        vision.read_fp32("a", 1, 1).unwrap()[0].to_bits(),
+        0x80000000
+    );
+    assert_eq!(vision.into_inner().read.last(), Some(&(16386, 2)));
+}
+
+#[test]
+fn fp32_windows_reject_invalid_requests_before_data_reads() {
+    let source = text(directory(), 4096);
+    let mut reader = NativeTensorReader::open(source).unwrap();
+    for (name, start, count) in [
+        ("missing", 0, 1),
+        ("a", 0, 0),
+        ("a", 0, MAX_FP32_WINDOW_ELEMENTS + 1),
+        ("a", u64::MAX, 1),
+        ("a", 1, 1),
+        ("a", 0, 2),
+    ] {
+        assert!(reader.read_fp32(name, start, count).is_err());
+    }
+    assert_eq!(reader.into_inner().read.len(), 3);
+    let quant = text_with_tensor_format(directory(), 4096, "Q8_ROW");
+    let mut reader = NativeTensorReader::open(quant).unwrap();
+    assert!(
+        reader
+            .read_fp32("a", 0, 1)
+            .unwrap_err()
+            .to_string()
+            .contains("fixed-width")
+    );
+    assert_eq!(reader.into_inner().read.len(), 3);
+}
+
+#[test]
+fn incomplete_fp32_window_exposes_no_partial_values_and_can_retry() {
+    struct ShortOnce {
+        exact: ExactRanges,
+        phase: u8,
+    }
+    impl Seek for ShortOnce {
+        fn seek(&mut self, at: SeekFrom) -> io::Result<u64> {
+            self.exact.seek(at)
+        }
+    }
+    impl Read for ShortOnce {
+        fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+            if self.phase == 0 && self.exact.at == 3 * 4096 {
+                self.phase = 1;
+                out[..2].copy_from_slice(&self.exact.pieces[&(3 * 4096)][..2]);
+                self.exact.at += 2;
+                return Ok(2);
+            }
+            if self.phase == 1 && self.exact.at == 3 * 4096 + 2 {
+                self.phase = 2;
+                return Ok(0);
+            }
+            self.exact.read(out)
+        }
+    }
+    let exact = text(directory(), 4096).add(3 * 4096, (-1.0f32).to_le_bytes().to_vec());
+    let mut reader = NativeTensorReader::open(ShortOnce { exact, phase: 0 }).unwrap();
+    assert!(reader.read_fp32("a", 0, 1).is_err());
+    assert_eq!(reader.read_fp32("a", 0, 1).unwrap(), vec![-1.0]);
+    assert_eq!(reader.into_inner().exact.read.last(), Some(&(3 * 4096, 4)));
+}
+
+#[test]
+#[ignore = "requires exact provider metadata plus C++-planned/reported value windows"]
+fn exact_native_value_windows_match_independent_cpp_bits() {
+    let formats = [
+        ("sq20", 19_374_768_128, 19374751744, 19374620672, 3),
+        ("sq15", 14_348_316_672, 14348304384, 14348193792, 2),
+        ("sq10", 10_471_526_400, 10471514112, 10471403520, 2),
+        ("vision", 636_551_168, 636534784, 0, 2),
+    ];
+    let meta = std::env::var("INKLING_NATIVE_METADATA").expect("provider metadata directory");
+    let values = std::env::var("INKLING_NATIVE_VALUES").expect("provider values directory");
+    let mut cases = 0;
+    let mut nvalues = 0;
+    let mut range_bytes = 0;
+    for (name, extent, manifest, experts, expected_rows) in formats {
+        let m = Path::new(&meta).join(name);
+        let v = Path::new(&values).join(name);
+        let b = |name: &str| fs::read(m.join(name)).unwrap();
+        let mut source = ExactRanges::new(extent, b("header.bin")).add(manifest, b("section0.bin"));
+        if experts > 0 {
+            source = source.add(experts, b("section3.bin"));
+        }
+        let refs = fs::read_to_string(v.join("bits.tsv")).unwrap();
+        let rows: Vec<_> = refs
+            .lines()
+            .map(|row| row.split('\t').collect::<Vec<_>>())
+            .collect();
+        assert_eq!(rows.len(), expected_rows, "{name}");
+        let mut reads_expected = Vec::new();
+        for row in &rows {
+            let offset: u64 = row[4].parse().unwrap();
+            let nbytes: usize = row[5].parse().unwrap();
+            let raw = fs::read(v.join(format!("{offset}.bin"))).unwrap();
+            assert_eq!(raw.len(), nbytes, "{name}");
+            source = source.add(offset, raw);
+            reads_expected.push((offset, nbytes));
+            range_bytes += nbytes;
+        }
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        for row in &rows {
+            let (t, start, count, fmt) = (
+                row[0],
+                row[1].parse::<u64>().unwrap(),
+                row[2].parse::<usize>().unwrap(),
+                row[3],
+            );
+            let out = reader.read_fp32(t, start, count).unwrap();
+            let reference: Vec<u32> = row[6..].iter().map(|bits| bits.parse().unwrap()).collect();
+            assert_eq!(reference.len(), count, "{name} {t} {start}");
+            assert_eq!(out.len(), count, "{name} {t} {start}");
+            assert!(
+                out.iter().map(|x| x.to_bits()).eq(reference),
+                "{name} {t} {start} {fmt}"
+            );
+            assert_eq!(
+                reader
+                    .index()
+                    .tensors
+                    .iter()
+                    .find(|d| d.name == t)
+                    .unwrap()
+                    .format,
+                fmt
+            );
+            nvalues += count;
+            cases += 1;
+        }
+        let read = reader.into_inner().read;
+        let metadata_reads = if experts > 0 { 3 } else { 2 };
+        assert_eq!(read.len(), metadata_reads + rows.len(), "{name}");
+        assert_eq!(&read[metadata_reads..], reads_expected, "{name}");
+    }
+    assert_eq!((cases, nvalues, range_bytes), (9, 8373, 26148));
+    eprintln!(
+        "{cases} bounded value windows, {nvalues} fp32 bit patterns, {range_bytes} raw provider bytes"
+    );
 }
