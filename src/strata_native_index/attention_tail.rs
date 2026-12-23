@@ -7,6 +7,7 @@ use crate::Result;
 use super::attention_precache::convolve;
 use super::attention_projection::{LAYERS, Matrix, Q, TAPS};
 use super::expert_rows::SCALAR_HIDDEN as H;
+use super::lag_stage::NativeScalarLagStage;
 use super::{Kind, NativeTensorReader, invalid};
 
 const BLOCK_SIZE: usize = 6;
@@ -104,6 +105,15 @@ impl<R: Read + Seek> NativeScalarAttentionTail<'_, R> {
         attention: &[f32],
         residual: &[f32],
     ) -> Result<NativeScalarAttentionTailStep> {
+        Ok(self.prepare(attention, residual)?.commit())
+    }
+
+    /// Prepare the output and post-attention lag delta without advancing the session.
+    pub fn prepare(
+        &mut self,
+        attention: &[f32],
+        residual: &[f32],
+    ) -> Result<NativeScalarLagStage<'_, NativeScalarAttentionTailStep, 1>> {
         if self.position > LAST_POSITION
             || attention.len() != Q
             || residual.len() != H
@@ -127,16 +137,17 @@ impl<R: Read + Seek> NativeScalarAttentionTail<'_, R> {
             }
             (current, None)
         };
-        let position = self.position;
-        self.history.copy_within(H.., 0);
-        self.history[(LAGS - 1) * H..].copy_from_slice(&newest);
-        self.position += 1;
-        Ok(NativeScalarAttentionTailStep {
-            position,
+        let output = NativeScalarAttentionTailStep {
+            position: self.position,
             output_projection,
             convolved,
             current,
             saved_residual,
-        })
+        };
+        Ok(NativeScalarLagStage::new(
+            output,
+            [(&mut self.history, newest)],
+            Some(&mut self.position),
+        ))
     }
 }

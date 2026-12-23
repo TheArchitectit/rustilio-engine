@@ -5,6 +5,7 @@ use std::io::{Read, Seek};
 use crate::Result;
 
 use super::expert_rows::SCALAR_HIDDEN as HIDDEN;
+use super::lag_stage::NativeScalarLagStage;
 use super::{NativeRoutedExpertOutput, NativeTensorReader, invalid};
 
 const EPS: f32 = 1e-6;
@@ -97,6 +98,15 @@ impl<R: Read + Seek> NativeScalarMlpSession<'_, R> {
     /// The three BF16 lags advance only after all weights, experts, convolution
     /// and residual have been checked; a failed step leaves history unchanged.
     pub fn step(&mut self, pre_norm: &[f32], residual: &[f32]) -> Result<NativeScalarMlpStep> {
+        Ok(self.prepare(pre_norm, residual)?.commit())
+    }
+
+    /// Prepare the MLP output and lag delta without changing accepted lags.
+    pub fn prepare(
+        &mut self,
+        pre_norm: &[f32],
+        residual: &[f32],
+    ) -> Result<NativeScalarLagStage<'_, NativeScalarMlpStep, 1>> {
         if pre_norm.len() != HIDDEN
             || residual.len() != HIDDEN
             || pre_norm.iter().chain(residual).any(|p| !p.is_finite())
@@ -109,14 +119,17 @@ impl<R: Read + Seek> NativeScalarMlpSession<'_, R> {
             .eval_native_routed_experts_scalar_fp32(self.physical_layer, &normalized)?;
         let (convolved, values, newest) =
             convolve(&routed.values, residual, &self.taps, &self.history)?;
-        self.history.copy_within(HIDDEN.., 0);
-        self.history[2 * HIDDEN..].copy_from_slice(&newest);
-        Ok(NativeScalarMlpStep {
+        let output = NativeScalarMlpStep {
             normalized,
             routed,
             convolved,
             values,
-        })
+        };
+        Ok(NativeScalarLagStage::new(
+            output,
+            [(&mut self.history, newest)],
+            None,
+        ))
     }
 
     /// Three stored lags in `[oldest, middle, newest]` order, as BF16 bits.

@@ -1425,7 +1425,26 @@ fn exact_native_scalar_mlp_boundary_matches_tagged_causal_history() {
                 assert_eq!(session.history_bf16_bits(), before);
                 expected.extend(order);
             }
-            let actual = session.step(&input, &residual).unwrap();
+            let actual = if pos == 2 {
+                let before = session.history_bf16_bits().to_vec();
+                let abandoned = session.prepare(&input, &residual).unwrap();
+                let expected_output = abandoned.output().values.clone();
+                drop(abandoned);
+                assert_eq!(session.history_bf16_bits(), before);
+                expected.extend(order);
+                let retry = session.prepare(&input, &residual).unwrap();
+                assert!(
+                    retry
+                        .output()
+                        .values
+                        .iter()
+                        .zip(expected_output)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
+                retry.commit()
+            } else {
+                session.step(&input, &residual).unwrap()
+            };
             expected.extend(order);
             for (i, phase, values) in [
                 (0, "normalized", &actual.normalized),
@@ -1972,7 +1991,27 @@ fn exact_native_precache_matches_tagged_bf16_lags_and_phase_bits() {
                     assert_eq!(session.history_bf16_bits().map(<[u16]>::to_vec), before);
                     expected_reads.extend(&project_reads);
                 }
-                let out = session.step(input).unwrap();
+                let out = if first == 0 && step == 3 {
+                    let before = session.history_bf16_bits().map(<[u16]>::to_vec);
+                    let abandoned = session.prepare(input).unwrap();
+                    let expected_key = abandoned.output().key.clone();
+                    drop(abandoned);
+                    assert_eq!(session.next_position(), pos);
+                    assert_eq!(session.history_bf16_bits().map(<[u16]>::to_vec), before);
+                    expected_reads.extend(&project_reads);
+                    let retry = session.prepare(input).unwrap();
+                    assert!(
+                        retry
+                            .output()
+                            .key
+                            .iter()
+                            .zip(expected_key)
+                            .all(|(a, b)| a.to_bits() == b.to_bits())
+                    );
+                    retry.commit()
+                } else {
+                    session.step(input).unwrap()
+                };
                 assert_eq!(out.position, pos);
                 assert_eq!(lines.next().unwrap(), format!("pos\t{pos}"));
                 for (tag, phase) in [
@@ -2294,7 +2333,25 @@ fn exact_native_attention_tail_matches_tagged_residual_and_lags() {
             }
             assert_eq!(session.next_position(), step as u32);
             assert_eq!(session.history_bf16_bits(), history);
-            let out = session.step(&input, &residual).unwrap();
+            let out = if step == 3 {
+                let abandoned = session.prepare(&input, &residual).unwrap();
+                let expected_current = abandoned.output().current.clone();
+                drop(abandoned);
+                assert_eq!(session.next_position(), step as u32);
+                assert_eq!(session.history_bf16_bits(), history);
+                let retry = session.prepare(&input, &residual).unwrap();
+                assert!(
+                    retry
+                        .output()
+                        .current
+                        .iter()
+                        .zip(expected_current)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
+                retry.commit()
+            } else {
+                session.step(&input, &residual).unwrap()
+            };
             assert_eq!(out.position, step as u32);
             assert_eq!(lines.next().unwrap(), format!("step\t{step}"));
             let mut exact = |name, actual: Vec<f32>| {
@@ -2346,8 +2403,8 @@ fn exact_native_attention_tail_matches_tagged_residual_and_lags() {
         assert_eq!(terminal.history_bf16_bits(), history);
         let actual = reader.into_inner().read;
         assert_eq!(actual[3], reads[1]);
-        assert_eq!(&actual[4..11], &[reads[0]; 7]);
-        assert_eq!(&actual[11..], &[reads[1], reads[0]]);
+        assert_eq!(&actual[4..12], &[reads[0]; 8]);
+        assert_eq!(&actual[12..], &[reads[1], reads[0]]);
     }
     assert_eq!(count, [80_640, 69_120]);
     eprintln!(
