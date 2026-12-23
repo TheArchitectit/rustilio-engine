@@ -21,8 +21,10 @@ enum Codec {
 
 /// Maximum bytes read for a single complete native expert body, including padding.
 pub const MAX_NATIVE_EXPERT_BODY_BYTES: usize = 16 * 1024 * 1024;
+pub(super) const SCALAR_HIDDEN: usize = 2304;
+pub(super) const SCALAR_INTERMEDIATE: u64 = 1152;
 
-struct ExpertPlan {
+pub(super) struct ExpertPlan {
     codec: Codec,
     body_at: u64,
     body_bytes: u32,
@@ -232,21 +234,39 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         expert_id: u16,
         input: &[f32],
     ) -> Result<Vec<f32>> {
-        let plan = self.expert_plan(physical_layer, expert_id)?;
-        if plan.gate_up.columns != 2304 || plan.down.columns != 1152 {
-            return Err(invalid("unsupported native scalar expert dimensions"));
-        }
+        let plan = self.scalar_expert_plan(physical_layer, expert_id)?;
         if input.len() != plan.gate_up.columns as usize || input.iter().any(|x| !x.is_finite()) {
             return Err(invalid(
                 "native scalar expert requires a finite full hidden vector",
             ));
         }
+        self.eval_planned_scalar_expert(&plan, input)
+    }
+
+    pub(super) fn scalar_expert_plan(
+        &self,
+        physical_layer: usize,
+        expert_id: u16,
+    ) -> Result<ExpertPlan> {
+        let plan = self.expert_plan(physical_layer, expert_id)?;
+        if plan.gate_up.columns != SCALAR_HIDDEN as u64 || plan.down.columns != SCALAR_INTERMEDIATE
+        {
+            return Err(invalid("unsupported native scalar expert dimensions"));
+        }
         if plan.body_bytes as usize > MAX_NATIVE_EXPERT_BODY_BYTES {
             return Err(invalid("native scalar expert body exceeds read limit"));
         }
+        Ok(plan)
+    }
+
+    pub(super) fn eval_planned_scalar_expert(
+        &mut self,
+        plan: &ExpertPlan,
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
         let mut body = vec![0; plan.body_bytes as usize];
         self.read_exact_at(plan.body_at, &mut body)?;
-        let (_, _, output) = evaluate_body(&plan, &body, input)?;
+        let (_, _, output) = evaluate_body(plan, &body, input)?;
         Ok(output)
     }
 }

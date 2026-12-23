@@ -991,3 +991,238 @@ fn exact_complete_homogeneous_native_expert_reader() {
     assert_eq!(&reader.into_inner().read[3..], expect_reads);
     assert_eq!(actual_values, 9216);
 }
+
+#[test]
+fn native_routing_rejects_bad_descriptors_scores_and_selected_codecs() {
+    const WEIGHT_AT: u64 = 12288;
+    const WEIGHT_LEN: u64 = 4 * 2304 * 128;
+    const BIAS_AT: u64 = WEIGHT_AT + WEIGHT_LEN;
+    const BODY_AT: u64 = (BIAS_AT + 512).next_multiple_of(4096);
+    let input = [0.0; 2304];
+    for (bias_shape, bias_value, expected, router_reads) in [
+        ([1, 128].as_slice(), 0.0f32, "F32 router tensor", 0),
+        ([128].as_slice(), f32::NAN, "router logits or scores", 2),
+        ([128].as_slice(), 0.0, "codec pair", 2),
+    ] {
+        let config = serde_json::json!({"text_config":{"hidden_size":2304,"intermediate_size":1152,"n_routed_experts":128,"num_experts_per_tok":8,"n_shared_experts":0,"route_scale":8.0}});
+        let raw = serde_json::json!({"arch":"inkling2_loop","format":"strata-v1.1","build":"test","section1_bytes":WEIGHT_LEN+512,"section4_bytes":128*8,"num_physical_layers":1,"num_experts_per_layer":128,"config":config,
+            "trunk_tensors":[{"name":"model.llm.layers.0.mlp.gate.weight","format":"F32","shape":[128,2304],"offset":0,"bytes":WEIGHT_LEN},
+            {"name":"model.llm.layers.0.mlp.gate.bias","format":"F32","shape":bias_shape,"offset":WEIGHT_LEN,"bytes":512}]});
+        let m = raw_zstd(raw.to_string().as_bytes());
+        let mut dir = vec![0; 128 * 32];
+        for (id, entry) in dir.as_chunks_mut::<32>().0.iter_mut().enumerate() {
+            entry[..2].copy_from_slice(&(id as u16).to_le_bytes());
+            entry[8..16].copy_from_slice(&(id as u64 * 8).to_le_bytes());
+            entry[16..20].copy_from_slice(&8_u32.to_le_bytes());
+            entry[20..24].copy_from_slice(&4_u32.to_le_bytes());
+        }
+        let mut h = header(false, 16);
+        for (id, bytes, at) in [(0, &m, 4096), (3, &dir, 8192)] {
+            section(
+                &mut h,
+                16,
+                id,
+                at,
+                bytes.len() as u64,
+                0,
+                Sha256::digest(bytes).into(),
+            );
+        }
+        section(&mut h, 16, 1, WEIGHT_AT, WEIGHT_LEN + 512, 0, [0; 32]);
+        section(&mut h, 16, 4, BODY_AT, 128 * 8, 0, [0; 32]);
+        let source = ExactRanges::new(BODY_AT + 128 * 8, h)
+            .add(4096, m)
+            .add(8192, dir)
+            .add(WEIGHT_AT, vec![0; WEIGHT_LEN as usize])
+            .add(BIAS_AT, bias_value.to_le_bytes().repeat(128));
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let error = reader
+            .eval_native_routed_experts_scalar_fp32(0, &input)
+            .unwrap_err();
+        assert!(error.to_string().contains(expected), "{error}");
+        assert_eq!(
+            &reader.into_inner().read[3..],
+            &[(WEIGHT_AT, WEIGHT_LEN as usize), (BIAS_AT, 512)][..router_reads]
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires exact SQv2-20 native router and selected expert bodies"]
+fn exact_native_routed_scalar_matches_tagged_cpu() {
+    let meta = Path::new(&std::env::var("INKLING_NATIVE_METADATA").unwrap()).join("sq20");
+    let ranges = std::env::var("INKLING_NATIVE_ROUTED_EXPERTS").unwrap();
+    let ranges = Path::new(&ranges);
+    let plan: serde_json::Value =
+        serde_json::from_slice(&fs::read(ranges.join("ranges.json")).unwrap()).unwrap();
+    let read = |f: &str| fs::read(meta.join(f)).unwrap();
+    let expected_counts = [(0, 0_usize, 35913728), (20, 1, 65798144)];
+    for (layer, variant, body_bytes) in expected_counts {
+        let mut source = ExactRanges::new(19_374_768_128, read("header.bin"))
+            .add(19374751744, read("section0.bin"))
+            .add(19374620672, read("section3.bin"));
+        let row = &plan[&layer.to_string()];
+        assert_eq!(row["variant"].as_u64(), Some(variant as u64));
+        let header_range = row["trunk"].as_array().unwrap();
+        let body_ranges = row["bodies"].as_array().unwrap();
+        assert_eq!((header_range.len(), body_ranges.len()), (2, 8));
+        let mut exact_reads = Vec::new();
+        for entry in header_range.iter().chain(body_ranges) {
+            let at = entry["at"].as_u64().unwrap();
+            let n = entry["bytes"].as_u64().unwrap() as usize;
+            let blob = fs::read(ranges.join(format!("{at}.bin"))).unwrap();
+            assert_eq!(blob.len(), n);
+            assert_eq!(
+                format!("{:x}", Sha256::digest(&blob)),
+                entry["sha256"].as_str().unwrap()
+            );
+            source = source.add(at, blob);
+            exact_reads.push((at, n));
+        }
+        assert_eq!(
+            exact_reads[2..].iter().map(|&(_, n)| n).sum::<usize>(),
+            body_bytes
+        );
+        let text = fs::read_to_string(ranges.join(format!("{layer}-bits.tsv"))).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(text.as_bytes())),
+            row["reference_sha256"].as_str().unwrap()
+        );
+        let parts: Vec<_> = text
+            .lines()
+            .map(|line| line.split('\t').collect::<Vec<_>>())
+            .collect();
+        assert_eq!(parts.len(), 3);
+        assert_eq!(
+            [parts[0][0], parts[1][0], parts[2][0]],
+            ["logits", "selected", "reduced"]
+        );
+        let input: Vec<_> = (0_i32..2304)
+            .map(|i| {
+                let r = (i * if variant == 0 { 17 } else { 97 }
+                    + if variant == 0 { 3 } else { 19 })
+                    % 251;
+                (r - 125) as f32
+                    * if variant == 0 {
+                        1.0 / 256.0
+                    } else {
+                        1.0 / 512.0
+                    }
+            })
+            .collect();
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        for (l, hidden) in [
+            (24, &input[..]),
+            (layer, &input[..1]),
+            (layer, &[f32::INFINITY; 2304][..]),
+        ] {
+            assert!(
+                reader
+                    .eval_native_routed_experts_scalar_fp32(l, hidden)
+                    .is_err()
+            );
+        }
+        let actual = reader
+            .eval_native_routed_experts_scalar_fp32(layer, &input)
+            .unwrap();
+        let matches = |values: &[f32], oracle: &[&str]| -> bool {
+            values
+                .iter()
+                .map(|v| v.to_bits())
+                .eq(oracle.iter().map(|v| v.parse::<u32>().unwrap()))
+        };
+        assert!(
+            matches(&actual.logits, &parts[0][1..]),
+            "layer {layer} router logits"
+        );
+        assert!(
+            matches(&actual.values, &parts[2][1..]),
+            "layer {layer} expert reduction"
+        );
+        let selected: Vec<_> = parts[1][1..]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|[id, w]| (id.parse::<u16>().unwrap(), w.parse::<u32>().unwrap()))
+            .collect();
+        assert_eq!(
+            actual
+                .selected
+                .iter()
+                .map(|&(id, w)| (id, w.to_bits()))
+                .collect::<Vec<_>>(),
+            selected
+        );
+        assert_eq!(
+            (
+                actual.logits.len(),
+                actual.selected.len(),
+                actual.values.len()
+            ),
+            (128, 8, 2304)
+        );
+        eprintln!(
+            "layer {layer}, exact 128 logits, 8 IDs and weights, 2304 reduced values; weight bodies {body_bytes} bytes"
+        );
+        let mut source = reader.into_inner();
+        assert_eq!(&source.read[3..], exact_reads);
+        if layer != 0 {
+            continue;
+        }
+
+        // A later incompatible selected expert must be found before even the first body request.
+        let last_expert = selected.last().unwrap().0;
+        let original_dir = read("section3.bin");
+        let mut bad_dir = original_dir.clone();
+        let last_entry = bad_dir[..128 * 32]
+            .as_chunks_mut::<32>()
+            .0
+            .iter_mut()
+            .find(|r| u16::from_le_bytes([r[0], r[1]]) == last_expert)
+            .unwrap();
+        last_entry[3] = 16;
+        source.read.clear();
+        let h = source.pieces.get_mut(&0).unwrap();
+        let table_digest_start = 32 + 3 * 64 + 16;
+        h[table_digest_start..table_digest_start + 32].copy_from_slice(&Sha256::digest(&bad_dir));
+        source = source.add(19374620672, bad_dir);
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        assert!(
+            reader
+                .eval_native_routed_experts_scalar_fp32(layer, &input)
+                .unwrap_err()
+                .to_string()
+                .contains("codec pair")
+        );
+        let mut source = reader.into_inner();
+        assert_eq!(&source.read[3..], &exact_reads[..2]);
+        source.read.clear();
+        source = source
+            .add(0, read("header.bin"))
+            .add(19374620672, original_dir);
+
+        let (at, n) = *exact_reads.last().unwrap();
+        let last = source.pieces.get_mut(&at).unwrap().pop().unwrap();
+        source.short_body_at = Some(at);
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        assert!(
+            reader
+                .eval_native_routed_experts_scalar_fp32(layer, &input)
+                .unwrap_err()
+                .to_string()
+                .contains("failed to fill whole buffer")
+        );
+        let mut source = reader.into_inner();
+        assert_eq!(&source.read[3..13], exact_reads);
+        assert_eq!(&source.read[13..], &[(at + n as u64 - 1, 1)]);
+        source.short_body_at = None;
+        source.pieces.get_mut(&at).unwrap().push(last);
+        source.read.clear();
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let retry = reader
+            .eval_native_routed_experts_scalar_fp32(layer, &input)
+            .unwrap();
+        assert!(matches(&retry.values, &parts[2][1..]));
+        assert_eq!(&reader.into_inner().read[3..], exact_reads);
+    }
+}

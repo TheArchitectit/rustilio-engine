@@ -1,7 +1,8 @@
 //! Bounded metadata index for Inkling text and vision native packs. The bound
 //! reader offers Section 1 windows, Section 4 scalar SF4/MX8 rows, and bounded
-//! homogeneous single-expert scalar evaluation. It does not verify weight
-//! section digests or perform routing, expert reduction, or model inference.
+//! homogeneous scalar expert evaluation, with or without native top-eight
+//! routing and one-token reduction. It does not verify weight section digests
+//! or run the model graph.
 
 use std::{
     collections::HashSet,
@@ -15,7 +16,9 @@ use sha2::{Digest, Sha256};
 use crate::{Error, Result};
 
 mod expert_rows;
+mod routed_experts;
 pub use expert_rows::{MAX_NATIVE_EXPERT_BODY_BYTES, NativeExpertMatrix};
+pub use routed_experts::NativeRoutedExpertOutput;
 
 const HEADER_BYTES: usize = 4096;
 const MAX_METADATA: u64 = 8 * 1024 * 1024;
@@ -83,6 +86,7 @@ pub struct NativeIndex {
     pub vram_order: Vec<u16>,
     raw_manifest: Vec<u8>,
     expert_geometry: Option<(u64, u64)>,
+    scalar_router_profile: bool,
 }
 
 #[derive(Deserialize)]
@@ -411,6 +415,8 @@ impl NativeIndex {
                 tc.get("intermediate_size")?.as_u64()?,
             ))
         });
+        let scalar_router_profile =
+            routed_experts::supports_router_profile(manifest.config.as_ref());
         let trunk_extent = header.sections[1].bytes;
         let (kind, tensors, experts, vram_order) =
             match (manifest.arch.as_str(), manifest.format.as_str()) {
@@ -478,6 +484,7 @@ impl NativeIndex {
             vram_order,
             raw_manifest,
             expert_geometry,
+            scalar_router_profile,
         })
     }
 
