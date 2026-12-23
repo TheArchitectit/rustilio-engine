@@ -182,6 +182,10 @@ impl<'a> PackedAttention<'a> {
         Self::bind_for_layer(index, 18)
     }
 
+    pub(super) fn bind_coda_next(index: &'a Index) -> Result<Self> {
+        Self::bind_for_layer(index, 19)
+    }
+
     fn bind_for_layer(index: &'a Index, layer: u32) -> Result<Self> {
         if index.architecture() != Some("inkling2_loop") {
             return Err(bad("prelude attention expects an inkling2_loop GGUF"));
