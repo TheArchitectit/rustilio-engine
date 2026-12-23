@@ -2118,6 +2118,8 @@ fn exact_native_fp16_kv_matches_tagged_page_and_codec_bits() {
     );
     let mut lines = bits.lines();
     let mut local = NativeScalarFp16Kv::new(NativeScalarKvMode::Local, 1027).unwrap();
+    let mut reserved =
+        NativeScalarFp16Kv::with_reserved_local_payload(1027, 4 * 1024 * 1024).unwrap();
     let mut global = NativeScalarFp16Kv::new(NativeScalarKvMode::Global, 1027).unwrap();
     let mut rows = 0;
     let mut compare = |mode: &str, pos: u32, cache: &NativeScalarFp16Kv| {
@@ -2167,6 +2169,12 @@ fn exact_native_fp16_kv_matches_tagged_page_and_codec_bits() {
             assert_eq!(local.load(0).unwrap(), old);
         }
         assert_eq!(local.append(&k, &v).unwrap(), pos);
+        assert_eq!(reserved.append(&k, &v).unwrap(), pos);
+        assert_eq!(reserved.readable_positions(), local.readable_positions());
+        assert_eq!(
+            reserved.stored_bits(pos).unwrap(),
+            local.stored_bits(pos).unwrap()
+        );
         assert_eq!(global.append(&k, &v).unwrap(), pos);
         if [0, 63, 64, 1023, 1024, 1026].contains(&pos) {
             compare("local", pos, &local);
@@ -2179,6 +2187,13 @@ fn exact_native_fp16_kv_matches_tagged_page_and_codec_bits() {
     assert!(local.stored_bits(2).is_err());
     assert!(global.load(1027).is_err());
     assert_eq!(local.readable_positions(), 3..1027);
+    assert_eq!(reserved.readable_positions(), local.readable_positions());
+    for pos in reserved.readable_positions() {
+        assert_eq!(
+            reserved.stored_bits(pos).unwrap(),
+            local.stored_bits(pos).unwrap()
+        );
+    }
     assert_eq!(global.readable_positions(), 0..1027);
     assert_eq!(rows, 14);
     assert_eq!(lines.next(), None);
@@ -2229,7 +2244,12 @@ fn exact_native_fp16_gqa_matches_tagged_relative_and_gated_heads() {
         let mut reader = NativeTensorReader::open(source).unwrap();
         let eval = reader.load_native_scalar_gqa(layer).unwrap();
         assert_eq!(&reader.into_inner().read[3..], &[(at, 65536)]);
-        let mut cache = NativeScalarFp16Kv::new(mode, 1027).unwrap();
+        let mut cache = match mode {
+            NativeScalarKvMode::Local => {
+                NativeScalarFp16Kv::with_reserved_local_payload(1027, 4 * 1024 * 1024).unwrap()
+            }
+            NativeScalarKvMode::Global => NativeScalarFp16Kv::new(mode, 1027).unwrap(),
+        };
         let bits = fs::read_to_string(d.join("bits.tsv")).unwrap();
         assert_eq!(format!("{:x}", Sha256::digest(bits.as_bytes())), digest);
         let mut lines = bits.lines();
