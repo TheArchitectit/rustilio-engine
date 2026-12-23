@@ -1,6 +1,7 @@
-//! Bounded metadata index for Inkling text and vision native packs. This does
-//! not verify the weight sections or run a model. A bound reader can return
-//! bounded Section 1 windows and scalar SF4/MX8 expert rows from Section 4.
+//! Bounded metadata index for Inkling text and vision native packs. The bound
+//! reader offers Section 1 windows, Section 4 scalar SF4/MX8 rows, and bounded
+//! homogeneous single-expert scalar evaluation. It does not verify weight
+//! section digests or perform routing, expert reduction, or model inference.
 
 use std::{
     collections::HashSet,
@@ -14,7 +15,7 @@ use sha2::{Digest, Sha256};
 use crate::{Error, Result};
 
 mod expert_rows;
-pub use expert_rows::NativeExpertMatrix;
+pub use expert_rows::{MAX_NATIVE_EXPERT_BODY_BYTES, NativeExpertMatrix};
 
 const HEADER_BYTES: usize = 4096;
 const MAX_METADATA: u64 = 8 * 1024 * 1024;
