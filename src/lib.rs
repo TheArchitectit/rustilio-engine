@@ -10,6 +10,8 @@ pub mod inkling2;
 #[cfg(feature = "inkling2-tokenizer")]
 pub mod inkling2_text_chat;
 #[cfg(feature = "inkling2-tokenizer")]
+pub mod inkling2_text_output;
+#[cfg(feature = "inkling2-tokenizer")]
 pub mod inkling2_tokenizer;
 #[cfg(feature = "local-chat-api")]
 pub mod local_chat_api;
