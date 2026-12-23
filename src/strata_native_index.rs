@@ -25,6 +25,10 @@ pub use attention_precache::{NativeScalarPrecacheSession, NativeScalarPrecacheSt
 mod attention_projection;
 pub use attention_projection::{NativeAttentionInputs, NativeScalarAttentionProjections};
 mod expert_rows;
+mod first_local_visit;
+pub use first_local_visit::{
+    NativeScalarFirstLocalDraft, NativeScalarFirstLocalStep, NativeScalarFirstLocalVisit,
+};
 mod gqa;
 pub use gqa::{NativeScalarGqa, NativeScalarGqaInputs, NativeScalarGqaOutput};
 mod kv_fp16;
