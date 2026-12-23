@@ -1,4 +1,4 @@
-//! Fixed first physical-layer composition for native scalar inference.
+//! Fixed, adjacent local prelude composition for native scalar inference.
 
 use std::io::{Read, Seek};
 
@@ -6,6 +6,7 @@ use crate::Result;
 
 use super::attention_precache::NativeScalarPrecacheCore;
 use super::attention_tail::NativeScalarAttentionTailCore;
+use super::kv_fp16::reserved_local_payload_bytes;
 use super::mlp_boundary::NativeScalarMlpCore;
 use super::{
     NativeScalarAttentionTailStep, NativeScalarFp16Kv, NativeScalarFp16KvAppend, NativeScalarGqa,
@@ -13,12 +14,8 @@ use super::{
     NativeTensorReader, invalid,
 };
 
-const LAYER: usize = 0;
-
-/// Single fixed native local visit for one caller-owned stream. This is not a
-/// scheduler, a full token evaluator or a shared native/GGUF graph.
-pub struct NativeScalarFirstLocalVisit<'a, R> {
-    reader: &'a mut NativeTensorReader<R>,
+struct LocalVisitCore {
+    layer: usize,
     max_positions: u32,
     cache: NativeScalarFp16Kv,
     precache: NativeScalarPrecacheCore,
@@ -27,17 +24,39 @@ pub struct NativeScalarFirstLocalVisit<'a, R> {
     mlp: NativeScalarMlpCore,
 }
 
-/// Pending first-visit output. All accepted histories and the cache cursor
-/// stay unchanged until commit; dropping the draft abandons all four guards.
-#[must_use = "dropping the draft abandons the visit"]
-pub struct NativeScalarFirstLocalDraft<'a> {
+struct LocalDraft<'a> {
     precache: NativeScalarLagStage<'a, NativeScalarPrecacheStep, 2>,
     cache: NativeScalarFp16KvAppend<'a>,
     tail: NativeScalarLagStage<'a, NativeScalarAttentionTailStep, 1>,
     mlp: NativeScalarLagStage<'a, NativeScalarMlpStep, 1>,
 }
 
-/// First-visit residual block and new current hidden vector.
+/// Fixed native local layer zero for one caller-owned stream.
+pub struct NativeScalarFirstLocalVisit<'a, R> {
+    reader: &'a mut NativeTensorReader<R>,
+    core: LocalVisitCore,
+}
+
+/// Fixed contiguous prefix of physical local layers zero and one. Neither
+/// visit publishes its lags or FP16 K/V while preparing the prefix.
+pub struct NativeScalarTwoLocalPrelude<'a, R> {
+    reader: &'a mut NativeTensorReader<R>,
+    first: LocalVisitCore,
+    second: LocalVisitCore,
+}
+
+/// Pending first visit; dropping it abandons the cache and lag changes.
+#[must_use = "dropping the draft abandons the visit"]
+pub struct NativeScalarFirstLocalDraft<'a>(LocalDraft<'a>);
+
+/// Pending first two local prelude visits, borrowing each visit's private state.
+#[must_use = "dropping the draft abandons both visits"]
+pub struct NativeScalarTwoLocalDraft<'a> {
+    first: LocalDraft<'a>,
+    second: LocalDraft<'a>,
+}
+
+/// Layer-zero result: retained residual block and new current.
 #[derive(Debug)]
 pub struct NativeScalarFirstLocalStep {
     pub position: u32,
@@ -45,32 +64,82 @@ pub struct NativeScalarFirstLocalStep {
     pub current: Vec<f32>,
 }
 
+/// Two-visit prefix result: the layer-zero retained block and the current
+/// vector after layer one. This does not publish a full model token.
+#[derive(Debug)]
+pub struct NativeScalarTwoLocalStep {
+    pub position: u32,
+    pub saved_residual: Vec<f32>,
+    pub current: Vec<f32>,
+}
+
 impl<R: Read + Seek> NativeTensorReader<R> {
-    /// Start a native local stream at position zero. The declared byte budget
-    /// covers only the reserved K/V payload, not weights, scratch or overhead.
+    /// Start layer zero at position zero. The cap covers logical reserved K/V
+    /// payload only, not the weights, temporary vectors or allocator overhead.
     pub fn start_native_scalar_first_local_visit(
         &mut self,
         max_positions: u32,
         max_kv_payload_bytes: usize,
     ) -> Result<NativeScalarFirstLocalVisit<'_, R>> {
+        self.check_local_prelude_layer(0)?;
+        let core = LocalVisitCore::load(self, 0, max_positions, max_kv_payload_bytes)?;
+        Ok(NativeScalarFirstLocalVisit { reader: self, core })
+    }
+
+    /// Start the fixed local layer-zero/layer-one prefix at position zero.
+    /// `max_kv_payload_bytes` covers both caches' reserved logical payloads.
+    /// The combined budget is checked before either visit reads model weights.
+    pub fn start_native_scalar_two_local_prelude(
+        &mut self,
+        max_positions: u32,
+        max_kv_payload_bytes: usize,
+    ) -> Result<NativeScalarTwoLocalPrelude<'_, R>> {
+        self.check_local_prelude_layer(0)?;
+        self.check_local_prelude_layer(1)?;
+        let per_visit = reserved_local_payload_bytes(max_positions)?;
+        if 2 * per_visit > max_kv_payload_bytes {
+            return Err(invalid(
+                "native two-visit local K/V payload exceeds declared budget",
+            ));
+        }
+        let first = LocalVisitCore::load(self, 0, max_positions, per_visit)?;
+        let second = LocalVisitCore::load(self, 1, max_positions, per_visit)?;
+        Ok(NativeScalarTwoLocalPrelude {
+            reader: self,
+            first,
+            second,
+        })
+    }
+
+    fn check_local_prelude_layer(&self, layer: usize) -> Result<()> {
         if !self
             .index
             .scalar_attention_profile
             .as_ref()
-            .is_some_and(|p| p.is_local(LAYER))
+            .is_some_and(|p| p.is_local(layer))
         {
             return Err(invalid(
-                "native first visit requires the tagged local layer zero",
+                "native prelude requires the tagged local physical layer",
             ));
         }
-        let cache =
-            NativeScalarFp16Kv::with_reserved_local_payload(max_positions, max_kv_payload_bytes)?;
-        let precache = self.load_native_scalar_precache_core(LAYER, 0)?;
-        let gqa = self.load_native_scalar_gqa(LAYER)?;
-        let tail = self.load_native_scalar_attention_tail_core(LAYER, 0)?;
-        let mlp = self.load_native_scalar_mlp_core(LAYER)?;
-        Ok(NativeScalarFirstLocalVisit {
-            reader: self,
+        Ok(())
+    }
+}
+
+impl LocalVisitCore {
+    fn load<R: Read + Seek>(
+        reader: &mut NativeTensorReader<R>,
+        layer: usize,
+        max_positions: u32,
+        payload: usize,
+    ) -> Result<Self> {
+        let cache = NativeScalarFp16Kv::with_reserved_local_payload(max_positions, payload)?;
+        let precache = reader.load_native_scalar_precache_core(layer, 0)?;
+        let gqa = reader.load_native_scalar_gqa(layer)?;
+        let tail = reader.load_native_scalar_attention_tail_core(layer, 0)?;
+        let mlp = reader.load_native_scalar_mlp_core(layer)?;
+        Ok(Self {
+            layer,
             max_positions,
             cache,
             precache,
@@ -79,30 +148,33 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             mlp,
         })
     }
-}
 
-impl<R: Read + Seek> NativeScalarFirstLocalVisit<'_, R> {
-    /// The next not-yet-accepted position.
-    pub fn next_position(&self) -> u32 {
-        self.cache.next_position()
-    }
-
-    /// Prepare one complete layer-zero visit without accepting cache rows or
-    /// ShortConv lags. The current hidden vector is supplied by the caller.
-    pub fn prepare(&mut self, current: &[f32]) -> Result<NativeScalarFirstLocalDraft<'_>> {
-        let position = self.next_position();
+    fn check_position(&self, position: u32) -> Result<()> {
         if position >= self.max_positions
+            || self.cache.next_position() != position
             || self.precache.next_position() != position
             || self.tail.next_position() != position
         {
             return Err(invalid(
-                "native first local visit cursor exhausted or out of sync",
+                "native local visit cursor exhausted or out of sync",
             ));
         }
-        let inputs = self
-            .reader
-            .native_scalar_attention_depth(LAYER, &[], current)?;
-        let precache = self.precache.prepare(self.reader, inputs.as_inputs())?;
+        Ok(())
+    }
+
+    fn prepare<R: Read + Seek>(
+        &mut self,
+        reader: &mut NativeTensorReader<R>,
+        current: &[f32],
+        earlier_block: Option<&[f32]>,
+    ) -> Result<LocalDraft<'_>> {
+        // Caller preflights every position before beginning this prefix.
+        if (self.layer == 0) == earlier_block.is_some() {
+            return Err(invalid("unexpected native local prelude residual block"));
+        }
+        let blocks = earlier_block.as_slice();
+        let inputs = reader.native_scalar_attention_depth(self.layer, blocks, current)?;
+        let precache = self.precache.prepare(reader, inputs.as_inputs())?;
         let stage = precache.output();
         let cache = self.cache.prepare_append(&stage.key, &stage.value)?;
         let attention = self.gqa.eval_staged(
@@ -114,21 +186,19 @@ impl<R: Read + Seek> NativeScalarFirstLocalVisit<'_, R> {
                 gate: &stage.gate,
             },
         )?;
-        let tail = self
-            .tail
-            .prepare(self.reader, &attention.attention, current)?;
-        let tail_values = tail.output();
-        let saved = tail_values
-            .saved_residual
-            .as_deref()
-            .ok_or_else(|| invalid("native first local visit did not save its residual block"))?;
-        let mlp_input =
-            self.reader
-                .native_scalar_mlp_depth(LAYER, &[saved], &tail_values.current)?;
-        let mlp = self
-            .mlp
-            .prepare(self.reader, &mlp_input, &tail_values.current)?;
-        Ok(NativeScalarFirstLocalDraft {
+        let tail = self.tail.prepare(reader, &attention.attention, current)?;
+        let next = tail.output();
+        let block = match (earlier_block, next.saved_residual.as_deref()) {
+            (None, Some(saved)) | (Some(saved), None) => saved,
+            _ => {
+                return Err(invalid(
+                    "native local prelude changed the retained block unexpectedly",
+                ));
+            }
+        };
+        let mlp_input = reader.native_scalar_mlp_depth(self.layer, &[block], &next.current)?;
+        let mlp = self.mlp.prepare(reader, &mlp_input, &next.current)?;
+        Ok(LocalDraft {
             precache,
             cache,
             tail,
@@ -137,28 +207,94 @@ impl<R: Read + Seek> NativeScalarFirstLocalVisit<'_, R> {
     }
 }
 
-impl NativeScalarFirstLocalDraft<'_> {
-    pub fn position(&self) -> u32 {
-        self.cache.position()
+impl<R: Read + Seek> NativeScalarFirstLocalVisit<'_, R> {
+    pub fn next_position(&self) -> u32 {
+        self.core.cache.next_position()
     }
 
-    pub fn current(&self) -> &[f32] {
-        &self.mlp.output().values
+    /// Prepare the supported layer-zero visit without changing accepted state.
+    pub fn prepare(&mut self, current: &[f32]) -> Result<NativeScalarFirstLocalDraft<'_>> {
+        self.core.check_position(self.next_position())?;
+        Ok(NativeScalarFirstLocalDraft(self.core.prepare(
+            self.reader,
+            current,
+            None,
+        )?))
+    }
+}
+
+impl<R: Read + Seek> NativeScalarTwoLocalPrelude<'_, R> {
+    pub fn next_position(&self) -> u32 {
+        self.first.cache.next_position()
     }
 
-    /// Publish a complete visit. The local cache pages were reserved during
-    /// construction and these guards publish already-computed rows and lags.
-    pub fn commit(self) -> NativeScalarFirstLocalStep {
+    /// Prepare both visits using the same reader, carrying only the first
+    /// draft's new current and retained block forward. An ordinary error or
+    /// dropped prefix leaves both visits' accepted state unchanged.
+    pub fn prepare(&mut self, current: &[f32]) -> Result<NativeScalarTwoLocalDraft<'_>> {
+        let position = self.next_position();
+        self.first.check_position(position)?;
+        self.second.check_position(position)?;
+        let first = self.first.prepare(self.reader, current, None)?;
+        let block = first
+            .tail
+            .output()
+            .saved_residual
+            .as_deref()
+            .ok_or_else(|| invalid("native layer zero did not retain its residual block"))?;
+        let second = self
+            .second
+            .prepare(self.reader, &first.mlp.output().values, Some(block))?;
+        Ok(NativeScalarTwoLocalDraft { first, second })
+    }
+}
+
+impl LocalDraft<'_> {
+    fn commit(self) -> (u32, Option<Vec<f32>>, Vec<f32>) {
         let position = self.cache.commit();
         self.precache.commit();
         let tail = self.tail.commit();
         let mlp = self.mlp.commit();
+        (position, tail.saved_residual, mlp.values)
+    }
+}
+
+impl NativeScalarFirstLocalDraft<'_> {
+    pub fn position(&self) -> u32 {
+        self.0.cache.position()
+    }
+    pub fn current(&self) -> &[f32] {
+        &self.0.mlp.output().values
+    }
+
+    /// Publish the checked cache row and lags using reserved storage.
+    pub fn commit(self) -> NativeScalarFirstLocalStep {
+        let (position, saved, current) = self.0.commit();
         NativeScalarFirstLocalStep {
             position,
-            saved_residual: tail
-                .saved_residual
-                .expect("checked layer-zero residual block"),
-            current: mlp.values,
+            saved_residual: saved.expect("checked layer-zero residual block"),
+            current,
+        }
+    }
+}
+
+impl NativeScalarTwoLocalDraft<'_> {
+    pub fn position(&self) -> u32 {
+        self.first.cache.position()
+    }
+    pub fn current(&self) -> &[f32] {
+        &self.second.mlp.output().values
+    }
+
+    /// Publish both visits. No stage reads weights or reserves a page here.
+    pub fn commit(self) -> NativeScalarTwoLocalStep {
+        let (position, saved, _) = self.first.commit();
+        let (second_position, _, current) = self.second.commit();
+        debug_assert_eq!(position, second_position);
+        NativeScalarTwoLocalStep {
+            position,
+            saved_residual: saved.expect("checked layer-zero residual block"),
+            current,
         }
     }
 }
@@ -271,12 +407,12 @@ mod tests {
         );
     }
     fn histories<R>(visit: &NativeScalarFirstLocalVisit<'_, R>) -> [Vec<u16>; 4] {
-        let [k, v] = visit.precache.history_bf16_bits();
+        let [k, v] = visit.core.precache.history_bf16_bits();
         [
             k.to_vec(),
             v.to_vec(),
-            visit.tail.history_bf16_bits().to_vec(),
-            visit.mlp.history_bf16_bits().to_vec(),
+            visit.core.tail.history_bf16_bits().to_vec(),
+            visit.core.mlp.history_bf16_bits().to_vec(),
         ]
     }
 
@@ -410,7 +546,7 @@ mod tests {
             let final_row = &final_frames[p];
             if p == 1 {
                 let before = histories(&visit);
-                let (k, v) = visit.cache.stored_bits(0).unwrap();
+                let (k, v) = visit.core.cache.stored_bits(0).unwrap();
                 let old = (k.to_vec(), v.to_vec());
                 visit.reader.source.fail_once_at = Some(second_reads.last().unwrap().0);
                 let err = visit.prepare(&input).err().unwrap();
@@ -421,10 +557,10 @@ mod tests {
                 assert_eq!(visit.next_position(), 1);
                 assert_eq!(histories(&visit), before);
                 assert_eq!(
-                    visit.cache.stored_bits(0).unwrap(),
+                    visit.core.cache.stored_bits(0).unwrap(),
                     (old.0.as_slice(), old.1.as_slice())
                 );
-                assert!(visit.cache.stored_bits(1).is_err());
+                assert!(visit.core.cache.stored_bits(1).is_err());
                 {
                     let abandoned = visit.prepare(&input).unwrap();
                     assert_eq!(abandoned.position(), 1);
@@ -433,22 +569,22 @@ mod tests {
                 assert_eq!(visit.next_position(), 1);
                 assert_eq!(histories(&visit), before);
                 assert_eq!(
-                    visit.cache.stored_bits(0).unwrap(),
+                    visit.core.cache.stored_bits(0).unwrap(),
                     (old.0.as_slice(), old.1.as_slice())
                 );
-                assert!(visit.cache.stored_bits(1).is_err());
+                assert!(visit.core.cache.stored_bits(1).is_err());
             }
             let prepared = visit.prepare(&input).unwrap();
             assert_eq!(prepared.position(), p as u32);
-            let (k, v) = prepared.cache.stored_bits(p as u32).unwrap();
+            let (k, v) = prepared.0.cache.stored_bits(p as u32).unwrap();
             widened(k, &oracle["k_load"]);
             widened(v, &oracle["v_load"]);
             f32_bits(
-                &prepared.tail.output().output_projection,
+                &prepared.0.tail.output().output_projection,
                 &oracle["output_projection"],
             );
-            f32_bits(&prepared.tail.output().current, &oracle["mlp_residual"]);
-            let mlp = prepared.mlp.output();
+            f32_bits(&prepared.0.tail.output().current, &oracle["mlp_residual"]);
+            let mlp = prepared.0.mlp.output();
             f32_bits(&mlp.normalized, &final_row["normalized"]);
             f32_bits(&mlp.routed.logits, &final_row["logits"]);
             assert_eq!(mlp.routed.selected.len() * 2, final_row["selected"].len());
@@ -484,6 +620,294 @@ mod tests {
                     .take(3 * second_reads.len()),
             )
             .collect::<Vec<_>>();
+        assert_eq!(&reader.into_inner().requested[3..], expected);
+    }
+
+    struct PrefixFixture {
+        initial: Vec<Range>,
+        reads: [Vec<Range>; 2],
+        phases: [Vec<Phases>; 3],
+    }
+
+    fn append_prefix_fixture(root: &Path, layer: usize, source: &mut Ranges) -> PrefixFixture {
+        let expected = [
+            [
+                "f6217af57410170c6e7e3928061136d1ebecc348ea1665acc10561c1b7b887ca",
+                "b7344434334af8d0d3919e26a24494e69b4ce2f305cfd945ffaac9abc7272898",
+                "0eb746ebcf8cc8097d97de209a073f8efc2331fd978fe745bb131d9c55156c1d",
+                "54376a9a93c1efe8ad4950f032408281c13cb161ccbef635f66cb6e9c38fe812",
+                "1dcff08d50b6b7dc426e2ab424b0874e9239ce8757be38ec3b33b6abd9f60d2c",
+            ],
+            [
+                "10c1622829241046cbf9ff9ab9ffc888c5db3d81755a7ce74ea0b0dc0d87265d",
+                "e6760d594b7f1c8ae23c67e8546133e06e43588b4b19c788e8ab877d398b7eff",
+                "e373d4a2c8eafedabfeae5bc254399e31fadf00db3a6b78b72f2467f33184a47",
+                "2b10d6024535189e5784bc757d5d236d055820394d6a382b8a1fc19bfae5de80",
+                "9bc96dd2e8a5a789526e22bdfb126e90c34290b6bf2d8a666a5728658ce8016b",
+            ],
+        ];
+        for (name, digest) in [
+            "static-report.json",
+            "expert-report.json",
+            "precache.tsv",
+            "attention-to-depth.tsv",
+            "final.tsv",
+        ]
+        .into_iter()
+        .zip(expected[layer])
+        {
+            let bytes = fs::read(root.join(name)).unwrap();
+            assert_eq!(
+                format!("{:x}", Sha256::digest(bytes)),
+                digest,
+                "L{layer} {name}"
+            );
+        }
+        let reports = json(&root.join("static-report.json"));
+        let expert_report = json(&root.join("expert-report.json"));
+        assert_eq!(reports["pack"], "sq10");
+        assert_eq!(expert_report["pack"], "sq10");
+        assert_eq!(reports["layer"], layer);
+        assert_eq!(expert_report["layer"], layer);
+        let mut static_map = BTreeMap::new();
+        let mut experts = BTreeMap::new();
+        for (report, key) in [
+            (&reports, "static_spans"),
+            (&expert_report, "expert_bodies"),
+        ] {
+            for row in report[key].as_array().unwrap() {
+                let (at, len) = span(row);
+                let data = fs::read(root.join("ranges").join(format!("{at}.bin"))).unwrap();
+                assert_eq!(data.len(), len);
+                assert_eq!(
+                    format!("{:x}", Sha256::digest(&data)),
+                    row["sha256"].as_str().unwrap()
+                );
+                assert!(source.parts.insert(at, data).is_none());
+                if let Some(name) = row["name"].as_str() {
+                    assert!(static_map.insert(name, (at, len)).is_none());
+                } else {
+                    assert!(
+                        experts
+                            .insert(row["id"].as_u64().unwrap(), (at, len))
+                            .is_none()
+                    );
+                }
+            }
+        }
+        assert_eq!((static_map.len(), experts.len()), (19 + layer, 15));
+        let lookup = |name: &str| static_map[format!("model.llm.layers.{layer}.{name}").as_str()];
+        let initial = [
+            "attn.k_sconv.weight",
+            "attn.v_sconv.weight",
+            "attn.q_l2_clip.scale",
+            "attn.rel_l2_clip.scale",
+            "attn.rel_logits_proj.proj",
+            "attn_sconv.weight",
+            "mlp_norm.weight",
+            "mlp_sconv.weight",
+        ]
+        .map(lookup)
+        .to_vec();
+        let reads = [0, 1].map(|p| {
+            let mut plan = Vec::new();
+            if layer == 1 {
+                plan.push(static_map["model.llm.attn_res.attn_queries.0"]);
+            }
+            plan.extend(
+                [
+                    "attn_norm.weight",
+                    "attn.wq_du.weight",
+                    "attn.wk_dv.weight",
+                    "attn.wv_dv.weight",
+                    "attn.wr_du.weight",
+                    "attn.attn_sink_proj.weight",
+                    "attn.gate_attn.weight",
+                    "attn.wo_ud.weight",
+                ]
+                .map(lookup),
+            );
+            plan.push(static_map[format!("model.llm.attn_res.mlp_queries.{layer}").as_str()]);
+            plan.extend(["mlp.gate.weight", "mlp.gate.bias"].map(lookup));
+            plan.extend(
+                expert_report["selected_by_position"][p]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| experts[&v.as_u64().unwrap()]),
+            );
+            assert_eq!(plan.len(), 19 + layer);
+            plan
+        });
+        let phases = [
+            frames(&root.join("attention-to-depth.tsv"), "position"),
+            frames(&root.join("precache.tsv"), "pos"),
+            frames(&root.join("final.tsv"), "position"),
+        ];
+        PrefixFixture {
+            initial,
+            reads,
+            phases,
+        }
+    }
+
+    fn core_history(core: &LocalVisitCore) -> [Vec<u16>; 4] {
+        let [k, v] = core.precache.history_bf16_bits();
+        [
+            k.to_vec(),
+            v.to_vec(),
+            core.tail.history_bf16_bits().to_vec(),
+            core.mlp.history_bf16_bits().to_vec(),
+        ]
+    }
+
+    fn check_prefix_draft(draft: &LocalDraft<'_>, fixture: &PrefixFixture, p: usize) {
+        assert_eq!(draft.cache.position(), p as u32);
+        let (k, v) = draft.cache.stored_bits(p as u32).unwrap();
+        let [attention, _, mlp] = &fixture.phases;
+        widened(k, &attention[p]["k_load"]);
+        widened(v, &attention[p]["v_load"]);
+        f32_bits(
+            &draft.tail.output().output_projection,
+            &attention[p]["output_projection"],
+        );
+        f32_bits(&draft.tail.output().current, &attention[p]["mlp_residual"]);
+        let produced = draft.mlp.output();
+        f32_bits(&produced.normalized, &mlp[p]["normalized"]);
+        f32_bits(&produced.routed.logits, &mlp[p]["logits"]);
+        assert_eq!(produced.routed.selected.len() * 2, mlp[p]["selected"].len());
+        assert!(
+            produced
+                .routed
+                .selected
+                .iter()
+                .flat_map(|&(id, w)| [u32::from(id), w.to_bits()])
+                .eq(mlp[p]["selected"].iter().copied())
+        );
+        f32_bits(&produced.routed.values, &mlp[p]["reduced"]);
+        f32_bits(&produced.convolved, &mlp[p]["convolved"]);
+        f32_bits(&produced.values, &mlp[p]["output"]);
+    }
+
+    fn check_prefix_history(core: &LocalVisitCore, fixture: &PrefixFixture, p: usize) {
+        let [attention, precache, mlp] = &fixture.phases;
+        let (accepted_k, accepted_v) = core.cache.stored_bits(p as u32).unwrap();
+        widened(accepted_k, &attention[p]["k_load"]);
+        widened(accepted_v, &attention[p]["v_load"]);
+        let [k, v, o, m] = core_history(core);
+        u16_bits(&k, &precache[p]["kh"]);
+        u16_bits(&v, &precache[p]["vh"]);
+        u16_bits(&o, &attention[p]["tail_history"]);
+        u16_bits(&m, &mlp[p]["history"]);
+    }
+
+    #[test]
+    #[ignore = "requires independently stitched SQ10 local prefix positions and selected expert bodies"]
+    fn two_local_prelude_visits_match_tagged_prefix_and_roll_back_together() {
+        let meta = Path::new(&std::env::var("INKLING_NATIVE_METADATA").unwrap()).join("sq10");
+        let l0 = std::env::var("INKLING_NATIVE_FIRST_LOCAL_VISIT").unwrap();
+        let l1 = std::env::var("INKLING_NATIVE_SECOND_LOCAL_VISIT").unwrap();
+        let hdr = json(&meta.join("header.json"));
+        let offset = |i: usize| hdr["sections"][i]["offset"].as_u64().unwrap();
+        let mut src = Ranges {
+            size: hdr["size"].as_u64().unwrap(),
+            at: 0,
+            requested: vec![],
+            fail_once_at: None,
+            parts: BTreeMap::from([
+                (0, fs::read(meta.join("header.bin")).unwrap()),
+                (offset(0), fs::read(meta.join("section0.bin")).unwrap()),
+                (offset(3), fs::read(meta.join("section3.bin")).unwrap()),
+            ]),
+        };
+        let first = append_prefix_fixture(Path::new(&l0), 0, &mut src);
+        let second = append_prefix_fixture(Path::new(&l1), 1, &mut src);
+        let mut reader = NativeTensorReader::open(src).unwrap();
+        let budget = 2 * 256 * 1024;
+        assert!(
+            reader
+                .start_native_scalar_two_local_prelude(2, budget - 1)
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("payload exceeds declared budget")
+        );
+        assert_eq!(reader.source.requested.len(), 3);
+        let mut prefix = reader
+            .start_native_scalar_two_local_prelude(2, budget)
+            .unwrap();
+        assert!(prefix.prepare(&[0.0]).is_err());
+        for p in 0..2 {
+            let input: Vec<_> = (0..2304)
+                .map(|i| (((i * (97 + 20 * p) + 7 + 23 * p) % 503) as i32 - 251) as f32 / 128.0)
+                .collect();
+            if p == 1 {
+                let old = [&prefix.first, &prefix.second].map(|core| {
+                    let (k, v) = core.cache.stored_bits(0).unwrap();
+                    (k.to_vec(), v.to_vec(), core_history(core))
+                });
+                let check_unchanged = |p: &NativeScalarTwoLocalPrelude<'_, Ranges>| {
+                    assert_eq!(
+                        (
+                            p.first.cache.next_position(),
+                            p.second.cache.next_position()
+                        ),
+                        (1, 1)
+                    );
+                    for (core, (k, v, history)) in [&p.first, &p.second].into_iter().zip(&old) {
+                        assert_eq!(
+                            core.cache.stored_bits(0).unwrap(),
+                            (k.as_slice(), v.as_slice())
+                        );
+                        assert!(core.cache.stored_bits(1).is_err());
+                        assert_eq!(core_history(core), *history);
+                    }
+                };
+                prefix.reader.source.fail_once_at = Some(second.reads[1].last().unwrap().0);
+                assert!(
+                    prefix
+                        .prepare(&input)
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("injected composed visit last expert failure")
+                );
+                check_unchanged(&prefix);
+                {
+                    let abandoned = prefix.prepare(&input).unwrap();
+                    assert_eq!(abandoned.position(), 1);
+                    check_prefix_draft(&abandoned.first, &first, p);
+                    check_prefix_draft(&abandoned.second, &second, p);
+                }
+                check_unchanged(&prefix);
+            }
+            let prepared = prefix.prepare(&input).unwrap();
+            check_prefix_draft(&prepared.first, &first, p);
+            check_prefix_draft(&prepared.second, &second, p);
+            assert!(prepared.second.tail.output().saved_residual.is_none());
+            let output = prepared.commit();
+            assert_eq!(output.position, p as u32);
+            f32_bits(&output.saved_residual, &first.phases[0][p]["saved"]);
+            f32_bits(&output.current, &second.phases[2][p]["output"]);
+            assert_eq!(
+                (
+                    prefix.first.cache.next_position(),
+                    prefix.second.cache.next_position()
+                ),
+                (p as u32 + 1, p as u32 + 1)
+            );
+            check_prefix_history(&prefix.first, &first, p);
+            check_prefix_history(&prefix.second, &second, p);
+        }
+        assert!(prefix.prepare(&[0.0; 2304]).is_err());
+        let mut expected = first.initial.clone();
+        expected.extend(&second.initial);
+        expected.extend(&first.reads[0]);
+        expected.extend(&second.reads[0]);
+        for _ in 0..3 {
+            expected.extend(&first.reads[1]);
+            expected.extend(&second.reads[1]);
+        }
         assert_eq!(&reader.into_inner().requested[3..], expected);
     }
 }
