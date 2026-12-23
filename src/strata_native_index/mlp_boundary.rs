@@ -6,7 +6,7 @@ use crate::Result;
 
 use super::expert_rows::SCALAR_HIDDEN as HIDDEN;
 use super::lag_stage::NativeScalarLagStage;
-use super::{NativeRoutedExpertOutput, NativeTensorReader, invalid};
+use super::{NativeRoutedExpertOutput, NativeSourceBinding, NativeTensorReader, invalid};
 
 const EPS: f32 = 1e-6;
 const TAPS: usize = 4;
@@ -26,6 +26,11 @@ pub(super) fn supports_mlp_profile(config: Option<&serde_json::Value>) -> bool {
 /// This does not assign a virtual visit or manage a model's slot/visit histories.
 pub struct NativeScalarMlpSession<'a, R> {
     reader: &'a mut NativeTensorReader<R>,
+    core: NativeScalarMlpCore,
+}
+
+pub(super) struct NativeScalarMlpCore {
+    source_binding: NativeSourceBinding,
     physical_layer: usize,
     norm: Vec<f32>,
     taps: Vec<f32>,
@@ -56,6 +61,14 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         &mut self,
         physical_layer: usize,
     ) -> Result<NativeScalarMlpSession<'_, R>> {
+        let core = self.load_native_scalar_mlp_core(physical_layer)?;
+        Ok(NativeScalarMlpSession { reader: self, core })
+    }
+
+    pub(super) fn load_native_scalar_mlp_core(
+        &mut self,
+        physical_layer: usize,
+    ) -> Result<NativeScalarMlpCore> {
         if !self.index.scalar_mlp_profile {
             return Err(invalid(
                 "unsupported native scalar MLP normalization or convolution profile",
@@ -81,8 +94,8 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         if norm.iter().chain(&taps).any(|v| !v.is_finite()) {
             return Err(invalid("non-finite native MLP norm or convolution weights"));
         }
-        Ok(NativeScalarMlpSession {
-            reader: self,
+        Ok(NativeScalarMlpCore {
+            source_binding: self.index.source_binding.clone(),
             physical_layer,
             norm,
             taps,
@@ -107,6 +120,26 @@ impl<R: Read + Seek> NativeScalarMlpSession<'_, R> {
         pre_norm: &[f32],
         residual: &[f32],
     ) -> Result<NativeScalarLagStage<'_, NativeScalarMlpStep, 1>> {
+        self.core.prepare(self.reader, pre_norm, residual)
+    }
+
+    /// Three stored lags in `[oldest, middle, newest]` order, as BF16 bits.
+    pub fn history_bf16_bits(&self) -> &[u16] {
+        self.core.history_bf16_bits()
+    }
+}
+
+impl NativeScalarMlpCore {
+    pub(super) fn history_bf16_bits(&self) -> &[u16] {
+        &self.history
+    }
+    pub(super) fn prepare<R: Read + Seek>(
+        &mut self,
+        reader: &mut NativeTensorReader<R>,
+        pre_norm: &[f32],
+        residual: &[f32],
+    ) -> Result<NativeScalarLagStage<'_, NativeScalarMlpStep, 1>> {
+        self.source_binding.check(&reader.index.source_binding)?;
         if pre_norm.len() != HIDDEN
             || residual.len() != HIDDEN
             || pre_norm.iter().chain(residual).any(|p| !p.is_finite())
@@ -114,9 +147,8 @@ impl<R: Read + Seek> NativeScalarMlpSession<'_, R> {
             return Err(invalid("native MLP requires two finite hidden vectors"));
         }
         let normalized = rms(pre_norm, &self.norm)?;
-        let routed = self
-            .reader
-            .eval_native_routed_experts_scalar_fp32(self.physical_layer, &normalized)?;
+        let routed =
+            reader.eval_native_routed_experts_scalar_fp32(self.physical_layer, &normalized)?;
         let (convolved, values, newest) =
             convolve(&routed.values, residual, &self.taps, &self.history)?;
         let output = NativeScalarMlpStep {
@@ -130,11 +162,6 @@ impl<R: Read + Seek> NativeScalarMlpSession<'_, R> {
             [(&mut self.history, newest)],
             None,
         ))
-    }
-
-    /// Three stored lags in `[oldest, middle, newest]` order, as BF16 bits.
-    pub fn history_bf16_bits(&self) -> &[u16] {
-        &self.history
     }
 }
 

@@ -7,6 +7,7 @@
 use std::{
     collections::HashSet,
     io::{Read, Seek, SeekFrom},
+    sync::Arc,
 };
 
 use ruzstd::decoding::StreamingDecoder;
@@ -40,6 +41,20 @@ mod token_boundaries;
 pub use expert_rows::{MAX_NATIVE_EXPERT_BODY_BYTES, NativeExpertMatrix};
 pub use routed_experts::NativeRoutedExpertOutput;
 pub use token_boundaries::{MAX_NATIVE_HEAD_TILE_ROWS, NativeScalarEmbedding, NativeScalarHead};
+
+// This is only a source identity guard, not a digest of the model weights.
+#[derive(Debug, Clone, Default)]
+struct NativeSourceBinding(Arc<()>);
+
+impl NativeSourceBinding {
+    fn check(&self, other: &Self) -> Result<()> {
+        if Arc::ptr_eq(&self.0, &other.0) {
+            Ok(())
+        } else {
+            Err(invalid("native operator is bound to a different reader"))
+        }
+    }
+}
 
 const HEADER_BYTES: usize = 4096;
 const MAX_METADATA: u64 = 8 * 1024 * 1024;
@@ -106,6 +121,7 @@ pub struct NativeIndex {
     /// Optional global directory order, not per-layer expert identifiers.
     pub vram_order: Vec<u16>,
     raw_manifest: Vec<u8>,
+    source_binding: NativeSourceBinding,
     expert_geometry: Option<(u64, u64)>,
     scalar_router_profile: bool,
     scalar_mlp_profile: bool,
@@ -523,6 +539,7 @@ impl NativeIndex {
             experts,
             vram_order,
             raw_manifest,
+            source_binding: NativeSourceBinding::default(),
             expert_geometry,
             scalar_router_profile,
             scalar_mlp_profile,

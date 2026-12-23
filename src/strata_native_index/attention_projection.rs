@@ -380,6 +380,7 @@ mod tests {
                 experts: vec![],
                 vram_order: vec![],
                 raw_manifest: vec![],
+                source_binding: Default::default(),
                 expert_geometry: None,
                 scalar_router_profile: false,
                 scalar_mlp_profile: false,
@@ -467,8 +468,7 @@ mod tests {
         assert_eq!(reader.source.reads, 1);
     }
 
-    #[test]
-    fn native_attention_tail_late_arithmetic_failures_leave_lags_uncommitted() {
+    fn synthetic_attention_tail_reader() -> NativeTensorReader<impl Read + Seek> {
         const TAP_AT: u64 = 0;
         const O_AT: u64 = 65_536;
         const O_BYTES: usize = H * (Q + 4);
@@ -522,10 +522,56 @@ mod tests {
         ])
         .index;
         index.scalar_attention_tail_profile = true;
-        let mut reader = NativeTensorReader {
+        NativeTensorReader {
             source: TailWeights { at: 0 },
             index,
-        };
+        }
+    }
+
+    #[test]
+    fn native_detached_stages_share_one_reader_without_crossing_sources_or_state() {
+        let mut reader = synthetic_attention_tail_reader();
+        let mut wrong = projection_reader(vec![]);
+        let mut a = reader.load_native_scalar_attention_tail_core(5, 7).unwrap();
+        let mut b = reader
+            .load_native_scalar_attention_tail_core(5, 10)
+            .unwrap();
+        let mut x = [0.0; Q];
+        x[0] = 2.0;
+        let residual = [0.0; H];
+        let err = a.prepare(&mut wrong, &x, &residual).err().unwrap();
+        assert!(
+            err.to_string()
+                .contains("native operator is bound to a different reader")
+        );
+        {
+            let pending_a = a.prepare(&mut reader, &x, &residual).unwrap();
+            let pending_b = b.prepare(&mut reader, &x, &residual).unwrap();
+            assert_eq!(pending_a.output().position, 7);
+            assert_eq!(pending_b.output().position, 10);
+            assert_eq!(
+                pending_a.output().output_projection,
+                pending_b.output().output_projection
+            );
+            assert_eq!(pending_b.commit().position, 10);
+        }
+        assert_eq!(a.next_position(), 7);
+        assert!(a.history_bf16_bits().iter().all(|&h| h == 0));
+        assert_eq!(b.next_position(), 11);
+        assert_ne!(b.history_bf16_bits()[2 * H], 0);
+        assert_eq!(
+            a.prepare(&mut reader, &x, &residual)
+                .unwrap()
+                .commit()
+                .position,
+            7
+        );
+        assert_eq!(a.history_bf16_bits(), b.history_bf16_bits());
+    }
+
+    #[test]
+    fn native_attention_tail_late_arithmetic_failures_leave_lags_uncommitted() {
+        let mut reader = synthetic_attention_tail_reader();
         let mut session = reader.start_native_scalar_attention_tail(5, 7).unwrap();
         let mut x = [0.0; Q];
         let mut residual = [0.0; H];
