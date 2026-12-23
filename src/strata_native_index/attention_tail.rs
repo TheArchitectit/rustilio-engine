@@ -8,7 +8,7 @@ use super::attention_precache::convolve;
 use super::attention_projection::{LAYERS, Matrix, Q, TAPS};
 use super::expert_rows::SCALAR_HIDDEN as H;
 use super::lag_stage::NativeScalarLagStage;
-use super::{Kind, NativeTensorReader, invalid};
+use super::{Kind, NativeSourceBinding, NativeTensorReader, invalid};
 
 const BLOCK_SIZE: usize = 6;
 const LAGS: usize = TAPS - 1;
@@ -37,6 +37,11 @@ pub struct NativeScalarAttentionTailStep {
 /// visit. This does not map visits or slots or alter a residual-block list.
 pub struct NativeScalarAttentionTail<'a, R> {
     reader: &'a mut NativeTensorReader<R>,
+    core: NativeScalarAttentionTailCore,
+}
+
+pub(super) struct NativeScalarAttentionTailCore {
+    source_binding: NativeSourceBinding,
     matrix: Matrix,
     taps: Vec<f32>,
     history: Vec<u16>,
@@ -52,6 +57,15 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         layer: usize,
         first_position: u32,
     ) -> Result<NativeScalarAttentionTail<'_, R>> {
+        let core = self.load_native_scalar_attention_tail_core(layer, first_position)?;
+        Ok(NativeScalarAttentionTail { reader: self, core })
+    }
+
+    pub(super) fn load_native_scalar_attention_tail_core(
+        &mut self,
+        layer: usize,
+        first_position: u32,
+    ) -> Result<NativeScalarAttentionTailCore> {
         if !matches!(
             self.index.kind,
             Kind::Text {
@@ -77,8 +91,8 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         if taps.iter().any(|v| !v.is_finite()) {
             return Err(invalid("non-finite native attention tail static weight"));
         }
-        Ok(NativeScalarAttentionTail {
-            reader: self,
+        Ok(NativeScalarAttentionTailCore {
+            source_binding: self.index.source_binding.clone(),
             matrix,
             taps,
             history: vec![0; LAGS * H],
@@ -90,12 +104,12 @@ impl<R: Read + Seek> NativeTensorReader<R> {
 
 impl<R: Read + Seek> NativeScalarAttentionTail<'_, R> {
     pub fn next_position(&self) -> u32 {
-        self.position
+        self.core.next_position()
     }
 
     /// Exact BF16 lag bits in `[oldest, middle, newest]` order.
     pub fn history_bf16_bits(&self) -> &[u16] {
-        &self.history
+        self.core.history_bf16_bits()
     }
 
     /// Evaluate the next position from attention output and its original
@@ -114,6 +128,24 @@ impl<R: Read + Seek> NativeScalarAttentionTail<'_, R> {
         attention: &[f32],
         residual: &[f32],
     ) -> Result<NativeScalarLagStage<'_, NativeScalarAttentionTailStep, 1>> {
+        self.core.prepare(self.reader, attention, residual)
+    }
+}
+
+impl NativeScalarAttentionTailCore {
+    pub(super) fn next_position(&self) -> u32 {
+        self.position
+    }
+    pub(super) fn history_bf16_bits(&self) -> &[u16] {
+        &self.history
+    }
+    pub(super) fn prepare<R: Read + Seek>(
+        &mut self,
+        reader: &mut NativeTensorReader<R>,
+        attention: &[f32],
+        residual: &[f32],
+    ) -> Result<NativeScalarLagStage<'_, NativeScalarAttentionTailStep, 1>> {
+        self.source_binding.check(&reader.index.source_binding)?;
         if self.position > LAST_POSITION
             || attention.len() != Q
             || residual.len() != H
@@ -121,7 +153,7 @@ impl<R: Read + Seek> NativeScalarAttentionTail<'_, R> {
         {
             return Err(invalid("invalid native attention tail position or input"));
         }
-        let output_projection = self.reader.project(self.matrix, attention)?;
+        let output_projection = reader.project(self.matrix, attention)?;
         let (convolved, newest) =
             convolve::<H>(&output_projection, &self.taps, None, &self.history)?;
         let (current, saved_residual) = if self.starts_block {

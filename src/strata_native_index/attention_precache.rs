@@ -10,7 +10,7 @@ use super::attention_projection::{
 };
 use super::lag_stage::NativeScalarLagStage;
 use super::mlp_boundary::{rms, tagged_bf16, widen};
-use super::{Kind, NativeTensorReader, invalid};
+use super::{Kind, NativeSourceBinding, NativeTensorReader, invalid};
 
 const LOG_FLOOR: u32 = 8192;
 const LOG_ALPHA: f32 = 0.1;
@@ -58,6 +58,11 @@ pub struct NativeScalarPrecacheStep {
 /// for a different visit; this layer does not map visits, slots or KV pages.
 pub struct NativeScalarPrecacheSession<'a, R> {
     reader: &'a mut NativeTensorReader<R>,
+    core: NativeScalarPrecacheCore,
+}
+
+pub(super) struct NativeScalarPrecacheCore {
+    source_binding: NativeSourceBinding,
     layer: usize,
     local: bool,
     position: u32,
@@ -77,6 +82,15 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         layer: usize,
         first_position: u32,
     ) -> Result<NativeScalarPrecacheSession<'_, R>> {
+        let core = self.load_native_scalar_precache_core(layer, first_position)?;
+        Ok(NativeScalarPrecacheSession { reader: self, core })
+    }
+
+    pub(super) fn load_native_scalar_precache_core(
+        &mut self,
+        layer: usize,
+        first_position: u32,
+    ) -> Result<NativeScalarPrecacheCore> {
         if !matches!(
             self.index.kind,
             Kind::Text {
@@ -137,8 +151,8 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             key_taps = reverse_transpose(&key_taps);
             value_taps = reverse_transpose(&value_taps);
         }
-        Ok(NativeScalarPrecacheSession {
-            reader: self,
+        Ok(NativeScalarPrecacheCore {
+            source_binding: self.index.source_binding.clone(),
             layer,
             local,
             position: first_position,
@@ -156,12 +170,12 @@ impl<R: Read + Seek> NativeScalarPrecacheSession<'_, R> {
     /// Return the next absolute position. It advances only after both lag
     /// buffers and the full output have been staged successfully.
     pub fn next_position(&self) -> u32 {
-        self.position
+        self.core.next_position()
     }
 
     /// Native BF16 K and V lag bits, in `[oldest, middle, newest]` order.
     pub fn history_bf16_bits(&self) -> [&[u16]; 2] {
-        [&self.key_history, &self.value_history]
+        self.core.history_bf16_bits()
     }
 
     /// Evaluate caller-provided pre-projection inputs on this reader/layer and
@@ -175,6 +189,23 @@ impl<R: Read + Seek> NativeScalarPrecacheSession<'_, R> {
         &mut self,
         inputs: NativeAttentionInputs<'_>,
     ) -> Result<NativeScalarLagStage<'_, NativeScalarPrecacheStep, 2>> {
+        self.core.prepare(self.reader, inputs)
+    }
+}
+
+impl NativeScalarPrecacheCore {
+    pub(super) fn next_position(&self) -> u32 {
+        self.position
+    }
+    pub(super) fn history_bf16_bits(&self) -> [&[u16]; 2] {
+        [&self.key_history, &self.value_history]
+    }
+    pub(super) fn prepare<R: Read + Seek>(
+        &mut self,
+        reader: &mut NativeTensorReader<R>,
+        inputs: NativeAttentionInputs<'_>,
+    ) -> Result<NativeScalarLagStage<'_, NativeScalarPrecacheStep, 2>> {
+        self.source_binding.check(&reader.index.source_binding)?;
         if self.position > LAST_POSITION {
             return Err(invalid("native pre-cache position overflow"));
         }
@@ -187,9 +218,7 @@ impl<R: Read + Seek> NativeScalarPrecacheSession<'_, R> {
             gate,
             global_taps,
             ..
-        } = self
-            .reader
-            .eval_native_attention_projections_scalar(self.layer, inputs)?;
+        } = reader.eval_native_attention_projections_scalar(self.layer, inputs)?;
         let (kd, vd) = match global_taps.as_ref() {
             Some([k, v]) => (Some(k.as_slice()), Some(v.as_slice())),
             None => (None, None),
