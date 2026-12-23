@@ -186,9 +186,9 @@ impl<R: Read + Seek> NativeScalarPrecacheSession<'_, R> {
             None => (None, None),
         };
         let (key_convolved, key_newest) =
-            convolve(&key_raw, &self.key_taps, kd, &self.key_history)?;
+            convolve::<KV>(&key_raw, &self.key_taps, kd, &self.key_history)?;
         let (value_convolved, value_newest) =
-            convolve(&value_raw, &self.value_taps, vd, &self.value_history)?;
+            convolve::<KV>(&value_raw, &self.value_taps, vd, &self.value_history)?;
         let mut key = key_convolved.clone();
         let mut value = Vec::with_capacity(KV);
         let tau = if self.local {
@@ -257,7 +257,7 @@ fn reverse_transpose(weights: &[f32]) -> Vec<f32> {
         .collect()
 }
 
-fn convolve(
+pub(super) fn convolve<const WIDTH: usize>(
     cur: &[f32],
     stat: &[f32],
     dynamic: Option<&[f32]>,
@@ -268,12 +268,12 @@ fn convolve(
     } else {
         1.0 / 5.0f32.sqrt()
     };
-    let mut output = Vec::with_capacity(KV);
-    let mut newest = Vec::with_capacity(KV);
+    let mut output = Vec::with_capacity(WIDTH);
+    let mut newest = Vec::with_capacity(WIDTH);
     for (i, (&x, sw)) in cur.iter().zip(stat.as_chunks::<TAPS>().0).enumerate() {
         let h0 = widen(history[i]);
-        let h1 = widen(history[KV + i]);
-        let h2 = widen(history[2 * KV + i]);
+        let h1 = widen(history[WIDTH + i]);
+        let h2 = widen(history[2 * WIDTH + i]);
         let mut acc = ((h0 * sw[0] + h1 * sw[1]) + h2 * sw[2]) + x * sw[3];
         if let Some(taps) = dynamic {
             let dt = taps.as_chunks::<TAPS>().0[i / HEAD_DIM];
@@ -282,9 +282,7 @@ fn convolve(
         let value = (x + acc) * scale;
         let rounded = tagged_bf16(x);
         if !value.is_finite() || !widen(rounded).is_finite() {
-            return Err(invalid(
-                "non-finite native K/V convolution or rounded history",
-            ));
+            return Err(invalid("non-finite native ShortConv or rounded history"));
         }
         output.push(value);
         newest.push(rounded);

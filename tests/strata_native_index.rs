@@ -2184,3 +2184,152 @@ fn exact_native_fp16_gqa_matches_tagged_relative_and_gated_heads() {
     }
     assert_eq!(total, 166_032);
 }
+
+#[test]
+#[ignore = "requires pinned native O and ShortConv ranges and tagged scalar tail trace"]
+fn exact_native_attention_tail_matches_tagged_residual_and_lags() {
+    let root = std::env::var("INKLING_NATIVE_ATTENTION_TAIL").unwrap();
+    let meta = std::env::var("INKLING_NATIVE_METADATA").unwrap();
+    let mut count = [0, 0];
+    for (key, layer, matrix_bytes, digest) in [
+        (
+            "sq10",
+            0,
+            7_087_104,
+            "ff77968e9244d1564ea2e1e5c91427a30b333b2c2b192bec7ab949932f4d4a95",
+        ),
+        (
+            "sq20",
+            5,
+            14_155_776,
+            "5a81ab978a767b8c777a0b5e4b72a39e3d950bc7db61e12d0805f17f29cb64f1",
+        ),
+    ] {
+        let d = Path::new(&root).join(key);
+        let m = Path::new(&meta).join(key);
+        let metadata = |f: &str| fs::read(m.join(f)).unwrap();
+        let header: serde_json::Value = serde_json::from_slice(&metadata("header.json")).unwrap();
+        let off = |i: usize| header["sections"][i]["offset"].as_u64().unwrap();
+        let mut source = ExactRanges::new(header["size"].as_u64().unwrap(), metadata("header.bin"))
+            .add(off(0), metadata("section0.bin"))
+            .add(off(3), metadata("section3.bin"));
+        let plan: serde_json::Value =
+            serde_json::from_slice(&fs::read(d.join("ranges.json")).unwrap()).unwrap();
+        assert_eq!(plan["layer"].as_u64(), Some(layer as u64));
+        let spans = plan["spans"].as_array().unwrap();
+        assert_eq!(spans.len(), 2);
+        let mut reads = Vec::new();
+        for (span, (label, n)) in spans.iter().zip([
+            ("attn.wo_ud.weight", matrix_bytes),
+            ("attn_sconv.weight", 36_864),
+        ]) {
+            assert_eq!(span["label"].as_str(), Some(label));
+            assert_eq!(span["bytes"].as_u64(), Some(n as u64));
+            let at = span["at"].as_u64().unwrap();
+            let data = fs::read(d.join(format!("{at}.bin"))).unwrap();
+            assert_eq!(data.len(), n);
+            assert_eq!(
+                format!("{:x}", Sha256::digest(&data)),
+                span["sha256"].as_str().unwrap()
+            );
+            source = source.add(at, data);
+            reads.push((at, n));
+        }
+        source.fail_once_on = Some((reads[0].0, 4));
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let bits = fs::read_to_string(d.join("bits.tsv")).unwrap();
+        assert_eq!(format!("{:x}", Sha256::digest(bits.as_bytes())), digest);
+        let mut lines = bits.lines();
+        assert!(reader.start_native_scalar_attention_tail(24, 0).is_err());
+        assert!(
+            reader
+                .start_native_scalar_attention_tail(layer, i32::MAX as u32)
+                .is_err()
+        );
+        let mut session = reader.start_native_scalar_attention_tail(layer, 0).unwrap();
+        for step in 0_i32..5 {
+            let input = (0_i32..3072)
+                .map(|i| (((i * 73 + 7 + step * 19) % 503) - 251) as f32 / 128.0)
+                .collect::<Vec<_>>();
+            let residual = (0_i32..2304)
+                .map(|i| (((i * 39 + 11 + step * 13) % 257) - 128) as f32 / 256.0)
+                .collect::<Vec<_>>();
+            let history = session.history_bf16_bits().to_vec();
+            assert!(session.step(&input[..3071], &residual).is_err());
+            if step == 0 {
+                assert!(history.iter().all(|v| *v == 0));
+            }
+            if step == 1 {
+                let err = session.step(&vec![f32::MAX; 3072], &residual).unwrap_err();
+                assert!(
+                    err.to_string()
+                        .contains("non-finite native attention projection")
+                );
+            }
+            if step == 2 {
+                assert!(history.iter().any(|v| *v != 0));
+                assert!(session.step(&input, &residual).is_err());
+            }
+            assert_eq!(session.next_position(), step as u32);
+            assert_eq!(session.history_bf16_bits(), history);
+            let out = session.step(&input, &residual).unwrap();
+            assert_eq!(out.position, step as u32);
+            assert_eq!(lines.next().unwrap(), format!("step\t{step}"));
+            let mut exact = |name, actual: Vec<f32>| {
+                let mut fields = lines.next().unwrap().split('\t');
+                assert_eq!(fields.next(), Some(name));
+                for (i, v) in actual.into_iter().enumerate() {
+                    assert_eq!(
+                        v.to_bits(),
+                        fields.next().unwrap().parse::<u32>().unwrap(),
+                        "{key} {step} {name} {i}"
+                    );
+                    count[0] += 1;
+                }
+                assert_eq!(fields.next(), None);
+            };
+            exact("o", out.output_projection);
+            exact("sconv", out.convolved);
+            if layer == 0 {
+                exact("saved", out.saved_residual.unwrap());
+            } else {
+                assert!(out.saved_residual.is_none());
+            }
+            exact("current", out.current);
+            let mut fields = lines.next().unwrap().split('\t');
+            assert_eq!(fields.next(), Some("history"));
+            for (i, v) in session.history_bf16_bits().iter().enumerate() {
+                assert_eq!(
+                    *v,
+                    fields.next().unwrap().parse::<u16>().unwrap(),
+                    "{key} {step} history {i}"
+                );
+                count[1] += 1;
+            }
+            assert_eq!(fields.next(), None);
+        }
+        assert_eq!(lines.next(), None);
+        assert_eq!(session.next_position(), 5);
+        let end = i32::MAX as u32 - 1;
+        let mut terminal = reader
+            .start_native_scalar_attention_tail(layer, end)
+            .unwrap();
+        assert_eq!(
+            terminal.step(&[0.0; 3072], &[0.0; 2304]).unwrap().position,
+            end
+        );
+        let history = terminal.history_bf16_bits().to_vec();
+        assert!(terminal.step(&[0.0; 3072], &[0.0; 2304]).is_err());
+        assert_eq!(terminal.next_position(), end + 1);
+        assert_eq!(terminal.history_bf16_bits(), history);
+        let actual = reader.into_inner().read;
+        assert_eq!(actual[3], reads[1]);
+        assert_eq!(&actual[4..11], &[reads[0]; 7]);
+        assert_eq!(&actual[11..], &[reads[1], reads[0]]);
+    }
+    assert_eq!(count, [80_640, 69_120]);
+    eprintln!(
+        "exact native tail: {} F32 and {} BF16 bits",
+        count[0], count[1]
+    );
+}
