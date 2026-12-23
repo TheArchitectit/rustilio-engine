@@ -1,0 +1,1 @@
+Reuse the independent visit storage and pending attention/MLP state. Thread the singly published layer-18 snapshot bank through all later stages and output depth, use final hidden for head input, and commit only after every requested tile succeeds. Under `want_scores=false`, compute final depth/RMSNorm without reading vocabulary rows.

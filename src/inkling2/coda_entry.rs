@@ -2,7 +2,7 @@
 //! This operator accepts explicit predecessor banks and does not run repeated passes.
 use super::{
     MoeOutput, PackedMoe, bad,
-    output_head::depth_mix,
+    output_head::{OutputDepth, OutputHead, VocabularyScores, depth_mix},
     swa::{HIDDEN, History, PackedAttention, PendingSwa, SwaOutput, finite, read, rms},
 };
 use crate::{
@@ -66,6 +66,27 @@ pub struct CodaExitOutput {
     pub experts: MoeOutput,
     pub mlp_post: Vec<f32>,
     pub hidden: Vec<f32>,
+}
+
+/// One position evaluated from explicit predecessor banks through the CPU head.
+pub struct CodaHeadOutput {
+    pub hidden: Vec<f32>,
+    pub depth: OutputDepth,
+    pub vocabulary: Option<VocabularyScores>,
+}
+
+/// All six coda visits and the output head. A step is atomic across those visits.
+pub struct CodaHeadSession<'a> {
+    visits: [CodaVisit<'a>; 6],
+    head: OutputHead<'a>,
+}
+
+struct PendingEntry {
+    weights: [f32; 4],
+    input: Vec<f32>,
+    attention: PendingSwa,
+    boundary: Vec<f32>,
+    mlp: PendingMlp,
 }
 
 struct PendingMlp {
@@ -217,6 +238,18 @@ impl<'a> CodaEntry18<'a> {
         backend: &dyn Backend,
         input: CodaEntryInput<'_>,
     ) -> Result<CodaEntryOutput> {
+        let pending = self.0.stage_entry(file, backend, input)?;
+        Ok(self.0.finish_entry(pending))
+    }
+}
+
+impl CodaVisit<'_> {
+    fn stage_entry(
+        &self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        input: CodaEntryInput<'_>,
+    ) -> Result<PendingEntry> {
         let CodaEntryInput {
             embedding,
             prelude,
@@ -227,9 +260,9 @@ impl<'a> CodaEntry18<'a> {
         check(&bank)?;
         let (attention_mix, attention_in) = depth_mix(
             [embedding, prelude, later_core_boundary, current],
-            &read(self.0.attn_query, file)?,
+            &read(self.attn_query, file)?,
         )?;
-        let attn = self.0.attn.stage_mixed(
+        let attn = self.attn.stage_mixed(
             file,
             backend,
             embedding.to_vec(),
@@ -238,19 +271,30 @@ impl<'a> CodaEntry18<'a> {
         )?;
         // The previous current is a new depth snapshot at the block boundary, not an additive residual.
         let attention_current = &attn.output.post_convolution;
-        let pending = self.0.stage_mlp(file, backend, bank, attention_current)?;
-        let attention = self.0.commit(attn, pending.lag);
-        Ok(CodaEntryOutput {
-            attention_mix,
-            attention_in,
-            attention,
-            new_boundary: current.to_vec(),
-            mlp_mix: pending.weights,
-            mlp_input: pending.input,
-            experts: pending.experts,
-            mlp_post: pending.post,
-            hidden: pending.hidden,
+        let mlp = self.stage_mlp(file, backend, bank, attention_current)?;
+        Ok(PendingEntry {
+            weights: attention_mix,
+            input: attention_in,
+            attention: attn,
+            boundary: current.to_vec(),
+            mlp,
         })
+    }
+
+    fn finish_entry(&mut self, pending: PendingEntry) -> CodaEntryOutput {
+        let mlp = pending.mlp;
+        let attention = self.commit(pending.attention, mlp.lag);
+        CodaEntryOutput {
+            attention_mix: pending.weights,
+            attention_in: pending.input,
+            attention,
+            new_boundary: pending.boundary,
+            mlp_mix: mlp.weights,
+            mlp_input: mlp.input,
+            experts: mlp.experts,
+            mlp_post: mlp.post,
+            hidden: mlp.hidden,
+        }
     }
 }
 
@@ -468,6 +512,109 @@ impl CodaVisit<'_> {
             mlp_post: mlp.post,
             hidden: mlp.hidden,
         }
+    }
+}
+
+impl<'a> CodaHeadSession<'a> {
+    pub fn bind(index: &'a Index) -> Result<Self> {
+        Ok(Self {
+            visits: [
+                CodaVisit::bind_visit(index, ENTRY)?,
+                CodaVisit::bind_visit(index, NEXT)?,
+                CodaVisit::bind_visit(index, Q8_FIRST)?,
+                CodaVisit::bind_visit(index, TAIL_FIRST)?,
+                CodaVisit::bind_visit(index, TAIL_LAST)?,
+                CodaVisit::bind_visit(index, EXIT)?,
+            ],
+            head: OutputHead::bind(index)?,
+        })
+    }
+
+    pub fn position(&self) -> usize {
+        let first = self.visits[0].attn.position();
+        debug_assert!(
+            self.visits
+                .iter()
+                .all(|visit| visit.attn.position() == first)
+        );
+        first
+    }
+
+    /// Stage all visits and the head before updating any causal history.
+    /// Depth mix and normalization always run; scoring is optional.
+    pub fn step(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        input: CodaEntryInput<'_>,
+        want_scores: bool,
+    ) -> Result<CodaHeadOutput> {
+        let [v18, v19, v20, v21, v22, v23] = &mut self.visits;
+        let CodaEntryInput {
+            embedding,
+            prelude,
+            later_core_boundary,
+            ..
+        } = input;
+        let start = v18.stage_entry(file, backend, input)?;
+        let bank = [embedding, prelude, later_core_boundary, &start.boundary];
+        let one = v19.stage_interior(
+            file,
+            backend,
+            CodaStaticInput {
+                bank,
+                current: &start.mlp.hidden,
+            },
+        )?;
+        let two = v20.stage_interior(
+            file,
+            backend,
+            CodaStaticInput {
+                bank,
+                current: &one.mlp.hidden,
+            },
+        )?;
+        let three = v21.stage_interior(
+            file,
+            backend,
+            CodaStaticInput {
+                bank,
+                current: &two.mlp.hidden,
+            },
+        )?;
+        let four = v22.stage_interior(
+            file,
+            backend,
+            CodaStaticInput {
+                bank,
+                current: &three.mlp.hidden,
+            },
+        )?;
+        let exit = v23.stage_exit(
+            file,
+            backend,
+            CodaStaticInput {
+                bank,
+                current: &four.mlp.hidden,
+            },
+        )?;
+        let depth = self.head.mix(file, bank, &exit.mlp.hidden)?;
+        let vocabulary = if want_scores {
+            Some(self.head.score_all(file, backend, &depth.normalized)?)
+        } else {
+            None
+        };
+        v18.finish_entry(start);
+        v19.finish_interior(one);
+        v20.finish_interior(two);
+        v21.finish_interior(three);
+        v22.finish_interior(four);
+        let hidden = v23.finish_exit(exit).hidden;
+        Ok(CodaHeadOutput {
+            hidden,
+            depth,
+            vocabulary,
+        })
     }
 }
 
