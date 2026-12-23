@@ -15,6 +15,8 @@ use sha2::{Digest, Sha256};
 
 use crate::{Error, Result};
 
+mod attention_depth;
+pub use attention_depth::NativeScalarAttentionDepth;
 mod attention_tail;
 pub use attention_tail::{NativeScalarAttentionTail, NativeScalarAttentionTailStep};
 mod attention_precache;

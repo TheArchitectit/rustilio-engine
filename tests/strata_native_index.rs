@@ -2333,3 +2333,179 @@ fn exact_native_attention_tail_matches_tagged_residual_and_lags() {
         count[0], count[1]
     );
 }
+
+#[test]
+#[ignore = "requires pinned native depth query ranges and tagged scalar mixed residual trace"]
+fn exact_native_depth_residual_matches_tagged_base() {
+    use rustilio_engine::strata_native_index::NativeScalarAttentionDepth;
+
+    let root = std::env::var("INKLING_NATIVE_ATTNRES").unwrap();
+    let meta = std::env::var("INKLING_NATIVE_METADATA").unwrap();
+    let mut checked = 0;
+    for (key, digest) in [
+        (
+            "sq10",
+            "eb3c54a8efdb2215b357d77bf137a525b2ce2cecb665a64df5dd77007f68024f",
+        ),
+        (
+            "sq20",
+            "645acc060b66d8c4ee8b8d10d27541757463be97cc474cb8f3815b5b052bdfa0",
+        ),
+    ] {
+        let d = Path::new(&root).join(key);
+        let m = Path::new(&meta).join(key);
+        let metadata = |f: &str| fs::read(m.join(f)).unwrap();
+        let header: serde_json::Value = serde_json::from_slice(&metadata("header.json")).unwrap();
+        let off = |i: usize| header["sections"][i]["offset"].as_u64().unwrap();
+        let mut source = ExactRanges::new(header["size"].as_u64().unwrap(), metadata("header.bin"))
+            .add(off(0), metadata("section0.bin"))
+            .add(off(3), metadata("section3.bin"));
+        let plan: serde_json::Value =
+            serde_json::from_slice(&fs::read(d.join("ranges.json")).unwrap()).unwrap();
+        let spans = plan["spans"].as_array().unwrap();
+        let cases = [
+            ("attn1", 1, 1, 1),
+            ("attn5", 5, 3, 1),
+            ("mlp0", 0, 1, 1),
+            ("mlp23", 23, 1, 8),
+        ];
+        assert_eq!(spans.len(), cases.len());
+        let mut reads = Vec::new();
+        for (span, (label, _, queries, _)) in spans.iter().zip(cases) {
+            let n = queries * 9216;
+            assert_eq!(span["label"].as_str(), Some(label));
+            assert_eq!(span["bytes"].as_u64(), Some(n as u64));
+            let at = span["at"].as_u64().unwrap();
+            let data = fs::read(d.join(format!("{at}.bin"))).unwrap();
+            assert_eq!(data.len(), n);
+            assert_eq!(
+                format!("{:x}", Sha256::digest(&data)),
+                span["sha256"].as_str().unwrap()
+            );
+            source = source.add(at, data);
+            reads.push((at, n));
+        }
+        source.fail_once_on = Some((reads[1].0, 1));
+        let bits = fs::read_to_string(d.join("bits.tsv")).unwrap();
+        assert_eq!(format!("{:x}", Sha256::digest(bits.as_bytes())), digest);
+        let mut lines = bits.lines();
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let mut identity = vec![0.0; 2304];
+        identity[0] = -0.0;
+        identity[1] = 1.25;
+        let NativeScalarAttentionDepth::SharedLocal(actual) = reader
+            .native_scalar_attention_depth(0, &[], &identity)
+            .unwrap()
+        else {
+            panic!("layer zero must be a shared bypass");
+        };
+        assert!(
+            identity
+                .iter()
+                .zip(actual)
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+        assert!(
+            reader
+                .native_scalar_attention_depth(0, &[&identity], &identity)
+                .is_err()
+        );
+        assert!(
+            reader
+                .native_scalar_attention_depth(1, &[], &identity)
+                .is_err()
+        );
+        assert!(
+            reader
+                .native_scalar_mlp_depth(24, &[&identity], &identity)
+                .is_err()
+        );
+        assert!(
+            reader
+                .native_scalar_mlp_depth(0, &[identity.as_slice(); 9], &identity)
+                .is_err()
+        );
+        assert!(
+            reader
+                .native_scalar_mlp_depth(0, &[&identity], &[f32::NAN; 2304])
+                .is_err()
+        );
+        assert!(
+            reader
+                .native_scalar_mlp_depth(0, &[&identity], &[f32::MAX; 2304])
+                .is_err()
+        );
+        for (label, layer, nqueries, nblocks) in cases {
+            for scenario in 0_i32..3 {
+                let mut current = (0_i32..2304)
+                    .map(|i| (((i * (73 + scenario * 4) + 7) % 509) - 254) as f32 / 128.0)
+                    .collect::<Vec<_>>();
+                let mut states = (0_i32..nblocks)
+                    .map(|j| {
+                        (0_i32..2304)
+                            .map(|i| {
+                                (((i * (39 + j * 4) + 5 + scenario * 17 + j * 11) % 503) - 251)
+                                    as f32
+                                    / 256.0
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .collect::<Vec<_>>();
+                if scenario == 1 {
+                    states[0].fill(0.0);
+                }
+                if scenario == 2 {
+                    current.fill(0.0);
+                }
+                let blocks: Vec<_> = states.iter().map(Vec::as_slice).collect();
+                let out = if label.starts_with("attn") {
+                    if layer == 5 && scenario == 0 {
+                        assert!(
+                            reader
+                                .native_scalar_attention_depth(layer, &blocks, &current)
+                                .is_err()
+                        );
+                    }
+                    match reader
+                        .native_scalar_attention_depth(layer, &blocks, &current)
+                        .unwrap()
+                    {
+                        NativeScalarAttentionDepth::SharedLocal(q) => vec![q],
+                        NativeScalarAttentionDepth::Split { query, key, value } => {
+                            vec![query, key, value]
+                        }
+                    }
+                } else {
+                    vec![
+                        reader
+                            .native_scalar_mlp_depth(layer, &blocks, &current)
+                            .unwrap(),
+                    ]
+                };
+                assert_eq!(out.len(), nqueries);
+                let mut fields = lines.next().unwrap().split('\t');
+                assert_eq!(fields.next(), Some(label));
+                assert_eq!(fields.next().unwrap().parse::<i32>().unwrap(), scenario);
+                for (i, v) in out.into_iter().flatten().enumerate() {
+                    assert_eq!(
+                        v.to_bits(),
+                        fields.next().unwrap().parse::<u32>().unwrap(),
+                        "{key} {label} {scenario} {i}"
+                    );
+                    checked += 1;
+                }
+                assert_eq!(fields.next(), None);
+            }
+        }
+        assert_eq!(lines.next(), None);
+        let actual = reader.into_inner().read;
+        let expected: Vec<_> = reads
+            .into_iter()
+            .enumerate()
+            .flat_map(|(i, span)| std::iter::repeat_n(span, if i == 1 { 4 } else { 3 }))
+            .collect();
+        assert_eq!(&actual[3..], expected);
+    }
+    assert_eq!(checked, 82_944);
+    eprintln!("exact native residual mix: {checked} F32 bits");
+}
