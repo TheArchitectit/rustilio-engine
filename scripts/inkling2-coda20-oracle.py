@@ -23,9 +23,9 @@ def mix(states,query):
 
 
 def run(physical, prior_sha, pins, prior_dir, output_dir, retained_dir=None):
-    """Evaluate one static Q8_0 interior visit against an earlier pinned oracle."""
-    if physical not in (20, 21, 22):
-        raise ValueError('unsupported static unscaled coda visit')
+    """Evaluate one Q8_0 interior visit against an earlier pinned oracle."""
+    if physical not in (20, 21, 22, 23):
+        raise ValueError('unsupported unscaled coda visit')
     prior=prior_dir.resolve(strict=True); out=output_dir.resolve()
     retained_dir=retained_dir.resolve(strict=True) if retained_dir else None
     if out == prior or (retained_dir and out == retained_dir):
@@ -58,7 +58,14 @@ def run(physical, prior_sha, pins, prior_dir, output_dir, retained_dir=None):
     retained={(at,n):off for at,n,off,_ in json.loads((retained_dir/'oracle.json').read_text())['ranges']} if retained_dir else {}
     assertions = ('attn_res_query.weight','ffn_res_query.weight','ffn_norm.weight','ffn_post_conv.weight','ffn_gate_inp.weight',
                   'exp_probs_b.bias')
-    names=[*swa.NAMES,*assertions]; ranges=[]
+    is_global = physical == 23
+    attention_names = swa.NAMES
+    if is_global:
+        attention_names = tuple(n for n in attention_names if n != 'attn_norm.weight') + (
+            'attn_q_inp_norm.weight','attn_k_inp_norm.weight','attn_v_inp_norm.weight',
+            'attn_k_conv_proj.weight','attn_v_conv_proj.weight',
+        )
+    names=[*attention_names,*assertions]; ranges=[]
     with (out/'ranges.bin').open('wb') as f, ThreadPoolExecutor(max_workers=6) as ex:
         def decode(req,raw,*,expert=False):
             at,n,kind,rows,stride,cols=req
@@ -66,8 +73,17 @@ def run(physical, prior_sha, pins, prior_dir, output_dir, retained_dir=None):
             data=dequantize(np.frombuffer(raw,np.uint8).reshape(rows,stride),kind).reshape(rows,cols)
             return swa.bf16(data) if kind==swa.KINDS.Q8_0 and not expert else data.astype(np.float64)
         requests=[desc(n) for n in names]; w={n:decode(r,b) for n,r,b in zip(names,requests,ex.map(acquire,requests),strict=True)}
-        attn_weights,attn_input=zip(*(mix(row,w['attn_res_query.weight'][0]) for row in states),strict=True)
-        after_attention=stack.attention(attn_input,w)
+        if is_global:
+            queries = w['attn_res_query.weight']
+            assert queries.shape == (3,H)
+            mixes = [[mix(row,query) for query in queries] for row in states]
+            attn_weights = [np.stack([weights for weights,_ in cases]) for cases in mixes]
+            attn_input = [np.stack([vector for _,vector in cases]) for cases in mixes]
+            global_trace = stack.global_attention(attn_input,w,trace_raw_value=True)
+            after_attention = [row['attention'] for row in global_trace]
+        else:
+            attn_weights,attn_input=zip(*(mix(row,w['attn_res_query.weight'][0]) for row in states),strict=True)
+            after_attention=stack.attention(attn_input,w)
         paths=[]; experts={}
         for pos,(incoming,attn) in enumerate(zip(states,after_attention,strict=True)):
             bank=incoming[:4]; residual=incoming[4]+attn
@@ -79,6 +95,9 @@ def run(physical, prior_sha, pins, prior_dir, output_dir, retained_dir=None):
             paths.append(dict(depth_states=incoming, attention_mix=attn_weights[pos], attention_in=attn_input[pos], attention=attn, attention_residual=residual,
                               mlp_mix=weights, mlp_in=inp, router=logits, experts=ids, route=route, moe=np.zeros(H),
                               cutoff=float(scores[order[K-1]]-scores[order[K]])))
+            if is_global:
+                row = global_trace[pos]
+                paths[-1].update({k: value for k,value in row.items() if k != 'attention'})
         req=[desc(name,e*rows,rows) for e in sorted(experts) for name,rows in [('ffn_gate_up_exps.weight',2*F),('ffn_down_exps.weight',H)]]
         weights=iter(decode(r,raw,expert=True) for r,raw in zip(req,ex.map(acquire,req),strict=True))
         for e,slots in sorted(experts.items()):

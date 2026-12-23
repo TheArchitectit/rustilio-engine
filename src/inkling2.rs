@@ -79,7 +79,7 @@ impl<'a> PackedMoe<'a> {
                 checked("ffn_gate_up_exps.scale", Kind::F32, &[e])?,
                 checked("ffn_down_exps.scale", Kind::F32, &[e])?,
             ]),
-            Kind::Q8_0 if (20..=22).contains(&layer) => {
+            Kind::Q8_0 if (20..=23).contains(&layer) => {
                 if ["ffn_gate_up_exps.scale", "ffn_down_exps.scale"]
                     .iter()
                     .any(|suffix| index.tensors.contains_key(&format!("blk.{layer}.{suffix}")))

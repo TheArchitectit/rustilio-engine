@@ -1,0 +1,1 @@
+INF-01: pinned global CPU coda schedule, three depth mixes, dynamic K/V, unchanged bank. INF-05: exact provider Q8_0 and ordered expert agreement. Lifecycle: late failed read and bitwise retry. Out of scope: repeated predecessor and vocabulary projection.
