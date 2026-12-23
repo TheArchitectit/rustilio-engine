@@ -9,14 +9,14 @@ use super::mlp_boundary::rms;
 use super::routed_experts::scalar_dense_dot;
 use super::{Kind, NativeTensorReader, invalid};
 
-const LAYERS: usize = 24;
-const HEADS: usize = 24;
-const KV_HEADS: usize = 8;
-const HEAD_DIM: usize = 128;
-const REL_DIM: usize = 16;
-const TAPS: usize = 4;
-const Q: usize = HEADS * HEAD_DIM;
-const KV: usize = KV_HEADS * HEAD_DIM;
+pub(super) const LAYERS: usize = 24;
+pub(super) const HEADS: usize = 24;
+pub(super) const KV_HEADS: usize = 8;
+pub(super) const HEAD_DIM: usize = 128;
+pub(super) const REL_DIM: usize = 16;
+pub(super) const TAPS: usize = 4;
+pub(super) const Q: usize = HEADS * HEAD_DIM;
+pub(super) const KV: usize = KV_HEADS * HEAD_DIM;
 const MAX_PACKED_MATRIX_BYTES: usize = Q * H * 4;
 
 #[derive(Debug)]
@@ -55,7 +55,7 @@ impl AttentionProfile {
         Some(Self(mask))
     }
 
-    fn is_local(&self, layer: usize) -> bool {
+    pub(super) fn is_local(&self, layer: usize) -> bool {
         self.0 & (1 << layer) != 0
     }
 }
@@ -228,7 +228,7 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             .ok_or_else(|| invalid("missing native attention projection tensor"))?;
         let (layout, stride) = match t.format.as_str() {
             "F32" => (Layout::Float, 4 * H),
-            "BF16" => (Layout::Bfloat, 2 * H),
+            "BF16" | "bfloat16" => (Layout::Bfloat, 2 * H),
             "Q8_ROW" => (Layout::RowQ8, H + 4),
             _ => return Err(invalid("unsupported native attention projection codec")),
         };
@@ -341,6 +341,55 @@ mod tests {
         }
     }
 
+    fn projection_reader(tensors: Vec<Tensor>) -> NativeTensorReader<NoWeights> {
+        NativeTensorReader {
+            source: NoWeights,
+            index: NativeIndex {
+                header: Header {
+                    flags: 0,
+                    profile: 1,
+                    page_size: 4096,
+                    tile_layout_id: 0,
+                    sections: std::array::from_fn(|_| Section::default()),
+                    engram_digest: [0; 32],
+                },
+                kind: Kind::Text {
+                    build: "test".to_owned(),
+                    physical_layers: LAYERS,
+                    experts_per_layer: 128,
+                },
+                tensors,
+                experts: vec![],
+                vram_order: vec![],
+                raw_manifest: vec![],
+                expert_geometry: None,
+                scalar_router_profile: false,
+                scalar_mlp_profile: false,
+                scalar_token_profile: None,
+                scalar_attention_profile: AttentionProfile::from_config(Some(&profile())),
+                scalar_precache_profile: false,
+            },
+        }
+    }
+
+    #[test]
+    fn native_projection_bfloat16_alias_matches_canonical_row_plan() {
+        for format in ["BF16", "bfloat16"] {
+            let reader = projection_reader(vec![Tensor {
+                name: "model.llm.layers.5.attn.wq_du.weight".to_owned(),
+                format: format.to_owned(),
+                shape: vec![Q as u64, H as u64],
+                offset: 4096,
+                bytes: (Q * H * 2) as u64,
+            }]);
+            let matrix = reader
+                .projection_matrix("model.llm.layers.5", "wq_du.weight", Q)
+                .unwrap();
+            assert!(matches!(matrix.layout, Layout::Bfloat));
+            assert_eq!((matrix.at, matrix.size, matrix.rows), (4096, Q * H * 2, Q));
+        }
+    }
+
     #[test]
     fn malformed_last_global_matrix_is_rejected_before_any_weight_request() {
         let mut tensors: Vec<_> = ["q", "k", "v"]
@@ -372,33 +421,7 @@ mod tests {
             }),
         );
         tensors.last_mut().unwrap().bytes -= 1;
-        let mut reader = NativeTensorReader {
-            source: NoWeights,
-            index: NativeIndex {
-                header: Header {
-                    flags: 0,
-                    profile: 1,
-                    page_size: 4096,
-                    tile_layout_id: 0,
-                    sections: std::array::from_fn(|_| Section::default()),
-                    engram_digest: [0; 32],
-                },
-                kind: Kind::Text {
-                    build: "test".to_owned(),
-                    physical_layers: LAYERS,
-                    experts_per_layer: 128,
-                },
-                tensors,
-                experts: vec![],
-                vram_order: vec![],
-                raw_manifest: vec![],
-                expert_geometry: None,
-                scalar_router_profile: false,
-                scalar_mlp_profile: false,
-                scalar_token_profile: None,
-                scalar_attention_profile: AttentionProfile::from_config(Some(&profile())),
-            },
-        };
+        let mut reader = projection_reader(tensors);
         let x = [0.0; H];
         let err = reader
             .eval_native_attention_projections_scalar(

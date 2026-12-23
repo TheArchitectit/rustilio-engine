@@ -1730,9 +1730,31 @@ fn exact_native_attention_projections_match_tagged_scalar_cpu() {
         }
         assert_eq!(logical.iter().map(|x| x.1).sum::<usize>(), size);
         let last = logical.last().unwrap().0;
+        const H: usize = 2304;
+        if layer == 0 {
+            // In the pinned SQ-10 layout the first four Q matrix bytes are
+            // row zero's scale. Corrupt only a copy of the in-memory fixture.
+            let q_at = logical[1].0;
+            let original = <[u8; 4]>::try_from(&file.pieces[&q_at][..4]).unwrap();
+            file.pieces.get_mut(&q_at).unwrap()[..4].copy_from_slice(&f32::NAN.to_le_bytes());
+            let mut poisoned = NativeTensorReader::open(file).unwrap();
+            let err = poisoned
+                .eval_native_attention_projections_scalar(
+                    0,
+                    NativeAttentionInputs::SharedLocal(&[0.0; H]),
+                )
+                .unwrap_err();
+            assert!(
+                err.to_string()
+                    .contains("non-finite native attention Q8_ROW scale")
+            );
+            file = poisoned.into_inner();
+            assert_eq!(&file.read[3..], &logical[..2]);
+            file.pieces.get_mut(&q_at).unwrap()[..4].copy_from_slice(&original);
+            file.read.clear();
+        }
         file.fail_once_on = Some((last, 2));
         let mut reader = NativeTensorReader::open(file).unwrap();
-        const H: usize = 2304;
         assert!(
             reader
                 .eval_native_attention_projections_scalar(
@@ -1750,6 +1772,21 @@ fn exact_native_attention_projections_match_tagged_scalar_cpu() {
                 .is_err()
         );
         if layer == 5 {
+            let zero = [0.0; H];
+            let nan = [f32::NAN; H];
+            for (key, value) in [(&nan, &zero), (&zero, &nan)] {
+                let err = reader
+                    .eval_native_attention_projections_scalar(
+                        layer,
+                        NativeAttentionInputs::Split {
+                            query: &zero,
+                            key,
+                            value,
+                        },
+                    )
+                    .unwrap_err();
+                assert!(err.to_string().contains("needs finite full hidden vectors"));
+            }
             assert!(
                 reader
                     .eval_native_attention_projections_scalar(
@@ -1832,4 +1869,145 @@ fn exact_native_attention_projections_match_tagged_scalar_cpu() {
         assert_eq!(&reader.into_inner().read[3..], checked_reads);
     }
     assert_eq!(total, 62_176);
+}
+
+#[test]
+#[ignore = "requires exact native projection and pre-cache ranges plus tagged causal trace"]
+fn exact_native_precache_matches_tagged_bf16_lags_and_phase_bits() {
+    use rustilio_engine::strata_native_index::NativeAttentionInputs;
+    let root = std::env::var("INKLING_NATIVE_ATTENTION_PRECACHE").unwrap();
+    let projections = std::env::var("INKLING_NATIVE_ATTENTION_PROJECTIONS").unwrap();
+    let meta = std::env::var("INKLING_NATIVE_METADATA").unwrap();
+    let mut count = (0, 0);
+    for (key, layer, digest) in [
+        (
+            "sq10",
+            0,
+            "134a495915b6f00eaf3e93f6693f0c9c4df1d0e7fffdcb20457f954fbaca1b5e",
+        ),
+        (
+            "sq20",
+            5,
+            "58e14401a7694dfa2269a6e5cd449023800287f254f96f4500638941459ce260",
+        ),
+    ] {
+        let d = Path::new(&root).join(key);
+        let p = Path::new(&projections).join(key);
+        let m = Path::new(&meta).join(key);
+        let header: serde_json::Value =
+            serde_json::from_slice(&fs::read(m.join("header.json")).unwrap()).unwrap();
+        let metadata = |field: &str| fs::read(m.join(field)).unwrap();
+        let offset = |i: usize| header["sections"][i]["offset"].as_u64().unwrap();
+        let mut source = ExactRanges::new(header["size"].as_u64().unwrap(), metadata("header.bin"))
+            .add(offset(0), metadata("section0.bin"))
+            .add(offset(3), metadata("section3.bin"));
+        let mut span_lists = Vec::new();
+        for dir in [&d, &p] {
+            let plan: serde_json::Value =
+                serde_json::from_slice(&fs::read(dir.join("ranges.json")).unwrap()).unwrap();
+            assert_eq!(plan["layer"].as_u64(), Some(layer as u64));
+            let mut reads = Vec::new();
+            for s in plan["spans"].as_array().unwrap() {
+                let at = s["at"].as_u64().unwrap();
+                let data = fs::read(dir.join(format!("{at}.bin"))).unwrap();
+                let n = s["bytes"].as_u64().unwrap() as usize;
+                assert_eq!(data.len(), n);
+                assert_eq!(
+                    format!("{:x}", Sha256::digest(&data)),
+                    s["sha256"].as_str().unwrap()
+                );
+                source = source.add(at, data);
+                reads.push((at, n));
+            }
+            span_lists.push(reads);
+        }
+        let [static_reads, project_reads]: [Vec<_>; 2] = span_lists.try_into().unwrap();
+        assert_eq!(static_reads.iter().map(|r| r.1).sum::<usize>(), 46_592);
+        source.fail_once_on = Some((project_reads.last().unwrap().0, 3));
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let bits = fs::read_to_string(d.join("bits.tsv")).unwrap();
+        assert_eq!(format!("{:x}", Sha256::digest(bits.as_bytes())), digest);
+        let mut lines = bits.lines();
+        let mut expected_reads = Vec::new();
+        for first in [0, 16383] {
+            let mut session = reader.start_native_scalar_precache(layer, first).unwrap();
+            expected_reads.extend(&static_reads);
+            assert!(
+                session
+                    .history_bf16_bits()
+                    .into_iter()
+                    .flatten()
+                    .all(|&b| b == 0)
+            );
+            for step in 0..5 {
+                let pos = first + step;
+                let pat = (step % 2) as i32;
+                let make = |branch: i32| {
+                    (0_i32..2304)
+                        .map(|i| {
+                            let seed = 97 + 12 * branch + 20 * pat;
+                            (((i * seed + 7 + 17 * branch + 23 * pat) % 503) - 251) as f32 / 128.0
+                        })
+                        .collect::<Vec<_>>()
+                };
+                let [q, k, v] = [make(0), make(1), make(2)];
+                let input = if layer == 0 && pat == 0 {
+                    NativeAttentionInputs::SharedLocal(&q)
+                } else {
+                    NativeAttentionInputs::Split {
+                        query: &q,
+                        key: &k,
+                        value: &v,
+                    }
+                };
+                assert_eq!(session.next_position(), pos);
+                if first == 0 && step == 2 {
+                    let before = session.history_bf16_bits().map(<[u16]>::to_vec);
+                    let err = session.step(input).unwrap_err();
+                    assert!(
+                        err.to_string()
+                            .contains("injected native body read failure")
+                    );
+                    assert_eq!(session.next_position(), pos);
+                    assert_eq!(session.history_bf16_bits().map(<[u16]>::to_vec), before);
+                    expected_reads.extend(&project_reads);
+                }
+                let out = session.step(input).unwrap();
+                assert_eq!(out.position, pos);
+                assert_eq!(lines.next().unwrap(), format!("pos\t{pos}"));
+                for (tag, phase) in [
+                    ("kconv", out.key_convolved),
+                    ("vconv", out.value_convolved),
+                    ("tau", vec![out.tau]),
+                    ("q", out.query),
+                    ("r", out.relative),
+                    ("k", out.key),
+                    ("v", out.value),
+                ] {
+                    let mut l = lines.next().unwrap().split('\t');
+                    assert_eq!(l.next(), Some(tag));
+                    let golden: Vec<u32> = l.map(|s| s.parse().unwrap()).collect();
+                    assert_eq!(phase.len(), golden.len());
+                    let first = phase
+                        .iter()
+                        .zip(&golden)
+                        .position(|(v, &b)| v.to_bits() != b);
+                    assert_eq!(first, None, "{key} position {pos} {tag}");
+                    count.0 += phase.len();
+                }
+                let [kh, vh] = session.history_bf16_bits();
+                for (tag, phase) in [("kh", kh), ("vh", vh)] {
+                    let mut l = lines.next().unwrap().split('\t');
+                    assert_eq!(l.next(), Some(tag));
+                    let golden: Vec<u16> = l.map(|s| s.parse().unwrap()).collect();
+                    assert_eq!(phase, golden, "{key} position {pos} {tag}");
+                    count.1 += phase.len();
+                }
+                expected_reads.extend(&project_reads);
+            }
+        }
+        assert_eq!(&reader.into_inner().read[3..], expected_reads);
+        assert_eq!(lines.next(), None);
+    }
+    assert_eq!(count, (151_060, 122_880));
 }
