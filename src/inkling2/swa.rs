@@ -186,8 +186,13 @@ impl<'a> PackedAttention<'a> {
         Self::bind_for_layer(index, 19)
     }
 
-    pub(super) fn bind_coda_q8(index: &'a Index) -> Result<Self> {
-        Self::bind_for_layer(index, 20)
+    // The pinned Mini profile uses static tensor layout for these visits. This
+    // binder does not reinterpret another checkpoint's sliding-window pattern.
+    pub(super) fn bind_coda_q8(index: &'a Index, layer: u32) -> Result<Self> {
+        if !(20..=22).contains(&layer) {
+            return Err(bad("unsupported unscaled static coda attention visit"));
+        }
+        Self::bind_for_layer(index, layer)
     }
 
     fn bind_for_layer(index: &'a Index, layer: u32) -> Result<Self> {
@@ -229,7 +234,11 @@ impl<'a> PackedAttention<'a> {
         let q8 = Kind::Q8_0;
         // This is the packed-branch layout with raw four-tap coefficients,
         // combined gate/up and a single shared attention input norm.
-        let expert_kind = if layer == 20 { Kind::Q8_0 } else { Kind::Nvfp4 };
+        let expert_kind = if (20..=22).contains(&layer) {
+            Kind::Q8_0
+        } else {
+            Kind::Nvfp4
+        };
         let _ = bind_layer("ffn_gate_up_exps.weight", expert_kind, &[HIDDEN, 2304, 128])?;
         let inputs = if matches!(layer, 5 | 11 | 17) {
             let floor = match index

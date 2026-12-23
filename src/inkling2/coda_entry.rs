@@ -1,4 +1,4 @@
-//! Controlled Inkling coda visits for physical layers 18 through 20.
+//! Controlled Inkling coda visits for physical layers 18 through 22.
 //! This operator accepts explicit predecessor banks and does not run repeated passes.
 use super::{
     MoeOutput, PackedMoe, bad,
@@ -14,7 +14,9 @@ use std::io::{Read, Seek};
 
 const ENTRY: u32 = 18;
 const NEXT: u32 = 19;
-const Q8: u32 = 20;
+const Q8_FIRST: u32 = 20;
+const TAIL_FIRST: u32 = 21;
+const TAIL_LAST: u32 = 22;
 
 pub struct CodaEntryInput<'a> {
     pub embedding: &'a [f32],
@@ -65,6 +67,17 @@ pub struct CodaStatic19<'a>(CodaVisit<'a>);
 pub struct CodaStatic20<'a>(CodaVisit<'a>);
 pub struct CodaEntry18<'a>(CodaVisit<'a>);
 
+/// The last two static coda visits, with an atomic per-position commit.
+pub struct CodaStaticTail<'a>([CodaVisit<'a>; 2]);
+
+struct PendingInterior {
+    weights: [f32; 5],
+    input: Vec<f32>,
+    attention: PendingSwa,
+    residual: Vec<f32>,
+    mlp: PendingMlp,
+}
+
 struct CodaVisit<'a> {
     attn: PackedAttention<'a>,
     moe: PackedMoe<'a>,
@@ -110,11 +123,11 @@ impl<'a> CodaVisit<'a> {
             attn: match physical {
                 ENTRY => PackedAttention::bind_coda_entry(index)?,
                 NEXT => PackedAttention::bind_coda_next(index)?,
-                Q8 => PackedAttention::bind_coda_q8(index)?,
+                Q8_FIRST..=TAIL_LAST => PackedAttention::bind_coda_q8(index, physical)?,
                 _ => return Err(bad("unsupported coda physical visit")),
             },
-            moe: if physical == Q8 {
-                PackedMoe::bind_unscaled_q8_coda20(index)?
+            moe: if (Q8_FIRST..=TAIL_LAST).contains(&physical) {
+                PackedMoe::bind_unscaled_q8_coda(index, physical)?
             } else {
                 PackedMoe::bind(index, physical)?
             },
@@ -235,7 +248,7 @@ impl<'a> CodaStatic19<'a> {
 
 impl<'a> CodaStatic20<'a> {
     pub fn bind(index: &'a Index) -> Result<Self> {
-        Ok(Self(CodaVisit::bind_visit(index, Q8)?))
+        Ok(Self(CodaVisit::bind_visit(index, Q8_FIRST)?))
     }
     pub fn position(&self) -> usize {
         self.0.attn.position()
@@ -252,6 +265,43 @@ impl<'a> CodaStatic20<'a> {
     }
 }
 
+impl<'a> CodaStaticTail<'a> {
+    pub fn bind(index: &'a Index) -> Result<Self> {
+        Ok(Self([
+            CodaVisit::bind_visit(index, TAIL_FIRST)?,
+            CodaVisit::bind_visit(index, TAIL_LAST)?,
+        ]))
+    }
+
+    pub fn position(&self) -> usize {
+        let [first, last] = &self.0;
+        debug_assert_eq!(first.attn.position(), last.attn.position());
+        first.attn.position()
+    }
+
+    /// The bank stays fixed while layer 22 uses layer 21's staged hidden output.
+    /// Neither layer advances unless the whole continuation succeeds.
+    pub fn step(
+        &mut self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        input: CodaStaticInput<'_>,
+    ) -> Result<[CodaStaticOutput; 2]> {
+        let [first, last] = &mut self.0;
+        let bank = input.bank;
+        let a = first.stage_interior(file, backend, input)?;
+        let b = last.stage_interior(
+            file,
+            backend,
+            CodaStaticInput {
+                bank,
+                current: &a.mlp.hidden,
+            },
+        )?;
+        Ok([first.finish_interior(a), last.finish_interior(b)])
+    }
+}
+
 impl CodaVisit<'_> {
     /// An interior visit reuses the existing four snapshots and adds back its current residual.
     fn step_interior(
@@ -260,6 +310,16 @@ impl CodaVisit<'_> {
         backend: &dyn Backend,
         input: CodaStaticInput<'_>,
     ) -> Result<CodaStaticOutput> {
+        let pending = self.stage_interior(file, backend, input)?;
+        Ok(self.finish_interior(pending))
+    }
+
+    fn stage_interior(
+        &self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        input: CodaStaticInput<'_>,
+    ) -> Result<PendingInterior> {
         let CodaStaticInput { bank, current } = input;
         let [a, b, c, d] = bank;
         let states = [a, b, c, d, current];
@@ -276,19 +336,30 @@ impl CodaVisit<'_> {
             .map(|(x, y)| x + y)
             .collect();
         finite(&attention_residual)?;
-        let pending = self.stage_mlp(file, backend, bank, &attention_residual)?;
-        let attention = self.commit(attn, pending.lag);
-        Ok(CodaStaticOutput {
-            attention_mix,
-            attention_in,
-            attention,
-            attention_residual,
-            mlp_mix: pending.weights,
-            mlp_input: pending.input,
-            experts: pending.experts,
-            mlp_post: pending.post,
-            hidden: pending.hidden,
+        let mlp = self.stage_mlp(file, backend, bank, &attention_residual)?;
+        Ok(PendingInterior {
+            weights: attention_mix,
+            input: attention_in,
+            attention: attn,
+            residual: attention_residual,
+            mlp,
         })
+    }
+
+    fn finish_interior(&mut self, pending: PendingInterior) -> CodaStaticOutput {
+        let mlp = pending.mlp;
+        let attention = self.commit(pending.attention, mlp.lag);
+        CodaStaticOutput {
+            attention_mix: pending.weights,
+            attention_in: pending.input,
+            attention,
+            attention_residual: pending.residual,
+            mlp_mix: mlp.weights,
+            mlp_input: mlp.input,
+            experts: mlp.experts,
+            mlp_post: mlp.post,
+            hidden: mlp.hidden,
+        }
     }
 }
 
