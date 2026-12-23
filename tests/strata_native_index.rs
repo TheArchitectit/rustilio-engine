@@ -11,6 +11,13 @@ use std::{
     path::Path,
 };
 
+fn assert_preview_bits(field: &str, actual: &[f32], expected: &[f32]) {
+    assert_eq!(actual.len(), expected.len(), "{field} length");
+    for (i, (a, b)) in actual.iter().zip(expected).enumerate() {
+        assert_eq!(a.to_bits(), b.to_bits(), "{field}[{i}]");
+    }
+}
+
 struct ExactRanges {
     extent: u64,
     at: u64,
@@ -1428,19 +1435,46 @@ fn exact_native_scalar_mlp_boundary_matches_tagged_causal_history() {
             let actual = if pos == 2 {
                 let before = session.history_bf16_bits().to_vec();
                 let abandoned = session.prepare(&input, &residual).unwrap();
-                let expected_output = abandoned.output().values.clone();
+                let first = abandoned.output();
+                let expected_normalized = first.normalized.clone();
+                let expected_routed_logits = first.routed.logits.clone();
+                let expected_routed_values = first.routed.values.clone();
+                let expected_convolved = first.convolved.clone();
+                let expected_values = first.values.clone();
+                let expected_routes = first.routed.selected.clone();
                 drop(abandoned);
                 assert_eq!(session.history_bf16_bits(), before);
                 expected.extend(order);
                 let retry = session.prepare(&input, &residual).unwrap();
-                assert!(
-                    retry
-                        .output()
-                        .values
-                        .iter()
-                        .zip(expected_output)
-                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                let next = retry.output();
+                assert_preview_bits("normalized", &next.normalized, &expected_normalized);
+                assert_preview_bits(
+                    "routed.logits",
+                    &next.routed.logits,
+                    &expected_routed_logits,
                 );
+                assert_preview_bits(
+                    "routed.values",
+                    &next.routed.values,
+                    &expected_routed_values,
+                );
+                assert_preview_bits("convolved", &next.convolved, &expected_convolved);
+                assert_preview_bits("values", &next.values, &expected_values);
+                assert_eq!(next.routed.selected.len(), expected_routes.len());
+                for (i, ((id, weight), (expected_id, expected_weight))) in next
+                    .routed
+                    .selected
+                    .iter()
+                    .zip(&expected_routes)
+                    .enumerate()
+                {
+                    assert_eq!(id, expected_id, "selected[{i}] ID");
+                    assert_eq!(
+                        weight.to_bits(),
+                        expected_weight.to_bits(),
+                        "selected[{i}] weight"
+                    );
+                }
                 retry.commit()
             } else {
                 session.step(&input, &residual).unwrap()
@@ -1994,20 +2028,41 @@ fn exact_native_precache_matches_tagged_bf16_lags_and_phase_bits() {
                 let out = if first == 0 && step == 3 {
                     let before = session.history_bf16_bits().map(<[u16]>::to_vec);
                     let abandoned = session.prepare(input).unwrap();
-                    let expected_key = abandoned.output().key.clone();
+                    let first = abandoned.output();
+                    assert_eq!(first.position, pos);
+                    let expected_key_convolved = first.key_convolved.clone();
+                    let expected_value_convolved = first.value_convolved.clone();
+                    let expected_query = first.query.clone();
+                    let expected_relative = first.relative.clone();
+                    let expected_key = first.key.clone();
+                    let expected_value = first.value.clone();
+                    let expected_sink = first.sink.clone();
+                    let expected_gate = first.gate.clone();
+                    let expected_tau = first.tau;
                     drop(abandoned);
                     assert_eq!(session.next_position(), pos);
                     assert_eq!(session.history_bf16_bits().map(<[u16]>::to_vec), before);
                     expected_reads.extend(&project_reads);
                     let retry = session.prepare(input).unwrap();
-                    assert!(
-                        retry
-                            .output()
-                            .key
-                            .iter()
-                            .zip(expected_key)
-                            .all(|(a, b)| a.to_bits() == b.to_bits())
+                    let next = retry.output();
+                    assert_eq!(next.position, pos);
+                    assert_preview_bits(
+                        "key_convolved",
+                        &next.key_convolved,
+                        &expected_key_convolved,
                     );
+                    assert_preview_bits(
+                        "value_convolved",
+                        &next.value_convolved,
+                        &expected_value_convolved,
+                    );
+                    assert_preview_bits("query", &next.query, &expected_query);
+                    assert_preview_bits("relative", &next.relative, &expected_relative);
+                    assert_preview_bits("key", &next.key, &expected_key);
+                    assert_preview_bits("value", &next.value, &expected_value);
+                    assert_preview_bits("sink", &next.sink, &expected_sink);
+                    assert_preview_bits("gate", &next.gate, &expected_gate);
+                    assert_eq!(next.tau.to_bits(), expected_tau.to_bits(), "tau");
                     retry.commit()
                 } else {
                     session.step(input).unwrap()
@@ -2335,19 +2390,30 @@ fn exact_native_attention_tail_matches_tagged_residual_and_lags() {
             assert_eq!(session.history_bf16_bits(), history);
             let out = if step == 3 {
                 let abandoned = session.prepare(&input, &residual).unwrap();
-                let expected_current = abandoned.output().current.clone();
+                let first = abandoned.output();
+                assert_eq!(first.position, step as u32);
+                let expected_output_projection = first.output_projection.clone();
+                let expected_convolved = first.convolved.clone();
+                let expected_current = first.current.clone();
+                let expected_saved = first.saved_residual.clone();
                 drop(abandoned);
                 assert_eq!(session.next_position(), step as u32);
                 assert_eq!(session.history_bf16_bits(), history);
                 let retry = session.prepare(&input, &residual).unwrap();
-                assert!(
-                    retry
-                        .output()
-                        .current
-                        .iter()
-                        .zip(expected_current)
-                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                let next = retry.output();
+                assert_eq!(next.position, step as u32);
+                assert_preview_bits(
+                    "output_projection",
+                    &next.output_projection,
+                    &expected_output_projection,
                 );
+                assert_preview_bits("convolved", &next.convolved, &expected_convolved);
+                assert_preview_bits("current", &next.current, &expected_current);
+                match (next.saved_residual.as_deref(), expected_saved.as_deref()) {
+                    (Some(a), Some(b)) => assert_preview_bits("saved_residual", a, b),
+                    (None, None) => {}
+                    _ => panic!("saved_residual presence changed on retry"),
+                }
                 retry.commit()
             } else {
                 session.step(&input, &residual).unwrap()

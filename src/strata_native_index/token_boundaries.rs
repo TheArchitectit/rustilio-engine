@@ -123,35 +123,10 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         let start = self.index.header.sections[1].offset + t.offset;
         let norm = self.read_fp32(HEAD_NORM, 0, H)?;
         let normalized = rms(input, &norm)?;
-        let mut scores = Vec::with_capacity(VOCAB);
-        let mut row = [0.0; H];
-        let mut buffer = vec![0; MAX_NATIVE_HEAD_TILE_ROWS * width];
-        let mut best = f32::NEG_INFINITY;
-        let mut winning_id = 0;
-        for first in (0..VOCAB).step_by(MAX_NATIVE_HEAD_TILE_ROWS) {
-            let rows = MAX_NATIVE_HEAD_TILE_ROWS.min(VOCAB - first);
-            let tile = &mut buffer[..rows * width];
-            self.read_exact_at(start + (first * width) as u64, tile)?;
-            for packed in tile.chunks_exact(width) {
-                if width == S6_ROW_BYTES {
-                    decode_s6_trunk_row(packed, &mut row)?;
-                } else {
-                    for (&bits, out) in packed.as_chunks::<2>().0.iter().zip(&mut row) {
-                        *out = f32::from_bits(u32::from(u16::from_le_bytes(bits)) << 16);
-                    }
-                }
-                let raw = scalar_dense_dot(&normalized, &row);
-                if !raw.is_finite() {
-                    return Err(invalid("non-finite native head dot"));
-                }
-                let score = CAP * (raw * (1.0 / CAP)).tanh();
-                if score > best {
-                    best = score;
-                    winning_id = scores.len();
-                }
-                scores.push(score);
-            }
-        }
+        let (scores, winning_id) =
+            native_head_tiles(start, width, VOCAB, &normalized, |at, tile| {
+                self.read_exact_at(at, tile)
+            })?;
         Ok(NativeScalarHead {
             normalized,
             scores,
@@ -169,6 +144,45 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             .find(|t| t.name == name)
             .ok_or_else(|| invalid("missing native token matrix"))
     }
+}
+
+fn native_head_tiles(
+    start: u64,
+    width: usize,
+    tokens: usize,
+    normalized: &[f32],
+    mut read: impl FnMut(u64, &mut [u8]) -> Result<()>,
+) -> Result<(Vec<f32>, usize)> {
+    let mut scores = Vec::with_capacity(tokens);
+    let mut row = [0.0; H];
+    let mut buffer = vec![0; MAX_NATIVE_HEAD_TILE_ROWS * width];
+    let mut best = f32::NEG_INFINITY;
+    let mut winning_id = 0;
+    for first in (0..tokens).step_by(MAX_NATIVE_HEAD_TILE_ROWS) {
+        let rows = MAX_NATIVE_HEAD_TILE_ROWS.min(tokens - first);
+        let tile = &mut buffer[..rows * width];
+        read(start + (first * width) as u64, tile)?;
+        for packed in tile.chunks_exact(width) {
+            if width == S6_ROW_BYTES {
+                decode_s6_trunk_row(packed, &mut row)?;
+            } else {
+                for (&bits, out) in packed.as_chunks::<2>().0.iter().zip(&mut row) {
+                    *out = f32::from_bits(u32::from(u16::from_le_bytes(bits)) << 16);
+                }
+            }
+            let raw = scalar_dense_dot(normalized, &row);
+            if !raw.is_finite() {
+                return Err(invalid("non-finite native head dot"));
+            }
+            let score = CAP * (raw * (1.0 / CAP)).tanh();
+            if score > best {
+                best = score;
+                winning_id = scores.len();
+            }
+            scores.push(score);
+        }
+    }
+    Ok((scores, winning_id))
 }
 
 fn check_extent(t: &Tensor, stride: usize) -> Result<()> {
@@ -204,4 +218,89 @@ fn decode_s6_trunk_row(packed: &[u8], out: &mut [f32; H]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_head_preserves_lower_id_tie_across_tiles_after_late_retry() {
+        let width = H * 2;
+        let rows = MAX_NATIVE_HEAD_TILE_ROWS * 2 + 1;
+        let start = 4096_u64;
+        let mut x = [0.0; H];
+        x[0] = 1.0;
+        let mut requests = Vec::new();
+        let failure_at = start + (width * (rows - 1)) as u64;
+        let mut fail = true;
+        let mut read = |at: u64, b: &mut [u8]| {
+            requests.push((at, b.len()));
+            if at == failure_at && fail {
+                fail = false;
+                return Err(invalid("injected final native head tile failure"));
+            }
+            b.fill(0);
+            for (offset, row) in b.chunks_exact_mut(width).enumerate() {
+                let id = (at - start) as usize / width + offset;
+                if [3, MAX_NATIVE_HEAD_TILE_ROWS, rows - 1].contains(&id) {
+                    row[..2].copy_from_slice(&0x3f80_u16.to_le_bytes());
+                }
+            }
+            Ok(())
+        };
+        let err = native_head_tiles(start, width, rows, &x, &mut read).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("injected final native head tile failure")
+        );
+        let (scores, winner) = native_head_tiles(start, width, rows, &x, read).unwrap();
+        assert_eq!(winner, 3);
+        assert_eq!(scores.len(), rows);
+        assert!(scores[3].is_sign_positive() && scores[3] > scores[0]);
+        assert_eq!(
+            scores[3].to_bits(),
+            scores[MAX_NATIVE_HEAD_TILE_ROWS].to_bits()
+        );
+        assert_eq!(scores[3].to_bits(), scores[rows - 1].to_bits());
+        assert_eq!(
+            requests,
+            [
+                (start, MAX_NATIVE_HEAD_TILE_ROWS * width),
+                (
+                    start + (MAX_NATIVE_HEAD_TILE_ROWS * width) as u64,
+                    MAX_NATIVE_HEAD_TILE_ROWS * width
+                ),
+                (failure_at, width),
+            ]
+            .repeat(2)
+        );
+    }
+
+    #[test]
+    fn native_head_rejects_non_finite_dense_weight_and_s6_scale() {
+        let x = [1.0; H];
+        let err = native_head_tiles(4096, H * 2, 1, &x, |at, tile| {
+            assert_eq!((at, tile.len()), (4096, H * 2));
+            tile.fill(0);
+            tile.last_chunk_mut::<2>()
+                .unwrap()
+                .copy_from_slice(&0x7fc0_u16.to_le_bytes());
+            Ok(())
+        })
+        .unwrap_err();
+        assert!(err.to_string().contains("non-finite native head dot"));
+        let err = native_head_tiles(4096, S6_ROW_BYTES, 1, &x, |at, tile| {
+            assert_eq!((at, tile.len()), (4096, S6_ROW_BYTES));
+            tile.fill(0);
+            let last_scale = S6_ROW_BYTES - S6_BLOCK_BYTES;
+            tile[last_scale..last_scale + 2].copy_from_slice(&0x7e00_u16.to_le_bytes());
+            Ok(())
+        })
+        .unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("non-finite native S6_K head scale")
+        );
+    }
 }

@@ -818,6 +818,51 @@ mod tests {
     }
 
     #[test]
+    fn native_supported_token_profile_rejects_geometry_and_codec_before_weights() {
+        let norm = |name: &str| Tensor {
+            name: name.to_owned(),
+            format: "F32".to_owned(),
+            shape: vec![H as u64],
+            offset: 0,
+            bytes: (4 * H) as u64,
+        };
+        let embed = Tensor {
+            name: "model.llm.embed.weight".to_owned(),
+            format: "Q8_ROW".to_owned(),
+            shape: vec![201024, H as u64],
+            offset: 8192,
+            bytes: (201024 * (H + 4) - 1) as u64,
+        };
+        let head = Tensor {
+            name: "model.llm.unembed.weight".to_owned(),
+            format: "F16".to_owned(),
+            shape: vec![201024, H as u64],
+            offset: 8192,
+            bytes: (201024 * H * 2) as u64,
+        };
+        let mut reader = projection_reader(vec![
+            norm("model.llm.embed_norm.weight"),
+            norm("model.llm.norm.weight"),
+            embed,
+            head,
+        ]);
+        let cfg = serde_json::json!({"text_config": {
+            "vocab_size": 201024, "unpadded_vocab_size": 200058, "hidden_size": H,
+            "rms_norm_eps": 1e-6, "final_logit_softcapping": 30.0,
+        }});
+        reader.index.scalar_token_profile =
+            super::super::token_boundaries::TokenProfile::from_config(Some(&cfg));
+        let embedding = reader.read_native_text_embedding_scalar(0).unwrap_err();
+        assert!(
+            embedding
+                .to_string()
+                .contains("invalid native token matrix geometry")
+        );
+        let head = reader.eval_native_text_head_scalar(&[0.0; H]).unwrap_err();
+        assert!(head.to_string().contains("unsupported native head codec"));
+    }
+
+    #[test]
     fn native_projection_bfloat16_alias_matches_canonical_row_plan() {
         for format in ["BF16", "bfloat16"] {
             let reader = projection_reader(vec![Tensor {
