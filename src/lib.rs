@@ -39,6 +39,7 @@ pub mod qwen36_memory;
 pub mod qwen36_operators;
 #[cfg(feature = "qwen36-tokenizer")]
 pub mod qwen36_tokenizer;
+pub mod shard_manifest;
 #[cfg(feature = "smollm2")]
 pub mod smollm2;
 #[cfg(feature = "strata-native-index")]

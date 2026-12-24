@@ -100,7 +100,7 @@ listed here.
 - [x] 33c IQ1_M decoder
 - [x] 33d Q2_0 decoder
 - [x] 34 dense FFN shard operator
-- [ ] 35 shard manifest validation
+- [x] 35 shard manifest validation
 - [ ] 36 dense text scaffold
 - [ ] 37 real FFN slice (data-gated)
 
