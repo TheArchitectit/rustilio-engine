@@ -5,6 +5,7 @@ pub mod bank_ceiling;
 #[cfg(feature = "cuda")]
 pub mod cuda;
 pub mod driver;
+pub mod ffn_shard;
 pub mod fixtures;
 #[cfg(feature = "gguf")]
 pub mod gguf;
