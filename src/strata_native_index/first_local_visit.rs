@@ -6012,6 +6012,71 @@ mod tests {
     }
 
     #[cfg(feature = "inkling2-tokenizer")]
+    #[test]
+    #[ignore = "requires the pinned SQ10 raw tokenizer and tagged generated-token captures"]
+    fn native_text_late_read_failure_keeps_prior_delta_and_resets_request() {
+        use crate::{Error, Stop, inkling2_tokenizer::Inkling2Tokenizer};
+        let file = PathBuf::from(std::env::var("INKLING_NATIVE_RAW_TOKENIZER").unwrap());
+        let codec = Inkling2Tokenizer::load(&file).unwrap();
+        let root = PathBuf::from(std::env::var("INKLING_NATIVE_GREEDY").unwrap());
+        let (mut source, fixtures, greedy) = token_step_fixtures(
+            &root,
+            "a97796119cdd33e1ae909818164217d67dd4ae0f666a3eeffd0dd9d87c3e115f",
+            "94947bc9bbe062dce5b91c9f417cbaf60af830cc9143f02c06e590f161634b30",
+        );
+        let expected = native_text_shared_request_reads(
+            &fixtures,
+            &[TOKEN_EMBEDDING_READS[0], GREEDY_EMBEDDING_READS],
+            0,
+        );
+        let tail = *expected.last().unwrap();
+        assert_eq!(expected.iter().filter(|r| r.0 == tail.0).count(), 2);
+        source.fail_once_at = Some(tail.0);
+        source.prior_matching_reads = 1;
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let cap = 48 * 256 * 1024;
+        let mark = reader.source.requested.len();
+        let mut visible = Vec::new();
+        let failed = reader.observe_native_scalar_text(&codec, "!", 2, 3, cap, |delta| {
+            visible.push(delta.to_owned());
+            Ok::<(), Error>(())
+        });
+        assert!(matches!(failed, Err(Error::Backend(message)) if message.contains("injected")));
+        assert_eq!(visible, ["pip"]);
+        assert_eq!(&reader.source.requested[mark..], expected);
+        assert!(reader.source.fail_once_at.is_none());
+        let after_error = reader.source.requested.len();
+
+        let filled = reader
+            .observe_native_scalar_text(
+                &codec,
+                "!",
+                2,
+                1,
+                cap,
+                |_| -> std::result::Result<(), Error> {
+                    panic!("no output when the prompt fills the context")
+                },
+            )
+            .unwrap();
+        assert_eq!(filled.generation.stop, Stop::ContextLimit);
+        assert!(filled.generation.tokens.is_empty());
+        assert!(filled.text.is_empty());
+        assert_eq!(reader.source.requested.len(), after_error);
+
+        let retry = reader
+            .generate_native_scalar_text(&codec, "!", 2, 3, cap)
+            .unwrap();
+        assert_eq!(
+            retry.generation.tokens,
+            [greedy[0]["winner"][0], greedy[1]["winner"][0]]
+        );
+        assert_eq!(retry.generation.stop, Stop::TokenLimit);
+        assert_eq!(retry.text, "pip install");
+        assert_eq!(&reader.into_inner().requested[after_error..], expected);
+    }
+
+    #[cfg(feature = "inkling2-tokenizer")]
     fn native_text_shared_request_reads(
         fixtures: &[PrefixFixture],
         embeddings: &[[Range; 3]],
