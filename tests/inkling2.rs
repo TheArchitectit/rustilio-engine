@@ -46,6 +46,7 @@ impl Read for Covered {
     }
 }
 
+// spec: inkling2-packed-moe-01, inkling2-packed-moe-02
 #[test]
 #[ignore = "requires exact pinned real Inkling ranges and the independent oracle"]
 fn real_inkling2_descriptors_and_layer_zero_packed_moe_match_oracle() {

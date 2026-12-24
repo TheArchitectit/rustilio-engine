@@ -38,6 +38,7 @@ struct Message {
     content: String,
 }
 
+// spec: inkling2-text-chat-prompt-01, inkling2-text-chat-prompt-02, inkling2-text-chat-prompt-03
 #[test]
 #[ignore = "requires the exact packed prefix and independently rendered text-chat evidence"]
 fn actual_text_chat_matches_independent_bytes_and_ids_and_protects_literal_segments() {

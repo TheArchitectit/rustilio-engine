@@ -89,6 +89,7 @@ fn track(g: &CodaStaticOutput, w: &Row, maxima: &mut [f32; 11]) {
     }
 }
 
+// spec: inkling2-coda-continuation-01
 #[test]
 #[ignore = "requires exact packed coda-entry and layer-19 provider proofs"]
 fn packed_interior_coda_keeps_bank_and_adds_current_in_controlled_and_linked_visits() {

@@ -64,6 +64,7 @@ fn load<T: serde::de::DeserializeOwned>(dir: &Path) -> T {
     serde_json::from_slice(&fs::read(dir.join("oracle.json")).unwrap()).unwrap()
 }
 
+// spec: inkling2-repeat-entry-controller-01
 #[test]
 #[ignore = "requires exact provider ranges and independently checked first-pass states"]
 fn checked_repeat_entry_controllers_use_real_predecessor_banks_and_controlled_mlp_input() {

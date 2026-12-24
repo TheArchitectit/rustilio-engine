@@ -56,6 +56,7 @@ impl Read for Payload<'_> {
     }
 }
 
+// spec: inkling2-first-swa-01, inkling2-first-swa-02
 #[test]
 #[ignore = "requires the independent reference and pinned Inkling embedding and SWA ranges"]
 fn actual_inkling2_embeddings_and_first_swa_match_at_five_causal_positions() {

@@ -190,6 +190,7 @@ fn retry_same(g: &CodaExitOutput, b: &CodaExitOutput) {
     }
 }
 
+// spec: inkling2-coda-exit-01
 #[test]
 #[ignore = "requires packed coda provider proofs for every coda layer"]
 fn final_global_q8_coda_uses_independent_query_key_value_depth_mixes() {

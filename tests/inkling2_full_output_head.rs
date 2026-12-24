@@ -55,6 +55,7 @@ impl Seek for DenyLast<'_> {
     }
 }
 
+// spec: inkling2-full-output-head-01
 #[test]
 #[ignore = "requires the verified 489,741,984-byte unpadded provider region and independent full score oracle"]
 fn every_actual_unpadded_inkling_cpu_score_matches_controlled_reference() {

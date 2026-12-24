@@ -56,6 +56,7 @@ fn load<T: serde::de::DeserializeOwned>(dir: &Path) -> T {
     serde_json::from_slice(&fs::read(dir.join("oracle.json")).unwrap()).unwrap()
 }
 
+// spec: inkling2-second-core-block-boundary-01
 #[test]
 #[ignore = "requires exact provider evidence through the second static core segment"]
 fn actual_second_static_core_checks_new_boundary_bank_and_atomic_rollback() {

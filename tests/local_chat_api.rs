@@ -69,6 +69,7 @@ fn body(text: &str, n: usize) -> Value {
     json!({"model":MODEL_ID,"messages":[{"role":"user","content":text}],"max_completion_tokens":n,"stream":false})
 }
 
+// spec: qwen36-local-chat-api-01
 #[test]
 fn loopback_chat_has_structured_stops_usage_and_errors() {
     let server = LoopbackChat::bind(0).unwrap();
@@ -364,6 +365,7 @@ fn stream_request(port: u16, n: usize, split: bool) -> String {
     wire::request("POST", PATH, port, &input.to_string(), "")
 }
 
+// spec: qwen36-local-chat-stream-01
 #[test]
 fn text_frames_arrive_live_and_finish_with_exact_usage() {
     use rustilio_engine::{Stop, local_chat_api::ServeOutcome};
@@ -515,6 +517,7 @@ fn tcp_reset_stops_future_decode_and_does_not_end_server() {
     assert_eq!(answer["choices"][0]["message"]["content"], "Hello");
 }
 
+// spec: qwen36-standard-sdk-interop-01
 #[test]
 #[ignore = "requires the released OpenAI Python and JavaScript SDKs"]
 fn official_sdks_read_the_suite_and_raise_on_failures() {
@@ -673,6 +676,7 @@ fn anthropic_input(stream: bool, n: usize) -> Value {
     json!({"model":MODEL_ID,"messages":[{"role":"user","content":[{"type":"text","text":"o"},{"type":"text","text":"k"}]}],"max_tokens":n,"thinking":{"type":"disabled"},"stream":stream})
 }
 
+// spec: qwen36-anthropic-local-messages-01
 #[test]
 fn anthropic_text_json_and_pure_count_use_the_same_typed_input() {
     let server = LoopbackChat::bind(0).unwrap();

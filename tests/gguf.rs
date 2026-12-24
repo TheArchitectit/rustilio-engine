@@ -61,6 +61,7 @@ const B: Entry<'static> = Entry {
     offset: 16384,
 };
 
+// spec: qwen36-gguf-foundation-01
 #[test]
 fn bounded_index_checks_tensor_alignment_extents_and_types() {
     let valid = header(&[A, B], 32);
@@ -247,6 +248,7 @@ impl Read for VerifiedCoverage {
     }
 }
 
+// spec: qwen36-gguf-foundation-02
 #[test]
 #[ignore = "requires exact pinned real-pack ranges and independent gguf oracle"]
 fn real_qwen36_all_descriptors_and_quant_rows_match_independent_oracle() {
@@ -386,6 +388,7 @@ struct AttentionProof {
     value: Vec<Vec<f32>>,
 }
 
+// spec: qwen36-gguf-foundation-03, qwen36-attention-recurrence-01
 #[test]
 #[ignore = "requires exact pinned real-pack tensor ranges and independent NumPy oracle"]
 fn real_qwen36_stateful_mixers_match_independent_oracle() {
@@ -579,6 +582,7 @@ struct BlockStep {
     denied: (u64, u64),
 }
 
+// spec: qwen36-decoder-block-01
 #[test]
 #[ignore = "requires pinned checkpoint embeddings and packed first-block reference ranges"]
 fn real_qwen36_complete_first_block_matches_independent_oracle() {
@@ -731,12 +735,14 @@ struct StackStep {
     value: Option<Vec<f32>>,
 }
 
+// spec: qwen36-four-block-stack-01
 #[test]
 #[ignore = "requires pinned four-block GGUF spans and independent full prefix oracle"]
 fn real_qwen36_four_block_stack_matches_independent_oracle() {
     prove_stack(false);
 }
 
+// spec: qwen36-file-backed-01
 #[test]
 #[ignore = "requires pinned four-block GGUF spans and independent full prefix oracle"]
 fn real_qwen36_four_block_stack_file_backed_matches_independent_oracle() {
@@ -1051,6 +1057,7 @@ struct BaseLayerProof {
     denied: (u64, u64),
 }
 
+// spec: qwen36-streamed-base-01
 #[test]
 #[ignore = "requires exact pinned two-position base decoder ranges and independent full-base oracle"]
 fn real_qwen36_full_base_decoder_matches_independent_oracle() {
@@ -1196,6 +1203,7 @@ struct HeadProof {
     coverage: Vec<(u64, u64)>,
 }
 
+// spec: qwen36-vocabulary-head-01
 #[cfg(feature = "qwen36-tokenizer")]
 #[test]
 #[ignore = "requires strict full packed vocabulary ranges and the exact official Qwen3.6 tokenizer"]
@@ -1410,6 +1418,7 @@ mod qwen36_generation {
         Limit,
         Rollback,
     }
+    // spec: qwen36-greedy-generation-01
     #[test]
     #[ignore = "requires exact packed Qwen3.6 greedy continuation ranges and independent oracle"]
     fn real_qwen36_raw_greedy_uses_shared_loop() {
@@ -1860,6 +1869,7 @@ mod qwen36_generation {
             }
         }
     }
+    // spec: qwen36-chat-continuation-01
     #[test]
     #[ignore = "requires the three checked Qwen3.6 packed chat feedback range sources"]
     fn real_chat_feedback_shared_loop() {
@@ -2066,6 +2076,7 @@ mod qwen36_generation {
         }
     }
 
+    // spec: qwen36-packed-text-chat-02
     #[cfg(feature = "local-chat-api")]
     #[test]
     #[ignore = "requires the four exact packed Qwen3.6 answer-only evidence stores"]
@@ -2327,6 +2338,7 @@ mod qwen36_generation {
     }
 }
 
+// spec: qwen36-packed-text-chat-01
 #[cfg(feature = "qwen36-tokenizer")]
 #[test]
 #[ignore = "requires pinned packed template prefix, tokenizer and independent Jinja output"]

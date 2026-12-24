@@ -53,6 +53,7 @@ fn load<T: serde::de::DeserializeOwned>(dir: &Path) -> T {
     serde_json::from_slice(&fs::read(dir.join("oracle.json")).unwrap()).unwrap()
 }
 
+// spec: inkling2-first-core-visit-01
 #[test]
 #[ignore = "requires layered exact-range Inkling oracles through first core visit"]
 fn actual_first_core_visit_uses_new_depth_bank_and_rolls_back_all_seven_layers() {

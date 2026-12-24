@@ -90,6 +90,7 @@ fn track(g: &CodaStaticOutput, w: &Row, maxima: &mut [f32; 11]) {
     }
 }
 
+// spec: inkling2-coda-tail-static-01
 #[test]
 #[ignore = "requires packed coda provider proofs for physical layers 18 through 22"]
 fn atomically_runs_the_last_two_static_q8_coda_visits() {

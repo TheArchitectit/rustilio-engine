@@ -3,6 +3,7 @@
 use rustilio_engine::inkling2_tokenizer::Inkling2Tokenizer;
 use std::io::Write;
 
+// spec: inkling2-raw-tokenizer-01
 #[test]
 fn refuses_unpinned_artifact_before_parsing() {
     let mut f = tempfile::NamedTempFile::new().unwrap();
@@ -53,6 +54,7 @@ mod real {
         invalid_ids: Vec<Token>,
     }
 
+    // spec: inkling2-raw-tokenizer-01, inkling2-raw-tokenizer-02, inkling2-raw-tokenizer-03
     #[test]
     #[ignore = "requires the verified public tokenizer bytes and independent Strata oracle"]
     fn real_inkling_tokenizer_matches_strata() {

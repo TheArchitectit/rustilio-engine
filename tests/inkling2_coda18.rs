@@ -80,6 +80,7 @@ fn max_delta(got: &[f32], expected: &[f32]) -> f32 {
         .fold(0.0, f32::max)
 }
 
+// spec: inkling2-coda-entry-01
 #[test]
 #[ignore = "requires pinned physical-layer-18 provider ranges and the controlled input oracle"]
 fn actual_coda_entry_commits_only_after_every_stage_on_controlled_predecessors() {

@@ -74,6 +74,7 @@ fn load<T: serde::de::DeserializeOwned>(dir: &Path) -> T {
     serde_json::from_slice(&fs::read(dir.join("oracle.json")).unwrap()).unwrap()
 }
 
+// spec: inkling2-first-pass-completion-01
 #[test]
 #[ignore = "requires exact provider evidence through the final global visit of the first core pass"]
 fn actual_final_first_pass_global_visit_checks_four_entry_queries_and_rolls_back_eighteen_layers() {

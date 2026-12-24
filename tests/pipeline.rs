@@ -5,6 +5,7 @@ use rustilio_engine::{
 };
 use std::cell::Cell;
 
+// spec: session-resident-activations-01
 #[test]
 fn rejects_invalid_layouts_before_any_backend_call() {
     let narrow = Matrix::new(1, 2, &[1., 1.]).unwrap();

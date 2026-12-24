@@ -87,6 +87,7 @@ fn artifacts() -> (Inkling2Tokenizer, Fixture) {
     (Inkling2Tokenizer::load(&tokenizer).unwrap(), fixture)
 }
 
+// spec: inkling2-text-output-dialect-01
 #[test]
 #[ignore = "requires the exact packed tokenizer and independent Strata output fixture"]
 fn actual_ids_match_independent_per_token_reasoning_content_and_stops() {
@@ -121,6 +122,7 @@ fn actual_ids_match_independent_per_token_reasoning_content_and_stops() {
     }
 }
 
+// spec: inkling2-text-output-dialect-02
 #[test]
 #[ignore = "requires the exact pinned IDs; these are RUSTILIO-only invariants"]
 fn exact_ids_keep_boundary_safety_invariants_separate_from_parity() {

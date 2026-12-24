@@ -73,6 +73,7 @@ fn load<T: serde::de::DeserializeOwned>(dir: &Path) -> T {
     serde_json::from_slice(&fs::read(dir.join("oracle.json")).unwrap()).unwrap()
 }
 
+// spec: inkling2-global-prelude-01
 #[test]
 #[ignore = "requires exact independent causal prelude and global attention evidence"]
 fn actual_inkling2_complete_prelude_matches_global_dynamic_reference_and_retries() {

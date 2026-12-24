@@ -52,6 +52,7 @@ fn load<T: serde::de::DeserializeOwned>(dir: &Path) -> T {
     serde_json::from_slice(&fs::read(dir.join("oracle.json")).unwrap()).unwrap()
 }
 
+// spec: inkling2-static-prelude-01, inkling2-static-prelude-02
 #[test]
 #[ignore = "requires exact independent SWA, layer-zero and static continuation evidence"]
 fn actual_inkling2_five_static_layers_match_the_independent_causal_stack() {

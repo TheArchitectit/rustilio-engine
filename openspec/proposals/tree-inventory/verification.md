@@ -29,22 +29,24 @@ against the committed inventory documents and `id-map.md`. Read-only.
 - No requirement ID was added outside the active `alternate-driver-support`
   change.
 
-## After application (2026-12-24, D-1)
+## After application and binding (2026-12-24)
 
-The map was applied after this verification. Re-checked:
+The map was applied (D-1) and 53 IDs were bound to named tests (55 placements,
+`test-bindings.md`). Re-checked:
 
 | Check | Result |
 | --- | --- |
 | Requirement IDs in the tree | 67 |
 | Requirements | 67 |
-| Disposition rows | 58 |
-| Marker-covered | 9 |
+| Disposition rows | 5 |
+| Marker-covered | 62 |
 | Unhandled | 0 |
-| `// spec:` bindings added | 0 |
+| Test placements bound | 55 (53 unique IDs) |
 | `openspec validate --all --strict` | 40/40 |
 
-The inventory checks above still hold; the application only added ID comments
-and `NOT_RUN` rows. No source marker was added.
+The inventory checks above still hold. The two `strata-parity-baseline`
+requirements remain `NOT_RUN`: they are record/policy requirements with no
+executable test in this branch.
 
 ## What this does not prove
 

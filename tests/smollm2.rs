@@ -4,6 +4,7 @@ use rustilio_engine::{Error, PreparedModel, Runtime, Stop, check_parity, smollm2
 use serde::Deserialize;
 use std::{fs, path::Path, process::Command};
 
+// spec: smollm2-cpu-01
 #[test]
 fn missing_checkpoint_fails_without_generation() {
     let args = [
@@ -37,6 +38,7 @@ struct Oracle {
     limit: usize,
 }
 
+// spec: smollm2-cpu-01, smollm2-cpu-02
 #[test]
 #[ignore = "requires the pinned external checkpoint and locally generated independent oracle"]
 fn true_checkpoint_same_runtime_full_vocab_and_isolation() {

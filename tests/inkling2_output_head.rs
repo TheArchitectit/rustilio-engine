@@ -67,6 +67,7 @@ impl Backend for InvalidScores {
     }
 }
 
+// spec: inkling2-sampled-output-head-01
 #[test]
 #[ignore = "requires pinned range provider proof and controlled first-pass inputs"]
 fn actual_inkling_cpu_output_depth_and_sampled_head_with_unpadded_bounds() {

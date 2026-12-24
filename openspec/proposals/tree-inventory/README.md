@@ -1,11 +1,12 @@
 # Tree inventory and proposals — index
 
-**Queue:** items 1–12 of `openspec/AUTOMATED-RUN-QUEUE.md`, executed 2026-12-24 on
+**Queue:** items 1–13 of `openspec/AUTOMATED-RUN-QUEUE.md`, executed 2026-12-24 on
 `work/openspec-automated-run`.
-**Status:** **applied 2026-12-24 (D-1).** The 55 proposed IDs and 55 new
-`NOT_RUN` dispositions are in the tree; no `// spec:` binding was added.
-`openspec validate` is 40/40 and traceability is 9/67 covered, 58 dispositioned,
-0 unhandled. See [`verification.md`](verification.md).
+**Status:** **applied and bound 2026-12-24.** The 55 proposed IDs are in the
+tree; 53 are bound to named tests (55 placements) and 2 parity-ledger
+requirements remain `NOT_RUN`. `openspec validate` is 40/40 and traceability is
+**62/67 covered, 5 dispositioned, 0 unhandled**. See
+[`test-bindings.md`](test-bindings.md) and [`verification.md`](verification.md).
 
 ## Index
 
@@ -17,6 +18,7 @@
 | [`id-map.md`](id-map.md) | Whole-tree proposed ID/disposition map | 67 requirements; 12 existing; 55 proposed; 0 duplicates |
 | [`dispositions.md`](dispositions.md) | Ledger review and D-4 expiry gap | 3 rows; 0 unhandled |
 | [`verification.md`](verification.md) | Live-tree verification of the inventory and ID map | PASS: 41/67; 0 duplicates or mismatches |
+| [`test-bindings.md`](test-bindings.md) | Which test each adopted ID is bound to | 53 bound / 2 unbound |
 
 The inventories cover the 39 non-alternate capabilities: **55 requirements,
 105 scenarios, 0 IDs**. The active `alternate-driver-support` change is
@@ -44,9 +46,10 @@ dispositions.
 
 ## Next owner decisions
 
-1. **D-1:** **applied** (ID scheme adopted 2026-12-24).
-2. **D-4:** name the owner and expiry for the three `NOT_RUN` lane rows; the
-   55 adopted rows also need an owner decision for their expiry.
+1. **D-1:** **applied and bound** (ID scheme adopted 2026-12-24; 53 IDs bound,
+   2 parity requirements still `NOT_RUN`).
+2. **D-4:** name the owner and expiry for the three `NOT_RUN` lane rows and the
+   two parity rows.
 3. **D-5:** promote the nvdriver lane only after Sprint 05's three green runs.
 
 ## Run logs

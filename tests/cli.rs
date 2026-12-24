@@ -7,6 +7,7 @@ fn invoke(args: &[&str]) -> Output {
         .unwrap()
 }
 
+// spec: session-resident-activations-03
 #[test]
 fn cpu_cli_runs_all_models() {
     for (fixture, expected) in [

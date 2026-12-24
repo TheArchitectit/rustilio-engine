@@ -89,6 +89,7 @@ fn track(g: &CodaStaticOutput, w: &Row, maxima: &mut [f32; 11]) {
     }
 }
 
+// spec: inkling2-coda-q8-01
 #[test]
 #[ignore = "requires three exact packed coda provider proofs"]
 fn first_q8_coda_layer_matches_independent_controlled_and_linked_reference() {

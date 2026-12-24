@@ -169,6 +169,7 @@ fn read_proof(name: &str) -> PathBuf {
     PathBuf::from(std::env::var_os(name).expect("missing proof directory"))
 }
 
+// spec: inkling2-coda-head-link-01
 #[test]
 #[ignore = "requires all pinned provider coda ranges, sampled/full head carriers, and independent head-link oracle"]
 fn six_coda_visits_and_full_head_commit_only_after_success() {

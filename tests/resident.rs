@@ -60,6 +60,7 @@ impl Drop for CountingProjection<'_> {
     }
 }
 
+// spec: session-resident-activations-02
 #[test]
 fn one_prepared_model_reuses_weights_across_independent_requests() {
     for (fixture, loads, dispatches) in [

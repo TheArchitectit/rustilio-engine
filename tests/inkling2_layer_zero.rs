@@ -35,6 +35,7 @@ struct Position {
     cutoff_gap: f32,
 }
 
+// spec: inkling2-layer-zero-01, inkling2-layer-zero-02
 #[test]
 #[ignore = "requires pinned real Inkling SWA and first-layer MoE ranges"]
 fn actual_inkling2_physical_layer_zero_matches_at_five_positions_and_commits_atomically() {
