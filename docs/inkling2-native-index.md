@@ -154,3 +154,7 @@ The fixed `start_native_scalar_two_local_prelude` wrapper threads the same retai
 ## Fixed first core visit
 
 `start_native_scalar_first_core_prefix` adds local physical layer six on pass zero to the fixed mixed prelude. At L6, attention mixes the L0 block with the incoming L5 output. The tail retains that L5 output as a second block and forwards its convolved output directly to the MLP residual boundary. MLP depth sees the two saved blocks in chronological order. The prefix stages all seven visits together and returns the two saved residual vectors and the L6 output after commit. The K/V cap covers the seven logical cache payloads, not host memory. This does not run another core layer, a controller, a repeat, or a full token.
+
+## First core residual block
+
+`start_native_scalar_first_core_block_prefix` continues from L6 through L11 on pass zero: local L7–L10 and global L11. All six core visits still use no controller. L7 through L11 consume the two retained blocks and the preceding draft's current. The global L11 uses split depth inputs, dynamic K/V taps and staged global FP16 cache pages. It does not save a third block. The combined cache cap covers ten local and two global logical payloads. All twelve visit drafts finish before publication; no repeat, next residual block, or full token is included.

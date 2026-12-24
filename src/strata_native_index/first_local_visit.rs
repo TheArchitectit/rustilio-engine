@@ -115,6 +115,31 @@ pub struct NativeScalarFirstCorePrefixStep {
     pub current: Vec<f32>,
 }
 
+const FIRST_CORE_BLOCK_END: usize = 2 * CORE_START;
+const FIRST_CORE_BLOCK_GLOBAL: usize = FIRST_CORE_BLOCK_END - 1;
+
+/// Fixed native prelude and first core residual block, through physical L11
+/// on pass zero. This prefix does not load controllers or start another pass.
+pub struct NativeScalarFirstCoreBlockPrefix<'a, R> {
+    first: NativeScalarFirstCorePrefix<'a, R>,
+    remaining: Vec<VisitCore>,
+}
+
+/// Pending twelve-visit prefix. Drop leaves every accepted visit unchanged.
+#[must_use = "dropping the draft abandons the prelude and first core block"]
+pub struct NativeScalarFirstCoreBlockPrefixDraft<'a> {
+    first: NativeScalarFirstCorePrefixDraft<'a>,
+    remaining: Vec<VisitDraft<'a>>,
+}
+
+/// Retained L0 and L6 residual blocks in order, and the output after L11.
+#[derive(Debug)]
+pub struct NativeScalarFirstCoreBlockPrefixStep {
+    pub position: u32,
+    pub saved_residuals: [Vec<f32>; 2],
+    pub current: Vec<f32>,
+}
+
 /// Pending first visit; dropping it abandons the cache and lag changes.
 #[must_use = "dropping the draft abandons the visit"]
 pub struct NativeScalarFirstLocalDraft<'a>(VisitDraft<'a>);
@@ -290,6 +315,57 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         })
     }
 
+    /// Start the fixed prelude plus L6 through L11 on pass zero. Checks the
+    /// full logical payload for ten reserved local caches and two staged global
+    /// caches before reading model weights. The cap does not cover host memory.
+    pub fn start_native_scalar_first_core_block_prefix(
+        &mut self,
+        max_positions: u32,
+        max_kv_payload_bytes: u64,
+    ) -> Result<NativeScalarFirstCoreBlockPrefix<'_, R>> {
+        let local = reserved_local_payload_bytes(max_positions)?;
+        let global = staged_global_payload_bytes(max_positions)?;
+        let additional_local = (CORE_START + 1)..FIRST_CORE_BLOCK_GLOBAL;
+        let remaining_bytes = additional_local.len() as u64 * local as u64 + global;
+        let minimum_first = (LOCAL_PRELUDE_VISITS as u64 + 1) * local as u64 + global;
+        if remaining_bytes + minimum_first > max_kv_payload_bytes {
+            return Err(invalid(
+                "native first core block prefix K/V payload exceeds declared budget",
+            ));
+        }
+        let first_bytes = max_kv_payload_bytes
+            .checked_sub(remaining_bytes)
+            .ok_or_else(|| {
+                invalid("native first core block prefix K/V payload exceeds declared budget")
+            })?;
+        for layer in additional_local.clone() {
+            self.check_local_prelude_layer(layer)?;
+        }
+        if !self
+            .index
+            .scalar_attention_profile
+            .as_ref()
+            .is_some_and(|p| !p.is_local(FIRST_CORE_BLOCK_GLOBAL))
+        {
+            return Err(invalid(
+                "native first core block requires tagged global physical layer eleven",
+            ));
+        }
+        let global_cache = NativeScalarFp16Kv::with_staged_global_payload(max_positions, global)?;
+        let first = self.start_native_scalar_first_core_prefix(max_positions, first_bytes)?;
+        let mut remaining = Vec::with_capacity(additional_local.len() + 1);
+        for layer in additional_local {
+            remaining.push(VisitCore::load(first.reader, layer, max_positions, local)?);
+        }
+        remaining.push(VisitCore::load_with_cache(
+            first.reader,
+            FIRST_CORE_BLOCK_GLOBAL,
+            max_positions,
+            global_cache,
+        )?);
+        Ok(NativeScalarFirstCoreBlockPrefix { first, remaining })
+    }
+
     fn check_local_prelude_layer(&self, layer: usize) -> Result<()> {
         if !self
             .index
@@ -352,14 +428,20 @@ impl VisitCore {
         &mut self,
         reader: &mut NativeTensorReader<R>,
         current: &[f32],
-        earlier_block: Option<&[f32]>,
+        earlier_blocks: &[&[f32]],
     ) -> Result<VisitDraft<'_>> {
-        // Caller preflights every position before beginning this prefix.
-        if (self.layer == 0) == earlier_block.is_some() {
-            return Err(invalid("unexpected native prelude residual block"));
+        // The only supported sequence here is the native contiguous pass-zero
+        // prefix through L11. A block starts at L0 and L6.
+        let expected = match self.layer {
+            0 => 0,
+            1..=CORE_START => 1,
+            _ if self.layer < FIRST_CORE_BLOCK_END => 2,
+            _ => return Err(invalid("unsupported native contiguous visit")),
+        };
+        if earlier_blocks.len() != expected {
+            return Err(invalid("unexpected native prefix residual block count"));
         }
-        let blocks = earlier_block.as_slice();
-        let inputs = reader.native_scalar_attention_depth(self.layer, blocks, current)?;
+        let inputs = reader.native_scalar_attention_depth(self.layer, earlier_blocks, current)?;
         let precache = self.precache.prepare(reader, inputs.as_inputs())?;
         let stage = precache.output();
         let cache = self.cache.prepare_append(&stage.key, &stage.value)?;
@@ -376,15 +458,16 @@ impl VisitCore {
         let next = tail.output();
         let one;
         let two;
-        let blocks: &[&[f32]] = match (self.layer, earlier_block, next.saved_residual.as_deref()) {
-            (0, None, Some(saved)) | (1..CORE_START, Some(saved), None) => {
+        let blocks: &[&[f32]] = match (self.layer, earlier_blocks, next.saved_residual.as_deref()) {
+            (0, [], Some(saved)) => {
                 one = [saved];
                 &one
             }
-            (CORE_START, Some(first), Some(saved)) => {
+            (CORE_START, [first], Some(saved)) => {
                 two = [first, saved];
                 &two
             }
+            (1..FIRST_CORE_BLOCK_END, _, None) if self.layer != CORE_START => earlier_blocks,
             _ => {
                 return Err(invalid(
                     "native prefix changed the retained blocks unexpectedly",
@@ -413,7 +496,7 @@ impl<R: Read + Seek> NativeScalarFirstLocalVisit<'_, R> {
         Ok(NativeScalarFirstLocalDraft(self.core.prepare(
             self.reader,
             current,
-            None,
+            &[],
         )?))
     }
 }
@@ -430,7 +513,7 @@ impl<R: Read + Seek> NativeScalarTwoLocalPrelude<'_, R> {
         let position = self.next_position();
         self.first.check_position(position)?;
         self.second.check_position(position)?;
-        let first = self.first.prepare(self.reader, current, None)?;
+        let first = self.first.prepare(self.reader, current, &[])?;
         let block = first
             .tail
             .output()
@@ -439,7 +522,7 @@ impl<R: Read + Seek> NativeScalarTwoLocalPrelude<'_, R> {
             .ok_or_else(|| invalid("native layer zero did not retain its residual block"))?;
         let second = self
             .second
-            .prepare(self.reader, &first.mlp.output().values, Some(block))?;
+            .prepare(self.reader, &first.mlp.output().values, &[block])?;
         Ok(NativeScalarTwoLocalDraft { first, second })
     }
 }
@@ -499,21 +582,12 @@ impl<R: Read + Seek> NativeScalarFirstCorePrefix<'_, R> {
     /// Stage the six prelude visits, then the first core visit, using the
     /// prelude draft's current and its retained L0 residual as L6 inputs.
     pub fn prepare(&mut self, current: &[f32]) -> Result<NativeScalarFirstCorePrefixDraft<'_>> {
-        self.first_core.check_position(self.next_position())?;
-        let prelude = prepare_contiguous(self.reader, &mut self.prelude, current)?;
-        let saved = prelude.visits[0]
-            .tail
-            .output()
-            .saved_residual
-            .as_deref()
-            .ok_or_else(|| invalid("native first core prefix lost layer zero's retained block"))?;
-        let first_core = self
-            .first_core
-            .prepare(self.reader, prelude.current(), Some(saved))?;
-        Ok(NativeScalarFirstCorePrefixDraft {
-            prelude,
-            first_core,
-        })
+        prepare_first_core(
+            self.reader,
+            &mut self.prelude,
+            &mut self.first_core,
+            current,
+        )
     }
 }
 
@@ -537,6 +611,106 @@ impl NativeScalarFirstCorePrefixDraft<'_> {
             current,
         }
     }
+}
+
+impl<R: Read + Seek> NativeScalarFirstCoreBlockPrefix<'_, R> {
+    pub fn next_position(&self) -> u32 {
+        self.first.next_position()
+    }
+
+    /// Stage all twelve physical visits with the same reader. Subsequent
+    /// visits receive both retained blocks from the uncommitted L0/L6 drafts.
+    pub fn prepare(
+        &mut self,
+        current: &[f32],
+    ) -> Result<NativeScalarFirstCoreBlockPrefixDraft<'_>> {
+        let position = self.next_position();
+        for core in &self.remaining {
+            core.check_position(position)?;
+        }
+        let NativeScalarFirstCorePrefix {
+            reader,
+            prelude,
+            first_core,
+        } = &mut self.first;
+        let first = prepare_first_core(reader, prelude, first_core, current)?;
+        let saved = [
+            first.prelude.visits[0]
+                .tail
+                .output()
+                .saved_residual
+                .as_deref(),
+            first.first_core.tail.output().saved_residual.as_deref(),
+        ];
+        let [Some(prelude_block), Some(core_block)] = saved else {
+            return Err(invalid("native first core block lost a retained residual"));
+        };
+        let mut remaining = Vec::<VisitDraft<'_>>::with_capacity(self.remaining.len());
+        for core in &mut self.remaining {
+            let previous = remaining
+                .last()
+                .map_or(first.current(), |draft| &draft.mlp.output().values);
+            remaining.push(core.prepare(reader, previous, &[prelude_block, core_block])?);
+        }
+        Ok(NativeScalarFirstCoreBlockPrefixDraft { first, remaining })
+    }
+}
+
+impl NativeScalarFirstCoreBlockPrefixDraft<'_> {
+    pub fn position(&self) -> u32 {
+        self.first.position()
+    }
+
+    pub fn current(&self) -> &[f32] {
+        &self
+            .remaining
+            .last()
+            .expect("fixed first core block continuation")
+            .mlp
+            .output()
+            .values
+    }
+
+    /// Publish the fully checked state of all twelve visits.
+    pub fn commit(self) -> NativeScalarFirstCoreBlockPrefixStep {
+        let NativeScalarFirstCorePrefixStep {
+            position,
+            saved_residuals,
+            mut current,
+        } = self.first.commit();
+        for visit in self.remaining {
+            let (at, saved, output) = visit.commit();
+            debug_assert_eq!(at, position);
+            debug_assert!(saved.is_none());
+            current = output;
+        }
+        NativeScalarFirstCoreBlockPrefixStep {
+            position,
+            saved_residuals,
+            current,
+        }
+    }
+}
+
+fn prepare_first_core<'a, R: Read + Seek>(
+    reader: &mut NativeTensorReader<R>,
+    prelude: &'a mut [VisitCore],
+    first_core: &'a mut VisitCore,
+    current: &[f32],
+) -> Result<NativeScalarFirstCorePrefixDraft<'a>> {
+    first_core.check_position(prelude[0].cache.next_position())?;
+    let prelude = prepare_contiguous(reader, prelude, current)?;
+    let saved = prelude.visits[0]
+        .tail
+        .output()
+        .saved_residual
+        .as_deref()
+        .ok_or_else(|| invalid("native first core prefix lost layer zero's retained block"))?;
+    let first_core = first_core.prepare(reader, prelude.current(), &[saved])?;
+    Ok(NativeScalarFirstCorePrefixDraft {
+        prelude,
+        first_core,
+    })
 }
 
 fn prepare_contiguous<'a, R: Read + Seek>(
@@ -563,7 +737,7 @@ fn prepare_contiguous<'a, R: Read + Seek>(
                 (previous.mlp.output().values.as_slice(), Some(block))
             }
         };
-        drafts.push(core.prepare(reader, input, saved)?);
+        drafts.push(core.prepare(reader, input, saved.as_slice())?);
     }
     Ok(ContiguousDraft { visits: drafts })
 }
@@ -1049,6 +1223,41 @@ mod tests {
                 "79a32f6c3c6d1a69083c11d913e97cf7108deede2d2992797d295345f9b9147d",
                 "10d6a9cd463f0f3866d3a494d27464e7c6e732ef918902c990ae3ac8ee2fc5af",
             ],
+            [
+                "4ef5e86690f3e80ecea0072ecefbd4eeaff92510441210d929ef37527fce9f4d",
+                "e394129ec99a370aece953c5770eb403604313f07e74612d147647b77cccbdc4",
+                "15dbc13c0698c093b2436de78ee18fce6f3fda8bc011f4465b7694d2318c22bc",
+                "40f230b98b8f20c380c1a60fab15d1b697de0527d3923058e020a83c7d60b2e3",
+                "5c057196b9e22739aaa6c959816990b18f14283fc920d8258dc619deb602be97",
+            ],
+            [
+                "38f59adbb430026f0dcd16e2340f8a1ef882ba60c3712272a281367c3480d317",
+                "a969e130f8f40c4a25d8f795e667e0a72fd2251fa3770010733a19eeb0e8bca8",
+                "ef4f5eab2cbcb43935703078fe3a97f687fea0ff5f08d507d56ac87892ad50fc",
+                "ba1b1a21f9a062c9af2253a6d6b4d9bf04ed6211a8ca4892f9cca67147737836",
+                "c5c388e20342215d27379e3c4c25ab80544ff5ccb3fb08d3aad532f585408056",
+            ],
+            [
+                "007a3c194e206b720acf55fa5725b61fd9dda99652e0764e6c69118dbd0d8f91",
+                "6e9adc6cea993031faca6cf689e033fa4409cc44d8d619e8e9c9293630cfa8e7",
+                "56b713515ed7ccbf4d71cded07a95ff54094539a150756746067488b0755b0cd",
+                "b6fe99ee80052fb6fc2326af86911c6cdb75ef45d45ab66a6a15d68618da7064",
+                "a20c88309801e4df40a802c9807548db63d27711eeb18e0a7606b35d175012e2",
+            ],
+            [
+                "b3f680b39fd2652917e1367a9f849013042d72573445a3a9cef9c79407ae5fca",
+                "02dabe3693ff10317e87f99afc6c63e0458595d7aaebd6326e67099e58938321",
+                "28d13d9c8f9afb63889021c3c314b149c234921ee40b537076a0f7cf33f52fbd",
+                "a751d30323a3d2229352cfa4bfb94a457b519fb9a5a3f0789b042449a2d8ac9d",
+                "74312de3bf3dfe9a1b98bd93bcea04c4302375e001532a0cc3cfb670ee8edd25",
+            ],
+            [
+                "5787d30866c876f430680cb736cd8ad0c9f4173233faf7710d60b2f1c2f8e384",
+                "df3a7977c066dd51fa84f3c034f63f6ee0fda7b0c4ec837b5c1c8275f32ce81e",
+                "081ffb075294cfa16339c485d6c410d84772ec5bef6b26a64c9ffedc2d3dd442",
+                "328f8374a0d309414cefa48a8f258d59dcf6d68264679c23d432d5c288b1d489",
+                "6fe5d80f639403e28b84da89ac9e65955969222a294608f24e9b1d3022141851",
+            ],
         ];
         for (name, digest) in [
             "static-report.json",
@@ -1099,7 +1308,7 @@ mod tests {
                 }
             }
         }
-        let global = layer == 5;
+        let global = matches!(layer, 5 | FIRST_CORE_BLOCK_GLOBAL);
         let tensor_count = 19 + usize::from(layer > 0) + 4 * usize::from(global);
         assert_eq!(static_map.len(), tensor_count);
         let selected: std::collections::BTreeSet<_> = expert_report["selected_by_position"]
@@ -1586,7 +1795,9 @@ mod tests {
         assert_eq!(expected.len(), 786);
     }
 
-    fn mixed_prefix_source(extra: Option<&str>) -> (Ranges, Vec<PrefixFixture>) {
+    fn mixed_prefix_source(
+        extra: impl IntoIterator<Item = PathBuf>,
+    ) -> (Ranges, Vec<PrefixFixture>) {
         let meta = Path::new(&std::env::var("INKLING_NATIVE_METADATA").unwrap()).join("sq10");
         let later = std::env::var("INKLING_NATIVE_LATER_LOCAL_VISITS").unwrap();
         let global = std::env::var("INKLING_NATIVE_FIRST_GLOBAL_VISIT").unwrap();
@@ -1611,7 +1822,7 @@ mod tests {
             Path::new(&later).join("L4"),
             PathBuf::from(global),
         ];
-        roots.extend(extra.map(PathBuf::from));
+        roots.extend(extra);
         let fixtures = roots
             .iter()
             .enumerate()
@@ -1624,7 +1835,7 @@ mod tests {
     #[ignore = "requires independently stitched SQ10 first core visit and six-visit prelude"]
     fn first_core_prefix_matches_tagged_two_block_boundary_and_rollback() {
         let l6 = std::env::var("INKLING_NATIVE_FIRST_CORE_VISIT").unwrap();
-        let (source, fixtures) = mixed_prefix_source(Some(&l6));
+        let (source, fixtures) = mixed_prefix_source(Some(PathBuf::from(l6)));
         let mut reader = NativeTensorReader::open(source).unwrap();
         let cap = 7 * 256 * 1024;
         assert!(
@@ -1751,5 +1962,131 @@ mod tests {
         assert_eq!(&reader.into_inner().requested[3..], expected);
         // Eight initialization reads per visit; 143 reads per step, four attempts.
         assert_eq!(expected.len(), 628);
+    }
+
+    #[test]
+    #[ignore = "requires independent SQ10 tagged captures through global physical layer eleven"]
+    fn first_core_block_prefix_matches_tagged_twelve_visit_rollback() {
+        let l6 = PathBuf::from(std::env::var("INKLING_NATIVE_FIRST_CORE_VISIT").unwrap());
+        let later =
+            PathBuf::from(std::env::var("INKLING_NATIVE_FIRST_CORE_BLOCK_CONTINUATION").unwrap());
+        let extra = std::iter::once(l6).chain((7..12).map(|layer| later.join(format!("L{layer}"))));
+        let (source, fixtures) = mixed_prefix_source(extra);
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let cap = 12 * 256 * 1024;
+        assert!(
+            reader
+                .start_native_scalar_first_core_block_prefix(0, cap)
+                .is_err()
+        );
+        assert!(
+            reader
+                .start_native_scalar_first_core_block_prefix(2, cap - 1)
+                .is_err()
+        );
+        assert!(
+            reader
+                .start_native_scalar_first_core_block_prefix(65, 2 * cap - 1)
+                .is_err()
+        );
+        assert_eq!(reader.source.requested.len(), 3);
+        let mut prefix = reader
+            .start_native_scalar_first_core_block_prefix(2, cap)
+            .unwrap();
+        assert!(prefix.prepare(&[0.0]).is_err());
+        for p in 0..2 {
+            let input: Vec<_> = (0..2304)
+                .map(|i| (((i * (97 + 20 * p) + 7 + 23 * p) % 503) as i32 - 251) as f32 / 128.0)
+                .collect();
+            if p == 1 {
+                let accepted = |prefix: &NativeScalarFirstCoreBlockPrefix<'_, Ranges>| {
+                    assert_eq!(prefix.next_position(), 1);
+                    prefix
+                        .first
+                        .prelude
+                        .iter()
+                        .chain([&prefix.first.first_core])
+                        .chain(&prefix.remaining)
+                        .map(|core| {
+                            assert_eq!(core.cache.next_position(), 1);
+                            assert_eq!(core.cache.readable_positions(), 0..1);
+                            assert!(core.cache.stored_bits(1).is_err());
+                            let (k, v) = core.cache.stored_bits(0).unwrap();
+                            (k.to_vec(), v.to_vec(), core_history(core))
+                        })
+                        .collect::<Vec<_>>()
+                };
+                let old = accepted(&prefix);
+                prefix.first.reader.source.fail_once_at =
+                    Some(fixtures[11].reads[p].last().unwrap().0);
+                assert!(
+                    prefix
+                        .prepare(&input)
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("injected composed visit last expert failure")
+                );
+                assert_eq!(accepted(&prefix), old);
+                let draft = prefix.prepare(&input).unwrap();
+                check_prefix_draft(draft.remaining.last().unwrap(), &fixtures[11], p);
+                drop(draft);
+                assert_eq!(accepted(&prefix), old);
+            }
+            let draft = prefix.prepare(&input).unwrap();
+            assert_eq!(draft.position(), p as u32);
+            f32_bits(draft.current(), &fixtures[11].phases[2][p]["output"]);
+            let visits = draft
+                .first
+                .prelude
+                .visits
+                .iter()
+                .chain([&draft.first.first_core])
+                .chain(&draft.remaining);
+            assert_eq!(
+                draft.first.prelude.visits.len() + 1 + draft.remaining.len(),
+                fixtures.len()
+            );
+            for (layer, (core, fixture)) in visits.zip(&fixtures).enumerate() {
+                assert_eq!(
+                    core.tail.output().saved_residual.is_some(),
+                    matches!(layer, 0 | CORE_START)
+                );
+                check_prefix_draft(core, fixture, p);
+            }
+            let step = draft.commit();
+            assert_eq!(step.position, p as u32);
+            f32_bits(&step.current, &fixtures[11].phases[2][p]["output"]);
+            for fixture in &fixtures[7..] {
+                f32_bits(&step.saved_residuals[0], &fixture.phases[0][p]["saved"]);
+                f32_bits(
+                    &step.saved_residuals[1],
+                    &fixture.phases[0][p]["core_saved"],
+                );
+            }
+            for (core, fixture) in prefix
+                .first
+                .prelude
+                .iter()
+                .chain([&prefix.first.first_core])
+                .chain(&prefix.remaining)
+                .zip(&fixtures)
+            {
+                assert_eq!(core.cache.next_position(), p as u32 + 1);
+                check_prefix_history(core, fixture, p);
+            }
+        }
+        assert!(prefix.prepare(&[0.0; 2304]).is_err());
+        let mut expected: Vec<_> = fixtures
+            .iter()
+            .flat_map(|f| f.initial.iter().copied())
+            .collect();
+        expected.extend(fixtures.iter().flat_map(|f| f.reads[0].iter().copied()));
+        for _ in 0..3 {
+            expected.extend(fixtures.iter().flat_map(|f| f.reads[1].iter().copied()));
+        }
+        assert_eq!(&reader.into_inner().requested[3..], expected);
+        // Eight initialization reads per visit; 247 reads per step, four attempts.
+        assert_eq!(expected.len(), 1084);
     }
 }
