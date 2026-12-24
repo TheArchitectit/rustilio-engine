@@ -58,9 +58,11 @@ must be true before that claim may be made?
 | [`02-cuda-path-compatibility.md`](02-cuda-path-compatibility.md) | 8,892 | Call-by-call audit of `src/cuda.rs` against the driver ABI, PTX/NVRTC ownership, discovery traps, a per-call compatibility matrix and minimal probe |
 | [`03-engine-integration-design.md`](03-engine-integration-design.md) | 11,344 | Three integration approaches, the probe contract, error taxonomy, test matrix, and why observation beats selection |
 | [`04-ci-runner-infra.md`](04-ci-runner-infra.md) | 12,030 | Host options, container/device contract, runner enrollment, install/rollback runbook, acceptance gates, workflow, and the infra-info patch (not applied) |
-| [`05-spec-guardrails-aiggp.md`](05-spec-guardrails-aiggp.md) | 10,652 | OpenSpec modelling, the inert gate-config finding, guardrail rules and what they cannot scan, evidence honesty, four-gate audit |
+| [`05-spec-guardrails-aiggp.md`](05-spec-guardrails-aiggp.md) | 10,685 | OpenSpec modelling, the inert gate-config finding, guardrail rules and what they cannot scan, evidence honesty, four-gate audit |
 
-Total research prose: **52,434 words** (`wc -w`, five files), before this index.
+Total research prose: **52,467 words** (`wc -w`, five files, measured
+2026-12-23), before this index; the floor is ≥8,000 per document and ≥40,000
+total.
 
 ## Measured host facts
 
