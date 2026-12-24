@@ -41,10 +41,12 @@ handoff, runs `check-cuda 0` to exit 0 with `CUDA parity PASS`.
    modinfo ./nvidia_rs.ko | grep -E 'version|srcversion'
    ```
 
-3. Stage and verify the firmware:
+3. Stage and verify the firmware. `tools/extract_gv100_firmware.py` ships in
+   the nvdriver checkout, not this repo; run it there:
 
    ```sh
-   tools/extract_gv100_firmware.py --family gp10x
+   # from the nvdriver checkout
+   python3 tools/extract_gv100_firmware.py --family gp10x
    sha256sum gp10x.fw
    install -D gp10x.fw /lib/firmware/nvidia-rs/580.178.04/gp10x.fw
    ```
