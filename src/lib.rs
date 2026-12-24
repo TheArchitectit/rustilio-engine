@@ -19,6 +19,7 @@ pub mod local_chat_api;
 #[cfg(feature = "cuda")]
 mod nvrtc_compat;
 pub mod pipeline;
+pub mod quant_codecs;
 #[cfg(feature = "gguf")]
 pub mod qwen36;
 #[cfg(feature = "gguf")]
