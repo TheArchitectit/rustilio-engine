@@ -43,8 +43,14 @@ jobs:
 
       - name: Run gate suite (full tree)
         run: |
+          set -o pipefail
           set +e
-          bash tools/gates.sh | tee /tmp/gates-out.txt
+          (
+            set -e
+            node .devgate/scripts/guardrails-scan.mjs
+            python3 .devgate/scripts/regression_check.py --all --fail-if-empty
+            bash .devgate/scripts/silent-success-scan.sh
+          ) 2>&1 | tee /tmp/gates-out.txt
           CODE=${PIPESTATUS[0]}
           {
             echo "## Drift Scan — gate matrix"
