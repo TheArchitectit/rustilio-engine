@@ -5,6 +5,7 @@ use std::io::{Read, Seek};
 use crate::Result;
 
 use super::attention_precache::NativeScalarPrecacheCore;
+use super::attention_projection::LAYERS;
 use super::attention_tail::NativeScalarAttentionTailCore;
 use super::kv_fp16::{reserved_local_payload_bytes, staged_global_payload_bytes};
 use super::loop_controller::{CORE_END, CORE_START};
@@ -317,6 +318,28 @@ pub struct NativeScalarSecondRepeatPassPrefixStep {
 }
 
 const REPEAT_INTERIOR_OFFSET: usize = FIRST_CORE_BLOCK_END - (CORE_START + 1);
+
+/// Fixed 48-visit native scalar text body from embedding vector to coda end.
+/// The caller owns input embedding, output depth/head and token selection.
+pub struct NativeScalarTextBody<'a, R> {
+    first: NativeScalarSecondRepeatPassPrefix<'a, R>,
+    coda: Vec<VisitCore>,
+}
+
+/// All visits are pending, including the coda.
+#[must_use = "dropping the draft abandons every native text-body visit"]
+pub struct NativeScalarTextBodyDraft<'a> {
+    first: NativeScalarSecondRepeatPassPrefixDraft<'a>,
+    coda: Vec<VisitDraft<'a>>,
+}
+
+/// The four retained block inputs and final coda current before head mixing.
+#[derive(Debug)]
+pub struct NativeScalarTextBodyStep {
+    pub position: u32,
+    pub saved_residuals: [Vec<f32>; 4],
+    pub current: Vec<f32>,
+}
 
 /// Pending first visit; dropping it abandons the cache and lag changes.
 #[must_use = "dropping the draft abandons the visit"]
@@ -851,6 +874,57 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         Ok(NativeScalarSecondRepeatPassPrefix { first, remaining })
     }
 
+    /// Start the fixed native 48-visit text body. The aggregate FP16 logical
+    /// payload covers forty reserved local and eight staged global caches.
+    /// Check the full bound before any weight I/O or cache page allocation.
+    pub fn start_native_scalar_text_body(
+        &mut self,
+        max_positions: u32,
+        max_kv_payload_bytes: u64,
+    ) -> Result<NativeScalarTextBody<'_, R>> {
+        let local = reserved_local_payload_bytes(max_positions)?;
+        let global = staged_global_payload_bytes(max_positions)?;
+        let last = LAYERS - 1;
+        let coda_local = CORE_END..last;
+        let coda_bytes = coda_local.len() as u64 * local as u64 + global;
+        let core_visits = CORE_END + 2 * (CORE_END - CORE_START);
+        let minimum = (core_visits as u64 - 7) * local as u64 + 7 * global + coda_bytes;
+        if minimum > max_kv_payload_bytes {
+            return Err(invalid(
+                "native text body K/V payload exceeds declared budget",
+            ));
+        }
+        for layer in coda_local.clone() {
+            self.check_local_prelude_layer(layer)?;
+        }
+        if !self
+            .index
+            .scalar_attention_profile
+            .as_ref()
+            .is_some_and(|p| !p.is_local(last))
+        {
+            return Err(invalid(
+                "native coda requires the tagged global final physical layer",
+            ));
+        }
+        let first = self.start_native_scalar_second_repeat_pass_prefix(
+            max_positions,
+            max_kv_payload_bytes - coda_bytes,
+        )?;
+        let reader = &mut *first.first.first.first.first.first.first.first.reader;
+        let mut coda = Vec::with_capacity(coda_local.len() + 1);
+        for layer in coda_local {
+            coda.push(VisitCore::load(reader, layer, max_positions, local)?);
+        }
+        coda.push(VisitCore::load_with_cache(
+            reader,
+            last,
+            max_positions,
+            NativeScalarFp16Kv::with_staged_global_payload(max_positions, global)?,
+        )?);
+        Ok(NativeScalarTextBody { first, coda })
+    }
+
     fn check_local_prelude_layer(&self, layer: usize) -> Result<()> {
         if !self
             .index
@@ -960,7 +1034,7 @@ impl VisitCore {
     ) -> Result<VisitDraft<'_>> {
         // The bounded native prefixes retain blocks at physical L0/L6/L12.
         // A repeated visit receives independent feedback and state.
-        if self.layer >= CORE_END {
+        if self.layer >= LAYERS || (self.layer >= CORE_END && feedback.is_some()) {
             return Err(invalid("unsupported native contiguous visit"));
         }
         let expected = self.layer.div_ceil(CORE_START);
@@ -1000,7 +1074,7 @@ impl VisitCore {
         )?;
         let tail = self.tail.prepare(reader, &attention.attention, current)?;
         let next = tail.output();
-        let mut retained: [&[f32]; 3] = [&[]; 3];
+        let mut retained: [&[f32]; 4] = [&[]; 4];
         let blocks = match (
             self.layer.is_multiple_of(CORE_START),
             next.saved_residual.as_deref(),
@@ -1727,6 +1801,16 @@ impl<R: Read + Seek> NativeScalarSecondRepeatPassPrefix<'_, R> {
         &mut self,
         current: &[f32],
     ) -> Result<NativeScalarSecondRepeatPassPrefixDraft<'_>> {
+        self.prepare_with_reader(current).map(|(_, draft)| draft)
+    }
+
+    fn prepare_with_reader(
+        &mut self,
+        current: &[f32],
+    ) -> Result<(
+        &mut NativeTensorReader<R>,
+        NativeScalarSecondRepeatPassPrefixDraft<'_>,
+    )> {
         let position = self.next_position();
         for entry in &self.remaining {
             entry.core.check_position(position)?;
@@ -1764,7 +1848,10 @@ impl<R: Read + Seek> NativeScalarSecondRepeatPassPrefix<'_, R> {
                 remaining.push(entry.prepare(reader, current, &[l0, l6], bank)?);
             }
         }
-        Ok(NativeScalarSecondRepeatPassPrefixDraft { first, remaining })
+        Ok((
+            reader,
+            NativeScalarSecondRepeatPassPrefixDraft { first, remaining },
+        ))
     }
 }
 
@@ -1804,6 +1891,99 @@ impl NativeScalarSecondRepeatPassPrefixDraft<'_> {
         NativeScalarSecondRepeatPassPrefixStep {
             position,
             saved_residuals: [l0, l6, l12.expect("checked repeat L12 block")],
+            current,
+        }
+    }
+}
+
+impl<R: Read + Seek> NativeScalarTextBody<'_, R> {
+    pub fn next_position(&self) -> u32 {
+        self.first.next_position()
+    }
+
+    /// Stage the full text body without a fourth controlled pass. The first
+    /// coda layer retains the last core current as the final saved block.
+    pub fn prepare(&mut self, current: &[f32]) -> Result<NativeScalarTextBodyDraft<'_>> {
+        let position = self.next_position();
+        for core in &self.coda {
+            core.check_position(position)?;
+        }
+        let (reader, first) = self.first.prepare_with_reader(current)?;
+        let prelude = &first.first.first.first.first.first.first.first.prelude;
+        let [Some(l0), Some(l6), Some(l12)] = [
+            prelude.visits[0].tail.output().saved_residual.as_deref(),
+            first
+                .first
+                .repeated
+                .0
+                .tail
+                .output()
+                .saved_residual
+                .as_deref(),
+            first.remaining[REPEAT_INTERIOR_OFFSET]
+                .tail
+                .output()
+                .saved_residual
+                .as_deref(),
+        ] else {
+            return Err(invalid("native coda lost a retained core block"));
+        };
+        let mut coda = Vec::<VisitDraft<'_>>::with_capacity(self.coda.len());
+        for core in &mut self.coda {
+            if let Some(previous) = coda.last() {
+                let l18 = coda[0]
+                    .tail
+                    .output()
+                    .saved_residual
+                    .as_deref()
+                    .ok_or_else(|| invalid("native coda lost its boundary block"))?;
+                coda.push(core.prepare(
+                    reader,
+                    &previous.mlp.output().values,
+                    &[l0, l6, l12, l18],
+                )?);
+            } else {
+                coda.push(core.prepare(reader, first.current(), &[l0, l6, l12])?);
+            }
+        }
+        Ok(NativeScalarTextBodyDraft { first, coda })
+    }
+}
+
+impl NativeScalarTextBodyDraft<'_> {
+    pub fn position(&self) -> u32 {
+        self.first.position()
+    }
+
+    pub fn current(&self) -> &[f32] {
+        &self
+            .coda
+            .last()
+            .expect("final coda visit")
+            .mlp
+            .output()
+            .values
+    }
+
+    /// Publish the whole body when the caller is satisfied with its output.
+    pub fn commit(self) -> NativeScalarTextBodyStep {
+        let NativeScalarSecondRepeatPassPrefixStep {
+            position,
+            saved_residuals: [l0, l6, l12],
+            ..
+        } = self.first.commit();
+        let mut coda = self.coda.into_iter();
+        let (at, l18, mut current) = coda.next().expect("checked coda boundary").commit();
+        debug_assert_eq!(position, at);
+        for entry in coda {
+            let (at, saved, output) = entry.commit();
+            debug_assert_eq!(position, at);
+            debug_assert!(saved.is_none());
+            current = output;
+        }
+        NativeScalarTextBodyStep {
+            position,
+            saved_residuals: [l0, l6, l12, l18.expect("checked coda boundary block")],
             current,
         }
     }
@@ -4551,7 +4731,7 @@ mod tests {
         check_second_repeat_pass(true);
     }
 
-    fn check_second_repeat_pass(late_error: bool) {
+    fn second_repeat_pass_fixtures() -> (Ranges, Vec<PrefixFixture>) {
         const PINS: [[&str; 5]; 11] = [
             [
                 "5719060b1690f1b833a4dab5348b72c06ea22388951a96b89499d76f78dd6b53",
@@ -4642,6 +4822,11 @@ mod tests {
                 true,
             ));
         }
+        (source, fixtures)
+    }
+
+    fn check_second_repeat_pass(late_error: bool) {
+        let (source, fixtures) = second_repeat_pass_fixtures();
         let mut reader = NativeTensorReader::open(source).unwrap();
         let cap = 42 * 256 * 1024;
         for (positions, bytes) in [(0, cap), (2, cap - 1), (65, 2 * cap - 1)] {
@@ -4798,5 +4983,218 @@ mod tests {
         }
         assert_eq!(&reader.into_inner().requested[3..], expected);
         assert_eq!(expected.len(), 2454);
+    }
+
+    fn second_repeat_pass_cores<'a>(
+        prefix: &'a NativeScalarSecondRepeatPassPrefix<'_, Ranges>,
+    ) -> impl Iterator<Item = &'a VisitCore> {
+        second_repeat_cores(&prefix.first).chain(prefix.remaining.iter().map(|v| &v.core))
+    }
+
+    #[test]
+    #[ignore = "requires exact SQ10 captures through all forty-eight body visits"]
+    fn native_text_body_matches_tagged_forty_eight_visits() {
+        check_native_text_body(false);
+    }
+
+    #[test]
+    #[ignore = "requires exact SQ10 captures through all forty-eight body visits"]
+    fn native_text_body_matches_tagged_coda_late_error_and_retry() {
+        check_native_text_body(true);
+    }
+
+    fn check_native_text_body(late_error: bool) {
+        const PINS: [[&str; 5]; 6] = [
+            [
+                "8b079da495bd4396a56a82b88ac744cdac4aa72f4d1c3270f9ffe5fa070012d8",
+                "c9fa80b8b7ea1b69c21d0392270bffa8d7e7f4aace79204d4c7fa24027934841",
+                "edae573be4d0a0c564171454f8bdfe98a1aeca9c28f1bf8f1e74589bc063a34e",
+                "e8c5b533a9f066b269f97a56ea750758df364a32f4c61ee097f8c180cf2dfba4",
+                "0f01ad22864253f8e9b29b2c3f0d6c8563e7314370251c215208ac001bae6ba7",
+            ],
+            [
+                "b596412d217e73fc9b50fe48adbc2bf91373929f06c3bd7881d10b6eca0f206a",
+                "1150c0f3c871307ee833211942ec29cf100ab88d61442e33f97c48d2ddb16565",
+                "ef7c572cad6347406efed15142e341001dd301660ec59ecb6fac46ec1d5bcd08",
+                "ffe99d696ba211a22e86759586376c99d844713f9061e95e878947e22a399538",
+                "05ccace9f83d01c6310fc859b0c4f770c9eb3a5ee03d05002f44b4304c94f5b9",
+            ],
+            [
+                "e6b6fc5cf6e88603accb23cb06d274d4487ea12330cb11ebe3e6a77918a3e68b",
+                "ccb7671b19fbbfb7032cdefaffdbc960f7637ca4956c742e7159f8b521f0f8b4",
+                "3283e9032b21d3c2ba0fc25d1b0c2214472fff40cc190265bb1ed78f1cbbfae9",
+                "53b62652aca5282520f6a849ff142127f5b137cbe5d47da1407a474ab3d3003d",
+                "02de217e92952745ac6e21aba0ecbac207a90caa6a28193e8cb74b8bf9d5d3dd",
+            ],
+            [
+                "75ef751a13c06f7eddcbb499dc741efa3d6b17e96b57e6035c9e983cd5d6d737",
+                "42bbce869086fce7d240c018f9d49c17fb836ecec610136ad0825906fa00eaff",
+                "275695f57a763598de74eb44271445bc8833cc662135d9add59fbe07e284c848",
+                "9eec301dcb8c1794a95cacf86d580e1b5cf3df3d5916321cb5320d3a82821164",
+                "e56499f57dcafe8c0869b4fd3be0ad6c0d77332c38533820d1269ec6600ca2d6",
+            ],
+            [
+                "cb2db7ef8b8efe742b1c6e9de95920d22bf8ce4a74e235f4ae810ae6f7bb8130",
+                "da8baee63beac9ff6616c771d659d8fa76387659e1313d3bd4a660a0ec6373a6",
+                "7ec2d54f771b3fbf8ce925df648599fef38cace3194bf5cf0ce1c98ccf7940e7",
+                "fcdea42c6d51b6ece83cead42220cf2faaca676109cc0670cf66ff729ab523cd",
+                "a2bd52313c1797a96d289637e451db6d779c84cd3a59b9cac3939e8a1a74b8e2",
+            ],
+            [
+                "1b810b6d972aa31da6fca3608a2f7ec9838a3c6378c2f3a44bcb96a293f2525c",
+                "cdff3698e1adc4f132e890e36027ec47522fdfa7f5f8f046b2a6f46fc77f7640",
+                "04e151650cf94e383bfbb543f867fd5f3ef7efba9a01f0e4299f218f3c8c633d",
+                "e34a544f1faa838edf7518e3ada55c2fb4f8667b9fb8a6bbde827474e3462635",
+                "8a695bc7fdf5ea1d82b27ef4efb7c15c7b45d4932efe3d1f36dafd979ee668d9",
+            ],
+        ];
+        let (mut source, mut fixtures) = second_repeat_pass_fixtures();
+        let root = PathBuf::from(std::env::var("INKLING_NATIVE_CODA").unwrap());
+        for layer in 18..24 {
+            fixtures.push(append_prefix_fixture_checked(
+                &root.join(format!("L{layer}")),
+                layer,
+                &mut source,
+                PINS[layer - 18],
+                false,
+            ));
+        }
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let cap = 48 * 256 * 1024;
+        for (positions, bytes) in [(0, cap), (2, cap - 1), (65, 2 * cap - 1)] {
+            assert!(
+                reader
+                    .start_native_scalar_text_body(positions, bytes)
+                    .is_err()
+            );
+        }
+        assert_eq!(reader.source.requested.len(), 3);
+        let mut body = reader.start_native_scalar_text_body(2, cap).unwrap();
+        assert!(body.prepare(&[0.0]).is_err());
+        fn cores<'a>(
+            body: &'a NativeScalarTextBody<'_, Ranges>,
+        ) -> impl Iterator<Item = &'a VisitCore> {
+            second_repeat_pass_cores(&body.first).chain(&body.coda)
+        }
+        let mut trace = Vec::new();
+        for p in 0..2 {
+            if late_error && p == 1 {
+                break;
+            }
+            let input: Vec<_> = (0..2304)
+                .map(|i| (((i * (97 + 20 * p) + 7 + 23 * p) % 503) as i32 - 251) as f32 / 128.0)
+                .collect();
+            if late_error {
+                let accepted = |body: &NativeScalarTextBody<'_, Ranges>| {
+                    assert_eq!(body.next_position(), 0);
+                    cores(body)
+                        .map(|core| {
+                            assert_eq!(core.cache.next_position(), 0);
+                            assert_eq!(core.cache.readable_positions(), 0..0);
+                            assert!(core.cache.stored_bits(0).is_err());
+                            core_history(core)
+                        })
+                        .collect::<Vec<_>>()
+                };
+                let old = accepted(&body);
+                assert_eq!(old.len(), 48);
+                let last_read = *fixtures[47].reads[p].last().unwrap();
+                let source = &mut body
+                    .first
+                    .first
+                    .first
+                    .first
+                    .first
+                    .first
+                    .first
+                    .first
+                    .reader
+                    .source;
+                source.fail_once_at = Some(last_read.0);
+                assert!(
+                    body.prepare(&input)
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("injected composed visit last expert failure")
+                );
+                assert_eq!(accepted(&body), old);
+                trace.push(p);
+            }
+            let draft = body.prepare(&input).unwrap();
+            trace.push(p);
+            assert_eq!(draft.position(), p as u32);
+            f32_bits(draft.current(), &fixtures[47].phases[2][p]["output"]);
+            let pass2 = &draft.first;
+            let pass1 = &pass2.first.first;
+            let block = &pass1.first;
+            let pass0 = &block.first.first;
+            let visits = pass0
+                .first
+                .first
+                .prelude
+                .visits
+                .iter()
+                .chain([&pass0.first.first.first_core])
+                .chain(&pass0.first.remaining)
+                .chain(&pass0.second)
+                .chain([&block.first.repeated.0])
+                .chain(&block.remaining)
+                .chain(&pass1.second)
+                .chain([&pass2.first.repeated.0])
+                .chain(&pass2.remaining)
+                .chain(&draft.coda);
+            assert_eq!(visits.clone().count(), fixtures.len());
+            let core_len = CORE_END - CORE_START;
+            let coda_start = CORE_END + 2 * core_len;
+            for (visit, (core, fixture)) in visits.zip(&fixtures).enumerate() {
+                let layer = if visit < CORE_END {
+                    visit
+                } else if visit < coda_start {
+                    CORE_START + (visit - CORE_END) % core_len
+                } else {
+                    CORE_END + (visit - coda_start)
+                };
+                assert_eq!(
+                    core.tail.output().saved_residual.is_some(),
+                    layer.is_multiple_of(CORE_START)
+                );
+                check_prefix_draft(core, fixture, p);
+            }
+            assert_eq!(
+                draft.coda[0].tail.output().current,
+                draft.coda[0].tail.output().convolved
+            );
+            let step = draft.commit();
+            assert_eq!(step.position, p as u32);
+            f32_bits(&step.current, &fixtures[47].phases[2][p]["output"]);
+            for (residual, label) in
+                step.saved_residuals
+                    .iter()
+                    .zip(["saved", "core_saved", "late_saved", "coda_saved"])
+            {
+                f32_bits(residual, &fixtures[47].phases[0][p][label]);
+            }
+            f32_bits(
+                &step.saved_residuals[3],
+                &fixtures[41].phases[2][p]["output"],
+            );
+            for (core, fixture) in cores(&body).zip(&fixtures) {
+                assert_eq!(core.cache.next_position(), p as u32 + 1);
+                check_prefix_history(core, fixture, p);
+            }
+        }
+        if !late_error {
+            assert!(body.prepare(&[0.0; 2304]).is_err());
+        }
+        let mut expected: Vec<_> = fixtures
+            .iter()
+            .flat_map(|f| f.initial.iter().copied())
+            .collect();
+        for p in trace {
+            expected.extend(fixtures.iter().flat_map(|f| f.reads[p].iter().copied()));
+        }
+        assert_eq!(&reader.into_inner().requested[3..], expected);
+        assert_eq!(expected.len(), 2750);
     }
 }

@@ -42,8 +42,9 @@ pub use first_local_visit::{
     NativeScalarMixedPrelude, NativeScalarMixedPreludeDraft, NativeScalarMixedPreludeStep,
     NativeScalarSecondRepeatPassPrefix, NativeScalarSecondRepeatPassPrefixDraft,
     NativeScalarSecondRepeatPassPrefixStep, NativeScalarSecondRepeatPrefix,
-    NativeScalarSecondRepeatPrefixDraft, NativeScalarSecondRepeatPrefixStep,
-    NativeScalarTwoLocalDraft, NativeScalarTwoLocalPrelude, NativeScalarTwoLocalStep,
+    NativeScalarSecondRepeatPrefixDraft, NativeScalarSecondRepeatPrefixStep, NativeScalarTextBody,
+    NativeScalarTextBodyDraft, NativeScalarTextBodyStep, NativeScalarTwoLocalDraft,
+    NativeScalarTwoLocalPrelude, NativeScalarTwoLocalStep,
 };
 mod gqa;
 pub use gqa::{NativeScalarGqa, NativeScalarGqaInputs, NativeScalarGqaOutput};
