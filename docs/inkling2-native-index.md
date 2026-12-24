@@ -1,6 +1,6 @@
 # Inkling native pack metadata index
 
-The optional `strata-native-index` Rust feature indexes the Inkling `.strata` v1.1 text trunk and expert directory, or the vision tensor catalog. It runs in the same library as the inference engine, but it is not an inference loader and is not connected to the model catalog or GGUF CPU graph. `NativeIndex` does not read weights. The separate `NativeTensorReader` offers bounded fixed-width and Q8_ROW Section 1 windows and scalar SF4/MX8 rows of Section 4. It can evaluate one expert directly or route and reduce eight experts for one caller-supplied vector. Each complete body is one logical span at the supplied `Read + Seek` interface. `NativeTensorReader` does not read draft tensors, lossless tables, or images, and does not verify Section 4 digests.
+The optional `strata-native-index` Rust feature indexes the Inkling `.strata` v1.1 text trunk and expert directory, or the vision tensor catalog. It runs in the same library as the inference engine. The index itself does not run inference, register a model in the catalog, or change the GGUF CPU graph. `NativeIndex` does not read weights. The separate `NativeTensorReader` offers bounded fixed-width and Q8_ROW Section 1 windows and scalar SF4/MX8 rows of Section 4. It can evaluate one expert directly or route and reduce eight experts for one caller-supplied vector. Each complete body is one logical span at the supplied `Read + Seek` interface. `NativeTensorReader` does not read draft tensors, lossless tables, or images, and does not verify Section 4 digests.
 
 `NativeIndex::read` accepts a seekable reader and reads the 4 KiB leading frame, Section 0, and (for text) Section 3. It identifies a unique aligned, ordered-by-ID, non-overlapping layout from the frame and the input extent; a version string alone does not distinguish 4 KiB from 16 KiB. It checks Section 0 and Section 3 against their header digests before decoding, limits metadata reads and the Zstd window/output, checks a declared Zstd content size and checksum, and rejects out-of-range tensor/expert descriptors. In the manifest, only the trunk or vision descriptors are indexed. The available quantized trunk formats are indexed by explicit range; no quant block layouts are verified. The manifest identifies Vision-v2 even though that release file has header profile 2. Malformed input handling is deliberately stricter than upstream's legacy 4 KiB fallback.
 
@@ -176,3 +176,17 @@ The fixed `start_native_scalar_two_local_prelude` wrapper threads the same retai
 With both `strata-native-index` and `inkling2-tokenizer`, `generate_native_scalar_text` accepts ordinary text through the pinned first-party tokenizer. `generate_native_scalar_ids` accepts already-framed token IDs. Both open a fresh scalar CPU session for the request and use the shared greedy loop for token selection, EOS handling and output/context limits. All prompt tokens except the last prepare and commit the body only; the last runs the vocabulary head and starts the shared decode loop. The K/V byte cap covers logical page payload, not total host memory.
 
 Two pinned SQ10 requests verify this path: raw `!` yields IDs `[31274, 151056]` and decodes to `pip install`; input IDs `[0, 10]` yield `[16]` and the earlier prompt position does not read the head. The tests check the exact read sequence and no model reads for invalid requests, zero output budget or a saturated context. These are short CPU samples, not a native EOS-generation, long-context, chat formatting, sampling, device, or serving proof.
+
+
+### Local native CPU command
+
+With both features enabled, `native-text` reads a local `.strata` file and uses the existing native scalar CPU request loop. It takes the pack, the pinned first-party `tokenizer.json`, a raw nonempty prompt, a new-token limit, a positive context limit in tokens, and a cap on logical K/V page payload bytes:
+
+```sh
+cargo run --offline --locked --release --features strata-native-index,inkling2-tokenizer -- \
+  native-text path/to/verified-inkling.strata path/to/tokenizer.json '!' 2 3 12582912
+```
+
+The tokenizer checks its pinned digest. The pack reader checks the format and supported profile, but does not hash every weight byte. Verify a complete pack separately and leave the file unchanged while the reader is open. The CLI does not download weights, add chat wrappers, fall back to another backend or start a server. Generated text goes to stdout on success; token count and stop reason, or an error, go to stderr. The K/V payload cap does not bound total RAM, allocator overhead, scratch buffers or file data.
+
+The exact short CLI validation uses a test-only file restored from pinned SQ10 ranges for the two-token `!` request. It produces `pip install`, with two accepted IDs and `TokenLimit`. The fixture does not stand in for the full pack or for other prompts. This validation is separate from full-pack, long-context, device, sampling, streaming transport and throughput gates.

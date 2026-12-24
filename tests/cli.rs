@@ -39,3 +39,70 @@ fn cuda_is_explicitly_unavailable_in_cpu_only_build() {
     assert!(out.stdout.is_empty());
     assert!(String::from_utf8_lossy(&out.stderr).contains("built without CUDA"));
 }
+
+#[cfg(not(all(feature = "strata-native-index", feature = "inkling2-tokenizer")))]
+#[test]
+fn native_text_requires_both_features() {
+    let out = invoke(&[
+        "native-text",
+        "unused.strata",
+        "unused.json",
+        "!",
+        "2",
+        "3",
+        "12582912",
+    ]);
+    assert!(!out.status.success());
+    assert!(out.stdout.is_empty());
+    assert!(
+        String::from_utf8_lossy(&out.stderr)
+            .contains("--features strata-native-index,inkling2-tokenizer")
+    );
+}
+
+#[cfg(all(feature = "strata-native-index", feature = "inkling2-tokenizer"))]
+#[test]
+fn native_text_rejects_bounds_before_touching_inputs() {
+    for (prompt, new, context, cap, message) in [
+        ("!", "-1", "3", "12582912", "max-new must be"),
+        ("!", "2", "0", "12582912", "context must be"),
+        ("!", "2", "4294967296", "12582912", "context must be"),
+        ("!", "2", "3", "-1", "kv-payload-bytes must be"),
+        (
+            "",
+            "2",
+            "3",
+            "12582912",
+            "native text prompt must be nonempty",
+        ),
+    ] {
+        let out = invoke(&[
+            "native-text",
+            "unused.strata",
+            "unused.json",
+            prompt,
+            new,
+            context,
+            cap,
+        ]);
+        assert!(!out.status.success());
+        assert!(out.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&out.stderr).contains(message));
+    }
+}
+
+#[cfg(all(feature = "strata-native-index", feature = "inkling2-tokenizer"))]
+#[test]
+#[ignore = "requires the pinned SQ10 file carrier and pinned raw tokenizer"]
+fn native_text_file_cli_matches_pinned_raw_prompt() {
+    let pack = std::env::var("INKLING_NATIVE_CLI_PACK").unwrap();
+    let tokenizer = std::env::var("INKLING_NATIVE_RAW_TOKENIZER").unwrap();
+    let out = invoke(&["native-text", &pack, &tokenizer, "!", "2", "3", "12582912"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(out.stdout, b"pip install\n");
+    assert_eq!(out.stderr, b"backend=cpu tokens=2 stop=TokenLimit\n");
+}
