@@ -59,6 +59,9 @@ mod mlp_boundary;
 pub use mlp_boundary::{NativeScalarMlpSession, NativeScalarMlpStep};
 mod routed_experts;
 mod sk_experts;
+mod static_read_cache;
+use static_read_cache::StaticReadCache;
+pub use static_read_cache::{MAX_STATIC_CACHE_PAYLOAD_BYTES, NativeStaticCacheStats};
 #[cfg(feature = "inkling2-tokenizer")]
 mod text_runtime;
 mod token_boundaries;
@@ -596,12 +599,39 @@ pub const MAX_FP32_WINDOW_ELEMENTS: usize = 1024 * 1024;
 pub struct NativeTensorReader<R> {
     source: R,
     index: NativeIndex,
+    static_read_cache: Option<StaticReadCache>,
+}
+
+impl NativeTensorReader<std::fs::File> {
+    /// Opt into exact-range first-fit retention of native repeated-layer
+    /// Section 1 data on this already-open, immutable model file. Zero
+    /// disables retention. The cap covers retained raw bytes only, not
+    /// working memory, K/V, allocator overhead or the system page cache.
+    /// Open a new reader if the file changes; a cache hit does not re-read
+    /// the original bytes or advance the underlying file cursor.
+    pub fn with_native_static_cache(mut self, max_payload_bytes: usize) -> Result<Self> {
+        self.static_read_cache = if max_payload_bytes == 0 {
+            None
+        } else {
+            Some(StaticReadCache::from_index(&self.index, max_payload_bytes)?)
+        };
+        Ok(self)
+    }
+
+    /// Model-reader-local counters, or `None` if retention is disabled.
+    pub fn native_static_cache_stats(&self) -> Option<NativeStaticCacheStats> {
+        self.static_read_cache.as_ref().map(StaticReadCache::stats)
+    }
 }
 
 impl<R: Read + Seek> NativeTensorReader<R> {
     pub fn open(mut source: R) -> Result<Self> {
         let index = NativeIndex::read(&mut source)?;
-        Ok(Self { source, index })
+        Ok(Self {
+            source,
+            index,
+            static_read_cache: None,
+        })
     }
 
     pub fn index(&self) -> &NativeIndex {
@@ -738,13 +768,23 @@ impl<R: Read + Seek> NativeTensorReader<R> {
     }
 
     fn read_exact_at(&mut self, at: u64, raw: &mut [u8]) -> Result<()> {
-        self.source
+        if let Some(cache) = self.static_read_cache.as_mut() {
+            cache.read_with(at, raw, |at, raw| {
+                Self::read_source_at(&mut self.source, at, raw)
+            })
+        } else {
+            Self::read_source_at(&mut self.source, at, raw)
+        }
+    }
+
+    fn read_source_at(source: &mut R, at: u64, raw: &mut [u8]) -> Result<()> {
+        source
             .seek(SeekFrom::Start(at))
             .and_then(|p| {
                 if p != at {
                     return Err(std::io::Error::other("unexpected tensor seek position"));
                 }
-                self.source.read_exact(raw)
+                source.read_exact(raw)
             })
             .map_err(|e| invalid(&e.to_string()))
     }

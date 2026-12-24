@@ -361,6 +361,7 @@ mod tests {
 
     fn projection_reader(tensors: Vec<Tensor>) -> NativeTensorReader<NoWeights> {
         NativeTensorReader {
+            static_read_cache: None,
             source: NoWeights,
             index: NativeIndex {
                 header: Header {
@@ -457,6 +458,7 @@ mod tests {
         let mut index = projection_reader(vec![gqa_query()]).index;
         index.scalar_gqa_profile = true;
         let mut reader = NativeTensorReader {
+            static_read_cache: None,
             source: OneRead { reads: 0 },
             index,
         };
@@ -523,6 +525,7 @@ mod tests {
         .index;
         index.scalar_attention_tail_profile = true;
         NativeTensorReader {
+            static_read_cache: None,
             source: TailWeights { at: 0 },
             index,
         }
@@ -537,6 +540,7 @@ mod tests {
         assert_eq!(other.index.kind, reader.index.kind);
         assert_eq!(other.index.tensors, reader.index.tensors);
         let mut wrong = NativeTensorReader {
+            static_read_cache: None,
             source: NoWeights,
             index: other.index,
         };
@@ -710,6 +714,7 @@ mod tests {
         let mut index = malformed.index;
         index.tensors[0].shape.swap(0, 1);
         let mut non_finite = NativeTensorReader {
+            static_read_cache: None,
             source: DepthQueryRead { reads: 0 },
             index,
         };
@@ -777,6 +782,7 @@ mod tests {
         let mut index = projection_reader(tensors).index;
         index.scalar_controller_profile = true;
         let mut reader = NativeTensorReader {
+            static_read_cache: None,
             source: ControllerRead { seeks: 0, reads: 0 },
             index,
         };
@@ -858,6 +864,7 @@ mod tests {
         let mut index = malformed.index;
         index.tensors[1].shape.swap(0, 1);
         let mut non_finite = NativeTensorReader {
+            static_read_cache: None,
             source: CrossPassRead { seeks: 0, reads: 0 },
             index,
         };
@@ -1024,6 +1031,7 @@ mod tests {
             }
         }
         let mut reader = NativeTensorReader {
+            static_read_cache: None,
             index: synthetic_head_reader("BF16", ROW).index,
             source: HeadRead {
                 block: 0,
