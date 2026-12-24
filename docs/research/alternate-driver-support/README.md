@@ -92,17 +92,35 @@ hard error, not a silent `Auto`.
   gate and before device initialization. `Cuda::description` reports
   `driver=<kind> (<source>)`.
 - `Error::Driver` — a distinct diagnostic class.
-- `tests/driver.rs` — 14 unit tests over the pure surface.
+- `tests/driver.rs` — 16 unit tests over the pure surface.
 - `tests/driver_lane_policy.rs` — no driver install/load in workflows or
   scripts; the four overlay rules exist; top-level docs carry no unqualified
   claim; zero-input runs fail.
 - `.guardrails/prevention-rules/pattern-rules.json` — four overlay rules.
-- `openspec/changes/alternate-driver-support/` — two capability deltas, design,
-  tasks, traceability, sprint plan.
+- `openspec/changes/alternate-driver-support/` — two capability deltas with
+  requirement IDs, design, traceability, a six-sprint plan, and
+  `openspec/SPRINTS.md` as the repository dispatch guide. `openspec/
+  gate-config.json` is advisory; three `NOT_RUN` dispositions carry an owner and
+  reason.
 - `.github/workflows/cuda-nvdriver.yml` — manual-only, distinct `gpu-nvdriver`
   label, fail-closed preflight, the existing `check-cuda` gate.
 - `ops/ci/nvdriver-lane/` — the runner image template, the infra-info patch
   (not applied) and the operator README.
+
+## Execution plan (for agents)
+
+The change is now executable without re-deriving the design:
+
+| Read | For |
+| --- | --- |
+| `openspec/SPRINTS.md` | roles, branch policy, claim/audit/commit flow |
+| `openspec/changes/alternate-driver-support/tasks.md` | the work queue and checked truth |
+| `.../sprint-plan.md` | route, dependencies, owners, exit gates |
+| `.../sprints/01..06-*.md` | self-contained per-sprint runbooks and commands |
+
+Sprint 01 is done. Sprints 02–06 are blocked on approved hardware, a dedicated
+GPU host/VM, or owner decisions D-4/D-5 — not on code. No agent should start a
+sprint whose entry criteria are unmet; report `BLOCKED` with the named blocker.
 
 ## What is deliberately not claimed
 
@@ -152,7 +170,7 @@ evidence list: [`01-nvdriver-platform.md`](01-nvdriver-platform.md) §15 and
 | D-4 | Owner and expiry of the hardware `NOT_RUN` row | anonymous → gate debt |
 | D-5 | Promote the nvdriver lane to blocking, and on which green run | advisory indefinitely |
 | D-6 | Archive this change after the research, or keep it active until a lane exists | keep active |
-| D-1 | Adopt `<!-- id: -->` markers for this capability (Phase 1) | heading-only |
+| D-1 | Adopt `<!-- id: -->` markers for this capability (Phase 1) | **adopted for this capability**; other packages stay heading-only |
 | D-2 | Gate-config path, if Phase 2 is ever enabled | `openspec/gate-config.json` |
 | D-3 | Keep the tracked `.devgate` submodule (contradicts `PREVENT-SUB-001`) | keep; separate change |
 

@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Explicit CUDA request fails closed
+<!-- id: drv-sel-01 -->
 
 When a run explicitly requests the CUDA backend and any stage of that backend cannot be constructed or used, the engine SHALL return a backend error and SHALL NOT produce a result from the CPU backend.
 
@@ -15,6 +16,7 @@ When a run explicitly requests the CUDA backend and any stage of that backend ca
 - **THEN** the process exits non-zero with a diagnostic naming the failing stage, and no tokens, logits or partial output are returned
 
 ### Requirement: CPU is never substituted for an unavailable CUDA backend
+<!-- id: drv-sel-02 -->
 
 The engine SHALL NOT select the CPU backend, or run CPU compute, in response to any CUDA availability or execution failure.
 
@@ -29,6 +31,7 @@ The engine SHALL NOT select the CPU backend, or run CPU compute, in response to 
 - **THEN** the run fails with a capability diagnostic rather than falling back
 
 ### Requirement: Selection is explicit in the build
+<!-- id: drv-sel-03 -->
 
 A binary built without the CUDA feature SHALL reject a CUDA request with a rebuild diagnostic instead of running the request on another backend.
 
@@ -38,6 +41,7 @@ A binary built without the CUDA feature SHALL reject a CUDA request with a rebui
 - **THEN** the command fails with a diagnostic naming the missing feature and performs no model work
 
 ### Requirement: Probe reports only observed runtime facts
+<!-- id: drv-sel-04 -->
 
 A backend probe SHALL report the device ordinal, device name, compute capability, driver version and CUDA runtime version it actually observed, and SHALL report any unreadable fact as NOT_RUN rather than supplying a default.
 
@@ -52,6 +56,7 @@ A backend probe SHALL report the device ordinal, device name, compute capability
 - **THEN** that fact is reported as NOT_RUN with the blocker named, and the probe does not fabricate a value
 
 ### Requirement: Probe failure is distinguishable from parity failure
+<!-- id: drv-sel-05 -->
 
 A probe that cannot initialize its device SHALL fail with a selection diagnostic and SHALL NOT emit a parity verdict.
 
@@ -61,6 +66,7 @@ A probe that cannot initialize its device SHALL fail with a selection diagnostic
 - **THEN** the parity pass line is absent from its output and the exit status is non-zero
 
 ### Requirement: Selection performs no host driver mutation
+<!-- id: drv-sel-06 -->
 
 No selection, probe or failure path SHALL install, load, unload or reset a driver, kernel module or device.
 
