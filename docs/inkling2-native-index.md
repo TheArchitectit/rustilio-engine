@@ -162,3 +162,7 @@ The fixed `start_native_scalar_two_local_prelude` wrapper threads the same retai
 ## Fixed first core pass
 
 `start_native_scalar_first_core_pass_prefix` continues through physical L17 on pass zero. L12 saves the incoming L11 output as a third block and passes its convolved output directly to the MLP boundary. Later visits in the block use all three retained blocks. L12–L16 are local and L17 is global. The combined logical cache cap covers fifteen reserved local and three staged global payloads, and all eighteen visits stage together. The result is the three ordered residual blocks and the L17 current. This does not reset the prelude, load controller families, run later core passes or coda, or finish a model token.
+
+## Isolated first repeated native visit
+
+`start_native_scalar_first_repeated_visit` starts an independent reserved-local L6 cache and lag stream. Each caller-supplied step uses the reset prelude (L0 retained block and L5 current) plus the prior pass's bank (L12 block and L17 current). The operator computes the four tagged feedback messages, applies separate attention/K/V controllers before local RMS and projection, and applies the MLP controller after its depth mix. The new L6 block is the reset current. This operator stages one visit only; it neither owns the reset/pass schedule nor changes the first pass's state or the GGUF adapter.
