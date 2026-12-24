@@ -154,7 +154,7 @@ def run(args):
             if not state['reached_eos']:
                 state['tokens'].append(token)
             WRITE(mapfile,new);WRITE(progress,state)
-            print('Independent feedback winner:',token,'gap',gap,flush=True)
+            print('Independent feedback winner:',token,'gap',gap,flush=True)  # guardrails-allow PREVENT-003: computed fixture token label, not a credential
     if args.derive:
         lines=['# Tensor\tFirst row\tSHA-256\tEncoded bytes']
         for _,_,n,key,h in sorted(new,key=lambda r:r[3]):

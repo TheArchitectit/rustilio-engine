@@ -1,0 +1,37 @@
+{
+  "api_version": "devgate.scope/v1",
+  "note": "Rustilio overlay: read-only scan scope plus reviewed file-size dispositions for pre-existing native-index modules. The findings stay visible as reasoned overrides.",
+  "skip_dirs": [
+    ".devgate",
+    ".git",
+    "target",
+    "node_modules",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "build",
+    "dist"
+  ],
+  "size_overrides": {
+    "src/strata_native_index/first_local_visit.rs": {
+      "hard": 3200,
+      "reason": "Pre-existing fixed-prefix composition module; the next review splits the staged visit types and tests rather than waiving the limit silently."
+    },
+    "tests/strata_native_index.rs": {
+      "hard": 3000,
+      "reason": "Pre-existing provider-capture suite; split by capture family in a dedicated review."
+    },
+    "src/strata_native_index/attention_projection.rs": {
+      "hard": 1200,
+      "reason": "Pre-existing scalar projection operator and its provider-capture tests; split tests from operator in a dedicated review."
+    },
+    "src/strata_native_index.rs": {
+      "hard": 900,
+      "reason": "Pre-existing public native-index module and re-exports; extraction is tracked separately."
+    },
+    "src/strata_native_index/kv_fp16.rs": {
+      "hard": 620,
+      "reason": "Pre-existing paged FP16 cache operator and tests; split tests from operator in a dedicated review."
+    }
+  }
+}

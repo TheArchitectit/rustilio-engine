@@ -1,0 +1,146 @@
+# Specs Validation — Reusable CI Template
+#
+# Hard gate for a repository's OpenSpec tree (`openspec/`): strict format
+# validation, a negative control that proves the validator can REFUSE malformed
+# material, and requirement-ID traceability. This is the consumer-facing
+# counterpart to DevGate's own `specs` job; the tooling lives in `.devgate/`,
+# the tree being validated is the consumer's.
+#
+# WHAT IT DOES
+#   1. `openspec validate --all --strict` over the whole tree — hard gate. The
+#      non-vacuity guard fails the step if it validates zero items, because a
+#      gate that evaluated nothing must not read as green.
+#   2. The negative control (`spec-fmt-04`): stages a known-malformed spec and
+#      requires strict validation to reject it, naming the designed defect. A
+#      passing tree only proves the tree is well-formed, not that the validator
+#      would refuse anything; this proves the gate can fail.
+#   3. Requirement-ID traceability (`spec_traceability.py`), advisory by default
+#      — a requirement with no `// spec: <id>` marker in source is reported,
+#      not failed, until `openspec/gate-config.json` marks a capability
+#      `"blocking"`.
+#   4. Spec gap scan (`spec_gap_scan.py`), advisory — the ranked inventory of
+#      un-specced capabilities with evidence pointers. advisory here means
+#      ADVISORY: the exit code is reported, never gated, including the honest
+#      exit 2 `unknown scope` for repos whose layout the inventory roots do
+#      not match. `--fail-on-gaps` exists and stays OFF at first; a repo opts
+#      in deliberately once its scaffold set has been reviewed (SGA-02/07).
+#
+# SETUP:
+#   - DevGate must be present as `.devgate/` (submodule or clone); the control
+#     and traceability scripts are resolved from there and from the project
+#     root by layout, so a submodule install works unchanged.
+#   - Copy this file into your repo at `.github/workflows/specs.yml`.
+#   - CUSTOMIZE (1/2): the `runs-on` label. The template defaults to
+#     `ubuntu-latest`; use your self-hosted label where there are no hosted
+#     minutes.
+#   - CUSTOMIZE (2/2): the pinned CLI version under `env:`. Keep the pin and
+#     the negative control a pair — bump deliberately and re-run the control
+#     when you do.
+
+name: Specs
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  specs:
+    name: Specs (openspec strict + traceability)
+    # CUSTOMIZE (1/2): runner. Replace with your self-hosted label if needed.
+    # spec: rustilio-harness-01
+    runs-on: [self-hosted, ci-runner]
+    timeout-minutes: 15
+
+    env:
+      # CUSTOMIZE (2/2): pinned CLI. The gate's rules must not float.
+      OPENSPEC_PACKAGE: "@fission-ai/openspec@1.14.3"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4 (fleet pin)
+        with:
+          submodules: false
+
+      - name: Init gate submodule (.devgate)
+        run: git submodule update --init .devgate
+
+      - name: Install openspec CLI (pinned)
+        run: npm install --no-save --no-audit --no-fund "$OPENSPEC_PACKAGE"
+
+      # Hard gate. PINNED ON PURPOSE: an unpinned CLI moves the gate under the
+      # tree whenever upstream publishes — a relaxation could turn a red tree
+      # green with no commit on our side.
+      - name: openspec validate (strict, hard gate)
+        run: |
+          set -uo pipefail
+          # On a shared runner, a concurrent job's checkout can wipe
+          # node_modules/ between the install above and this validate step.
+          # Re-install if the binary is missing before validating.
+          if [ ! -x node_modules/.bin/openspec ]; then
+            npm install --no-save --no-audit --no-fund "$OPENSPEC_PACKAGE"
+          fi
+          test -x node_modules/.bin/openspec || { echo "::error::openspec binary missing after re-install"; exit 1; }
+          out="$(node_modules/.bin/openspec validate --all --strict 2>&1)"; status=$?
+          printf '%s\n' "$out"
+          passed="$(printf '%s\n' "$out" | grep -cE '^✓ ' || true)"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::openspec strict validation failed (exit $status)"
+            exit 1
+          fi
+          if [ "${passed:-0}" -lt 1 ]; then
+            echo "::error::strict validation passed 0 items — a gate that evaluates nothing is not green"
+            exit 1
+          fi
+          echo "openspec strict validation passed ${passed} item(s)"
+
+      # The control must exercise the SAME pinned CLI the gate above resolves.
+      # It finds it under the project root by layout, so this works whether
+      # DevGate is standalone or vendored at .devgate/.
+      - name: Ensure openspec binary for negative control
+        # On a shared runner, a concurrent job's checkout can wipe
+        # node_modules/ between the install above and the control below.
+        # Re-install if the binary is missing.
+        run: |
+          if [ ! -x node_modules/.bin/openspec ]; then
+            npm install --no-save --no-audit --no-fund "$OPENSPEC_PACKAGE"
+          fi
+          test -x node_modules/.bin/openspec || { echo "::error::openspec binary still missing"; exit 1; }
+
+      - name: strict validation refuses malformed material (negative control)
+        run: bash .devgate/scripts/specs-validate-negative-control.sh
+
+      - name: Generate derived marker evidence (.yml → .py)
+        # spec_traceability.py scans SCAN_EXTS (.py, .zig, etc.) but not .yml.
+        # tools/spec_markers.py bridges that gap by writing a derived evidence
+        # file. Regenerate it here — it is gitignored (derived, not tracked).
+        run: python3 tools/spec_markers.py
+
+      - name: Requirement-ID traceability
+        run: |
+          # pipefail so a traceability failure is not masked by `tail` (the
+          # default Actions shell lacks it; a ratchet regression would read green).
+          set -o pipefail
+          python3 .devgate/scripts/spec_traceability.py --root . --report | tail -8
+          python3 .devgate/scripts/spec_traceability.py --root . | tail -2
+          # Enforcement, not just a report: --ratchet fails when covered
+          # requirement IDs drop below .guardrails/traceability-ratchet.json
+          # (initialized on first run if absent).
+          python3 .devgate/scripts/spec_traceability.py --root . --ratchet
+
+      - name: Spec gap scan (advisory)
+        # Advisory ON PURPOSE (--fail-on-gaps deliberately absent): the gap
+        # table ranks what is not yet specced; a repo adopting specs for the
+        # first time would red-flag its own CI before any review happened.
+        # Flip the flag in your own lane only after the scaffold set lands as
+        # reviewed specs. The `|| true` also swallows the honest exit 2 —
+        # "unknown scope" on a repo with no capability anchors is information,
+        # not a build failure, at this stage.
+        run: |
+          set -o pipefail
+          python3 .devgate/scripts/spec_gap_scan.py --root . | tail -30 || true

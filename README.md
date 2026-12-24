@@ -22,6 +22,8 @@ cargo run --locked -- run cpu contextual
 
 Run `bash scripts/check-local.sh` for formatting, both test suites, Clippy, the optimized all-feature build, and the CPU fixture CLI checks in one command.
 
+CI runs the same gate on the self-hosted build-host lane. See [CI and the build-host runner lane](docs/ci.md) for the runner image, labels and guardrails wiring.
+
 Expected fixture results: `bigram` produces `[1, 2]`, `residual` produces `[2, 1]`, and `contextual` produces `[1]` from BOS. All stop on EOS. Tokens are fixture integers, not text. The contextual fixture is genuinely prefix-sensitive: `[1, 0]` generates `[2]`, while `[2, 0]` generates `[1]`. These three different models use one runtime and backend contract.
 
 ## CUDA acceptance on NVIDIA hardware
