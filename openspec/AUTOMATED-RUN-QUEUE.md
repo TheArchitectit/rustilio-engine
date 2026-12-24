@@ -101,7 +101,7 @@ listed here.
 - [x] 33d Q2_0 decoder
 - [x] 34 dense FFN shard operator
 - [x] 35 shard manifest validation
-- [ ] 36 dense text scaffold
+- [x] 36 dense text scaffold
 - [ ] 37 real FFN slice (data-gated)
 
 ## Wave 5 — integration and audit
