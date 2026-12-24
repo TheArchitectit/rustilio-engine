@@ -79,7 +79,7 @@ listed here.
 - [x] 28 VFIO runbook
 - [x] 29 lane preflight/image (no install)
 - [x] 30 workflow hardening
-- [ ] 31 compatibility matrix
+- [x] 31 compatibility matrix
 
 ## Wave 4 — dense engine buildout (safe CPU)
 
