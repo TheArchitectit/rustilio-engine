@@ -170,3 +170,9 @@ The fixed `start_native_scalar_two_local_prelude` wrapper threads the same retai
 ## Fixed native first repeat prefix
 
 `start_native_scalar_first_repeat_prefix` stages the six prelude visits, all twelve pass-zero core visits, and the first repeated L6 with distinct cache and lag state. The reset uses the still-pending L0 block and L5 current; the bank uses the still-pending L12 block and L17 current. Commit publishes all nineteen checked visit states together. The prefix does not run the rest of either repeat or finish a model token, and it does not change the linked GGUF gate.
+
+## Bounded native text requests on the shared runtime
+
+With both `strata-native-index` and `inkling2-tokenizer`, `generate_native_scalar_text` accepts ordinary text through the pinned first-party tokenizer. `generate_native_scalar_ids` accepts already-framed token IDs. Both open a fresh scalar CPU session for the request and use the shared greedy loop for token selection, EOS handling and output/context limits. All prompt tokens except the last prepare and commit the body only; the last runs the vocabulary head and starts the shared decode loop. The K/V byte cap covers logical page payload, not total host memory.
+
+Two pinned SQ10 requests verify this path: raw `!` yields IDs `[31274, 151056]` and decodes to `pip install`; input IDs `[0, 10]` yield `[16]` and the earlier prompt position does not read the head. The tests check the exact read sequence and no model reads for invalid requests, zero output budget or a saturated context. These are short CPU samples, not a native EOS-generation, long-context, chat formatting, sampling, device, or serving proof.
