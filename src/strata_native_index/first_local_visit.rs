@@ -294,6 +294,30 @@ pub struct NativeScalarSecondRepeatPrefixStep {
     pub current: Vec<f32>,
 }
 
+/// Fixed native prelude and all three core passes, through the final repeated L17.
+/// It does not run the coda or head.
+pub struct NativeScalarSecondRepeatPassPrefix<'a, R> {
+    first: NativeScalarSecondRepeatPrefix<'a, R>,
+    remaining: Vec<ControlledVisit>,
+}
+
+/// All forty-two visits remain pending until caller commit.
+#[must_use = "dropping the draft abandons the prelude and all three core passes"]
+pub struct NativeScalarSecondRepeatPassPrefixDraft<'a> {
+    first: NativeScalarSecondRepeatPrefixDraft<'a>,
+    remaining: Vec<VisitDraft<'a>>,
+}
+
+/// Reset L0, second repeated L6 and second repeated L12 blocks, plus L17 current.
+#[derive(Debug)]
+pub struct NativeScalarSecondRepeatPassPrefixStep {
+    pub position: u32,
+    pub saved_residuals: [Vec<f32>; 3],
+    pub current: Vec<f32>,
+}
+
+const REPEAT_INTERIOR_OFFSET: usize = FIRST_CORE_BLOCK_END - (CORE_START + 1);
+
 /// Pending first visit; dropping it abandons the cache and lag changes.
 #[must_use = "dropping the draft abandons the visit"]
 pub struct NativeScalarFirstLocalDraft<'a>(VisitDraft<'a>);
@@ -769,6 +793,62 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             first,
             repeated: ControlledVisit { core, controls },
         })
+    }
+
+    /// Start the forty-two-visit prefix with overall logical FP16 limits for
+    /// thirty-five local and seven staged global caches, checked before I/O.
+    pub fn start_native_scalar_second_repeat_pass_prefix(
+        &mut self,
+        max_positions: u32,
+        max_kv_payload_bytes: u64,
+    ) -> Result<NativeScalarSecondRepeatPassPrefix<'_, R>> {
+        let local = reserved_local_payload_bytes(max_positions)?;
+        let global = staged_global_payload_bytes(max_positions)?;
+        let layers = (CORE_START + 1)..CORE_END;
+        let available = 2 * global + (layers.len() as u64 - 2) * local as u64;
+        let earlier_visits = CORE_END + (CORE_END - CORE_START) + 1;
+        let minimum = (earlier_visits as u64 - 5) * local as u64 + 5 * global + available;
+        if minimum > max_kv_payload_bytes {
+            return Err(invalid(
+                "native second repeated pass K/V payload exceeds declared budget",
+            ));
+        }
+        let is_global = |layer| layer == FIRST_CORE_BLOCK_GLOBAL || layer == CORE_END - 1;
+        for layer in layers.clone() {
+            if !self
+                .index
+                .scalar_attention_profile
+                .as_ref()
+                .is_some_and(|p| p.is_local(layer) != is_global(layer))
+            {
+                return Err(invalid(
+                    "native second repeated pass requires the tagged local/global profile",
+                ));
+            }
+        }
+        let first = self.start_native_scalar_second_repeat_prefix(
+            max_positions,
+            max_kv_payload_bytes - available,
+        )?;
+        let reader = &mut *first.first.first.first.first.first.first.reader;
+        let mut remaining = Vec::with_capacity(layers.len());
+        for layer in layers {
+            let core = if is_global(layer) {
+                VisitCore::load_with_cache(
+                    reader,
+                    layer,
+                    max_positions,
+                    NativeScalarFp16Kv::with_staged_global_payload(max_positions, global)?,
+                )?
+            } else {
+                VisitCore::load(reader, layer, max_positions, local)?
+            };
+            remaining.push(ControlledVisit {
+                core,
+                controls: load_repeat_controls(reader, layer)?,
+            });
+        }
+        Ok(NativeScalarSecondRepeatPassPrefix { first, remaining })
     }
 
     fn check_local_prelude_layer(&self, layer: usize) -> Result<()> {
@@ -1567,6 +1647,16 @@ impl<R: Read + Seek> NativeScalarSecondRepeatPrefix<'_, R> {
     /// Reset to the L0 saved block/L5 current again. This time only the
     /// first repeat's L12/L17 pair feeds the cross-pass controllers.
     pub fn prepare(&mut self, current: &[f32]) -> Result<NativeScalarSecondRepeatPrefixDraft<'_>> {
+        self.prepare_with_reader(current).map(|(_, draft)| draft)
+    }
+
+    fn prepare_with_reader(
+        &mut self,
+        current: &[f32],
+    ) -> Result<(
+        &mut NativeTensorReader<R>,
+        NativeScalarSecondRepeatPrefixDraft<'_>,
+    )> {
         self.repeated.core.check_position(self.next_position())?;
         let (reader, first) = self.first.prepare_with_reader(current)?;
         let prelude = &first.first.first.first.first.first.prelude;
@@ -1589,7 +1679,10 @@ impl<R: Read + Seek> NativeScalarSecondRepeatPrefix<'_, R> {
                 prior_final_current: first.current(),
             },
         )?;
-        Ok(NativeScalarSecondRepeatPrefixDraft { first, repeated })
+        Ok((
+            reader,
+            NativeScalarSecondRepeatPrefixDraft { first, repeated },
+        ))
     }
 }
 
@@ -1618,6 +1711,99 @@ impl NativeScalarSecondRepeatPrefixDraft<'_> {
         NativeScalarSecondRepeatPrefixStep {
             position,
             saved_residuals: [l0, saved_residual],
+            current,
+        }
+    }
+}
+
+impl<R: Read + Seek> NativeScalarSecondRepeatPassPrefix<'_, R> {
+    pub fn next_position(&self) -> u32 {
+        self.first.next_position()
+    }
+
+    /// Complete the last core pass from the staged reset. The feedback bank
+    /// stays the preceding pass's L12/L17 pair; later depth uses the new L12.
+    pub fn prepare(
+        &mut self,
+        current: &[f32],
+    ) -> Result<NativeScalarSecondRepeatPassPrefixDraft<'_>> {
+        let position = self.next_position();
+        for entry in &self.remaining {
+            entry.core.check_position(position)?;
+        }
+        let (reader, first) = self.first.prepare_with_reader(current)?;
+        let prelude = &first.first.first.first.first.first.first.prelude;
+        let [Some(l0), Some(l6), Some(prior_l12)] = [
+            prelude.visits[0].tail.output().saved_residual.as_deref(),
+            first.repeated.0.tail.output().saved_residual.as_deref(),
+            first.first.second[0]
+                .tail
+                .output()
+                .saved_residual
+                .as_deref(),
+        ] else {
+            return Err(invalid("native second repeated pass lost a residual"));
+        };
+        let bank = [prior_l12, first.first.current()];
+        let mut remaining = Vec::<VisitDraft<'_>>::with_capacity(self.remaining.len());
+        for entry in &mut self.remaining {
+            let current = remaining
+                .last()
+                .map_or(first.current(), |draft| &draft.mlp.output().values);
+            if entry.core.layer > FIRST_CORE_BLOCK_END {
+                let l12 = remaining[REPEAT_INTERIOR_OFFSET]
+                    .tail
+                    .output()
+                    .saved_residual
+                    .as_deref()
+                    .ok_or_else(|| {
+                        invalid("native second repeated pass lost its own L12 residual")
+                    })?;
+                remaining.push(entry.prepare(reader, current, &[l0, l6, l12], bank)?);
+            } else {
+                remaining.push(entry.prepare(reader, current, &[l0, l6], bank)?);
+            }
+        }
+        Ok(NativeScalarSecondRepeatPassPrefixDraft { first, remaining })
+    }
+}
+
+impl NativeScalarSecondRepeatPassPrefixDraft<'_> {
+    pub fn position(&self) -> u32 {
+        self.first.position()
+    }
+
+    pub fn current(&self) -> &[f32] {
+        &self
+            .remaining
+            .last()
+            .expect("fixed final core visit")
+            .mlp
+            .output()
+            .values
+    }
+
+    /// Publish all checked core state; no coda, head or generated token yet.
+    pub fn commit(self) -> NativeScalarSecondRepeatPassPrefixStep {
+        let NativeScalarSecondRepeatPrefixStep {
+            position,
+            saved_residuals: [l0, l6],
+            mut current,
+        } = self.first.commit();
+        let mut l12 = None;
+        for (index, entry) in self.remaining.into_iter().enumerate() {
+            let (at, saved, output) = entry.commit();
+            debug_assert_eq!(position, at);
+            if index == REPEAT_INTERIOR_OFFSET {
+                l12 = saved;
+            } else {
+                debug_assert!(saved.is_none());
+            }
+            current = output;
+        }
+        NativeScalarSecondRepeatPassPrefixStep {
+            position,
+            saved_residuals: [l0, l6, l12.expect("checked repeat L12 block")],
             current,
         }
     }
@@ -4208,7 +4394,7 @@ mod tests {
         check_second_repeat(true);
     }
 
-    fn check_second_repeat(late_error: bool) {
+    fn second_repeat_fixtures() -> (Ranges, Vec<PrefixFixture>) {
         let (mut source, mut fixtures) = repeat_pass_fixtures();
         let root = PathBuf::from(std::env::var("INKLING_NATIVE_SECOND_REPEAT").unwrap());
         fixtures.push(append_prefix_fixture_checked(
@@ -4224,6 +4410,11 @@ mod tests {
             ],
             true,
         ));
+        (source, fixtures)
+    }
+
+    fn check_second_repeat(late_error: bool) {
+        let (source, fixtures) = second_repeat_fixtures();
         let mut reader = NativeTensorReader::open(source).unwrap();
         let cap = 31 * 256 * 1024;
         for (positions, bytes) in [(0, cap), (2, cap - 1), (65, 2 * cap - 1)] {
@@ -4340,5 +4531,272 @@ mod tests {
         }
         assert_eq!(&reader.into_inner().requested[3..], expected);
         assert_eq!(expected.len(), 1734);
+    }
+
+    fn second_repeat_cores<'a>(
+        prefix: &'a NativeScalarSecondRepeatPrefix<'_, Ranges>,
+    ) -> impl Iterator<Item = &'a VisitCore> {
+        repeat_pass_cores(&prefix.first).chain([&prefix.repeated.core])
+    }
+
+    #[test]
+    #[ignore = "requires exact SQ10 independent captures for forty-two visits"]
+    fn second_repeat_pass_matches_tagged_forty_two_visits() {
+        check_second_repeat_pass(false);
+    }
+
+    #[test]
+    #[ignore = "requires exact SQ10 independent captures for forty-two visits"]
+    fn second_repeat_pass_matches_tagged_final_late_error() {
+        check_second_repeat_pass(true);
+    }
+
+    fn check_second_repeat_pass(late_error: bool) {
+        const PINS: [[&str; 5]; 11] = [
+            [
+                "5719060b1690f1b833a4dab5348b72c06ea22388951a96b89499d76f78dd6b53",
+                "9bca5a2b50d3f5fb8eaafa50c8d75927da52ba8e966a750c796f986cfc760c67",
+                "199776932e5125dd1e09d552208918c01c3c95709429b5070a98d52ece1db6f0",
+                "9c34219d1ef60481668017ee6f5cf6fc139e453898f04b06955aada940561ab9",
+                "783b1474ab3a7980b39b43f8b60013a500a1779805f22e97f951cd002cd34078",
+            ],
+            [
+                "60183fe73e47f2621fdf8e6f76d104743729854d2bccdb66b05fb7fb52ff2126",
+                "aced1ab322221eb1bf46f684a522d8d9efa02a5a64b2dd1e291762a9b474e3fe",
+                "c3fe49c3857d763046db7fbe247ec6ebdff352ae470cd526745e803ff2d01f50",
+                "33a0d78d5ec90febcb928f8c4157a5961baee88358dadcd954bb4441aeb42db5",
+                "b98b1cab131159bc4dd810c54ab803635cce1933bbb412f1d356fa16ef124f77",
+            ],
+            [
+                "138151fff0f78113ebe02c30d25abd90c87476627907675a79468e0c20b2bcdf",
+                "a8002a1fafe2d743d1d0b00e39ac854dfbae647d066b66b9f66768be97dc7f92",
+                "84cea9be0c2bbff6dda873bdcfad08ae1eea1195c7d94ec3eb42d3a81edea47a",
+                "653facde3d65cb792ee3edb89112d31ef868211b2a27b5f6da10d2f42d41011c",
+                "66067283034d25801815b4e28c53f61c8656affb86aca32eeacc9ec666060e43",
+            ],
+            [
+                "a2c96e07b051448e763fad9f777339c6058d206b10f968e622b0b753792d3461",
+                "c7c51c9a892871e5cb23e3658dcf5d5073f1a00d614b717621187ea24c893a05",
+                "f4e23e87275c120cfd173dbd421e620984fb6a7d688efcce5a91048e80abaa3c",
+                "041b9b2c83bc4d7ddcd5ae27a74b26a84042907272d8e499f1728e1aa448bfd6",
+                "6345497d4d2c637acac2232e10e81096ddc8da2fe39aead240893726143d6cba",
+            ],
+            [
+                "17db98fbce581c388aa3c76099f221031d8f298e97a25c241660d4c9a53c3dc6",
+                "54944d065af476ef82de958f08f46f3578093b4e07891868d973f08cec8aa830",
+                "e0413ad50d11f1c3d073a13a4b3ca64d7a0e3a5b4e029224691918322d5eeb05",
+                "32d83a3a20c60c8a231e430899595c99cd4144ecffbe5fe6d757cf1f19307e1c",
+                "7f208893f7e92e63fd66a342209ae587705d9c37ec2eac28b1254eba6a2e1542",
+            ],
+            [
+                "b56fafacc5ce881b91ec3d36ae39a44f36c048685d82a62040b1352b9b951e9d",
+                "eb47785f699b2bd4d9e474fa80a1f05264ce97dcee83baa98c5032affce96aa7",
+                "eed4e6168638c7fe50de45ac6528d594186c0a5463c4d911bc3949f73fe74bef",
+                "f66ed95c37eff4f76b878d5ef9bb31778f1b5375b7434b59a95e48e8d3879bb9",
+                "3d78588ebdc97dc8faa939828505d771294eddf5e5ab4bd1e0b6cba5b2eeda2b",
+            ],
+            [
+                "e42c58ef4acc2c2db6211fd2c68b30b09259585b9832ed2435e601040174d0d6",
+                "01866f497ebaf4f49839bedd3a250d3fc4f44f642286c479ee4b2f3a7f210a25",
+                "808541836a1fd695643d86f9be0d4c90137d520099359bfd86098d13498dbed6",
+                "e5dde7eefba181dc2b21a20f8c1eed643a643e6a5fb76cbab3eac58e12d4034c",
+                "16b1e57fec7b87c31649fddcc7416b887a80e0d842b57d303fb596b9255a3438",
+            ],
+            [
+                "2eb34e74c8a574bf3c729bca78187d556adc39888d706fc09d72a1c34993cd00",
+                "91bba6f0cc46296e9216db2b76c0d45782cd9c34d53e5c764cb1ef4636817c3d",
+                "f93bc5f12b234ba3d07c601623542cd1c6441ad9a1e7f18f7cb41ad6c852677b",
+                "af7a394720e178508027a26d7e82ae57980e328d7b27043ee6b39e2cf98f9206",
+                "d24e49a105b7ef4d6fc5f262fcccab5f47650f70e29c81ce86cffa4bb08d5b2d",
+            ],
+            [
+                "a521703e4768f29df4516ac489a3b8ca5100ad3c75afb1bf480d38c57d19e0bc",
+                "f6e1745a561df8c063631969d36878b1be2e502006d7185aec8c1a9099909a8d",
+                "755ac5ac0b0af034df90d2aed2c8202879be0f3a73d7e68313179036cbf6d52d",
+                "c57efb103d2f92cc687975ea4cdebef5134ce74984b5bb79c9f9ac83e6994d99",
+                "7662d47e0911105d4b8113da0b7a029516ea0c5dca57475ebedc24c6a7c6f9f9",
+            ],
+            [
+                "cdb1545530c50e15442142a37bf36e4d3ef967b4f359f4a65eab45116eec7edd",
+                "d6976a3273dbd2aedda2fdd92b32df7dadb7507cab0671952e1b74151e6f4d18",
+                "0921accf6b5b28d5c57b878b7cf932e83bf80179f6fcc250205bfe4b54cba09c",
+                "91f69b89f7cdb482510359bf68ef54d1e5ac14b2a63376c3829467b2d6ffc0c9",
+                "60d614f462a109bf20c309c3aec5168662916f692d6beaed4c0964eb547e286a",
+            ],
+            [
+                "6bc878fbb37c55f0f3640b75d6061ecabe7ae211b54f5c20536f7bb3d7cd1c90",
+                "77a32dc4285f171ede67f92d7c5103f181feeb298543f782edf85386d50a80e8",
+                "2519ec410bda7744e412464c4c819517fef20701b6e350393a987b47539fdf9c",
+                "6940f2b3f3452e9c8c1e590c106bf1baafd133ddbb0f93b967df2c007b3123d3",
+                "925774c60d2990223b16ad47e284ed30183ee73fc600375280a869f244b972bb",
+            ],
+        ];
+        let (mut source, mut fixtures) = second_repeat_fixtures();
+        let root = PathBuf::from(std::env::var("INKLING_NATIVE_SECOND_REPEAT_PASS").unwrap());
+        for layer in 7..18 {
+            fixtures.push(append_prefix_fixture_checked(
+                &root.join(format!("L{layer}")),
+                layer,
+                &mut source,
+                PINS[layer - 7],
+                true,
+            ));
+        }
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let cap = 42 * 256 * 1024;
+        for (positions, bytes) in [(0, cap), (2, cap - 1), (65, 2 * cap - 1)] {
+            assert!(
+                reader
+                    .start_native_scalar_second_repeat_pass_prefix(positions, bytes)
+                    .is_err()
+            );
+        }
+        assert_eq!(reader.source.requested.len(), 3);
+        let mut prefix = reader
+            .start_native_scalar_second_repeat_pass_prefix(2, cap)
+            .unwrap();
+        assert!(prefix.prepare(&[0.0]).is_err());
+        fn cores<'a>(
+            prefix: &'a NativeScalarSecondRepeatPassPrefix<'_, Ranges>,
+        ) -> impl Iterator<Item = &'a VisitCore> {
+            second_repeat_cores(&prefix.first).chain(prefix.remaining.iter().map(|v| &v.core))
+        }
+        let mut trace = Vec::new();
+        for p in 0..2 {
+            if late_error && p == 1 {
+                break;
+            }
+            let input: Vec<_> = (0..2304)
+                .map(|i| (((i * (97 + 20 * p) + 7 + 23 * p) % 503) as i32 - 251) as f32 / 128.0)
+                .collect();
+            if late_error {
+                let accepted = |prefix: &NativeScalarSecondRepeatPassPrefix<'_, Ranges>| {
+                    assert_eq!(prefix.next_position(), 0);
+                    cores(prefix)
+                        .map(|core| {
+                            assert_eq!(core.cache.next_position(), 0);
+                            assert_eq!(core.cache.readable_positions(), 0..0);
+                            assert!(core.cache.stored_bits(0).is_err());
+                            core_history(core)
+                        })
+                        .collect::<Vec<_>>()
+                };
+                let old = accepted(&prefix);
+                assert_eq!(old.len(), 42);
+                let last_read = *fixtures[41].reads[p].last().unwrap();
+                let ordinal = fixtures[..41]
+                    .iter()
+                    .flat_map(|f| &f.reads[p])
+                    .filter(|&&x| x == last_read)
+                    .count();
+                let source = &mut prefix
+                    .first
+                    .first
+                    .first
+                    .first
+                    .first
+                    .first
+                    .first
+                    .reader
+                    .source;
+                source.fail_once_at = Some(last_read.0);
+                source.prior_matching_reads = ordinal;
+                assert!(
+                    prefix
+                        .prepare(&input)
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("injected composed visit last expert failure")
+                );
+                assert_eq!(accepted(&prefix), old);
+                trace.push(p);
+            }
+            let draft = prefix.prepare(&input).unwrap();
+            trace.push(p);
+            assert_eq!(draft.position(), p as u32);
+            f32_bits(draft.current(), &fixtures[41].phases[2][p]["output"]);
+            let pass1 = &draft.first.first;
+            let block = &pass1.first;
+            let pass0 = &block.first.first;
+            let visits = pass0
+                .first
+                .first
+                .prelude
+                .visits
+                .iter()
+                .chain([&pass0.first.first.first_core])
+                .chain(&pass0.first.remaining)
+                .chain(&pass0.second)
+                .chain([&block.first.repeated.0])
+                .chain(&block.remaining)
+                .chain(&pass1.second)
+                .chain([&draft.first.repeated.0])
+                .chain(&draft.remaining);
+            assert_eq!(visits.clone().count(), fixtures.len());
+            let core_len = CORE_END - CORE_START;
+            for (visit, (core, fixture)) in visits.zip(&fixtures).enumerate() {
+                let layer = if visit < CORE_END {
+                    visit
+                } else {
+                    CORE_START + (visit - CORE_END) % core_len
+                };
+                assert_eq!(
+                    core.tail.output().saved_residual.is_some(),
+                    layer.is_multiple_of(CORE_START)
+                );
+                check_prefix_draft(core, fixture, p);
+            }
+            let step = draft.commit();
+            assert_eq!(step.position, p as u32);
+            f32_bits(&step.current, &fixtures[41].phases[2][p]["output"]);
+            for (residual, label) in
+                step.saved_residuals
+                    .iter()
+                    .zip(["saved", "core_saved", "late_saved"])
+            {
+                f32_bits(residual, &fixtures[41].phases[0][p][label]);
+            }
+            f32_bits(
+                &step.saved_residuals[2],
+                &fixtures[35].phases[2][p]["output"],
+            );
+            let row = prefix.remaining[10]
+                .core
+                .cache
+                .stored_bits(p as u32)
+                .unwrap();
+            assert_ne!(
+                row,
+                prefix.first.first.second[5]
+                    .core
+                    .cache
+                    .stored_bits(p as u32)
+                    .unwrap()
+            );
+            assert_ne!(
+                row,
+                prefix.first.first.first.first.first.second[5]
+                    .cache
+                    .stored_bits(p as u32)
+                    .unwrap()
+            );
+            for (core, fixture) in cores(&prefix).zip(&fixtures) {
+                assert_eq!(core.cache.next_position(), p as u32 + 1);
+                check_prefix_history(core, fixture, p);
+            }
+        }
+        if !late_error {
+            assert!(prefix.prepare(&[0.0; 2304]).is_err());
+        }
+        let mut expected: Vec<_> = fixtures
+            .iter()
+            .flat_map(|f| f.initial.iter().copied())
+            .collect();
+        for p in trace {
+            expected.extend(fixtures.iter().flat_map(|f| f.reads[p].iter().copied()));
+        }
+        assert_eq!(&reader.into_inner().requested[3..], expected);
+        assert_eq!(expected.len(), 2454);
     }
 }
