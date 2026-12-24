@@ -9,7 +9,7 @@ use rustilio_engine::{
 };
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nText completion requires cargo --features smollm2. GGUF inspection requires cargo --features gguf. Local chat requires cargo --features local-chat-api. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
+const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine native-text <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nSmolLM2 text requires cargo --features smollm2. Native CPU text requires cargo --features strata-native-index,inkling2-tokenizer. GGUF inspection requires cargo --features gguf. Local chat requires cargo --features local-chat-api. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
 
 fn device(value: Option<&String>) -> Result<usize> {
     value.map_or(Ok(0), |v| {
@@ -182,6 +182,54 @@ fn no_cuda() -> Error {
     Error::Backend("this binary was built without CUDA; rebuild with --features cuda".into())
 }
 
+#[cfg(all(feature = "strata-native-index", feature = "inkling2-tokenizer"))]
+fn run_native_text(args: &[String]) -> Result<()> {
+    use rustilio_engine::{
+        inkling2_tokenizer::Inkling2Tokenizer, strata_native_index::NativeTensorReader,
+    };
+    use std::{
+        fs::File,
+        io::{self, Write},
+        path::Path,
+    };
+
+    let max_new = args[4]
+        .parse::<usize>()
+        .map_err(|_| Error::Request("max-new must be a nonnegative integer"))?;
+    let context = args[5]
+        .parse::<u32>()
+        .ok()
+        .filter(|&n| n > 0)
+        .ok_or(Error::Request(
+            "context must be a positive unsigned 32-bit integer",
+        ))?;
+    let kv_payload_bytes = args[6].parse::<u64>().map_err(|_| {
+        Error::Request("kv-payload-bytes must be a nonnegative unsigned 64-bit integer")
+    })?;
+    if args[3].is_empty() {
+        return Err(Error::Request("native text prompt must be nonempty"));
+    }
+    let tokenizer = Inkling2Tokenizer::load(Path::new(&args[2]))?;
+    let model = File::open(&args[1])
+        .map_err(|err| Error::Backend(format!("could not open native pack: {err}")))?;
+    let mut reader = NativeTensorReader::open(model)?;
+    let result = reader.generate_native_scalar_text(
+        &tokenizer,
+        &args[3],
+        max_new,
+        context,
+        kv_payload_bytes,
+    )?;
+    writeln!(io::stdout().lock(), "{}", result.text)
+        .map_err(|err| Error::Backend(format!("could not write native text: {err}")))?;
+    eprintln!(
+        "backend=cpu tokens={} stop={:?}",
+        result.generation.tokens.len(),
+        result.generation.stop
+    );
+    Ok(())
+}
+
 fn run(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
         Some("run") if (3..=4).contains(&args.len()) => {
@@ -240,6 +288,16 @@ fn run(args: &[String]) -> Result<()> {
                 Err(Error::Backend(
                     "text completion requires rebuilding with --features smollm2".into(),
                 ))
+            }
+        }
+        Some("native-text") if args.len() == 7 => {
+            #[cfg(all(feature = "strata-native-index", feature = "inkling2-tokenizer"))]
+            {
+                run_native_text(args)
+            }
+            #[cfg(not(all(feature = "strata-native-index", feature = "inkling2-tokenizer")))]
+            {
+                Err(Error::Backend("native CPU text requires rebuilding with --features strata-native-index,inkling2-tokenizer".into()))
             }
         }
         Some("inspect-gguf") if args.len() == 2 => {
