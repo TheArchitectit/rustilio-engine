@@ -60,7 +60,7 @@ listed here.
 - [x] 23 async-ring scheduler skeleton
 - [x] 15 NVRTC candidate inventory
 - [ ] 16 CUDA version matrix (owner-scheduled device step)
-- [ ] 25 repeated-L6 capture gate wiring
+- [x] 25 repeated-L6 capture gate wiring
 - [ ] 26 build-host workflow on this branch
 
 ## Wave 3 — driver readiness (safe, no hardware change)
