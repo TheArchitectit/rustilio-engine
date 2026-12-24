@@ -40,11 +40,13 @@ Each item names its output path, so two runs never collide.
 | 8 | Evidence bundle template for Sprints 04–05 | `ops/ci/nvdriver-lane/evidence-template.md` | openspec strict |
 | 9 | Disposition ledger review: every NOT_RUN row has owner + expiry | `openspec/proposals/tree-inventory/dispositions.md` | traceability 0 unhandled |
 | 10 | Final pass: index the above, update the capability plan, run all gates | edits to the two plan files | all (a) gates |
+| 11 | Verify the inventory against the live tree: counts, ID uniqueness, completeness | `openspec/proposals/tree-inventory/verification.md` | verification PASS |
 
 ## Status (2026-12-24)
 
-All ten items were executed on `work/openspec-automated-run` in one working session
-(no loop). Run logs: `docs/qa/automated-runs/2026-12-24T*-item-*.md`. Index:
+All eleven items were executed on `work/openspec-automated-run` in one working
+session (no loop; item 11 added a read-only verification pass). Run logs:
+`docs/qa/automated-runs/2026-12-24T*-item-*.md`. Index:
 `openspec/proposals/tree-inventory/README.md`. Item 8 recorded one pre-existing
 parallel-suite flake (`anthropic_detected_tcp_reset_cannot_complete`); the test
 passed 3/3 in isolation and the gate was not retried into green.

@@ -1,6 +1,6 @@
 # Tree inventory and proposals — index
 
-**Queue:** items 1–10 of `openspec/AUTOMATED-RUN-QUEUE.md`, executed 2026-12-24 on
+**Queue:** items 1–11 of `openspec/AUTOMATED-RUN-QUEUE.md`, executed 2026-12-24 on
 `work/openspec-automated-run`.
 **Status:** proposal only. No `<!-- id: -->` marker, `// spec:` binding, or
 disposition-ledger row was added to an existing package.
@@ -14,6 +14,7 @@ disposition-ledger row was added to an existing package.
 | [`misc.md`](misc.md) | session, SmolLM2 and parity packages | 3 capabilities, 7 requirements, 13 scenarios |
 | [`id-map.md`](id-map.md) | Whole-tree proposed ID/disposition map | 67 requirements; 12 existing; 55 proposed; 0 duplicates |
 | [`dispositions.md`](dispositions.md) | Ledger review and D-4 expiry gap | 3 rows; 0 unhandled |
+| [`verification.md`](verification.md) | Live-tree verification of the inventory and ID map | PASS: 41/67; 0 duplicates or mismatches |
 
 The inventories cover the 39 non-alternate capabilities: **55 requirements,
 105 scenarios, 0 IDs**. The active `alternate-driver-support` change is
