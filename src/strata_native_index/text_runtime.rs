@@ -40,6 +40,20 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         context: u32,
         kv_payload_bytes: u64,
     ) -> Result<Generation> {
+        self.observe_native_scalar_ids(prompt, max_new, context, kv_payload_bytes, |_| Ok(()))
+    }
+
+    /// Observe each accepted non-stop token ID before it can be fed back.
+    /// An observer error ends this request before any further model work.
+    /// This observes IDs, not partially decoded text or transport messages.
+    pub fn observe_native_scalar_ids<E: From<Error>>(
+        &mut self,
+        prompt: &[Token],
+        max_new: usize,
+        context: u32,
+        kv_payload_bytes: u64,
+        observe: impl FnMut(Token) -> std::result::Result<(), E>,
+    ) -> std::result::Result<Generation, E> {
         generate_with(
             ModelSpec {
                 vocab: VOCAB_SIZE,
@@ -54,7 +68,7 @@ impl<R: Read + Seek> NativeTensorReader<R> {
                     self.start_native_scalar_text_body(context, kv_payload_bytes)?,
                 )))
             },
-            |_| Ok(()),
+            observe,
         )
     }
 }

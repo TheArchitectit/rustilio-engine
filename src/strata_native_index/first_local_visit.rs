@@ -5870,6 +5870,78 @@ mod tests {
     }
 
     #[cfg(feature = "inkling2-tokenizer")]
+    #[test]
+    #[ignore = "requires exact native SQ10 tagged generated-token captures"]
+    fn native_text_observer_aborts_before_feedback_and_next_request_is_fresh() {
+        use crate::{Error, Generation, Stop};
+
+        #[derive(Debug)]
+        enum ObserverError {
+            Model(Error),
+            Ended,
+        }
+
+        impl From<Error> for ObserverError {
+            fn from(error: Error) -> Self {
+                Self::Model(error)
+            }
+        }
+
+        let greedy_root = PathBuf::from(std::env::var("INKLING_NATIVE_GREEDY").unwrap());
+        let (source, fixtures, greedy) = token_step_fixtures(
+            &greedy_root,
+            "a97796119cdd33e1ae909818164217d67dd4ae0f666a3eeffd0dd9d87c3e115f",
+            "94947bc9bbe062dce5b91c9f417cbaf60af830cc9143f02c06e590f161634b30",
+        );
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let cap = 48 * 256 * 1024;
+        let header_reads = reader.source.requested.len();
+        let mut seen = Vec::new();
+        match reader.observe_native_scalar_ids(&[200_058], 2, 3, cap, |id| {
+            seen.push(id);
+            Ok::<_, ObserverError>(())
+        }) {
+            Err(ObserverError::Model(Error::Request(_))) => {}
+            other => panic!("expected typed validation error, got {other:?}"),
+        }
+        assert!(seen.is_empty());
+        assert_eq!(reader.source.requested.len(), header_reads);
+
+        let stopped = reader.observe_native_scalar_ids(&[0], 2, 3, cap, |id| {
+            seen.push(id);
+            Err(ObserverError::Ended)
+        });
+        assert!(matches!(stopped, Err(ObserverError::Ended)));
+        assert_eq!(seen, [greedy[0]["winner"][0]]);
+        let expected_first =
+            native_text_shared_request_reads(&fixtures, &[TOKEN_EMBEDDING_READS[0]], 0);
+        assert_eq!(&reader.source.requested[header_reads..], expected_first);
+
+        let after_abort = reader.source.requested.len();
+        seen.clear();
+        let retry = reader
+            .observe_native_scalar_ids(&[0], 2, 3, cap, |id| {
+                seen.push(id);
+                Ok::<_, ObserverError>(())
+            })
+            .unwrap();
+        assert_eq!(seen, [greedy[0]["winner"][0], greedy[1]["winner"][0]]);
+        assert_eq!(
+            retry,
+            Generation {
+                tokens: seen,
+                stop: Stop::TokenLimit
+            }
+        );
+        let expected_both = native_text_shared_request_reads(
+            &fixtures,
+            &[TOKEN_EMBEDDING_READS[0], GREEDY_EMBEDDING_READS],
+            0,
+        );
+        assert_eq!(&reader.into_inner().requested[after_abort..], expected_both);
+    }
+
+    #[cfg(feature = "inkling2-tokenizer")]
     fn native_text_shared_request_reads(
         fixtures: &[PrefixFixture],
         embeddings: &[[Range; 3]],
