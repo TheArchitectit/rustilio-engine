@@ -190,3 +190,23 @@ cargo run --offline --locked --release --features strata-native-index,inkling2-t
 The tokenizer checks its pinned digest. The pack reader checks the format and supported profile, but does not hash every weight byte. Verify a complete pack separately and leave the file unchanged while the reader is open. The CLI does not download weights, add chat wrappers, fall back to another backend or start a server. Generated text goes to stdout on success; token count and stop reason, or an error, go to stderr. The K/V payload cap does not bound total RAM, allocator overhead, scratch buffers or file data.
 
 The exact short CLI validation uses a test-only file restored from pinned SQ10 ranges for the two-token `!` request. It produces `pip install`, with two accepted IDs and `TokenLimit`. The fixture does not stand in for the full pack or for other prompts. This validation is separate from full-pack, long-context, device, sampling, streaming transport and throughput gates.
+
+### Running the repeated-L6 capture gate
+
+`scripts/check-inkling2-first-repeat.sh` runs only `first_repeated_native_l6_matches_tagged_conditioned_visit`. The captures are external; neither the metadata sections nor provider ranges are shipped. The test stays ignored in ordinary runs so the default suite needs no model bytes. Point the script at a root with this layout, or set the five individual variables to existing capture folders:
+
+```text
+<root>/metadata/sq10/{header.json,header.bin,section0.bin,section3.bin}
+<root>/first-repeat/{static-report.json,expert-report.json,precache.tsv,attention-to-depth.tsv,final.tsv,projection.tsv,ranges/}
+<root>/first-local/attention-to-depth.tsv
+<root>/first-global/final.tsv
+<root>/first-core-pass/{L12/attention-to-depth.tsv,L17/final.tsv}
+```
+
+```sh
+bash scripts/check-inkling2-first-repeat.sh /path/to/first-repeat-captures
+# or
+INKLING_NATIVE_FIRST_REPEAT_ROOT=/path/to/first-repeat-captures bash scripts/check-inkling2-first-repeat.sh
+```
+
+The script accepts pre-set `INKLING_NATIVE_METADATA`, `INKLING_NATIVE_FIRST_REPEAT`, `INKLING_NATIVE_FIRST_LOCAL_VISIT`, `INKLING_NATIVE_FIRST_GLOBAL_VISIT` and `INKLING_NATIVE_FIRST_CORE_PASS_CONTINUATION` values, preflights the layout, and verifies every directly pinned SHA-256 in `scripts/inkling2-first-repeat-captures.tsv` before Cargo starts. It then runs exactly one ignored test; Rust checks the range digests, read spans, staged values and rollback. Without captures it exits before Cargo with the missing paths named. This still requires the external capture set for a non-skipped pass; the script does not synthesize or substitute captured values.
