@@ -71,9 +71,15 @@ present` relaxes C5 to "the path exists" because an unprivileged test cannot
 create device nodes, and `--dmesg-file FILE` replaces `dmesg`. **Never** use
 `--node-mode present` for a lane decision.
 
-The workflow still carries its own copy of these assertions inline; wiring it to
-this script is queue item 30. Until then, run the script by hand before
-dispatching the workflow.
+The workflow calls this script as its single host gate
+(`.github/workflows/cuda-nvdriver.yml`, step "Host preflight"). The step before
+it asserts the lane cannot change the driver — the runner is not root,
+`/lib/modules` is not writable, `dkms` is absent — so a red preflight is a
+NOT_RUN to hand back, never something the job repairs. The workflow is
+`workflow_dispatch` only: no timer, no `pull_request`, and no step is
+`continue-on-error`. `tests/nvdriver_workflow_policy.rs` enforces that wiring,
+so removing the script from the workflow turns the Rust gate red rather than
+silently reverting to inline copies.
 
 ## Provisioning outline
 

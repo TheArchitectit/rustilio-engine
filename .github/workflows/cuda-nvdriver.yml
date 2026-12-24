@@ -2,18 +2,39 @@
 #
 # This is NOT the PR gate. The PR gate is ci.yml on ci-runner and is
 # unchanged. This workflow executes device code against a host whose kernel
-# module is nvdriver's nvidia_rs.ko. It is manual-only until a gpu-nvdriver
-# runner is provisioned; see docs/research/alternate-driver-support/
-# 04-ci-runner-infra.md. Do not add a schedule before the runner exists: a
-# queued job with no runner is noise, not evidence.
+# module is nvdriver's nvidia_rs.ko. It is manual-only — workflow_dispatch and
+# nothing else — until a gpu-nvdriver runner is provisioned; see
+# docs/research/alternate-driver-support/04-ci-runner-infra.md. Do not add a
+# timer before the runner exists: a queued job with no runner is noise, not
+# evidence.
 #
-# The lane never installs, loads or unloads a driver. It asserts a
-# pre-provisioned host and fails closed when that assertion does not hold.
+# The lane never installs, loads or unloads a driver. The host half of that
+# contract is ops/ci/nvdriver-lane/preflight.sh (six read-only checks, fail
+# closed). This file calls it instead of keeping a second copy of the same
+# assertions, and asserts that the runner it lands on cannot change the driver
+# either. The steps after the preflight only read the device, compile PTX and
+# run check-cuda.
+#
+# Tests: tests/nvdriver_workflow_policy.rs (this file: manual-only, not
+# advisory, preflight wired, no-install assertion), tests/nvdriver_lane_preflight.rs
+# (the script fails closed), scripts/lint-workflows.py (lane label, pins, no
+# timer).
 
 name: CUDA nvdriver acceptance
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      device:
+        description: "CUDA device ordinal to test (0-based)"
+        required: true
+        default: "0"
+        type: string
+      expected_compute_cap:
+        description: "Expected compute capability for that device, e.g. 6.1"
+        required: true
+        default: "6.1"
+        type: string
 
 permissions:
   contents: read
@@ -24,7 +45,6 @@ concurrency:
 
 env:
   EXPECTED_RUST: "1.100.1"
-  EXPECTED_COMPUTE_CAP: "6.1"
   DRIVER_PIN: "580."
 
 jobs:
@@ -40,31 +60,67 @@ jobs:
           test "${{ github.event.repository.private }}" = "true" || {
             echo "::error::self-hosted GPU lane refuses a public repository"; exit 1; }
 
+      - name: Refuse any trigger other than a manual dispatch
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            echo "::error::this device lane is manual-only; refused event ${{ github.event_name }}"
+            exit 1
+          fi
+          device="${{ inputs.device }}"
+          case "$device" in
+            '' | *[!0-9]*)
+              echo "::error::device must be a non-negative integer, got '${device}'"
+              exit 1
+              ;;
+          esac
+          echo "manual dispatch of ${GITHUB_REF} at ${GITHUB_SHA}: device=${device}, expect sm_${{ inputs.expected_compute_cap }}"
+
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4 (fleet pin)
         with:
           submodules: false
           persist-credentials: false
 
-      - name: Host preflight (fail closed)
+      - name: Assert the lane cannot change the driver (fail closed)
+        # A pre-provisioned host is the whole contract. If the runner could write
+        # /lib/modules, run as root, or build a module, a failing step would be
+        # one prompt away from "just fixing it" on a shared GPU host.
         run: |
           set -euo pipefail
-          test -c /dev/nvidiactl
-          test -c /dev/nvidia0
-          test -c /dev/nvidia-uvm
-          test "$(cat /sys/module/nvidia/initstate)" = "live"
-          test "$(cat /sys/module/nvidia_uvm/initstate)" = "live"
-          lsmod | grep -q '^nvidia_rs'
-          ! lsmod | grep -qE '^nvidia(_uvm|_modeset|_drm)?\b'
-          if dmesg 2>/dev/null | grep -qiE 'Oops|Xid|Devinit DMA retained|GSP-RM not confirmed'; then
-            echo "::error::host dmesg has a stop condition"; exit 1
+          test "$(id -u)" -ne 0 || {
+            echo "::error::the lane must not run as root: a driver change would be possible"
+            exit 1
+          }
+          test ! -w /lib/modules 2>/dev/null || {
+            echo "::error::/lib/modules is writable by the runner user; the lane could install a module"
+            exit 1
+          }
+          if command -v dkms >/dev/null 2>&1; then
+            echo "::error::dkms is on the runner PATH; the lane image must not be able to build a module"
+            exit 1
           fi
+          echo "no-driver-change assertion: uid=$(id -u); /lib/modules not writable; dkms absent"
+
+      - name: Host preflight (fail closed)
+        # Single source of truth: the script's six read-only checks. No fixture
+        # flags are passed, so a real host is read; the script writes nothing.
+        run: |
+          set -euo pipefail
+          ops/ci/nvdriver-lane/preflight.sh --expect-pin "${DRIVER_PIN}"
+
+      - name: Device inventory (read-only)
+        run: |
+          set -euo pipefail
+          want_cc="${{ inputs.expected_compute_cap }}"
           nvidia-smi -L
           nvidia-smi --query-gpu=name,driver_version,compute_cap \
             --format=csv,noheader | tee /tmp/gpu.txt
-          grep -q "${EXPECTED_COMPUTE_CAP}" /tmp/gpu.txt
+          grep -q "${want_cc}" /tmp/gpu.txt || {
+            echo "::error::no device reports compute capability ${want_cc}"; exit 1; }
           awk -F, '{gsub(/ /,"",$2); print $2}' /tmp/gpu.txt \
-            | grep -q "^${DRIVER_PIN}"
+            | grep -q "^${DRIVER_PIN}" || {
+            echo "::error::driver version is off-pin (${DRIVER_PIN})"; exit 1; }
 
       - name: Toolchain probe
         run: |
@@ -86,7 +142,7 @@ jobs:
         run: |
           set -o pipefail
           set +e
-          cargo run --locked --release --features cuda -- check-cuda 0 \
+          cargo run --locked --release --features cuda -- check-cuda "${{ inputs.device }}" \
             2>&1 | tee /tmp/check-cuda.log
           rc=${PIPESTATUS[0]}
           set -e
@@ -96,8 +152,11 @@ jobs:
 
       - name: Negative test (explicit CUDA does not fall back)
         run: |
+          set -euo pipefail
+          # An ordinal no host has: +1000 is above the CUDA ordinal range.
+          absent=$(( ${{ inputs.device }} + 1000 ))
           set +e
-          cargo run --locked --release --features cuda -- check-cuda 99 \
+          cargo run --locked --release --features cuda -- check-cuda "$absent" \
             > /tmp/negative.log 2>&1
           rc=$?
           set -e
@@ -113,7 +172,8 @@ jobs:
             echo "## CUDA nvdriver lane"
             echo ""
             echo "- commit: \`${GITHUB_SHA}\`"
-            echo "- run: ${GITHUB_RUN_ID}"
+            echo "- run: ${GITHUB_RUN_ID} (event: ${GITHUB_EVENT_NAME})"
+            echo "- device input: ${{ inputs.device }}; expected sm_${{ inputs.expected_compute_cap }}"
             echo "- host: $(uname -a)"
             echo "- driver: $(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -1)"
             echo "- gpu: $(nvidia-smi -L 2>/dev/null | head -1)"
