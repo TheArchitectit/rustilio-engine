@@ -1,0 +1,51 @@
+# CI — rustilio-engine on the CI03 fixed lane (label devgate-rustilio).
+#
+# Self-hosted only: this private repository has no GitHub-hosted minutes.
+# Jobs target the exact lane label so a missing runner queues loudly instead
+# of falling back to a hosted machine.
+#
+# The runner image (ops/ci/runner/Containerfile) pins rustc 1.100.1, rustfmt,
+# clippy, a C toolchain, python3, Node 20, gitleaks and openspec. The default
+# gate is the same scripts/check-local.sh a developer runs; it is not a second
+# implementation of the test policy.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  local-gate:
+    name: Engine local gate
+    runs-on: [self-hosted, devgate-rustilio]
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4 (fleet pin)
+        with:
+          submodules: false
+
+      - name: Toolchain probe (image drift is a failure, not a warning)
+        run: |
+          set -euo pipefail
+          rustc --version | grep -qx 'rustc 1.100.1 (.*)' \
+            || { echo "want rustc 1.100.1; got $(rustc --version)"; exit 1; }
+          cargo --version
+          cargo clippy --version
+          rustfmt --version
+          gcc --version | head -1
+          python3 --version
+
+      - name: Formatting, tests, Clippy, release build, fixtures
+        run: bash scripts/check-local.sh
+
+      - name: Native index default suite
+        run: cargo test --locked --features strata-native-index --test strata_native_index

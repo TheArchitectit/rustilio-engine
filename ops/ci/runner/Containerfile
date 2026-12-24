@@ -1,0 +1,88 @@
+# Rustilio CI runner — actions-runner base plus the verified Rust toolchain.
+#
+# The stock actions-runner image has no cargo/gcc. The default agent gate
+# (`scripts/check-local.sh`) needs rustc 1.100.1, rustfmt, clippy, a C
+# toolchain and pkg-config; the guardrails/specs workflows need the pinned
+# gitleaks, Node and openspec CLI. Everything is additive to the pinned base.
+#
+# Build on ucs03 (podman host), then load into CI03:
+#   podman build -t localhost/devgate-runner-rustilio:local ops/ci/runner
+#   podman save localhost/devgate-runner-rustilio:local | ssh root@<ci03-ip> podman load
+
+ARG BASE_IMAGE=ghcr.io/actions/actions-runner@sha256:e5496277be5d09bc968b3d64911b74e219ac4a3f2edce956a3ecf9271bea1ef4
+FROM ${BASE_IMAGE}
+
+USER root
+
+# C toolchain and base utilities the Rust and Python gates require.
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        build-essential \
+        pkg-config \
+        libssl-dev \
+        python3 \
+        python3-venv \
+        jq \
+        ca-certificates \
+        curl \
+        xz-utils; \
+    rm -rf /var/lib/apt/lists/*
+
+# Node 20 (pinned version + checksum from the vendor's manifest). The runner's
+# bundled externals node is for the agent itself; jobs get a stable PATH node.
+ENV NODE_VERSION=20.20.2
+ARG NODE_SHA256=19e56f0825510207dd904f087fe52faa0a4eb6b2aab5f0ea7a33830d04888b8b
+RUN set -eux; \
+    curl -fsSL -o /tmp/node.tar.gz "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz"; \
+    echo "${NODE_SHA256}  /tmp/node.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/node.tar.gz -C /usr/local --strip-components=1; \
+    rm /tmp/node.tar.gz; \
+    node --version; npm --version
+
+# gitleaks 8.30.1, pinned exactly as the guardrails secret workflow.
+ARG GITLEAKS_VERSION=8.30.1
+ARG GITLEAKS_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+RUN set -eux; \
+    curl -fsSL -o /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"; \
+    echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks; \
+    rm /tmp/gitleaks.tar.gz; \
+    gitleaks version
+
+USER runner
+
+# Rust 1.100.1, the toolchain the verified local gate used. rustup-init itself
+# is checksum-pinned; the toolchain channel is pinned by version.
+ARG RUSTUP_INIT_SHA256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13
+ARG RUST_VERSION=1.100.1
+ENV RUSTUP_HOME=/home/runner/.rustup \
+    CARGO_HOME=/home/runner/.cargo \
+    PATH=/home/runner/.cargo/bin:${PATH}
+RUN set -eux; \
+    curl -fsSL -o /tmp/rustup-init https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init; \
+    echo "${RUSTUP_INIT_SHA256}  /tmp/rustup-init" | sha256sum -c -; \
+    chmod +x /tmp/rustup-init; \
+    /tmp/rustup-init -y --no-modify-path --profile minimal \
+        --default-toolchain "${RUST_VERSION}" \
+        -c rustfmt -c clippy; \
+    rm /tmp/rustup-init; \
+    rustc --version; \
+    cargo --version; \
+    cargo clippy --version; \
+    rustfmt --version
+
+# OpenSpec CLI, pinned with the specs workflow.
+RUN npm install -g @fission-ai/openspec@1.14.3; \
+    openspec --version
+
+# Fail the build if the gate's exact requirements are not on PATH.
+RUN set -eux; \
+    rustc --version | grep -qx 'rustc 1.100.1 (.*)'; \
+    cargo clippy --version; \
+    rustfmt --version; \
+    gcc --version | head -1; \
+    python3 --version; \
+    node --version | grep -qx 'v20.20.2'; \
+    jq --version; \
+    gitleaks version

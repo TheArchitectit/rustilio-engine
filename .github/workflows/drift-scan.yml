@@ -1,0 +1,56 @@
+# Drift Scan — scheduled full-tree sweep (fleet standard, adapted).
+#
+# The DevGate monitor hub watches this workflow's presence and recency, so it
+# is part of fleet wiring, not optional hygiene. It catches drift that never
+# arrives as a push: toolchain/base-image drift on the runner, dependency
+# updates that aged, CI-config edits, secret-shaped content in history.
+#
+# Adapted from .devgate/templates/github-workflows/drift-scan.yml — two
+# deliberate deviations, both private-repo traps in the template:
+#   1. No `resolve-target` job on ubuntu-latest (it dies instantly on a
+#      private repo's spending limit). The label is known: devgate-rustilio.
+#   2. Submodule init is explicit (.devgate only) — .radredeye is private and
+#      not needed by any scanner.
+
+name: Drift Scan
+
+on:
+  schedule:
+    # Nightly full-tree sweep, off-round minutes (fleet convention).
+    - cron: '41 5 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  drift-scan:
+    name: Scheduled drift scan
+    runs-on: [self-hosted, devgate-rustilio]
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4 (fleet pin, resolved 2026-09-19)
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - name: Init gate submodule (.devgate)
+        run: git submodule update --init .devgate
+
+      - name: typescript@5 (semantic-scan parser; job-local fleet delivery)
+        # absolute npm: the agent's externals/ npm shim breaks standalone
+        run: npm install --no-save --no-audit --no-fund typescript@5
+
+      - name: Run gate suite (full tree)
+        run: |
+          set +e
+          bash tools/gates.sh | tee /tmp/gates-out.txt
+          CODE=${PIPESTATUS[0]}
+          {
+            echo "## Drift Scan — gate matrix"
+            echo ""
+            echo '```'
+            cat /tmp/gates-out.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $CODE

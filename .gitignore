@@ -1,2 +1,7 @@
 /target/
 *.ptx
+.env
+.env.*
+!.env.example
+*.pem
+*.key
