@@ -48,6 +48,21 @@ template, dispositions, apply/bind IDs) are recorded on
 25 -> 26. Item 16 and any device step require the GPU owner even if the item is
 listed here.
 
+### Wave 2 status
+
+- [x] 20 dense target metadata
+- [ ] 19 packed-codec design + Q4_K row proof
+- [ ] 21 IQ*/Q2 decoder plan and scalar prototypes
+- [ ] 17 speculative verifier on SmolLM2
+- [ ] 18 batched SmolLM2 experiment
+- [ ] 22 generalized bank-ceiling harness
+- [ ] 24 benchmark harness v2
+- [ ] 23 async-ring scheduler skeleton
+- [ ] 15 NVRTC candidate inventory
+- [ ] 16 CUDA version matrix (owner-scheduled device step)
+- [ ] 25 repeated-L6 capture gate wiring
+- [ ] 26 build-host workflow on this branch
+
 ## H-series — hardware, owner-gated only
 
 These are deliberately outside automation. Each names the host and the rollback.
