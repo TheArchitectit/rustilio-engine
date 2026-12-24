@@ -272,6 +272,28 @@ pub struct NativeScalarFirstRepeatPassPrefixStep {
     pub current: Vec<f32>,
 }
 
+/// Fixed native prelude, two complete passes and the second reset's L6.
+/// This L6 has its own K/V and ShortConv state, separate from both earlier L6 visits.
+pub struct NativeScalarSecondRepeatPrefix<'a, R> {
+    first: NativeScalarFirstRepeatPassPrefix<'a, R>,
+    repeated: ControlledVisit,
+}
+
+/// All thirty-one visits remain pending until the final repeated L6 succeeds.
+#[must_use = "dropping the draft abandons all thirty-one visits"]
+pub struct NativeScalarSecondRepeatPrefixDraft<'a> {
+    first: NativeScalarFirstRepeatPassPrefixDraft<'a>,
+    repeated: NativeScalarFirstRepeatedDraft<'a>,
+}
+
+/// Reset L0, the second repeated L6 block, and its output.
+#[derive(Debug)]
+pub struct NativeScalarSecondRepeatPrefixStep {
+    pub position: u32,
+    pub saved_residuals: [Vec<f32>; 2],
+    pub current: Vec<f32>,
+}
+
 /// Pending first visit; dropping it abandons the cache and lag changes.
 #[must_use = "dropping the draft abandons the visit"]
 pub struct NativeScalarFirstLocalDraft<'a>(VisitDraft<'a>);
@@ -713,6 +735,40 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             controls: load_repeat_controls(reader, final_global)?,
         });
         Ok(NativeScalarFirstRepeatPassPrefix { first, second })
+    }
+
+    /// Open through the second repeated L6, checking the combined FP16
+    /// logical payload of twenty-six local and five global caches before I/O.
+    pub fn start_native_scalar_second_repeat_prefix(
+        &mut self,
+        max_positions: u32,
+        max_kv_payload_bytes: u64,
+    ) -> Result<NativeScalarSecondRepeatPrefix<'_, R>> {
+        let local = reserved_local_payload_bytes(max_positions)?;
+        let global = staged_global_payload_bytes(max_positions)?;
+        let visits = CORE_END + (CORE_END - CORE_START) + 1;
+        let minimum = (visits - 5) as u64 * local as u64 + 5 * global;
+        if minimum > max_kv_payload_bytes {
+            return Err(invalid(
+                "native second repeat prefix K/V payload exceeds declared budget",
+            ));
+        }
+        let first = self.start_native_scalar_first_repeat_pass_prefix(
+            max_positions,
+            max_kv_payload_bytes - local as u64,
+        )?;
+        let NativeScalarFirstRepeatedVisit { core, controls, .. } = first
+            .first
+            .first
+            .first
+            .first
+            .first
+            .reader
+            .start_native_scalar_first_repeated_visit(max_positions, local)?;
+        Ok(NativeScalarSecondRepeatPrefix {
+            first,
+            repeated: ControlledVisit { core, controls },
+        })
     }
 
     fn check_local_prelude_layer(&self, layer: usize) -> Result<()> {
@@ -1401,6 +1457,16 @@ impl<R: Read + Seek> NativeScalarFirstRepeatPassPrefix<'_, R> {
         &mut self,
         current: &[f32],
     ) -> Result<NativeScalarFirstRepeatPassPrefixDraft<'_>> {
+        self.prepare_with_reader(current).map(|(_, draft)| draft)
+    }
+
+    fn prepare_with_reader(
+        &mut self,
+        current: &[f32],
+    ) -> Result<(
+        &mut NativeTensorReader<R>,
+        NativeScalarFirstRepeatPassPrefixDraft<'_>,
+    )> {
         let position = self.next_position();
         for entry in &self.second {
             entry.core.check_position(position)?;
@@ -1447,7 +1513,10 @@ impl<R: Read + Seek> NativeScalarFirstRepeatPassPrefix<'_, R> {
                 second.push(entry.prepare(reader, first.current(), &[l0, repeated_l6], bank)?);
             }
         }
-        Ok(NativeScalarFirstRepeatPassPrefixDraft { first, second })
+        Ok((
+            reader,
+            NativeScalarFirstRepeatPassPrefixDraft { first, second },
+        ))
     }
 }
 
@@ -1485,6 +1554,70 @@ impl NativeScalarFirstRepeatPassPrefixDraft<'_> {
         NativeScalarFirstRepeatPassPrefixStep {
             position,
             saved_residuals: [l0, l6, l12.expect("checked repeated L12 block")],
+            current,
+        }
+    }
+}
+
+impl<R: Read + Seek> NativeScalarSecondRepeatPrefix<'_, R> {
+    pub fn next_position(&self) -> u32 {
+        self.first.next_position()
+    }
+
+    /// Reset to the L0 saved block/L5 current again. This time only the
+    /// first repeat's L12/L17 pair feeds the cross-pass controllers.
+    pub fn prepare(&mut self, current: &[f32]) -> Result<NativeScalarSecondRepeatPrefixDraft<'_>> {
+        self.repeated.core.check_position(self.next_position())?;
+        let (reader, first) = self.first.prepare_with_reader(current)?;
+        let prelude = &first.first.first.first.first.first.prelude;
+        let [Some(l0), Some(prior_l12)] = [
+            prelude.visits[0].tail.output().saved_residual.as_deref(),
+            first.second[0].tail.output().saved_residual.as_deref(),
+        ] else {
+            return Err(invalid(
+                "native second repeat prefix lost the reset or previous bank",
+            ));
+        };
+        let repeated = prepare_repeated(
+            reader,
+            &mut self.repeated.core,
+            &self.repeated.controls,
+            NativeScalarFirstRepeatInputs {
+                reset_current: prelude.current(),
+                retained_prelude: l0,
+                prior_interior_block: prior_l12,
+                prior_final_current: first.current(),
+            },
+        )?;
+        Ok(NativeScalarSecondRepeatPrefixDraft { first, repeated })
+    }
+}
+
+impl NativeScalarSecondRepeatPrefixDraft<'_> {
+    pub fn position(&self) -> u32 {
+        self.repeated.position()
+    }
+
+    pub fn current(&self) -> &[f32] {
+        self.repeated.current()
+    }
+
+    /// Publish all fixed visits, returning only the new pass's L0/L6 blocks.
+    pub fn commit(self) -> NativeScalarSecondRepeatPrefixStep {
+        let NativeScalarFirstRepeatPassPrefixStep {
+            position,
+            saved_residuals: [l0, _, _],
+            ..
+        } = self.first.commit();
+        let NativeScalarFirstRepeatedStep {
+            position: at,
+            saved_residual,
+            current,
+        } = self.repeated.commit();
+        debug_assert_eq!(position, at);
+        NativeScalarSecondRepeatPrefixStep {
+            position,
+            saved_residuals: [l0, saved_residual],
             current,
         }
     }
@@ -3820,7 +3953,7 @@ mod tests {
         check_first_repeat_pass(RepeatPassCase::ExistingPageDrop);
     }
 
-    fn check_first_repeat_pass(case: RepeatPassCase) {
+    fn repeat_pass_fixtures() -> (Ranges, Vec<PrefixFixture>) {
         const PINNED: [[&str; 5]; 6] = [
             [
                 "b56fafacc5ce881b91ec3d36ae39a44f36c048685d82a62040b1352b9b951e9d",
@@ -3898,6 +4031,28 @@ mod tests {
                 true,
             ));
         }
+        (source, fixtures)
+    }
+
+    fn repeat_pass_cores<'a>(
+        prefix: &'a NativeScalarFirstRepeatPassPrefix<'_, Ranges>,
+    ) -> impl Iterator<Item = &'a VisitCore> {
+        let block = &prefix.first;
+        let pos0 = &block.first.first;
+        pos0.first
+            .first
+            .prelude
+            .iter()
+            .chain([&pos0.first.first.first_core])
+            .chain(&pos0.first.remaining)
+            .chain(&pos0.second)
+            .chain([&block.first.repeated])
+            .chain(block.remaining.iter().map(|v| &v.core))
+            .chain(prefix.second.iter().map(|v| &v.core))
+    }
+
+    fn check_first_repeat_pass(case: RepeatPassCase) {
+        let (source, fixtures) = repeat_pass_fixtures();
         let mut reader = NativeTensorReader::open(source).unwrap();
         let cap = 30 * 256 * 1024;
         for (positions, bytes) in [(0, cap), (2, cap - 1), (65, 2 * cap - 1)] {
@@ -3912,25 +4067,9 @@ mod tests {
             .start_native_scalar_first_repeat_pass_prefix(2, cap)
             .unwrap();
         assert!(prefix.prepare(&[0.0]).is_err());
-        fn cores<'a>(
-            prefix: &'a NativeScalarFirstRepeatPassPrefix<'_, Ranges>,
-        ) -> impl Iterator<Item = &'a VisitCore> {
-            let block = &prefix.first;
-            let pos0 = &block.first.first;
-            pos0.first
-                .first
-                .prelude
-                .iter()
-                .chain([&pos0.first.first.first_core])
-                .chain(&pos0.first.remaining)
-                .chain(&pos0.second)
-                .chain([&block.first.repeated])
-                .chain(block.remaining.iter().map(|v| &v.core))
-                .chain(prefix.second.iter().map(|v| &v.core))
-        }
         let snapshot = |prefix: &NativeScalarFirstRepeatPassPrefix<'_, Ranges>, p: u32| {
             assert_eq!(prefix.next_position(), p);
-            let states: Vec<_> = cores(prefix)
+            let states: Vec<_> = repeat_pass_cores(prefix)
                 .map(|core| {
                     assert_eq!(core.cache.next_position(), p);
                     assert_eq!(core.cache.readable_positions(), 0..p);
@@ -4039,7 +4178,7 @@ mod tests {
                     .stored_bits(p as u32)
                     .unwrap(),
             );
-            for (core, fixture) in cores(&prefix).zip(&fixtures) {
+            for (core, fixture) in repeat_pass_cores(&prefix).zip(&fixtures) {
                 assert_eq!(core.cache.next_position(), p as u32 + 1);
                 check_prefix_history(core, fixture, p);
             }
@@ -4056,5 +4195,150 @@ mod tests {
         }
         assert_eq!(&reader.into_inner().requested[3..], expected);
         assert_eq!(expected.len(), 1670);
+    }
+    #[test]
+    #[ignore = "requires exact SQ10 independent captures for thirty-one visits"]
+    fn second_repeat_prefix_matches_tagged_thirty_one_visits() {
+        check_second_repeat(false);
+    }
+
+    #[test]
+    #[ignore = "requires exact SQ10 independent captures for thirty-one visits"]
+    fn second_repeat_prefix_matches_tagged_late_second_reset_error() {
+        check_second_repeat(true);
+    }
+
+    fn check_second_repeat(late_error: bool) {
+        let (mut source, mut fixtures) = repeat_pass_fixtures();
+        let root = PathBuf::from(std::env::var("INKLING_NATIVE_SECOND_REPEAT").unwrap());
+        fixtures.push(append_prefix_fixture_checked(
+            &root,
+            6,
+            &mut source,
+            [
+                "08fb3fe07ab2de4b4180181ff3041990fb4495a7c9b4a2d8b000694a341b25c3",
+                "b70cd6e5921aa6a09ee8c316b885522aca462c668dff4714bb48587c4b765768",
+                "9a0150663ee72f3c3ee8dd54ca32e9b5bc97e074a3cd64bd3d7a8bb02d3c6de2",
+                "f1496ba286d32fe87037ea767f7c88c53575a62655e279955f92bd1b052d7526",
+                "5c6c7ca4ac70a21f1e5ca0ad3194b12389f338a895200ae4deecba964f8d6ace",
+            ],
+            true,
+        ));
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let cap = 31 * 256 * 1024;
+        for (positions, bytes) in [(0, cap), (2, cap - 1), (65, 2 * cap - 1)] {
+            assert!(
+                reader
+                    .start_native_scalar_second_repeat_prefix(positions, bytes)
+                    .is_err()
+            );
+        }
+        assert_eq!(reader.source.requested.len(), 3);
+        let mut prefix = reader
+            .start_native_scalar_second_repeat_prefix(2, cap)
+            .unwrap();
+        assert!(prefix.prepare(&[0.0]).is_err());
+        let mut expected: Vec<_> = fixtures
+            .iter()
+            .flat_map(|f| f.initial.iter().copied())
+            .collect();
+        for p in 0..2 {
+            if late_error && p == 1 {
+                break;
+            }
+            let input: Vec<_> = (0..2304)
+                .map(|i| (((i * (97 + 20 * p) + 7 + 23 * p) % 503) as i32 - 251) as f32 / 128.0)
+                .collect();
+            if late_error {
+                let read = *fixtures[30].reads[p].last().unwrap();
+                let prior_matches = fixtures[..30]
+                    .iter()
+                    .flat_map(|f| &f.reads[p])
+                    .filter(|&&x| x == read)
+                    .count();
+                let snapshot = |prefix: &NativeScalarSecondRepeatPrefix<'_, Ranges>| {
+                    assert_eq!(prefix.next_position(), 0);
+                    repeat_pass_cores(&prefix.first)
+                        .chain([&prefix.repeated.core])
+                        .map(|core| {
+                            assert_eq!(core.cache.next_position(), 0);
+                            assert_eq!(core.cache.readable_positions(), 0..0);
+                            assert!(core.cache.stored_bits(0).is_err());
+                            core_history(core)
+                        })
+                        .collect::<Vec<_>>()
+                };
+                let before = snapshot(&prefix);
+                assert_eq!(before.len(), 31);
+                let source = &mut prefix.first.first.first.first.first.first.reader.source;
+                source.fail_once_at = Some(read.0);
+                source.prior_matching_reads = prior_matches;
+                assert!(
+                    prefix
+                        .prepare(&input)
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("injected composed visit last expert failure")
+                );
+                assert_eq!(snapshot(&prefix), before);
+                expected.extend(fixtures.iter().flat_map(|f| f.reads[p].iter().copied()));
+            }
+            let draft = prefix.prepare(&input).unwrap();
+            assert_eq!(draft.position(), p as u32);
+            f32_bits(draft.current(), &fixtures[30].phases[2][p]["output"]);
+            let block = &draft.first.first;
+            let pass0 = &block.first.first;
+            let visits = pass0
+                .first
+                .first
+                .prelude
+                .visits
+                .iter()
+                .chain([&pass0.first.first.first_core])
+                .chain(&pass0.first.remaining)
+                .chain(&pass0.second)
+                .chain([&block.first.repeated.0])
+                .chain(&block.remaining)
+                .chain(&draft.first.second)
+                .chain([&draft.repeated.0]);
+            assert_eq!(visits.clone().count(), fixtures.len());
+            for (core, fixture) in visits.zip(&fixtures) {
+                check_prefix_draft(core, fixture, p);
+            }
+            let step = draft.commit();
+            assert_eq!(step.position, p as u32);
+            f32_bits(&step.current, &fixtures[30].phases[2][p]["output"]);
+            f32_bits(
+                &step.saved_residuals[0],
+                &fixtures[30].phases[0][p]["saved"],
+            );
+            f32_bits(
+                &step.saved_residuals[1],
+                &fixtures[30].phases[0][p]["new_saved"],
+            );
+            f32_bits(
+                &step.saved_residuals[1],
+                &fixtures[5].phases[2][p]["output"],
+            );
+            let repeated_row = prefix.repeated.core.cache.stored_bits(p as u32).unwrap();
+            let previous = &prefix.first.first.first;
+            for visit in [&previous.repeated, &previous.first.first.first.first_core] {
+                assert_ne!(repeated_row, visit.cache.stored_bits(p as u32).unwrap());
+            }
+            for (core, fixture) in repeat_pass_cores(&prefix.first)
+                .chain([&prefix.repeated.core])
+                .zip(&fixtures)
+            {
+                assert_eq!(core.cache.next_position(), p as u32 + 1);
+                check_prefix_history(core, fixture, p);
+            }
+            expected.extend(fixtures.iter().flat_map(|f| f.reads[p].iter().copied()));
+        }
+        if !late_error {
+            assert!(prefix.prepare(&[0.0; 2304]).is_err());
+        }
+        assert_eq!(&reader.into_inner().requested[3..], expected);
+        assert_eq!(expected.len(), 1734);
     }
 }
