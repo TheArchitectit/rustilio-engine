@@ -94,7 +94,7 @@ listed here.
 
 ### Wave 4 status
 
-- [ ] 32 Q4_K row proof
+- [x] 32 Q4_K row proof
 - [ ] 33a IQ2_XS decoder
 - [ ] 33b IQ1_S decoder
 - [ ] 33c IQ1_M decoder
