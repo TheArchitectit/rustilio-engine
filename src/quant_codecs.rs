@@ -21,9 +21,11 @@
 //! `IQ1_S` decodes end to end too (queue item 33b): its reference loop needs the
 //! 16 KiB [`IQ1S_GRID`] (2048 rows of eight `i8`) and the `±0.125` delta rule,
 //! and the proof against the pinned reference values is
-//! `tests/iq1_s_decoder.rs`. `IQ1_M` still stops at the structural split (grid
-//! index, delta code, block scale): it reads the same grid and lands with queue
-//! item 33c.
+//! `tests/iq1_s_decoder.rs`. `IQ1_M` (queue item 33c) reuses the same grid with
+//! two 3-bit scales per 32-value sub-block and a block scale stitched out of the
+//! `scales` bytes, since its layout has no `d` field; the proof is
+//! `tests/iq1_m_decoder.rs`. `Q2_0` is the last codec of the series without a
+//! reader and lands with queue item 33d.
 //!
 //! Table bytes are read in the little-endian order the reference sees them in
 //! (`(const uint8_t *)(iq2xs_grid + idx)`), which is what [`u64::to_le_bytes`]
@@ -1071,22 +1073,35 @@ pub fn iq1_s_groups(block: &[u8]) -> Result<[IqGroup; QK_K / 8]> {
 /// `dequantize_row_iq1_m` structure: the scale itself is stitched out of the
 /// four high nibbles of `scales[0..8]`, and each 32-value sub-block carries two
 /// 3-bit scales plus four 11-bit grid rows.
+///
+/// This is the item-21 structural split, kept as a check on the packing; the full
+/// reader is [`decode_iq1_m`], and `tests/iq1_m_decoder.rs` checks that the two
+/// agree.
 pub struct Iq1M {
     pub d: f32,
     pub groups: [IqGroup; QK_K / 8],
 }
 
-pub fn iq1_m_groups(block: &[u8]) -> Result<Iq1M> {
-    let block = checked(block, IQ1_M_BLOCK_BYTES)?;
-    let qs = &block[..QK_K / 8];
-    let qh = &block[QK_K / 8..QK_K / 8 + QK_K / 16];
+/// The IQ1_M block has no scale field: `d` is stitched out of the four high
+/// nibbles of the eight `scales` bytes (`iq1m_scale_t`, `ggml-common.h:441`), so
+/// a reader that expects the two-byte scale prologue of the other IQ codecs
+/// misreads the last eight bytes as codes. Returns the four 16-bit scale words
+/// and the stitched block scale.
+fn iq1_m_scale(block: &[u8]) -> ([u16; 4], f32) {
     let scales = &block[QK_K / 8 + QK_K / 16..];
     let mut sc = [0u16; 4];
     for (index, slot) in sc.iter_mut().enumerate() {
         *slot = u16_at(scales, 2 * index);
     }
     let bits = (sc[0] >> 12) | ((sc[1] >> 8) & 0x00f0) | ((sc[2] >> 4) & 0x0f00) | (sc[3] & 0xf000);
-    let d = f16_to_f32(bits);
+    (sc, f16_to_f32(bits))
+}
+
+pub fn iq1_m_groups(block: &[u8]) -> Result<Iq1M> {
+    let block = checked(block, IQ1_M_BLOCK_BYTES)?;
+    let qs = &block[..QK_K / 8];
+    let qh = &block[QK_K / 8..QK_K / 8 + QK_K / 16];
+    let (sc, d) = iq1_m_scale(block);
     let groups = std::array::from_fn(|group| {
         let ib = group / 4;
         let l = group % 4;
@@ -1111,6 +1126,61 @@ pub fn iq1_m_groups(block: &[u8]) -> Result<Iq1M> {
         }
     });
     Ok(Iq1M { d, groups })
+}
+
+/// `dequantize_row_iq1_m`: 32 groups of eight values, from the same 16 KiB
+/// [`IQ1S_GRID`] and the same `±0.125` delta rule as [`decode_iq1_s`], but with
+/// two 3-bit scales per 32-value sub-block instead of one: rows 0 and 1 are
+/// scaled by `dl1` and rows 2 and 3 by `dl2`. The block has no `d` field, so the
+/// scale comes from [`iq1_m_scale`]'s four stitched nibbles, and the delta sign
+/// bits are bit 3 (rows 0, 2) and bit 7 (rows 1, 3) of the sub-block's two `qh`
+/// bytes, which also carry the rows' high three index bits as `(qh << 8) & 0x700`
+/// and `(qh << 4) & 0x700`. The multiply order is the reference's:
+/// `dl * (grid[j] + delta)`, so `d = 0` keeps the reference's `-0.0`.
+pub fn decode_iq1_m(block: &[u8]) -> Result<Vec<f32>> {
+    let block = checked(block, IQ1_M_BLOCK_BYTES)?;
+    let qs = &block[..QK_K / 8];
+    let qh = &block[QK_K / 8..QK_K / 8 + QK_K / 16];
+    let (sc, d) = iq1_m_scale(block);
+    let mut out = Vec::with_capacity(QK_K);
+    for ib in 0..QK_K / 32 {
+        let word = sc[ib / 2];
+        let shift = 6 * (ib % 2);
+        let dl1 = d * (2.0 * f32::from((word >> shift) & 7) + 1.0);
+        let dl2 = d * (2.0 * f32::from((word >> (shift + 3)) & 7) + 1.0);
+        let (low, high) = (qh[2 * ib], qh[2 * ib + 1]);
+        // Bits 0..2 and 4..6 of each `qh` byte are index bits, bit 3 is the
+        // delta sign of the first row that byte serves and bit 7 the second.
+        let idx = [
+            u16::from(qs[4 * ib]) | ((u16::from(low) << 8) & 0x700),
+            u16::from(qs[4 * ib + 1]) | ((u16::from(low) << 4) & 0x700),
+            u16::from(qs[4 * ib + 2]) | ((u16::from(high) << 8) & 0x700),
+            u16::from(qs[4 * ib + 3]) | ((u16::from(high) << 4) & 0x700),
+        ];
+        let delta = [
+            signed_delta(low & 0x08),
+            signed_delta(low & 0x80),
+            signed_delta(high & 0x08),
+            signed_delta(high & 0x80),
+        ];
+        for l in 0..4 {
+            let dl = if l < 2 { dl1 } else { dl2 };
+            let row = IQ1S_GRID[usize::from(idx[l])].to_le_bytes();
+            for &magnitude in row.iter() {
+                out.push(dl * (f32::from(magnitude as i8) + delta[l]));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// `+IQ1S_DELTA` when the sign bit is clear, `-IQ1S_DELTA` when it is set.
+fn signed_delta(sign_bit: u8) -> f32 {
+    if sign_bit != 0 {
+        -IQ1S_DELTA
+    } else {
+        IQ1S_DELTA
+    }
 }
 
 /// Delta magnitude the IQ1 reference loops apply to every element.
