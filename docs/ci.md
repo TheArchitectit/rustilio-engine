@@ -38,7 +38,7 @@ and the `push` triggers are `main`-only. Running the lane is queue item 39.
 | `specs.yml` | push/PR to `main`, dispatch | `devgate-rustilio` | OpenSpec strict validation (pinned CLI) with a non-vacuity guard |
 | `guardrails-compliance.yml` | PR to `main`, dispatch | `devgate-rustilio` | Scope, forbidden-file, commit-message and AI-attribution process checks |
 | `secret-validation.yml` | push/PR to `main`, dispatch | `devgate-rustilio` | Pinned gitleaks over the pushed range, plus a blocking committed-`.env` check |
-| `cuda-nvdriver.yml` | dispatch only | `gpu-nvdriver` | Device acceptance on a pre-provisioned driver host; **never** part of CI03 |
+| `cuda-nvdriver.yml` | dispatch only | `gpu-nvdriver` | Device acceptance on a pre-provisioned driver host; the host gate is `ops/ci/nvdriver-lane/preflight.sh` (fail closed), and `tests/nvdriver_workflow_policy.rs` keeps the lane manual-only; **never** part of CI03 |
 
 `drift-scan.yml` from `work/native-gates-and-bench` is deliberately **not**
 brought here. Every one of its steps is a DevGate scanner that needs
