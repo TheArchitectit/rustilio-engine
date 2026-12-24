@@ -1,5 +1,6 @@
 //! Shared greedy token runtime and a small FP32 backend contract.
 
+pub mod async_ring;
 pub mod bank_ceiling;
 #[cfg(feature = "cuda")]
 pub mod cuda;
