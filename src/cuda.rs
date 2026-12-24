@@ -1,11 +1,12 @@
 //! Initial synchronous, single-device CUDA backend. No CPU fallback.
 // spec: drv-sel-01, drv-sel-02, drv-sel-05, drv-sel-06
 
+use crate::nvrtc_compat;
 use crate::pipeline::{Layer, Pipeline, PipelineWorkspace, PreparedPipeline, check_width};
 use crate::{Backend, Error, Matrix, PreparedMatvec, Result};
 use cudarc::{
     driver::{CudaContext, CudaFunction, CudaSlice, CudaStream, LaunchConfig, PushKernelArg},
-    nvrtc::{CompileOptions, Ptx, compile_ptx_with_opts},
+    nvrtc::Ptx,
 };
 use std::sync::Arc;
 
@@ -16,30 +17,9 @@ fn cuda_error(stage: &'static str) -> impl FnOnce(cudarc::driver::DriverError) -
     move |err| Error::Backend(format!("CUDA {stage}: {err:?}"))
 }
 
-fn compile(architecture: &str) -> Result<Ptx> {
-    // SAFETY: checks whether a loader candidate opens; it launches no device work.
-    if !unsafe { cudarc::nvrtc::sys::is_culib_present() } {
-        return Err(Error::Backend("CUDA NVRTC is not loadable. Install CUDA Toolkit 12.8 NVRTC and check the library search path.".into()));
-    }
-    compile_ptx_with_opts(
-        KERNEL,
-        CompileOptions {
-            fmad: Some(false),
-            options: vec![format!("--gpu-architecture={architecture}")],
-            name: Some("matvec.cu".into()),
-            ..Default::default()
-        },
-    )
-    .map_err(|err| {
-        Error::Backend(format!(
-            "CUDA NVRTC compilation for {architecture}: {err:?}"
-        ))
-    })
-}
-
 /// Compile the exact launch kernels for the Ada parity target without needing a device.
 pub fn compile_ada_ptx() -> Result<String> {
-    Ok(compile("compute_89")?.to_src())
+    nvrtc_compat::compile_first(KERNEL, "compute_89")
 }
 
 pub struct Cuda {
@@ -70,8 +50,30 @@ impl Cuda {
         let (major, minor) = ctx
             .compute_capability()
             .map_err(cuda_error("device capability"))?;
-        let ptx = compile(&format!("compute_{major}{minor}"))?;
-        let module = ctx.load_module(ptx).map_err(cuda_error("PTX loading"))?;
+        let arch = format!("compute_{major}{minor}");
+        let mut module = None;
+        let mut toolkit = None;
+        let mut load_error = None;
+        // spec: nvrtc-sel-01, nvrtc-sel-03
+        // Newest NVRTC first. A newer toolkit can emit a PTX ISA this driver
+        // rejects; older installed toolkits remain valid candidates.
+        for compiled in nvrtc_compat::compile_all(KERNEL, &arch)? {
+            let ptx = Ptx::from_src(compiled.ptx);
+            match ctx.load_module(ptx) {
+                Ok(loaded) => {
+                    module = Some(loaded);
+                    toolkit = Some(compiled.version);
+                    break;
+                }
+                Err(err) => load_error = Some(err),
+            }
+        }
+        let module = module.ok_or_else(|| {
+            cuda_error("PTX loading")(
+                load_error.expect("a compilation exists before any load error"),
+            )
+        })?;
+        let (nvrtc_major, nvrtc_minor) = toolkit.expect("toolkit accompanies a loaded module");
         let load = |symbol| {
             module
                 .load_function(symbol)
@@ -87,7 +89,7 @@ impl Cuda {
             relu,
             add_input,
             description: format!(
-                "device {device}: {name}, sm_{major}{minor}, driver={}",
+                "device {device}: {name}, sm_{major}{minor}, driver={}, nvrtc={nvrtc_major}.{nvrtc_minor}",
                 driver.summary()
             ),
         })
