@@ -116,7 +116,7 @@ listed here.
 
 - [ ] 38 branch reconciliation
 - [ ] 39 build-host on driver line
-- [ ] 40 evidence index
+- [x] 40 evidence index
 
 ## H-series — hardware, owner-gated only
 
