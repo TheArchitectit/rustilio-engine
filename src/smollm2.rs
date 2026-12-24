@@ -1,4 +1,5 @@
 //! Local CPU bring-up for one pinned Llama-layout checkpoint. No network, no GPU fallback.
+mod batch;
 mod speculative;
 
 use crate::{Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token};
@@ -11,6 +12,7 @@ use sha2::{Digest, Sha256};
 use std::{fs::File, io::Read, path::Path};
 use tokenizers::Tokenizer;
 
+pub use batch::{BatchStats, MAX_BATCH};
 pub use speculative::{DraftSource, PromptLookup, SpecStats};
 
 pub const MODEL_ID: &str = "HuggingFaceTB/SmolLM2-135M-Instruct";

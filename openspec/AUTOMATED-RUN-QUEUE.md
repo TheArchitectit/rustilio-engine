@@ -54,7 +54,7 @@ listed here.
 - [x] 19 packed-codec design + Q4_K row proof
 - [x] 21 IQ*/Q2 decoder plan and scalar prototypes
 - [x] 17 speculative verifier on SmolLM2
-- [ ] 18 batched SmolLM2 experiment
+- [x] 18 batched SmolLM2 experiment
 - [ ] 22 generalized bank-ceiling harness
 - [ ] 24 benchmark harness v2
 - [ ] 23 async-ring scheduler skeleton
