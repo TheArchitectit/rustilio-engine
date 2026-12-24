@@ -1,17 +1,51 @@
-## Research and wiring
+# Sprint 01 — research and wiring (DONE)
 
-Prove that the engine can observe the kernel driver identity without changing
-its fail-closed backend contract, and wire the research into the existing
-OpenSpec, guardrails and CI surfaces.
+**Goal:** turn the alternate-driver question into reviewable material and a
+fail-closed code seam, wired into the repository's existing gates.
+**Owner:** engine writer + independent auditor.
+**State:** done on branch `research/alternate-driver-support` (initial commit
+`cf7a3bd`; the ID adoption and planning follow-up land on the same branch).
 
-Exit criterion (run at the head to push):
+## Artifacts
+
+- `docs/research/alternate-driver-support/` — five documents plus the synthesis
+  (52,307 words; each ≥8,000).
+- `src/driver.rs` — pure `classify`, injected `ProbeSources`, `parse_policy`,
+  `detect`, `enforce`, `resolve_from`; `Error::Driver`.
+- `src/cuda.rs` — probe after the library gate, before `CudaContext::new`;
+  `driver=` in the description.
+- `src/main.rs` — `drv-sel-03` marker on the CPU-only rejection.
+- `tests/driver.rs` (16 tests), `tests/driver_lane_policy.rs` (4 tests).
+- `.guardrails/prevention-rules/pattern-rules.json` — `PREVENT-DRV-001..004`.
+- `specs/` — two capability deltas with requirement IDs; `.guardrails/
+  spec-dispositions.json`; `openspec/gate-config.json` (advisory).
+- `.github/workflows/cuda-nvdriver.yml` — manual-only, `gpu-nvdriver` label.
+- `ops/ci/nvdriver-lane/` — image template, operator README, validated
+  `infra-info.patch` (not applied).
+
+## Verification (re-run; do not trust this list)
 
 ```sh
-wc -w docs/research/alternate-driver-support/0*.md   # each ≥8,000; total ≥40,000
-cargo test --locked --test driver --test driver_lane_policy
-node .devgate/scripts/guardrails-scan.mjs            # "pattern scan clean"
-openspec validate --all --strict                     # all items pass
+cargo fmt --all -- --check
+cargo test --locked
+cargo test --locked --all-features
+cargo clippy --locked --all-targets --all-features -- -D warnings -A clippy::needless_range_loop
+/home/build-host/.npm-global/bin/openspec validate --all --strict          # 40/40
+node .devgate/scripts/guardrails-scan.mjs                              # clean
+python3 .devgate/scripts/regression_check.py --all --fail-if-empty     # OK
+bash .devgate/scripts/secret-scan.sh --repo . --all                    # OK
+python3 .devgate/scripts/spec_traceability.py --root . --require-dispositions
+# expect: 9/12 covered, 3 dispositioned, 0 unhandled
+git -C /mnt/data/git/infra-info apply --check ops/ci/nvdriver-lane/infra-info.patch
 ```
 
-Do not claim GPU execution, nvdriver support, or a provisioned lane. Those stay
-in tasks 5 and 6 with an owner decision.
+## What this sprint does not prove
+
+No GPU execution, no nvdriver support, no provisioned lane. Hardware parity is
+`NOT_RUN`. Do not restate this sprint as evidence of anything else.
+
+## Handoff to Sprint 02
+
+The engine side is frozen. The next sprint needs an approved Pascal host and
+must not change `src/driver.rs` or the specs. If 02 exposes a probe defect,
+open a separate change; do not weaken the fail-closed contract in place.

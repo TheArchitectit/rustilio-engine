@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Lane runs only on a pre-provisioned host
+<!-- id: drv-lane-01 -->
 
 The nvdriver lane SHALL assert the pinned driver version and the presence of the requested device before it runs any GPU work, and SHALL fail closed when either assertion does not hold.
 
@@ -15,6 +16,7 @@ The nvdriver lane SHALL assert the pinned driver version and the presence of the
 - **THEN** the lane records NOT_RUN with a named owner and executes no GPU step
 
 ### Requirement: The lane never installs or loads a driver
+<!-- id: drv-lane-02 -->
 
 The lane and the scripts it runs SHALL NOT install a driver package, build or load a kernel module, or restart a driver service.
 
@@ -24,6 +26,7 @@ The lane and the scripts it runs SHALL NOT install a driver package, build or lo
 - **THEN** the lane reports the missing prerequisite as a blocked NOT_RUN and does not attempt an installation
 
 ### Requirement: Lane evidence states what executed
+<!-- id: drv-lane-03 -->
 
 Every lane result SHALL record the host, driver version, device, exact command, exit status and whether device execution occurred.
 
@@ -33,6 +36,7 @@ Every lane result SHALL record the host, driver version, device, exact command, 
 - **THEN** its record marks hardware parity as NOT_RUN and does not present the job as hardware acceptance
 
 ### Requirement: Support claims name their tested cell
+<!-- id: drv-lane-04 -->
 
 Any statement that a driver, device or path is supported or verified SHALL name the tested driver version, device and model path, or SHALL be labelled BEHAVIOR-PENDING or NOT_RUN with an owner.
 
@@ -42,6 +46,7 @@ Any statement that a driver, device or path is supported or verified SHALL name 
 - **THEN** the combination is labelled pending or not run, and is not described as supported
 
 ### Requirement: Lane promotion is a recorded decision
+<!-- id: drv-lane-05 -->
 
 The lane MAY be advisory when first wired, and SHALL become blocking only after a recorded owner decision and a green run on the pinned host.
 
@@ -51,6 +56,7 @@ The lane MAY be advisory when first wired, and SHALL become blocking only after 
 - **THEN** its findings are reported without failing the build, and the promotion condition is recorded with an owner
 
 ### Requirement: No credentials, keys or firmware in the tree
+<!-- id: drv-lane-06 -->
 
 The change SHALL NOT add credentials, private keys, firmware blobs or tokens to any tracked file, and any scanner disposition SHALL name a rule, a path and a reason.
 

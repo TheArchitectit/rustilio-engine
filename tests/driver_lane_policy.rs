@@ -1,3 +1,4 @@
+// spec: drv-lane-02, drv-lane-04, drv-lane-06
 //! Policy tests for the alternate-driver lane.
 //!
 //! These are the enforcement the pattern scanner cannot provide: the scanner

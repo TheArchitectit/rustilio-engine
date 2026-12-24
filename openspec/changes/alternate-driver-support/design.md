@@ -45,6 +45,16 @@ host/driver/device/command/exit/execution, and reports hardware parity as
 `NOT_RUN` when no device executed. Promotion to blocking is a separate recorded
 owner decision after a green run on the pinned host.
 
+## Execution
+
+The work queue is `tasks.md`; the route is `sprint-plan.md`; the per-sprint
+runbooks are under `sprints/`; the repository dispatch guide is
+`openspec/SPRINTS.md`. Requirement IDs are adopted for this capability and
+`openspec/gate-config.json` is advisory. Three lane requirements carry
+owner-and-reason `NOT_RUN` dispositions; a marker on one of those rows is
+rejected by the traceability gate until the behavior exists. Sprints 02–06 are
+blocked on hardware, infrastructure, or a recorded owner decision, not on code.
+
 ## Non-claims and owners
 
 No nvdriver + Pascal run exists. nvdriver's own matrix marks Pascal CUDA support

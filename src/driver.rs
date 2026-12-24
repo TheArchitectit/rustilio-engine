@@ -9,15 +9,13 @@
 //! Research and acceptance status: `docs/research/alternate-driver-support/`.
 // spec: drv-sel-01, drv-sel-02, drv-sel-04, drv-sel-06
 
+mod probe;
+pub use probe::{ProbeSources, SystemSources, detect, resolve_from};
+
 use crate::{Error, Result};
-use std::env::VarError;
 
 /// Environment variable that asserts the expected kernel driver.
 pub const ENV_DRIVER: &str = "RUSTILIO_CUDA_DRIVER";
-
-const PROC_VERSION: &str = "/proc/driver/nvidia/version";
-const MODULE_NVDRIVER: &str = "/sys/module/nvidia_rs";
-const MODULE_PROPRIETARY: &str = "/sys/module/nvidia/initstate";
 
 /// nvdriver's `/proc` banner marker (`kernel-open/nvidia/rmapi_node.c`).
 const NVDRIVER_MARKER: &str = "(nvdriver clean-room Rust)";
@@ -127,32 +125,6 @@ fn sanitise_with_note(detail: &str, note: &str) -> String {
     out
 }
 
-/// The two file primitives the probe needs. Tests inject a map-backed impl.
-pub trait ProbeSources {
-    /// First line of `path`, trailing whitespace removed.
-    fn read_first_line(&self, path: &str) -> std::io::Result<String>;
-    fn exists(&self, path: &str) -> bool;
-}
-
-/// Real filesystem. The only type in this module that touches the OS.
-pub struct SystemSources;
-
-impl ProbeSources for SystemSources {
-    fn read_first_line(&self, path: &str) -> std::io::Result<String> {
-        let text = std::fs::read_to_string(path)?;
-        Ok(text
-            .lines()
-            .next()
-            .unwrap_or_default()
-            .trim_end()
-            .to_string())
-    }
-
-    fn exists(&self, path: &str) -> bool {
-        std::path::Path::new(path).exists()
-    }
-}
-
 /// Pure, total classification. No I/O; "cannot tell" is `Unknown`, not an error.
 pub fn classify(
     version: Option<&str>,
@@ -246,16 +218,6 @@ pub fn parse_policy(raw: Option<&str>) -> Result<DriverPolicy> {
     )))
 }
 
-/// Read through the injected sources, then classify. Cannot fail.
-pub fn detect(sources: &impl ProbeSources) -> DriverInfo {
-    let version = sources.read_first_line(PROC_VERSION).ok();
-    classify(
-        version.as_deref(),
-        sources.exists(MODULE_NVDRIVER),
-        sources.exists(MODULE_PROPRIETARY),
-    )
-}
-
 /// Pure policy check. `Auto` never fails; `Require` fails on ignorance or mismatch.
 pub fn enforce(policy: DriverPolicy, info: &DriverInfo) -> Result<()> {
     let DriverPolicy::Require(expected) = policy else {
@@ -282,27 +244,4 @@ pub fn enforce(policy: DriverPolicy, info: &DriverInfo) -> Result<()> {
         expected.as_str(),
         info.kind().as_str()
     )))
-}
-
-/// Read the environment through `raw` (fetched by the caller), probe and enforce.
-///
-/// Taking the `Result` rather than calling `std::env::var` here keeps a
-/// non-UTF-8 value a hard error instead of a silently dropped `None` (which
-/// would mean `Auto`, i.e. silent fallback).
-pub fn resolve_from(
-    sources: &impl ProbeSources,
-    raw: std::result::Result<String, VarError>,
-) -> Result<DriverInfo> {
-    let policy = match raw {
-        Ok(value) => parse_policy(Some(&value))?,
-        Err(VarError::NotPresent) => parse_policy(None)?,
-        Err(VarError::NotUnicode(_)) => {
-            return Err(Error::Driver(format!(
-                "{ENV_DRIVER} is not valid UTF-8; use auto, proprietary, or nvdriver"
-            )));
-        }
-    };
-    let info = detect(sources);
-    enforce(policy, &info)?;
-    Ok(info)
 }
