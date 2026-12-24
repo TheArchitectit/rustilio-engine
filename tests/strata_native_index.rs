@@ -2121,6 +2121,8 @@ fn exact_native_fp16_kv_matches_tagged_page_and_codec_bits() {
     let mut reserved =
         NativeScalarFp16Kv::with_reserved_local_payload(1027, 4 * 1024 * 1024).unwrap();
     let mut global = NativeScalarFp16Kv::new(NativeScalarKvMode::Global, 1027).unwrap();
+    let mut staged_global =
+        NativeScalarFp16Kv::with_staged_global_payload(1027, 17 * 256 * 1024).unwrap();
     let mut rows = 0;
     let mut compare = |mode: &str, pos: u32, cache: &NativeScalarFp16Kv| {
         let mut row = lines.next().unwrap().split('\t');
@@ -2176,6 +2178,11 @@ fn exact_native_fp16_kv_matches_tagged_page_and_codec_bits() {
             local.stored_bits(pos).unwrap()
         );
         assert_eq!(global.append(&k, &v).unwrap(), pos);
+        assert_eq!(staged_global.append(&k, &v).unwrap(), pos);
+        assert_eq!(
+            staged_global.stored_bits(pos).unwrap(),
+            global.stored_bits(pos).unwrap()
+        );
         if [0, 63, 64, 1023, 1024, 1026].contains(&pos) {
             compare("local", pos, &local);
             compare("global", pos, &global);
@@ -2195,6 +2202,16 @@ fn exact_native_fp16_kv_matches_tagged_page_and_codec_bits() {
         );
     }
     assert_eq!(global.readable_positions(), 0..1027);
+    assert_eq!(
+        staged_global.readable_positions(),
+        global.readable_positions()
+    );
+    for pos in staged_global.readable_positions() {
+        assert_eq!(
+            staged_global.stored_bits(pos).unwrap(),
+            global.stored_bits(pos).unwrap()
+        );
+    }
     assert_eq!(rows, 14);
     assert_eq!(lines.next(), None);
 }
@@ -2248,7 +2265,9 @@ fn exact_native_fp16_gqa_matches_tagged_relative_and_gated_heads() {
             NativeScalarKvMode::Local => {
                 NativeScalarFp16Kv::with_reserved_local_payload(1027, 4 * 1024 * 1024).unwrap()
             }
-            NativeScalarKvMode::Global => NativeScalarFp16Kv::new(mode, 1027).unwrap(),
+            NativeScalarKvMode::Global => {
+                NativeScalarFp16Kv::with_staged_global_payload(1027, 17 * 256 * 1024).unwrap()
+            }
         };
         let bits = fs::read_to_string(d.join("bits.tsv")).unwrap();
         assert_eq!(format!("{:x}", Sha256::digest(bits.as_bytes())), digest);

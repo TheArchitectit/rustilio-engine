@@ -64,12 +64,15 @@ impl Page {
 enum Pages {
     Sparse(BTreeMap<u32, Page>),
     ReservedLocal(Vec<Page>),
+    StagedGlobal(Vec<Option<Page>>),
 }
 
 /// Paged K/V storage for one native scalar Inkling visit stream. It accepts
 /// consecutive appends from position zero. The default constructor allocates
 /// 64-token pages on demand; the opt-in local constructor reserves them up
-/// front. This implements the tagged scalar CPU FP16 storage path only.
+/// front. The opt-in staged global constructor reserves a bounded page table
+/// and puts any missing page into the draft during prepare. This implements
+/// the tagged scalar CPU FP16 storage path only.
 pub struct NativeScalarFp16Kv {
     mode: NativeScalarKvMode,
     limit: u32,
@@ -83,6 +86,7 @@ pub struct NativeScalarFp16KvAppend<'a> {
     cache: &'a mut NativeScalarFp16Kv,
     key: [u16; KV],
     value: [u16; KV],
+    pending_page: Option<Page>,
 }
 
 pub(super) trait NativeScalarKvView {
@@ -138,6 +142,30 @@ impl NativeScalarFp16Kv {
         Ok(cache)
     }
 
+    /// Reserve an absolute-position page table for a global stream. The cap
+    /// covers logical K/V page payload for the declared context, not metadata,
+    /// allocator overhead, weights or scratch. No page payload is allocated by
+    /// this constructor. Preparing a first row for a page allocates its two
+    /// buffers privately; publication of a validated row never allocates.
+    pub fn with_staged_global_payload(max_positions: u32, max_payload_bytes: u64) -> Result<Self> {
+        let mut cache = Self::new(NativeScalarKvMode::Global, max_positions)?;
+        let count = max_positions.div_ceil(PAGE);
+        let logical = u64::from(count) * PAGE_PAYLOAD as u64;
+        if logical > max_payload_bytes {
+            return Err(invalid(
+                "native FP16 global page payload exceeds declared budget",
+            ));
+        }
+        let count = count as usize;
+        let mut pages = Vec::new();
+        pages
+            .try_reserve_exact(count)
+            .map_err(|_| invalid("unable to reserve native FP16 global page table"))?;
+        pages.resize_with(count, || None);
+        cache.pages = Pages::StagedGlobal(pages);
+        Ok(cache)
+    }
+
     /// Addressing mode used to select visible positions.
     pub fn mode(&self) -> NativeScalarKvMode {
         self.mode
@@ -161,8 +189,9 @@ impl NativeScalarFp16Kv {
         Ok(self.prepare_append(key, value)?.commit())
     }
 
-    /// Encode a new row without writing it or allocating a page. The preview
-    /// has the same logical visible range that the committed row would have.
+    /// Encode a new row without changing accepted pages. For opted-in staged
+    /// global storage a missing page is allocated privately into this draft.
+    /// The draft has the same visible range as the row would have on commit.
     pub fn prepare_append(
         &mut self,
         key: &[f32],
@@ -173,10 +202,18 @@ impl NativeScalarFp16Kv {
         }
         let key = encode(key)?;
         let value = encode(value)?;
+        let (page, _) = self.address(self.next);
+        let pending_page = match &self.pages {
+            Pages::StagedGlobal(pages) if pages[page as usize].is_none() => {
+                Some(Page::try_empty()?)
+            }
+            _ => None,
+        };
         Ok(NativeScalarFp16KvAppend {
             cache: self,
             key,
             value,
+            pending_page,
         })
     }
 
@@ -189,6 +226,7 @@ impl NativeScalarFp16Kv {
         let src = match &self.pages {
             Pages::Sparse(pages) => pages.get(&page),
             Pages::ReservedLocal(pages) => pages.get(page as usize),
+            Pages::StagedGlobal(pages) => pages.get(page as usize).and_then(Option::as_ref),
         }
         .ok_or_else(|| invalid("missing native FP16 cache page"))?;
         Ok((
@@ -242,6 +280,14 @@ impl NativeScalarFp16KvAppend<'_> {
         let dst = match &mut self.cache.pages {
             Pages::Sparse(pages) => pages.entry(page).or_insert_with(Page::empty),
             Pages::ReservedLocal(pages) => &mut pages[page as usize],
+            Pages::StagedGlobal(pages) => {
+                let slot = &mut pages[page as usize];
+                if let Some(prepared) = self.pending_page {
+                    debug_assert!(slot.is_none());
+                    *slot = Some(prepared);
+                }
+                slot.as_mut().expect("checked global page in prepare")
+            }
         };
         dst.key[offset..offset + KV].copy_from_slice(&self.key);
         dst.value[offset..offset + KV].copy_from_slice(&self.value);
@@ -451,6 +497,64 @@ mod tests {
                 sparse.stored_bits(pos).unwrap()
             );
         }
+    }
+
+    #[test]
+    fn staged_global_page_payload_is_reserved_lazily_and_only_moved_on_commit() {
+        let cap = 2 * PAGE_PAYLOAD as u64;
+        assert!(NativeScalarFp16Kv::with_staged_global_payload(0, u64::MAX).is_err());
+        assert!(
+            NativeScalarFp16Kv::with_staged_global_payload(MAX_POSITIONS + 1, u64::MAX).is_err()
+        );
+        assert!(NativeScalarFp16Kv::with_staged_global_payload(PAGE + 1, cap - 1).is_err());
+        let envelope =
+            NativeScalarFp16Kv::with_staged_global_payload(MAX_POSITIONS, 1_u64 << 32).unwrap();
+        let Pages::StagedGlobal(maximum) = &envelope.pages else {
+            panic!("wrong storage mode");
+        };
+        assert_eq!(maximum.len() as u32, MAX_POSITIONS / PAGE);
+        assert!(maximum.iter().all(Option::is_none));
+        assert!(
+            NativeScalarFp16Kv::with_staged_global_payload(MAX_POSITIONS, (1_u64 << 32) - 1)
+                .is_err()
+        );
+        let mut cache = NativeScalarFp16Kv::with_staged_global_payload(PAGE + 1, cap).unwrap();
+        assert_eq!(cache.mode(), NativeScalarKvMode::Global);
+        assert!(cache.prepare_append(&[f32::NAN; KV], &[0.0; KV]).is_err());
+        {
+            let abandoned = cache.prepare_append(&[1.0; KV], &[-0.0; KV]).unwrap();
+            assert!(abandoned.pending_page.is_some());
+            assert_eq!(abandoned.stored_bits(0).unwrap().1[0], 0x8000);
+        }
+        assert!(
+            matches!(&cache.pages, Pages::StagedGlobal(pages) if pages.iter().all(Option::is_none))
+        );
+        assert_eq!(cache.next_position(), 0);
+        assert!(cache.stored_bits(0).is_err());
+        let staged = cache.prepare_append(&[1.0; KV], &[-0.0; KV]).unwrap();
+        let memory = staged.pending_page.as_ref().unwrap().key.as_ptr();
+        assert_eq!(staged.commit(), 0);
+        assert_eq!(cache.stored_bits(0).unwrap().0.as_ptr(), memory);
+        for pos in 1..PAGE {
+            let row = cache.prepare_append(&[pos as f32; KV], &[2.0; KV]).unwrap();
+            assert!(row.pending_page.is_none());
+            assert_eq!(row.commit(), pos);
+        }
+        {
+            let abandoned = cache.prepare_append(&[3.0; KV], &[4.0; KV]).unwrap();
+            assert!(abandoned.pending_page.is_some());
+            assert_eq!(abandoned.position(), PAGE);
+            assert_eq!(abandoned.stored_bits(0).unwrap().0.as_ptr(), memory);
+        }
+        assert_eq!(cache.next_position(), PAGE);
+        assert!(cache.stored_bits(PAGE).is_err());
+        assert!(matches!(&cache.pages, Pages::StagedGlobal(pages) if pages[1].is_none()));
+        let row = cache.prepare_append(&[3.0; KV], &[4.0; KV]).unwrap();
+        let last_memory = row.pending_page.as_ref().unwrap().key.as_ptr();
+        assert_eq!(row.commit(), PAGE);
+        assert_eq!(cache.stored_bits(PAGE).unwrap().0.as_ptr(), last_memory);
+        assert_eq!(cache.readable_positions(), 0..PAGE + 1);
+        assert!(cache.prepare_append(&[3.0; KV], &[4.0; KV]).is_err());
     }
 
     #[test]
