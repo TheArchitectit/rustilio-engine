@@ -1995,11 +1995,22 @@ impl<R: Read + Seek> NativeScalarTextBody<'_, R> {
     /// visits and the streamed head. Selection and subsequent tokens are
     /// caller-owned. Errors and abandonment do not publish visit state.
     pub fn prepare_token(&mut self, token: usize) -> Result<NativeScalarTextHeadDraft<'_>> {
+        let embedding = self.token_embedding(token)?;
+        self.prepare_head(&embedding.normalized)
+    }
+
+    #[cfg(feature = "inkling2-tokenizer")]
+    pub(crate) fn accept_native_prefill_token(&mut self, token: usize) -> Result<()> {
+        let embedding = self.token_embedding(token)?;
+        self.prepare(&embedding.normalized)?.commit();
+        Ok(())
+    }
+
+    fn token_embedding(&mut self, token: usize) -> Result<super::NativeScalarEmbedding> {
         let position = self.next_position();
         let prefix = &mut self.first.first.first.first.first.first.first.first;
         prefix.prelude[0].check_position(position)?;
-        let embedding = prefix.reader.read_native_text_embedding_scalar(token)?;
-        self.prepare_head(&embedding.normalized)
+        prefix.reader.read_native_text_embedding_scalar(token)
     }
 
     fn prepare_with_reader(
@@ -5765,5 +5776,122 @@ mod tests {
         assert!(greedy.prepare_next().is_err());
         assert_eq!(greedy.pending_token(), 151056);
         assert_eq!(&reader.into_inner().requested[3..], expected);
+    }
+
+    #[cfg(feature = "inkling2-tokenizer")]
+    #[test]
+    #[ignore = "requires exact native SQ10 raw tokenizer and tagged greedy captures"]
+    fn native_text_shared_raw_prompt_feeds_back_generated_id() {
+        use crate::{Generation, Stop, inkling2_tokenizer::Inkling2Tokenizer};
+        let raw_path = PathBuf::from(std::env::var("INKLING_NATIVE_RAW_TOKENIZER").unwrap());
+        let tokenizer = Inkling2Tokenizer::load(&raw_path).unwrap();
+        let greedy_root = PathBuf::from(std::env::var("INKLING_NATIVE_GREEDY").unwrap());
+        let (source, fixtures, greedy) = token_step_fixtures(
+            &greedy_root,
+            "a97796119cdd33e1ae909818164217d67dd4ae0f666a3eeffd0dd9d87c3e115f",
+            "94947bc9bbe062dce5b91c9f417cbaf60af830cc9143f02c06e590f161634b30",
+        );
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let cap = 48 * 256 * 1024;
+        let old = reader.source.requested.len();
+        assert!(
+            reader
+                .generate_native_scalar_text(&tokenizer, "", 1, 3, cap)
+                .is_err()
+        );
+        assert!(
+            reader
+                .generate_native_scalar_ids(&[200_058], 1, 3, cap)
+                .is_err()
+        );
+        assert_eq!(
+            reader
+                .generate_native_scalar_text(&tokenizer, "!", 0, 3, cap)
+                .unwrap()
+                .generation,
+            Generation {
+                tokens: vec![],
+                stop: Stop::TokenLimit
+            }
+        );
+        assert_eq!(
+            reader
+                .generate_native_scalar_text(&tokenizer, "!", 2, 1, cap)
+                .unwrap()
+                .generation,
+            Generation {
+                tokens: vec![],
+                stop: Stop::ContextLimit
+            }
+        );
+        assert_eq!(reader.source.requested.len(), old);
+        let answer = reader
+            .generate_native_scalar_text(&tokenizer, "!", 2, 3, cap)
+            .unwrap();
+        assert_eq!(
+            answer.generation.tokens,
+            [greedy[0]["winner"][0], greedy[1]["winner"][0]]
+        );
+        assert_eq!(answer.generation.stop, Stop::TokenLimit);
+        assert_eq!(answer.text, "pip install");
+        let expected = native_text_shared_request_reads(
+            &fixtures,
+            &[TOKEN_EMBEDDING_READS[0], GREEDY_EMBEDDING_READS],
+            0,
+        );
+        assert_eq!(&reader.into_inner().requested[3..], expected);
+    }
+
+    #[cfg(feature = "inkling2-tokenizer")]
+    #[test]
+    #[ignore = "requires exact native SQ10 tagged token-step captures"]
+    fn native_text_shared_token_prompt_skips_early_prefill_head() {
+        use crate::{Generation, Stop};
+        let cap = 48 * 256 * 1024;
+        let forced_root = PathBuf::from(std::env::var("INKLING_NATIVE_TOKEN_STEP").unwrap());
+        let (source, fixtures, forced) = token_step_fixtures(
+            &forced_root,
+            "d25eb20301bf77f3e5125f08a8763af55b2983664e32c69c25d9b6ceb0603a5b",
+            "0e5714058aa7c55746567ad639ffe677805eb1c2c3761d7c8d5b565e157014c6",
+        );
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let next = reader
+            .generate_native_scalar_ids(&[0, 10], 1, 3, cap)
+            .unwrap();
+        assert_eq!(
+            next,
+            Generation {
+                tokens: vec![forced[1]["winner"][0]],
+                stop: Stop::TokenLimit
+            }
+        );
+        let expected = native_text_shared_request_reads(&fixtures, &TOKEN_EMBEDDING_READS, 1);
+        assert_eq!(&reader.into_inner().requested[3..], expected);
+    }
+
+    #[cfg(feature = "inkling2-tokenizer")]
+    fn native_text_shared_request_reads(
+        fixtures: &[PrefixFixture],
+        embeddings: &[[Range; 3]],
+        first_head: usize,
+    ) -> Vec<Range> {
+        let mut expected: Vec<_> = fixtures
+            .iter()
+            .flat_map(|f| f.initial.iter().copied())
+            .collect();
+        for (p, embedding) in embeddings.iter().enumerate() {
+            expected.extend_from_slice(embedding);
+            expected.extend(fixtures.iter().flat_map(|f| f.reads[p].iter().copied()));
+            if p >= first_head {
+                expected.extend([(CODA_HEAD_QUERY, 4 * 2304), (CODA_HEAD_NORM, 4 * 2304)]);
+                expected.extend((0..CODA_HEAD_TOKENS).step_by(128).map(|id| {
+                    (
+                        CODA_HEAD_START + (id * CODA_HEAD_ROW) as u64,
+                        (CODA_HEAD_TOKENS - id).min(128) * CODA_HEAD_ROW,
+                    )
+                }));
+            }
+        }
+        expected
     }
 }

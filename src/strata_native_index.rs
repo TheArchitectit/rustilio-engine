@@ -59,9 +59,13 @@ mod mlp_boundary;
 pub use mlp_boundary::{NativeScalarMlpSession, NativeScalarMlpStep};
 mod routed_experts;
 mod sk_experts;
+#[cfg(feature = "inkling2-tokenizer")]
+mod text_runtime;
 mod token_boundaries;
 pub use expert_rows::{MAX_NATIVE_EXPERT_BODY_BYTES, NativeExpertMatrix};
 pub use routed_experts::NativeRoutedExpertOutput;
+#[cfg(feature = "inkling2-tokenizer")]
+pub use text_runtime::NativeScalarTextGeneration;
 pub use token_boundaries::{MAX_NATIVE_HEAD_TILE_ROWS, NativeScalarEmbedding, NativeScalarHead};
 
 // This is only a source identity guard, not a digest of the model weights.
