@@ -22,6 +22,12 @@ pub fn compile_ada_ptx() -> Result<String> {
     nvrtc_compat::compile_first(KERNEL, "compute_89")
 }
 
+/// Report the discoverable NVRTC libraries, their order and the selected
+/// override without opening a device or compiling a kernel.
+pub fn nvrtc_candidates() -> String {
+    nvrtc_compat::inventory_report()
+}
+
 pub struct Cuda {
     stream: Arc<CudaStream>,
     matvec: CudaFunction,

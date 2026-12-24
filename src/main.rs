@@ -10,7 +10,7 @@ use rustilio_engine::{
 use std::process::ExitCode;
 
 const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]
-  rustilio-engine bank-ceiling <pack-dir> <prompt-set> [budget]\n  rustilio-engine native-text <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nSmolLM2 text requires cargo --features smollm2. Native CPU text requires cargo --features strata-native-index,inkling2-tokenizer. GGUF inspection requires cargo --features gguf. Local chat requires cargo --features local-chat-api. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
+  rustilio-engine bank-ceiling <pack-dir> <prompt-set> [budget]\n  rustilio-engine native-text <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n  rustilio-engine nvrtc-candidates\n\nSmolLM2 text requires cargo --features smollm2. Native CPU text requires cargo --features strata-native-index,inkling2-tokenizer. GGUF inspection requires cargo --features gguf. Local chat requires cargo --features local-chat-api. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
 
 fn device(value: Option<&String>) -> Result<usize> {
     value.map_or(Ok(0), |v| {
@@ -404,6 +404,17 @@ fn run(args: &[String]) -> Result<()> {
             #[cfg(feature = "cuda")]
             {
                 print!("{}", rustilio_engine::cuda::compile_ada_ptx()?);
+                Ok(())
+            }
+            #[cfg(not(feature = "cuda"))]
+            {
+                Err(no_cuda())
+            }
+        }
+        Some("nvrtc-candidates") if args.len() == 1 => {
+            #[cfg(feature = "cuda")]
+            {
+                print!("{}", rustilio_engine::cuda::nvrtc_candidates());
                 Ok(())
             }
             #[cfg(not(feature = "cuda"))]

@@ -203,11 +203,21 @@ fn versioned(path: &Path) -> Option<i32> {
     rest.parse().ok()
 }
 
+/// The `RUSTILIO_NVRTC` path, if the variable names one. An empty value counts
+/// as unset so a shell placeholder cannot turn into an empty candidate.
+fn configured_override() -> Option<PathBuf> {
+    let value = std::env::var_os(ENV_NVRTC)?;
+    if value.is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(value))
+    }
+}
+
+/// Toolkit-directory discovery only. `RUSTILIO_NVRTC` is added by [`candidates`]
+/// so the override can never be demoted by the version sort.
 fn discover() -> Vec<PathBuf> {
     let mut paths = Vec::new();
-    if let Some(explicit) = std::env::var_os(ENV_NVRTC) {
-        paths.push(PathBuf::from(explicit));
-    }
     for dir in [
         "/usr/local/cuda/lib64",
         "/usr/local/cuda/targets/x86_64-linux/lib",
@@ -245,10 +255,112 @@ fn order(mut paths: Vec<PathBuf>) -> Vec<PathBuf> {
     paths
 }
 
+/// The override is the first candidate unconditionally (spec `nvrtc-sel-02`);
+/// discovered generations follow newest-first and never repeat the override
+/// path. This is exactly what `compile_all` walks.
+fn candidates(explicit: Option<PathBuf>, discovered: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut paths = Vec::new();
+    if let Some(path) = explicit {
+        paths.push(path);
+    }
+    for path in order(discovered) {
+        if !paths.contains(&path) {
+            paths.push(path);
+        }
+    }
+    paths
+}
+
+/// Where a candidate path came from.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Source {
+    /// `RUSTILIO_NVRTC`.
+    Override,
+    /// A toolkit directory.
+    Discovery,
+}
+
+/// One row of the device-free inventory: never compiles a kernel.
+pub struct Candidate {
+    pub path: PathBuf,
+    /// Major from a versioned `libnvrtc.so.<N>` name, when the name has one.
+    pub generation: Option<i32>,
+    /// Version reported by `nvrtcVersion`, when the library loads.
+    pub toolkit: Option<(i32, i32)>,
+    pub source: Source,
+}
+
+/// Inventory the candidates the selector would try, in order. Opening a library
+/// calls only `nvrtcVersion`; no device and no compilation is involved.
+pub fn inventory() -> Vec<Candidate> {
+    let explicit = configured_override();
+    candidates(explicit.clone(), discover())
+        .into_iter()
+        .map(|path| {
+            let source = if Some(&path) == explicit.as_ref() {
+                Source::Override
+            } else {
+                Source::Discovery
+            };
+            Candidate {
+                toolkit: Toolkit::open(&path).map(|toolkit| toolkit.version),
+                generation: versioned(&path),
+                source,
+                path,
+            }
+        })
+        .collect()
+}
+
+/// Render the inventory as a stable, tab-separated report. The first row is the
+/// selected compile order entry; an empty inventory prints the fail-closed path.
+pub fn render(rows: &[Candidate], requested: Option<&Path>) -> String {
+    let mut out = String::new();
+    out.push_str("# NVRTC candidate inventory (no device, no kernel compilation)\n");
+    out.push_str(&format!("env={ENV_NVRTC}\n"));
+    out.push_str(&format!(
+        "override={}\n",
+        requested.map_or_else(|| "unset".to_owned(), |p| p.display().to_string())
+    ));
+    out.push_str(&format!("candidates={}\n", rows.len()));
+    out.push_str("index\tselected\tsource\tgeneration\ttoolkit\tpath\n");
+    for (index, row) in rows.iter().enumerate() {
+        let source = match row.source {
+            Source::Override => "override",
+            Source::Discovery => "discovery",
+        };
+        let generation = row
+            .generation
+            .map_or_else(|| "-".to_owned(), |value| value.to_string());
+        let toolkit = row.toolkit.map_or_else(
+            || "unloadable".to_owned(),
+            |(major, minor)| format!("{major}.{minor}"),
+        );
+        out.push_str(&format!(
+            "{index}\t{}\t{source}\t{generation}\t{toolkit}\t{}\n",
+            if index == 0 { "yes" } else { "no" },
+            row.path.display()
+        ));
+    }
+    match rows.first() {
+        Some(first) => out.push_str(&format!("selected={}\n", first.path.display())),
+        None => {
+            out.push_str("selected=none\n");
+            out.push_str("verdict=no-candidates; compile_all fails closed (nvrtc-sel-04)\n");
+        }
+    }
+    out
+}
+
+/// Full inventory report, for the `nvrtc-candidates` command.
+pub fn inventory_report() -> String {
+    render(&inventory(), configured_override().as_deref())
+}
+
 /// Compile the kernel with every discoverable NVRTC, newest generation first.
 /// The caller tries each PTX against the device until the driver accepts one.
 pub fn compile_all(source: &str, architecture: &str) -> Result<Vec<Compiled>> {
-    let candidates = discover();
+    let candidates = candidates(configured_override(), discover());
     if candidates.is_empty() {
         return Err(Error::Backend(
             "CUDA NVRTC: no libnvrtc candidate found; set RUSTILIO_NVRTC".into(),
@@ -258,6 +370,11 @@ pub fn compile_all(source: &str, architecture: &str) -> Result<Vec<Compiled>> {
     let mut errors = Vec::new();
     for path in candidates {
         let Some(toolkit) = Toolkit::open(&path) else {
+            // spec: nvrtc-sel-04 — the retained error must name the blocker.
+            errors.push(format!(
+                "{}: not loadable as NVRTC (no nvrtcVersion)",
+                path.display()
+            ));
             continue;
         };
         match toolkit.compile(source, architecture) {
@@ -315,5 +432,99 @@ mod tests {
                 PathBuf::from("/b/libnvrtc.so"),
             ]
         );
+    }
+
+    #[test]
+    fn override_precedes_every_discovered_generation() {
+        // spec: nvrtc-sel-02. An older explicit generation still comes first;
+        // the discovery sort must not demote it.
+        let paths = candidates(
+            Some(PathBuf::from("/opt/manual/libnvrtc.so.11")),
+            vec![
+                PathBuf::from("/usr/lib/libnvrtc.so.13"),
+                PathBuf::from("/usr/lib/libnvrtc.so.12"),
+            ],
+        );
+        assert_eq!(
+            paths,
+            vec![
+                PathBuf::from("/opt/manual/libnvrtc.so.11"),
+                PathBuf::from("/usr/lib/libnvrtc.so.13"),
+                PathBuf::from("/usr/lib/libnvrtc.so.12"),
+            ]
+        );
+    }
+
+    #[test]
+    fn override_is_not_repeated_by_discovery() {
+        let shared = PathBuf::from("/usr/lib/libnvrtc.so.12");
+        let paths = candidates(
+            Some(shared.clone()),
+            vec![shared.clone(), PathBuf::from("/usr/lib/libnvrtc.so.13")],
+        );
+        assert_eq!(
+            paths,
+            vec![shared, PathBuf::from("/usr/lib/libnvrtc.so.13")]
+        );
+    }
+
+    #[test]
+    fn no_override_keeps_pure_version_order() {
+        let paths = candidates(
+            None,
+            vec![
+                PathBuf::from("/usr/lib/libnvrtc.so.12"),
+                PathBuf::from("/usr/lib/libnvrtc.so.13"),
+            ],
+        );
+        assert_eq!(
+            paths,
+            vec![
+                PathBuf::from("/usr/lib/libnvrtc.so.13"),
+                PathBuf::from("/usr/lib/libnvrtc.so.12"),
+            ]
+        );
+    }
+
+    #[test]
+    fn report_marks_the_first_candidate_selected() {
+        let rows = vec![
+            Candidate {
+                path: PathBuf::from("/a/libnvrtc.so.12"),
+                generation: Some(12),
+                toolkit: Some((12, 4)),
+                source: Source::Override,
+            },
+            Candidate {
+                path: PathBuf::from("/b/libnvrtc.so.13"),
+                generation: Some(13),
+                toolkit: None,
+                source: Source::Discovery,
+            },
+        ];
+        let text = render(&rows, Some(Path::new("/a/libnvrtc.so.12")));
+        assert!(text.contains("override=/a/libnvrtc.so.12\n"), "{text}");
+        assert!(text.contains("candidates=2\n"), "{text}");
+        assert!(
+            text.contains("0\tyes\toverride\t12\t12.4\t/a/libnvrtc.so.12\n"),
+            "{text}"
+        );
+        assert!(
+            text.contains("1\tno\tdiscovery\t13\tunloadable\t/b/libnvrtc.so.13\n"),
+            "{text}"
+        );
+        assert!(
+            text.ends_with("selected=/a/libnvrtc.so.12\n"),
+            "last line selects the first candidate: {text}"
+        );
+    }
+
+    #[test]
+    fn empty_report_names_the_fail_closed_path() {
+        let text = render(&[], None);
+        assert!(text.contains("override=unset\n"), "{text}");
+        assert!(text.contains("candidates=0\n"), "{text}");
+        assert!(text.contains("selected=none\n"), "{text}");
+        assert!(text.contains("nvrtc-sel-04"), "{text}");
     }
 }
