@@ -1,4 +1,5 @@
 //! Initial synchronous, single-device CUDA backend. No CPU fallback.
+// spec: drv-sel-01, drv-sel-02, drv-sel-05, drv-sel-06
 
 use crate::pipeline::{Layer, Pipeline, PipelineWorkspace, PreparedPipeline, check_width};
 use crate::{Backend, Error, Matrix, PreparedMatvec, Result};
@@ -58,6 +59,12 @@ impl Cuda {
         if !unsafe { cudarc::driver::sys::is_culib_present() } {
             return Err(Error::Backend("CUDA driver library is not loadable. Install the NVIDIA driver on the GPU host; no CPU fallback was used.".into()));
         }
+        // Availability outranks identity (the gate above), and a forced-kind
+        // mismatch must cost no device initialisation. Never selects a backend.
+        let driver = crate::driver::resolve_from(
+            &crate::driver::SystemSources,
+            std::env::var(crate::driver::ENV_DRIVER),
+        )?;
         let ctx = CudaContext::new(device).map_err(cuda_error("initialization"))?;
         let name = ctx.name().map_err(cuda_error("device name"))?;
         let (major, minor) = ctx
@@ -79,7 +86,10 @@ impl Cuda {
             matvec,
             relu,
             add_input,
-            description: format!("device {device}: {name}, sm_{major}{minor}"),
+            description: format!(
+                "device {device}: {name}, sm_{major}{minor}, driver={}",
+                driver.summary()
+            ),
         })
     }
 
