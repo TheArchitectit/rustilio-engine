@@ -8,8 +8,10 @@
 //! model read, no file I/O and no device work, so the prototypes can be
 //! checked in an unattended CPU run.
 //!
-//! `Q2_0`, `Q2_K` and `Q3_K` decode end to end because their reference loops
-//! use arithmetic only. The IQ prototypes stop at the structural split (grid
+//! `Q2_0`, `Q2_K`, `Q3_K` and `Q4_K` decode end to end because their reference
+//! loops use arithmetic only. `Q4_K` is the codec the dense target packs use
+//! first; its packed-row proof against the pinned reference values is
+//! `tests/q4_k_row_proof.rs`. The IQ prototypes stop at the structural split (grid
 //! index, sign or delta code, block scale): they pin the bit layout without
 //! carrying the 8–16 KiB grid tables into the tree. The table-backed IQ
 //! decoders land in queue items 33a–33d.
@@ -25,6 +27,9 @@ pub const QK2_0: usize = 64;
 pub const Q2_0_BLOCK_BYTES: usize = size_of::<u16>() + QK2_0 / 4;
 pub const Q2_K_BLOCK_BYTES: usize = 2 * size_of::<u16>() + QK_K / 16 + QK_K / 4;
 pub const Q3_K_BLOCK_BYTES: usize = QK_K / 8 + QK_K / 4 + 12 + size_of::<u16>();
+/// `K_SCALE_SIZE` in `ggml-common.h`: the twelve packed six-bit scale/min bytes.
+pub const K_SCALE_SIZE: usize = 12;
+pub const Q4_K_BLOCK_BYTES: usize = 2 * size_of::<u16>() + K_SCALE_SIZE + QK_K / 2;
 pub const IQ2_XS_BLOCK_BYTES: usize = size_of::<u16>() + QK_K / 8 * size_of::<u16>() + QK_K / 32;
 pub const IQ1_S_BLOCK_BYTES: usize = size_of::<u16>() + QK_K / 8 + QK_K / 16;
 pub const IQ1_M_BLOCK_BYTES: usize = QK_K / 8 + QK_K / 16 + QK_K / 32;
@@ -187,6 +192,59 @@ pub fn unpack_q3_k_scales(raw: &[u8]) -> [i8; 16] {
         *slot = aux[index / 4].to_le_bytes()[index % 4] as i8;
     }
     scales
+}
+
+/// `get_scale_min_k4`: the eight six-bit sub-block scales and mins of a Q4_K
+/// super-block, packed into twelve bytes. `scales[0..4]` holds the low six bits
+/// of scales 0..4, `scales[4..8]` the low six bits of mins 0..4, and each byte of
+/// `scales[8..12]` carries the low nibble of scale `4 + k` and the low nibble of
+/// min `4 + k`; the two high bits of `scales[k]` and `scales[4 + k]` supply the
+/// top two bits of scale and min `4 + k`.
+pub fn q4_k_scale_min(j: usize, scales: &[u8; K_SCALE_SIZE]) -> (u8, u8) {
+    const KMASK: u8 = 63;
+    if j < 4 {
+        (scales[j] & KMASK, scales[j + 4] & KMASK)
+    } else {
+        (
+            (scales[j + 4] & 0x0f) | ((scales[j - 4] >> 6) << 4),
+            (scales[j + 4] >> 4) | ((scales[j] >> 6) << 4),
+        )
+    }
+}
+
+/// `dequantize_row_q4_K`: `x = d * sc * q - dmin * m` over eight 32-value
+/// sub-blocks. Each 32-byte group of `qs` holds two sub-blocks: sub-block `2n`
+/// in the low nibbles and sub-block `2n + 1` in the high nibbles, so the output
+/// order is low, high, low, high.
+///
+/// The block stays packed: 144 bytes in, 256 `f32` out, and no `f32` copy is
+/// retained for the next pass. That is the contract the on-device row kernel has
+/// to keep, so the proof lives against the same packed layout.
+pub fn decode_q4_k(block: &[u8]) -> Result<Vec<f32>> {
+    let block = checked(block, Q4_K_BLOCK_BYTES)?;
+    let d = f16_at(block, 0);
+    let dmin = f16_at(block, 2);
+    let scales: &[u8; K_SCALE_SIZE] = block[4..4 + K_SCALE_SIZE]
+        .try_into()
+        .map_err(|_| Error::Shape(SHAPE))?;
+    let qs = &block[4 + K_SCALE_SIZE..];
+    let mut out = Vec::with_capacity(QK_K);
+    let mut is = 0;
+    for group in 0..QK_K / 64 {
+        let (sc, m) = q4_k_scale_min(is, scales);
+        let (d1, m1) = (d * f32::from(sc), dmin * f32::from(m));
+        let (sc, m) = q4_k_scale_min(is + 1, scales);
+        let (d2, m2) = (d * f32::from(sc), dmin * f32::from(m));
+        let codes = &qs[32 * group..32 * group + 32];
+        for &code in codes {
+            out.push(d1 * f32::from(code & 0x0f) - m1);
+        }
+        for &code in codes {
+            out.push(d2 * f32::from(code >> 4) - m2);
+        }
+        is += 2;
+    }
+    Ok(out)
 }
 
 /// `dequantize_row_iq2_xs` structure: 32 groups of 8 values. Each 16-bit code
