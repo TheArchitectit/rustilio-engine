@@ -115,12 +115,6 @@ jobs:
       - name: strict validation refuses malformed material (negative control)
         run: bash .devgate/scripts/specs-validate-negative-control.sh
 
-      - name: Generate derived marker evidence (.yml → .py)
-        # spec_traceability.py scans SCAN_EXTS (.py, .zig, etc.) but not .yml.
-        # tools/spec_markers.py bridges that gap by writing a derived evidence
-        # file. Regenerate it here — it is gitignored (derived, not tracked).
-        run: python3 tools/spec_markers.py
-
       - name: Requirement-ID traceability
         run: |
           # pipefail so a traceability failure is not masked by `tail` (the
