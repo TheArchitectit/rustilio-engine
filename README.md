@@ -1,7 +1,13 @@
 # RUSTILIO Engine
 Rust Unified Serving and Tensor Inference Layer with Interchangeable Operators.
 
-This independent starter runs three small, original token fixtures through one Rust generation loop. The CPU backend is the reference. The optional CUDA backend uses NVIDIA NVRTC and the CUDA Driver API through `cudarc` to run row-major FP32 matrix-vector, ReLU and original-input skip-add kernels. A prepared model owns its projection weights, and each request owns a prefill/decode workspace. On CUDA, the prepared path uploads one input and reads one logits vector per evaluation; intermediate activation values stay on the device. The runtime still selects tokens on the host. This does not run Qwen or Glimmer weights.
+RUSTILIO is an independent Rust inference engine built by reverse-engineering and testing behavior from Strata and Basalt, with llama.cpp and Ollama as additional references, including their Vulkan GPU backend work. Strata is the product parity target; the other projects inform the design and help cross-check behavior.
+
+The goal is ultra-efficient local inference for large models on lower-end consumer hardware: advanced tiering across GPU memory, system RAM and SSD, read-ahead, offload, and splitting model work across multiple devices. These are roadmap goals, not shipped features or measured speed claims. Current parity evidence is limited to specific scalar CPU paths on pinned models and inputs. See the [architecture and roadmap](docs/architecture.md) and the [pinned Strata parity inventory](docs/parity/strata-v0.2.38.md).
+
+RUSTILIO focuses on the inference engine. It decides where model data and computation go within a run. Request routing and model cascades belong to rad-gateway; agent orchestration belongs to RADICAL.
+
+Three small, original token fixtures run through one Rust generation loop. The CPU backend is the reference. The optional CUDA backend uses NVIDIA NVRTC and the CUDA Driver API through `cudarc` to run row-major FP32 matrix-vector, ReLU and original-input skip-add kernels. A prepared model owns its projection weights, and each request owns a prefill/decode workspace. On CUDA, the prepared path uploads one input and reads one logits vector per evaluation; intermediate activation values stay on the device. The runtime still selects tokens on the host. This CUDA fixture path does not run Qwen or Glimmer weights.
 
 ## Run it
 
