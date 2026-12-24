@@ -2,7 +2,9 @@
 mod batch;
 mod speculative;
 
-use crate::{Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token};
+use crate::{
+    Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token, bank_ceiling,
+};
 use candle_core::{DType, Device, IndexOp, Tensor};
 use candle_nn::{
     Embedding, Linear, Module, RmsNorm, VarBuilder, embedding, linear_no_bias, rms_norm,
@@ -24,6 +26,10 @@ type TensorResult<T> = candle_core::Result<T>;
 
 fn external(label: &str, err: impl std::fmt::Display) -> Error {
     Error::Backend(format!("SmolLM2 {label}: {err}"))
+}
+
+fn tap_error(err: Error) -> candle_core::Error {
+    candle_core::Error::Msg(format!("bank ceiling: {err}"))
 }
 
 fn asset(dir: &Path, name: &str, len: usize, digest: &str) -> Result<Vec<u8>> {
@@ -159,6 +165,52 @@ impl SmolLm2 {
         let output = Runtime::generate_prepared(self, &self.encode(input)?, max_new)?;
         Ok((self.decode(&output.tokens)?, output))
     }
+
+    /// Measure the FFN per-bank ceiling on real activations from this checkpoint.
+    ///
+    /// Each supplied prompt is prefilled as its own session and the final prompt
+    /// position is observed, so the sample is a real residual row and a real
+    /// post-activation FFN row fed by the real `ffn_down` weights. At most
+    /// [`bank_ceiling::MAX_POSITIONS`] prompts are sampled; the caller decides
+    /// the budget and bank quantum.
+    pub fn bank_ceiling(
+        &self,
+        prompts: &[String],
+        config: bank_ceiling::Config,
+    ) -> Result<bank_ceiling::Report> {
+        if prompts.is_empty() {
+            return Err(Error::Request(
+                "bank-ceiling harness needs at least one prompt",
+            ));
+        }
+        let mut observer = bank_ceiling::Observer::new(
+            config,
+            self.layers.len(),
+            self.config.intermediate_size,
+            self.config.hidden_size,
+        )?;
+        for prompt in prompts.iter().take(bank_ceiling::MAX_POSITIONS) {
+            let tokens = self.encode(prompt)?;
+            if tokens.is_empty() {
+                return Err(Error::Request("bank-ceiling prompt encoded to no tokens"));
+            }
+            if tokens.len() > MAX_CONTEXT {
+                return Err(Error::Request(
+                    "bank-ceiling prompt exceeds the context guard",
+                ));
+            }
+            let mut session = Session {
+                model: self,
+                kv: vec![None; self.layers.len()],
+                used: 0,
+                failed: false,
+            };
+            session
+                .hidden_tapped(&tokens, Some(&mut observer))
+                .map_err(|e| external("bank-ceiling forward", e))?;
+        }
+        observer.finish()
+    }
 }
 
 impl PreparedModel for SmolLm2 {
@@ -236,6 +288,16 @@ impl Session<'_> {
     /// new position. Logits are applied by the caller: one row for a decode
     /// step, every row for speculative block verification.
     fn hidden(&mut self, inputs: &[Token]) -> TensorResult<Tensor> {
+        self.hidden_tapped(inputs, None)
+    }
+
+    /// Advance the KV cache and optionally tap every layer's FFN for the
+    /// bank-ceiling harness.
+    fn hidden_tapped(
+        &mut self,
+        inputs: &[Token],
+        mut tap: Option<&mut bank_ceiling::Observer>,
+    ) -> TensorResult<Tensor> {
         let m = self.model;
         let n = inputs.len();
         let total = self.used + n;
@@ -260,8 +322,19 @@ impl Session<'_> {
         let mut x = m
             .embedding
             .forward(&Tensor::new(inputs, &CPU)?.unsqueeze(0)?)?;
-        for (layer, cache) in m.layers.iter().zip(&mut self.kv) {
-            x = layer.forward(&m.config, &x, &cos, &sin, mask.as_ref(), cache)?;
+        for (index, (layer, cache)) in m.layers.iter().zip(&mut self.kv).enumerate() {
+            if let Some(observer) = tap.as_mut() {
+                observer.begin_layer(index).map_err(tap_error)?;
+            }
+            x = layer.forward(
+                &m.config,
+                &x,
+                &cos,
+                &sin,
+                mask.as_ref(),
+                cache,
+                tap.as_deref_mut(),
+            )?;
         }
         Ok(x)
     }
@@ -296,6 +369,7 @@ impl Layer {
             down: linear_no_bias(c.intermediate_size, h, mlp.pp("down_proj"))?,
         })
     }
+    #[allow(clippy::too_many_arguments)]
     fn forward(
         &self,
         c: &Config,
@@ -304,6 +378,7 @@ impl Layer {
         sin: &Tensor,
         mask: Option<&Tensor>,
         kv: &mut Option<(Tensor, Tensor)>,
+        tap: Option<&mut bank_ceiling::Observer>,
     ) -> TensorResult<Tensor> {
         let n = x.dim(1)?;
         let input = self.pre.forward(x)?;
@@ -347,6 +422,14 @@ impl Layer {
         let residual = (x + self.o.forward(&y)?)?;
         let post = self.post.forward(&residual)?;
         let ff = (candle_nn::ops::silu(&self.gate.forward(&post)?)? * self.up.forward(&post)?)?;
+        if let Some(observer) = tap {
+            let residual_rows = residual.squeeze(0)?.to_vec2::<f32>()?;
+            let activation_rows = ff.squeeze(0)?.to_vec2::<f32>()?;
+            let down_rows = self.down.weight().to_vec2::<f32>()?;
+            observer
+                .observe_last(&residual_rows, &activation_rows, &down_rows)
+                .map_err(tap_error)?;
+        }
         let output = (&residual + self.down.forward(&ff)?)?;
         *kv = Some((k, v));
         Ok(output)
