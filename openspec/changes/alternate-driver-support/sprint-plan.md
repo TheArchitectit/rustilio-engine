@@ -41,6 +41,11 @@ completion truth. This file is the route and the handoff map.
 
 - One branch per sprint: `work/nvdriver-sprint-<NN>` off the current
   `research/alternate-driver-support`, unless the lead says otherwise.
+- This branch is main-based (off `origin/main` `244db17`) and carries no
+  `.devgate/`; the DevGate-only gates in the sprint exit criteria (guardrails
+  scan, regression, secret scan, `spec_traceability.py --require-dispositions`)
+  run on the wiring branch `work/native-gates-and-bench`, and are otherwise
+  `NOT_RUN` with a named blocker.
 - The writer of a sprint is not its only validator. At sprint end, run the
   independent audit role (fresh session) against the produced artifacts and the
   gate commands. The audit reports `PASS`, `PASS WITH FINDINGS`, or `FAIL`.

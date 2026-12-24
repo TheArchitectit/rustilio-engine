@@ -5,6 +5,11 @@ the accepted experiment can run unattended.
 **Owner:** infrastructure operator (infra-info) + engine lead.
 **Depends on:** Sprint 03 pass; an infra owner and a dedicated host/VM.
 **State:** BLOCKED.
+**Branch scope:** steps 1–3 use only this checkout's `ops/ci/nvdriver-lane`
+kit and an `infra-info` checkout. They do not use `.devgate/`, `docs/ci.md`, or
+the CI-wiring branch, so they can run from a clean clone of `main`. The image
+build requires a host with podman; this checkout's host has none, so build on the
+designated podman host (never a GPU target).
 
 ## Hard constraints
 
@@ -28,7 +33,8 @@ the accepted experiment can run unattended.
    bash scripts/test-build-host-lane-runner.sh
    ```
 
-   The hermetic suite must pass, including the fail-closed device check.
+   The hermetic suite must pass, including the fail-closed device check. This is
+   plain `infra-info` shell; no DevGate tooling is involved.
 
 2. Stage the stock 580 userspace and CUDA 12.8 NVRTC out of band (they are not
    redistributed here), then build and record the image. Build on a host with
@@ -85,8 +91,9 @@ the accepted experiment can run unattended.
    gh run list --workflow cuda-nvdriver.yml --limit 3
    ```
 
-7. Update `docs/ci.md` and the infra runbook with the host, runner name, image
-   digest, and rollback.
+7. Update the infra runbook with the host, runner name, image digest, and
+   rollback. `docs/ci.md` lives on the CI-wiring branch; if that branch has
+   landed, update it there as well.
 
 ## Acceptance
 

@@ -2,6 +2,20 @@
 
 **Date:** 2026-12-23
 **Status:** research only. No driver installed, no module loaded, no GPU state touched.
+
+> **Base note (2026-12-23):** this branch is based on `origin/main` (`244db17`),
+> not on the CI-wiring branch. This tree therefore has **no tracked `.devgate`
+> submodule**, **no `.github/workflows/specs.yml`**, **no `docs/ci.md`** and
+> **no `.guardrails/scope.json`**; the build-host lane, the DevGate scripts and the
+> specs workflow live on `work/native-gates-and-bench`. What is here is
+> additive: the overlay rules (`.guardrails/prevention-rules/pattern-rules.json`),
+> the disposition ledger (`.guardrails/spec-dispositions.json`),
+> `openspec/gate-config.json`, the `cuda-nvdriver` workflow, the Rust
+> probe/tests and the OpenSpec change. Until that wiring merges, the
+> DevGate-only scanners are **inert** on this tree — the rules and the ledger
+> are staged, not enforced. No claim below depends on them, and the hardware
+> non-claim stands either way.
+
 **Question:** can RUSTILIO's CUDA backend run on nvdriver (the clean-room Rust
 Linux kernel driver) instead of NVIDIA's proprietary kernel module, and what
 must be true before that claim may be made?
@@ -44,9 +58,9 @@ must be true before that claim may be made?
 | [`02-cuda-path-compatibility.md`](02-cuda-path-compatibility.md) | 8,892 | Call-by-call audit of `src/cuda.rs` against the driver ABI, PTX/NVRTC ownership, discovery traps, a per-call compatibility matrix and minimal probe |
 | [`03-engine-integration-design.md`](03-engine-integration-design.md) | 11,344 | Three integration approaches, the probe contract, error taxonomy, test matrix, and why observation beats selection |
 | [`04-ci-runner-infra.md`](04-ci-runner-infra.md) | 12,030 | Host options, container/device contract, runner enrollment, install/rollback runbook, acceptance gates, workflow, and the infra-info patch (not applied) |
-| [`05-spec-guardrails-aiggp.md`](05-spec-guardrails-aiggp.md) | 10,525 | OpenSpec modelling, the inert gate-config finding, guardrail rules and what they cannot scan, evidence honesty, four-gate audit |
+| [`05-spec-guardrails-aiggp.md`](05-spec-guardrails-aiggp.md) | 10,652 | OpenSpec modelling, the inert gate-config finding, guardrail rules and what they cannot scan, evidence honesty, four-gate audit |
 
-Total research prose: **52,307 words** (`wc -w`, five files), before this index.
+Total research prose: **52,434 words** (`wc -w`, five files), before this index.
 
 ## Measured host facts
 
@@ -86,6 +100,11 @@ fails on ignorance or a different known kind. A non-UTF-8 or unknown value is a
 hard error, not a silent `Auto`.
 
 ## What is implemented in this branch
+
+Presence, not enforcement: the files listed here exist in the tree, but on this
+main-based branch no DevGate scanner or specs workflow runs to read them (see
+the base note). The one artifact that *does* gate is `tests/driver_lane_policy.rs`,
+which runs under the existing `cargo test --locked` in `scripts/check-local.sh`.
 
 - `src/driver.rs` — pure `classify`, injected `ProbeSources`, `parse_policy`,
   `detect`, `enforce`, `resolve_from`; wired into `Cuda::new` after the library
