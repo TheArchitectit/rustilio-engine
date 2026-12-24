@@ -1926,6 +1926,17 @@ impl<R: Read + Seek> NativeScalarTextBody<'_, R> {
         Ok(NativeScalarTextHeadDraft { body, mixed, head })
     }
 
+    /// Stage one native text token ID through embedding, all forty-eight
+    /// visits and the streamed head. Selection and subsequent tokens are
+    /// caller-owned. Errors and abandonment do not publish visit state.
+    pub fn prepare_token(&mut self, token: usize) -> Result<NativeScalarTextHeadDraft<'_>> {
+        let position = self.next_position();
+        let prefix = &mut self.first.first.first.first.first.first.first.first;
+        prefix.prelude[0].check_position(position)?;
+        let embedding = prefix.reader.read_native_text_embedding_scalar(token)?;
+        self.prepare_head(&embedding.normalized)
+    }
+
     fn prepare_with_reader(
         &mut self,
         current: &[f32],
@@ -2327,6 +2338,13 @@ mod tests {
                 if self.at == CODA_HEAD_QUERY || self.at == CODA_HEAD_NORM {
                     return dest.len() == 4 * 2304;
                 }
+                if TOKEN_EMBEDDING_READS
+                    .iter()
+                    .flatten()
+                    .any(|&r| r == (self.at, dest.len()))
+                {
+                    return true;
+                }
                 let len = (CODA_HEAD_TOKENS * CODA_HEAD_ROW) as u64;
                 self.at.checked_sub(CODA_HEAD_START).is_some_and(|offset| {
                     offset < len
@@ -2337,7 +2355,11 @@ mod tests {
                 head.seek(io::SeekFrom::Start(self.at))?;
                 head.read_exact(dest)?;
             } else {
-                return Err(io::Error::other("unplanned composed-visit read"));
+                return Err(io::Error::other(format!(
+                    "unplanned composed-visit read {}:{}",
+                    self.at,
+                    dest.len()
+                )));
             }
             self.at += dest.len() as u64;
             Ok(dest.len())
@@ -5409,6 +5431,153 @@ mod tests {
         }
         assert_eq!(oracle.len(), 2);
         assert_eq!(tile_reads.len(), 1563);
+        assert_eq!(&reader.into_inner().requested[3..], expected);
+    }
+
+    const TOKEN_EMBEDDING_READS: [[Range; 3]; 2] = [
+        [(464_483_584, 9216), (520_192, 4), (1_324_288, 2304)],
+        [(464_483_584, 9216), (520_232, 4), (1_347_328, 2304)],
+    ];
+
+    #[test]
+    #[ignore = "requires paired SQ10 tagged token-to-head visits and all unpadded output rows"]
+    fn native_text_token_ids_match_tagged_full_step_and_abandon_cleanly() {
+        let root = PathBuf::from(std::env::var("INKLING_NATIVE_TOKEN_STEP").unwrap());
+        let captures = root.join("replay");
+        let meta = Path::new(&std::env::var("INKLING_NATIVE_METADATA").unwrap()).join("sq10");
+        let hdr = json(&meta.join("header.json"));
+        let offset = |i: usize| hdr["sections"][i]["offset"].as_u64().unwrap();
+        let mut source = Ranges {
+            size: hdr["size"].as_u64().unwrap(),
+            at: 0,
+            requested: vec![],
+            head: Some(fs::File::open(root.join("ranges.strata")).unwrap()),
+            fail_once_at: None,
+            prior_matching_reads: 0,
+            files: BTreeMap::new(),
+            parts: BTreeMap::from([
+                (0, fs::read(meta.join("header.bin")).unwrap()),
+                (offset(0), fs::read(meta.join("section0.bin")).unwrap()),
+                (offset(3), fs::read(meta.join("section3.bin")).unwrap()),
+            ]),
+        };
+        let manifest = fs::read(root.join("fixture-pins.json")).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&manifest)),
+            "d25eb20301bf77f3e5125f08a8763af55b2983664e32c69c25d9b6ceb0603a5b"
+        );
+        let pinned: Vec<[String; 5]> = serde_json::from_slice(&manifest).unwrap();
+        assert_eq!(pinned.len(), 48);
+        let fixtures: Vec<_> = pinned
+            .iter()
+            .enumerate()
+            .map(|(visit, pins)| {
+                let (layer, repeated) = match visit {
+                    0..=17 => (visit, false),
+                    18..=29 => (visit - 12, true),
+                    30..=41 => (visit - 24, true),
+                    _ => (visit - 24, false),
+                };
+                append_prefix_fixture_checked(
+                    &captures.join(format!("V{visit:02}")),
+                    layer,
+                    &mut source,
+                    pins.each_ref().map(String::as_str),
+                    repeated,
+                )
+            })
+            .collect();
+        let output = captures.join("head.tsv");
+        assert_eq!(
+            format!("{:x}", Sha256::digest(fs::read(&output).unwrap())),
+            "0e5714058aa7c55746567ad639ffe677805eb1c2c3761d7c8d5b565e157014c6"
+        );
+        let oracle = frames(&output, "position");
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let mut body = reader
+            .start_native_scalar_text_body(2, 48 * 256 * 1024)
+            .unwrap();
+        assert!(body.prepare_token(200_058).is_err());
+        let source = &mut body
+            .first
+            .first
+            .first
+            .first
+            .first
+            .first
+            .first
+            .first
+            .reader
+            .source;
+        source.fail_once_at = Some(TOKEN_EMBEDDING_READS[0][2].0);
+        assert!(
+            body.prepare_token(0)
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("injected")
+        );
+        assert_eq!(body.next_position(), 0);
+        for core in coda_cores(&body) {
+            assert_eq!(core.cache.next_position(), 0);
+            assert_eq!(core.cache.readable_positions(), 0..0);
+            assert!(core_history(core).iter().flatten().all(|&x| x == 0));
+        }
+        let mut expected: Vec<_> = fixtures
+            .iter()
+            .flat_map(|f| f.initial.iter().copied())
+            .collect();
+        expected.extend(TOKEN_EMBEDDING_READS[0]);
+        for (p, token) in [0, 10].into_iter().enumerate() {
+            let expected_step: Vec<_> = TOKEN_EMBEDDING_READS[p]
+                .into_iter()
+                .chain(fixtures.iter().flat_map(|f| f.reads[p].iter().copied()))
+                .chain([(CODA_HEAD_QUERY, 4 * 2304), (CODA_HEAD_NORM, 4 * 2304)])
+                .chain((0..CODA_HEAD_TOKENS).step_by(128).map(|id| {
+                    (
+                        CODA_HEAD_START + (id * CODA_HEAD_ROW) as u64,
+                        (CODA_HEAD_TOKENS - id).min(128) * CODA_HEAD_ROW,
+                    )
+                }))
+                .collect();
+            let reference = &oracle[p];
+            let check = |draft: &NativeScalarTextHeadDraft<'_>| {
+                assert_eq!(draft.position(), p as u32);
+                f32_bits(draft.mixed(), &reference["mixed"]);
+                f32_bits(&draft.head().normalized, &reference["norm"]);
+                f32_bits(&draft.head().scores, &reference["scores"]);
+                assert_eq!(
+                    reference["winner"],
+                    [
+                        draft.head().winning_id as u32,
+                        draft.head().scores[draft.head().winning_id].to_bits()
+                    ]
+                );
+            };
+            if p > 0 {
+                let draft = body.prepare_token(token).unwrap();
+                check(&draft);
+                drop(draft);
+                expected.extend_from_slice(&expected_step);
+                for (core, fixture) in coda_cores(&body).zip(&fixtures) {
+                    assert_eq!(core.cache.next_position(), 1);
+                    assert_eq!(core.cache.readable_positions(), 0..1);
+                    assert!(core.cache.stored_bits(1).is_err());
+                    check_prefix_history(core, fixture, 0);
+                }
+            }
+            let draft = body.prepare_token(token).unwrap();
+            check(&draft);
+            draft.commit();
+            assert_eq!(body.next_position(), p as u32 + 1);
+            for (core, fixture) in coda_cores(&body).zip(&fixtures) {
+                assert_eq!(core.cache.next_position(), p as u32 + 1);
+                check_prefix_history(core, fixture, p);
+            }
+            expected.extend(expected_step);
+        }
+        assert!(body.prepare_token(0).is_err());
+        assert_eq!(oracle.len(), 2);
         assert_eq!(&reader.into_inner().requested[3..], expected);
     }
 }
