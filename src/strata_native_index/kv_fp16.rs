@@ -24,6 +24,15 @@ pub(super) fn reserved_local_payload_bytes(max_positions: u32) -> Result<usize> 
     Ok(max_positions.min(WINDOW).div_ceil(PAGE) as usize * PAGE_PAYLOAD)
 }
 
+pub(super) fn staged_global_payload_bytes(max_positions: u32) -> Result<u64> {
+    if !(1..=MAX_POSITIONS).contains(&max_positions) {
+        return Err(invalid(
+            "native FP16 cache position limit outside the model envelope",
+        ));
+    }
+    Ok(u64::from(max_positions.div_ceil(PAGE)) * PAGE_PAYLOAD as u64)
+}
+
 /// Native default FP16 cache addressing modes for one visit stream.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NativeScalarKvMode {
@@ -150,7 +159,7 @@ impl NativeScalarFp16Kv {
     pub fn with_staged_global_payload(max_positions: u32, max_payload_bytes: u64) -> Result<Self> {
         let mut cache = Self::new(NativeScalarKvMode::Global, max_positions)?;
         let count = max_positions.div_ceil(PAGE);
-        let logical = u64::from(count) * PAGE_PAYLOAD as u64;
+        let logical = staged_global_payload_bytes(max_positions)?;
         if logical > max_payload_bytes {
             return Err(invalid(
                 "native FP16 global page payload exceeds declared budget",
