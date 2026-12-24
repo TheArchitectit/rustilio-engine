@@ -9,7 +9,7 @@ use rustilio_engine::{
 };
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine native-text <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nSmolLM2 text requires cargo --features smollm2. Native CPU text requires cargo --features strata-native-index,inkling2-tokenizer. GGUF inspection requires cargo --features gguf. Local chat requires cargo --features local-chat-api. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
+const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine native-text <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine native-text-stream <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nSmolLM2 text requires cargo --features smollm2. Native CPU text requires cargo --features strata-native-index,inkling2-tokenizer. GGUF inspection requires cargo --features gguf. Local chat requires cargo --features local-chat-api. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
 
 fn device(value: Option<&String>) -> Result<usize> {
     value.map_or(Ok(0), |v| {
@@ -183,7 +183,7 @@ fn no_cuda() -> Error {
 }
 
 #[cfg(all(feature = "strata-native-index", feature = "inkling2-tokenizer"))]
-fn run_native_text(args: &[String]) -> Result<()> {
+fn run_native_text(args: &[String], stream: bool) -> Result<()> {
     use rustilio_engine::{
         inkling2_tokenizer::Inkling2Tokenizer, strata_native_index::NativeTensorReader,
     };
@@ -213,19 +213,39 @@ fn run_native_text(args: &[String]) -> Result<()> {
     let model = File::open(&args[1])
         .map_err(|err| Error::Backend(format!("could not open native pack: {err}")))?;
     let mut reader = NativeTensorReader::open(model)?;
-    let result = reader.generate_native_scalar_text(
-        &tokenizer,
-        &args[3],
-        max_new,
-        context,
-        kv_payload_bytes,
-    )?;
-    writeln!(io::stdout().lock(), "{}", result.text)
-        .map_err(|err| Error::Backend(format!("could not write native text: {err}")))?;
+    let generation = if stream {
+        let mut output = io::stdout().lock();
+        let write_error = |err| Error::Backend(format!("could not write native text: {err}"));
+        let result = reader.observe_native_scalar_text(
+            &tokenizer,
+            &args[3],
+            max_new,
+            context,
+            kv_payload_bytes,
+            |delta| -> Result<()> {
+                output.write_all(delta.as_bytes()).map_err(write_error)?;
+                output.flush().map_err(write_error)
+            },
+        )?;
+        output.write_all(b"\n").map_err(write_error)?;
+        output.flush().map_err(write_error)?;
+        result.generation
+    } else {
+        let result = reader.generate_native_scalar_text(
+            &tokenizer,
+            &args[3],
+            max_new,
+            context,
+            kv_payload_bytes,
+        )?;
+        writeln!(io::stdout().lock(), "{}", result.text)
+            .map_err(|err| Error::Backend(format!("could not write native text: {err}")))?;
+        result.generation
+    };
     eprintln!(
         "backend=cpu tokens={} stop={:?}",
-        result.generation.tokens.len(),
-        result.generation.stop
+        generation.tokens.len(),
+        generation.stop
     );
     Ok(())
 }
@@ -290,10 +310,10 @@ fn run(args: &[String]) -> Result<()> {
                 ))
             }
         }
-        Some("native-text") if args.len() == 7 => {
+        Some("native-text" | "native-text-stream") if args.len() == 7 => {
             #[cfg(all(feature = "strata-native-index", feature = "inkling2-tokenizer"))]
             {
-                run_native_text(args)
+                run_native_text(args, args[0] == "native-text-stream")
             }
             #[cfg(not(all(feature = "strata-native-index", feature = "inkling2-tokenizer")))]
             {
