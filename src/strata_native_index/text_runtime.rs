@@ -4,7 +4,7 @@ use std::io::{Read, Seek};
 use super::{NativeScalarTextBody, NativeTensorReader};
 use crate::{
     Error, Generation, ModelSession, ModelSpec, Result, Token, generate_with,
-    inkling2_tokenizer::{EOS, Inkling2Tokenizer, VOCAB_SIZE},
+    inkling2_tokenizer::{EOS, Inkling2TextStream, Inkling2Tokenizer, VOCAB_SIZE},
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -28,6 +28,39 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         let generation =
             self.generate_native_scalar_ids(&prompt, max_new, context, kv_payload_bytes)?;
         let text = tokenizer.decode(&generation.tokens)?;
+        Ok(NativeScalarTextGeneration { generation, text })
+    }
+
+    /// Observe nonempty UTF-8 text deltas for a raw native request. Incomplete
+    /// multibyte suffixes are held across tokens, then flushed on normal stop
+    /// using the pinned batch codec's replacement policy. Observer failure
+    /// ends the request without further decode or a final flush.
+    pub fn observe_native_scalar_text<E: From<Error>>(
+        &mut self,
+        tokenizer: &Inkling2Tokenizer,
+        prompt: &str,
+        max_new: usize,
+        context: u32,
+        kv_payload_bytes: u64,
+        mut observe: impl FnMut(&str) -> std::result::Result<(), E>,
+    ) -> std::result::Result<NativeScalarTextGeneration, E> {
+        let prompt = tokenizer.encode(prompt)?;
+        let mut decoder = Inkling2TextStream::new(tokenizer);
+        let mut text = String::new();
+        let generation =
+            self.observe_native_scalar_ids(&prompt, max_new, context, kv_payload_bytes, |id| {
+                let delta = decoder.push(id)?;
+                if !delta.is_empty() {
+                    observe(&delta)?;
+                    text.push_str(&delta);
+                }
+                Ok::<(), E>(())
+            })?;
+        let suffix = decoder.finish();
+        if !suffix.is_empty() {
+            observe(&suffix)?;
+            text.push_str(&suffix);
+        }
         Ok(NativeScalarTextGeneration { generation, text })
     }
 

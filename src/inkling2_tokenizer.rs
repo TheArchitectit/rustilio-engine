@@ -149,6 +149,75 @@ impl Inkling2Tokenizer {
     }
 }
 
+/// Incremental decoding for the same stored byte pieces as one-shot decode.
+/// A valid UTF-8 prefix is emitted immediately. At most three incomplete
+/// trailing bytes remain between calls; malformed bytes use the same lossy policy.
+#[cfg(any(test, feature = "strata-native-index"))]
+pub(crate) struct Inkling2TextStream<'a> {
+    codec: &'a Inkling2Tokenizer,
+    pending: Utf8Tail,
+}
+
+#[cfg(any(test, feature = "strata-native-index"))]
+impl<'a> Inkling2TextStream<'a> {
+    pub(crate) fn new(codec: &'a Inkling2Tokenizer) -> Self {
+        Self {
+            codec,
+            pending: Utf8Tail::default(),
+        }
+    }
+
+    pub(crate) fn push(&mut self, id: Token) -> Result<String> {
+        Ok(self.pending.push(&self.codec.decode_bytes(&[id])?))
+    }
+
+    pub(crate) fn finish(self) -> String {
+        self.pending.finish()
+    }
+}
+
+#[cfg(any(test, feature = "strata-native-index"))]
+#[derive(Default)]
+struct Utf8Tail(Vec<u8>);
+
+#[cfg(any(test, feature = "strata-native-index"))]
+impl Utf8Tail {
+    fn push(&mut self, bytes: &[u8]) -> String {
+        self.0.extend_from_slice(bytes);
+        let mut delta = String::new();
+        let mut offset = 0;
+        loop {
+            let rest = &self.0[offset..];
+            match std::str::from_utf8(rest) {
+                Ok(valid) => {
+                    delta.push_str(valid);
+                    offset = self.0.len();
+                    break;
+                }
+                Err(error) => {
+                    let valid = error.valid_up_to();
+                    delta.push_str(
+                        std::str::from_utf8(&rest[..valid]).expect("validated UTF-8 prefix"),
+                    );
+                    offset += valid;
+                    let Some(invalid_len) = error.error_len() else {
+                        break;
+                    };
+                    delta.push('\u{fffd}');
+                    offset += invalid_len;
+                }
+            }
+        }
+        drop(self.0.drain(..offset));
+        debug_assert!(self.0.len() <= 3);
+        delta
+    }
+
+    fn finish(self) -> String {
+        String::from_utf8_lossy(&self.0).into_owned()
+    }
+}
+
 const BYTE_ALPHABET: [Option<u8>; 324] = {
     let mut map = [None; 324];
     let mut b = 0;
@@ -169,4 +238,77 @@ const BYTE_ALPHABET: [Option<u8>; 324] = {
 
 fn failure(msg: impl std::fmt::Display) -> Error {
     Error::Backend(format!("pinned Inkling-2 tokenizer: {msg}"))
+}
+
+#[cfg(test)]
+mod incremental_tests {
+    use super::*;
+
+    #[test]
+    fn utf8_tail_matches_batch_lossy_at_all_two_cut_boundaries() {
+        let cases: &[&[u8]] = &[
+            b"",
+            b"pip install",
+            b"a\xc2\xa2\xe2\x82\xac\xf0\x9f\x92\xa9z",
+            b"\xe2\x82",
+            b"\x80\xff\xe2\x82A\xf0\x9f\x92",
+            b"\xed\xa0\x80\xf4\x90\x80\x80",
+            b"\xe2\x28\xa1\xc0\xaf\xf0\x9f\xf0\x9f\x92\xa9",
+        ];
+        for &case in cases {
+            for first in 0..=case.len() {
+                for second in first..=case.len() {
+                    let mut decoder = Utf8Tail::default();
+                    let mut answer = String::new();
+                    for bytes in [&case[..first], &case[first..second], &case[second..]] {
+                        answer.push_str(&decoder.push(bytes));
+                        assert!(decoder.0.len() <= 3);
+                    }
+                    answer.push_str(&decoder.finish());
+                    assert_eq!(
+                        answer,
+                        String::from_utf8_lossy(case),
+                        "{case:02x?}, {first}, {second}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "requires the verified public Inkling-2 tokenizer JSON"]
+    fn inkling_text_stream_preserves_split_byte_tokens_and_replacement_policy() {
+        let file = std::env::var_os("INKLING_NATIVE_RAW_TOKENIZER").expect("pinned tokenizer path");
+        let codec = Inkling2Tokenizer::load(Path::new(&file)).unwrap();
+        let cases: &[(&[Token], &[&str], &str)] = &[
+            (&[158, 224, 105], &["", "", "€"], ""),
+            (&[172, 253, 240, 102], &["", "", "", "💩"], ""),
+            (
+                &[222, 187, 158, 224, 32, 172, 253, 240],
+                &["�", "�", "", "", "�A", "", "", ""],
+                "�",
+            ),
+            (
+                &[158, 7, 222, 169, 254, 222],
+                &["", "�(", "�", "", "��", "�"],
+                "",
+            ),
+        ];
+        for &(ids, expected, suffix) in cases {
+            let mut stream = Inkling2TextStream::new(&codec);
+            let deltas: Vec<_> = ids.iter().map(|&id| stream.push(id).unwrap()).collect();
+            assert_eq!(deltas, expected);
+            assert_eq!(stream.finish(), suffix);
+            assert_eq!(
+                [deltas.concat(), suffix.into()].concat(),
+                codec.decode(ids).unwrap()
+            );
+        }
+        let mut stream = Inkling2TextStream::new(&codec);
+        assert_eq!(stream.push(158).unwrap(), "");
+        assert!(stream.push(VOCAB_SIZE).is_err());
+        assert_eq!(stream.push(224).unwrap(), "");
+        assert_eq!(stream.push(105).unwrap(), "€");
+        assert_eq!(stream.finish(), "");
+    }
 }

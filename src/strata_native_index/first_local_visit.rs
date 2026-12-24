@@ -5942,6 +5942,76 @@ mod tests {
     }
 
     #[cfg(feature = "inkling2-tokenizer")]
+    #[test]
+    #[ignore = "requires the pinned SQ10 raw tokenizer and tagged generated-token captures"]
+    fn native_text_utf8_deltas_match_tagged_raw_text_without_extra_reads() {
+        use crate::{Error, Stop, inkling2_tokenizer::Inkling2Tokenizer};
+        let file = PathBuf::from(std::env::var("INKLING_NATIVE_RAW_TOKENIZER").unwrap());
+        let codec = Inkling2Tokenizer::load(&file).unwrap();
+        let greedy_root = PathBuf::from(std::env::var("INKLING_NATIVE_GREEDY").unwrap());
+        let (source, fixtures, greedy) = token_step_fixtures(
+            &greedy_root,
+            "a97796119cdd33e1ae909818164217d67dd4ae0f666a3eeffd0dd9d87c3e115f",
+            "94947bc9bbe062dce5b91c9f417cbaf60af830cc9143f02c06e590f161634b30",
+        );
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let cap = 48 * 256 * 1024;
+        let result = reader
+            .observe_native_scalar_text(
+                &codec,
+                "!",
+                0,
+                3,
+                cap,
+                |_| -> std::result::Result<(), Error> {
+                    panic!("no accepted tokens or text deltas at zero output budget")
+                },
+            )
+            .unwrap();
+        assert_eq!(result.generation.stop, Stop::TokenLimit);
+        assert!(result.text.is_empty());
+        assert_eq!(reader.source.requested.len(), 3);
+        let mut interrupted = Vec::new();
+        let aborted = reader.observe_native_scalar_text(&codec, "!", 2, 3, cap, |delta| {
+            interrupted.push(delta.to_owned());
+            Err(Error::Request("caller stopped native text deltas"))
+        });
+        assert!(matches!(
+            aborted,
+            Err(Error::Request("caller stopped native text deltas"))
+        ));
+        assert_eq!(interrupted, ["pip"]);
+        let first_reads =
+            native_text_shared_request_reads(&fixtures, &[TOKEN_EMBEDDING_READS[0]], 0);
+        assert_eq!(&reader.source.requested[3..], first_reads);
+        let after_abort = reader.source.requested.len();
+        let mut deltas = Vec::new();
+        let result = reader
+            .observe_native_scalar_text(&codec, "!", 2, 3, cap, |delta| {
+                deltas.push(delta.to_owned());
+                Ok::<(), Error>(())
+            })
+            .unwrap();
+        assert_eq!(
+            result.generation.tokens,
+            [greedy[0]["winner"][0], greedy[1]["winner"][0]]
+        );
+        assert_eq!(result.generation.stop, Stop::TokenLimit);
+        assert_eq!(deltas, ["pip", " install"]);
+        assert_eq!(result.text, "pip install");
+        assert_eq!(
+            result.text,
+            codec.decode(&result.generation.tokens).unwrap()
+        );
+        let expected = native_text_shared_request_reads(
+            &fixtures,
+            &[TOKEN_EMBEDDING_READS[0], GREEDY_EMBEDDING_READS],
+            0,
+        );
+        assert_eq!(&reader.into_inner().requested[after_abort..], expected);
+    }
+
+    #[cfg(feature = "inkling2-tokenizer")]
     fn native_text_shared_request_reads(
         fixtures: &[PrefixFixture],
         embeddings: &[[Range; 3]],
