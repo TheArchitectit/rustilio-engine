@@ -77,7 +77,7 @@ listed here.
 
 - [x] 27 nvdriver Ada source audit
 - [x] 28 VFIO runbook
-- [ ] 29 lane preflight/image (no install)
+- [x] 29 lane preflight/image (no install)
 - [ ] 30 workflow hardening
 - [ ] 31 compatibility matrix
 

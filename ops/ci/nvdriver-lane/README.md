@@ -25,6 +25,7 @@ for a manual, warm-handoff experiment only.
 | File | Purpose |
 | --- | --- |
 | `Containerfile` | Image template: the existing rustilio runner image plus the stock NVIDIA userspace and NVRTC 12.8, with fail-closed build checks |
+| `preflight.sh` | Inspect-only host preflight (six checks, read-only, fail closed). It installs, loads or restarts nothing and writes no file |
 | `infra-info.patch` | Review text for the four `infra-info` changes (lane case, gated inventory, hermetic test, runbook section). **Not applied.** |
 | `../../.github/workflows/cuda-nvdriver.yml` | The workflow; manual-only, label `gpu-nvdriver`, never on `pull_request` |
 
@@ -32,6 +33,47 @@ The DevGate wiring (`.devgate/`, `.github/workflows/specs.yml`, `docs/ci.md`,
 `.guardrails/scope.json`) lives on the CI-wiring branch. On a main-based clone
 the overlay rules and disposition ledger are inert until it merges; the
 workflow and the image template are usable regardless.
+
+## Host preflight
+
+`preflight.sh` is the inspect-only half of the provisioning contract: it answers
+"is this host already the host the lane needs" and nothing else. It reads
+`/proc/modules`, `/sys/module/{nvidia,nvidia_uvm}/initstate`,
+`/proc/driver/nvidia/version`, the three `/dev` nodes and the kernel log. It
+writes no file, installs nothing, builds or loads no module, unloads nothing and
+touches no service — so a failing check is a blocked NOT_RUN for the owner, not
+something the script repairs.
+
+```sh
+ops/ci/nvdriver-lane/preflight.sh --dry-run   # print the plan, read nothing
+ops/ci/nvdriver-lane/preflight.sh             # read-only check on the host
+```
+
+| Check | Assertion | Exit |
+| --- | --- | --- |
+| C1 | `/proc/modules` lists `nvidia_rs` | 10 |
+| C2 | no stock `nvidia`, `nvidia_uvm`, `nvidia_modeset`, `nvidia_drm` loaded | 11 |
+| C3 | both `initstate` files are `live` | 12 |
+| C4 | the version banner carries `(nvdriver clean-room Rust)` and the `580.` pin | 13 |
+| C5 | `/dev/nvidiactl`, `/dev/nvidia0`, `/dev/nvidia-uvm` are character devices | 14 |
+| C6 | the kernel log has no oops, no `Xid`, no `Devinit DMA retained`, no `GSP-RM not confirmed` | 15 |
+
+Every check runs and reports; the **first** failing check sets the exit code, and
+the run ends with `preflight: BLOCKED (exit N)`. `64` is a usage error. The check
+list is `04-ci-runner-infra.md` §3.7 items 1-5 and 8; item 6 (a CUDA probe) is
+device work and belongs to `check-cuda`, and item 7 (hwmon recording) is an owner
+observation, not a gate.
+
+Two flags exist only for the repository test
+(`tests/nvdriver_lane_preflight.rs`), which runs the script against fixture
+trees: `--root DIR` reads a prepared directory instead of `/`, `--node-mode
+present` relaxes C5 to "the path exists" because an unprivileged test cannot
+create device nodes, and `--dmesg-file FILE` replaces `dmesg`. **Never** use
+`--node-mode present` for a lane decision.
+
+The workflow still carries its own copy of these assertions inline; wiring it to
+this script is queue item 30. Until then, run the script by hand before
+dispatching the workflow.
 
 ## Provisioning outline
 
@@ -54,7 +96,8 @@ workflow and the image template are usable regardless.
 5. **Verify the host contract:** `nvidia_rs` loaded with `runtime_engines=1`,
    `/dev/nvidia{ctl,0,-uvm}` present, both `/sys/module/nvidia*/initstate`
    `live`, no stock `nvidia*` modules loaded, stock 580 userspace and NVRTC in
-   the image. The wrapper exits 6 if the nodes are missing.
+   the image. `ops/ci/nvdriver-lane/preflight.sh` checks the host half of that
+   read-only; the wrapper exits 6 if the nodes are missing.
 6. **Run the workflow manually.** Require exit 0 and the exact line
    `CUDA parity PASS (atol=1e-5, rtol=1e-5)`. A red run is a result; do not
    retry it or weaken a step.
@@ -71,4 +114,7 @@ baseline log from step 1 so the rollback has a comparison. Full runbook:
 ## What this kit does not claim
 
 No `check-cuda` run under nvdriver exists on any device. The workflow and the
-image are a safe way to produce that evidence, not evidence itself.
+image are a safe way to produce that evidence, not evidence itself. No preflight
+has passed on a real `nvidia_rs` host: on the development host the script fails
+closed (C1 no `nvidia_rs`, C2 stock modules loaded), which is the correct result
+for a host running the proprietary driver, not a lane result.
