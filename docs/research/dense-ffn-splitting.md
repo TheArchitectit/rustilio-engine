@@ -8,10 +8,38 @@ MoE experts?
 
 ## Bottom line
 
-No. A dense FFN has no router, so **every shard participates in every token**.
-Splitting can reduce per-device capacity and enable parallel compute, but it
-cannot skip weights or reduce total per-token work. Calling it expert-like is
-misleading unless it is explicitly described as tensor-parallel pseudo-experts.
+Not under one narrow set of constraints: bit-exact output, all FFN shards active
+for every token, and single-token batch-1 decode on one 16 GB GPU. Under those
+constraints a dense FFN has no router, so **every shard participates in every
+token**; splitting can reduce per-device capacity and enable parallel compute,
+but it cannot skip weights or reduce total per-token work. Calling it
+expert-like is misleading unless it is explicitly described as tensor-parallel
+pseudo-experts.
+
+That is a proof about one claim, not a verdict on the project. The open
+research question is which lever changes the traffic/quality/latency equation,
+and what evidence would prove it. Candidate levers, tracked separately:
+
+1. **Amortize the weight pass** with speculative decoding, MTP/DFlash-style
+   multi-token prediction, prompt-lookup drafting or self-speculation. The
+   verifier keeps output lossless; accepted tokens per weight pass multiply
+   effective throughput.
+2. **Batch the weight pass.** Dense weights are shared by every sequence in a
+   batch. Even a small batch turns a memory-bound decode into a compute-bound
+   one; the serving shape matters more than the single-request split.
+3. **Create effective sparsity with bounded loss.** Cluster FFN neurons into
+   expert-like banks, learn or derive a cheap router, select top-k intermediate
+   neurons, and carry a residual correction. This changes output and therefore
+   needs its own quality evidence, not a parity claim.
+4. **Change the data path.** Keep quantized weights packed, stream with
+   GPUDirect Storage or P2P, overlap read-ahead with compute in an async ring,
+   and remove per-projection synchronizes. Best-case bandwidth is a design
+   input, not a measurement.
+5. **Fit the model at a lower quant.** IQ3/IQ2-class codecs plus the missing
+   GGML decoders can remove the capacity wall before any split is attempted.
+
+Each lever gets the same treatment: a falsifiable experiment, the smallest
+runnable gate, and a kill criterion agreed before implementation.
 
 - Dense Qwen27B Q4 FFN traffic is ~10.5 GB/token; dense Glimmer Q4 is ~11.7
   GB/token. Qwen3.6-35B-A3B active traffic is ~1.8–2.6 GB/token.
@@ -102,7 +130,10 @@ the first storage model; in-place column strips need a new checked reader.
 5. Set the useful-rate threshold and kill criteria before implementation.
 6. Choose storage shape: copied shard files or in-place block-preserving strips.
 
-**Recommendation:** do not implement dense “expert routing.” Build the exact
-all-shard pseudo-expert proof only if a real dense adapter is the next target;
-otherwise prioritize real MoE expert caching and tiering, where sparsity makes
-the efficiency goal achievable.
+**Recommendation:** do not implement dense “expert routing” as if it preserved
+the model. Sequence the levers by proof cost: (1) add the missing codecs and fit
+the model at a lower quant, (2) prove a real CUDA device path and a quantized
+operator, (3) measure batch and speculative amortization on a pinned model,
+(4) prove or kill bounded-loss pseudo-experts with an independent quality
+ledger. Real MoE expert caching remains the strongest known path; it does not
+close the dense path, it sets the bar the dense levers must beat.
