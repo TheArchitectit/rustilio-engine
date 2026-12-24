@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Real raw-text Qwen3.6 shared generation
+<!-- id: qwen36-greedy-generation-01 -->
 The CPU Qwen3.6 adapter SHALL implement the existing prepared model/session interface and use its shared greedy generation loop to feed emitted IDs back into the checked base decoder and packed output head.
 
 #### Scenario: Independently driven raw prompt

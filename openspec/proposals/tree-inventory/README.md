@@ -1,9 +1,11 @@
 # Tree inventory and proposals — index
 
-**Queue:** items 1–11 of `openspec/AUTOMATED-RUN-QUEUE.md`, executed 2026-12-24 on
+**Queue:** items 1–12 of `openspec/AUTOMATED-RUN-QUEUE.md`, executed 2026-12-24 on
 `work/openspec-automated-run`.
-**Status:** proposal only. No `<!-- id: -->` marker, `// spec:` binding, or
-disposition-ledger row was added to an existing package.
+**Status:** **applied 2026-12-24 (D-1).** The 55 proposed IDs and 55 new
+`NOT_RUN` dispositions are in the tree; no `// spec:` binding was added.
+`openspec validate` is 40/40 and traceability is 9/67 covered, 58 dispositioned,
+0 unhandled. See [`verification.md`](verification.md).
 
 ## Index
 
@@ -42,9 +44,9 @@ dispositions.
 
 ## Next owner decisions
 
-1. **D-1:** adopt the ID scheme, or keep the tree heading-only.
-2. **D-4:** name the owner and expiry for the three `NOT_RUN` lane rows (the
-   ledger has no expiry today).
+1. **D-1:** **applied** (ID scheme adopted 2026-12-24).
+2. **D-4:** name the owner and expiry for the three `NOT_RUN` lane rows; the
+   55 adopted rows also need an owner decision for their expiry.
 3. **D-5:** promote the nvdriver lane only after Sprint 05's three green runs.
 
 ## Run logs

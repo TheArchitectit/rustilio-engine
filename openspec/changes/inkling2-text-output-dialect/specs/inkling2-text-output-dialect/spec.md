@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Token-aware text and reasoning
+<!-- id: inkling2-text-output-dialect-01 -->
 
 The engine SHALL produce typed visible-text and reasoning deltas from a per-reply Inkling token stream. Only recognized genuine special IDs SHALL act as protocol markers in supported phases. Ordinary text that spells a marker SHALL stay in its current lane.
 
@@ -20,6 +21,7 @@ The engine SHALL produce typed visible-text and reasoning deltas from a per-repl
 - **THEN** deltas SHALL match the checked incremental decoder's deferral and the server's no-flush close behavior.
 
 ### Requirement: Stop and failure boundaries
+<!-- id: inkling2-text-output-dialect-02 -->
 
 The engine SHALL distinguish a real model stop token from ordinary data spelling the same marker. Finishing SHALL close only the single reply parser. The text-only adapter SHALL not buffer or emit a structured invocation payload.
 

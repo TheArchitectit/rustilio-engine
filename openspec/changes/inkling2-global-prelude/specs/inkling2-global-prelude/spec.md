@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Exact packed global attention boundary
+<!-- id: inkling2-global-prelude-01 -->
 The six-layer Inkling prelude SHALL validate and use the global layer-five tensor layout: three learned depth queries, separate normalization, dynamic head taps, causal global KV, zero relative bias outside its extent and position scaling.
 
 #### Scenario: First global layer on actual causal input

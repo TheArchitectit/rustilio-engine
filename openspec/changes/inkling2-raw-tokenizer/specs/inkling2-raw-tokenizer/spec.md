@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Exact supported Inkling tokenizer artifact
+<!-- id: inkling2-raw-tokenizer-01 -->
 The engine SHALL load only the pinned first-party Inkling-2-Mini tokenizer artifact for this adapter, and its real proof SHALL verify all vocabulary IDs, token classifications and ordered merge pairs against the pinned packed GGUF prefix.
 
 #### Scenario: Different artifact or invalid inventory fails closed
@@ -8,6 +9,7 @@ The engine SHALL load only the pinned first-party Inkling-2-Mini tokenizer artif
 - **THEN** it rejects the input without guessing a token table or falling back to generic o200k ranks
 
 ### Requirement: Explicit raw control parsing
+<!-- id: inkling2-raw-tokenizer-02 -->
 The codec SHALL encode plain text without recognizing type-3 control literals or inserting any wrapper ID, and SHALL offer explicitly control-aware encoding for already-framed text.
 
 #### Scenario: Adjacent controls and ordinary text have exact IDs per mode
@@ -15,6 +17,7 @@ The codec SHALL encode plain text without recognizing type-3 control literals or
 - **THEN** each output matches the corresponding pinned Strata raw encode and only the control-aware output can contain the recognized type-3 IDs
 
 ### Requirement: Lossless valid token bytes and checked text decode
+<!-- id: inkling2-raw-tokenizer-03 -->
 The codec SHALL preserve valid token bytes across ID boundaries, expose Strata-compatible lossy UTF-8 text decoding, and reject IDs outside the pinned vocabulary or missing from it.
 
 #### Scenario: An incomplete scalar can complete across token boundaries

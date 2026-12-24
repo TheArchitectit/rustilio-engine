@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Exact first four Qwen3.6 text decoder blocks
+<!-- id: qwen36-four-block-stack-01 -->
 The engine SHALL provide an independently testable bounded path from a checked packed embedding row through recurrent blocks 0 through 2 and full-attention block 3, including both norms, both residuals and the full MoE in all four blocks.
 
 #### Scenario: Actual checkpoint through both mixer kinds

@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Complete recurrent decoder-block behavior
+<!-- id: qwen36-decoder-block-01 -->
 The engine SHALL expose a checked first-block path for the pinned Qwen3.6 packed text layout, using the shared GGUF, recurrent mixer and MoE implementation.
 
 #### Scenario: First block evaluated on real checkpoint embeddings

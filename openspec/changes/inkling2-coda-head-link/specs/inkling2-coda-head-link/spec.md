@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Atomic controlled coda and head
+<!-- id: inkling2-coda-head-link-01 -->
 
 The Rust coda/head step SHALL stage every coda layer and final depth mix before committing and SHALL also complete all requested unpadded vocabulary projection tiles before committing.
 

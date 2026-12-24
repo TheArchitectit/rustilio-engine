@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Exact indexed memory categories and bounded file-backed execution
+<!-- id: qwen36-file-backed-01 -->
 The engine SHALL derive encoded sizes from its validated Qwen3.6 index and provide a distinct file-backed CPU prefix with bounded per-projection tile staging.
 
 #### Scenario: Indexed plan without tensor loads

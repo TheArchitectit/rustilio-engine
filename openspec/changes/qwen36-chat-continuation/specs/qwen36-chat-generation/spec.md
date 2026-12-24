@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Independently verified packed Qwen3.6 chat feedback
+<!-- id: qwen36-chat-continuation-01 -->
 The supported packed Qwen3.6 plain-text chat path SHALL feed the runtime's own selected chat tokens back into the checked CPU decoder and preserve the independently verified end-token policy.
 
 #### Scenario: More than one emitted token from a real chat

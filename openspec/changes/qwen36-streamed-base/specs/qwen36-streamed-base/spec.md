@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Verified file-backed CPU base decoder state evolution
+<!-- id: qwen36-streamed-base-01 -->
 The checked Qwen3.6 CPU base decoder SHALL use exactly 40 base blocks in the indexed order and compute the final normalization, excluding MTP and output logits from this path.
 
 #### Scenario: Real embedding rows across the entire installed decoder graph

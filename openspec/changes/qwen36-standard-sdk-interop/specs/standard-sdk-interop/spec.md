@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Official SDK interoperability on loopback
+<!-- id: qwen36-standard-sdk-interop-01 -->
 The bounded answer-only Chat Completions endpoint SHALL complete text JSON and live SSE calls made through explicitly qualified released, unmodified standard clients.
 
 #### Scenario: Standard client reads both supported modes

@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Final global visit of first core pass
+<!-- id: inkling2-first-pass-completion-01 -->
 The bounded CPU proof SHALL execute physical layer 17 with separate four-entry Q/K/V mixtures and MLP depth query and then stop. It SHALL NOT begin the second pass, execute coda layers, or produce logits.
 
 #### Scenario: Independent global visit checks

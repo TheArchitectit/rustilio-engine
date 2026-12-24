@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Controlled Inkling first coda visit
+<!-- id: inkling2-coda-entry-01 -->
 
 The physical layer-18 adapter SHALL perform sliding attention on the four-state depth mixture, preserve the previous current row as a new depth snapshot without adding it to the post-attention residual, and use the resulting five-state mixture for the MoE branch.
 

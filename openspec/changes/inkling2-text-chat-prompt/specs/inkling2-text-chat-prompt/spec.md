@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Named effort and text-history framing
+<!-- id: inkling2-text-chat-prompt-01 -->
 
 The shared Rust engine SHALL construct the pinned Inkling no-tools text prompt using typed system, user, and assistant messages. It SHALL preserve message body bytes except for the sourced omission of nonfinal whitespace-only assistant examples. Assistant history SHALL end the sampling turn.
 
@@ -10,6 +11,7 @@ The shared Rust engine SHALL construct the pinned Inkling no-tools text prompt u
 - **THEN** the rendered bytes and exact IDs SHALL match the independently pinned template, Strata frontend, and tokenizer for that typed input.
 
 ### Requirement: Named effort and generation boundary
+<!-- id: inkling2-text-chat-prompt-02 -->
 
 The prompt SHALL render the pinned named effort levels 0, 0.1, 0.2, 0.7, 0.9, and 0.99, with the default equal to `low`. The effort turn SHALL precede the first retained non-system message, or follow the history when no such message exists.
 
@@ -24,6 +26,7 @@ The prompt SHALL render the pinned named effort levels 0, 0.1, 0.2, 0.7, 0.9, an
 - **THEN** the renderer SHALL preserve the pinned effort and frame ordering and the pinned omission rule.
 
 ### Requirement: Structural controls stay separate from literal content
+<!-- id: inkling2-text-chat-prompt-03 -->
 
 The tokenizer-backed prompt API SHALL only emit control IDs for renderer-generated framing. No literal text field, including a complete control spelling or adjacent fragments, SHALL produce a framing or stop ID solely because that text resembles a protocol marker.
 

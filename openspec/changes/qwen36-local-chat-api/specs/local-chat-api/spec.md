@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Verified local non-streaming chat
+<!-- id: qwen36-local-chat-api-01 -->
 The loopback-only adapter SHALL serve an explicitly bounded plain-text subset of POST `/v1/chat/completions` backed by the existing prepared Qwen3.6 CPU runtime and pinned no-thinking template.
 
 #### Scenario: A real answer-only request returns the expected completion

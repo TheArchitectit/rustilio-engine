@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Final global coda visit
+<!-- id: inkling2-coda-exit-01 -->
 
 Layer 23 SHALL use independent Q/K/V depth mixtures, global attention with dynamic K/V taps, unchanged bank entries and the existing additive residual with unscaled Q8_0 expert storage.
 

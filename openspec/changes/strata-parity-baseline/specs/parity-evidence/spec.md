@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Pinned product comparison
+<!-- id: strata-parity-baseline-01 -->
 The parity ledger SHALL use an immutable release commit and distinguish release claims, package entries, measured behavior and unverified scope.
 
 #### Scenario: Upstream main moves
@@ -12,6 +13,7 @@ The parity ledger SHALL use an immutable release commit and distinguish release 
 - **THEN** neither is recorded as a hardware support pass
 
 ### Requirement: Proof before product parity
+<!-- id: strata-parity-baseline-02 -->
 The project SHALL attach source, exact test inputs, hardware or software conditions, and reproducible results to each accepted family, behavior, backend, platform and performance case without splitting the runtime by family.
 
 #### Scenario: A model starts on new hardware

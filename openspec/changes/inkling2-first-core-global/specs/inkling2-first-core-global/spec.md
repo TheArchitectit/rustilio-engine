@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: First-pass global core visit with three depth entries
+<!-- id: inkling2-first-core-global-01 -->
 The bounded CPU proof SHALL execute physical layer 11 on the first pass using independent global Q, K and V depth queries, separate causal history, and the unchanged three-entry MLP bank. It SHALL NOT begin a repeat pass or access its controller tensors.
 
 #### Scenario: Independent global branch evidence

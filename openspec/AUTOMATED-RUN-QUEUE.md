@@ -41,11 +41,13 @@ Each item names its output path, so two runs never collide.
 | 9 | Disposition ledger review: every NOT_RUN row has owner + expiry | `openspec/proposals/tree-inventory/dispositions.md` | traceability 0 unhandled |
 | 10 | Final pass: index the above, update the capability plan, run all gates | edits to the two plan files | all (a) gates |
 | 11 | Verify the inventory against the live tree: counts, ID uniqueness, completeness | `openspec/proposals/tree-inventory/verification.md` | verification PASS |
+| 12 | Apply the ID map (D-1): 55 IDs + `NOT_RUN` dispositions | spec files + `.guardrails/spec-dispositions.json` | openspec 40/40; traceability 0 unhandled |
 
 ## Status (2026-12-24)
 
-All eleven items were executed on `work/openspec-automated-run` in one working
-session (no loop; item 11 added a read-only verification pass). Run logs:
+All twelve items were executed on `work/openspec-automated-run` in one working
+session (no loop; item 11 added a read-only verification pass and item 12
+applied D-1). Run logs:
 `docs/qa/automated-runs/2026-12-24T*-item-*.md`. Index:
 `openspec/proposals/tree-inventory/README.md`. Item 8 recorded one pre-existing
 parallel-suite flake (`anthropic_detected_tcp_reset_cannot_complete`); the test

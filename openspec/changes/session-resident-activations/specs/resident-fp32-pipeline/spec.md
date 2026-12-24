@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Validate the complete FP32 pipeline layout
+<!-- id: session-resident-activations-01 -->
 The backend SHALL prepare only a validated pipeline with an initial linear step, compatible linear widths, and an original-input addition only at its original width.
 
 #### Scenario: Inconsistent internal width
@@ -8,6 +9,7 @@ The backend SHALL prepare only a validated pipeline with an initial linear step,
 - **THEN** layout construction fails before any backend sees the plan
 
 ### Requirement: Keep intermediate CUDA activations in the request workspace
+<!-- id: session-resident-activations-02 -->
 A prepared CUDA pipeline SHALL keep weights on the device and SHALL allocate private input and layer buffers once per request. A successful evaluation SHALL upload the request input, execute all layers on one stream, and read only the final output.
 
 #### Scenario: Interleaved requests
@@ -21,6 +23,7 @@ A prepared CUDA pipeline SHALL keep weights on the device and SHALL allocate pri
 - **THEN** fail the evaluation without CPU fallback and do not reuse that workspace
 
 ### Requirement: Preserve fixture generation and separate hardware evidence
+<!-- id: session-resident-activations-03 -->
 All three prepared fixtures SHALL use the existing shared greedy runtime and retain their CPU token and logit behavior. A CUDA launch SHALL only be recorded as verified after the explicit hardware gate succeeds on an approved GPU.
 
 #### Scenario: Known fixture requests

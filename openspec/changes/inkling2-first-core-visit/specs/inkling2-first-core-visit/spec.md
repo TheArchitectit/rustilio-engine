@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: First packed loop visit extends the prelude
+<!-- id: inkling2-first-core-visit-01 -->
 The engine SHALL execute physical layer six on the first pass with no cross-pass controller input, using the exact packed SWA, routed experts and learned two-entry then three-entry depth mixtures.
 
 #### Scenario: First pass enters a depth block boundary

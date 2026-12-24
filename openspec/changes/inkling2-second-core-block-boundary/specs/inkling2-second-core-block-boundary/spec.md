@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: First core pass second block boundary
+<!-- id: inkling2-second-core-block-boundary-01 -->
 The bounded CPU traversal SHALL execute physical layer 12 with three attention inputs and four MLP depth inputs. It SHALL save the incoming layer-11 output at the boundary rather than adding it directly to the outgoing attention branch.
 
 #### Scenario: New retained bank entry at layer 12

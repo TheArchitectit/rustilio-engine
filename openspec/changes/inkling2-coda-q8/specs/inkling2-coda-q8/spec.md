@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Checked Q8_0 coda visit
+<!-- id: inkling2-coda-q8-01 -->
 
 Layer 20 SHALL require correctly shaped Q8_0 gate/up and down expert weights without side scales and run the same interior coda rule without changing prior visits.
 

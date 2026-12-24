@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Interior layer-19 coda residual
+<!-- id: inkling2-coda-continuation-01 -->
 
 The physical layer-19 adapter SHALL keep the four earlier bank states, mix those states plus the current row for attention, add the current row to the attention output, and mix the same bank plus that residual for the routed MLP.
 

@@ -2,7 +2,10 @@
 
 **Queue item:** 4 (see `openspec/AUTOMATED-RUN-QUEUE.md`).
 
-**Status:** proposal only. This file does not add a marker, a `// spec:` binding, or a disposition ledger row. Applying it is decision **D-1** and requires an owner to review each binding.
+**Status:** **applied 2026-12-24 (decision D-1).** The 55 proposed IDs were
+inserted under their requirement headings, and every unbound requirement
+received a `NOT_RUN` disposition. No `// spec:` binding was added: an ID is a
+name, not evidence.
 
 The scheme is one prefix per change (the change slug), with a two-digit requirement index. `alternate-driver-support` keeps its existing `drv-sel-*` / `drv-lane-*` IDs. Proposed dispositions are `NOT_RUN` with owner `unassigned (D-1)` and no expiry; a marker may only replace that row after the behavior is demonstrated.
 
@@ -86,12 +89,24 @@ The scheme is one prefix per change (the change slug), with a two-digit requirem
 | `strata-parity-baseline-01` | `strata-parity-baseline` | `parity-evidence` | Pinned product comparison | — | `NOT_RUN` (no marker) | unassigned (D-1) | unset |
 | `strata-parity-baseline-02` | `strata-parity-baseline` | `parity-evidence` | Proof before product parity | — | `NOT_RUN` (no marker) | unassigned (D-1) | unset |
 
-## Applying this map
+## Application record (2026-12-24)
+
+Decision **D-1** applied. 55 IDs were inserted across 39 change packages, and
+`.guardrails/spec-dispositions.json` now holds 58 rows: the 55 adopted IDs plus
+the three pre-existing lane rows, whose missing expiry is marked `unset`.
+
+- `openspec validate --all --strict`: **40/40**.
+- Traceability: **9/67 covered, 58 dispositioned, 0 unhandled**.
+- Source markers added: **0**. An ID names a requirement; it does not prove it.
+
+## Applying a future map
 
 1. Owner reviews the prefix scheme and each `NOT_RUN` reason.
 2. Add one `<!-- id: -->` line under each requirement heading.
-3. Add only the source markers whose tests you can name; leave the rest `NOT_RUN` in `.guardrails/spec-dispositions.json` with owner and expiry.
-4. Run `openspec validate --all --strict` and the traceability gate; do not enable blocking before the uncovered set is dispositioned.
+3. Add only the source markers whose tests you can name; leave the rest
+   `NOT_RUN` in `.guardrails/spec-dispositions.json` with owner and expiry.
+4. Run `openspec validate --all --strict` and the traceability gate; do not
+   enable blocking before the uncovered set is dispositioned.
 
 ## What this is not
 

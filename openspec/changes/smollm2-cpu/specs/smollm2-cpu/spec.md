@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Verified CPU checkpoint
+<!-- id: smollm2-cpu-01 -->
 The engine SHALL load the pinned configuration, model and tokenizer from explicitly supplied local files and reject absent or changed assets without replacement or fallback.
 
 #### Scenario: Pinned files are used
@@ -12,6 +13,7 @@ The engine SHALL load the pinned configuration, model and tokenizer from explici
 - **THEN** the command fails and produces no generated text or substitute model output
 
 ### Requirement: Isolated decode in the shared runtime
+<!-- id: smollm2-cpu-02 -->
 The adapter SHALL dispatch via the shared Rust request loop, retain KV only within a request, and reject prompts exceeding its 1024-token effective context before prefill.
 
 #### Scenario: Two requests use the same checkpoint

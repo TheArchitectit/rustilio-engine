@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Atomic last two sliding coda visits
+<!-- id: inkling2-coda-tail-static-01 -->
 
 The static tail operator SHALL run physical layers 21 and 22 in order with unscaled Q8_0 experts, unchanged bank, independent histories, and no partial commit on a failed pair.
 

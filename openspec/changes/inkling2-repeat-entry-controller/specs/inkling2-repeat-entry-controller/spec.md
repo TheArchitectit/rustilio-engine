@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: First repeated-layer cross-pass controller operators
+<!-- id: inkling2-repeat-entry-controller-01 -->
 The bounded diagnostic SHALL use four separate depth queries over the saved first-block output and final first-pass output. The four folded controllers SHALL use their own parameters and original unnormalized current and message values in the final combination.
 
 #### Scenario: Previous-pass state drives the four messages

@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Isolated Inkling output depth and sampled logits
+<!-- id: inkling2-sampled-output-head-01 -->
 
 The head SHALL bind checked external Inkling-2-Mini F32 query and normalizer tensors and Q8_0 output rows. For model-range finite inputs with finite FP32 intermediates it SHALL compute the five-state output depth mix and normalize it, and score bounded contiguous unpadded rows in order using BF16-expanded weights and the output softcap.
 

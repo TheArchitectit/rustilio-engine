@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Bounded Inkling GGUF indexing
+<!-- id: inkling2-packed-moe-01 -->
 The shared GGUF reader SHALL accept NVFP4 tag 40 with 64-value 36-byte blocks while retaining alignment, bounds and overlap checks on all tensor extents.
 
 #### Scenario: Second actual release-listed family
@@ -12,6 +13,7 @@ The shared GGUF reader SHALL accept NVFP4 tag 40 with 64-value 36-byte blocks wh
 - **THEN** indexing fails before decoding tensor payloads
 
 ### Requirement: Checked Inkling routed expert transform
+<!-- id: inkling2-packed-moe-02 -->
 The Inkling operator SHALL require validated metadata, tensor shapes, physical kinds and finite input before producing a bias-corrected top-k SiTU expert output using the shared backend.
 
 #### Scenario: Actual layer-zero routed experts

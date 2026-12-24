@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Stateful Qwen3.6 CPU components
+<!-- id: qwen36-attention-recurrence-01 -->
 The project SHALL expose checked token-at-a-time recurrent and full-attention CPU-reference operators with reusable projection weights and separate mutable state per request.
 
 #### Scenario: Recurrent update over multiple inputs

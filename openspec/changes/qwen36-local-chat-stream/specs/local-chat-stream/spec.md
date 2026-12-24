@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Live local SSE text
+<!-- id: qwen36-local-chat-stream-01 -->
 The existing loopback Chat Completions stream SHALL flush accepted text while shared decoding is in progress, with stable OpenAI-style chunk identity and explicit terminal stop information.
 
 #### Scenario: Receive first text before next decode

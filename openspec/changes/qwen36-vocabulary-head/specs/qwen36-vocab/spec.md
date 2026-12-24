@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Verified real packed head on a raw Qwen3.6 prefix
+<!-- id: qwen36-vocabulary-head-01 -->
 The CPU path SHALL derive complete finite logits from the indexed output matrix and select the next greedy vocabulary ID using the shared engine rule.
 
 #### Scenario: Independent logits and next token for the tested prefix

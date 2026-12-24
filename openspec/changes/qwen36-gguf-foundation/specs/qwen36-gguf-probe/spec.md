@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Bounded GGUF index inspection
+<!-- id: qwen36-gguf-foundation-01 -->
 The engine SHALL inspect a local little-endian GGUF v3 index within declared header and count limits and reject truncated, unknown or overlapping tensor descriptors in this supported subset.
 
 #### Scenario: Valid target manifest
@@ -12,6 +13,7 @@ The engine SHALL inspect a local little-endian GGUF v3 index within declared hea
 - **THEN** inspection fails before any tensor payload is read
 
 ### Requirement: Checked common-backend projection
+<!-- id: qwen36-gguf-foundation-02 -->
 The engine SHALL dequantize only bounded rows of supported tensor types and prepare an FP32 projection with the existing backend contract.
 
 #### Scenario: Mixed-precision rows agree with reference
@@ -23,6 +25,7 @@ The engine SHALL dequantize only bounded rows of supported tensor types and prep
 - **THEN** no fallback tensor or unbounded allocation is used
 
 ### Requirement: Exact routed and shared FFN behavior
+<!-- id: qwen36-gguf-foundation-03 -->
 The Qwen3.6 feed-forward slice SHALL compute a top-k normalized route, selected expert SwiGLU products and the sigmoid-gated shared expert using the same projection contract and a caller-supplied checked hidden state.
 
 #### Scenario: Actual block-0 output matches independent calculation

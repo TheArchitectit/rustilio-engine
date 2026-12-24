@@ -29,9 +29,25 @@ against the committed inventory documents and `id-map.md`. Read-only.
 - No requirement ID was added outside the active `alternate-driver-support`
   change.
 
+## After application (2026-12-24, D-1)
+
+The map was applied after this verification. Re-checked:
+
+| Check | Result |
+| --- | --- |
+| Requirement IDs in the tree | 67 |
+| Requirements | 67 |
+| Disposition rows | 58 |
+| Marker-covered | 9 |
+| Unhandled | 0 |
+| `// spec:` bindings added | 0 |
+| `openspec validate --all --strict` | 40/40 |
+
+The inventory checks above still hold; the application only added ID comments
+and `NOT_RUN` rows. No source marker was added.
+
 ## What this does not prove
 
-- A proposed ID is a name, not a binding. Nothing here demonstrates behavior.
-- The inventory was not applied: no `<!-- id: -->` marker, `// spec:` binding,
-  or disposition-ledger row was added.
+- An applied ID is a name, not a binding. Nothing here demonstrates behavior.
+- The 55 adopted requirements remain unbound; their `NOT_RUN` rows say so.
 - No hardware ran.
