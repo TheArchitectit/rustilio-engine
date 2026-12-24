@@ -31,6 +31,20 @@ Full briefs: [`../../changes/alternate-driver-support/sprints/`](../../changes/a
 - No requirement left `NOT_RUN` without an owner and reason.
 - A recorded D-5 decision before the lane becomes blocking.
 
+## Queue outputs (2026-12-24)
+
+The overnight queue produced read-only planning artifacts and hardware-free
+harnesses; it did not change this capability or its specs:
+
+- `openspec/proposals/tree-inventory/` — the tree inventory, proposed ID map
+  (D-1), and disposition review (D-4). All proposals are `NOT_RUN`; none are
+  bindings.
+- `scripts/check-openspec-branch.sh` — the branch gate wrapper.
+- `scripts/nvdriver/sprint02-baseline.sh` and
+  `scripts/nvdriver/sprint03-evidence.sh` — dry-run-first harnesses for the
+  blocked hardware sprints.
+- `ops/ci/nvdriver-lane/evidence-template.md` — the evidence bundle template.
+
 ## Non-claims
 
 No nvdriver hardware run exists. The capability plan is a route, not evidence.

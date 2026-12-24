@@ -36,6 +36,10 @@ completion truth. This file is the route and the handoff map.
   infra owner and a dedicated host exist. The first lane run still depends on
   03.
 - Documentation updates for a sprint land with that sprint, not ahead of it.
+- The read-only tree inventory and proposed ID map live in
+  `openspec/proposals/tree-inventory/`; applying them is D-1. The dry-run
+  harnesses for Sprints 02–03 live in `scripts/nvdriver/`. Neither changes this
+  plan's blocked state.
 
 ## Branch and audit policy
 

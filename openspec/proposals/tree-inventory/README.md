@@ -1,0 +1,52 @@
+# Tree inventory and proposals — index
+
+**Queue:** items 1–10 of `openspec/OVERNIGHT-QUEUE.md`, executed 2026-12-24 on
+`work/openspec-overnight`.
+**Status:** proposal only. No `<!-- id: -->` marker, `// spec:` binding, or
+disposition-ledger row was added to an existing package.
+
+## Index
+
+| File | Contents | Counts |
+| --- | --- | --- |
+| [`inkling2.md`](inkling2.md) | `inkling2-*` packages | 22 capabilities, 31 requirements, 56 scenarios |
+| [`qwen36.md`](qwen36.md) | `qwen36-*` packages | 14 capabilities, 17 requirements, 36 scenarios |
+| [`misc.md`](misc.md) | session, SmolLM2 and parity packages | 3 capabilities, 7 requirements, 13 scenarios |
+| [`id-map.md`](id-map.md) | Whole-tree proposed ID/disposition map | 67 requirements; 12 existing; 55 proposed; 0 duplicates |
+| [`dispositions.md`](dispositions.md) | Ledger review and D-4 expiry gap | 3 rows; 0 unhandled |
+
+The inventories cover the 39 non-alternate capabilities: **55 requirements,
+105 scenarios, 0 IDs**. The active `alternate-driver-support` change is
+separate: 2 capabilities, 12 requirements, 9 marker-covered and 3 `NOT_RUN`
+dispositions.
+
+## What this is
+
+- A read-only inventory of every requirement in the OpenSpec tree.
+- A deterministic ID proposal: one change-slug prefix plus a two-digit index.
+- A disposition proposal: every unmarked requirement is `NOT_RUN` with owner
+  `unassigned (D-1)` and no expiry, pending an owner decision.
+- Runnable, hardware-free preparation for the blocked sprints:
+  `scripts/check-openspec-branch.sh`, `scripts/nvdriver/sprint02-baseline.sh`,
+  `scripts/nvdriver/sprint03-evidence.sh`, and
+  `ops/ci/nvdriver-lane/evidence-template.md`.
+
+## What this is not
+
+- Not spec adoption. Applying the ID map is decision **D-1** and needs an owner
+  to review each binding and disposition.
+- Not evidence. A proposed ID names a requirement; it does not demonstrate it.
+- Not a hardware claim. Sprints 02–06 remain blocked on approved hardware, a
+  dedicated GPU host/VM, or owner decisions D-4/D-5.
+
+## Next owner decisions
+
+1. **D-1:** adopt the ID scheme, or keep the tree heading-only.
+2. **D-4:** name the owner and expiry for the three `NOT_RUN` lane rows (the
+   ledger has no expiry today).
+3. **D-5:** promote the nvdriver lane only after Sprint 05's three green runs.
+
+## Run logs
+
+`docs/qa/overnight/2026-12-24T*-item-*.md` records each queue item: output,
+gate exits, `NOT_RUN` blockers, and the commit subject.
