@@ -166,3 +166,7 @@ The fixed `start_native_scalar_two_local_prelude` wrapper threads the same retai
 ## Isolated first repeated native visit
 
 `start_native_scalar_first_repeated_visit` starts an independent reserved-local L6 cache and lag stream. Each caller-supplied step uses the reset prelude (L0 retained block and L5 current) plus the prior pass's bank (L12 block and L17 current). The operator computes the four tagged feedback messages, applies separate attention/K/V controllers before local RMS and projection, and applies the MLP controller after its depth mix. The new L6 block is the reset current. This operator stages one visit only; it neither owns the reset/pass schedule nor changes the first pass's state or the GGUF adapter.
+
+## Fixed native first repeat prefix
+
+`start_native_scalar_first_repeat_prefix` stages the six prelude visits, all twelve pass-zero core visits, and the first repeated L6 with distinct cache and lag state. The reset uses the still-pending L0 block and L5 current; the bank uses the still-pending L12 block and L17 current. Commit publishes all nineteen checked visit states together. The prefix does not run the rest of either repeat or finish a model token, and it does not change the linked GGUF gate.
