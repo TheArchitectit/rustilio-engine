@@ -3,6 +3,7 @@
 Items caught by the ArchitectIT daily digest and routed here by the backlog bridge (NEXT ids = Mission Control hit-list). Triage in MC; do not edit ids.
 
 ## Open
+- [ ] **NEXT-751 —** Project N102's hub token renewal commits are still local only; push them and add a clock-injected expiry test on both sides of the boundary.  *(source: digest 2026-12-03)*.  *(digest: 2026-12-03; source: MC hit-list)*
 - [ ] **NEXT-749 —** Triage the three repos with the deepest unpushed local history into push, archive, or delete — and push the untracked digest-followups branches on Project N102 and Project N110.  *(source: digest 2026-12-02)*.  *(digest: 2026-12-02; source: MC hit-list)*
 - [ ] **NEXT-692 —** Classify the largest dirty worktrees before any cleanup — Project N165, Project N152, Project N104, Project N102 — and check which agent worktrees in Project Alpha and Project Zeta hold commits unreachable from any branch.  *(source: digest 2026-11-24)*.  *(digest: 2026-11-24; source: MC hit-list)*
 - [ ] **NEXT-601 —** Project N102's history contains duplicate commits under two author identities; confirm the code-health-pre-reconcile and journal-pre-reconcile backup branches can be deleted.  *(source: digest 2026-11-12)*.  *(digest: 2026-11-12; source: MC hit-list)*
