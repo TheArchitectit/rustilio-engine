@@ -16,6 +16,8 @@ pub mod inkling2_text_output;
 pub mod inkling2_tokenizer;
 #[cfg(feature = "local-chat-api")]
 pub mod local_chat_api;
+#[cfg(feature = "cuda")]
+mod nvrtc_compat;
 pub mod pipeline;
 #[cfg(feature = "gguf")]
 pub mod qwen36;
