@@ -158,3 +158,7 @@ The fixed `start_native_scalar_two_local_prelude` wrapper threads the same retai
 ## First core residual block
 
 `start_native_scalar_first_core_block_prefix` continues from L6 through L11 on pass zero: local L7–L10 and global L11. All six core visits still use no controller. L7 through L11 consume the two retained blocks and the preceding draft's current. The global L11 uses split depth inputs, dynamic K/V taps and staged global FP16 cache pages. It does not save a third block. The combined cache cap covers ten local and two global logical payloads. All twelve visit drafts finish before publication; no repeat, next residual block, or full token is included.
+
+## Fixed first core pass
+
+`start_native_scalar_first_core_pass_prefix` continues through physical L17 on pass zero. L12 saves the incoming L11 output as a third block and passes its convolved output directly to the MLP boundary. Later visits in the block use all three retained blocks. L12–L16 are local and L17 is global. The combined logical cache cap covers fifteen reserved local and three staged global payloads, and all eighteen visits stage together. The result is the three ordered residual blocks and the L17 current. This does not reset the prelude, load controller families, run later core passes or coda, or finish a model token.
