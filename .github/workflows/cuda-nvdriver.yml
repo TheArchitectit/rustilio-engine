@@ -1,0 +1,128 @@
+# CUDA acceptance on the nvdriver lane (label gpu-nvdriver).
+#
+# This is NOT the PR gate. The PR gate is ci.yml on ci-runner and is
+# unchanged. This workflow executes device code against a host whose kernel
+# module is nvdriver's nvidia_rs.ko. It is manual-only until a gpu-nvdriver
+# runner is provisioned; see docs/research/alternate-driver-support/
+# 04-ci-runner-infra.md. Do not add a schedule before the runner exists: a
+# queued job with no runner is noise, not evidence.
+#
+# The lane never installs, loads or unloads a driver. It asserts a
+# pre-provisioned host and fails closed when that assertion does not hold.
+
+name: CUDA nvdriver acceptance
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cuda-nvdriver
+  cancel-in-progress: false
+
+env:
+  EXPECTED_RUST: "1.100.1"
+  EXPECTED_COMPUTE_CAP: "6.1"
+  DRIVER_PIN: "580."
+
+jobs:
+  cuda-nvdriver:
+    name: CUDA parity on nvdriver
+    runs-on: [self-hosted, gpu-nvdriver]
+    timeout-minutes: 45
+
+    steps:
+      - name: Refuse a public repository (self-hosted GPU safety)
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "true" || {
+            echo "::error::self-hosted GPU lane refuses a public repository"; exit 1; }
+
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4 (fleet pin)
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Host preflight (fail closed)
+        run: |
+          set -euo pipefail
+          test -c /dev/nvidiactl
+          test -c /dev/nvidia0
+          test -c /dev/nvidia-uvm
+          test "$(cat /sys/module/nvidia/initstate)" = "live"
+          test "$(cat /sys/module/nvidia_uvm/initstate)" = "live"
+          lsmod | grep -q '^nvidia_rs'
+          ! lsmod | grep -qE '^nvidia(_uvm|_modeset|_drm)?\b'
+          if dmesg 2>/dev/null | grep -qiE 'Oops|Xid|Devinit DMA retained|GSP-RM not confirmed'; then
+            echo "::error::host dmesg has a stop condition"; exit 1
+          fi
+          nvidia-smi -L
+          nvidia-smi --query-gpu=name,driver_version,compute_cap \
+            --format=csv,noheader | tee /tmp/gpu.txt
+          grep -q "${EXPECTED_COMPUTE_CAP}" /tmp/gpu.txt
+          awk -F, '{gsub(/ /,"",$2); print $2}' /tmp/gpu.txt \
+            | grep -q "^${DRIVER_PIN}"
+
+      - name: Toolchain probe
+        run: |
+          set -euo pipefail
+          rustc --version | grep -qx "rustc ${EXPECTED_RUST} (.*)"
+          cargo --version
+          cargo clippy --version
+          nvidia-smi --version
+          ldconfig -p | grep -E 'libcuda\.so\.1|libnvrtc\.so\.12'
+
+      - name: NVRTC loader/compile probe (not a Pascal proof)
+        run: |
+          set -euo pipefail
+          cargo run --locked --release --features cuda -- compile-ptx \
+            > /tmp/rustilio-ptx.txt
+          test -s /tmp/rustilio-ptx.txt
+
+      - name: CUDA parity (the gate; no retry)
+        run: |
+          set -o pipefail
+          set +e
+          cargo run --locked --release --features cuda -- check-cuda 0 \
+            2>&1 | tee /tmp/check-cuda.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "$rc" > /tmp/check-cuda.rc
+          test "$rc" -eq 0
+          grep -qE '^CUDA parity PASS ' /tmp/check-cuda.log
+
+      - name: Negative test (explicit CUDA does not fall back)
+        run: |
+          set +e
+          cargo run --locked --release --features cuda -- check-cuda 99 \
+            > /tmp/negative.log 2>&1
+          rc=$?
+          set -e
+          test "$rc" -ne 0
+          ! grep -q 'CUDA parity PASS' /tmp/negative.log
+          ! grep -q 'generation=' /tmp/negative.log
+
+      - name: Evidence summary (always)
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "## CUDA nvdriver lane"
+            echo ""
+            echo "- commit: \`${GITHUB_SHA}\`"
+            echo "- run: ${GITHUB_RUN_ID}"
+            echo "- host: $(uname -a)"
+            echo "- driver: $(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -1)"
+            echo "- gpu: $(nvidia-smi -L 2>/dev/null | head -1)"
+            echo ""
+            echo '```'
+            cat /tmp/gpu.txt 2>/dev/null || true
+            echo '--- check-cuda ---'
+            tail -n 40 /tmp/check-cuda.log 2>/dev/null || true
+            echo '--- negative ---'
+            tail -n 20 /tmp/negative.log 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

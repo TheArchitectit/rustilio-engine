@@ -177,6 +177,7 @@ fn check_cuda(device: usize) -> Result<()> {
     Ok(())
 }
 
+// spec: drv-sel-03
 #[cfg(not(feature = "cuda"))]
 fn no_cuda() -> Error {
     Error::Backend("this binary was built without CUDA; rebuild with --features cuda".into())
