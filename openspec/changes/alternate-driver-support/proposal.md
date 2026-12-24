@@ -28,6 +28,11 @@ proposal. It does not claim hardware support for nvdriver.
   synthesis index).
 - Propose an advisory, pre-provisioned nvdriver CI lane; do not provision it and
   do not make it blocking.
+- Adopt requirement IDs for both capabilities, add `// spec:` source markers,
+  and record owner-and-reason `NOT_RUN` dispositions for the three lane
+  requirements no test can cover yet.
+- Add an agent-executable plan: `tasks.md`, `sprint-plan.md`, six sprint briefs,
+  and the repository dispatch guide `openspec/SPRINTS.md`.
 
 ## Capabilities
 
