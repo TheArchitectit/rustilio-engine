@@ -101,7 +101,10 @@ fn top_level_docs_do_not_claim_unverified_driver_support() {
     let files = ["README.md", "docs/architecture.md", "docs/ci.md"];
     let mut scanned = 0;
     for rel in files {
-        let text = fs::read_to_string(root.join(rel)).unwrap();
+        // docs/ci.md lives on the CI wiring branch, not on a main-based tree.
+        let Ok(text) = fs::read_to_string(root.join(rel)) else {
+            continue;
+        };
         scanned += 1;
         for (line_no, line) in text.lines().enumerate() {
             let lower = line.to_ascii_lowercase();
