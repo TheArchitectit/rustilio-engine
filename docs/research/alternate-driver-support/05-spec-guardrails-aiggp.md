@@ -487,6 +487,11 @@ onboarding doc's layout makes that work by symlinking `openspec` →
 `.guardrails/openspec`; this repo cannot do that because `openspec/` is a real
 directory that the CLI and 39 packages live in.
 
+> **Update on this branch:** `openspec/gate-config.json` now exists with
+> `{"default_mode":"advisory","specs":{}}`, so the tool reads it and still
+> returns advisory. The paragraph above describes the tree before that file was
+> added.
+
 Two honest options, pick one and record it:
 
 1. **Put the config where the tool reads it** — `openspec/gate-config.json`.

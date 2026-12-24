@@ -86,7 +86,7 @@ warnings. Do not edit the pre-existing code to silence a local-only lint.
 
 ## Sprint 01 — research and wiring (DONE)
 
-- [x] 1.1 Five research documents plus synthesis under `docs/research/alternate-driver-support/` (52,434 words; each ≥8,000).
+- [x] 1.1 Five research documents plus synthesis under `docs/research/alternate-driver-support/` (52,467 words; each ≥8,000).
 - [x] 1.2 `src/driver.rs` probe with injected sources, fail-closed policy, and `Error::Driver`.
 - [x] 1.3 Probe wired into `Cuda::new` after the library gate and before `CudaContext::new`; `driver=` in `Cuda::description`.
 - [x] 1.4 `tests/driver.rs` (16 tests) and `tests/driver_lane_policy.rs` (4 tests).

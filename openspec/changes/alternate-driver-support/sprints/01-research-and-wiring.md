@@ -15,7 +15,7 @@ on the same branch).
 ## Artifacts
 
 - `docs/research/alternate-driver-support/` — five documents plus the synthesis
-  (52,434 words; each ≥8,000).
+  (52,467 words; each ≥8,000).
 - `src/driver.rs` — pure `classify`, injected `ProbeSources`, `parse_policy`,
   `detect`, `enforce`, `resolve_from`; `Error::Driver`.
 - `src/cuda.rs` — probe after the library gate, before `CudaContext::new`;
