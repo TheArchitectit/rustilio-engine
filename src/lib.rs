@@ -4,6 +4,7 @@ pub mod async_ring;
 pub mod bank_ceiling;
 #[cfg(feature = "cuda")]
 pub mod cuda;
+pub mod dense_text;
 pub mod driver;
 pub mod ffn_shard;
 pub mod fixtures;
