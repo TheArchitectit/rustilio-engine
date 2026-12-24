@@ -27,6 +27,7 @@ pub use attention_projection::{NativeAttentionInputs, NativeScalarAttentionProje
 mod expert_rows;
 mod first_local_visit;
 pub use first_local_visit::{
+    NativeScalarFirstCorePrefix, NativeScalarFirstCorePrefixDraft, NativeScalarFirstCorePrefixStep,
     NativeScalarFirstLocalDraft, NativeScalarFirstLocalStep, NativeScalarFirstLocalVisit,
     NativeScalarLocalPrelude, NativeScalarLocalPreludeDraft, NativeScalarLocalPreludeStep,
     NativeScalarMixedPrelude, NativeScalarMixedPreludeDraft, NativeScalarMixedPreludeStep,
