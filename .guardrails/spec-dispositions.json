@@ -1,32 +1,32 @@
 {
   "dispositions": {
     "drv-lane-01": {
-      "expiry": "unset (D-4)",
-      "owner": "rustilio maintainers (decision D-4)",
+      "expiry": "2027-03-31",
+      "owner": "TheArchitectit (repository owner)",
       "reason": "The lane contract is designed but no pre-provisioned gpu-nvdriver host exists, so the preflight assertion has never executed.",
       "state": "NOT_RUN"
     },
     "drv-lane-03": {
-      "expiry": "unset (D-4)",
-      "owner": "rustilio maintainers (decision D-4)",
+      "expiry": "2027-03-31",
+      "owner": "TheArchitectit (repository owner)",
       "reason": "No lane run has produced an evidence record yet; the runbook defines the six required fields and the NOT_RUN labelling.",
       "state": "NOT_RUN"
     },
     "drv-lane-05": {
-      "expiry": "unset (D-5)",
-      "owner": "rustilio maintainers (decision D-5)",
+      "expiry": "2027-03-31",
+      "owner": "TheArchitectit (repository owner)",
       "reason": "Promotion to blocking requires the first green run on the pinned host; that run does not exist and the lane stays advisory.",
       "state": "NOT_RUN"
     },
     "strata-parity-baseline-01": {
-      "expiry": "unset (owner decision)",
-      "owner": "rustilio maintainers (D-1 applied)",
+      "expiry": "2027-03-31",
+      "owner": "TheArchitectit (repository owner)",
       "reason": "Parity ledger/record requirement; no executable test exists in this branch. Keep NOT_RUN until a recorded parity run or a binding review.",
       "state": "NOT_RUN"
     },
     "strata-parity-baseline-02": {
-      "expiry": "unset (owner decision)",
-      "owner": "rustilio maintainers (D-1 applied)",
+      "expiry": "2027-03-31",
+      "owner": "TheArchitectit (repository owner)",
       "reason": "Parity ledger/record requirement; no executable test exists in this branch. Keep NOT_RUN until a recorded parity run or a binding review.",
       "state": "NOT_RUN"
     }

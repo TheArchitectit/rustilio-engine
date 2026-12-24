@@ -48,8 +48,8 @@ dispositions.
 
 1. **D-1:** **applied and bound** (ID scheme adopted 2026-12-24; 53 IDs bound,
    2 parity requirements still `NOT_RUN`).
-2. **D-4:** name the owner and expiry for the three `NOT_RUN` lane rows and the
-   two parity rows.
+2. **D-4:** **applied** (2026-12-24) — owner `TheArchitectit (repository
+   owner)` and expiry `2027-03-31` on all five `NOT_RUN` rows.
 3. **D-5:** promote the nvdriver lane only after Sprint 05's three green runs.
 
 ## Run logs
