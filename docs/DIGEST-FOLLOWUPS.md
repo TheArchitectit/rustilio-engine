@@ -3,6 +3,7 @@
 Items caught by the ArchitectIT daily digest and routed here by the backlog bridge (NEXT ids = Mission Control hit-list). Triage in MC; do not edit ids.
 
 ## Open
+- [ ] **NEXT-601 —** Project N102's history contains duplicate commits under two author identities; confirm the code-health-pre-reconcile and journal-pre-reconcile backup branches can be deleted.  *(source: digest 2026-11-12)*.  *(digest: 2026-11-12; source: MC hit-list)*
 - [ ] **NEXT-252 —** **Project N102's "unmerged feature-workballs inventoried** — freeze to one `unused` delivery: procurement's 6-piece.  *(source: digest 2026-09-29)*.  *(digest: 2026-09-29; source: MC hit-list)*
 - [ ] **NEXT-260 —** **Project N102's futures join-up; a lab-held candidate list on the coating is already 2-6 REPOS... resume.  *(source: digest 2026-09-29)*.  *(digest: 2026-09-29; source: MC hit-list)*
 - [ ] **NEXT-156 —** Inspect the Project N102 worktree reporting ~14,000 dirty files before it gets worse — that size of uncommitted delta is either a build-artifact leak or lost work.  *(source: digest 2026-09-14)*.  *(digest: 2026-09-14; source: MC hit-list)*
