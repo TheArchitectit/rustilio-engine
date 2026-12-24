@@ -55,7 +55,7 @@ listed here.
 - [x] 21 IQ*/Q2 decoder plan and scalar prototypes
 - [x] 17 speculative verifier on SmolLM2
 - [x] 18 batched SmolLM2 experiment
-- [ ] 22 generalized bank-ceiling harness
+- [x] 22 generalized bank-ceiling harness
 - [ ] 24 benchmark harness v2
 - [ ] 23 async-ring scheduler skeleton
 - [ ] 15 NVRTC candidate inventory
