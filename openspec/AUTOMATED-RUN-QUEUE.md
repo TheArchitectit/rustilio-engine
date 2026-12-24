@@ -97,7 +97,7 @@ listed here.
 - [x] 32 Q4_K row proof
 - [x] 33a IQ2_XS decoder
 - [x] 33b IQ1_S decoder
-- [ ] 33c IQ1_M decoder
+- [x] 33c IQ1_M decoder
 - [ ] 33d Q2_0 decoder
 - [ ] 34 dense FFN shard operator
 - [ ] 35 shard manifest validation
