@@ -58,7 +58,7 @@ listed here.
 - [x] 22 generalized bank-ceiling harness
 - [x] 24 benchmark harness v2
 - [x] 23 async-ring scheduler skeleton
-- [ ] 15 NVRTC candidate inventory
+- [x] 15 NVRTC candidate inventory
 - [ ] 16 CUDA version matrix (owner-scheduled device step)
 - [ ] 25 repeated-L6 capture gate wiring
 - [ ] 26 build-host workflow on this branch
