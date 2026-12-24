@@ -24,8 +24,14 @@
 //! `tests/iq1_s_decoder.rs`. `IQ1_M` (queue item 33c) reuses the same grid with
 //! two 3-bit scales per 32-value sub-block and a block scale stitched out of the
 //! `scales` bytes, since its layout has no `d` field; the proof is
-//! `tests/iq1_m_decoder.rs`. `Q2_0` is the last codec of the series without a
-//! reader and lands with queue item 33d.
+//! `tests/iq1_m_decoder.rs`.
+//!
+//! `Q2_0` (queue item 33d) is the only codec of the series with no table: its
+//! reference loop is the arithmetic code map `q - 1` into `-1, 0, +1, +2`, and
+//! the proof against the pinned reference values is `tests/q2_0_decoder.rs`.
+//! It is also the first codec here whose packed row is read through the GGUF
+//! index (`Kind::Q2_0`, tag 42): [`decode_q2_0_row`] is the row entry point the
+//! index calls, so acceptance and decoding land in the same change.
 //!
 //! Table bytes are read in the little-endian order the reference sees them in
 //! (`(const uint8_t *)(iq2xs_grid + idx)`), which is what [`u64::to_le_bytes`]
@@ -94,14 +100,40 @@ fn f16_to_f32(bits: u16) -> f32 {
 
 /// `dequantize_row_q2_0`: `x = ((q - 1) * d)` with 2-bit codes in a 64-value
 /// block, so -1, 0, +1, +2 per element.
+///
+/// The 18-byte block is the `f16` scale followed by 16 code bytes; column `j`
+/// takes the two bits at `2 * (j % 4)` of `qs[j / 4]`, low bits first, which is
+/// the reference's `(qs[j / 4] >> ((j % 4) * 2)) & 3`.
 pub fn decode_q2_0(block: &[u8]) -> Result<Vec<f32>> {
     let block = checked(block, Q2_0_BLOCK_BYTES)?;
+    Ok(q2_0_values(block))
+}
+
+/// One decoded `Q2_0` block. The caller has already checked the length.
+fn q2_0_values(block: &[u8]) -> Vec<f32> {
     let d = f16_at(block, 0);
     let qs = &block[2..];
     let mut out = Vec::with_capacity(QK2_0);
     for j in 0..QK2_0 {
         let q = (qs[j / 4] >> ((j % 4) * 2)) & 0x03;
         out.push((f32::from(q) - 1.0) * d);
+    }
+    out
+}
+
+/// `dequantize_row_q2_0` over a whole packed row: `18` bytes per 64 columns,
+/// blocks in emission order, so value `64 * b + j` comes from block `b`.
+///
+/// This is the entry point the GGUF index uses for `Kind::Q2_0`. It refuses an
+/// empty row or a trailing partial block rather than decoding a short row, and
+/// it keeps the row packed: bytes in, `f32` out, no state retained.
+pub fn decode_q2_0_row(blocks: &[u8]) -> Result<Vec<f32>> {
+    if blocks.is_empty() || !blocks.len().is_multiple_of(Q2_0_BLOCK_BYTES) {
+        return Err(Error::Shape(SHAPE));
+    }
+    let mut out = Vec::with_capacity(blocks.len() / Q2_0_BLOCK_BYTES * QK2_0);
+    for block in blocks.chunks_exact(Q2_0_BLOCK_BYTES) {
+        out.extend(q2_0_values(block));
     }
     Ok(out)
 }

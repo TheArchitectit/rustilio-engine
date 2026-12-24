@@ -1,5 +1,8 @@
 //! Bounded little-endian GGUF v3 indexing and a small checked GGML row reader.
-use crate::{Backend, Error, Matrix, PreparedMatvec, Result};
+use crate::{
+    Backend, Error, Matrix, PreparedMatvec, Result,
+    quant_codecs::{Q2_0_BLOCK_BYTES, QK2_0, decode_q2_0_row},
+};
 use candle_core::quantized::{GgmlDType, ggml_file::qtensor_from_ggml};
 use sha2::{Digest, Sha256};
 use std::{
@@ -40,6 +43,9 @@ pub enum Kind {
     Q6K = 14,
     Bf16 = 30,
     Nvfp4 = 40,
+    /// GGML tag 42, `block_q2_0`: 18 bytes per 64 columns. Candle has no dtype
+    /// for it, so it is decoded by [`crate::quant_codecs::decode_q2_0_row`].
+    Q2_0 = 42,
 }
 impl Kind {
     fn from_tag(tag: u32) -> Result<Self> {
@@ -51,13 +57,21 @@ impl Kind {
             14 => Self::Q6K,
             30 => Self::Bf16,
             40 => Self::Nvfp4,
+            42 => Self::Q2_0,
             _ => return Err(problem(format_args!("unsupported tensor type {tag}"))),
         })
     }
     fn geometry(self) -> (u64, u64) {
-        match self.dtype() {
-            Some(dtype) => (dtype.block_size() as u64, dtype.type_size() as u64),
-            None => (64, 36),
+        // Q2_0 has no Candle dtype, so it states its own geometry. NVFP4, the
+        // other codec without a dtype, keeps the trailing 36-byte fallback; a
+        // Q2_0 tensor that fell through to it would read 18-byte blocks as
+        // 36-byte blocks and decode plausible garbage, so this arm is required.
+        match self {
+            Self::Q2_0 => (QK2_0 as u64, Q2_0_BLOCK_BYTES as u64),
+            _ => match self.dtype() {
+                Some(dtype) => (dtype.block_size() as u64, dtype.type_size() as u64),
+                None => (64, 36),
+            },
         }
     }
 
@@ -69,7 +83,7 @@ impl Kind {
             Self::Q5K => GgmlDType::Q5K,
             Self::Q6K => GgmlDType::Q6K,
             Self::Bf16 => GgmlDType::BF16,
-            Self::Nvfp4 => return None,
+            Self::Nvfp4 | Self::Q2_0 => return None,
         })
     }
 }
@@ -154,14 +168,19 @@ impl TensorSpan {
         {
             return Err(problem("row range does not match the pinned SHA-256"));
         }
-        let weights = if let Some(dtype) = self.kind.dtype() {
-            let cpu = candle_core::Device::Cpu;
-            qtensor_from_ggml(dtype, raw, vec![elems], &cpu)
-                .and_then(|q| q.dequantize(&cpu))
-                .and_then(|v| v.to_vec1::<f32>())
-                .map_err(problem)?
-        } else {
-            decode_nvfp4(raw, elems)?
+        let weights = match self.kind {
+            Kind::Q2_0 => decode_q2_0_row(raw)?,
+            Kind::Nvfp4 => decode_nvfp4(raw, elems)?,
+            kind => {
+                let dtype = kind
+                    .dtype()
+                    .ok_or_else(|| problem("tensor type has no decoder"))?;
+                let cpu = candle_core::Device::Cpu;
+                qtensor_from_ggml(dtype, raw, vec![elems], &cpu)
+                    .and_then(|q| q.dequantize(&cpu))
+                    .and_then(|v| v.to_vec1::<f32>())
+                    .map_err(problem)?
+            }
         };
         if weights.len() != elems || weights.iter().any(|x| !x.is_finite()) {
             return Err(problem("decoded row has invalid values"));

@@ -11,8 +11,11 @@ No model file was opened, no weight was downloaded, no device was touched.
 
 `docs/research/dense-targets.md` records that the dense target packs carry
 `IQ2_XS`, `IQ1_S`, `IQ1_M`, `Q2_0`, `Q2_K`, `Q3_K` and `IQ4_XS`. The engine's
-GGUF index (`src/gguf.rs`, `Kind::from_tag`) accepts only tags 0, 8, 12, 13, 14,
-30 and 40. Every codec below is therefore rejected at index time today, before
+GGUF index (`src/gguf.rs`, `Kind::from_tag`) accepted only tags 0, 8, 12, 13,
+14, 30 and 40 when this plan was written. Item 33d has since added tag 42
+(`Q2_0`) under the sequencing rule below: it is decoded, its 18-byte geometry is
+stated in `Kind::geometry`, and the reader proves its rows against the pinned
+reference. The remaining codecs below are still rejected at index time, before
 any row is read.
 
 Candle already ships GGML ports of `Q2_K` and `Q3_K`. It has no IQ decoder at
@@ -116,8 +119,10 @@ Each step lands as its own queue item; none of it needs a device.
 3. **33b `IQ1_S`** — add `iq1s_grid` (16 KiB) and the `±0.125` delta rule.
 4. **33c `IQ1_M`** — same table as `IQ1_S`, plus the stitched block scale and
    the two delta-sign bit positions.
-5. **33d `Q2_0`** — the only codec that needs no table; it is a reader change
-   plus the `-1, 0, +1, +2` code map.
+5. **33d `Q2_0`** — **done**. The only codec that needs no table: the
+   `-1, 0, +1, +2` code map, an 18-byte packed-row reader
+   (`decode_q2_0_row`), tag 42 accepted in `Kind` with its own geometry arm, and
+   six reference blocks pinned bit for bit in `tests/q2_0_decoder.rs`.
 6. **`Q2_K`/`Q3_K`** — adopt Candle's port only after the row reader stops
    treating them as Q4_K-shaped, and keep the item-21 scalar decoder as the
    independent oracle for the packed kernel.
