@@ -76,7 +76,7 @@ listed here.
 ### Wave 3 status
 
 - [x] 27 nvdriver Ada source audit
-- [ ] 28 VFIO runbook
+- [x] 28 VFIO runbook
 - [ ] 29 lane preflight/image (no install)
 - [ ] 30 workflow hardening
 - [ ] 31 compatibility matrix
