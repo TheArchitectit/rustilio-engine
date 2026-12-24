@@ -14,6 +14,8 @@ so a later nvdriver result is attributable.
   pin stays unresolved until 12.8 Update 1 is available. This repository has no
   hosted minutes; do not touch a shared production host.
 - No package install, driver update, service restart, or workload interruption.
+- No `.devgate/` or CI-wiring file is needed: every command here runs from the
+  branch tree with the Rust toolchain alone.
 - The exact source revision is recorded before the run.
 
 ## Steps

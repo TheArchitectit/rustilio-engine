@@ -94,7 +94,8 @@ fn the_driver_install_prevention_rule_is_present() {
 
 // The research series quotes unsupported claims as examples ("hardware-verified
 // on V100" is a sample of what not to write), so this check deliberately reads
-// only the three top-level documents a reader treats as present-tense claims.
+// only the top-level documents a reader treats as present-tense claims. On a
+// main-based tree `docs/ci.md` is absent and is skipped.
 #[test]
 fn top_level_docs_do_not_claim_unverified_driver_support() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));

@@ -21,6 +21,8 @@ handoff, runs `check-cuda 0` to exit 0 with `CUDA parity PASS`.
 - nvdriver `1980a84` built for the guest kernel. `BUILD_BRIDGES=0` is required
   when `CONFIG_MODVERSIONS` is unset (as on CachyOS 7.3.9).
 - A snapshot or fresh VM you can discard. Never run this on the host desktop.
+- No `.devgate/` or CI-wiring file is needed: the only engine command here is
+  `cargo run` from the branch tree.
 
 ## Steps
 

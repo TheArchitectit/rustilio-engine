@@ -41,6 +41,12 @@ not done.
 6. **One diff per state change.** Marking a task and its evidence land together.
 7. **Stop conditions are mandatory.** Hitting one is a recorded outcome, not a
    reason to improvise.
+8. **Main-based branches have no `.devgate/`.** DevGate-only gates (guardrails
+   scan, regression, secret scan, `spec_traceability.py --require-dispositions`)
+   are `NOT_RUN` with a named blocker unless the wiring branch's `.devgate/` and
+   `.guardrails/` overlay (`scope.json`, `secret-allowlist.json`) are both
+   available; a bare `.devgate/` scans a different tree. The OpenSpec CLI and the
+   Rust gates still apply and must run.
 
 ## How to claim a sprint
 

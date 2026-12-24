@@ -61,6 +61,20 @@ and leave every gate at the severity it can honestly hold today.
 > scanned files, 0 ID markers) record the state at measurement; the gate logic
 > and the mapped claims are unchanged.
 
+> **Base note (2026-12-23):** every measurement, exit code and file count in
+> this document was taken on the **CI-wiring branch**
+> (`work/native-gates-and-bench`), which is where the build-host lane, the DevGate
+> scripts and `specs.yml` live. On **this** main-based tree (`origin/main`,
+> `244db17`) the wiring is absent: `.devgate` is not a tracked submodule (only
+> an untracked local checkout), `.github/workflows/specs.yml` and `docs/ci.md`
+> do not exist, and the `.guardrails` runtime — `scope.json`, the gitlink-backed
+> scanners, the specs workflow — is not present. The overlay
+> (`prevention-rules/pattern-rules.json`), the disposition ledger
+> (`spec-dispositions.json`) and `openspec/gate-config.json` are **staged** here;
+> nothing on this tree reads them yet, so the DevGate-only scanners are inert
+> rather than passing. The numbers below are era-specific snapshots and are
+> deliberately left unchanged.
+
 ## 1. Framework rules versus this repository's adoption
 
 The framework's documentation is a contract for a consumer repo. This repo

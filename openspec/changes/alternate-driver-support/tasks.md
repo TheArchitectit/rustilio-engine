@@ -33,7 +33,12 @@ Rules:
 - Mark evidence as inspected / measured / inferred / unverified. Do not turn a
   document into a completion claim.
 
-Local gate (run from the repo root):
+Local gate (run from the repo root). This branch is main-based (off `origin/main`
+`244db17`), so a clean clone has no `.devgate/`, no
+`.github/workflows/specs.yml`, no `docs/ci.md`, and no `.guardrails/scope.json`.
+The gate therefore splits in two.
+
+(a) Gates that run on this branch:
 
 ```sh
 cargo fmt --all -- --check
@@ -43,15 +48,29 @@ cargo test --locked --all-features
 cargo clippy --locked --all-targets --all-features -- -D warnings -A clippy::needless_range_loop
 cargo build --locked --release --all-features
 /home/build-host/.npm-global/bin/openspec validate --all --strict
+```
+
+(b) DevGate-only gates — these need the wiring branch `work/native-gates-and-bench`,
+or a checkout carrying both `.devgate/` and the wiring `.guardrails/` overlay
+(`scope.json`, `secret-allowlist.json`). A bare `.devgate/` without that overlay
+scans a different tree and is not evidence. They cannot run here:
+
+```sh
 node .devgate/scripts/guardrails-scan.mjs
 python3 .devgate/scripts/regression_check.py --all --fail-if-empty
 bash .devgate/scripts/secret-scan.sh --repo . --all
 python3 .devgate/scripts/spec_traceability.py --root . --require-dispositions
 ```
 
+Run (b) on `work/native-gates-and-bench`, or with both `.devgate/` and the
+wiring `.guardrails/` overlay present, against the head under review. If
+neither is available, record each (b) gate as `NOT_RUN` with the blocker
+`wiring .devgate/ and .guardrails/ overlay absent on a main-based branch`.
+`NOT_RUN` is not green and must never be reported as a pass.
+
 Note: the `-A` above is only for the pre-existing `needless_range_loop` at
 `src/strata_native_index/gqa.rs:148` on local rustc 1.97.1. CI pins 1.100.1,
-where it does not fire: run the block without `-A` there and require zero
+where it does not fire: run (a) without `-A` there and require zero
 warnings. Do not edit the pre-existing code to silence a local-only lint.
 
 ## Status
@@ -67,7 +86,7 @@ warnings. Do not edit the pre-existing code to silence a local-only lint.
 
 ## Sprint 01 — research and wiring (DONE)
 
-- [x] 1.1 Five research documents plus synthesis under `docs/research/alternate-driver-support/` (52,307 words; each ≥8,000).
+- [x] 1.1 Five research documents plus synthesis under `docs/research/alternate-driver-support/` (52,434 words; each ≥8,000).
 - [x] 1.2 `src/driver.rs` probe with injected sources, fail-closed policy, and `Error::Driver`.
 - [x] 1.3 Probe wired into `Cuda::new` after the library gate and before `CudaContext::new`; `driver=` in `Cuda::description`.
 - [x] 1.4 `tests/driver.rs` (16 tests) and `tests/driver_lane_policy.rs` (4 tests).
@@ -80,6 +99,8 @@ Verification (re-run, do not trust this list):
 
 ```sh
 cargo test --locked --test driver --test driver_lane_policy   # 16 + 4
+# DevGate-only: run on work/native-gates-and-bench or with .devgate present;
+# otherwise record NOT_RUN with the blocker.
 python3 .devgate/scripts/spec_traceability.py --root . --require-dispositions
 # expect: 9/12 covered, 3 dispositioned, 0 unhandled
 ```
