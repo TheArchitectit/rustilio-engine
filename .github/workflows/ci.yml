@@ -1,0 +1,125 @@
+# CI — rustilio-engine on the CI03 fixed lane (label devgate-rustilio).
+#
+# Self-hosted only: this private repository has no GitHub-hosted minutes. Jobs
+# target the exact lane label so a missing runner queues loudly instead of
+# falling back to a hosted machine.
+#
+# This is the PR gate and nothing else. It is a CPU gate: CI03 has no GPU. The
+# device lane is .github/workflows/cuda-nvdriver.yml on its own label and is
+# never triggered from here.
+#
+# The steps are the same sequence as scripts/check-local.sh with one deliberate
+# divergence, recorded here rather than hidden:
+#
+#   scripts/check-local.sh runs Clippy without `-A clippy::needless_range_loop`.
+#   On this branch that is red at src/strata_native_index/gqa.rs:148 — a
+#   pre-existing lint, not a gate this workflow may quietly drop. The CI step
+#   applies the single suppression the queue recipe already documents
+#   (openspec/AUTOMATED-RUN-QUEUE.md, "Run recipe") and keeps `-D warnings` for
+#   every other lint. When gqa.rs is rewritten the suppression goes away and
+#   this job can call check-local.sh directly again.
+#
+# See docs/ci.md for the lane, the pinned image requirement and the gate cells
+# that are NOT_RUN on this branch.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  local-gate:
+    name: Engine local gate
+    runs-on: [self-hosted, devgate-rustilio]
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4 (fleet pin)
+        with:
+          submodules: false
+
+      - name: Toolchain probe
+        # The lane image is the authority on the exact toolchain; it is not on
+        # this branch yet (docs/ci.md, "Runner image"). Until it lands, assert
+        # the floor the crate actually needs — edition 2024 — and print the
+        # exact versions into the log so drift is visible, not silent.
+        run: |
+          set -euo pipefail
+          rustc --version
+          cargo --version
+          cargo clippy --version
+          rustfmt --version
+          gcc --version | head -1
+          python3 --version
+          v="$(rustc --version | awk '{print $2}')"
+          major="${v%%.*}"
+          rest="${v#*.}"
+          minor="${rest%%.*}"
+          echo "rustc ${major}.${minor}"
+          if [ "$major" -ne 1 ] || [ "$minor" -lt 85 ]; then
+            echo "::error::edition 2024 needs rustc >= 1.85; got $(rustc --version)"
+            exit 1
+          fi
+
+      - name: Formatting
+        run: cargo fmt --all -- --check
+
+      - name: Tests (default features)
+        run: cargo test --locked
+
+      - name: Tests (all features)
+        run: cargo test --locked --all-features
+
+      - name: Clippy (one documented suppression, see header)
+        run: >-
+          cargo clippy --locked --all-targets --all-features --
+          -D warnings -A clippy::needless_range_loop
+
+      - name: Release build (all features)
+        run: cargo build --locked --release --all-features
+
+      - name: CPU fixture CLI checks
+        run: |
+          set -euo pipefail
+          for fixture in bigram residual contextual; do
+            cargo run --locked -- run cpu "$fixture"
+          done
+
+      - name: Native index default suite
+        run: cargo test --locked --features strata-native-index --test strata_native_index
+
+      - name: Workflow lint dependency (pinned PyYAML)
+        # Fail closed at setup rather than skipping the lint: a lint step that
+        # silently does not run is the failure mode it exists to prevent.
+        run: |
+          set -euo pipefail
+          if ! python3 -c 'import yaml' 2>/dev/null; then
+            python3 -m pip install --quiet --no-cache-dir pyyaml==6.0.5
+          fi
+          python3 -c 'import yaml; print("pyyaml", yaml.__version__)'
+
+      - name: Workflow lint
+        run: python3 scripts/lint-workflows.py
+
+      - name: Gate summary
+        if: always()
+        run: |
+          {
+            echo "## CI03 lane — engine local gate"
+            echo ""
+            echo "- commit: \`${GITHUB_SHA}\`"
+            echo "- run: ${GITHUB_RUN_ID}"
+            echo "- runner: $(uname -a)"
+            echo "- rustc: $(rustc --version)"
+            echo "- openspec: not part of this job (see the Specs workflow)"
+            echo ""
+            echo "Device lane: not triggered from CI. CI03 has no GPU."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,147 @@
+# Specs — OpenSpec strict validation on the CI03 lane (label devgate-rustilio).
+#
+# WHAT BLOCKS
+#   1. `openspec validate --all --strict` over `openspec/` — hard gate, pinned
+#      CLI. The non-vacuity guard fails the step when strict validation passed
+#      zero items, because a gate that evaluated nothing must not read as green.
+#
+# WHAT IS NOT_RUN ON THIS BRANCH
+#   2. The negative control (`specs-validate-negative-control.sh`), requirement-ID
+#      traceability (`spec_traceability.py`) and the spec gap scan
+#      (`spec_gap_scan.py`) all live in the DevGate framework tree at `.devgate/`.
+#      This branch has no `.devgate/` and no submodule entry for it, so those
+#      three steps print NOT_RUN with the exact missing path and record it in the
+#      step summary. They are not silently green: a NOT_RUN line is emitted, an
+#      annotation is raised, and the summary labels the cell NOT_RUN.
+#
+#      The queue rule allows exactly this: "DevGate scanners are NOT_RUN where
+#      `.devgate/` is absent; Rust and OpenSpec gates must pass"
+#      (openspec/AUTOMATED-RUN-QUEUE.md, "Hard rules").
+#
+#   The negative control is the one loss worth naming: without it, a passing run
+#   proves the tree is well-formed, not that the validator would refuse anything.
+#   See docs/ci.md, "Gate cells that are NOT_RUN here".
+#
+# PIN
+#   `@fission-ai/openspec@1.13.0` is the CLI this tree was last validated with on
+#   this line (`openspec validate --all --strict`, 41 items). It is pinned on
+#   purpose: an unpinned CLI moves the gate under the tree whenever upstream
+#   publishes. `work/native-gates-and-bench` pins 1.14.3; adopting it here is a
+#   reviewed bump with the negative control re-run, not a side effect.
+
+name: Specs
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  specs:
+    name: Specs (openspec strict, DevGate cells gated on .devgate)
+    runs-on: [self-hosted, devgate-rustilio]
+    timeout-minutes: 15
+
+    env:
+      OPENSPEC_PACKAGE: "@fission-ai/openspec@1.13.0"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4 (fleet pin)
+        with:
+          submodules: false
+
+      - name: Install openspec CLI (pinned)
+        run: npm install --no-save --no-audit --no-fund "$OPENSPEC_PACKAGE"
+
+      - name: openspec validate (strict, hard gate)
+        run: |
+          set -uo pipefail
+          # A concurrent job's checkout on a shared runner can wipe
+          # node_modules/ between the install above and this step.
+          if [ ! -x node_modules/.bin/openspec ]; then
+            npm install --no-save --no-audit --no-fund "$OPENSPEC_PACKAGE"
+          fi
+          test -x node_modules/.bin/openspec || { echo "::error::openspec binary missing after re-install"; exit 1; }
+          out="$(node_modules/.bin/openspec validate --all --strict 2>&1)"; status=$?
+          printf '%s\n' "$out"
+          passed="$(printf '%s\n' "$out" | grep -cE '^✓ ' || true)"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::openspec strict validation failed (exit $status)"
+            exit 1
+          fi
+          if [ "${passed:-0}" -lt 1 ]; then
+            echo "::error::strict validation passed 0 items — a gate that evaluates nothing is not green"
+            exit 1
+          fi
+          echo "openspec strict validation passed ${passed} item(s)"
+
+      - name: Negative control (strict validation refuses malformed material)
+        # Blocking when the DevGate tree is present; NOT_RUN when it is not.
+        run: |
+          set -uo pipefail
+          ctl=".devgate/scripts/specs-validate-negative-control.sh"
+          if [ ! -f "$ctl" ]; then
+            echo "::warning::NOT_RUN: negative control — $ctl is absent on this branch (no .devgate submodule)"
+            echo "NOT_RUN negative-control: $ctl absent" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          bash "$ctl"
+
+      - name: Requirement-ID traceability (adoption report)
+        # ADVISORY ON PURPOSE: the marker set has not been adopted in this tree.
+        run: |
+          set -uo pipefail
+          tool=".devgate/scripts/spec_traceability.py"
+          if [ ! -f "$tool" ]; then
+            echo "::warning::NOT_RUN: traceability — $tool is absent on this branch (no .devgate submodule)"
+            echo "NOT_RUN traceability: $tool absent" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          out="$(python3 "$tool" --root . --report 2>&1)" || true
+          printf '%s\n' "$out" | tail -8
+          if ! python3 "$tool" --root . >/dev/null 2>&1; then
+            echo "::warning::requirement-ID traceability is not adopted yet (0 markers); strict format validation remains the blocking specs gate"
+          fi
+
+      - name: Spec gap scan (advisory)
+        run: |
+          set -uo pipefail
+          tool=".devgate/scripts/spec_gap_scan.py"
+          if [ ! -f "$tool" ]; then
+            echo "::warning::NOT_RUN: spec gap scan — $tool is absent on this branch (no .devgate submodule)"
+            echo "NOT_RUN gap-scan: $tool absent" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 "$tool" --root . | tail -30 || true
+
+      - name: Specs gate matrix
+        if: always()
+        run: |
+          {
+            echo "## Specs — gate matrix"
+            echo ""
+            echo "| Cell | Status |"
+            echo "| --- | --- |"
+            echo "| openspec validate --all --strict (pinned 1.13.0) | blocking, see the step result |"
+            if [ -f .devgate/scripts/specs-validate-negative-control.sh ]; then
+              echo "| Negative control | blocking, ran |"
+            else
+              echo "| Negative control | NOT_RUN — .devgate absent |"
+            fi
+            if [ -f .devgate/scripts/spec_traceability.py ]; then
+              echo "| Requirement-ID traceability | advisory, ran |"
+            else
+              echo "| Requirement-ID traceability | NOT_RUN — .devgate absent |"
+            fi
+            if [ -f .devgate/scripts/spec_gap_scan.py ]; then
+              echo "| Spec gap scan | advisory, ran |"
+            else
+              echo "| Spec gap scan | NOT_RUN — .devgate absent |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

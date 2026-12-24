@@ -61,7 +61,7 @@ listed here.
 - [x] 15 NVRTC candidate inventory
 - [ ] 16 CUDA version matrix (owner-scheduled device step)
 - [x] 25 repeated-L6 capture gate wiring
-- [ ] 26 CI03 workflow on this branch
+- [x] 26 CI03 workflow on this branch
 
 ## Wave 3 — driver readiness (safe, no hardware change)
 
