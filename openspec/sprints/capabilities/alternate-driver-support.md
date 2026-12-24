@@ -33,7 +33,7 @@ Full briefs: [`../../changes/alternate-driver-support/sprints/`](../../changes/a
 
 ## Queue outputs (2026-12-24)
 
-The overnight queue produced read-only planning artifacts and hardware-free
+The automated-run queue produced read-only planning artifacts and hardware-free
 harnesses; it did not change this capability or its specs:
 
 - `openspec/proposals/tree-inventory/` — the tree inventory, proposed ID map

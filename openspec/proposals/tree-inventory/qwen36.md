@@ -1,6 +1,6 @@
 # Qwen3.6 change packages — requirement inventory
 
-**Queue item:** 2 (see `openspec/OVERNIGHT-QUEUE.md`).
+**Queue item:** 2 (see `openspec/AUTOMATED-RUN-QUEUE.md`).
 
 **Method:** read-only parse of `openspec/changes/*/specs/*/spec.md`; no spec text was edited. Proposed IDs are suggestions, not markers. Outside `alternate-driver-support`, the tree has no `<!-- id: -->` markers, so every row below is a proposal for an owner decision, not a binding.
 

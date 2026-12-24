@@ -12,7 +12,7 @@ read as `NOT_RUN` with the blocker; never write a plausible value.
 | Commit SHA | | `git rev-parse HEAD` |
 | Workflow run id / URL | | `gh run list` / Actions |
 | Date and operator | | |
-| Queue item / sprint | | `openspec/OVERNIGHT-QUEUE.md` / sprint brief |
+| Queue item / sprint | | `openspec/AUTOMATED-RUN-QUEUE.md` / sprint brief |
 
 ## 2. Host
 

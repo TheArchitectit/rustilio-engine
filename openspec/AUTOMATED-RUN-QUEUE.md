@@ -1,15 +1,14 @@
-# Overnight OpenSpec queue
+# Automated OpenSpec run queue
 
-**State:** documented, not armed. The scheduler is not enabled; see "Enabling".
-**Branch:** `work/openspec-overnight` off `research/alternate-driver-support`.
-**Cadence (default):** one queue item per run, every 60 minutes, until 07:00
-local. Change this line and the cron if the owner chooses differently.
+**State:** on-demand automated run. No scheduler; one item per invocation.
+**Branch:** `work/openspec-automated-run` off `research/alternate-driver-support`.
+**Cadence:** one queue item per run, on demand. There is no cron.
 
 ## Why this scope
 
 Sprints 02–06 of `alternate-driver-support` cannot run unattended: they need an
 approved GPU host or VFIO guest, and they install or swap a kernel driver. An
-unattended loop must never do that. The queue therefore does the work that is
+automated run must never do that. The queue therefore does the work that is
 safe on a CPU: an inventory pass over the spec tree and runnable preparation for
 the blocked sprints. It does not mutate spec text beyond adding the new
 inventory files, and it makes no hardware claim.
@@ -44,8 +43,8 @@ Each item names its output path, so two runs never collide.
 
 ## Status (2026-12-24)
 
-All ten items were executed on `work/openspec-overnight` in one working session
-(no loop). Run logs: `docs/qa/overnight/2026-12-24T*-item-*.md`. Index:
+All ten items were executed on `work/openspec-automated-run` in one working session
+(no loop). Run logs: `docs/qa/automated-runs/2026-12-24T*-item-*.md`. Index:
 `openspec/proposals/tree-inventory/README.md`. Item 8 recorded one pre-existing
 parallel-suite flake (`anthropic_detected_tcp_reset_cannot_complete`); the test
 passed 3/3 in isolation and the gate was not retried into green.
@@ -54,14 +53,14 @@ passed 3/3 in isolation and the gate was not retried into green.
 
 ```sh
 cd /mnt/data/git/rustilio-engine
-git switch work/openspec-overnight 2>/dev/null || git switch -c work/openspec-overnight
+git switch work/openspec-automated-run 2>/dev/null || git switch -c work/openspec-automated-run
 
 # 1. claim the next unchecked item
-grep -n '^| [0-9]* |' openspec/OVERNIGHT-QUEUE.md
+grep -n '^| [0-9]* |' openspec/AUTOMATED-RUN-QUEUE.md
 
 # 2. do the work, writing the run log
-mkdir -p docs/qa/overnight
-LOG="docs/qa/overnight/$(date +%Y-%m-%dT%H%M)-item-NN.md"
+mkdir -p docs/qa/automated-runs
+LOG="docs/qa/automated-runs/$(date +%Y-%m-%dT%H%M)-item-NN.md"
 
 # 3. gates (a) — must pass
 cargo fmt --all -- --check
@@ -74,23 +73,22 @@ cargo build --locked --release --all-features
 # 4. commit one item, push
 git add -A -- openspec docs scripts ops
 git commit -m "openspec(queue): item NN — <title>"
-git push origin work/openspec-overnight
+git push origin work/openspec-automated-run
 ```
 
 The run log records: the item, what was produced, the exact gate exits, what is
 `NOT_RUN` and why, and the commit hash. A run that produced nothing still gets a
 log and a "no change" note; it does not commit an empty diff.
 
-## Enabling
+## Running on demand
 
-The queue is inert until a scheduler points at it. To arm it:
+There is no scheduler and nothing runs in the background. To run one item:
 
-1. Confirm the scope and cadence in the header (default: new branch, 60 min).
-2. Create one recurring job whose prompt is: "Run the next unchecked item in
-   `openspec/OVERNIGHT-QUEUE.md` per its run recipe; commit and push; stop."
-3. Watch the first two runs before leaving it unattended.
+1. Confirm the branch and read the header.
+2. Follow the run recipe for the next item, write the run log, commit, and push.
+3. Stop after one item; the next invocation picks up the next item.
 
-To disarm: delete the job. The branch stays; review it like any other.
+Every run is an explicit invocation; review the branch like any other.
 
 ## Stop conditions
 

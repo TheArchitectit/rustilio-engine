@@ -1,7 +1,7 @@
 # Tree inventory and proposals — index
 
-**Queue:** items 1–10 of `openspec/OVERNIGHT-QUEUE.md`, executed 2026-12-24 on
-`work/openspec-overnight`.
+**Queue:** items 1–10 of `openspec/AUTOMATED-RUN-QUEUE.md`, executed 2026-12-24 on
+`work/openspec-automated-run`.
 **Status:** proposal only. No `<!-- id: -->` marker, `// spec:` binding, or
 disposition-ledger row was added to an existing package.
 
@@ -48,5 +48,5 @@ dispositions.
 
 ## Run logs
 
-`docs/qa/overnight/2026-12-24T*-item-*.md` records each queue item: output,
+`docs/qa/automated-runs/2026-12-24T*-item-*.md` records each queue item: output,
 gate exits, `NOT_RUN` blockers, and the commit subject.

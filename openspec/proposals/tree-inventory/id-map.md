@@ -1,6 +1,6 @@
 # Proposed requirement-ID and disposition map
 
-**Queue item:** 4 (see `openspec/OVERNIGHT-QUEUE.md`).
+**Queue item:** 4 (see `openspec/AUTOMATED-RUN-QUEUE.md`).
 
 **Status:** proposal only. This file does not add a marker, a `// spec:` binding, or a disposition ledger row. Applying it is decision **D-1** and requires an owner to review each binding.
 

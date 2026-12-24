@@ -1,6 +1,6 @@
 # Disposition ledger review
 
-**Queue item:** 9 (see `openspec/OVERNIGHT-QUEUE.md`).
+**Queue item:** 9 (see `openspec/AUTOMATED-RUN-QUEUE.md`).
 **Scope:** `.guardrails/spec-dispositions.json` and the traceability gate.
 **Gate:** `python3 .devgate/scripts/spec_traceability.py --root . --require-dispositions`
 → **9/12 covered, 3 dispositioned, 0 unhandled**, exit 0. This is a local,
