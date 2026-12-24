@@ -63,6 +63,61 @@ listed here.
 - [ ] 25 repeated-L6 capture gate wiring
 - [ ] 26 build-host workflow on this branch
 
+## Wave 3 — driver readiness (safe, no hardware change)
+
+| # | Item | Output | Gate |
+| --- | --- | --- | --- |
+| 27 | Audit pinned nvdriver source for Ada/GB20x CUDA path coverage | `docs/research/nvdriver-ada.md` | source citations; no load |
+| 28 | build-host VFIO passthrough runbook: IOMMU group, guest, rollback | `docs/research/vfio-nvdriver-runbook.md` | commands inspect-only |
+| 29 | nvdriver lane preflight script and image template (no install) | `ops/ci/nvdriver-lane/` | dry-run + no-install test |
+| 30 | Harden `cuda-nvdriver` workflow: manual-only, no-install assertions | workflow + policy test | schedule absent; preflight fails closed |
+| 31 | Driver/userspace/NVRTC compatibility matrix | `docs/research/driver-matrix.md` | sourced cells; NOT_RUN named |
+
+### Wave 3 status
+
+- [ ] 27 nvdriver Ada source audit
+- [ ] 28 VFIO runbook
+- [ ] 29 lane preflight/image (no install)
+- [ ] 30 workflow hardening
+- [ ] 31 compatibility matrix
+
+## Wave 4 — dense engine buildout (safe CPU)
+
+| # | Item | Output | Gate |
+| --- | --- | --- | --- |
+| 32 | Q4_K packed-row decode proof against independent GGML values | decoder test | exact decoded bits; no GPU |
+| 33 | IQ2_XS/IQ1_S/IQ1_M/Q2_0 scalar decoders, one codec per item | decoder modules/tests | GGML reference vectors |
+| 34 | Dense FFN row-shard operator, synthetic 1/2/4-way | module/test | gate/up bitwise; down tolerance vs FP64 |
+| 35 | Closed shard manifest + loader validation | parser/tests | malformed/corrupt/fallback negatives |
+| 36 | Dense text adapter scaffold: config, tokenizer, head boundary | adapter/tests | no weights; exact tokenizer/head contract |
+| 37 | Layer-0 real FFN slice gate, data-gated | opt-in test/script | NOT_RUN without exact ranges |
+
+### Wave 4 status
+
+- [ ] 32 Q4_K row proof
+- [ ] 33a IQ2_XS decoder
+- [ ] 33b IQ1_S decoder
+- [ ] 33c IQ1_M decoder
+- [ ] 33d Q2_0 decoder
+- [ ] 34 dense FFN shard operator
+- [ ] 35 shard manifest validation
+- [ ] 36 dense text scaffold
+- [ ] 37 real FFN slice (data-gated)
+
+## Wave 5 — integration and audit
+
+| # | Item | Output | Gate |
+| --- | --- | --- | --- |
+| 38 | Reconcile CI/gates branch with driver branch | merge/rebase note | all four CI checks |
+| 39 | Run the build-host lane on this line | workflow/docs | green run recorded |
+| 40 | Evidence index and open-decisions ledger | `docs/research/INDEX.md` | links + statuses only |
+
+### Wave 5 status
+
+- [ ] 38 branch reconciliation
+- [ ] 39 build-host on driver line
+- [ ] 40 evidence index
+
 ## H-series — hardware, owner-gated only
 
 These are deliberately outside automation. Each names the host and the rollback.
