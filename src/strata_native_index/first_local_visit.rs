@@ -13,8 +13,8 @@ use super::mlp_boundary::NativeScalarMlpCore;
 use super::{
     NativeAttentionInputs, NativeScalarAttentionTailStep, NativeScalarControllerKind,
     NativeScalarCoreMessages, NativeScalarFp16Kv, NativeScalarFp16KvAppend, NativeScalarGqa,
-    NativeScalarGqaInputs, NativeScalarLagStage, NativeScalarLoopController, NativeScalarMlpStep,
-    NativeScalarPrecacheStep, NativeTensorReader, invalid,
+    NativeScalarGqaInputs, NativeScalarHead, NativeScalarLagStage, NativeScalarLoopController,
+    NativeScalarMlpStep, NativeScalarPrecacheStep, NativeTensorReader, invalid,
 };
 
 struct VisitCore {
@@ -339,6 +339,14 @@ pub struct NativeScalarTextBodyStep {
     pub position: u32,
     pub saved_residuals: [Vec<f32>; 4],
     pub current: Vec<f32>,
+}
+
+/// The native text head has been evaluated; all body state is still pending.
+#[must_use = "dropping the draft abandons the native text step"]
+pub struct NativeScalarTextHeadDraft<'a> {
+    body: NativeScalarTextBodyDraft<'a>,
+    mixed: Vec<f32>,
+    head: NativeScalarHead,
 }
 
 /// Pending first visit; dropping it abandons the cache and lag changes.
@@ -1904,6 +1912,24 @@ impl<R: Read + Seek> NativeScalarTextBody<'_, R> {
     /// Stage the full text body without a fourth controlled pass. The first
     /// coda layer retains the last core current as the final saved block.
     pub fn prepare(&mut self, current: &[f32]) -> Result<NativeScalarTextBodyDraft<'_>> {
+        self.prepare_with_reader(current).map(|(_, draft)| draft)
+    }
+
+    /// Stage a caller-provided normalized input through all visits, the final
+    /// depth query and the text head. This does not look up a token embedding.
+    /// Head errors or a dropped draft leave every accepted visit unchanged.
+    pub fn prepare_head(&mut self, current: &[f32]) -> Result<NativeScalarTextHeadDraft<'_>> {
+        let (reader, body) = self.prepare_with_reader(current)?;
+        let mixed =
+            reader.native_scalar_pre_head_depth(&body.saved_residuals()?, body.current())?;
+        let head = reader.eval_native_text_head_scalar(&mixed)?;
+        Ok(NativeScalarTextHeadDraft { body, mixed, head })
+    }
+
+    fn prepare_with_reader(
+        &mut self,
+        current: &[f32],
+    ) -> Result<(&mut NativeTensorReader<R>, NativeScalarTextBodyDraft<'_>)> {
         let position = self.next_position();
         for core in &self.coda {
             core.check_position(position)?;
@@ -1946,11 +1972,48 @@ impl<R: Read + Seek> NativeScalarTextBody<'_, R> {
                 coda.push(core.prepare(reader, first.current(), &[l0, l6, l12])?);
             }
         }
-        Ok(NativeScalarTextBodyDraft { first, coda })
+        Ok((reader, NativeScalarTextBodyDraft { first, coda }))
+    }
+}
+
+impl NativeScalarTextHeadDraft<'_> {
+    pub fn position(&self) -> u32 {
+        self.body.position()
+    }
+
+    /// The four-block depth mix, before final RMS normalization.
+    pub fn mixed(&self) -> &[f32] {
+        &self.mixed
+    }
+
+    pub fn head(&self) -> &NativeScalarHead {
+        &self.head
+    }
+
+    /// Publish all checked visit state and return the already evaluated head.
+    pub fn commit(self) -> NativeScalarHead {
+        self.body.commit();
+        self.head
     }
 }
 
 impl NativeScalarTextBodyDraft<'_> {
+    fn saved_residuals(&self) -> Result<[&[f32]; 4]> {
+        let prelude = &self.first.first.first.first.first.first.first.first.prelude;
+        let blocks = [
+            &prelude.visits[0],
+            &self.first.first.repeated.0,
+            &self.first.remaining[REPEAT_INTERIOR_OFFSET],
+            &self.coda[0],
+        ];
+        let [Some(l0), Some(l6), Some(l12), Some(l18)] =
+            blocks.map(|draft| draft.tail.output().saved_residual.as_deref())
+        else {
+            return Err(invalid("native text head lost a retained block"));
+        };
+        Ok([l0, l6, l12, l18])
+    }
+
     pub fn position(&self) -> u32 {
         self.first.position()
     }
@@ -2236,6 +2299,7 @@ mod tests {
         parts: BTreeMap<u64, Vec<u8>>,
         files: BTreeMap<u64, (PathBuf, usize)>,
         requested: Vec<Range>,
+        head: Option<fs::File>,
         fail_once_at: Option<u64>,
         prior_matching_reads: usize,
     }
@@ -2259,6 +2323,19 @@ mod tests {
                 .filter(|(_, len)| *len == dest.len())
             {
                 fs::File::open(path)?.read_exact(dest)?;
+            } else if let Some(head) = self.head.as_mut().filter(|_| {
+                if self.at == CODA_HEAD_QUERY || self.at == CODA_HEAD_NORM {
+                    return dest.len() == 4 * 2304;
+                }
+                let len = (CODA_HEAD_TOKENS * CODA_HEAD_ROW) as u64;
+                self.at.checked_sub(CODA_HEAD_START).is_some_and(|offset| {
+                    offset < len
+                        && offset.is_multiple_of(CODA_HEAD_TILE as u64)
+                        && dest.len() == (len - offset).min(CODA_HEAD_TILE as u64) as usize
+                })
+            }) {
+                head.seek(io::SeekFrom::Start(self.at))?;
+                head.read_exact(dest)?;
             } else {
                 return Err(io::Error::other("unplanned composed-visit read"));
             }
@@ -2392,6 +2469,7 @@ mod tests {
             size: hdr["size"].as_u64().unwrap(),
             at: 0,
             requested: vec![],
+            head: None,
             fail_once_at: None,
             prior_matching_reads: 0,
             files: BTreeMap::new(),
@@ -2941,6 +3019,7 @@ mod tests {
             size: hdr["size"].as_u64().unwrap(),
             at: 0,
             requested: vec![],
+            head: None,
             fail_once_at: None,
             prior_matching_reads: 0,
             files: BTreeMap::new(),
@@ -3052,6 +3131,7 @@ mod tests {
             size: hdr["size"].as_u64().unwrap(),
             at: 0,
             requested: vec![],
+            head: None,
             fail_once_at: None,
             prior_matching_reads: 0,
             files: BTreeMap::new(),
@@ -3281,6 +3361,7 @@ mod tests {
             size: hdr["size"].as_u64().unwrap(),
             at: 0,
             requested: vec![],
+            head: None,
             fail_once_at: None,
             prior_matching_reads: 0,
             files: BTreeMap::new(),
@@ -3723,6 +3804,7 @@ mod tests {
             size: hdr["size"].as_u64().unwrap(),
             at: 0,
             requested: vec![],
+            head: None,
             fail_once_at: None,
             prior_matching_reads: 0,
             files: BTreeMap::new(),
@@ -5003,7 +5085,7 @@ mod tests {
         check_native_text_body(true);
     }
 
-    fn check_native_text_body(late_error: bool) {
+    fn coda_fixtures() -> (Ranges, Vec<PrefixFixture>) {
         const PINS: [[&str; 5]; 6] = [
             [
                 "8b079da495bd4396a56a82b88ac744cdac4aa72f4d1c3270f9ffe5fa070012d8",
@@ -5059,6 +5141,23 @@ mod tests {
                 false,
             ));
         }
+        (source, fixtures)
+    }
+
+    fn coda_cores<'a>(
+        body: &'a NativeScalarTextBody<'_, Ranges>,
+    ) -> impl Iterator<Item = &'a VisitCore> {
+        second_repeat_pass_cores(&body.first).chain(&body.coda)
+    }
+
+    fn coda_input(p: usize) -> Vec<f32> {
+        (0..2304)
+            .map(|i| (((i * (97 + 20 * p) + 7 + 23 * p) % 503) as i32 - 251) as f32 / 128.0)
+            .collect()
+    }
+
+    fn check_native_text_body(late_error: bool) {
+        let (source, fixtures) = coda_fixtures();
         let mut reader = NativeTensorReader::open(source).unwrap();
         let cap = 48 * 256 * 1024;
         for (positions, bytes) in [(0, cap), (2, cap - 1), (65, 2 * cap - 1)] {
@@ -5071,23 +5170,16 @@ mod tests {
         assert_eq!(reader.source.requested.len(), 3);
         let mut body = reader.start_native_scalar_text_body(2, cap).unwrap();
         assert!(body.prepare(&[0.0]).is_err());
-        fn cores<'a>(
-            body: &'a NativeScalarTextBody<'_, Ranges>,
-        ) -> impl Iterator<Item = &'a VisitCore> {
-            second_repeat_pass_cores(&body.first).chain(&body.coda)
-        }
         let mut trace = Vec::new();
         for p in 0..2 {
             if late_error && p == 1 {
                 break;
             }
-            let input: Vec<_> = (0..2304)
-                .map(|i| (((i * (97 + 20 * p) + 7 + 23 * p) % 503) as i32 - 251) as f32 / 128.0)
-                .collect();
+            let input = coda_input(p);
             if late_error {
                 let accepted = |body: &NativeScalarTextBody<'_, Ranges>| {
                     assert_eq!(body.next_position(), 0);
-                    cores(body)
+                    coda_cores(body)
                         .map(|core| {
                             assert_eq!(core.cache.next_position(), 0);
                             assert_eq!(core.cache.readable_positions(), 0..0);
@@ -5179,7 +5271,7 @@ mod tests {
                 &step.saved_residuals[3],
                 &fixtures[41].phases[2][p]["output"],
             );
-            for (core, fixture) in cores(&body).zip(&fixtures) {
+            for (core, fixture) in coda_cores(&body).zip(&fixtures) {
                 assert_eq!(core.cache.next_position(), p as u32 + 1);
                 check_prefix_history(core, fixture, p);
             }
@@ -5196,5 +5288,127 @@ mod tests {
         }
         assert_eq!(&reader.into_inner().requested[3..], expected);
         assert_eq!(expected.len(), 2750);
+    }
+
+    const CODA_HEAD_QUERY: u64 = 510_976;
+    const CODA_HEAD_NORM: u64 = 1_286_656_256;
+    const CODA_HEAD_START: u64 = 1_286_665_472;
+    const CODA_HEAD_TOKENS: usize = 200_058;
+    const CODA_HEAD_ROW: usize = 1782;
+    const CODA_HEAD_TILE: usize = 128 * CODA_HEAD_ROW;
+
+    #[test]
+    #[ignore = "requires exact SQ10 body and coda-head captures with all unpadded output rows"]
+    fn native_text_head_matches_tagged_coda_logits_and_retries_last_tile() {
+        let (mut source, fixtures) = coda_fixtures();
+        let root = PathBuf::from(std::env::var("INKLING_NATIVE_CODA_HEAD").unwrap());
+        let bits = root.join("replay.tsv");
+        assert_eq!(
+            format!("{:x}", Sha256::digest(fs::read(&bits).unwrap())),
+            "5fa918068563d2fc083e61867ec7c4538385609fb0532bf082f199ae99206586",
+        );
+        let oracle = frames(&bits, "position");
+        source.head = Some(fs::File::open(root.join("ranges.strata")).unwrap());
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let mut body = reader
+            .start_native_scalar_text_body(2, 48 * 256 * 1024)
+            .unwrap();
+        let tile_reads: Vec<_> = (0..CODA_HEAD_TOKENS)
+            .step_by(128)
+            .map(|first| {
+                (
+                    CODA_HEAD_START + (first * CODA_HEAD_ROW) as u64,
+                    (CODA_HEAD_TOKENS - first).min(128) * CODA_HEAD_ROW,
+                )
+            })
+            .collect();
+        let history = |body: &NativeScalarTextBody<'_, Ranges>| {
+            coda_cores(body)
+                .map(|core| {
+                    let visible = core.cache.readable_positions();
+                    let rows: Vec<_> = visible
+                        .clone()
+                        .map(|p| {
+                            let (k, v) = core.cache.stored_bits(p).unwrap();
+                            (k.to_vec(), v.to_vec())
+                        })
+                        .collect();
+                    assert!(core.cache.stored_bits(core.cache.next_position()).is_err());
+                    (
+                        core.cache.next_position(),
+                        visible,
+                        rows,
+                        core_history(core),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        let mut expected: Vec<_> = fixtures
+            .iter()
+            .flat_map(|f| f.initial.iter().copied())
+            .collect();
+        for (p, reference) in oracle.iter().enumerate() {
+            let input = coda_input(p);
+            let old = history(&body);
+            assert_eq!(old.len(), 48);
+            let attempt: Vec<_> = fixtures
+                .iter()
+                .flat_map(|f| f.reads[p].iter().copied())
+                .chain([(CODA_HEAD_QUERY, 4 * 2304), (CODA_HEAD_NORM, 4 * 2304)])
+                .chain(tile_reads.iter().copied())
+                .collect();
+            if p == 0 {
+                let draft = body.prepare_head(&input).unwrap();
+                assert_eq!(draft.position(), 0);
+                f32_bits(draft.mixed(), &reference["mixed"]);
+                f32_bits(&draft.head().scores, &reference["scores"]);
+                drop(draft);
+            } else {
+                let source = &mut body
+                    .first
+                    .first
+                    .first
+                    .first
+                    .first
+                    .first
+                    .first
+                    .first
+                    .reader
+                    .source;
+                source.fail_once_at = Some(tile_reads.last().unwrap().0);
+                assert!(
+                    body.prepare_head(&input)
+                        .err()
+                        .unwrap()
+                        .to_string()
+                        .contains("injected")
+                );
+            }
+            expected.extend_from_slice(&attempt);
+            assert_eq!(body.next_position(), p as u32);
+            assert_eq!(history(&body), old);
+            let draft = body.prepare_head(&input).unwrap();
+            assert_eq!(draft.position(), p as u32);
+            f32_bits(draft.mixed(), &reference["mixed"]);
+            f32_bits(&draft.head().normalized, &reference["norm"]);
+            let step = draft.commit();
+            f32_bits(&step.scores, &reference["scores"]);
+            assert_eq!(
+                reference["winner"],
+                [
+                    step.winning_id as u32,
+                    step.scores[step.winning_id].to_bits()
+                ]
+            );
+            expected.extend(attempt);
+            assert_eq!(body.next_position(), p as u32 + 1);
+            for (core, fixture) in coda_cores(&body).zip(&fixtures) {
+                assert_eq!(core.cache.next_position(), p as u32 + 1);
+                check_prefix_history(core, fixture, p);
+            }
+        }
+        assert_eq!(oracle.len(), 2);
+        assert_eq!(tile_reads.len(), 1563);
+        assert_eq!(&reader.into_inner().requested[3..], expected);
     }
 }
