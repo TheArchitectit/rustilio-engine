@@ -28,12 +28,13 @@ mod expert_rows;
 mod first_local_visit;
 pub use first_local_visit::{
     NativeScalarFirstCoreBlockPrefix, NativeScalarFirstCoreBlockPrefixDraft,
-    NativeScalarFirstCoreBlockPrefixStep, NativeScalarFirstCorePrefix,
-    NativeScalarFirstCorePrefixDraft, NativeScalarFirstCorePrefixStep, NativeScalarFirstLocalDraft,
-    NativeScalarFirstLocalStep, NativeScalarFirstLocalVisit, NativeScalarLocalPrelude,
-    NativeScalarLocalPreludeDraft, NativeScalarLocalPreludeStep, NativeScalarMixedPrelude,
-    NativeScalarMixedPreludeDraft, NativeScalarMixedPreludeStep, NativeScalarTwoLocalDraft,
-    NativeScalarTwoLocalPrelude, NativeScalarTwoLocalStep,
+    NativeScalarFirstCoreBlockPrefixStep, NativeScalarFirstCorePassPrefix,
+    NativeScalarFirstCorePassPrefixDraft, NativeScalarFirstCorePassPrefixStep,
+    NativeScalarFirstCorePrefix, NativeScalarFirstCorePrefixDraft, NativeScalarFirstCorePrefixStep,
+    NativeScalarFirstLocalDraft, NativeScalarFirstLocalStep, NativeScalarFirstLocalVisit,
+    NativeScalarLocalPrelude, NativeScalarLocalPreludeDraft, NativeScalarLocalPreludeStep,
+    NativeScalarMixedPrelude, NativeScalarMixedPreludeDraft, NativeScalarMixedPreludeStep,
+    NativeScalarTwoLocalDraft, NativeScalarTwoLocalPrelude, NativeScalarTwoLocalStep,
 };
 mod gqa;
 pub use gqa::{NativeScalarGqa, NativeScalarGqaInputs, NativeScalarGqaOutput};
