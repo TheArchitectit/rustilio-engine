@@ -4,6 +4,9 @@
 **Owner:** CI operator + independent auditor.
 **Depends on:** Sprint 04.
 **State:** BLOCKED.
+**Branch scope:** `.github/workflows/cuda-nvdriver.yml` is present on this
+branch, so the evidence runs need only that workflow and host access. They do
+not depend on `.devgate/`, `docs/ci.md`, or `.github/workflows/specs.yml`.
 
 ## Steps
 

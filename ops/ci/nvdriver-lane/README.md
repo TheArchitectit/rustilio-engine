@@ -28,6 +28,11 @@ for a manual, warm-handoff experiment only.
 | `infra-info.patch` | Review text for the four `infra-info` changes (lane case, gated inventory, hermetic test, runbook section). **Not applied.** |
 | `../../.github/workflows/cuda-nvdriver.yml` | The workflow; manual-only, label `gpu-nvdriver`, never on `pull_request` |
 
+The DevGate wiring (`.devgate/`, `.github/workflows/specs.yml`, `docs/ci.md`,
+`.guardrails/scope.json`) lives on the CI-wiring branch. On a main-based clone
+the overlay rules and disposition ledger are inert until it merges; the
+workflow and the image template are usable regardless.
+
 ## Provisioning outline
 
 1. **Record the stock baseline first.** On the target GPU host or VFIO guest,
