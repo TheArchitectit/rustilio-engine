@@ -349,6 +349,19 @@ pub struct NativeScalarTextHeadDraft<'a> {
     head: NativeScalarHead,
 }
 
+/// Position-by-position native greedy decoding with no sampling or stopping policy.
+pub struct NativeScalarGreedyText<'a, R> {
+    body: NativeScalarTextBody<'a, R>,
+    pending_token: usize,
+}
+
+/// A greedy step with both visit state and the next input ID still pending.
+#[must_use = "dropping the draft abandons the visit state and greedy token"]
+pub struct NativeScalarGreedyTextDraft<'a> {
+    token: &'a mut usize,
+    head: NativeScalarTextHeadDraft<'a>,
+}
+
 /// Pending first visit; dropping it abandons the cache and lag changes.
 #[must_use = "dropping the draft abandons the visit"]
 pub struct NativeScalarFirstLocalDraft<'a>(VisitDraft<'a>);
@@ -1904,6 +1917,58 @@ impl NativeScalarSecondRepeatPassPrefixDraft<'_> {
     }
 }
 
+impl<'a, R: Read + Seek> NativeScalarTextBody<'a, R> {
+    /// Use a caller-given next unconsumed token as the seed, then feed back
+    /// the deterministic maximum score after each accepted step.
+    pub fn into_greedy(self, seed: usize) -> NativeScalarGreedyText<'a, R> {
+        NativeScalarGreedyText {
+            body: self,
+            pending_token: seed,
+        }
+    }
+}
+
+impl<R: Read + Seek> NativeScalarGreedyText<'_, R> {
+    pub fn next_position(&self) -> u32 {
+        self.body.next_position()
+    }
+
+    pub fn pending_token(&self) -> usize {
+        self.pending_token
+    }
+
+    /// Evaluate the pending ID without publishing it or any visit state.
+    /// The caller determines when to stop and whether a prepared step commits.
+    pub fn prepare_next(&mut self) -> Result<NativeScalarGreedyTextDraft<'_>> {
+        let head = self.body.prepare_token(self.pending_token)?;
+        Ok(NativeScalarGreedyTextDraft {
+            token: &mut self.pending_token,
+            head,
+        })
+    }
+}
+
+impl NativeScalarGreedyTextDraft<'_> {
+    pub fn position(&self) -> u32 {
+        self.head.position()
+    }
+
+    pub fn input_token(&self) -> usize {
+        *self.token
+    }
+
+    pub fn head(&self) -> &NativeScalarHead {
+        self.head.head()
+    }
+
+    /// Publish the accepted visit state and queue the winning ID for feedback.
+    pub fn commit(self) -> NativeScalarHead {
+        let head = self.head.commit();
+        *self.token = head.winning_id;
+        head
+    }
+}
+
 impl<R: Read + Seek> NativeScalarTextBody<'_, R> {
     pub fn next_position(&self) -> u32 {
         self.first.next_position()
@@ -2341,6 +2406,7 @@ mod tests {
                 if TOKEN_EMBEDDING_READS
                     .iter()
                     .flatten()
+                    .chain(&GREEDY_EMBEDDING_READS)
                     .any(|&r| r == (self.at, dest.len()))
                 {
                     return true;
@@ -5439,10 +5505,14 @@ mod tests {
         [(464_483_584, 9216), (520_232, 4), (1_347_328, 2304)],
     ];
 
-    #[test]
-    #[ignore = "requires paired SQ10 tagged token-to-head visits and all unpadded output rows"]
-    fn native_text_token_ids_match_tagged_full_step_and_abandon_cleanly() {
-        let root = PathBuf::from(std::env::var("INKLING_NATIVE_TOKEN_STEP").unwrap());
+    const GREEDY_EMBEDDING_READS: [Range; 3] =
+        [(464_483_584, 9216), (645_288, 4), (73_379_584, 2304)];
+
+    fn token_step_fixtures(
+        root: &Path,
+        fixture_sha: &str,
+        output_sha: &str,
+    ) -> (Ranges, Vec<PrefixFixture>, Vec<Phases>) {
         let captures = root.join("replay");
         let meta = Path::new(&std::env::var("INKLING_NATIVE_METADATA").unwrap()).join("sq10");
         let hdr = json(&meta.join("header.json"));
@@ -5462,10 +5532,7 @@ mod tests {
             ]),
         };
         let manifest = fs::read(root.join("fixture-pins.json")).unwrap();
-        assert_eq!(
-            format!("{:x}", Sha256::digest(&manifest)),
-            "d25eb20301bf77f3e5125f08a8763af55b2983664e32c69c25d9b6ceb0603a5b"
-        );
+        assert_eq!(format!("{:x}", Sha256::digest(&manifest)), fixture_sha);
         let pinned: Vec<[String; 5]> = serde_json::from_slice(&manifest).unwrap();
         assert_eq!(pinned.len(), 48);
         let fixtures: Vec<_> = pinned
@@ -5490,9 +5557,21 @@ mod tests {
         let output = captures.join("head.tsv");
         assert_eq!(
             format!("{:x}", Sha256::digest(fs::read(&output).unwrap())),
-            "0e5714058aa7c55746567ad639ffe677805eb1c2c3761d7c8d5b565e157014c6"
+            output_sha
         );
         let oracle = frames(&output, "position");
+        (source, fixtures, oracle)
+    }
+
+    #[test]
+    #[ignore = "requires paired SQ10 tagged token-to-head visits and all unpadded output rows"]
+    fn native_text_token_ids_match_tagged_full_step_and_abandon_cleanly() {
+        let root = PathBuf::from(std::env::var("INKLING_NATIVE_TOKEN_STEP").unwrap());
+        let (source, fixtures, oracle) = token_step_fixtures(
+            &root,
+            "d25eb20301bf77f3e5125f08a8763af55b2983664e32c69c25d9b6ceb0603a5b",
+            "0e5714058aa7c55746567ad639ffe677805eb1c2c3761d7c8d5b565e157014c6",
+        );
         let mut reader = NativeTensorReader::open(source).unwrap();
         let mut body = reader
             .start_native_scalar_text_body(2, 48 * 256 * 1024)
@@ -5578,6 +5657,113 @@ mod tests {
         }
         assert!(body.prepare_token(0).is_err());
         assert_eq!(oracle.len(), 2);
+        assert_eq!(&reader.into_inner().requested[3..], expected);
+    }
+
+    #[test]
+    #[ignore = "requires paired SQ10 greedy autoregressive captures with tagged winner feedback"]
+    fn native_text_greedy_feedback_matches_tagged_scores_and_retries() {
+        let root = PathBuf::from(std::env::var("INKLING_NATIVE_GREEDY").unwrap());
+        let (source, fixtures, oracle) = token_step_fixtures(
+            &root,
+            "a97796119cdd33e1ae909818164217d67dd4ae0f666a3eeffd0dd9d87c3e115f",
+            "94947bc9bbe062dce5b91c9f417cbaf60af830cc9143f02c06e590f161634b30",
+        );
+        let mut reader = NativeTensorReader::open(source).unwrap();
+        let mut greedy = reader
+            .start_native_scalar_text_body(2, 48 * 256 * 1024)
+            .unwrap()
+            .into_greedy(0);
+        let mut expected: Vec<_> = fixtures
+            .iter()
+            .flat_map(|f| f.initial.iter().copied())
+            .collect();
+        let suffix = [(CODA_HEAD_QUERY, 4 * 2304), (CODA_HEAD_NORM, 4 * 2304)]
+            .into_iter()
+            .chain((0..CODA_HEAD_TOKENS).step_by(128).map(|id| {
+                (
+                    CODA_HEAD_START + (id * CODA_HEAD_ROW) as u64,
+                    (CODA_HEAD_TOKENS - id).min(128) * CODA_HEAD_ROW,
+                )
+            }))
+            .collect::<Vec<_>>();
+        let step_reads = |p: usize| {
+            [TOKEN_EMBEDDING_READS[0], GREEDY_EMBEDDING_READS][p]
+                .into_iter()
+                .chain(fixtures.iter().flat_map(|f| f.reads[p].iter().copied()))
+                .chain(suffix.iter().copied())
+                .collect::<Vec<_>>()
+        };
+        let check = |draft: &NativeScalarGreedyTextDraft<'_>, p: usize, input_token: usize| {
+            assert_eq!(draft.position(), p as u32);
+            assert_eq!(draft.input_token(), input_token);
+            f32_bits(draft.head.mixed(), &oracle[p]["mixed"]);
+            f32_bits(&draft.head().normalized, &oracle[p]["norm"]);
+            f32_bits(&draft.head().scores, &oracle[p]["scores"]);
+            assert_eq!(
+                oracle[p]["winner"],
+                [
+                    draft.head().winning_id as u32,
+                    draft.head().scores[draft.head().winning_id].to_bits()
+                ]
+            );
+        };
+        let first = greedy.prepare_next().unwrap();
+        check(&first, 0, 0);
+        let generated = first.commit().winning_id;
+        assert_eq!(generated, 31274);
+        expected.extend(step_reads(0));
+        assert_eq!(greedy.pending_token(), generated);
+        let source = &mut greedy
+            .body
+            .first
+            .first
+            .first
+            .first
+            .first
+            .first
+            .first
+            .first
+            .reader
+            .source;
+        source.fail_once_at = Some(suffix.last().unwrap().0);
+        assert!(
+            greedy
+                .prepare_next()
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("injected")
+        );
+        expected.extend(step_reads(1));
+        let assert_still_first = |greedy: &NativeScalarGreedyText<'_, Ranges>| {
+            assert_eq!(greedy.pending_token(), generated);
+            assert_eq!(greedy.next_position(), 1);
+            for (core, fixture) in coda_cores(&greedy.body).zip(&fixtures) {
+                assert_eq!(core.cache.next_position(), 1);
+                assert_eq!(core.cache.readable_positions(), 0..1);
+                assert!(core.cache.stored_bits(1).is_err());
+                check_prefix_history(core, fixture, 0);
+            }
+        };
+        assert_still_first(&greedy);
+        let abandoned = greedy.prepare_next().unwrap();
+        check(&abandoned, 1, generated);
+        drop(abandoned);
+        expected.extend(step_reads(1));
+        assert_still_first(&greedy);
+        let retry = greedy.prepare_next().unwrap();
+        check(&retry, 1, generated);
+        assert_eq!(retry.commit().winning_id, 151056);
+        expected.extend(step_reads(1));
+        assert_eq!(greedy.pending_token(), 151056);
+        assert_eq!(greedy.next_position(), 2);
+        for (core, fixture) in coda_cores(&greedy.body).zip(&fixtures) {
+            assert_eq!(core.cache.next_position(), 2);
+            check_prefix_history(core, fixture, 1);
+        }
+        assert!(greedy.prepare_next().is_err());
+        assert_eq!(greedy.pending_token(), 151056);
         assert_eq!(&reader.into_inner().requested[3..], expected);
     }
 }
