@@ -34,12 +34,13 @@ pub use first_local_visit::{
     NativeScalarFirstLocalDraft, NativeScalarFirstLocalStep, NativeScalarFirstLocalVisit,
     NativeScalarFirstRepeatBlockPrefix, NativeScalarFirstRepeatBlockPrefixDraft,
     NativeScalarFirstRepeatBlockPrefixStep, NativeScalarFirstRepeatInputs,
-    NativeScalarFirstRepeatPrefix, NativeScalarFirstRepeatPrefixDraft,
-    NativeScalarFirstRepeatPrefixStep, NativeScalarFirstRepeatedDraft,
-    NativeScalarFirstRepeatedStep, NativeScalarFirstRepeatedVisit, NativeScalarLocalPrelude,
-    NativeScalarLocalPreludeDraft, NativeScalarLocalPreludeStep, NativeScalarMixedPrelude,
-    NativeScalarMixedPreludeDraft, NativeScalarMixedPreludeStep, NativeScalarTwoLocalDraft,
-    NativeScalarTwoLocalPrelude, NativeScalarTwoLocalStep,
+    NativeScalarFirstRepeatPassPrefix, NativeScalarFirstRepeatPassPrefixDraft,
+    NativeScalarFirstRepeatPassPrefixStep, NativeScalarFirstRepeatPrefix,
+    NativeScalarFirstRepeatPrefixDraft, NativeScalarFirstRepeatPrefixStep,
+    NativeScalarFirstRepeatedDraft, NativeScalarFirstRepeatedStep, NativeScalarFirstRepeatedVisit,
+    NativeScalarLocalPrelude, NativeScalarLocalPreludeDraft, NativeScalarLocalPreludeStep,
+    NativeScalarMixedPrelude, NativeScalarMixedPreludeDraft, NativeScalarMixedPreludeStep,
+    NativeScalarTwoLocalDraft, NativeScalarTwoLocalPrelude, NativeScalarTwoLocalStep,
 };
 mod gqa;
 pub use gqa::{NativeScalarGqa, NativeScalarGqaInputs, NativeScalarGqaOutput};
