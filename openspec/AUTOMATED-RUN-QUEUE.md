@@ -56,7 +56,7 @@ listed here.
 - [x] 17 speculative verifier on SmolLM2
 - [x] 18 batched SmolLM2 experiment
 - [x] 22 generalized bank-ceiling harness
-- [ ] 24 benchmark harness v2
+- [x] 24 benchmark harness v2
 - [ ] 23 async-ring scheduler skeleton
 - [ ] 15 NVRTC candidate inventory
 - [ ] 16 CUDA version matrix (owner-scheduled device step)
