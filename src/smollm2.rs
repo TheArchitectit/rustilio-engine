@@ -1,4 +1,6 @@
 //! Local CPU bring-up for one pinned Llama-layout checkpoint. No network, no GPU fallback.
+mod speculative;
+
 use crate::{Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token};
 use candle_core::{DType, Device, IndexOp, Tensor};
 use candle_nn::{
@@ -8,6 +10,8 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{fs::File, io::Read, path::Path};
 use tokenizers::Tokenizer;
+
+pub use speculative::{DraftSource, PromptLookup, SpecStats};
 
 pub const MODEL_ID: &str = "HuggingFaceTB/SmolLM2-135M-Instruct";
 pub const REVISION: &str = "12fd25f77366fa6b3b4b768ec3050bf629380bac";
@@ -194,7 +198,7 @@ impl ModelSession for Session<'_> {
     }
 }
 impl Session<'_> {
-    fn forward(&mut self, inputs: &[Token]) -> Result<Vec<f32>> {
+    fn validate(&self, inputs: &[Token]) -> Result<()> {
         let spec = self.model.spec();
         if self.failed
             || inputs.is_empty()
@@ -205,6 +209,11 @@ impl Session<'_> {
                 "invalid SmolLM2 session state, context or token",
             ));
         }
+        Ok(())
+    }
+
+    fn forward(&mut self, inputs: &[Token]) -> Result<Vec<f32>> {
+        self.validate(inputs)?;
         // A tensor error can leave only some layer caches advanced; fail that session closed.
         self.failed = true;
         let logits = self.eval(inputs).map_err(|e| external("CPU forward", e))?;
@@ -214,6 +223,17 @@ impl Session<'_> {
     }
 
     fn eval(&mut self, inputs: &[Token]) -> TensorResult<Vec<f32>> {
+        let m = self.model;
+        let n = inputs.len();
+        let x = self.hidden(inputs)?;
+        let last = m.norm.forward(&x)?.i((0, n - 1, ..))?;
+        m.head.forward(&last.unsqueeze(0)?)?.squeeze(0)?.to_vec1()
+    }
+
+    /// Advance the KV cache by `inputs` and return the hidden state at every
+    /// new position. Logits are applied by the caller: one row for a decode
+    /// step, every row for speculative block verification.
+    fn hidden(&mut self, inputs: &[Token]) -> TensorResult<Tensor> {
         let m = self.model;
         let n = inputs.len();
         let total = self.used + n;
@@ -241,8 +261,7 @@ impl Session<'_> {
         for (layer, cache) in m.layers.iter().zip(&mut self.kv) {
             x = layer.forward(&m.config, &x, &cos, &sin, mask.as_ref(), cache)?;
         }
-        let last = m.norm.forward(&x)?.i((0, n - 1, ..))?;
-        m.head.forward(&last.unsqueeze(0)?)?.squeeze(0)?.to_vec1()
+        Ok(x)
     }
 }
 
