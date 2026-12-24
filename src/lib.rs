@@ -2,6 +2,7 @@
 
 #[cfg(feature = "cuda")]
 pub mod cuda;
+pub mod driver;
 pub mod fixtures;
 #[cfg(feature = "gguf")]
 pub mod gguf;
@@ -45,6 +46,7 @@ pub enum Error {
     Request(&'static str),
     InvalidLogits,
     Backend(String),
+    Driver(String),
 }
 
 impl std::fmt::Display for Error {
@@ -54,6 +56,7 @@ impl std::fmt::Display for Error {
             Self::Request(msg) => write!(out, "invalid request: {msg}"),
             Self::InvalidLogits => write!(out, "model returned invalid logits"),
             Self::Backend(msg) => write!(out, "{msg}"),
+            Self::Driver(msg) => write!(out, "{msg}"),
         }
     }
 }
