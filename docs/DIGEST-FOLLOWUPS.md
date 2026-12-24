@@ -3,4 +3,5 @@
 Items caught by the ArchitectIT daily digest and routed here by the backlog bridge (NEXT ids = Mission Control hit-list). Triage in MC; do not edit ids.
 
 ## Open
+- [ ] **NEXT-260 —** **Project N102's futures join-up; a lab-held candidate list on the coating is already 2-6 REPOS... resume.  *(source: digest 2026-09-29)*.  *(digest: 2026-09-29; source: MC hit-list)*
 - [ ] **NEXT-156 —** Inspect the Project N102 worktree reporting ~14,000 dirty files before it gets worse — that size of uncommitted delta is either a build-artifact leak or lost work.  *(source: digest 2026-09-14)*.  *(digest: 2026-09-14; source: MC hit-list)*
