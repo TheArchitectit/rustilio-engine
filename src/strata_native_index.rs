@@ -40,7 +40,9 @@ pub use first_local_visit::{
     NativeScalarFirstRepeatedDraft, NativeScalarFirstRepeatedStep, NativeScalarFirstRepeatedVisit,
     NativeScalarLocalPrelude, NativeScalarLocalPreludeDraft, NativeScalarLocalPreludeStep,
     NativeScalarMixedPrelude, NativeScalarMixedPreludeDraft, NativeScalarMixedPreludeStep,
-    NativeScalarTwoLocalDraft, NativeScalarTwoLocalPrelude, NativeScalarTwoLocalStep,
+    NativeScalarSecondRepeatPrefix, NativeScalarSecondRepeatPrefixDraft,
+    NativeScalarSecondRepeatPrefixStep, NativeScalarTwoLocalDraft, NativeScalarTwoLocalPrelude,
+    NativeScalarTwoLocalStep,
 };
 mod gqa;
 pub use gqa::{NativeScalarGqa, NativeScalarGqaInputs, NativeScalarGqaOutput};
