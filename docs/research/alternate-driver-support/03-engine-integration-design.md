@@ -167,7 +167,7 @@ device range check (Request)            src/cuda.rs:54-56
 libcuda loadability gate (Backend)      src/cuda.rs:57-60
 CudaContext::new                        src/cuda.rs:61
 ctx.name() / compute_capability()       src/cuda.rs:62-65
-NVRTC compile for compute_{maj}{min}    src/cuda.rs:66  -> compile() :18-37
+NVRTC compile for compute_{maj}{min}    src/cuda.rs:61,105  -> compile() :18-37
 load three kernels                      src/cuda.rs:67-75
 new_stream                              src/cuda.rs:76
 build description string                src/cuda.rs:82
