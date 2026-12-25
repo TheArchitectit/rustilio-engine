@@ -13,7 +13,9 @@ audit to its last authoring commit
 `7eeb14d4101a74a3ce888921788b8681cd29dbb1`, which is that row's pinned state.
 `nvrtc-pin-first-only` is newer still: it landed at
 `22c34bccff7bda05936388c050b73b2f553c409a`, and the release commit contains that
-pin.
+pin. `cuda-loader-interposer-bound` is the newest: it landed at
+`8b1d3d59b4ff29b8b93b26f4e75fec74674f9f2b` after the release commit and records
+its authored-at commit as `recorded-no-citations`.
 
 A later commit that touches a package moves that package's last-commit SHA past
 its row here; the next regeneration (task 5.11 discipline) records the movement.
@@ -58,7 +60,7 @@ records provenance, not proof.
 
 ## Summary
 
-56 packages: **10 pinned**, **45 recorded-no-citations**, **1 new-this-wave**.
+56 packages: **10 pinned**, **46 recorded-no-citations**, **0 new-this-wave**.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
   `driver-offline-preflight`,
@@ -69,10 +71,10 @@ records provenance, not proof.
 - `nvrtc-pin-first-only` is pinned at its landed commit
   `22c34bccff7bda05936388c050b73b2f553c409a`; the wave it was cut from is
   `80e3fe59271c5650111e9a72659288ab3fead2d5`.
-- `cuda-loader-interposer-bound` is new in this uncommitted wave: it was cut
-  from `085079c336e31a0ee079fc385cf158fc6362587c`, cites no full SHA yet, and
-  the post-commit audit records its authored-at commit and citation state once
-  the package lands.
+- `cuda-loader-interposer-bound` landed at
+  `8b1d3d59b4ff29b8b93b26f4e75fec74674f9f2b` (cut from
+  `085079c336e31a0ee079fc385cf158fc6362587c`); it cites no full 40-character
+  SHA, so it records the authored-at commit as `recorded-no-citations`.
 - driver-offline-preflight advances to `pinned` at its last authoring commit
   `7eeb14d4101a74a3ce888921788b8681cd29dbb1`; the four full-SHA identity-chain
   citations were already present. The post-commit audit corrected the stale
@@ -91,7 +93,7 @@ records provenance, not proof.
 | --- | --- | --- | --- | --- |
 | alpha-release-discipline | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | c14714639a3c10e298026248d7d398d03fc423d7 | pinned |
 | alternate-driver-support | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 6c90caa1d2140725a9cfecef1ae25d03c288249f | pinned |
-| cuda-loader-interposer-bound | base 085079c336e31a0ee079fc385cf158fc6362587c | 2026-12-25 | none | new-this-wave |
+| cuda-loader-interposer-bound | 8b1d3d59b4ff29b8b93b26f4e75fec74674f9f2b | 2026-12-25 | none | recorded-no-citations |
 | driver-offline-preflight | 22c34bccff7bda05936388c050b73b2f553c409a | 2026-12-25 | 526f1d916d6c9eb6f981f4cbe8e168ec9f361e10, e7edb3195ac005f44141638325e726735cdc3973, a03e4123f42357c3dded2f2abe719704ac4284ce, 107c1110a4d2defad8a6c8e91f38e81ead25d367 | pinned |
 | evidence-governance-addenda | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e, 36ebf8bc7cf4b7b66dea07dd5737239dea830369, 526f1d916d6c9eb6f981f4cbe8e168ec9f361e10, 83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8 | pinned |
 | inkling2-coda-continuation | 4ca27d0816dfddf81c70ebdc2612c471d5b3f696 | 2026-12-22 | none | recorded-no-citations |

@@ -299,11 +299,13 @@ complete merely because a script exists.
 
 ## Proof-gate disposition (tracked debt, never a green)
 
-Current ledger state: **26/58 requirements PROVEN** from source markers;
+Current ledger state: **27/59 requirements PROVEN** from source markers;
 **32 UNPROVEN** (tracked debt — Waves 2-3/5.9 work and the hardware-blocked
-rows), plus the gap manifest itself unaccepted. (The close-out snapshot was
-14/46; the later waves raised the totals and the proven count without changing
-the 32 unproven.) The gate FAILS on exactly those, and it must:
+rows), plus the gap manifest itself unaccepted (33 proof failures). (The
+close-out snapshot was 14/46; the later waves raised the totals and the proven
+count without changing the 32 unproven; the GAP-DRV-09 exit added the proven
+`drv-sel-07` bound to `src/cuda_soname.rs`.) The gate FAILS on exactly those,
+and it must:
 
 - `seal-gap-acceptance.py` REFUSES to seal a manifest whose entries are absences
   ("a recorded absence is a gap record, not a proof"). An absence-only manifest

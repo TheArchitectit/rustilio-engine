@@ -8,11 +8,11 @@ through the real interposer with the loader passed in. It adds one requirement,
 
 ## The rule, read from the code
 
-`driver_soname_alias` (`src/cuda_soname.rs:46-58`) is the whole decision
+`driver_soname_alias` (`src/cuda_soname.rs:47-59`) is the whole decision
 surface. It splits the requested bytes at the last `/` into `(dir, name)`
-(`rposition`, `:47-50`; no separator means the whole input is the name, `:49`),
-and rewrites only when `name == b"libcuda.so"` byte-exact (`:51-53`). The
-rewrite copies `dir` unchanged and appends `b"libcuda.so.1"` (`:54-57`), so it
+(`rposition`, `:48-51`; no separator means the whole input is the name, `:49`),
+and rewrites only when `name == b"libcuda.so"` byte-exact (`:52-54`). The
+rewrite copies `dir` unchanged and appends `b"libcuda.so.1"` (`:55-58`), so it
 is path-preserving and exactly two bytes longer.
 
 Consequences the bound states, all derived from that split, not asserted beside
@@ -27,26 +27,26 @@ it:
 ## The interposer
 
 The interposer is split so the forward is testable without a loader.
-`interposed_open` (`src/cuda_soname.rs:96-115`) takes the real loader as a
+`interposed_open` (`src/cuda_soname.rs:97-115`) takes the real loader as a
 function pointer and holds the whole decision: a null filename forwards
-unchanged (`:97-100`); a matched alias is opened first (`:103-110`); when it
+unchanged (`:98-100`); a matched alias is opened first (`:103-110`); when it
 succeeds the handle is returned, and when it fails (or the `CString` build
-fails) the original name is retried unchanged (`:112-113`). The exported
-`dlopen` (`:86-91`) only resolves the real loader once via
-`dlsym(RTLD_NEXT, "dlopen")` (`real_dlopen`, `:68-78`) and calls
+fails) the original name is retried unchanged (`:112-114`). The exported
+`dlopen` (`:87-92`) only resolves the real loader once via
+`dlsym(RTLD_NEXT, "dlopen")` (`real_dlopen`, `:69-79`) and calls
 `interposed_open`; it is the only `#[unsafe(no_mangle)]` item, and `dlsym` is
-used internally, so no other symbol is interposed. `anchor` (`:119-121`) takes
+used internally, so no other symbol is interposed. `anchor` (`:120-122`) takes
 the address of the interposed `dlopen` so the linker keeps the object; the two
 call sites are `src/cuda.rs:32` and `:82`.
 
 ## The enumeration tests
 
-`tests` (`src/cuda_soname.rs:123-269`) is `#[cfg(test)]`, always run, no
+`tests` (`src/cuda_soname.rs:124-279`) is `#[cfg(test)]`, always run, no
 `#[ignore]`, no real library and no device. The loader function pointer is the
 only double, and it stands in for control flow only (D-REV-2):
 
 - `driver_alias_decision_table_covers_exact_name_and_near_misses`
-  (`:168-212`) drives a `TABLE` of `(requested, expected)` through the real
+  (`:165-207`) drives a `TABLE` of `(requested, expected)` through the real
   helper. It carries the intended change for the bare and path spellings
   (`libcuda.so`, `/libcuda.so`, `/x/libcuda.so`, a toolkit `lib64` path),
   prefix-only behaviour (`libcuda.so.bak/libcuda.so`), duplicate separators
@@ -56,23 +56,26 @@ only double, and it stands in for control flow only (D-REV-2):
   (`libcuda.so.1`, `.12`, `.stub`, `.bak`), `libcuda.so64`, `xlibcuda.so`,
   `libcudart.so`, `libnvrtc.so.12`, `libnvidia-ml.so.1`, `libc.so.6`, and the
   prefix-only non-matches.
-- `driver_alias_preserves_the_directory_prefix_and_other_bytes` (`:214-222`)
+- `driver_alias_preserves_the_directory_prefix_and_other_bytes` (`:211-217`)
   asserts the result is the preserved prefix plus `libcuda.so.1`, exactly two
   bytes longer.
-- `interposer_forwards_the_alias_first_then_the_original_name` (`:227-257`)
+- `interposer_forwards_the_alias_first_then_the_original_name` (`:224-252`)
   runs the real `interposed_open` against recording loaders and asserts the four
   forward clauses: a match opens `libcuda.so.1` once with the caller's exact
   flags and returns that handle; a rejected alias retries the original name with
   the same flags; a near miss is forwarded directly, once; a null filename is
   forwarded. This is the forward path the decision table cannot reach.
-- `anchor_call_sites_remain_at_the_cuda_entry_points` (`:260-268`) reads
+- `anchor_call_sites_remain_at_the_cuda_entry_points` (`:257-265`) reads
   `src/cuda.rs` with `include_str!` and asserts both entry points still call
   `cuda_soname::anchor()`, so deleting either reference fails a test rather than
   silently un-linking the interposition.
+- `exactly_one_symbol_is_interposed` (`:270-278`) reads this module's source
+  and asserts exactly one `#[unsafe(no_mangle)]` export and no `export_name`,
+  so a second interposed symbol fails a test instead of widening the bound.
 
 ## Documentation
 
-The `# Bound` module-doc section (`src/cuda_soname.rs:13-39`) states the same
+The `# Bound` module-doc section (`src/cuda_soname.rs:13-40`) states the same
 limits and cites `docs/review-2026/gaps.md` GAP-DRV-09. The duplicated alias
 table that had lived in `src/cuda.rs` was removed and replaced by a two-line
 pointer comment (`src/cuda.rs:420-421`) at the test module that now owns it, so

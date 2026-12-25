@@ -410,6 +410,9 @@ library, no real loader call) now carries:
   with `include_str!` and asserts both entry points still reference
   `cuda_soname::anchor()`, so deleting one fails a test instead of silently
   un-linking the interposition.
+- `exactly_one_symbol_is_interposed` -- asserts exactly one
+  `#[unsafe(no_mangle)]` export and no `export_name`, so a second interposed
+  symbol fails a test.
 
 The module docs gained a `# Bound` section stating the same limits: only the
 exact unversioned final component, path-preserving rewrite to `libcuda.so.1`,
@@ -420,8 +423,8 @@ interposition). It cites `GAP-DRV-09`.
 
 The duplicated alias table at the old `src/cuda.rs:420-447` was removed and
 replaced by a two-line pointer comment, so `src/cuda.rs` shrank from 448 to 421
-lines (soft 300 / hard 500 still far away) and `src/cuda_soname.rs` is 269
-lines (the `# Bound` docs, the split forward, and four tests).
+lines (soft 300 / hard 500 still far away) and `src/cuda_soname.rs` is 279
+lines (the `# Bound` docs, the split forward, and five tests).
 
 This addendum changes no spec row and ticks no checkbox; the cargo test row is
 `NOT_RUN(builds paused)`, the code and tests are `inspected` statically only.

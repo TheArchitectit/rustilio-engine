@@ -3,10 +3,10 @@
 ## Why
 
 The process exports a global, `#[unsafe(no_mangle)]` `dlopen`
-(`src/cuda_soname.rs:86-91`) so an unversioned `libcuda.so` lookup binds the
+(`src/cuda_soname.rs:87-92`) so an unversioned `libcuda.so` lookup binds the
 real driver soname `libcuda.so.1`. Global symbol interposition is not proven
 non-exploitable: any in-process `dlopen("libcuda.so")` is redirected, and the
-link anchor (`src/cuda_soname.rs:119-121`) must stay live or the interposition
+link anchor (`src/cuda_soname.rs:120-122`) must stay live or the interposition
 vanishes with no diagnostic. The recorded gap `GAP-DRV-09`
 (`docs/review-2026/gaps.md:180`) requires the exposure be **bounded and
 documented** -- explicitly not "no exploit found" -- with a test that
@@ -14,13 +14,13 @@ enumerates the interposer's effect and shows only the intended name changes.
 
 ## What changes
 
-- Carry a `# Bound` module-doc section (`src/cuda_soname.rs:13-39`) stating the
+- Carry a `# Bound` module-doc section (`src/cuda_soname.rs:13-40`) stating the
   exact limits read from the code: only the byte-exact final path component
   `libcuda.so` is redirected; the rewrite changes only that component to
   `libcuda.so.1` with the prefix copied byte-for-byte; the original name is
   retried when the alias open fails; `flags` and a null filename are forwarded
   unchanged; no other symbol is interposed; the anchor requirement stands.
-- Add an always-run `#[cfg(test)]` module (`src/cuda_soname.rs:123-269`) that
+- Add an always-run `#[cfg(test)]` module (`src/cuda_soname.rs:124-279`) that
   enumerates the decision surface from the real rule:
   `driver_alias_decision_table_covers_exact_name_and_near_misses` (the intended
   change for bare and path spellings, prefix-only behaviour, and pass-through for
@@ -30,7 +30,8 @@ enumerates the interposer's effect and shows only the intended name changes.
   (the real forward against recording loaders: alias first with the caller's
   flags, original retried on failure, near miss direct, null forwarded), and
   `anchor_call_sites_remain_at_the_cuda_entry_points` (a source assertion on
-  both `src/cuda.rs` references).
+  both `src/cuda.rs` references), and `exactly_one_symbol_is_interposed` (one
+  `#[unsafe(no_mangle)]` export, no `export_name`).
 - Remove the duplicated alias table from `src/cuda.rs` and leave a two-line
   pointer comment (`src/cuda.rs:420-421`) at the test module that now owns it.
 - State the bound as one requirement, `drv-sel-07`, in this package's spec

@@ -15,6 +15,7 @@ class the row would need to close, and no row is closed by plan text.
 | drv-sel-07 the rewrite is path-preserving | prefix-preservation test | measured (`cargo test --locked --features cuda`) | open |
 | drv-sel-07 everything else forwards unchanged, flags and null included | decision-table near misses; `interposer_forwards_the_alias_first_then_the_original_name` (recording loader) | measured (`cargo test --locked --features cuda`) | open |
 | drv-sel-07 a failed alias open retries the original name | forward test, failing loader | measured (`cargo test --locked --features cuda`) | open |
+| drv-sel-07 no other symbol is interposed | `exactly_one_symbol_is_interposed` (source: one `#[unsafe(no_mangle)]`, no `export_name`) | measured (`cargo test --locked --features cuda`) | open |
 | drv-sel-07 the anchor keeps the interposer linked | `anchor_call_sites_remain_at_the_cuda_entry_points` (source assertion) | measured (`cargo test --locked --features cuda`) | open |
 
 The exit is implemented on code at this commit, but no disposition changes: a
@@ -25,25 +26,26 @@ cargo-driven proof `NOT_RUN`.
 
 - **Marker:** `// spec: drv-sel-07` (`src/cuda_soname.rs:1`), the proof gate's
   binding of this requirement to the implementing file.
-- **Decision rule:** `driver_soname_alias` (`src/cuda_soname.rs:46-58`) splits at
-  the last `/` (`:47-50`), matches the final component byte-exact against
-  `b"libcuda.so"` (`:51-53`), and rewrites only it to `libcuda.so.1` with the
-  prefix copied (`:54-57`).
-- **Interposer:** `dlopen` (`src/cuda_soname.rs:86-91`) resolves the real loader
-  via `dlsym(RTLD_NEXT, "dlopen")` (`real_dlopen`, `:68-78`) and calls
-  `interposed_open` (`:96-115`), which forwards a null filename (`:97-100`),
+- **Decision rule:** `driver_soname_alias` (`src/cuda_soname.rs:47-59`) splits at
+  the last `/` (`:48-51`), matches the final component byte-exact against
+  `b"libcuda.so"` (`:52-54`), and rewrites only it to `libcuda.so.1` with the
+  prefix copied (`:55-58`).
+- **Interposer:** `dlopen` (`src/cuda_soname.rs:87-92`) resolves the real loader
+  via `dlsym(RTLD_NEXT, "dlopen")` (`real_dlopen`, `:69-79`) and calls
+  `interposed_open` (`:97-115`), which forwards a null filename (`:98-100`),
   opens the alias first (`:103-110`), and retries the original name on failure
-  (`:112-113`).
-- **Anchor:** `anchor` (`src/cuda_soname.rs:119-121`); call sites
+  (`:112-114`).
+- **Anchor:** `anchor` (`src/cuda_soname.rs:120-122`); call sites
   `src/cuda.rs:32` and `:82`.
-- **Docs:** `# Bound` module section (`src/cuda_soname.rs:13-39`); the
+- **Docs:** `# Bound` module section (`src/cuda_soname.rs:13-40`); the
   duplicated table in `src/cuda.rs` is now the two-line pointer comment
   (`src/cuda.rs:420-421`).
-- **Tests:** `src/cuda_soname.rs` `tests` module (`:123-269`) --
-  `driver_alias_decision_table_covers_exact_name_and_near_misses` (`:168-212`),
-  `driver_alias_preserves_the_directory_prefix_and_other_bytes` (`:214-222`),
-  `interposer_forwards_the_alias_first_then_the_original_name` (`:227-257`),
-  `anchor_call_sites_remain_at_the_cuda_entry_points` (`:260-268`).
+- **Tests:** `src/cuda_soname.rs` `tests` module (`:124-279`) --
+  `driver_alias_decision_table_covers_exact_name_and_near_misses` (`:165-207`),
+  `driver_alias_preserves_the_directory_prefix_and_other_bytes` (`:211-217`),
+  `interposer_forwards_the_alias_first_then_the_original_name` (`:224-252`),
+  `anchor_call_sites_remain_at_the_cuda_entry_points` (`:257-265`),
+  `exactly_one_symbol_is_interposed` (`:270-278`).
 
 ## Named gaps
 

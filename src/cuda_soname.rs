@@ -30,7 +30,8 @@
 //!   forward is faithful for every input.
 //! - The caller's `flags` are forwarded unchanged, a null filename is
 //!   forwarded unchanged, and no other symbol is interposed (`dlsym` is only
-//!   used internally to find the real `dlopen`).
+//!   used internally to find the real `dlopen`); a source test pins the single
+//!   `#[unsafe(no_mangle)]` export.
 //! - The anchor requirement stands: `anchor()` keeps this object linked, and if
 //!   its call sites in `src/cuda.rs` are dropped the interposition silently
 //!   disappears with no diagnostic; a source test pins the two call sites.
@@ -122,7 +123,7 @@ pub(crate) fn anchor() {
 
 #[cfg(test)]
 mod tests {
-    use super::{anchor, driver_soname_alias, interposed_open, Dlopen};
+    use super::{anchor, driver_soname_alias, interposed_open};
     use std::ffi::{c_char, c_int, c_void, CStr, CString};
     use std::sync::Mutex;
 
@@ -156,10 +157,6 @@ mod tests {
     unsafe extern "C" fn failing_loader(name: *const c_char, flags: c_int) -> *mut c_void {
         record(name, flags);
         std::ptr::null_mut()
-    }
-
-    fn loader(f: unsafe extern "C" fn(*const c_char, c_int) -> *mut c_void) -> Dlopen {
-        f
     }
 
     /// Every spelling the interposer can see maps to the stated decision: the
@@ -226,7 +223,7 @@ mod tests {
     #[test]
     fn interposer_forwards_the_alias_first_then_the_original_name() {
         let name = CString::new("libcuda.so").unwrap();
-        let handle = interposed_open(loader(accepting_loader), name.as_ptr(), 0x102);
+        let handle = interposed_open(accepting_loader, name.as_ptr(), 0x102);
         assert_eq!(handle, 1 as *mut c_void);
         assert_eq!(
             take_calls(),
@@ -234,7 +231,7 @@ mod tests {
         );
 
         // Alias rejected: the original name is retried with the same flags.
-        let handle = interposed_open(loader(failing_loader), name.as_ptr(), 0x102);
+        let handle = interposed_open(failing_loader, name.as_ptr(), 0x102);
         assert!(handle.is_null());
         assert_eq!(
             take_calls(),
@@ -246,11 +243,11 @@ mod tests {
 
         // A near miss is forwarded directly, once.
         let other = CString::new("libcudart.so").unwrap();
-        let _ = interposed_open(loader(accepting_loader), other.as_ptr(), 0x1);
+        let _ = interposed_open(accepting_loader, other.as_ptr(), 0x1);
         assert_eq!(take_calls(), vec![(Some(other), 0x1)]);
 
         // A null filename is forwarded unchanged.
-        let _ = interposed_open(loader(failing_loader), std::ptr::null(), 0x2);
+        let _ = interposed_open(failing_loader, std::ptr::null(), 0x2);
         assert_eq!(take_calls(), vec![(None, 0x2)]);
     }
 
@@ -265,5 +262,18 @@ mod tests {
             2,
             "both CUDA entry points must anchor the interposer"
         );
+    }
+
+    /// The bound is one interposed symbol: exactly the exported `dlopen` and no
+    /// `export_name`. A second export would widen the exposure silently.
+    #[test]
+    fn exactly_one_symbol_is_interposed() {
+        let source = include_str!("cuda_soname.rs");
+        assert_eq!(
+            source.matches("#[unsafe(no_mangle)]").count(),
+            1,
+            "exactly one no_mangle export: the interposed dlopen"
+        );
+        assert!(!source.contains("export_name"), "no renameable export beside dlopen");
     }
 }
