@@ -92,7 +92,10 @@ section at the end of this file). This is a record, not a new task row.
   in README and SPRINTS (GOV-14).
 - [ ] 2.7 Cut the release required by this window before any further change
   package. The over-limit state is refused in every mode, candidate included
-  (`O-REV-5`).
+  (`O-REV-5`). Cut 2026-12-25 at `0feaba0753ccb52d0b001f899c73848c39e49f7a`
+  (tags `v0.1.0-alpha.1` + `v0.1.0` pushed). The O-REV-5 refusal clause is still
+  open implementation debt (LI-04/LI-05: candidate mode warns and exits 0 at
+  count > limit in `scripts/check-release.py`); the audit decides this tick.
 - [x] 2.8 Create `openspec/SHA-PROVENANCE.md` with one entry per active change
   package (`ops-sha-01`). Each entry's authored-at tree SHA is `UNSET` until the
   release commit exists; existing citations are pinned to full 40-hex SHAs and
@@ -146,15 +149,20 @@ image follow. The wiring artifacts for 5.2-5.6, 5.12 and 5.13 landed in this
 change, and the 2026-12-25 lead close-out ran the full suite locally (results in
 `ops/ci/GATES.md`). Every checkbox here stays unchecked until the post-commit
 independent audit ticks it: a task is never complete merely because a script
-exists, and the audit's re-run is the tick's evidence. 5.1 waits for the release
-commit; 5.7/5.8 are named blockers; 5.9 (completion-audit rows), 5.10 (image
+exists, and the audit's re-run is the tick's evidence. 5.1 completed in the
+post-release record commit; 5.7 unblocked by the release cut (both tick only by
+the audit); 5.8 is a named blocker; 5.9 (completion-audit rows), 5.10 (image
 build at CI enrollment) and 5.11 (standing ceremony discipline) remain open
 work.
 
 - [ ] 5.1 Complete `openspec/SHA-PROVENANCE.md` at the release commit: every
   active package entry records its authored-at tree SHA and full-SHA evidence
   (`ops-sha-01`, `ops-sha-02`). Values are `UNSET` until the commit exists; none
-  is invented.
+  is invented. Completed 2026-12-25 in the post-release record commit: 53/53
+  rows refreshed at the release commit
+  `0feaba0753ccb52d0b001f899c73848c39e49f7a` — 8 pinned / 45
+  recorded-no-citations / 0 UNSET, none invented. Tick only by the post-commit
+  audit.
 - [ ] 5.2 Wire the gate runner and the CI workflow so all 30 gates run locally
   and on the runner, each printing the uniform `gate-report: <name> <result> —
   <N> checked` line (`gate-wire-01`, `gate-wire-02`, `gate-wire-03`). Run
@@ -184,10 +192,12 @@ work.
   then `--check`; a docs-only requirement records an explicit absence (a GAP,
   never a proof); rebuild in the same diff as any marked-source change
   (`ops-sha-03`, `ops-sha-04`, `ops-sha-05`; D-REV-5; PRG-01).
-- [ ] 5.7 Version truth stays a named blocker: `VERSION` must equal the newest
-  `v*` tag and the CHANGELOG sections. No tag is authorized, so this is
-  `BLOCKED: architect input (see evidence-governance-addenda)` — the first
-  release tag is the user's word, not this wave's (`gate-wire-03`; PRG-02).
+- [ ] 5.7 Version truth: `VERSION` must equal the newest `v*` tag and the
+  CHANGELOG sections (`gate-wire-03`; PRG-02). Unblocked 2026-12-25 by the
+  release cut: tags `v0.1.0-alpha.1` and `v0.1.0` sit at
+  `0feaba0753ccb52d0b001f899c73848c39e49f7a` and the gate reports
+  `VERSION 0.1.0 == newest tag v0.1.0, 1 tag(s) all documented in CHANGELOG.md`.
+  Tick only by the post-commit audit.
 - [ ] 5.8 Secret scan stays a named blocker until the pinned gitleaks release is
   installed on `PATH`; the scan is not skipped, it is `NOT_RUN` with the tool
   named (`gate-wire-04`; PRG-03).
@@ -394,13 +404,17 @@ box open.
   (`openspec/OVERNIGHT-QUEUE.md:1-4`, never armed) and the failure-registry
   schema now documents `file_glob` (`docs/RELEASING.md:84`). Tick by the
   post-commit audit.
-- **2.7 / 5.7** — unblocked 2026-12-25; the architect authorized the release cut
-  and it is in flight. Tick only by the post-commit audit after the tags exist;
-  no tag is claimed here.
+- **2.7 / 5.7** — the release cut is DONE: tags `v0.1.0-alpha.1` and `v0.1.0`
+  are cut and pushed at `0feaba0753ccb52d0b001f899c73848c39e49f7a`. 2.7 keeps
+  its O-REV-5 clause open (candidate mode still warns instead of refusing at
+  count > limit — LI-04/LI-05); 5.7's version-truth condition holds and the
+  gate reports OK. Tick only by the post-commit audit.
 - **3.1-3.6** — still design-open: Wave 3 (test doubles, negative controls,
   marker binding) is implementation work not done by this pass.
 - **4.1-4.4** — still `NOT_RUN` by design until builds resume.
-- **5.1** — waits for the release commit; the provenance entries complete there.
+- **5.1** — completed in the post-release record commit: 53/53 rows at the
+  release commit, 8 pinned / 45 recorded-no-citations / 0 UNSET. Tick by the
+  post-commit audit.
 - **5.2** — the local side is proven but the "on the runner" clause is still
   unmet: CI is `wired-unenrolled` and no `gate-report:` line exists.
 - **5.8** — operator stage: the pinned gitleaks release is still not on `PATH`.

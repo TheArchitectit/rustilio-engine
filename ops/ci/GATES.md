@@ -10,7 +10,8 @@ wired-but-not-yet-enrolled on CI. It is a wiring contract, not gate proof.
 
 - It claims what the suite is, how it is invoked locally and on CI, and the result
   each gate produced in the 2026-12-25 full-suite lead close-out runs against this
-  checkout (run 3 final: 24 OK / 3 FAIL / 3 NOT_RUN at 693 checked; the table below
+  checkout (run 4 at the tagged release commit is the latest: 24 OK / 2 FAIL /
+  4 NOT_RUN at 695 checked; the table below
   records run 2: 23 OK / 4 FAIL / 3 NOT_RUN at 688, kept as history).
 - It does **not** claim any gate is green on CI. Every gate's CI status below is
   `wired-unenrolled` until the fleet runner is enrolled and a run emits real
@@ -89,16 +90,17 @@ result will be NOT_RUN with that layout reason, not green.
 (`npm install --no-save typescript@5`; the fleet image should pin it alongside
 the other toolchain versions — tracked with the image pins).
 
-## Gate status — 30 gates, 2026-12-25 close-out (run 2 column; run 3 final below)
+## Gate status — 30 gates, 2026-12-25 close-out (run 2 column; runs 3-4 in the run record below)
 
 Local column: the lead's full 30-gate suite close-out run 2 against this work
 checkout — `23 OK / 4 FAIL / 3 NOT_RUN`, counts quoted as-is from the run's
-summary. **Run 3 is the final close-out** (after the D-REV-1 residual scrub and
-the infra-info.patch move): `24 OK / 3 FAIL / 3 NOT_RUN` at 693 checked —
-checksums OK (77 digests) and exec-bits OK (83 files) stay green; the three FAILs
-are the honest tracked ones (version-truth, proof-gate, completion-audit); run 2's
-checksums FAIL is history. The 688-count rows below are run 2 history, not the
-final count. CI column: `wired-unenrolled` (step wired in `gates.yml`, runner not
+summary. **Run 4 (release cut, at the tagged commit) is the current state**:
+`24 OK / 2 FAIL / 4 NOT_RUN` at 695 checked — version-truth flipped FAIL→OK at
+the release tags, regression's run-2 `OK 341` is superseded by an honest
+zero-input NOT_RUN, and proof-gate / completion-audit stay the two tracked
+FAILs. Run 3 (`24 OK / 3 FAIL / 3 NOT_RUN` at 693, after the D-REV-1 residual
+scrub and the infra-info.patch move) sits between them; the run record below
+carries both. The 688-count rows below are run 2 history, not the final count. CI column: `wired-unenrolled` (step wired in `gates.yml`, runner not
 yet enrolled, no report line exists) — never green without a run. Where a gate is
 known to stay NOT_RUN or FAIL even after enrollment, the named reason is given.
 
@@ -108,7 +110,7 @@ known to stay NOT_RUN or FAIL even after enrollment, the named reason is given.
 | 2 | semantic-scan | OK 688 | wired-unenrolled | first-enrollment result is NOT_RUN (layout); needs typescript@5 on the runner |
 | 3 | secret-scan | NOT_RUN — "gitleaks pinned release not installed" | wired-unenrolled | NOT_RUN until the gitleaks pinned release is in the image; do not skip the scan |
 | 4 | silent-success | OK 3438 | wired-unenrolled | — |
-| 5 | regression | OK 341 | wired-unenrolled | first-enrollment result is NOT_RUN (layout) |
+| 5 | regression | OK 341 | wired-unenrolled | run 4 supersedes: NOT_RUN (evaluated zero inputs — inert multi-line patterns, PREVENT-DRV-004 invalid regex); first-enrollment result is also NOT_RUN (layout) |
 | 6 | artifact-hygiene | OK 688 | wired-unenrolled | green once `gates.yml` existed (run 1 caught the empty-scan case) |
 | 7 | baseline-ownership | OK 3438 | wired-unenrolled | — |
 | 8 | boundary | OK 688 | wired-unenrolled | runs against `fleet-manager/manifest.json` (BSD-3-Clause per D-REV-7; product-tiers boundary declared empty) |
@@ -117,7 +119,7 @@ known to stay NOT_RUN or FAIL even after enrollment, the named reason is given.
 | 11 | encoding | OK 688 | wired-unenrolled | — |
 | 12 | exec-bits | OK 688 | wired-unenrolled | 83 shebang'd files at 100755 (lead applied via chmod + `git update-index`); a staging pass had silently reverted the index modes — both sides now set and verified `check-exec-bits: OK — 83 shebang'd file(s), all 100755` |
 | 13 | manifest-join | OK 688 | wired-unenrolled | joins declared at `.guardrails/manifest-joins.json` |
-| 14 | version-truth | FAIL 688 — "VERSION is missing; doc-version-01 owns it and it must exist" | wired-unenrolled | blocked on the first authorized release tag (named blocked row) |
+| 14 | version-truth | FAIL 688 — "VERSION is missing; doc-version-01 owns it and it must exist" | wired-unenrolled | unblocked by the 2026-12-25 release cut; run 4 OK (see named blocked row) |
 | 15 | failure-registry | NOT_RUN rel-fixcommit-02 — bundled rows' `fix_commit` claims unverifiable in the shallow framework clone | wired-unenrolled | "the verdict on them is 'not checked', never 'clean'" |
 | 16 | not-run-monitor | OK 3 — "3/3 NOT_RUN rows carry the required reason" | wired-unenrolled | runs last; reads the run's fresh fleet report |
 | 17 | negative-controls | OK 3438 | wired-unenrolled | — |
@@ -142,7 +144,7 @@ other non-green row stays non-green until its named blocker clears.
 
 ## Close-out run record (2026-12-25)
 
-Three full-suite runs, all against this work checkout:
+Four full-suite runs, all against this work checkout:
 
 - **Run 1 (defect discovery): 15 OK / 5 FAIL / 10 NOT_RUN.** The run surfaced
   three real wiring/tooling defects, none of them fabricated greens:
@@ -171,6 +173,43 @@ Three full-suite runs, all against this work checkout:
   (0 named tests at unticked boxes). NOT_RUNs unchanged with their named reasons:
   secret-scan (gitleaks), failure-registry (rel-fixcommit-02), spec-state (no
   published specs). Subject count 693.
+- **Run 4 (release cut, at the tagged commit `0feaba0`): 24 OK / 2 FAIL / 4
+  NOT_RUN** at 695 checked (the subject grew by `VERSION` and `CHANGELOG.md`).
+  version-truth flipped FAIL→OK — `VERSION 0.1.0 == newest tag v0.1.0, 1 tag(s)
+  all documented in CHANGELOG.md` — when tags `v0.1.0-alpha.1` (cadence) and
+  `v0.1.0` (strict semver, doc-version-01) were cut on the release commit.
+  proof-gate stays FAIL (`openspec-proof: 14/46 requirements proven at the
+  current head`; `HARD GATE FAILURE — 33 proof failure(s)`) and completion-audit
+  stays FAIL (`46 requirement(s), 83 scenario(s) — 0 named test(s), 0
+  evidence-only implementation(s), 0 NOT_RUN verification(s)`) — the two honest
+  tracked FAILs. The NOT_RUN set is four, each with its named reason: secret-scan
+  (gitleaks pinned release not installed), failure-registry (`NOT_RUN
+  (rel-fixcommit-02)` — the bundled rows' `fix_commit` claims cannot be verified
+  from this checkout; "the verdict on them is 'not checked', never 'checked and
+  clean'"), spec-state (no published specs found at HEAD), and regression — new
+  in this run — `regression evaluated zero inputs — an empty scan is a failure,
+  never a green pass`, with an invalid-regex warning on rule PREVENT-DRV-004
+  ("global flags not at the start of the expression at position 35") and seven
+  inert multi-line `regression_pattern` warnings (FAIL-2026091907,
+  FAIL-2026091910, FAIL-ce1e1ff1, FAIL-307bc0ae, FAIL-7b7e34c7, FAIL-7e860baf,
+  FAIL-5fd37bfd — "the behavioral test is the guard"). The run-2 `OK 341`
+  regression result is superseded by this zero-input disposition, not retracted
+  as fabricated: the tree state between the runs differs, and the honest reading
+  of this run is NOT_RUN. not-run-monitor confirms `4/4 NOT_RUN rows carry the
+  required reason`.
+- **Release gate record (window #1).** Candidate:
+  `python3 -B scripts/check-release.py --candidate v0.1.0-alpha.1` → `PASS
+  count=9 limit=5 remaining=0 latest=none head=0feaba0… next=v0.1.0-alpha.1
+  candidate=v0.1.0-alpha.1` with `WARNING: cadence overrun: count=9 after the
+  fixed base reached limit=5; recover with v0.1.0-alpha.1 now, without rewriting
+  history` — the window honestly held 9 substantive first-parent changes against
+  a limit of 5. Postcheck at the tag: `PASS count=0 limit=5 remaining=5
+  latest=v0.1.0-alpha.1 head=0feaba0… next=v0.1.0-alpha.2` with `WARNING: release
+  v0.1.0-alpha.1 recovered an overrun: window count=9 reached limit=5`.
+  Prevention marker: `PASS prevention gate: rows=1 named_tests=1`. Both tags are
+  cut on the release commit `0feaba0753ccb52d0b001f899c73848c39e49f7a` and
+  pushed to the private repository. Tags are never moved or rewritten; a GitHub
+  Release *object* is a separate authorization and was not created.
 
 The run 1 defect fixes are part of this change and are subject to the same
 post-commit independent audit as every other task checkbox: a task is never
@@ -208,19 +247,24 @@ named reason, never fabricated data, never a silent skip.
 - **secret-scan** — NOT_RUN until the gitleaks pinned release is in the fleet
   image. Do not skip the scan. (Operator task: pinned release install, image +
   local.)
-- **version-truth** — blocked on the first authorized release tag: the gate
-  requires `VERSION` == newest `v*` tag == CHANGELOG sections, and no tag is
-  authorized. First release tag is the user's decision. (Release cadence:
-  `evidence-governance-addenda` is change #5 of the window — a release is
-  required before any further change package; **no tag without the user's
-  word**.)
+- **version-truth** — **unblocked 2026-12-25 by the release cut.** The gate
+  requires `VERSION` == newest `v*` tag == CHANGELOG sections, and that now
+  holds: tags `v0.1.0-alpha.1` (cadence) and `v0.1.0` (strict semver) sit on the
+  release commit `0feaba0753ccb52d0b001f899c73848c39e49f7a`, and run 4 reports
+  OK. The first tag carried the architect's authorization; the standing rule
+  from here is that a cadence release is cut when the window demands it, without
+  waiting to ask. Tags are never moved or rewritten. A GitHub Release *object*
+  remains a separate authorization and was not created. (Release cadence:
+  `evidence-governance-addenda` was change #5 of window #1, closed by this cut;
+  a release is required before any further change package.)
 - **failure-registry** — NOT_RUN rel-fixcommit-02: the bundled framework rows'
   `fix_commit` claims cannot be verified from the shallow framework clone; the
   verdict on them is "not checked", never "clean".
 - **spec-state** — NOT_RUN "no published specs found at HEAD": this change's
   specs live under `openspec/changes/*/specs/**` until the change is published;
   an empty scan is a failure, not a pass.
-- **completion-audit** — FAILs honestly at 0 named tests; task 5.9 owns the
+- **completion-audit** — FAILs honestly at 0 named tests (`46 requirement(s),
+  83 scenario(s) — 0 named test(s)`, `TEST-MISSING: 46`); task 5.9 owns the
   rows. The FAIL is the point until the audit rows exist.
 - **openspec-validate** — runs via the openspec CLI (`openspec validate`), not
   via the suite's `openspec-validate.sh`, which is not shipped in the framework
