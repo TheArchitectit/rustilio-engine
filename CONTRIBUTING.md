@@ -52,6 +52,54 @@ the active queue in [`openspec/SPRINTS.md`](openspec/SPRINTS.md); do not start a
 sprint because the folder exists. `openspec validate <change-id> --strict`
 checks structure, not behavior.
 
+## The GPU driver track: current upstream, never a frozen commit
+
+The alternate-driver work (Rust `nvdriver`, the clean-room kernel driver under
+the unchanged NVIDIA userspace) is an independent HOLD: no install, load, build,
+device run or runner execution is approved. What can be done now is provenance,
+offline review and planning. That track has one mandatory gate, stated in
+[`CLAUDE.md`](CLAUDE.md), and it applies to every task, review, qualification
+and handoff — not only to a GPU sprint.
+
+Set up a dedicated clean clone from the canonical URL only:
+
+```sh
+git clone https://github.com/nvdriver/nvdriver.git "$HOME/nvdriver"
+export NVDRIVER_SOURCE="$HOME/nvdriver"
+python3 -B scripts/check-nvdriver.py
+```
+
+The check discovers the canonical default branch and tip symbolically, refreshes
+that dedicated clone by fast-forward only, then validates that it is exactly
+rooted at the source, clean, on the current default branch and at the live tip.
+It prints `PASS nvdriver <branch> <sha> up to date` or
+`PASS nvdriver <branch> <sha> advanced from <previous-sha>`; record that SHA as
+the run-start identity and compare it with any earlier claim before relying on
+that claim. A moved tip makes the earlier claim stale. The line names the
+branch, SHA and status only; put a source path, if you need one, in your local
+evidence rather than the quoted line.
+
+At review, qualification and handoff, prove the identity did not move:
+
+```sh
+python3 -B scripts/check-nvdriver.py --verify-only --expect <run-start-sha>
+```
+
+`--verify-only` fetches live identity without changing the local source;
+`--expect` requires the exact run-start SHA and implies verify-only, failing if
+upstream or the checkout advanced past it. A reviewer re-runs this line at the
+head under review. Do not pin a commit, add a pin file or submodule, vendor the
+source, or point the gate at a shared worktree; the only fixed identifier in
+code is the canonical URL. Exit 1 is `FAIL` (drift, dirty, diverged, substituted
+origin or extra remote); exit 2 is `NOT_RUN` (missing git, network, timeout).
+Neither becomes a pass by retrying, resetting or forcing. The gate is
+synchronous; a background watcher is not evidence.
+
+Negative paths, such as a forced driver-kind mismatch, are proven off-device
+with injected sources and fakes — never on a device or the lane host. Fixed
+nvdriver SHAs quoted in the research and sprint notes (for example `1980a84`)
+are historical records of what was read at that time, not pins or requirements.
+
 ## A worked change: an 88-byte row across a page boundary
 
 The `product-efficiency` change is a real proposed package, and its row-gather

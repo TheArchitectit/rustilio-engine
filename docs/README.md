@@ -2,7 +2,7 @@
 
 This is the index for the alpha merge `461c9ca`. [`../README.md`](../README.md) is the front page; [`ALPHA.md`](ALPHA.md) is the alpha contract and evidence rules. Links describe the current tree; `review-2026/` and dated `qa/` notes are evidence snapshots.
 
-`461c9ca` merges the native baseline `f077294` and the research line `1425ee1`. The default path needs no GPU or downloaded model: `cargo test --locked` and the three CPU fixtures. Accepted evidence is a set of narrow pinned CPU slices; full-pack loading, long context and serving remain open. The original `review-2026/` audit used `188dfde`. Later notes, including the PR recovery map, identify their own revisions.
+`461c9ca` merges the native baseline `f077294` and the research line `1425ee1`. The default path needs no GPU or downloaded model: `cargo test --locked` and the three CPU fixtures. Accepted evidence is a set of narrow pinned CPU slices; full-pack loading, long context and serving remain open. The original `review-2026/` audit used `188dfde`. Later notes, including the PR recovery map, identify their own revisions. Proposed GPU sequencing is in the [GPU plan](GPU-PLAN.md): Rust `nvdriver` as lead engineering target under the stock control, tracked at live upstream rather than a frozen commit, not a default and not an approved run.
 
 ## Start with the question you have
 
@@ -44,6 +44,7 @@ This is the index for the alpha merge `461c9ca`. [`../README.md`](../README.md) 
 - [`../openspec/changes/recover-cpu-verification/proposal.md`](../openspec/changes/recover-cpu-verification/proposal.md) and [`../openspec/changes/recover-packed-dense/proposal.md`](../openspec/changes/recover-packed-dense/proposal.md) — proposed recovery of verifier evidence and packed-dense replay.
 - [`review-2026/README.md`](review-2026/README.md), [`gaps.md`](review-2026/gaps.md), [`audit/`](review-2026/audit/) and [`snapshots/`](review-2026/snapshots/) — review index, ranked gaps, baseline audits and source snapshots; read the scope note.
 - [`research/alternate-driver-support/README.md`](research/alternate-driver-support/README.md) — question, bottom line and non-claims; the five numbered notes follow it.
+- [`GPU-PLAN.md`](GPU-PLAN.md) — proposed lead GPU sequencing for Rust `nvdriver`; live-upstream check via `../scripts/check-nvdriver.py` (no fixed pin), historical citations at an exact snapshot, priority only, no hardware or approval.
 
 ## Conventions
 

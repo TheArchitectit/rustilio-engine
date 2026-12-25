@@ -3,11 +3,11 @@
 ### Requirement: Lane runs only on a pre-provisioned host
 <!-- id: drv-lane-01 -->
 
-The nvdriver lane SHALL assert the pinned driver version and the presence of the requested device before it runs any GPU work, and SHALL fail closed when either assertion does not hold.
+The nvdriver lane SHALL assert the expected driver version and the presence of the requested device before it runs any GPU work, and SHALL fail closed when either assertion does not hold.
 
 #### Scenario: Driver version mismatch
 
-- **WHEN** the lane starts on a host whose driver version differs from the pinned version
+- **WHEN** the lane starts on a host whose driver version differs from the expected version
 - **THEN** the lane stops before any GPU work and reports the observed and expected versions
 
 #### Scenario: Device absent
@@ -48,7 +48,7 @@ Any statement that a driver, device or path is supported or verified SHALL name 
 ### Requirement: Lane promotion is a recorded decision
 <!-- id: drv-lane-05 -->
 
-The lane MAY be advisory when first wired, and SHALL become blocking only after a recorded owner decision and a green run on the pinned host.
+The lane MAY be advisory when first wired, and SHALL become blocking only after a recorded owner decision and a green run on the provisioned host.
 
 #### Scenario: Advisory adoption
 
@@ -64,3 +64,23 @@ The change SHALL NOT add credentials, private keys, firmware blobs or tokens to 
 
 - **WHEN** a scanner reports key-shaped content that is a public digest
 - **THEN** the disposition records the rule, the exact path and the reason, and does not disable the rule or exclude a path class
+
+### Requirement: Every nvdriver task resolves current upstream identity
+<!-- id: drv-lane-07 -->
+
+Before any nvdriver task relies on prior work or source claims, it SHALL discover the canonical repository's current default branch and tip symbolically and SHALL refresh the dedicated source clone to that tip by fast-forward only. The repository SHALL NOT freeze a commit, branch or source snapshot, and SHALL NOT track a pin file; the canonical URL is the only fixed identifier in code.
+
+#### Scenario: Refresh at task start
+
+- **WHEN** a task starts against an older recorded SHA or an unknown checkout
+- **THEN** it refreshes the dedicated clone to the live default-branch tip, records the new SHA, and re-reviews or invalidates any claim whose recorded SHA changed before relying on it
+
+#### Scenario: Verification at review or handoff
+
+- **WHEN** a writer hands off or an auditor reviews evidence
+- **THEN** both run the identity check in verify-only mode against the SHA recorded at run start, and any drift, dirty or substituted checkout, or failed upstream query blocks or invalidates the claim instead of passing it
+
+#### Scenario: No source mutation during verification
+
+- **WHEN** an exact run-start SHA is asserted
+- **THEN** the check fetches live identity without changing the local source and rejects a checkout already advanced past that SHA

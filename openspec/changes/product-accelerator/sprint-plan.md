@@ -17,6 +17,33 @@
 - P5.2 adds general backend coverage, transfer, split plan and the primary model and needs P5.1b PASS, P4 and P1.2. P4.2 needs the P3.2 resource contract; P3.1 measurements repeat on each qualified path when available.
 - P6.1 consumes a P5 result only for an accelerator envelope or claim it actually needs; an unqualified P5 leaves a CPU-only P6 claim intact.
 - The alternate driver H1 is an independent blocked hold: not required, no driver implementation, never a dependency of P5.1 or P5.2. GAP-DRV links are references only, not dependencies.
+
+**Current priority note (2026-12-25).** The [GPU plan](../../../docs/GPU-PLAN.md)
+names Rust `nvdriver` as the current lead GPU engineering target. This priority
+is decided, but execution is not approved: the stock P5.1a/b controls stay
+mandatory and are never replaced. The alternate driver requires its own separate
+qualification contract and cell; that contract has not been approved, and this
+note confers no approval. An alternate result is not evidence for a stock P5 row.
+P5.1a stays independent after P0 and D-LI-05; a Pascal research
+baseline (GPU plan G2) is a different cell and gate, and neither discharges the
+other. Before any driver A/B, on each physical GPU: that alternate contract is
+approved, the same-cell stock fixture PASSes, the same-cell alternate fixture
+PASSes, and the real Qwen3.8 2B Q6_K calibration path matches its CPU reference
+on both arms. A Pascal result is not transferable to the 16 GiB Ada target.
+
+Every nvdriver task, including review, starts with
+`python3 -B scripts/check-nvdriver.py` (fast-forward, then validate; quote its
+PASS line). Verify a prior claim with `--expect <prior-claim-sha>` before using
+it, and run `--expect <run-start-sha>` before every qualification, evidence write
+and handoff. Drift invalidates current claims: refresh and repeat the affected
+review or qualification; exact-SHA historical citations only. There is no fixed
+pin or once-only review exception. D-4/D-5/D-LI-05/07 and the HOLD for official
+gates are unchanged. All device work, including the lane, is single-GPU VFIO-only
+on approved dedicated hardware with the GPU plan's safety and recovery
+authority; bare-metal device work is forbidden. G4 and other CPU, documentation
+or offline work never wait on hardware. Upstream publication always requires
+explicit user approval.
+
 ## Roles and gates
 
 The writer executes one sub-sprint and writes the evidence; a separate independent reviewer re-reads artifacts and gates; only the lead commits. Tasks and evidence land in one diff; a red gate is a result, never retried into green; a rollback preserves the failure record and never rewrites a failure as NOT_RUN. A gate result is only PASS, FAIL or NOT_RUN; BLOCKED is workflow status and maps to NOT_RUN with a named blocker, owner and expiry (never invented). Negative paths are proven off-device, never on a device. Open decisions: D-ACC-1 approved host and window, D-ACC-2 primary pairing and second graph, D-ACC-3 whether multi-device is in the first P6 envelope.

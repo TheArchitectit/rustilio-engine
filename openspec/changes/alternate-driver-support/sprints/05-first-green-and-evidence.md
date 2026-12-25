@@ -4,13 +4,16 @@
 **Owner:** CI operator + independent auditor.
 **Depends on:** Sprint 04.
 **State:** BLOCKED.
-**Branch scope:** `.github/workflows/cuda-nvdriver.yml` is present on this
-branch, so the evidence runs need only that workflow and host access. They do
-not depend on `.devgate/`, `docs/ci.md`, or `.github/workflows/specs.yml`.
+**Branch scope:** the lane workflow is currently inert at
+`ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled`. This sprint does not assume a
+separate CI-wiring branch exists or that the workflow is enabled; enabling it is
+a separate reviewed step that must land first. Once enabled, the evidence runs
+need only that workflow and host access. They do not depend on `.devgate/`,
+`docs/ci.md`, or `.github/workflows/specs.yml`.
 
 ## Steps
 
-1. Run the workflow three times on the pinned host. No retry-to-green: a red
+1. Run the workflow three times on the provisioned host. No retry-to-green: a red
    run is recorded, not hidden.
 
    ```sh
@@ -24,18 +27,25 @@ not depend on `.devgate/`, `docs/ci.md`, or `.github/workflows/specs.yml`.
 
 3. Assemble the evidence bundle defined in
    `docs/research/alternate-driver-support/04-ci-runner-infra.md` §7.6:
-   - source commit and workflow run id;
+   - the static engine base `6c90caa` (diff base) and the workflow run id;
+   - the nvdriver run-start SHA recorded at this task's start, kept separate
+     from the static engine base;
    - host name, kernel, `uname -a`;
    - driver version, `/proc/driver/nvidia/version`;
-   - nvdriver module SHA-256, `srcversion`, module parameters;
+   - nvdriver module SHA-256, module parameters, and `srcversion` only if the
+     build emitted one (not authoritative across builds);
    - stock userspace version and NVRTC version;
    - device name and compute capability;
    - exact command, exit status, whether device execution occurred;
    - the parity delta lines;
-   - the negative test (`check-cuda 99`) result: non-zero, no parity line.
+   - the offline negative result: the forced driver-kind mismatch through
+     injected sources and fakes, recorded off-device, non-zero with no parity
+     line. Do not run a negative case on the lane host.
 
-4. Check the negative test in the same job output. If it printed the parity
-   line, the run is not acceptance evidence.
+4. Attach the recorded offline negative result to the bundle. If the forced
+   mismatch printed the parity line off-device, the instrumentation is not
+   acceptance evidence; fix the test, not the record. The lane host never runs
+   the negative path.
 
 5. Record the tested cell in `docs/qa/<YYYY-MM-DD>-nvdriver-lane.md` and in the
    research index. Name the driver, device, and model path; do not generalise.
@@ -44,15 +54,20 @@ not depend on `.devgate/`, `docs/ci.md`, or `.github/workflows/specs.yml`.
 
 - 3/3 green runs with the exact pass line.
 - The evidence bundle is complete and its fields are measured, not assumed.
-- The negative test fails closed.
+- The offline negative case fails closed and is recorded as off-device work.
 - No document claims support beyond the recorded cell.
 
 ## Stop conditions
 
 - Any run that did not execute device code: mark `NOT_RUN`, name the owner, and
   do not count it as green.
-- Driver version or image digest differs from the pin: stop; the cell is not
-  the one the lane intended to test.
+- Driver version, userspace or image digest differs from the recorded cell: stop;
+  the run is not the cell the lane intended to test.
+- The source identity moved during the run, or `--verify-only --expect` fails at
+  handoff: do not pass the claim on the moved tip. Drift invalidates the current
+  claim and review. Report the drift and cite the exact SHAs reviewed as
+  history; history is never carried forward as a current claim, and the run is
+  evidence only for the SHA it recorded.
 
 ## Handoff
 

@@ -1,16 +1,18 @@
 # Sprint 01 — research and wiring (DONE)
 
 **Goal:** turn the alternate-driver question into reviewable material and a
-fail-closed code seam. Wiring it into the repository's guardrail and CI surfaces
-is a follow-up: those surfaces (`.devgate/`, `.github/workflows/specs.yml`,
-`docs/ci.md`, `.guardrails/scope.json`) live on `work/native-gates-and-bench`,
-and this branch is based on `origin/main` (244db17), which does not carry them.
-The overlay rules and the disposition ledger are staged here and stay inert
-until that wiring merges.
+fail-closed code seam. The integration tip `6c90caa` carries the tracked gate
+inputs (`.guardrails/scope.json`, `openspec/gate-config.json`,
+`.guardrails/spec-dispositions.json`); a physical `.devgate/` at the repository
+root is the optional untracked tool that runs the DevGate scripts. The overlay
+rules and the disposition ledger are live in the integration.
 **Owner:** engine writer + independent auditor.
-**State:** done on branch `research/alternate-driver-support` (rebased initial
-commit `828b9cd`; the ID adoption and planning follow-up are the later commits
-on the same branch).
+**State:** done (initial commit `828b9cd`; the ID adoption and planning follow-up
+are later commits). The checked items in `tasks.md` record the historical
+Sprint 01 gate at its recorded head; they are a prior-gate record, not a claim
+that the current head is green. The static engine base is
+`6c90caa1d2140725a9cfecef1ae25d03c288249f` (diff base `6c90caa`); the nvdriver
+run-start SHA is refreshed and recorded separately, never taken from this base.
 
 ## Artifacts
 
@@ -23,41 +25,45 @@ on the same branch).
 - `src/main.rs` — `drv-sel-03` marker on the CPU-only rejection.
 - `tests/driver.rs` (16 tests), `tests/driver_lane_policy.rs` (4 tests).
 - `.guardrails/prevention-rules/pattern-rules.json` — `PREVENT-DRV-001..004`
-  (staged; no scanner executes it here until the wiring merges, though
-  `tests/driver_lane_policy.rs` checks its presence).
+  (live in the integration overlay; `tests/driver_lane_policy.rs` also checks
+  its presence).
 - `specs/` — two capability deltas with requirement IDs; `.guardrails/
   spec-dispositions.json`; `openspec/gate-config.json` (advisory). The
-  disposition ledger is staged here and inert until the wiring merges.
-- `.github/workflows/cuda-nvdriver.yml` — manual-only, `gpu-nvdriver` label.
+  disposition ledger is tracked and live in the integration.
+- `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled` — manual-only,
+  `gpu-nvdriver` label, not installed.
 - `ops/ci/nvdriver-lane/` — image template, operator README, validated
   `infra-info.patch` (not applied).
 
 ## Verification (re-run; do not trust this list)
 
-These run on this branch — the Rust toolchain and the OpenSpec CLI are present:
+Rust re-runs are `NOT_RUN` on this host (toolchain/compiler risk); the OpenSpec
+CLI is present:
 
 ```sh
 cargo fmt --all -- --check
 cargo test --locked
 cargo test --locked --all-features
 cargo clippy --locked --all-targets --all-features -- -D warnings -A clippy::needless_range_loop
-/home/build-host/.npm-global/bin/openspec validate --all --strict          # 40/40
-git -C /mnt/data/git/infra-info apply --check ops/ci/nvdriver-lane/infra-info.patch
+openspec validate --all --strict          # 52/52
+git -C <infra-info-checkout> apply --check ops/ci/nvdriver-lane/infra-info.patch
 ```
 
-Wiring-branch only: the commands below need the wiring `.devgate/` and
-`.guardrails/` overlay (`scope.json`, `secret-allowlist.json`), which are absent
-here; a bare `.devgate/` without the overlay scans a different tree.
-On this branch they are `NOT_RUN` with blocker `wiring .devgate/ and
-.guardrails/ overlay absent on a main-based branch`; run them on
-`work/native-gates-and-bench` once the wiring merges.
+DevGate-only: the commands below run with a physical `.devgate/` at the
+repository root (optional, untracked). The integration tip tracks the gate
+inputs (`.guardrails/scope.json`, `openspec/gate-config.json`,
+`.guardrails/spec-dispositions.json`); a missing `secret-allowlist.json` is not a
+prerequisite. The diff base is `6c90caa`; `--all` differs in semantics from the
+diff gate (old `915/900` pre-existing), and this head has 8 unresolved scanner
+findings, so these gates are not green. If no physical `.devgate/` is present,
+record each as `NOT_RUN` with that blocker.
 
 ```sh
-node .devgate/scripts/guardrails-scan.mjs                              # clean
-python3 .devgate/scripts/regression_check.py --all --fail-if-empty     # OK
-bash .devgate/scripts/secret-scan.sh --repo . --all                    # OK
+node .devgate/scripts/guardrails-scan.mjs                              # 8 unresolved at this head
+python3 .devgate/scripts/regression_check.py --all --fail-if-empty
+bash .devgate/scripts/secret-scan.sh --repo . --all
 python3 .devgate/scripts/spec_traceability.py --root . --require-dispositions
-# expect: 9/12 covered, 3 dispositioned, 0 unhandled
+# expect: 3 dispositioned, 0 unhandled (drv-lane-07 is marker-covered; the tool computes the covered total)
 ```
 
 ## What this sprint does not prove

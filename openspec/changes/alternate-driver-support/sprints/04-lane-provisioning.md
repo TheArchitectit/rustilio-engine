@@ -3,22 +3,29 @@
 **Goal:** stand up the advisory `gpu-nvdriver` runner on dedicated hardware so
 the accepted experiment can run unattended.
 **Owner:** infrastructure operator (infra-info) + engine lead.
-**Depends on:** Sprint 03 pass; an infra owner and a dedicated host/VM.
+**Depends on:** Sprint 03 pass; an infra owner and approved dedicated hardware
+with an isolated single-GPU VFIO guest.
 **State:** BLOCKED.
 **Branch scope:** steps 1–3 use only this checkout's `ops/ci/nvdriver-lane`
 kit and an `infra-info` checkout. They do not use `.devgate/`, `docs/ci.md`, or
 the CI-wiring branch, so they can run from a clean clone of `main`. The image
-build requires a host with podman; this checkout's host has none, so build on the
-designated podman host (never a GPU target).
+build needs podman on a separately approved, non-shared, disposable build guest
+that is not a device target. Do not run engine commands on this development or
+any shared host, and do not use the current development host to build.
 
 ## Hard constraints
 
-- Target a dedicated, single-tenant, headless GPU host or a disposable VFIO VM.
-  Never build-host (no GPU), build-host, or the development workstation.
+- Target an isolated disposable VFIO guest with exactly one assigned GPU on
+  approved dedicated hardware. Bare-metal device work is forbidden. Require the
+  GPU plan's verified watchdog, switched PDU, restart alerts, and a named owner
+  with window and recovery authority before the window opens. Never a
+  development workstation, a CI host without the specifically assigned GPU, or
+  any shared host.
 - The lane label is `gpu-nvdriver` only. Never add `ci-runner`, `fleet`,
   or a generic `gpu` label.
-- The lane never installs, loads, or unloads a driver. The kernel module belongs
-  to the host.
+- The runner is pre-provisioned with the driver inside the approved disposable
+  VFIO guest; the physical host stays untouched. No module install, load, or
+  unload occurs on the physical host, and the lane never performs one.
 - No podman socket, no extra capabilities, no fork/PR triggers.
 
 ## Steps
@@ -37,9 +44,11 @@ designated podman host (never a GPU target).
    plain `infra-info` shell; no DevGate tooling is involved.
 
 2. Stage the stock 580 userspace and CUDA 12.8 NVRTC out of band (they are not
-   redistributed here), then build and record the image. Build on a host with
-   podman (the development host has none; use the podman host, e.g. build-host) and
-   load the result on the GPU host:
+   redistributed here), then build and record the image. The image build must be
+   separately approved and run on a non-shared, disposable build guest that is
+   not a device target; it must not run on this development host or any shared
+   host. On the approved disposable build guest only, then load the result in
+   the approved VFIO guest:
 
    ```sh
    cd /path/to/rustilio-engine
@@ -50,10 +59,10 @@ designated podman host (never a GPU target).
    The build fails closed if a required library is missing or a stub
    `libcuda.so` is present.
 
-3. Load the image on the GPU host:
+3. Load the image in the approved disposable VFIO guest:
 
    ```sh
-   podman save localhost/devgate-runner-nvdriver:local | ssh root@<gpu-host> podman load
+   podman save localhost/devgate-runner-nvdriver:local | ssh root@<vfio-guest> podman load
    ```
 
 4. Install the runner. The wrapper and unit are the fleet's; the GPU lane adds a
@@ -70,7 +79,7 @@ designated podman host (never a GPU target).
    DEVGATE_GPU_HOST=1 bash "$INFRA/scripts/install-build-host-lanes.sh"
    ```
 
-5. Verify the host contract before trusting a job:
+5. Verify the guest contract before trusting a job:
 
    ```sh
    test -c /dev/nvidiactl && test -c /dev/nvidia0 && test -c /dev/nvidia-uvm
@@ -84,16 +93,18 @@ designated podman host (never a GPU target).
    The wrapper exits 6 if the three nodes are missing. Do not set
    `DEVGATE_GPU_DEVICE_CHECK=0` in production.
 
-6. Trigger the workflow manually and confirm it reaches the runner:
+6. Only after the separately reviewed workflow enablement, trigger it manually
+   and confirm it reaches the runner:
 
    ```sh
-   gh workflow run cuda-nvdriver.yml --ref <branch-with-the-workflow>
+   gh workflow run cuda-nvdriver.yml --ref <enabled-workflow-ref>
    gh run list --workflow cuda-nvdriver.yml --limit 3
    ```
 
 7. Update the infra runbook with the host, runner name, image digest, and
-   rollback. `docs/ci.md` lives on the CI-wiring branch; if that branch has
-   landed, update it there as well.
+   rollback. Do not assume a separate CI-wiring branch; add the `docs/ci.md`
+   update only once that documentation location is confirmed on the target
+   branch.
 
 ## Acceptance
 
@@ -104,11 +115,13 @@ designated podman host (never a GPU target).
 
 ## Stop / rollback
 
-- Device check fails (exit 6): fix the host (module, devnodes unit, firmware).
-  Do not bypass the check.
-- A stock module is still loaded: stop; the host is misconfigured.
+- Device check fails (exit 6): stop and delegate to the recorded recovery
+  authority. Do not bypass the check, and do not modify the host from here.
+- A stock module is still loaded: stop and report to the recovery authority; do
+  not change host modules from here.
 - Rollback: `systemctl disable --now build-host-lane@nvdriver.service`, remove the
-  container, leave the host driver untouched.
+  container. The physical host driver is untouched; recovery of the guest is the
+  recovery authority's call.
 
 ## Handoff
 

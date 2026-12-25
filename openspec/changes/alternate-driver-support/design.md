@@ -29,6 +29,10 @@ and refuses a false assertion; it does not invent a second execution path.
   `std::env::var` internally, so a non-UTF-8 value cannot silently become
   `Auto` (edition 2024 also makes `set_var` unsafe, which keeps tests pure).
 - Detail is single-line and capped before it reaches a log or CLI line.
+- The forced-mismatch/negative path is proven offline with injected
+  `ProbeSources` in `tests/driver.rs`; a dispatch-free G0 preflight over fakes is
+  planned (`docs/GPU-PLAN.md` G0) but not yet passing. No negative case runs on a
+  device or the lane host.
 
 ## Placement
 
@@ -39,11 +43,22 @@ initialization. `Cuda::description` gains `driver=<kind> (<source>)`; the frozen
 
 ## CI lane
 
-The lane is advisory and pre-provisioned. It asserts a pinned driver version and
-a visible device before any GPU work, never installs or loads a driver, records
-host/driver/device/command/exit/execution, and reports hardware parity as
-`NOT_RUN` when no device executed. Promotion to blocking is a separate recorded
-owner decision after a green run on the pinned host.
+The lane is advisory and pre-provisioned. It asserts the expected driver
+version and a visible device before any GPU work, never installs or loads a
+driver, records host/driver/device/command/exit/execution, and reports hardware
+parity as `NOT_RUN` when no device executed. Promotion to blocking is a separate
+recorded owner decision after a green run on the provisioned host.
+
+## Source provenance
+
+There is no pinned nvdriver commit. The canonical URL is the only fixed
+identifier, and every task discovers the default branch and tip symbolically,
+fast-forwards a dedicated clean clone, and records the run-start SHA. Review and
+handoff re-run the check with `--expect` in verify-only mode, so an advance
+during the run invalidates the claim instead of passing it. Historical SHAs in
+the research and sprint notes (`1980a84`, `2294243b`) record what was read then;
+they are not requirements. The gate reads source identity only: no install,
+build, load or device step.
 
 ## Execution
 

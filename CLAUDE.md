@@ -1,0 +1,100 @@
+# Agent rules — RUSTILIO
+
+These rules are scoped to this repository. They do not replace
+[`CONTRIBUTING.md`](CONTRIBUTING.md) or [`openspec/SPRINTS.md`](openspec/SPRINTS.md);
+where they conflict, the narrower rule wins. This file is instruction to agents,
+not approved execution: it authorizes no device, driver, build, download, runner,
+network or CI action, and reading it is not consent to perform one.
+
+## Default work
+
+The default path is CPU-only: `cargo test --locked` and the three integer
+fixtures, with no GPU, CUDA library or downloaded model. A CUDA or driver request
+is explicit and fails closed; never add a CPU fallback, weaken a gate, or retry
+a red result into green.
+
+## Mandatory nvdriver source gate
+
+This gate applies to **every task that touches nvdriver or the alternate-driver
+track**, including review, before any qualification step, and at every evidence
+or handoff point. It is synchronous; a background watcher is not evidence.
+
+There is **no frozen nvdriver commit**. Do not commit, pin, vendor or archive a
+nvdriver SHA, branch or snapshot in this repository, and do not add a pin file
+or submodule. Only the canonical URL lives in code; the default branch and tip
+are discovered symbolically on every run. SHAs recorded in the research notes
+are historical references, never pins.
+
+1. **At every task start, including review or audit**, refresh and record the
+   run-start identity:
+
+   ```sh
+   python3 -B scripts/check-nvdriver.py
+   ```
+
+   This fast-forwards the dedicated clone to the current canonical tip and
+   prints `PASS nvdriver <branch> <sha> up to date` or
+   `PASS nvdriver <branch> <sha> advanced from <previous-sha>`.
+   Before relying on an earlier claim, also run
+   `python3 -B scripts/check-nvdriver.py --expect <prior-claim-sha>`. A mismatch
+   invalidates that claim for current use: refresh, re-review and requalify at
+   the new identity. The old result may be cited only as history at its exact
+   SHA.
+
+2. **Before every qualification, evidence write or handoff**, prove the identity
+   did not move while you worked:
+
+   ```sh
+   python3 -B scripts/check-nvdriver.py --verify-only --expect <run-start-sha>
+   ```
+
+   `--expect` implies verify-only: it queries live upstream, changes nothing in
+   the local source, and fails if upstream or the checkout advanced past the
+   run-start SHA. This check is mandatory for reviewers and auditors too; there
+   is no once-only or long-review exception. Drift invalidates the current
+   qualification, evidence or handoff: refresh, record a new run-start SHA, and
+   repeat the affected review or qualification. Only exact-SHA historical
+   citations survive. A PASS at handoff is the only accepted current provenance
+   evidence; quote its full line. The line carries the branch, SHA and status
+   only: record the source path, if needed, in local evidence, never in the
+   quoted line. Accept no current claim backed by an unverified, dirty or
+   substituted checkout.
+
+The source is a dedicated clean clone of
+`https://github.com/nvdriver/nvdriver.git` with exactly one remote named
+`origin`; `--source PATH` overrides the location, otherwise `$NVDRIVER_SOURCE`,
+then the default clone at `~/nvdriver`. That default is not a separately
+configured or approved checkout and confers no approval; never point it at a
+shared worktree, a development copy or another project's checkout. The clone
+must be full (not shallow) and attached to the live default branch; a detached,
+sparse, partially cloned or dirty checkout is refused, so a reviewer stays on
+the default branch instead of checking out a detached head.
+
+### Failure policy
+
+- Exit 0 (`PASS`) is the only green result. Exit 1 is `FAIL`: drift, a dirty or
+  diverged clone, a non-fast-forward refresh, a substituted origin or extra
+  remote, or an advanced checkout.
+- Exit 2 is `NOT_RUN`: missing git, timeout, or a failed upstream query. Missing
+  tooling or network is never a pass and never a waiver.
+- There is no skip, bypass or force flag. Do not reset over local work or force
+  a green result; review the new upstream commit and rerun from a clean clone.
+- The gate never installs, builds or loads anything and never touches a device.
+  Hardware remains an independent HOLD: no device, runner or VFIO execution from
+  agent work. Negative paths are proven offline with fakes only.
+
+## Evidence and documentation
+
+Label every nontrivial claim inspected, measured, inferred or unverified, with
+the command and revision. A result is evidence for the exact SHA it names and
+nothing more. Keep hostnames, usernames, personal paths, serials, private IPs
+and hardware topology out of docs, tests, issues and evidence. Do not state
+that nvdriver or any device is supported without a same-cell recorded pass;
+otherwise use `NOT_RUN` or `BEHAVIOR-PENDING` with a real owner.
+
+The full track contract is the OpenSpec change
+[`openspec/changes/alternate-driver-support/`](openspec/changes/alternate-driver-support/)
+and the priority sequencing in [`docs/GPU-PLAN.md`](docs/GPU-PLAN.md). Neither
+grants an approval. The alternate-driver contract requires separate user
+approval and does not have it. Publishing any upstream issue or pull request
+always requires explicit user approval.
