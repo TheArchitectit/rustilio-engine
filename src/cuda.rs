@@ -30,14 +30,23 @@ fn cuda_error(stage: &'static str) -> impl FnOnce(cudarc::driver::DriverError) -
 /// a PTX ISA. A single candidate still compiles without any GPU.
 pub fn compile_ada_ptx() -> Result<String> {
     crate::cuda_soname::anchor();
+    // drv-pf-01: an explicit compile-ptx request runs the dispatch-free
+    // preflight (driver identity plus NVRTC selection) before the pin or
+    // multi-toolkit arms below, which create a context and load a module.
+    let _pre = crate::driver::preflight::preflight(
+        &crate::driver::SystemSources,
+        &crate::driver::preflight::SystemNvrtcSources,
+        std::env::var(crate::driver::ENV_DRIVER),
+        nvrtc_compat::override_path(),
+    )?;
     if let Some(pinned) = nvrtc_compat::override_path() {
         return Ok(nvrtc_compat::compile_with(&pinned, KERNEL, ADA_ARCH)?.ptx);
     }
+    // The preflight above already refused an empty candidate set at
+    // `preflight/nvrtc-generation` (it orders the same discovered list), so
+    // this slice is never empty here.
     let candidates = nvrtc_compat::candidates();
     match candidates.as_slice() {
-        [] => Err(Error::Backend(
-            "CUDA NVRTC: no libnvrtc candidate found; set RUSTILIO_NVRTC".into(),
-        )),
         [sole] => Ok(nvrtc_compat::compile_with(sole, KERNEL, ADA_ARCH)?.ptx),
         _ => {
             let ctx = CudaContext::new(0).map_err(|err| {

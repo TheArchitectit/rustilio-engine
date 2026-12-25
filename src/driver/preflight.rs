@@ -12,7 +12,7 @@
 //! creation remains the acceptance authority (named gap
 //! `device-acceptance-not-in-G0`).
 // spec: drv-pf-01, drv-pf-02, drv-pf-03, drv-pf-04, drv-pf-05, drv-pf-06,
-// spec: drv-pf-07, drv-pf-08, drv-pf-09
+// spec: drv-pf-07, drv-pf-08, drv-pf-09, drv-pf-10, drv-pf-11, drv-pf-12
 
 use crate::driver::{
     DriverInfo, DriverKind, DriverPolicy, ENV_DRIVER, ProbeSources, detect, enforce, parse_policy,
@@ -101,9 +101,9 @@ pub enum NvrtcSelection {
 /// Run the offline preflight: identity, then NVRTC pin or generation.
 ///
 /// Stage-named refusals preserve the `Error` variant family: identity failures
-/// are `Error::Driver`, NVRTC failures are `Error::Backend`, and every refusal's
-/// display text starts with its stage string. No device dispatch of any kind
-/// occurs.
+/// are `Error::Driver`, NVRTC failures are `Error::Backend` whatever variant
+/// the injected [`NvrtcSources`] seam returned, and every refusal's display text
+/// starts with its stage string. No device dispatch of any kind occurs.
 pub fn preflight(
     sources: &impl ProbeSources,
     nvrtc: &impl NvrtcSources,
@@ -141,37 +141,53 @@ pub fn preflight(
 /// Select an NVRTC library without a device: pin first-only, else ordered.
 fn resolve_nvrtc(nvrtc: &impl NvrtcSources, pin: Option<PathBuf>) -> Result<NvrtcSelection> {
     if let Some(pin) = pin {
-        // First-only: a failing pin never advances to a discovered candidate.
+        // First-only: a failing pin never advances to a discovered candidate,
+        // and the refusal names the pin that was tried.
         nvrtc
             .compile(&pin, crate::cuda::KERNEL, crate::cuda::ADA_ARCH)
-            .map_err(|err| staged(STAGE_NVRTC_PIN, err))?;
+            .map_err(|err| {
+                staged_backend(STAGE_NVRTC_PIN, format!("{}: {err}", pin.display()))
+            })?;
         return Ok(NvrtcSelection::Pinned(pin));
     }
     let ordered = order_candidates(None, nvrtc.discovered());
     if ordered.is_empty() {
-        return Err(Error::Backend(format!(
-            "{STAGE_NVRTC_GENERATION}: CUDA NVRTC: no libnvrtc candidate found; set RUSTILIO_NVRTC"
-        )));
+        return Err(staged_backend(
+            STAGE_NVRTC_GENERATION,
+            "CUDA NVRTC: no libnvrtc candidate found; set RUSTILIO_NVRTC",
+        ));
     }
     let mut failures: Vec<String> = Vec::new();
     for path in &ordered {
         match nvrtc.compile(path, crate::cuda::KERNEL, crate::cuda::ADA_ARCH) {
             Ok(()) => return Ok(NvrtcSelection::Discovered(path.clone())),
-            Err(err) => failures.push(err.to_string()),
+            Err(err) => failures.push(format!("{}: {err}", path.display())),
         }
     }
-    Err(Error::Backend(format!(
-        "{STAGE_NVRTC_GENERATION}: CUDA NVRTC: no candidate toolkit compiled the kernel source\n{}",
-        failures.join("\n")
-    )))
+    Err(staged_backend(
+        STAGE_NVRTC_GENERATION,
+        format!(
+            "CUDA NVRTC: no candidate toolkit compiled the kernel source\n{}",
+            failures.join("\n")
+        ),
+    ))
 }
 
 /// Prefix a refusal with its stage string, keeping the error variant family.
 fn staged(stage: &str, err: Error) -> Error {
     match err {
         Error::Driver(text) => Error::Driver(format!("{stage}: {text}")),
-        // Every other variant on the seam path is carried as a stage-named
-        // Backend refusal, so no error escapes without its stage string.
+        // Every other variant on an identity-stage error is carried as a
+        // stage-named Backend refusal, so no error escapes without its stage
+        // string. NVRTC stages use `staged_backend` instead.
         other => Error::Backend(format!("{stage}: {other}")),
     }
+}
+
+/// Prefix an NVRTC refusal with its stage string, forcing `Error::Backend`.
+///
+/// The NVRTC stages must yield `Backend` regardless of the seam error variant:
+/// a public `NvrtcSources` may return `Error::Driver` (or any other variant).
+fn staged_backend(stage: &str, detail: impl std::fmt::Display) -> Error {
+    Error::Backend(format!("{stage}: {detail}"))
 }
