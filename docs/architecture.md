@@ -1,27 +1,120 @@
-# Architecture and next boundary
+# Architecture: the path a request takes
 
-## Reference lineage and roadmap
+RUSTILIO keeps one request loop, one backend contract, and a model adapter per
+checkpoint. This page follows a request from the command line to a token and
+stops exactly where the code stops today. It describes the alpha merge
+`461c9ca`; the lineage and scope sit at the end.
 
-RUSTILIO independently reimplements observed behavior in one Rust engine. [Strata v0.2.38](parity/strata-v0.2.38.md) is the product parity target. [Basalt v0.11.0](https://github.com/jesdga95/basalt/releases/tag/v0.11.0) is a secondary reference for model execution and drafting behavior. The [llama.cpp Vulkan backend](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md#vulkan) and [Ollama's GPU support](https://docs.ollama.com/gpu) also inform the device and offload work. None of these references implies a dependency or that their supported hardware or features carry over to RUSTILIO.
+## The loop in one pass
 
-The design goal is ultra-efficient inference for large models on lower-end consumer hardware. The roadmap is to keep frequently used data in fast memory, tier the rest between GPU memory, RAM and SSD, read ahead before a tensor is needed, and offload weights or compute when a single device cannot hold or run the workload. Splitting model work across multiple devices is a future step. Verify each path on real hardware against the CPU reference before claiming support, then measure memory use and performance on constrained systems.
+[`src/main.rs`](../src/main.rs) parses a command. For the CPU fixtures it builds
+a [`Pipeline`](../src/pipeline.rs) of `Linear`, `Relu` and `AddInput` layers and
+binds it to a backend. [`Runtime::generate_prepared`](../src/lib.rs) then runs
+the shared loop: `prefill` scores the first token, and `decode` scores each
+subsequent token from the last one emitted. A stop check can end the request
+without another call.
 
-Current parity evidence covers bounded scalar CPU paths. The separate CUDA fixture path has build and assembly evidence, not verified model execution. Vulkan support, automatic tiering, read-ahead, offload and multi-device splitting are not shipped.
+## 1. Validate the request
 
-## Engine boundary
+`generate_with` in [`src/lib.rs`](../src/lib.rs) owns the checks that must not
+differ between models: a model must declare a vocabulary, EOS and context; the
+prompt must be nonempty and fit the vocabulary and context; extra stop IDs must
+be in range; `max_new == 0` and a full prompt return `TokenLimit` and
+`ContextLimit` without starting a session. A failed check is an error, never a
+truncated run.
 
-RUSTILIO owns model execution and the placement of weights, state and compute for a run. Offload here means moving weights, state or compute between memory tiers or devices within the engine, not sending a request to another model. rad-gateway owns request routing and model cascades, including delegation to external models. RADICAL owns agent orchestration. Those projects can use the engine through downstream integrations; their policies do not live here.
+## 2. Open a request session
 
-- **Runtime:** validates a prompt, owns the shared greedy loop, and handles EOS, output limits, context limits and deterministic ties. There is one synchronous request at a time. It does not yet own a service, scheduler, or cache allocator.
-- **Models:** expose vocabulary, EOS, context limit and next-token logits. Request-scoped sessions receive one validated prefill and then one decoded token per next prediction. All fixtures keep constant-size incremental state. The full-prefix compatibility adapter remains available for reference models. Fixtures have no tokenizer, attention, or KV cache. Model session state is separate per request and drops on success or error.
-- **Backends:** CPU is the direct FP32 reference. An immutable checked `Pipeline` starts with a linear layer, can apply more linear layers and ReLU, and can add the original input at matching width. Its CUDA implementation uploads weights at preparation and creates one input plus one output allocation per linear layer when starting a request. Evaluations overwrite those buffers, hold intermediate activations on the same CUDA stream, and synchronously return final logits to the host. The original input survives all layers for skip-add. Workspaces borrow prepared weights and own their mutable buffers; a CUDA error stops execution with no fallback. Interleaved workspaces are supported, not concurrent execution. The standalone prepared matvec helper still has its own per-call activation allocation and transfer; the CLI's prepared fixtures use the pipeline. Device scratch usage scales with the sum of layer widths. This is not a throughput or memory benchmark. A research-only probe (`src/driver.rs`) reports whether the kernel driver under the CUDA userspace is proprietary or nvdriver; it never selects a backend, and no nvdriver hardware evidence exists.
+A model exposes one of two traits. `Model` scores a full prefix and derives a
+`FullPrefix` session; it exists for small reference models. `PreparedModel`
+keeps weights bound to a backend across requests and opens a fresh
+`ModelSession` per request. The runtime calls `prefill` once, then `decode`
+with each accepted token. EOS is never passed back to `decode`.
 
-## Real checkpoint, same runtime
+Fixture sessions in [`src/fixtures.rs`](../src/fixtures.rs) hold only request
+state: a last-token index and, for the contextual model, the parity of earlier
+`1` tokens. Nothing from one request survives into the next.
 
-`SmolLm2` loads checked CPU FP32 weights using Candle tensor operations, binds the official tokenizer and implements the same `PreparedModel` and `ModelSession` contract as the existing fixtures. Immutable embedding, rotary tables, parameters and tied output weights are retained across requests. Each start creates only session metadata; prefill and decode own layer-local K/V tensors. Its CPU Tensor path is distinct from fixture CUDA projections, not a distinct generation loop or a full second runtime. No CPU fallback pretends to be a device run. There is no server, batch scheduler, multi-device policy, production quantization or `smollm2` CUDA backend in this cut.
+## 3. Score with a backend
 
-The [Qwen3.6 format and operator slice](qwen36-gguf.md) checks an actual Strata model’s GGUF index, dequantizes bounded rows, and sends its routed/shared MoE products to the same prepared backend contract. Independent GGUF and NumPy evaluate the exact pinned ranges. The FFN receives a supplied hidden state; it is not a prepared Qwen3.6 generation adapter. The small row reader is a reference path, not a tiered or fused expert loader.
+[`Backend`](../src/lib.rs) is deliberately small: `matvec`, plus a way to bind
+a checked `Pipeline`. Preparation uploads or copies weights once; each request
+gets a workspace that owns its mutable buffers.
 
-Continue from the [pinned Strata parity inventory](parity/strata-v0.2.38.md): implement Qwen3.6’s recurrent and attention operators, then prove a full layer and only later prefill/decode from a real prompt; get real CUDA fixture evidence in parallel. Choose the second substantive model family based on operator and device coverage that exercises the common runtime boundary, not only based on a brand name. Add engine batching, cache and performance work based on measured requirements. Use serving and client compatibility checks to test the engine interface, not to move gateway policy or agent orchestration into the engine.
+- `Cpu` supplies the FP32 reference for the fixture kernels. Model adapters also need independent oracles.
+- `Cuda` in [`src/cuda.rs`](../src/cuda.rs) uploads weights at preparation,
+  allocates one output per linear layer at `start`, keeps intermediate
+  activations on one stream, and synchronizes before returning host logits.
+  Three kernels (`matvec_f32`, `relu_f32`, `add_input_f32`) live in
+  [`cuda/matvec.cu`](../cuda/matvec.cu). A CUDA error stops the request; there
+  is no CPU fallback.
 
-No Strata files, weights, fixtures or kernels are included. Keep upstream subject evidence separate from implementation. Respect the checkpoint's own license and dependency terms; do not select or publish a project license here.
+The kernel-driver probe in [`src/driver.rs`](../src/driver.rs) reports whether
+the module under `libcuda.so` is proprietary or nvdriver. It answers a question
+about the host; it never selects a backend and never changes the fail-closed
+rule.
+
+## 4. Return a token
+
+`greedy_id` checks the whole vocabulary, rejects non-finite logits, and keeps
+the lowest ID on a tie. `Generation` holds generated tokens only and a `Stop`
+reason. The CLI prints that as `backend=… model=… tokens=[…] stop=…`.
+
+## Model adapters on the same loop
+
+Each adapter owns its tensor layout and tokenizer; none of them clones the
+loop.
+
+- **Fixtures** (three integer models) exercise the pipeline, skip-add and
+  prefix sensitivity with no tokenizer or attention.
+- **SmolLM2** in [`src/smollm2.rs`](../src/smollm2.rs) loads a pinned CPU FP32
+  checkpoint through Candle and implements `PreparedModel` directly.
+- **Qwen3.6** in [`src/qwen36_generate.rs`](../src/qwen36_generate.rs) reads
+  bounded ranges of an indexed GGUF, drives a prepared base decoder per
+  request, and reuses the same `Runtime` for raw text and templated chat.
+- **Native Inkling** in
+  [`src/strata_native_index/text_runtime.rs`](../src/strata_native_index/text_runtime.rs)
+  wraps a bounded `.strata` reader in a `ModelSession` and calls the same
+  `generate_with`.
+- **Local chat** in [`src/local_chat_api.rs`](../src/local_chat_api.rs) sits
+  above the Qwen3.6 adapter and binds to IPv4 loopback only.
+
+## What is tested, and what is planned
+
+| Path | State today |
+| --- | --- |
+| CPU fixtures | Tested. Deterministic tokens and stops, asserted in `tests/cli.rs`. |
+| SmolLM2 135M, CPU | Bounded bring-up. Raw text matches an independent FP32 oracle. |
+| Qwen3.6, CPU, file-backed | Bounded. Index, MoE slice, operators, a short greedy continuation, a chat template, loopback JSON/SSE and SDK fixtures on pinned ranges. |
+| Inkling native, CPU | Bounded scalar path. A pinned short prompt decodes `pip install`; metadata and sampled rows are checked against tagged C++. |
+| CUDA fixtures | Device parity recorded 2026-12-24 on a stock NVIDIA driver. Fixture kernels only, at `atol=rtol=1e-5`. |
+| Vulkan, tiering, read-ahead, offload, multi-device | Planned. No shipped code, no device evidence. |
+
+The Qwen3.6 and SmolLM2 limits do not transfer to the native pack, and the
+fixture result does not become a model result. See
+[`ALPHA.md`](ALPHA.md) for the current evidence ledger and non-claims.
+
+## Scope and lineage
+
+The goal is efficient inference for large models on lower-end consumer
+hardware: keep hot data in fast memory, tier the rest across GPU memory, RAM and
+SSD, read ahead before a tensor is needed, and move weights or compute when one
+device cannot hold the run. Multi-device splitting is a later step. That is the
+design goal, not shipped behavior.
+
+The engine owns execution and placement within a run. Request routing, model
+cascades and agent orchestration belong to separate projects. Those projects can
+call the engine, but their policy does not live here.
+
+Behavior is derived from observing and testing [Strata v0.2.38](parity/strata-v0.2.38.md),
+the product parity target. [Basalt v0.11.0](https://github.com/jesdga95/basalt/releases/tag/v0.11.0)
+is a secondary reference for execution and drafting. The
+[llama.cpp Vulkan backend](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md#vulkan)
+and [Ollama's GPU support](https://docs.ollama.com/gpu) inform device and
+offload work. None of these is a dependency, and none implies their hardware or
+features carry over.
+
+No Strata files, weights, fixtures or kernels are included. Keep upstream
+subject evidence separate from this implementation, respect each checkpoint's
+license and dependency terms, and do not select or publish a project license
+here.

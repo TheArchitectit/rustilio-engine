@@ -1,0 +1,173 @@
+# Contributing to RUSTILIO
+
+RUSTILIO is an alpha-stage inference engine in Rust, not a chat app or a model
+downloader. The work is to make a model that does not fit on one device still
+run by deciding what belongs in GPU memory, what stays in RAM and what is read
+from SSD, then proving the decision with counters. The default path builds and
+tests on CPU with three integer fixtures; no GPU is needed.
+
+## What the project is trying to do
+
+A large model is too big for one consumer device. Here memory is a hierarchy,
+and the engine owns placement within a run: a checked tensor descriptor says
+what each piece is and where its bytes live; a placement plan assigns each piece
+to GPU memory, RAM or SSD before allocation and reports bytes per tier; a row
+gather reads the rows a route needs without promoting a 14 GB table because one
+row was requested; a backend contract runs the same graph on CPU or device with
+no silent fallback when a device was requested.
+
+These are seams, not shipped features; the product target is Strata parity,
+where a parity row is a workstream, not a checked box. The lead case: a 38.58 GB
+model with a 14.08 GB per-layer embedding table at 88 B per row and 21.34 GB of
+expert tensors. A row gather touches a handful of rows, so the table must not be
+promoted whole; the expert bank is read by routing, not file order.
+
+Alpha starts at the merge `461c9ca`, whose parents are the native baseline
+`f077294` and the research line `1425ee1`. It is not a release, and a passing
+case is evidence for that exact input only. Read [`docs/ALPHA.md`](docs/ALPHA.md)
+before describing what the engine can do; [`docs/README.md`](docs/README.md)
+maps the rest.
+
+## What a useful contribution looks like
+
+The best contribution narrows one uncertainty: a question small enough to answer
+("Does an over-budget plan reject before allocating?"), a test that fails for
+the right reason, evidence a reviewer can rerun (command, revision, output,
+label), and a statement of what is still open.
+
+## The method: OpenSpec first
+
+We use [OpenSpec](https://github.com/Fission-AI/OpenSpec) as the spec-first
+method. A change is a folder, not a branch name and a hope: under
+`openspec/changes/<change-id>/` it holds `proposal.md`, `design.md`, `tasks.md`,
+`traceability.md`, optional sprint briefs, and `specs/<capability>/spec.md` with
+ADDED/MODIFIED requirements and scenarios.
+
+A requirement is a behavior, not a file: it uses **SHALL** and has at least two
+**WHEN/THEN** scenarios. A task is a unit of work with an observable result;
+tick it when the proving command has run. `traceability.md` names the exact
+`### Requirement:` heading, and a requirement with no task, evidence or open gap
+leaves the trace incomplete. A change is **proposed** until the owner puts it in
+the active queue in [`openspec/SPRINTS.md`](openspec/SPRINTS.md); do not start a
+sprint because the folder exists. `openspec validate <change-id> --strict`
+checks structure, not behavior.
+
+## A worked change: an 88-byte row across a page boundary
+
+The `product-efficiency` change is a real proposed package, and its row-gather
+scenario is a compact example. Nothing in it is implemented. Read the
+[`tasks.md`](openspec/changes/product-efficiency/tasks.md),
+[`sprint 02`](openspec/changes/product-efficiency/sprints/02-residency-policy.md),
+[`design.md`](openspec/changes/product-efficiency/design.md),
+[`spec.md`](openspec/changes/product-efficiency/specs/residency-policy/spec.md)
+and [`traceability.md`](openspec/changes/product-efficiency/traceability.md).
+
+The spec says:
+
+> The engine SHALL resolve every row gather to a checked
+> `(table identity, row id, row byte range)` tuple and fetch each row through a
+> bounded page window or an ingest-verified mapped range; a tall per-layer
+> table SHALL NOT be promoted whole by default.
+>
+> #### Scenario: Bounded page fetch versus mapped range
+>
+> - **WHEN** an 88-byte row straddles two pages in a verified mapping or a
+>   bounded page window
+> - **THEN** only the 88 checked bytes are returned; the plan accounts for both
+>   pages and any read-ahead, and a window too small for the chosen operation
+>   must split the read or reject it
+
+Task 4.2a.6 turns that into work: resolve each gathered row to a checked
+table/row/byte range, fetch through a bounded page window or an ingest-verified
+mapped range, reject out-of-range or padding rows before read, and prove no
+whole-table promotion by default. The
+[traceability row](openspec/changes/product-efficiency/traceability.md) binds
+the requirement to P4.2a, tasks 4.2a.6 and 4.2a.10, the
+random-versus-contiguous, bounded-page and out-of-range tests, and the open gap
+that no gather has run on an owned table.
+
+Run the new test by its exact name and check the result names it. A filter
+that selects zero tests can still exit successfully. Here is an existing CLI
+test you can use to try that workflow. For the full check, commit first and use
+a clean checkout with full history, tags, Git and Python 3.11+ (see the
+[release guide](docs/RELEASING.md)).
+
+```sh
+cargo test --locked --test cli cpu_cli_runs_all_models -- --exact
+bash scripts/check-local.sh
+openspec validate product-efficiency --strict
+python3 -B scripts/check-product-plan.py openspec/changes/product-efficiency
+```
+
+A red gate is a result; record it, and do not weaken, skip or retry it into
+green. `check-local.sh` runs the release gate, formatting, the default and
+all-feature test suites, Clippy with warnings denied, a release all-feature
+build and the three CPU fixtures; it is broader than the fixtures but runs no
+device command.
+
+Mark only the task a command produced, add a dated note under `docs/qa/` with
+the revision, command, output and label, and reconcile the traceability row. A
+negative or flat result that was not tuned away is useful. The writer does not
+approve their own work: a separate auditor session re-runs the gates at the
+handed-off head, reads the artifacts rather than your reasoning, and returns
+`PASS`, `PASS WITH FINDINGS` or `FAIL` with file:line findings. The lead
+reconciles findings and is the only role that commits and pushes; one branch
+per sprint, `work/<change>-sprint-<NN>`, unless the lead says otherwise. A doc
+fix or one-line test runs the same gates and asks for the same review; full
+rules are in [`openspec/SPRINTS.md`](openspec/SPRINTS.md).
+
+## Set up the repository
+
+The default path is Linux x86-64. The recorded runs use Rust `1.100.1`; it is
+not an enforced minimum. No GPU, CUDA libraries or downloaded model is needed,
+and `--locked` uses the committed `Cargo.lock`.
+
+```sh
+cargo test --locked                 # unit and integration tests; no device needed
+bash scripts/check-local.sh         # release gate, formatting, both test suites, Clippy, release build, fixtures
+```
+
+`openspec validate` checks that a package is well formed. The plan checker
+checks the P0-P6 plan's structure, child ids, task and trace coverage and local
+links; it only knows packages in its `PLAN` table, so update that table when you
+add a child. The worked gate above shows both commands.
+
+Dependencies are fetched on the first build; after that the default path needs
+no network and never pulls a model or touches a device. Device and model gates
+are feature-gated and need data you already own, not part of the default path.
+
+## Optional: the guardrail tooling
+
+The [Agent Guardrails Template](https://github.com/TheArchitectit/agent-guardrails-template)
+supplies safety practices and the [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework)
+supplies DevGate tooling, checked locally under `.devgate/` at
+`bf84edb05c5877e0add856210971ed1e63979251` (untracked; never commit it). Gate
+inputs are tracked in `.guardrails/scope.json`, `openspec/gate-config.json` and
+`.guardrails/spec-dispositions.json`. A missing tool makes its gate `NOT_RUN`
+with a named blocker, not a pass or waiver; a green scan is not a support claim
+or complete enforcement.
+
+## Evidence, privacy, scope and help
+
+Label every nontrivial claim **inspected**, **measured**, **inferred** or
+**unverified**, with the command or path. Run gates at the head you hand off; a
+green run on an earlier commit is stale. Fail closed: an explicit CUDA request
+never falls back to CPU, and no gate is weakened, retried or skipped to get
+green. Keep hostnames, usernames, personal paths, serials, private IPs and
+hardware topology out of docs, tests, issues and evidence, and keep third-party
+weights, benchmark data and private inventories out of the repository; respect
+each checkpoint's license.
+
+In scope: request validation, the greedy and decode loop, EOS and limits,
+sessions and state, adapters, shared operators and backend contracts, and
+placement of weights, state and compute across tiers and devices within a run.
+Out of scope: cross-model request routing and model cascades, agent
+orchestration, and model downloads or weight redistribution. Device and driver
+work needs an approved host and an owner-scheduled window.
+
+There is no project license in this tree. Do not add a license, badge or
+redistribution claim. Third-party checkpoints, tokenizers and tools keep their
+own terms; cite them, do not vendor them. Open an issue with the revision,
+command, expected and actual result, and redact paths and host details. If you
+are new, name the area you want to learn: the CPU runtime, packed operators, the
+placement plan, docs or evidence.

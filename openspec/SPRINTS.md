@@ -5,21 +5,42 @@ It says how a sprint is claimed, executed, audited and handed off. The work
 queue and the truth live in each change's `tasks.md`; the route lives in its
 `sprint-plan.md`.
 
+## Alpha entry (2026-12-25)
+
+The repository enters alpha from the merge commit `461c9ca`, whose parents are
+the native main line `f077294` and the research line `1425ee1`; `f077294` is not
+the merged head. The practical starting guide is
+[`docs/ALPHA.md`](../docs/ALPHA.md).
+
+Starting alpha does not ratify the proposed `local-inference-2026` P0–P6 plan.
+Its first priority is defining and reviewing P0 evidence. No sprint, task or
+D-LI decision is approved by this entry; the conservative default of an
+undecided gate still applies.
+
+The existing GPU workflow was relocated to
+`ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled`. It is inert, not safe to
+dispatch, and not a product dependency. Sprint 04 and 05 describe a historical
+provisioning outline; treat it as blocked work, not an active dispatch
+instruction. Enabling or scheduling the workflow is a separate reviewed step.
+
 ## Active changes
 
 | Change | Plan | State |
 | --- | --- | --- |
 | `alternate-driver-support` | [`changes/alternate-driver-support/sprint-plan.md`](changes/alternate-driver-support/sprint-plan.md) | active; Sprint 01 done, 02–06 blocked |
+| `alpha-release-discipline` | [`changes/alpha-release-discipline/sprint-plan.md`](changes/alpha-release-discipline/sprint-plan.md) | active; offline release tooling only, not an authorized release |
 
 ## Proposed planning-only changes
 
-The entry below is a proposal. It is not in the active queue, authorizes no
+The entries below are proposals. They are not in the active queue, authorize no
 implementation, hardware, model run, download, CI dispatch or commit, and must
 not be claimed or executed.
 
 | Change | Plan | State |
 | --- | --- | --- |
 | `local-inference-2026` | [`changes/local-inference-2026/sprint-plan.md`](changes/local-inference-2026/sprint-plan.md) | proposed; planning only; not started |
+| `recover-cpu-verification` | [`changes/recover-cpu-verification/sprint-plan.md`](changes/recover-cpu-verification/sprint-plan.md) | proposed; planning only; not started |
+| `recover-packed-dense` | [`changes/recover-packed-dense/sprint-plan.md`](changes/recover-packed-dense/sprint-plan.md) | proposed; planning only; not started |
 
 ## Roles
 
@@ -39,8 +60,9 @@ not done.
 1. **One branch per sprint**, `work/<change>-sprint-<NN>`, off the change
    branch unless the lead says otherwise.
 2. **No driver install, module load, service restart or device reset** outside a
-   disposable VFIO guest explicitly authorized for Sprint 03. Never on CI03,
-   ucs03, or the development workstation.
+   disposable VFIO guest explicitly authorized for Sprint 03. Never on the
+   development workstation (whether or not it is shared), a CI host, a shared
+   development host, or any other shared host.
 3. **Fail closed.** An explicit CUDA request never falls back to CPU. Never
    weaken, retry or skip a gate to get green.
 4. **Evidence labels.** Every nontrivial claim is inspected / measured /
@@ -51,18 +73,19 @@ not done.
 6. **One diff per state change.** Marking a task and its evidence land together.
 7. **Stop conditions are mandatory.** Hitting one is a recorded outcome, not a
    reason to improvise.
-8. **Main-based branches have no `.devgate/`.** DevGate-only gates (guardrails
-   scan, regression, secret scan, `spec_traceability.py --require-dispositions`)
-   are `NOT_RUN` with a named blocker unless the wiring branch's `.devgate/` and
-   `.guardrails/` overlay (`scope.json`, `secret-allowlist.json`) are both
-   available; a bare `.devgate/` scans a different tree. The OpenSpec CLI and the
-   Rust gates still apply and must run.
+8. **Tracked gate inputs, no waivers.** The gate inputs are tracked in this
+   repository: `.guardrails/scope.json`, `openspec/gate-config.json` and
+   `.guardrails/spec-dispositions.json`. `.devgate/` holds only untracked
+   optional local tools, never a required gate input. A missing
+   `secret-allowlist.json` is not a prerequisite. When a required tool is
+   absent, its gate is `NOT_RUN` with a named blocker, never PASS and never a
+   waiver. The OpenSpec CLI and the Rust gates still apply and must run.
 
 ## How to claim a sprint
 
-1. Read, in order: the change's `tasks.md`, the sprint brief under `sprints/`,
-   the research index (`docs/research/alternate-driver-support/README.md`), and
-   the capability specs.
+1. Read the change's `tasks.md`, `sprint-plan.md`, any linked sprint brief and
+   the capability specs. For driver research only, also read the historical
+   context in `docs/research/alternate-driver-support/README.md`.
 2. Check the sprint's entry criteria. If a blocker is real (hardware, image,
    owner decision), report `BLOCKED` with the named blocker; do not invent
    access.

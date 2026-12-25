@@ -1,0 +1,154 @@
+# alpha-releases — spec delta (proposed)
+
+## ADDED Requirements
+
+### Requirement: Release gate runs offline on committed HEAD
+The release gate SHALL be a local Python 3.11+ standard-library and Git script at `scripts/check-release.py` that runs without network, cargo, CI, device or service access, and by default SHALL evaluate the committed HEAD tree rather than the working tree. It SHALL refuse to evaluate when tracked files have uncommitted or staged changes, when the repository is shallow, or when the fixed base commit is absent. It SHALL print a human-readable summary, exit 0 on PASS and nonzero when blocked, and write no release state. No JSON report or set of exit codes beyond PASS and blocked is promised.
+
+#### Scenario: committed HEAD with a clean tracked tree
+- **WHEN** the tracked working tree and index match HEAD and the repository has full history
+- **THEN** the gate evaluates HEAD and prints the computed release count in its summary
+
+#### Scenario: dirty tracked work
+- **WHEN** a tracked file is modified, staged or deleted without a commit
+- **THEN** the gate exits nonzero before counting, names the dirty paths and writes no release state
+
+#### Scenario: shallow or missing history
+- **WHEN** the repository is shallow or the fixed base object is missing
+- **THEN** the gate is blocked with that reason and evaluates no count
+
+### Requirement: Release cadence counts nonempty first-parent changes
+The gate SHALL count only first-parent diffs after the fixed base `461c9ca89529cdde59f20d9caf140af2cd1df1b8`, SHALL treat that base as zero releases, SHALL count each merge commit once, and SHALL exclude only commits whose entire change is an automated log-only update under `docs/qa/automated-runs/` or a README change confined to the dedicated release-note section, with everything outside that section byte-identical to the first parent. Every release window, including the first, SHALL contain at least one counted change; a candidate release SHALL have a substantive change since the last release.
+
+#### Scenario: merge commit
+- **WHEN** the first-parent walk reaches a merge commit
+- **THEN** the merge contributes at most one count and its second-parent line is not walked
+
+#### Scenario: exclusion boundaries
+- **WHEN** a commit changes only automated logs under `docs/qa/automated-runs/`, or changes README only inside the dedicated release-note section
+- **THEN** it is excluded; when any other path or README text changes in the same commit, the commit is counted
+
+#### Scenario: empty first-parent diff
+- **WHEN** a first-parent commit has no non-excluded changed path
+- **THEN** it adds nothing to the count
+
+#### Scenario: empty release window
+- **WHEN** a release window, including the first one from the base, has no counted change
+- **THEN** the gate is blocked rather than accepting a tag with nothing behind it
+
+### Requirement: The cadence limit fails closed at the threshold
+The gate SHALL read the limit from the tracked `scripts/release-policy.json` key `max_changes`, a positive integer defaulting to 5, with no command-line override. It SHALL evaluate every window, not only the first: for each window whose end is not a validated tag, reaching the limit SHALL fail, and a window closed by a validated tag MAY reach or exceed the limit only with a visible overdue warning. It SHALL never rebase, reset, amend or rewrite history.
+
+#### Scenario: limit reached in the open window
+- **WHEN** the current count is at or above `max_changes` and no validated tag closes the window
+- **THEN** the gate is blocked and names the count, the limit and the missing release
+
+#### Scenario: release below the limit
+- **WHEN** at least one validated release exists and the open count is below the limit
+- **THEN** the gate passes and reports the remaining budget
+
+#### Scenario: later recovery after an overrun
+- **WHEN** a release window contains more counted changes than the limit
+- **THEN** the gate passes with a visible overdue warning and leaves every commit object unchanged
+
+#### Scenario: no command-line override
+- **WHEN** the limit is set, missing or malformed in the policy file
+- **THEN** the gate uses that value or blocks; no argument changes it
+
+### Requirement: Alpha identities are contiguous first-parent tags
+The gate SHALL accept only local Git tags named `v0.1.0-alpha.N` with N starting at 1 and increasing by one, placed on commits in the first-parent line after the base and reachable from HEAD, and SHALL reject a gap, duplicate, off-line placement or out-of-order tag. It SHALL validate every tag after the base, not only the latest. It SHALL read the complete local tag set and SHALL NOT infer or fabricate an absent release; full history and the complete local tag set are prerequisites, and the gate SHALL NOT claim to know a remote tag set. These development labels SHALL remain separate from the unchanged crate version `0.1.0`, from P6 planning and from any GitHub release. At HEAD, the README release block SHALL equal the latest tagged section, or be absent before the first tag, except in candidate preview.
+
+#### Scenario: contiguous tags
+- **WHEN** tags `v0.1.0-alpha.1` through `v0.1.0-alpha.N` exist on first-parent commits after the base
+- **THEN** the gate accepts the sequence, validates every tag and reports the highest as the latest release
+
+#### Scenario: gap, duplicate or off-line tag
+- **WHEN** a number is missing, repeated, or attached to a commit outside the first-parent line
+- **THEN** the gate is blocked and names the offending tag
+
+#### Scenario: version and plan separation
+- **WHEN** the gate validates alpha tags
+- **THEN** it requires `Cargo.toml` at HEAD to remain at `0.1.0` and changes no P6 task or gate state
+
+#### Scenario: HEAD matches the latest tag
+- **WHEN** at least one validated tag exists
+- **THEN** the HEAD README release block equals the latest tagged section; before the first tag it is absent, except in candidate preview
+
+### Requirement: Each release records a distinct README summary on its tagged commit
+The gate SHALL require the tagged commit's README to contain exactly one level 2 heading of the form `## Latest alpha: v0.1.0-alpha.N`, followed by exactly two plain lines `Changed: ...` and `Verify: ...` with a blank line between them so Markdown renders them as separate lines, and SHALL require that section to change against the first parent and to differ from the previous release's summary. It SHALL reject placeholder, cosmetic, version-only or recycled text; an automated pass SHALL NOT replace human review. Before the first tag the README SHALL contain no release heading.
+
+#### Scenario: valid release summary
+- **WHEN** the tagged commit adds one matching heading with a nontrivial Changed line, a Verify line and a summary distinct from the previous release
+- **THEN** the README check passes for that tag
+
+#### Scenario: placeholder, cosmetic or recycled summary
+- **WHEN** the section is unchanged, version-only, a placeholder, or repeats an earlier Changed text
+- **THEN** the gate is blocked and names the rejected line
+
+#### Scenario: no heading before the first release
+- **WHEN** no alpha tag exists
+- **THEN** the README contains no `## Latest alpha:` heading and the gate reports zero releases
+
+### Requirement: Candidate mode validates committed HEAD without writes
+The gate SHALL accept `--candidate v0.1.0-alpha.N`, SHALL validate the committed HEAD and a prospective next release section against the count, numbering and README rules and report an over-limit state as a warning, SHALL write no file, tag, reference, index or reset, and SHALL report a pass that only permits a separately authorized tagging step. It SHALL promise only exit 0 for a pass and nonzero for a block.
+
+#### Scenario: valid candidate
+- **WHEN** HEAD satisfies the count, numbering and README rules for the requested candidate, and any over-limit state is only warned
+- **THEN** the gate reports the candidate as ready and states that tagging still requires separate authorization
+
+#### Scenario: no writes or implied authorization
+- **WHEN** candidate mode runs
+- **THEN** the repository refs, index, HEAD, tags and files are byte-identical afterwards and no release is created
+
+#### Scenario: invalid candidate
+- **WHEN** the requested candidate is out of sequence, already tagged, or its README section fails validation
+- **THEN** the gate is blocked without writing or tagging
+
+### Requirement: Recorded failures are committed append-only in a reviewed change
+The gate SHALL NOT write the failure registry. When a real defect is fixed, a maintainer SHALL append one newline-terminated row to the tracked `.guardrails/failure-registry.jsonl` in the same reviewed change as the fix, commit it, and never edit an earlier row. Each row SHALL use the AIGGP shape — a unique `FAIL-<id>` `failure_id`, `timestamp`, `category`, `severity`, `error_message`, `root_cause`, `affected_files`, `fix_commit`, `regression_pattern`, `prevention_rule`, `status`, `evidence` and the OpenSpec `spec_path` — plus a `regression_test` naming a local `Class.method` in `tests/test_prevention.py`. Duplicate IDs SHALL be rejected; a recurrence SHALL get a distinct ID linked to the earlier one. The gate SHALL run `python3 -B tests/test_prevention.py`, which SHALL fail when a named test is missing, skipped or discovers no tests. The process SHALL follow capture, root cause, OpenSpec scenario, negative test, scoped gate, proof, then review of the next similar change.
+
+#### Scenario: new failure recorded
+- **WHEN** a maintainer fixes a defect in a reviewed change
+- **THEN** one new row with all required fields and a previously unused failure_id is committed, and no earlier byte changes
+
+#### Scenario: the gate never writes the registry
+- **WHEN** the release gate runs in default or candidate mode
+- **THEN** it makes no registry change, even when it blocks
+
+#### Scenario: missing or skipped regression test
+- **WHEN** a registry row names a test that cannot be loaded, is skipped, or yields zero tests
+- **THEN** the gate is blocked
+
+#### Scenario: registry history protected
+- **WHEN** the prevention test runs against an existing registry
+- **THEN** every earlier byte is unchanged and duplicate failure_ids are rejected
+
+### Requirement: The first recorded failure prevents reactivation
+The first registry row SHALL record the alpha-entry observation: a dispatchable unsafe alternate-driver workflow draft was moved outside active workflows at `461c9ca` and now sits at `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled`. The named regression SHALL be a static check that scans `.github/workflows/` for a dispatchable workflow whose filename or text carries that lane's markers — `nvdriver`, `nvidia_rs` or a GPU-lane label — rather than relying on the original filename alone, because a copy can be renamed. The check is scoped to this lane and SHALL NOT claim to catch every unsafe workflow. The regression SHALL prevent reactivation only and SHALL NOT be reported as fixing the underlying safety defects.
+
+#### Scenario: moved draft stays inert
+- **WHEN** the prevention test checks the workflows directory at HEAD
+- **THEN** no dispatchable workflow carrying the disabled lane's markers is present and the check passes
+
+#### Scenario: reactivation attempt
+- **WHEN** a dispatchable workflow carrying the disabled lane's markers is added under `.github/workflows/`, whatever its filename
+- **THEN** the named regression fails and the gate blocks release
+
+#### Scenario: safety defect remains open
+- **WHEN** the prevention test passes
+- **THEN** it reports only that reactivation is blocked, and the underlying safety defects remain recorded and unfixed
+
+### Requirement: Local tooling and tests add no release
+This package SHALL cover local tooling, tests and documentation only: the release gate, its tracked policy file, the prevention test, the release guide and the `scripts/check-local.sh` wiring, plus the six OpenSpec files. It SHALL NOT create a tag, cut a release, dispatch a workflow, access the network, run cargo or a device, or perform GitHub publication, and SHALL NOT claim external enforcement. Its documents SHALL NOT contain private project names, hostnames, usernames or absolute paths. The `check-local.sh` wiring SHALL call the gate first after changing to the repository root, forward only an optional `--candidate VERSION`, and leave the cargo checks unchanged.
+
+#### Scenario: tooling-only package
+- **WHEN** the package is written
+- **THEN** no ref, tag, release, workflow or build output changes
+
+#### Scenario: local gate wiring
+- **WHEN** a developer runs `scripts/check-local.sh` with or without `--candidate VERSION`
+- **THEN** the release gate runs first with that optional candidate and the unchanged cargo checks follow
+
+#### Scenario: no external enforcement claim
+- **WHEN** the package describes the gate
+- **THEN** it states the gate is local and advisory to the tagging decision and claims no remote or third-party enforcement

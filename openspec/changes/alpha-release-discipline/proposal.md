@@ -1,0 +1,24 @@
+## Why
+
+The repository entered alpha at merge commit `461c9ca`, but nothing local keeps development work and alpha releases from drifting apart. Without a mechanical cadence check, an unbounded run of merged work can sit unreleased, and a release note in the README is only as trustworthy as a human's memory. The gate inputs, the failure registry and the prevention tests are all local; no hosted service or subscription enforces any of this.
+
+This change defines one offline check, `scripts/check-release.py`, that measures the work committed after the fixed alpha base, applies the cadence limit from a tracked policy file, validates every local alpha tag and its README summary, and offers a read-only candidate preview. It wires that check into the local gate and documents how a maintainer records a failure and its regression in a reviewed change. It creates no release, tag, workflow, build or device action.
+
+## What Changes
+
+- Add the `alpha-releases` capability delta covering the committed-HEAD gate, first-parent cadence counting and its two exclusions, the tracked limit, contiguous local tags, the README release record, candidate preview, and the maintainer-written failure registry with its prevention test.
+- Define `scripts/check-release.py` as a Python 3.11+ standard-library and Git script: default mode checks committed HEAD, rejects a dirty tracked tree, shallow history or a missing base, prints a human-readable summary, exits 0 on PASS and nonzero when blocked, and writes nothing. No JSON report and no set of exit codes beyond that is promised.
+- Track `scripts/release-policy.json` with `max_changes`, a positive integer defaulting to 5. The gate reads it; there is no CLI override.
+- Count nonempty first-parent diffs after `461c9ca89529cdde59f20d9caf140af2cd1df1b8`, count each merge once, and exclude only automated log-only commits under `docs/qa/automated-runs/` and README changes confined to the dedicated release-note section. Every release window, including the first, needs at least one counted change, and a candidate needs a substantive change since the last release.
+- Check every window against the limit, not only the first. An open window at or above `max_changes` with no validated tag fails; a window closed by a validated tag may reach or exceed the limit only as a visible overdue recovery, and nothing is rebased, reset, amended or rewritten.
+- Use local Git tags `v0.1.0-alpha.1`, then `.2`, and so on, contiguous on the first-parent line after the base, and validate every tag after the base rather than only the latest. Tags are separate from the crate version `0.1.0`, from P6 planning and from any GitHub release.
+- Require exactly one README level 2 heading `## Latest alpha: v0.1.0-alpha.N` followed by plain `Changed:` and `Verify:` lines, separated by blank lines so Markdown renders them as separate lines; require the section to change against the first parent and differ from the prior release; reject placeholders, cosmetic or version-only edits and recycled summaries; keep human review mandatory.
+- Require the HEAD README block to equal the latest tag's section, or to be absent before the first tag, except in candidate preview.
+- Add candidate mode `--candidate v0.1.0-alpha.N`: validate committed HEAD read-only, write nothing, and state that tagging needs separate authorization.
+- Record failures in a reviewed change by a maintainer, never by the gate: append-only, committed `.guardrails/failure-registry.jsonl` rows in the AIGGP shape (a unique `FAIL-<id>` `failure_id`, `timestamp`, `category`, `severity`, `error_message`, `root_cause`, `affected_files`, `fix_commit`, `regression_pattern`, `prevention_rule`, `status`, `evidence` and `spec_path`) with a local `regression_test` named `Class.method`. `tests/test_prevention.py` runs the named tests and blocks when one is missing, skipped or discovers no tests.
+- Record the first observation: a dispatchable unsafe alternate-driver workflow draft was moved outside active workflows at `461c9ca`; the static regression prevents reactivation by lane marker only and does not fix the safety defects.
+- Add `docs/RELEASING.md` and call the gate first in `scripts/check-local.sh`, forwarding only an optional `--candidate VERSION`; the cargo checks stay unchanged.
+
+## Impact
+
+This package changes local tooling, tests and documentation only: `scripts/check-release.py`, `scripts/release-policy.json`, `tests/test_prevention.py`, `scripts/check-local.sh`, `docs/RELEASING.md` and the six OpenSpec files. It creates no tag, release, workflow dispatch, build or device action. The crate version stays `0.1.0` and every P6 task and gate state is untouched. The gate runs offline and enforces nothing outside the checkout it runs in; no external enforcement is claimed. It contains no private project names, hostnames, usernames or absolute paths.
