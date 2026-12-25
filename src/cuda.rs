@@ -417,32 +417,5 @@ impl PipelineWorkspace for CudaWorkspace<'_> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use crate::cuda_soname::driver_soname_alias;
-
-    #[test]
-    fn driver_alias_prefers_the_versioned_driver_soname() {
-        assert_eq!(
-            driver_soname_alias(b"libcuda.so"),
-            Some(b"libcuda.so.1".to_vec())
-        );
-        // Path forms keep their directory.
-        assert_eq!(
-            driver_soname_alias(b"/usr/local/cuda-12.4/lib64/libcuda.so"),
-            Some(b"/usr/local/cuda-12.4/lib64/libcuda.so.1".to_vec())
-        );
-    }
-
-    #[test]
-    fn driver_alias_leaves_every_other_name_alone() {
-        assert_eq!(driver_soname_alias(b"libcuda.so.1"), None);
-        assert_eq!(driver_soname_alias(b"libcuda.so.12"), None);
-        assert_eq!(driver_soname_alias(b"libcuda.so64"), None);
-        assert_eq!(driver_soname_alias(b"libcuda.so64_12"), None);
-        assert_eq!(driver_soname_alias(b"libcudart.so"), None);
-        assert_eq!(driver_soname_alias(b"libnvrtc.so.12"), None);
-        assert_eq!(driver_soname_alias(b"libcuda.so.stub"), None);
-        assert_eq!(driver_soname_alias(b""), None);
-    }
-}
+// The `dlopen` alias decision table lives in `cuda_soname`'s test module
+// (`cuda_soname::tests`), next to the helper and the bound it documents.
