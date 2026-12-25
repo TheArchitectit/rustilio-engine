@@ -16,20 +16,20 @@ defects the 30-gate run found.
 
 ## Wave 1 — package and core re-documentation (this commit)
 
-- [ ] 1.1 Author [`proposal.md`](proposal.md): why, scope, supersession, the
+- [x] 1.1 Author [`proposal.md`](proposal.md): why, scope, supersession, the
   release-window position as change #5, and the capability list.
-- [ ] 1.2 Author [`design.md`](design.md): the tree-wide application of the seven
+- [x] 1.2 Author [`design.md`](design.md): the tree-wide application of the seven
   architect decisions and six owner rulings, with the decisions recorded in
   substance and dated 2026-12-25.
-- [ ] 1.3 Author [`specs/evidence-envelope/spec.md`](specs/evidence-envelope/spec.md)
+- [x] 1.3 Author [`specs/evidence-envelope/spec.md`](specs/evidence-envelope/spec.md)
   with `ev-env-01..05` requirement markers and scenarios.
-- [ ] 1.4 Author [`specs/test-double-scope/spec.md`](specs/test-double-scope/spec.md)
+- [x] 1.4 Author [`specs/test-double-scope/spec.md`](specs/test-double-scope/spec.md)
   with `td-01..05` requirement markers and scenarios.
-- [ ] 1.5 Author [`specs/gpu-cell-separation/spec.md`](specs/gpu-cell-separation/spec.md)
+- [x] 1.5 Author [`specs/gpu-cell-separation/spec.md`](specs/gpu-cell-separation/spec.md)
   with `gpu-cell-01..04` requirement markers and scenarios.
-- [ ] 1.6 Author [`specs/p5-nvdriver-gate/spec.md`](specs/p5-nvdriver-gate/spec.md)
+- [x] 1.6 Author [`specs/p5-nvdriver-gate/spec.md`](specs/p5-nvdriver-gate/spec.md)
   with `p5-nv-01..05` requirement markers and scenarios.
-- [ ] 1.7 Author [`findings-ledger.md`](findings-ledger.md) with one row per
+- [x] 1.7 Author [`findings-ledger.md`](findings-ledger.md) with one row per
   review finding and [`traceability.md`](traceability.md) with the marker plan.
 - [ ] 1.8 Independent audit of this package: requirements map to decisions,
   dispositions are from the fixed vocabulary, no tracked file carries a host
@@ -37,11 +37,11 @@ defects the 30-gate run found.
 
 ## Wave 2 — remaining re-documentation
 
-- [ ] 2.1 Review-2026 hostname sweep. Rename every tracked record whose filename
+- [x] 2.1 Review-2026 hostname sweep. Rename every tracked record whose filename
   or text carries a hostname, username or personal absolute path; move the raw
   identifier to `infra-info` and leave a host-class reference. Cover `docs/qa/`,
   `docs/review-2026/` and the research set (`ev-env-01`, `ev-env-02`; GOV-07).
-- [ ] 2.2 Add the tracked ignore rule for the local `infra-info/` drop, so the
+- [x] 2.2 Add the tracked ignore rule for the local `infra-info/` drop, so the
   placement rule in `ev-env-01` is enforced by the repository rather than by
   habit. The external `infra-info` checkout remains the primary store.
 - [ ] 2.3 Per-package contradiction fixes, one reviewed diff per package:
@@ -87,7 +87,7 @@ defects the 30-gate run found.
 - [ ] 2.7 Cut the release required by this window before any further change
   package. The over-limit state is refused in every mode, candidate included
   (`O-REV-5`).
-- [ ] 2.8 Create `openspec/SHA-PROVENANCE.md` with one entry per active change
+- [x] 2.8 Create `openspec/SHA-PROVENANCE.md` with one entry per active change
   package (`ops-sha-01`). Each entry's authored-at tree SHA is `UNSET` until the
   release commit exists; existing citations are pinned to full 40-hex SHAs and
   every HEAD-resolving relative link is replaced (`ops-sha-02`; D-REV-5). No SHA
@@ -157,7 +157,7 @@ work.
   (PRG-16). The runner produces `gate-fleet.tsv` for the not-run monitor
   (PRG-18). The workflow supplies the `.github/workflows/` scan target
   artifact-hygiene reads (PRG-04).
-- [ ] 5.3 Create the fail-closed overlay configs the gates need, and the scope
+- [x] 5.3 Create the fail-closed overlay configs the gates need, and the scope
   fields they require: `.guardrails/charset-allowlist.json`,
   `.guardrails/manifest-joins.json` (a declared, non-empty joins list),
   `.guardrails/silent-success-allowlist.json` (object shape), and
@@ -165,16 +165,16 @@ work.
   `inventory_note`. Evaluate the project `.guardrails/failure-registry.jsonl`
   at the correct root; the bundled `.devgate` rows are the framework owner's to
   repair (`gate-wire-01`; PRG-06, PRG-09, PRG-10, PRG-11, PRG-14).
-- [ ] 5.4 Generate `openspec/INDEX.md` with `spec_index.py --write`, run
+- [x] 5.4 Generate `openspec/INDEX.md` with `spec_index.py --write`, run
   `--check`, and resolve the root with `--repo` so the gate inspects this
   repository, not the `.devgate` host repo (PRG-13; `gate-wire-01`).
-- [ ] 5.5 Repository-state fixes: set the exec bit on the 82 shebang'd files the
+- [x] 5.5 Repository-state fixes: set the exec bit on the 82 shebang'd files the
   exec-bits gate named (via the git index, by the lead), re-encode the
   intentional U+FFFD literals in `src/inkling2_tokenizer.rs` and
   `src/local_chat_api.rs` as behavior-identical `\u{FFFD}` escapes, and generate
   `CHECKSUMS.sha256` at the end of the wave (`gate-wire-01`; PRG-07, PRG-08,
   PRG-17).
-- [ ] 5.6 Build and verify the proof ledger: `openspec_proof_gate.py --build`,
+- [x] 5.6 Build and verify the proof ledger: `openspec_proof_gate.py --build`,
   then `--check`; a docs-only requirement records an explicit absence (a GAP,
   never a proof); rebuild in the same diff as any marked-source change
   (`ops-sha-03`, `ops-sha-04`, `ops-sha-05`; D-REV-5; PRG-01).
@@ -198,21 +198,21 @@ work.
   package's normative content, rebuild the ledger, re-run `spec_index.py
   --check`, and refresh `CHECKSUMS.sha256` in the same diff; a stale ledger is a
   stop (`ops-sha-05`, `gate-wire-01`).
-- [ ] 5.12 Charset zero-tolerance sweep: re-encode the 279 deny-listed non-ASCII
+- [x] 5.12 Charset zero-tolerance sweep: re-encode the 279 deny-listed non-ASCII
   occurrences across the 26 tracked files the charset gate named (PRG-21) to
   ASCII, with NO charset-baseline grandfather file. In prose, U+00A7 becomes
   "Sec." with doubled markers collapsed, U+00B1 becomes "+/-", U+00B5 becomes
   "u", and U+00B2/B3/B9 become "^2/^3/^1". In code, test-vector literals (emoji,
   CJK, Thai, Arabic in `src/` and `scripts/`) become unicode escapes that
   preserve the runtime value. Re-run the charset gate to green after the sweep.
-- [ ] 5.13 BSD-3-Clause application (D-REV-7): record the applied artifacts —
+- [x] 5.13 BSD-3-Clause application (D-REV-7): record the applied artifacts —
   `LICENSE` at the repo root, `license = "BSD-3-Clause"` in `Cargo.toml`, the
   rewritten `CONTRIBUTING.md` license paragraph, and the empty product-tiers
   boundary declaration at `fleet-manager/manifest.json` + `README.md`. Verify the
   boundary gate stays green (`[boundary] OK … 682 checked`, 2026-12-25). The
   ruling supersedes every "license selection not authorized" statement
   (`gate-wire-05`; PRG-05, PRG-22).
-- [ ] 5.14 Close-out lead run (2026-12-25): run the full 30-gate suite at the
+- [x] 5.14 Close-out lead run (2026-12-25): run the full 30-gate suite at the
   work checkout and record every result in `ops/ci/GATES.md`; fix the runner
   wiring defects the first run surfaced (a relative `DEVGATE_ROOT` broke the six
   framework-cwd gates with a `.devgate/.devgate/` double join); bootstrap
@@ -278,3 +278,113 @@ re-documentation (PRG-19, PRG-20) and 1 to this package's own text
 `spec-gate-wire`; PRG-22 is the D-REV-7 BSD-3-Clause ruling. None of these
 renumbers a review finding; they are closed by the Wave 5 CI-and-fleet tasks and
 the two new specs.
+
+## Post-commit independent audit (2026-12-25)
+
+This section is the audit's record. The audit owns every tick; the lead applied
+the surviving ticks as its scribe and changed nothing else in this file.
+
+**Method.** A fresh full-suite 30-gate re-run against the work checkout at
+`83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8` (the tip after the SHA-PROVENANCE
+follow-up): **24 OK / 3 FAIL / 3 NOT_RUN at 693 checked**, identical to close-out
+run 3 — the re-run is the tick evidence and its tallies are recorded in
+`ops/ci/GATES.md`. Over that base: seven read-only evidence agents on disjoint
+task slices, three adversarial refuters (evidence-exists, scope-complete,
+honesty-vocabulary) over the 20 proposed ticks, and one completeness critic. No
+builder, device, driver, model or network ran; no agent ran a mutating git
+command. 17 ticks survived; 23 boxes stay open.
+
+### Ticked (17)
+
+| task | evidence |
+| --- | --- |
+| 1.1 | `proposal.md`: why at the top, supersession, change #5 of the window, capabilities present |
+| 1.2 | `design.md`: tree-wide D-REV-1..7 and O-REV-1..6 rulings recorded; structure intact |
+| 1.3 | `traceability.md` exists, 29 gap-manifest ids plus the PRG rows mapped |
+| 1.4 | `specs/evidence-envelope/`: 11 scenarios, 5 requirement markers |
+| 1.5 | `specs/test-double-discipline/`: 8 scenarios, 5 requirement markers |
+| 1.6 | `specs/gpu-cell-separation/` + `specs/p5-nvdriver-gate/`: 6+8 scenarios, 4+5 requirement markers |
+| 1.7 | `findings-ledger`: 105 unique review rows + 22 PRG rows, disposition coverage complete |
+| 2.1 | tracked tree sweep clean (1.8(c): 0 deny-listed identifiers over the tracked set); pre-scrub originals preserved in the gitignored `infra-info/` drop (30 files, mirrored paths); the drop's QA originals keep their pre-scrub filenames, which are never quoted here or in tracked text |
+| 2.2 | `.gitignore` covers the `infra-info/` drop and the framework clone |
+| 2.8 | `openspec/SHA-PROVENANCE.md`: 53/53 rows, full-40-hex authored-at SHAs, cited SHAs recorded not invented; the wave row pinned at its authored-at commit `36ebf8bc…` |
+| 5.3 | every overlay config and `scope.json` field is consumed by a named gate |
+| 5.4 | `openspec/INDEX.md` generated through `spec_index.py`, `--check` green, `--repo` resolution correct |
+| 5.5 | 83 shebang'd files at 100755 (index + worktree); U+FFFD literals re-encoded as `\u{FFFD}` escapes in the two named files; `CHECKSUMS.sha256` 77/77 verified |
+| 5.6 | proof ledger built and `--check`-clean at 14/46 PROVEN; GAP semantics correct (absence is a gap record, not a proof); hash-drift control fires |
+| 5.12 | charset zero-tolerance sweep: 0 deny-listed occurrences at HEAD; the only ratchet baseline in play is framework-internal, and no project-side grandfather file exists |
+| 5.13 | BSD-3-Clause applied (LICENSE, `Cargo.toml`, CONTRIBUTING); product-tiers boundary declared empty; boundary gate green |
+| 5.14 | close-out run record in `ops/ci/GATES.md` (runs 1-3) complete and consistent |
+
+### Not ticked (23, with the missing clause named)
+
+- **1.8** — charter clause (a) unmet: `ev-env-03` binds to no D-REV/O-REV id
+  (only findings GOV-01/GOV-02), `ev-env-04` is composite-only, and O-REV-1/2/3/5/6
+  bind to no requirement delta although `design.md` claims the six deltas bind
+  the thirteen decisions. Clauses (b)(c)(d) hold (hostname sweep, placeholder
+  vocabulary, KEEP class).
+- **2.3** — per-package residue still named: the research set lacks the D-REV-4
+  supersession record; `gaps.md` retains superseded interchangeable-backends
+  text; `alpha-release-discipline` retains "defaulting to 5" (LI-13).
+- **2.4** — this change is not registered as active documentation in
+  `openspec/SPRINTS.md`.
+- **2.5** — zero-unhandled-unproven not evidenced in the authoritative run, and
+  3 disposition rows carry `UNSET-D4-OPEN`/`UNSET-D5-OPEN` placeholder owners
+  instead of a mandated role or a `BLOCKED` marker.
+- **2.6** — GOV-08 overnight queue is still tracked and stale; GOV-15
+  failure-registry schema text still omits `file_glob`.
+- **2.7 / 5.7** — **BLOCKED: the architect's word.** The first release tag is
+  not authorized; no tag is created by any of this work.
+- **3.1-3.6** — Wave 3 (test doubles / negative controls / marker binding) is
+  open work, not done by this audit.
+- **4.1-4.4** — Wave 4 is NOT_RUN by design until builds resume (hermetic
+  synthetic validation is a unit at build-resume, not a scattered per-task run).
+- **5.1** — waits for the release commit; 46/53 provenance rows still lack
+  full-SHA evidence and complete only there.
+- **5.2** — the local side is proven (30 uniform gate-report lines; gate-fleet
+  rows consumed; workflow scan target present), but the "on the runner" clause
+  is unmet: CI is `wired-unenrolled` and no `gate-report:` line exists.
+- **5.8** — gitleaks pinned release is not on PATH (operator install).
+- **5.9** — completion-audit rows are absent; the gate FAILs honestly at 0 named
+  tests.
+- **5.10** — fleet image authored but unbuilt/unenrolled; several toolchain pins
+  are `UNSET-OPERATOR`.
+- **5.11** — standing regeneration discipline; no same-diff regeneration
+  evidence exists yet.
+
+### Refutation adjudications
+
+- **2.8 upheld** against the scope refuter. The refuter read ops-sha-01's "an
+  authored-at SHA … SHALL be recorded as `UNSET` until the release commit
+  exists" without its qualifier "**that is not yet fixed**". The recorded
+  authored-at value is a fixed commit that exists (`36ebf8bc…`, the wave
+  landed); inventing `UNSET` for an existing commit would be the false record
+  this rule forbids. Task 5.1 still re-pins every entry at the release commit.
+- **2.1 upheld** against the honesty refuter. A proposed evidence string quoted
+  a pre-scrub drop filename that carries a private identifier — auditor-output
+  hygiene, not tree state (the tracked tree is clean, and drop filenames
+  carrying the identifier are the sanctioned unredacted store). Nothing from
+  that string enters tracked text; auditors' outputs are not tracked artifacts.
+
+### Critic findings carried as tracked remediation (not ticks)
+
+1. Wave 1 authoring rows under-enumerate the package: the two specs
+   `aiggp-gate-wiring` and `openspec-sha-provenance` have no 1.x authoring row
+   (both files exist and validate). Owed: a plan-text note or rows.
+2. `findings-ledger` row content is count-checked against the in-session review
+   digest; no separate tracked digest enumerates the 105 ids for source
+   reconciliation.
+3. `findings-ledger` "Run-2 close-out reconciliation" is stale at 23/4/3@688;
+   run 3 (24/3/3@693) is authoritative in `ops/ci/GATES.md`. A refresh is owed.
+4. `gate-fleet.tsv` is transient (not committed); not-run-monitor's 3 rows rest
+   on the run log.
+5. One pre-image (the gap-features sweep-note before-values) was not mirrored to
+   the drop before tracking. The identifiers themselves remain preserved in the
+   drop's other unredacted originals, and the placeholder vocabulary is recorded
+   in the `ops/ci/GATES.md` redaction note. A reconstructed original is never
+   fabricated to paper over the miss.
+6. Task 5.5's text says 82 shebang'd files; the gate named and the close-out
+   fixed 83 — text drift only; the work is complete and verified at 83.
+7. The framework clone carries its own ratchet charset baseline
+   (framework-internal paths only). The project has no grandfather file, and an
+   independent scan finds 0 deny-listed occurrences at HEAD.
