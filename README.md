@@ -61,9 +61,9 @@ Aim for **one to three changes per alpha**. At five, the local check fails until
 
 ## Latest alpha: v0.1.0-alpha.3
 
-Changed: Close release window #3 at its five-change cadence limit — the run-7 post-release record (`e802a3b`), the G1 platform review (the Ada non-claim, labelled identity, question rows open for the architect) and the G0 dispatch-free preflight implemented: one stage-named refusal before any device context, the NVRTC candidate seam closed behind `NvrtcSources` with fail-closed doubles proving every refusal and compile-success gated on a real toolkit, plus the package addendum re-documenting the implemented shape and the rebuilt proof ledger (23/58 proven, honestly red on the rest). Cargo rows stay `NOT_RUN` while builds are paused under the page-cache investigation; the package makes no current nvdriver behaviour claims.
+Changed: Close release window #3 — the G1 platform review (the Ada non-claim, labelled identity, question rows open for the architect) and the G0 dispatch-free preflight implemented: one stage-named refusal before any device context, the NVRTC candidate seam closed behind `NvrtcSources` with fail-closed doubles proving every refusal and compile-success gated on a real toolkit, plus the package addendum re-documenting the implemented shape and the rebuilt proof ledger (23/58 proven, honestly red on the rest). Cargo rows stay `NOT_RUN` while builds are paused under the page-cache investigation; the package makes no current nvdriver behaviour claims.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.3`; the postcheck records the window as an overrun recovery at `count=5 limit=5`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.3`.
 
 ## How the work is run
 

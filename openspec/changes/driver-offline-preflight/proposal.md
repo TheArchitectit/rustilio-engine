@@ -16,7 +16,7 @@ four surfaces, each enforcing its own slice with its own error text:
 - `src/nvrtc_compat` -- candidate discovery, the explicit `RUSTILIO_NVRTC` pin
   and lazy generation selection.
 
-`Cuda::new` (`src/cuda.rs:72`) already orders them correctly (library presence,
+`Cuda::new` (`src/cuda.rs:81`) already orders them correctly (library presence,
 then driver identity, then device initialization), but there is no single
 dispatch-free entry point that proves the whole refusal surface at once, and no
 one place that forces the driver-identity negative paths through the injected

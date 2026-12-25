@@ -176,7 +176,7 @@ The pin policy is first-only, following the offline `compile_ada_ptx` code
 intent (`src/cuda.rs:42-44`, the pinned library compiled alone with no
 fallback). The runtime `select()` fallthrough past a rejected override remains;
 the GAP-DRV-07 exit gate (one policy enforced in both paths) stays open as
-`traceability.md:51-56` records, so that split is the recorded divergent
+`traceability.md:55-60` records, so that split is the recorded divergent
 companion gap, not something this addendum changes.
 
 The accepted cost is one extra small-kernel NVRTC compile per `Cuda::new`: the

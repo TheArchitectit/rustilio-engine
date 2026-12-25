@@ -31,7 +31,7 @@ cargo evidence that is `NOT_RUN` while heavy Rust builds are paused on this host
 
 ## Remove or replace non-fail-closed stubs and fixtures
 
-- [x] Static inventory of stubs and fixtures on the preflight path (inspected at HEAD: no placeholder stub on `src/driver.rs`, `src/driver/probe.rs`, `src/driver/preflight.rs`, `src/cuda_soname.rs` or `src/nvrtc_compat`). The production impls `SystemSources` and `SystemNvrtcSources` are real; `tests/preflight.rs` exists and carries the fail-closed `FakeNvrtc` double (a compile failure for every candidate, never a canned `Ok`) and a `ShapeNvrtc` error-boundary double, all proving refusals only. The two positive compile-success tests there are `#[ignore]`d and gated on the real `SystemNvrtcSources` via the `RUSTILIO_NVRTC_FIXTURE` pin. No placeholder stub exists on the preflight path. Record the inventory in this package. Evidence needed: inspected (drv-pf-12).
+- [x] Static inventory of stubs and fixtures on the preflight path (inspected at HEAD: no placeholder stub on `src/driver.rs`, `src/driver/probe.rs`, `src/driver/preflight.rs`, `src/cuda_soname.rs` or `src/nvrtc_compat`). The production impls `SystemSources` and `SystemNvrtcSources` are real; `tests/preflight.rs` exists and carries the fail-closed `FakeNvrtc` double (a compile failure for every candidate, never a canned `Ok`) and the `ShapeNvrtc`/`DriverNvrtc` error-boundary doubles, all proving refusals only. The two positive compile-success tests are `#[ignore]`d in `tests/preflight_bin_test.rs` and gated on the real `SystemNvrtcSources` via the `RUSTILIO_NVRTC_FIXTURE` pin. No placeholder stub exists on the preflight path. Record the inventory in this package. Evidence needed: inspected (drv-pf-12).
 - [x] Remove or replace any non-fail-closed stub or fixture the inventory finds before G0 can PASS. Evidence needed: inspected diff at the new commit (drv-pf-12).
 
 ## Post-commit audit gaps (2026-12-25, corrections recorded; rows stay open)
@@ -45,7 +45,7 @@ cargo evidence that is `NOT_RUN` while heavy Rust builds are paused on this host
 
 - [ ] `cargo test --locked --features cuda` for the new offline tests (the preflight test targets are `#![cfg(feature = "cuda")]`, so the default feature set runs none of them). Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
 - [ ] `cargo clippy --locked --features cuda` clean. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
-- [ ] Rebuild the proof ledger (`python3 .devgate/scripts/openspec_proof_gate.py --root . --build`) after the openspec content changes. Evidence needed: inspected -- the ledger was rebuilt in this pass; it binds the changed source hashes.
+- [x] Rebuild the proof ledger (`python3 .devgate/scripts/openspec_proof_gate.py --root . --build`) after the openspec content changes. Evidence needed: inspected -- the ledger was rebuilt in this pass; it binds the changed source hashes.
 - [ ] Record the measured test cell in `docs/qa/`. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
 
 ## Notes
