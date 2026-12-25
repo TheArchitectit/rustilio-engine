@@ -1,5 +1,7 @@
 # Review snapshot — `logs1` (queue-wave2 run logs, records 14–27)
 
+Sanitized 2026-12-25 (D-REV-1): host identity and absolute paths removed; unredacted copy in the local infra-info drop.
+
 Audited partition: key **`logs1`** of the assignment algorithm = the 14 automated-run
 logs at sorted indices 14–27. All 14 are off-HEAD docs on **`gh/queue-wave2`** under
 `docs/qa/automated-runs/`. HEAD = `188dfde`; branch tip at audit = `b0d89fc`
@@ -17,7 +19,7 @@ citations were spot-checked against branch `src/` (see Divergences).
 - Item 16 cluster in this slice spans records **1, 2, 4, 5, 6, 7, 8, 9, 10** of 22 total
   (records 3 and 11–22 live in `logs0`). All are `NOT_RUN`.
 - Executed deliverables: **5** (items 17, 18, 19, 20, 21) — real CPU-only work with gate numbers.
-- Green local gates reported in every record; **remote build-host lane is RED** the whole time.
+- Green local gates reported in every record; **remote [ci-node] lane is RED** the whole time.
 
 ## Critical findings
 
@@ -29,11 +31,11 @@ citations were spot-checked against branch `src/` (see Divergences).
    never arrived. Contract order re-selects row 16 every run while it stays `- [ ]`, so
    it stops identically. My slice's proposed fix (reclassify 16 as owner-gated like
    H1–H6) was **adopted on the branch after this slice**: at tip, `openspec/AUTOMATED-RUN-QUEUE.md`
-   now reads `[~] 16 … ON HOLD: needs owner-scheduled build-host access; automation must skip`.
+   now reads `[~] 16 … ON HOLD: needs owner-scheduled [workstation] access; automation must skip`.
    So this evidence already landed — do not re-litigate it.
 
 2. **Item 39 lane-red analysis in this slice is SUPERSEDED by later branch commits.**
-   My records state the build-host failure (`run 51683259435`) is a `chunks_exact_to_as_chunks`
+   My records state the [ci-node] failure (`run 51683259435`) is a `chunks_exact_to_as_chunks`
    lint at `src/quant_codecs.rs:135` from the lane's floating `rust-1.100.0` toolchain
    that host clippy `0.1.97` "cannot even name", and offer three options incl. a one-line
    `#[allow]` beside `src/strata_native_index/gqa.rs:148`. Tip commits (`7a860dd`, `454145e`,
@@ -51,13 +53,12 @@ citations were spot-checked against branch `src/` (see Divergences).
    HEAD; item 38's merge is not a formality but a real 23-file/2-module move. Item 38 is
    `[~] ON HOLD` at tip; row 39 is the only `- [ ]` left.
 
-4. **Host-identity divergence — automation host ≠ build-host.** The rechecks enumerate, via
-   inspect-only probes, **two Pascal cards** (`01:00.0` GTX 1080 Ti `[10de:1b06]`,
-   `03:00.0` GTX 1080 `[10de:1b80]`) and `libcuda.so.580.196.11`. But the parity artefact
-   they cite (`docs/qa/2026-12-24-cuda-device-parity-build-host.md`) is build-host / **RTX 4080
-   SUPER / sm_89**. These are different machines. The logs correctly refuse to fill matrix
+4. **Host-identity divergence — automation host ≠ [workstation].** The rechecks enumerate, via
+   inspect-only probes, **two Pascal cards** (`[BDF-0]` the GP102 cell `[pci-id-0]`,
+   `[BDF-1]` the GP104 cell `[pci-id-1]`) and `libcuda.so.580.196.11`. But the parity artefact
+   they cite (`docs/qa/2026-12-24-cuda-device-parity.md`) is [workstation] / **the 16 GiB Ada product GPU / sm_89**. These are different machines. The logs correctly refuse to fill matrix
    cells from prose, but the report should record that the run host is unconfirmed and must
-   not be conflated with build-host. Only the owner can name the host.
+   not be conflated with [workstation]. Only the owner can name the host.
 
 5. **Completed items 17–21 are real but unshipped.** Items 17 (SmolLM2 speculative verifier),
    18 (batched decode B∈{1,2,4,8,16}), 19 (Q4_K row proof), 20 (dense target metadata),
@@ -101,7 +102,7 @@ citations were spot-checked against branch `src/` (see Divergences).
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-5.md` | NOT_RUN (rec 6) | Re-enumerates candidates (16,38,39 only); gate table green. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-6.md` | NOT_RUN (rec 7) | "Nothing moved since 7053e95"; states stop is automation ceiling. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-7.md` | NOT_RUN (rec 8) | Fresh hardware probe; enumerates Pascal pair + libcuda 580.196.11. |
-| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-8.md` | NOT_RUN (rec 9) | First to cite build-host parity artefact; notes it lacks verbatim line + NVRTC major.minor. |
+| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-8.md` | NOT_RUN (rec 9) | First to cite [workstation] parity artefact; notes it lacks verbatim line + NVRTC major.minor. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-9.md` | NOT_RUN (rec 10) | "Loop is the finding"; writes out owner edit (16→owner-gated) — later adopted at tip. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-17.md` | COMPLETE (branch-only) | SmolLM2 speculative verifier; block verify/KV rollback/prompt lookup; output-equiv, no perf claim. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-18.md` | COMPLETE (branch-only) | Batched decode B∈{1,2,4,8,16}; exact vs sequential; no throughput claim. |

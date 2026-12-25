@@ -1,15 +1,23 @@
 ## ADDED Requirements
 
-### Requirement: Every gate is PASS, FAIL or NOT_RUN with a named blocker and evidence
-A gate record SHALL use a tri-state result and contain a gate id, head, command or check, environment, result in `{PASS, FAIL, NOT_RUN}`, blocker, owner role, expiry of the blocker and evidence path. `BLOCKED` SHALL NOT be a gate value: a gate with a blocking workflow status SHALL be recorded `NOT_RUN` with its blocker, owner role and expiry. `NOT_RUN` SHALL name a blocker, owner role and expiry and SHALL NOT count as a pass. `PASS` SHALL require captured output from the recorded head; `FAIL` SHALL retain the failing output. A blocker, owner role or expiry SHALL NOT be invented.
+### Requirement: Every gate is PASS, FAIL or NOT_RUN with scoped ownership and captured evidence
+A gate record SHALL use a tri-state result and contain a gate id, head, command or check, environment, result in `{PASS, FAIL, NOT_RUN}` and evidence path. A blocker, owner role and expiry of the blocker SHALL be required on a `NOT_RUN` row and on no other row; a `PASS` or `FAIL` row SHALL NOT require them, and no row SHALL carry an invented owner, blocker or expiry. `BLOCKED` SHALL NOT be a gate value: a gate with a blocking workflow status SHALL be recorded `NOT_RUN` with its blocker, owner role and expiry. `NOT_RUN` SHALL NOT count as a pass. `PASS` SHALL require captured output from the recorded head: command output for a command gate, and a reviewer attestation naming the reviewer session, the pinned head and the reviewed artifacts for a document-review gate. `FAIL` SHALL retain the captured output and a written diagnosis.
 
 #### Scenario: A prerequisite is missing
 - **WHEN** a gate cannot execute because hardware, authority, artifact or dependency is absent
 - **THEN** it is recorded `NOT_RUN` with the named blocker, owner role and expiry, and the package cannot claim green
 
 #### Scenario: A pass is claimed without output or with a skip
-- **WHEN** a result is blank, marked `SKIP`, or marked `PASS` without output at the recorded head
+- **WHEN** a result is blank, marked `SKIP`, or marked `PASS` without captured output at the recorded head
 - **THEN** the gate record is invalid and the package result is `FAIL` or `NOT_RUN`, never `PASS`
+
+#### Scenario: A pass or fail row carries invented ownership
+- **WHEN** a `PASS` or `FAIL` row carries an owner role or expiry, or any row carries a value that was not supplied by the owner named
+- **THEN** the record is invalid; ownership fields belong only to `NOT_RUN` rows and are never invented
+
+#### Scenario: A document-review gate passes or fails
+- **WHEN** the gate is a documentation review with no executable command
+- **THEN** its output is a reviewer attestation naming the reviewer session, the pinned head and the reviewed artifacts; a `FAIL` adds a written diagnosis, and a missing attestation or diagnosis makes the record invalid
 
 ### Requirement: Gate evidence is reproducible at the handed-off head and never weakened
 A gate record SHALL bind its command or check, head and environment, and a result from another head or environment SHALL be stale. After a `FAIL`, an agent SHALL NOT retry until green, skip, weaken or edit the gate without a recorded disposition; a changed gate SHALL be a new record with a stated reason.
@@ -32,3 +40,21 @@ The package SHALL record that LLMs are off, that P0 performs no device or driver
 #### Scenario: An experiment would touch hardware or a live model
 - **WHEN** a task would load a driver or device or run a model
 - **THEN** it is outside P0, stays `NOT_RUN`, and needs a separately recorded authorization before it can be planned
+
+### Requirement: A gate result rests on real behavior, never on a double
+No gate result SHALL rest on a test double for a success, parity, throughput, quality or acceptance claim. A test double SHALL be admissible only as evidence of fail-closed, refusal, negative or error-boundary behavior, and the record SHALL name the behavior proven. Every other double used as evidence SHALL be removed or replaced before the result is accepted.
+
+#### Scenario: A success claim rests on a double
+- **WHEN** a document or gate claims success, parity, throughput, quality or acceptance from a mocked, fake, stub or fixture path
+- **THEN** the claim is rejected as non-supporting and recorded as an open gap
+
+#### Scenario: A refusal path is proven with a double
+- **WHEN** a double proves that an unknown or over-budget input is refused, or another negative or error-boundary behavior
+- **THEN** the result is admissible as negative evidence only, labelled as such, and is not used for any success claim
+
+### Requirement: The definition of done counts tracked gate inputs only
+The definition of done SHALL count gate inputs held in the tracked tree. A `.devgate/` overlay run SHALL be an optional local extra: its absence SHALL be recorded `NOT_RUN` in the optional local-extras table, outside the definition-of-done gate inventory, and SHALL be neither a pass nor a blocker to done. An overlay run that is present is local supplementary evidence and SHALL NOT upgrade a tracked `NOT_RUN` or `FAIL`.
+
+#### Scenario: An overlay run is absent
+- **WHEN** the `.devgate/` overlay was not run for a handoff
+- **THEN** the tracked gate inputs remain the audited evidence, the optional row stays `NOT_RUN`, and the package can still meet its definition of done

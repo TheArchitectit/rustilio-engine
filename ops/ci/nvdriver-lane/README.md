@@ -37,7 +37,7 @@ targets for a manual, warm-handoff experiment only.
 | File | Purpose |
 | --- | --- |
 | `Containerfile` | Image template: the existing rustilio runner image plus the stock NVIDIA userspace and NVRTC 12.8, with fail-closed build checks |
-| `infra-info.patch` | Review text for the four `infra-info` changes (lane case, gated inventory, hermetic test, runbook section). **Not applied.** |
+| `infra-info.patch` (local `infra-info/` drop, not tracked) | Review text for the four `infra-info` changes (lane case, gated inventory, hermetic test, runbook section). **Not applied.** |
 | `cuda-nvdriver.yml.disabled` | Relocated workflow template; inert, not dispatchable, not safe to dispatch, not a product dependency |
 
 The merged tree tracks the gate overlays itself: `.guardrails/scope.json`,
@@ -64,3 +64,14 @@ No `check-cuda` run under nvdriver exists on any device. The disabled workflow
 and the image are a design sketch for producing that evidence, not evidence
 itself. Nothing here shows that the lane works, is safe to dispatch, or should
 be provisioned.
+
+## Gate suite (adjacent, shared)
+
+The lane image inherits the AIGGP gate toolchain from the base fleet image
+([`ops/ci/fleet-image/`](../fleet-image/)); it does not define its own gate
+toolchain. The reviewed gate wiring contract — how the 30-gate suite runs on the
+fleet runner, and the honest per-gate status — is
+[`ops/ci/GATES.md`](../GATES.md). The suite itself is invoked by
+[`scripts/run-aiggp-gates.sh`](../../../scripts/run-aiggp-gates.sh). This is
+toolchain reuse only and changes nothing here: it does not enable, dispatch or
+authorize the lane, and the safety text above still governs.

@@ -1,0 +1,73 @@
+# Wiring only — a workflow file alone is not proof; the gate run's report lines are the evidence. Never dispatch device/driver work from this workflow.
+#
+# AIGGP gate suite on the rustilio fleet runner (schema aiggp-gate-suite/v1).
+#
+# This workflow wires the same 30-gate suite that scripts/run-aiggp-gates.sh runs
+# locally onto the self-hosted CPU gate runner. It executes the Rust build/test
+# gates the fleet image's toolchain serves, then the full AIGGP suite against the
+# framework checkout the image ships at /opt/devgate.
+#
+# Runner contract (docs/research/alternate-driver-support/04-ci-runner-infra.md,
+# section 1.1): the rustilio lane carries the labels self-hosted, Linux, X64,
+# ci-runner, fleet. runs-on below lists that documented set. It is the CPU
+# gate label — no card, no device work, no secrets, no deploy. See ops/ci/GATES.md
+# for the reviewed wiring contract and the per-gate local/CI status.
+#
+# Honesty rules carried from the suite contract:
+#  * Every gate terminates with a "gate-report: <name> <result> — <N> checked; ..."
+#    line; a gate that cannot run reports NOT_RUN with a named reason, never a
+#    silent drop.
+#  * A green workflow here is NOT gate proof until the runner has actually been
+#    enrolled and a run's report lines exist. Until then the CI column in
+#    ops/ci/GATES.md reads wired-unenrolled.
+
+name: gates
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One suite run per ref; a new push supersedes an in-flight run on the same ref.
+concurrency:
+  group: gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aiggp-gates:
+    name: AIGGP gate suite
+    runs-on: [self-hosted, Linux, X64, ci-runner]
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4 (fleet pin)
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: cargo fmt
+        run: cargo fmt --all -- --check
+
+      - name: cargo test
+        run: cargo test --locked
+
+      - name: cargo test (all features)
+        run: cargo test --locked --all-features
+
+      - name: cargo clippy
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: cargo build (release, all features)
+        run: cargo build --locked --release --all-features
+
+      # The suite is DATA at $DEVGATE_ROOT/.guardrails/openspec-gate-suite.json;
+      # the fleet image ships the framework checkout at /opt/devgate. No output
+      # is written into the repository: per-gate logs and the fleet report land in
+      # a fresh /tmp directory owned by the script.
+      - name: AIGGP gate suite
+        env:
+          DEVGATE_ROOT: /opt/devgate
+        run: bash scripts/run-aiggp-gates.sh

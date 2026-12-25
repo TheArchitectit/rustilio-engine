@@ -11,7 +11,7 @@ issued, and nothing here is a release gate or an owner decision.
 
 ## 0. Evidence rules
 
-- **[source says]** — a peer fact taken from the primary source linked in §1. The lead independently
+- **[source says]** — a peer fact taken from the primary source linked in Sec.1. The lead independently
   confirmed all nine release tags and dates against the public GitHub API on 2026-12-25 UTC; feature
   documentation is live and may be rolling.
 - **[portfolio]** — from the local ownership inventory in `docs/review-2026/local-models.md`:
@@ -110,7 +110,7 @@ consumer hardware, and a format counterexample to the same-artifact rule.
 **Strata v0.2.38 (pinned parity target, not a peer).** [source says/local] The release inventory defines
 17 acceptance workstreams (INF/DEV/API/APP/CTL/PERF); PERF-01 requires paired measurement at identical
 model/quant/driver/settings/hardware with raw results. Its publisher speed tables are reference leads,
-not reproduced facts. **Use:** the behavioral acceptance bar and the benchmark protocol in §4 (D9). Its
+not reproduced facts. **Use:** the behavioral acceptance bar and the benchmark protocol in Sec.4 (D9). Its
 family/pack list is inventory, not support.
 
 ## 3. The portfolio the design must serve
@@ -118,7 +118,7 @@ family/pack list is inventory, not support.
 These are owned candidates, not verified executable sets. Sizes are apparent bytes (10^9) from the inventory;
 architecture facts are bounded-header measurements. The inventory's own limitations apply: declared
 context is not usable context, and active-set bytes are inferred, not measured
-(`docs/review-2026/local-models.md` §4).
+(`docs/review-2026/local-models.md` Sec.4).
 
 | Workload class | Owned candidate | Apparent size | Header facts | Design pressure |
 | --- | --- | ---: | --- | --- |
@@ -141,9 +141,9 @@ adapter seam, not owned full-generation workloads. Absent or partial members can
 DeepSeek 2-of-5 partial's two present shards are `engram_embd` tables, rejected as a base and
 admissible as an external companion only if a manifest proves the pairing; the DeepSeek vision tower is
 1/48 shards; drafter-only families cannot anchor a gate. See
-`docs/review-2026/local-models.md` §3 for the complete/partial/absent classification.
+`docs/review-2026/local-models.md` Sec.3 for the complete/partial/absent classification.
 
-**Prototype status is not support.** Per `docs/review-2026/platform-charter.md` §3, no artifact in the
+**Prototype status is not support.** Per `docs/review-2026/platform-charter.md` Sec.3, no artifact in the
 tree demonstrates that the platform supports a family or a device; it demonstrates that a contract holds
 on a bounded input.
 
@@ -318,7 +318,7 @@ rows is a release gate, and none may cite an unowned checkpoint.
 
 ## 7. Sources and local references
 
-Release pins and dates are in §1, with the release-tag, server/quantization/build, and per-engine
+Release pins and dates are in Sec.1, with the release-tag, server/quantization/build, and per-engine
 functional documentation linked there; they are not repeated here.
 
 Local project references (relative, read at `188dfde` or as review-set working documents):

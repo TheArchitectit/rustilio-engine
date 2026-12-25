@@ -35,7 +35,7 @@ Stop if artifact identity, independent parity or the declared memory budget fail
 ## Scope and validation limitations
 
 - **Coverage:** 293 baseline paths at `188dfde` verified exactly once in the audit tables, plus 164 distinct docs across 3 other snapshots. Sampling is declared per report; CLI/box-checking is not semantic proof.
-- **Secrets:** the baseline `582794f` secret scan flags four tokenizer SHA literals in tree and history (8 findings). Open item, not waived.
+- **Secrets:** the `582794f` snapshot evidence (not a baseline) carries a secret scan that flags four tokenizer SHA literals in tree and history (8 findings). Open item, not waived.
 - **Toolchain:** default `1.100.1` lacks `rustfmt`/`clippy`; the fallback `rustfmt 1.97.1` diffs in NVRTC. At audit-only `80db0c9` the identical source tree isolates 44 pass on the default; all-features `rustc` SIGSEGV during compilation, against an earlier working-tree 134 pass / 102 ignored. **Rust builds on hold; no waiver; no GPU or LLM runs.** No newer outcome is assumed.
 
 ## Index

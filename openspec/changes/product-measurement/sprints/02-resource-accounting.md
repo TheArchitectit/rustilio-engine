@@ -9,8 +9,8 @@
 **Evidence:** budget worksheet per tier, demand worksheet per workload, counter schema and an audit note.
 
 ## P3.2a — algebra and closure
-Deliverables: GPU/RAM/SSD budgets with reserves; weights, KV/recurrent/SWA/repeat/engram, scratch, read-ahead and output terms; long-context step schedule; closure and limiting-term rule; partial-set reject.
-Tests: fit, exact boundary, overcommit, unknown-term and partial 2/5 reject; Qwen4 38.58 GB three-hardlink dedupe.
+Deliverables: GPU/RAM/SSD budgets with observed reserves for real cells and labelled nameplate-plus-margin inputs for the docs-only exercise; weights (physical resident bytes per pool), KV/recurrent/SWA/repeat/engram, scratch, read-ahead and output terms; long-context step schedule; closure on peak physical resident demand with the limiting term; partial-set reject.
+Tests: fit, exact boundary, overcommit, unknown-term and partial 2/5 reject; Qwen4 38.58 GB three-hardlink dedupe; every paper input carries its margin; logical bytes are not used as demand.
 
 ## P3.2b — counters and traces
 Deliverables: physical/logical counter schema, bytes read, bank/page hit-miss, peak/steady observation points, ambiguity flag, mapping to P1.1 identity and P4 residency, and one snapshot or NOT_RUN per available path.

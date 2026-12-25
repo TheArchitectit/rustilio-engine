@@ -1,5 +1,7 @@
 # Snapshot audit — key `logs4` (Wave-2 queue run logs, item 39 tail)
 
+Sanitized 2026-12-25 (D-REV-1): host identity and absolute paths removed; unredacted copy in the local infra-info drop.
+
 Ref audited: `gh/queue-wave2` (tip `b0d89fc`, "twelfth pass").
 HEAD reference: `188dfdea0f5a984d3d601fccac968eb017c4ef3e` (`research/alternate-driver-support`).
 
@@ -36,7 +38,7 @@ Actionable: apply the 8-site `as_chunks` fix (`.iter()` form on the two `dense_s
 ### 3. Obsolete / contradictory instruction — the evidence index (item 40) is stale on item 39
 `docs/research/INDEX.md` (the item-40 deliverable) persists the pre-dispatch belief:
 - `INDEX.md:133` "Item 39 has no log: it is still OPEN"; `:42` and `:187` (G-07) say it "needs a PR/trigger route" and "needs D-04 and D-10 first".
-- These contradict `item-39.md:101-122`, which **measured** that `gh workflow run ci.yml --ref work/queue-wave2` worked and corrected item 38's "dispatch unavailable" claim, and that the lane runner `build-host-build-host-rustilio` was online.
+- These contradict `item-39.md:101-122`, which **measured** that `gh workflow run ci.yml --ref work/queue-wave2` worked and corrected item 38's "dispatch unavailable" claim, and that the lane runner `[ci-node]-rustilio` was online.
 - So D-04 (trigger route) and D-10 (lane image) are over-stated as blockers; the real blocker is only the Clippy fix. `item-40.md` also lists row 38 as "unchecked / BLOCKED" while queue line 117 now marks it `[~] ... ON HOLD`.
 
 Actionable: revise `INDEX.md` G-07/D-04/D-10 to reflect that the lane dispatched successfully and only the Clippy fix remains. (Independent check: `INDEX.md` has 102 links and 0 missing against the tree, matching `item-40.md:55-77` — the link gate is honest; the status content is what drifted.)
@@ -45,9 +47,9 @@ Actionable: revise `INDEX.md` G-07/D-04/D-10 to reflect that the lane dispatched
 - **Run `51683259435`**: one measured lane result; fmt, both test suites, and toolchain probe passed; Clippy failed; release build / fixture CLI / native-index / workflow-lint steps skipped (`item-39.md:47-57`).
 - **Build-input byte-identity** tables across passes prove re-dispatch is a pure retry (e.g. `recheck-9.md:35-40`, sha256 of `git ls-tree` for src/Cargo.toml/Cargo.lock/.github identical at `46a2fa9` and each head).
 - **8-site fix table** with file:line replacements (`recheck-8.md:93-110`) — the concrete owner task.
-- **Item 16 host probe** (`item-39-recheck.md:93-115`): the unattended runner host enumerates two **Pascal** GPUs — GTX 1080 Ti `[10de:1b06]`, GTX 1080 `[10de:1b80]` — with `libcuda.so.580.196.11` and `/dev/nvidia*` present. This is **not** the RTX 4080 SUPER (Ada, sm_89) in the project's build-host notes; item 16's matrix run here would exercise sm_61, and no capability/driver value was claimed. Device cells remain `NOT_RUN`; blocker is owner confirmation, not missing hardware.
+- **Item 16 host probe** (`item-39-recheck.md:93-115`): the unattended runner host enumerates two **Pascal** GPUs — the GP102 cell `[pci-id-0]`, the GP104 cell `[pci-id-1]` — with `libcuda.so.580.196.11` and `/dev/nvidia*` present. This is **not** the 16 GiB Ada product GPU (sm_89) in the project's [workstation] notes; item 16's matrix run here would exercise sm_61, and no capability/driver value was claimed. Device cells remain `NOT_RUN`; blocker is owner confirmation, not missing hardware.
 - **Local gate block** repeated identically every pass (expected: docs-only): fmt pass; `cargo test` 193/0; `--all-features` 305/0/106 ignored; clippy pass under 0.1.97; release build pass; `openspec validate --all --strict` 41/41 (CLI 1.13.0).
-- **DevGate (recorded, not green)**: guardrails-scan clean (1669 `PREVENT-013` unwrap warnings in `tests/support/loopback.rs`); semantic-scan is a *tooling* failure when `node_modules/typescript` is absent (evaluates nothing); silent-success skipped (no families enabled); schema-health skipped (no DB); `failure_registry_check` FAIL on a **pre-existing open incident** (`FAIL-b6334b72`, empty `fix_commit`, the build-host hard-freeze); `regression_check` FAIL on pre-existing `ops/ NOT IN SIZE-GATE SCOPE`.
+- **DevGate (recorded, not green)**: guardrails-scan clean (1669 `PREVENT-013` unwrap warnings in `tests/support/loopback.rs`); semantic-scan is a *tooling* failure when `node_modules/typescript` is absent (evaluates nothing); silent-success skipped (no families enabled); schema-health skipped (no DB); `failure_registry_check` FAIL on a **pre-existing open incident** (`FAIL-b6334b72`, empty `fix_commit`, the [workstation] hard-freeze); `regression_check` FAIL on pre-existing `ops/ NOT IN SIZE-GATE SCOPE`.
 
 ### 5. Process gap — the runner contract has no loop-breaker
 `RUNNER-CONTRACT.md` specifies a 45-minute loop expiring "2026-12-25 morning", a lock, one item/run, skip 16 and 38-on-hold, and "a clean stop is better than an invented result" — but gives **no rule** for a selectable row whose gate stays red across N passes. That omission is what produced 10–12 near-identical logs. Actionable: add "if a selectable row's gate is still red after one recorded pass, mark it ON HOLD and escalate" to the contract.
@@ -60,7 +62,7 @@ Passes 3–10 (`recheck-2` … `recheck-9`) repeat four measurements almost verb
 | Ref:path | Status | Note |
 | --- | --- | --- |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-39.md` | EXECUTED / RED (1st pass) | Actually dispatched lane run `51683259435`; failed at Clippy `chunks_exact_to_as_chunks`; corrected item-38's "dispatch unavailable" claim (dispatch works via `workflow_dispatch` on branch). |
-| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-39-recheck.md` | BLOCKED (2nd pass) | Root-blocker analysis; item-16 Pascal-GPU host probe (GTX 1080 Ti + 1080, not 4080); recommends owner sweep. |
+| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-39-recheck.md` | BLOCKED (2nd pass) | Root-blocker analysis; item-16 Pascal-GPU host probe (the GP102 and GP104 cells, not the Ada product GPU); recommends owner sweep. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-39-recheck-2.md` | BLOCKED (3rd pass) | Corrects prior "only docs changed" → 5 non-doc paths (none lint inputs); recommends ON HOLD. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-39-recheck-3.md` | BLOCKED (4th pass) | `as_chunks` one-line verified to compile on 1.97.1 and 1.100.1 (feasibility only). |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-39-recheck-4.md` | BLOCKED (5th pass) | Tree-hash proof inputs byte-identical; dispatch available but unjustified (pure retry). |

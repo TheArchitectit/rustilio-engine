@@ -1,12 +1,14 @@
 # CI runner and infrastructure for an nvdriver acceptance lane
 
+Sanitized 2026-12-25 (D-REV-1): host identity, absolute paths and machine-topology/hardware-inventory identifiers replaced with [bracketed] placeholders; unredacted original in the local infra-info drop at research/04-ci-runner-infra.md.
+
 **Date:** 2026-12-23
 **Status:** research and design only. Nothing in this document was applied to
 either repository, and no host, GPU, driver, kernel module, package or
 container was touched.
-**Engine repository:** `/mnt/data/git/rustilio-engine`, branch
+**Engine repository:** the engine checkout, branch
 `research/alternate-driver-support`, HEAD `7e0de4e`.
-**Infrastructure repository (read-only):** `/mnt/data/git/infra-info`, branch
+**Infrastructure repository (read-only):** the infra-info checkout, branch
 `work/rustilio-lane`, HEAD `325374f`.
 **nvdriver reference checkout:** `/tmp/nvdriver-src`, HEAD `1980a84`.
 **Question:** what does it take to run the engine's existing CUDA acceptance
@@ -17,7 +19,7 @@ host shape is safe enough to do it unattended?
 
 A safe nvdriver acceptance lane is a **single-tenant, headless GPU host** (or a
 disposable VFIO VM on one) that is **not** the personal development machine,
-**not** `build-host`, and **not** `build-host`. It runs the `nvidia_rs` kernel module
+**not** `[ci-node]`, and **not** `[ci-cpu-host]`. It runs the `nvidia_rs` kernel module
 on the host, runs only NVIDIA's stock 580 userspace plus CUDA 12.8 NVRTC inside
 a container, exposes exactly three device nodes to that container, and runs a
 single repo-scoped runner with a distinct `gpu-nvdriver` label and concurrency
@@ -42,13 +44,13 @@ CONTRIBUTING.md:145).
 
 Three findings drive the design:
 
-1. **The current rustilio lane cannot host this gate at all.** build-host is a
+1. **The current rustilio lane cannot host this gate at all.** [ci-node] is a
    diskless CPU node with no GPU; the image has no NVIDIA userspace, NVRTC or
    kernel headers; and the runner is a container that neither loads modules nor
    receives `/dev/nvidia*` (engine `docs/ci.md`:11-23;
-   `ops/ci/runner/Containerfile`:12-88; infra `build-host-runbook.md`:12-18).
-2. **The development host's two cards are the cold-POST exclusions.** A GTX
-   1080 Ti is GP102 and a GTX 1080 is the named GP104 exception;
+   `ops/ci/runner/Containerfile`:12-88; infra `[ci-node]-runbook.md`:12-18).
+2. **The development host's two cards are the cold-POST exclusions.** A GP102
+   cell and the named GP104 exception are the two cards;
    `pascal_cold_post_unverified` refuses both (nvdriver
    `MODULE_PARAMETERS.md`:30). A lane must cold-boot unattended, so those cards
    are for manual, warm-handoff evidence, not the lane.
@@ -77,19 +79,19 @@ are used; this table is the short index for the L-references.
 
 | # | Fact | Source | Label |
 |---|---|---|---|
-| L1 | The rustilio lane, image, workdir, credential path and `rustilio:1` inventory | engine `docs/ci.md`:11-23; infra `scripts/build-host-lane-runner-start.sh`:63-66; `install-build-host-lanes.sh`:24 | inspected |
+| L1 | The rustilio lane, image, workdir, credential path and `rustilio:1` inventory | engine `docs/ci.md`:11-23; infra `scripts/[ci-node]-lane-runner-start.sh`:63-66; `install-[ci-node]-lanes.sh`:24 | inspected |
 | L2 | The image has Rust/Node/gitleaks/openspec but no CUDA, NVIDIA userspace, NVRTC or headers | engine `ops/ci/runner/Containerfile`:12-88 | inspected |
-| L3 | build-host has no GPU; build-host has no NVIDIA hardware | infra `build-host-runbook.md`:12-18; `gpu-ci-fleet.md`:67-70 | inspected |
+| L3 | [ci-node] has no GPU; `[ci-cpu-host]` has no NVIDIA hardware | infra `[ci-node]-runbook.md`:12-18; `gpu-ci-fleet.md`:67-70 | inspected |
 | L4 | The gate needs `libcuda`, NVRTC 12.8, a device, and the exact PASS line | engine `README.md`:29-52; `src/cuda.rs`:18-67; `src/main.rs`:176 | inspected |
 | L5 | nvdriver runs the unmodified userspace; 580.178.04 is the baseline; `driver_version` pins another 580.x | nvdriver `README.md`:9-11; `GPU_BRINGUP_GUIDE.md`:40-44 | inspected |
-| L6 | `pascal_cold_post_unverified` refuses GP102 and GTX 1080 | nvdriver `MODULE_PARAMETERS.md`:30 | inspected |
+| L6 | `pascal_cold_post_unverified` refuses GP102 and the named GP104 exception | nvdriver `MODULE_PARAMETERS.md`:30 | inspected |
 | L7 | `runtime_engines=1` claims the standard 195 nodes and creates the nvidia/nvidia_uvm sysfs links; the devnodes unit bind-mounts the stock names | nvdriver `rmapi_node.c`:15539-15633; `uvm_node.c`:1663-1732; `install.sh`:595-612 | inspected |
-| L8 | Tokens are minted from App 2550930 on the host and passed by env name; credentials snapshot per instance | infra `build-host-lane-runner-start.sh`:77-110 | inspected |
+| L8 | Tokens are minted from App 2550930 on the host and passed by env name; credentials snapshot per instance | infra `[ci-node]-lane-runner-start.sh`:77-110 | inspected |
 | L9 | The budget loop only manages `devgate-runner*`; a GPU runner must not carry a CPU label | infra `runner-budget.sh`:74-106; `gpu-ci-fleet.md`:22-35 | inspected |
 | L10 | No Pascal `check-cuda` run exists; the matrix marks Pascal CUDA partial | nvdriver `GPU_SUPPORT_MATRIX.md`:40-43, 73 | inspected |
 | L11 | `AUTO_TUNE=1` is the installer default and can panic or reset a marginal card | nvdriver `README.md`:31-33; `AUTO_TUNE.md`:3-17 | inspected |
-| L12 | `build-host` is not a CI host; its GPU runner was deregistered | infra `2026-12-12-biteclub-gpu-reregistration.md`:100-112 | inspected |
-| L13 | build-host's work root is a 96 GB tmpfs; its container store is on NFS | infra `build-host-runbook.md`:405-419 | inspected |
+| L12 | `[workstation]` is not a CI host; its GPU runner was deregistered | infra `2026-12-12-biteclub-gpu-reregistration.md`:100-112 | inspected |
+| L13 | [ci-node]'s work root is a 96 GB tmpfs; its container store is on NFS | infra `[ci-node]-runbook.md`:405-419 | inspected |
 
 ## 1. Current state
 
@@ -99,23 +101,23 @@ The lane is a fixed base runner on the diskless CI node:
 
 | Property | Value | Source |
 |---|---|---|
-| Host | `build-host` (C220 M4S, diskless Debian 13.8, VLAN 30, local-only) | infra `ci-fleet/build-host-runbook.md`:12-18 |
-| Runner name | `build-host-build-host-rustilio` | engine `docs/ci.md`:12; infra `scripts/build-host-lane-runner-start.sh`:105 |
+| Host | `[ci-node]` (diskless internal CI node, internal VLAN, local-only) | infra `ci-fleet/[ci-node]-runbook.md`:12-18 |
+| Runner name | `[ci-node]-rustilio` | engine `docs/ci.md`:12; infra `scripts/[ci-node]-lane-runner-start.sh`:105 |
 | Labels | `self-hosted`, `Linux`, `X64`, `ci-runner`, `fleet` | engine `docs/ci.md`:13; `ci.yml`:27 |
 | Image | `localhost/devgate-runner-rustilio:local` | engine `docs/ci.md`:15 |
-| Work dir | `/_work/rustilio` (tmpfs) | engine `docs/ci.md`:16; infra `scripts/build-host-lane-runner-start.sh`:107-110 |
-| Credential snapshot | `/var/lib/devgate/runner-config/rustilio` (NFS root) | engine `docs/ci.md`:17; infra `scripts/build-host-lane-runner-start.sh`:108-110 |
-| Inventory | `rustilio:1` (base only) | infra `scripts/install-build-host-lanes.sh`:24 |
-| Unit | `build-host-lane@rustilio.service` (system manager, `Restart=always`, `TimeoutStopSec=60`) | infra `scripts/systemd/build-host-lane@.service` |
-| Runner payload | `/var/lib/devgate/runner-2.339.1` (`bin` + `externals/node24`, read-only mounts) | infra `scripts/build-host-lane-runner-start.sh`:119-127; runbook:458-470 |
+| Work dir | `/_work/rustilio` (tmpfs) | engine `docs/ci.md`:16; infra `scripts/[ci-node]-lane-runner-start.sh`:107-110 |
+| Credential snapshot | `/var/lib/devgate/runner-config/rustilio` (NFS root) | engine `docs/ci.md`:17; infra `scripts/[ci-node]-lane-runner-start.sh`:108-110 |
+| Inventory | `rustilio:1` (base only) | infra `scripts/install-[ci-node]-lanes.sh`:24 |
+| Unit | `[ci-node]-lane@rustilio.service` (system manager, `Restart=always`, `TimeoutStopSec=60`) | infra `scripts/systemd/[ci-node]-lane@.service` |
+| Runner payload | `/var/lib/devgate/runner-2.339.1` (`bin` + `externals/node24`, read-only mounts) | infra `scripts/[ci-node]-lane-runner-start.sh`:119-127; runbook:458-470 |
 
 The wrapper is deployment glue: it mints a fresh registration token from the
 fleet App on every start, passes it to podman by environment-variable *name* so
 it never appears in `ps` or `systemctl status`, creates the per-instance work
 and credential directories mode `1777`, and mounts the shared runner payload
 read-only. Rustilio deliberately does not get the podman socket
-(`build-host-lane-runner-start.sh`:154-171`; the test asserts the socket does not
-leak, `test-build-host-lane-runner.sh`:149-150`).
+(`[ci-node]-lane-runner-start.sh`:154-171`; the test asserts the socket does not
+leak, `test-[ci-node]-lane-runner.sh`:149-150`).
 
 ### 1.2 What the runner image contains (and does not)
 
@@ -126,8 +128,8 @@ every required version (lines 12-88). It carries **no** NVIDIA userspace,
 `libcuda`, NVRTC, CUDA toolkit, kernel headers, `dkms` or `mokutil`. That is
 correct for the CPU gate: `cudarc`'s dynamic loading compiles the `cuda`
 feature without the libraries, and no device code runs. The image is built on
-`build-host` and loaded into build-host with `podman save | ssh | podman load` because
-build-host's podman store is not reachable (`docs/ci.md`:38-43).
+`[ci-cpu-host]` and loaded into [ci-node] with `podman save | ssh | podman load` because
+[ci-node]'s podman store is not reachable (`docs/ci.md`:38-43).
 
 ### 1.3 What the workflows do
 
@@ -186,28 +188,29 @@ prose after it records why each row got its verdict.
 
 | Option | GPU available | Blast radius of a driver swap | Cost | Enrollment | Verdict |
 |---|---|---|---|---|---|
-| **build-host** (diskless CI node) | No GPU; none listed (L3) | Would affect the only CI node for 19 lanes; diskless NFS root, no module build path | Already paid for | Existing `build-host-lane@` wrapper and App mint | **No.** Cannot host the gate; do not add a GPU lane here |
-| **build-host** (podman/CPU host) | No NVIDIA hardware (L3) | Would affect the hub, 19 lane runners and the container store | Already paid for | Existing quadlets | **No.** Nothing to bind; wrong tier |
-| **Development host** (GTX 1080 Ti GP102 + GTX 1080 GP104, 580.196.11, 7.3.9-cachyos) | Yes, but the two cards are the cold-POST exclusions (L6) | Kills the desktop/other GPU users; a failed unload can wedge the machine; the owner must approve reboots | Sunk | New runner would need a new label and a host-level module load | **Manual evidence only, never unattended jobs.** Right for a warm-handoff experiment with the owner present |
+| **[ci-node]** (diskless CI node) | No GPU; none listed (L3) | Would affect the only CI node for 19 lanes; diskless NFS root, no module build path | Already paid for | Existing `[ci-node]-lane@` wrapper and App mint | **No.** Cannot host the gate; do not add a GPU lane here |
+| **`[ci-cpu-host]`** (podman/CPU host) | No NVIDIA hardware (L3) | Would affect the hub, 19 lane runners and the container store | Already paid for | Existing quadlets | **No.** Nothing to bind; wrong tier |
+| **Development host** (GP102 + GP104 Pascal cells, stock NVIDIA proprietary driver, [host-kernel]) | Yes, but the two cards are the cold-POST exclusions (L6) | Kills the desktop/other GPU users; a failed unload can wedge the machine; the owner must approve reboots | Sunk | New runner would need a new label and a host-level module load | **Manual evidence only, never unattended jobs.** Right for a warm-handoff experiment with the owner present |
 | **New dedicated GPU host** (headless, single tenant) | Buy a verified Pascal card (GTX 1070/P4) or reuse one | Contained: one host, one card, one runner; BMC/IPMI recovery | ~$300-700 used, inferred market estimate | New repo-scoped runner `gpu-nvdriver`, new unit, same App mint | **Recommended.** The only shape that satisfies "unattended" and "recoverable" |
 | **VFIO/disposable VM on a dedicated host** | One GPU passed through; host keeps an iGPU or second card | Guest panic is bounded; host stays up; recreate the VM | Host cost + IOMMU setup | Runner inside the guest, same label | **Recommended for the long term**; best safety per nvdriver's own guide (nvdriver `GPU_BRINGUP_GUIDE.md`:96-127) |
-| Existing `build-host` (RTX 4080 SUPER) | Ada, not Pascal; and it is not a CI host (L12) | Policy already moved all CI off it | N/A | N/A | **No.** Reopening it contradicts an owner decision |
-| Existing `build-host` (GTX 1080 + M10s) | Pascal, but paused for maintenance (infra `gpu-ci-fleet.md`:109-116) | Unknown; shared with other lanes when live | N/A | Needs re-registration and relabeling | **Unverified; do not plan around it** |
+| Existing `[workstation]` (the 16 GiB Ada product GPU) | Ada, not Pascal; and it is not a CI host (L12) | Policy already moved all CI off it | N/A | N/A | **No.** Reopening it contradicts an owner decision |
+| Existing `[host-2]` (the GP104 cell + [gpu-class]) | Pascal, but paused for maintenance (infra `gpu-ci-fleet.md`:109-116) | Unknown; shared with other lanes when live | N/A | Needs re-registration and relabeling | **Unverified; do not plan around it** |
 
-### 2.1 Why not build-host
+### 2.1 Why not [ci-node]
 
-build-host is right for CPU gates and wrong for a driver gate. It has **no GPU**: the
-runbook's hardware inventory is a C220 M4S with two E5-2660 v3 CPUs and 256 GB
-RAM, and no NVIDIA device appears in the boot, container or health sections
-(`build-host-runbook.md`:12-18, 26-38, 426-456). It is **diskless and NFS-rooted**,
+[ci-node] is right for CPU gates and wrong for a driver gate. It has **no GPU**: the
+runbook's hardware inventory (server model, CPU count/model and RAM) is
+recorded in the external infra-info checkout; only the host class is cited
+here; no NVIDIA device appears in the boot, container or health sections
+(`[ci-node]-runbook.md`:12-18, 26-38, 426-456). It is **diskless and NFS-rooted**,
 so a module build needs headers and a writable `/lib/modules` on a root designed
 to be reimaged by reboot. It is the **shared CI node for 19 lanes**, so a driver
 swap or GPU hang takes every lane down. Its wrapper has no device or module
 contract. Extending the wrapper is possible (section 9); reason one is fatal.
 
-### 2.2 Why not build-host
+### 2.2 Why not `[ci-cpu-host]`
 
-`gpu-ci-fleet.md`:67-70 calls build-host the CPU leg with "no NVIDIA hardware". It is
+`gpu-ci-fleet.md`:67-70 calls `[ci-cpu-host]` the CPU leg with "no NVIDIA hardware". It is
 also the podman host, the hub, and the elastic spare pool. A driver swap would
 affect the container store and every runner, and there is no GPU to bind.
 
@@ -218,7 +221,7 @@ says hardware experiments belong on a dedicated or disposable machine
 (`CONTRIBUTING.md`:145`). A swap is visible to the user: `AUTOLOAD=1` blacklists
 stock and loads `nvidia_rs` at boot; `AUTOLOAD=0` changes the GPU for the
 current boot and lets stock return later. The two cards are the cold-POST
-exclusions (GP102 and GTX 1080, L6), and the GTX 1080 report is a warm handoff.
+exclusions (GP102 and the named GP104 exception, L6), and the named GP104 exception report is a warm handoff.
 Recovery needs a human: nvdriver's rules forbid an agent from issuing
 `reboot`/`poweroff`, forbid sysfs GPU resets, and require a human decision
 before an experiment whose failure mode is "stock cannot initialize the card
@@ -270,15 +273,15 @@ machine; the development host can follow the same steps manually, but the
 
 ### 3.1 Hardware and firmware
 
-- **GPU.** A Pascal card with compute capability 6.1. GP102 (GTX 1080 Ti, Titan
-  Xp, P40) and GP104 (GTX 1070/1070 Ti/1080, P4) are the relevant dies. The gate
+- **GPU.** A Pascal card with compute capability 6.1. GP102 (the GP102 cell, Titan
+  Xp, P40) and GP104 (GTX 1070/1070 Ti, P4) are the relevant dies. The gate
   is FP32 and tiny (largest fixture 257x17), so capacity is irrelevant;
   stability and cold boot are everything.
 - **Cold POST.** `pascal_cold_post_unverified` (default `0`) permits GP104
-  except GTX 1080, plus GP106-GP108, beyond the verified GTX 1070, Tesla P4 and
-  Quadro P400; **GP102 and GTX 1080 remain refused** (L6). The GTX 1080
-  report is a warm handoff. **Use a GTX 1070 or Tesla P4 for the lane**, not the
-  development host's two cards. Whether a GTX 1080 Ti cold-boots through the
+  except the named GP104 exception, plus GP106-GP108, beyond the verified GTX 1070, Tesla P4 and
+  Quadro P400; **GP102 and the named GP104 exception remain refused** (L6). The GP104
+  field report is a warm handoff. **Use a GTX 1070 or Tesla P4 for the lane**, not the
+  development host's two cards. Whether a GP102 cell cold-boots through the
   ordinary geometry probe is unverified and is the first experiment.
 - **Firmware.** Pre-GSP Pascal needs the signed pack from the installed
   580.178.04 `nv-kernel.o_binary` (`gp100.fw`, `gp10x.fw`, `gp107-*` as
@@ -302,7 +305,7 @@ machine; the development host can follow the same steps manually, but the
   both.
 - **C toolchain and Python.** `build-essential git curl python3 binutils kmod
   zstd mokutil` (`INSTALL.md`:13-18`); add `pahole` for a BTF kernel
-  (`INSTALL.md`:54-58`). Some custom kernels (CachyOS, custom Gentoo) disable
+  (`INSTALL.md`:54-58`). Some custom kernels (such as the host distribution or custom Gentoo) disable
   `CONFIG_MODVERSIONS`; the stock-module **bridges** then fail with `could not
   get modversions ... No data available` (`INSTALL.md`:419-421`). The gate does
   not need the bridges: `BUILD_BRIDGES=0` and the built-in UVM. A Clang/LLVM
@@ -318,7 +321,7 @@ stock 580 userspace for the release named by `driver_version`: `libcuda.so.1`,
 userspace, `driver_version`, firmware source and evidence agree. Mixing is a
 known failure: with `driver_version=auto` and `strict_version_check=0`, a
 620-series `nvidia-smi` can change the version a later 580 CUDA process sees
-and `cuInit` fails with 803 (`MODULE_PARAMETERS.md`:44-46`). The GTX 1080 report
+and `cuInit` fails with 803 (`MODULE_PARAMETERS.md`:44-46`). The GP104 field report
 ran 580.196.11 userspace with 580.178.04 firmware; that is valid, but record it
 as a combination. Pin 580.178.04 from the extracted installer or pin 580.196.11
 everywhere; do not let the container find the host's `/usr/lib` libraries.
@@ -363,7 +366,7 @@ and it prepends `uvm_sysfs_compat=1` for a standalone install
 
 ```
 options nvidia_rs \
-  pci_target=0000:01:00.0 \
+  pci_target=[BDF-0] \
   runtime_engines=1 \
   driver_version=580.178.04 \
   uvm_sysfs_compat=1 \
@@ -418,16 +421,16 @@ GPU is healthy queues jobs that fail for the wrong reason.
 
 The lane's central hardware risk is not CUDA; it is whether the card initializes
 from a cold boot without the stock driver having touched it first. The current
-documentation refuses GP102 and GTX 1080 in the cold-POST opt-in (L6), and the
-one GTX 1080 report is a warm handoff. Three outcomes are possible for a
-GP102/GTX 1080 lane: the ordinary geometry probe works; the card needs stock to
+documentation refuses GP102 and the named GP104 exception in the cold-POST opt-in (L6), and the
+one named GP104 exception report is a warm handoff. Three outcomes are possible for a
+GP102 / GP104-exception lane: the ordinary geometry probe works; the card needs stock to
 POST first, so the lane must boot stock, unbind and load `nvidia_rs` (a warm
 handoff, more fragile and harder to make idempotent); or the card cannot be
 initialized unattended at all on the current tree. The design therefore **does
-not bet on GP102/GTX 1080 for the lane**. It uses a GP104 card the parameter
+not bet on GP102 / GP104-exception for the lane**. It uses a GP104 card the parameter
 text names as verified and treats GP102 as a separate manual experiment. If GP102
 coverage in CI is required, the first step is a cold-boot test on the
-development host's GTX 1080 Ti with the owner present, not a purchase order.
+development host's GP102 cell with the owner present, not a purchase order.
 
 ## 4. Container strategy
 
@@ -519,12 +522,12 @@ The lane needs no elevated container privileges: no `--privileged`, no
 `SYS_MODULE`/`SYS_ADMIN`/`SYS_RAWIO`/`SYS_PTRACE`, no
 `seccomp=unconfined`, no `--pid=host`, no writable `/sys`, no `/lib/modules`
 mount, no docker/podman socket (the rustilio lane already asserts the socket
-does not leak, `test-build-host-lane-runner.sh`:149-150`). The device cgroup allows
+does not leak, `test-[ci-node]-lane-runner.sh`:149-150`). The device cgroup allows
 the three nodes; the runner user opens them because nvdriver's mode defaults to
 `0666` (`rmapi_node.c`:1367`) and the udev rules set `MODE="0666"`. If a later
 hardening makes them `0660`, the container needs the owning group, not root.
 `--network=host` is the fleet's existing outbound-HTTPS choice
-(`build-host-runbook.md`:170-171`); keep it, it is orthogonal to GPU access.
+(`[ci-node]-runbook.md`:170-171`); keep it, it is orthogonal to GPU access.
 
 ### 4.6 Does cudarc's dynamic loading work unchanged?
 
@@ -555,7 +558,7 @@ userspace layer. Concretely:
 | no kernel headers, no `dkms`, no module, no stub `libcuda` | deliberate | the boundary is enforceable |
 
 Build the image on a host with podman and load it into the GPU host the same
-way the rustilio image is loaded into build-host (`podman save | ssh | podman load`,
+way the rustilio image is loaded into [ci-node] (`podman save | ssh | podman load`,
 `docs/ci.md`:38-43), or build locally if the GPU host has a reachable podman
 store. Pin the base digest and the userspace version in the Containerfile; the
 build should fail if `nvidia-smi --version` or `libnvrtc` reports the wrong
@@ -581,11 +584,11 @@ is lower-probability but real.
 ### 5.1 Identity and scope
 
 Use a **repo-scoped** runner for `TheArchitectit/rustilio-engine`, exactly like
-the existing rustilio lane (`scripts/build-host-lane-runner-start.sh`:63-66). Do not
+the existing rustilio lane (`scripts/[ci-node]-lane-runner-start.sh`:63-66). Do not
 use an organization-scoped runner: a repo-scoped runner cannot pick up another
 repository's jobs, which is the first containment boundary. The runner name
-should identify the host, not the old build-host convention: for example
-`gpu01-nvdriver`, with `DEVGATE_RUNNER_HOST_PREFIX=gpu01` in the unit (the
+should identify the host, not the old [ci-node] convention: for example
+`[gpu-node]-nvdriver`, with `DEVGATE_RUNNER_HOST_PREFIX=[gpu-node]` in the unit (the
 proposed wrapper change in section 9).
 
 ### 5.2 Labels
@@ -610,28 +613,28 @@ label. Deliberately **omit**:
 
 The label must match the workflow's `runs-on` exactly. A mismatch is the
 classic "runner online forever, job queued forever" failure
-(`build-host-runbook.md`:207-210). The hermetic test in section 9 asserts the
+(`[ci-node]-runbook.md`:207-210). The hermetic test in section 9 asserts the
 label string.
 
 ### 5.3 Token minting and the credential snapshot
 
 The fleet pattern should be reused without invention. The host holds the App
 key at `/root/github-app.pem`, with `DEVGATE_APP_ID=2550930` and
-`DEVGATE_APP_INSTALLATION_ID=101651861` (`build-host-lane-runner-start.sh`:77-79`).
+`DEVGATE_APP_INSTALLATION_ID=101651861` (`[ci-node]-lane-runner-start.sh`:77-79`).
 `gh-app-api --mint-only --quiet` mints an installation token; a Python
 `urllib` request exchanges it for a repo registration token (lines 81-98). The
 installation token stays in the environment, not in `curl`'s argv. The
 registration token is exported as `RUNNER_TOKEN` and passed to podman by
 **name** (`-e RUNNER_TOKEN`), never by value; the test asserts it never reaches
-podman's argv (`test-build-host-lane-runner.sh`:83-86, 107-110`). The runner
+podman's argv (`test-[ci-node]-lane-runner.sh`:83-86, 107-110`). The runner
 snapshots `.runner`/`.credentials` into
 `CONFIGURED_ACTIONS_RUNNER_FILES_DIR` and runs with
 `DISABLE_AUTOMATIC_DEREGISTRATION=true`, so a restart reuses the registration.
 The credential and work directories are per-instance and mode `1777`; two
 instances sharing one replay the base identity and the second dies with "A
-session for this runner already exists" (`build-host-runbook.md`:215-218`). For
+session for this runner already exists" (`[ci-node]-runbook.md`:215-218`). For
 the GPU lane, use a new credential path (`/var/lib/devgate/runner-config/nvdriver`)
-and a new work dir (`/_work/nvdriver`); do not share build-host's NFS path.
+and a new work dir (`/_work/nvdriver`); do not share [ci-node]'s NFS path.
 
 ### 5.4 Concurrency, triggers, and fork safety
 
@@ -656,15 +659,15 @@ and a new work dir (`/_work/nvdriver`); do not share build-host's NFS path.
 
 `runner-budget.sh` discovers units matching `devgate-runner` and skips
 autoscale/budget/reap units (L9). A GPU lane named
-`build-host-lane@nvdriver.service` or `gpu-lane@nvdriver.service` is **outside** that
+`[ci-node]-lane@nvdriver.service` or `gpu-lane@nvdriver.service` is **outside** that
 set, so the CPU budget loop will never stop it mid-job. That is the desired
 behavior. Do not add the lane to `runner-autoscale.sh`: a spare on a single-GPU
 host would contend for the same device, and "start a spare when the queue is
 waiting" is exactly wrong for concurrency 1. The simplest policy is one fixed
 runner, no spares, no autoscaler, no budget enforcement. If the host is also a
 general CI host (not recommended), name the GPU runner outside
-`devgate-runner-*` and give it its own unit, as `build-host-runner-podman` does
-(`build-host-runner-podman-start.sh`:1-12`; `build-host-runbook.md`:306-324`).
+`devgate-runner-*` and give it its own unit, as `[ci-node]-runner-podman` does
+(`[ci-node]-runner-podman-start.sh`:1-12`; `[ci-node]-runbook.md`:306-324`).
 
 ### 5.6 Why a GPU lane must not share the normal label
 
@@ -742,7 +745,7 @@ otherwise the nvdriver result confounds two failures.
 
 ```
 AUTOLOAD=1 AUTO_TUNE=0 BUILD_BRIDGES=0 \
-MODPROBE_ARGS="pci_target=0000:01:00.0 runtime_engines=1 \
+MODPROBE_ARGS="pci_target=[BDF-0] runtime_engines=1 \
   driver_version=580.178.04 uvm_sysfs_compat=1 idle_pstate=0" \
 ./install.sh
 ```
@@ -771,10 +774,10 @@ around a failing gate. Record the boot log, module parameters
 
 Build the lane image (4.7) and load it on the host. Install the wrapper and a
 unit named outside the `devgate-runner-*` namespace, for example
-`gpu-lane@nvdriver.service`, with `DEVGATE_RUNNER_HOST_PREFIX=gpu01`,
+`gpu-lane@nvdriver.service`, with `DEVGATE_RUNNER_HOST_PREFIX=[gpu-node]`,
 `DEVGATE_GPU_DEVICE_CHECK=1`, and the fleet App IDs. Start it; verify
 `systemctl is-active`, `journalctl -u ...` shows "Listening for Jobs", and the
-GitHub API lists `gpu01-nvdriver` online with `gpu-nvdriver` and no
+GitHub API lists `[gpu-node]-nvdriver` online with `gpu-nvdriver` and no
 `ci-runner`. Run the workflow with `workflow_dispatch`; enable the
 schedule only after the manual run passes.
 
@@ -1198,30 +1201,30 @@ advisory-with-teeth: its failures are triaged, not ignored.
 
 ## 9. Infra-info patch proposal (not applied)
 
-**Read this first.** `build-host` is a diskless CPU node with no GPU (L3). The
+**Read this first.** `[ci-node]` is a diskless CPU node with no GPU (L3). The
 patch below is written for a **GPU host or a GPU VM**, using the existing
-`build-host-lane-runner-start.sh` wrapper as deployment glue because it already
+`[ci-node]-lane-runner-start.sh` wrapper as deployment glue because it already
 implements the fleet's token, credential and payload contract. Applying it to
-build-host would fail closed at the device check (exit 6) and would start a
-restart loop; do not do that. On build-host, only the inventory guard is relevant,
+[ci-node] would fail closed at the device check (exit 6) and would start a
+restart loop; do not do that. On [ci-node], only the inventory guard is relevant,
 and it is disabled by default.
 
 The patch is text for review. It was not applied, and no file in
-`/mnt/data/git/infra-info` was modified. The canonical, validator-checked
-patch is committed at `ops/ci/nvdriver-lane/infra-info.patch`; it passes
+the infra-info checkout was modified. The canonical, validator-checked
+patch is kept untracked in the local `infra-info/` drop at `ops/ci/nvdriver-lane/infra-info.patch` (D-REV-1); it passes
 `git apply --check` against the checkout and its patched wrapper passes
-`scripts/test-build-host-lane-runner.sh`. The hunks below are illustrative and their
+`scripts/test-[ci-node]-lane-runner.sh`. The hunks below are illustrative and their
 line numbers drift with the target branch.
 
-### 9.1 `scripts/build-host-lane-runner-start.sh`
+### 9.1 `scripts/[ci-node]-lane-runner-start.sh`
 
 Add the lane case after `rustilio`, add a host-prefix override so a GPU host
-does not call itself `build-host-build-host`, and add the device block at the bottom. Line
+does not call itself `[ci-node]`, and add the device block at the bottom. Line
 numbers are approximate; the context is exact.
 
 ```diff
---- a/scripts/build-host-lane-runner-start.sh
-+++ b/scripts/build-host-lane-runner-start.sh
+--- a/scripts/[ci-node]-lane-runner-start.sh
++++ b/scripts/[ci-node]-lane-runner-start.sh
 @@ -63,6 +63,11 @@ case "$LANE" in
    rustilio)
      REPO=TheArchitectit/rustilio-engine
@@ -1234,14 +1237,14 @@ numbers are approximate; the context is exact.
 +    LABELS=gpu-nvdriver
 +    IMAGE=localhost/devgate-runner-nvdriver:local ;;
    *)
-     echo "unknown build-host lane '$LANE'" >&2
+     echo "unknown [ci-node] lane '$LANE'" >&2
      exit 2 ;;
 @@ -102,7 +107,10 @@ export RUNNER_TOKEN="$RT"
  
--NAME="build-host-build-host-${LANE}"
-+# The default keeps every existing build-host runner name stable. A GPU host sets
-+# DEVGATE_RUNNER_HOST_PREFIX=gpu01 so the name identifies the real host.
-+NAME="${DEVGATE_RUNNER_HOST_PREFIX:-build-host-build-host}-${LANE}"
+-NAME="[ci-node]-${LANE}"
++# The default keeps every existing [ci-node] runner name stable. A GPU host sets
++# DEVGATE_RUNNER_HOST_PREFIX=[gpu-node] so the name identifies the real host.
++NAME="${DEVGATE_RUNNER_HOST_PREFIX:-[ci-node]}-${LANE}"
  [ -n "$REPLICA" ] && NAME="${NAME}-r${REPLICA}"
 @@ -171,6 +179,27 @@ case "$LANE" in
        -e CONTAINER_HOST=unix:///var/run/docker.sock \
@@ -1278,31 +1281,31 @@ Why these choices:
   real character devices without root.
 - `DEVGATE_GPU_DEVICE_CHECK=0` is for the hermetic test only. A production
   unit must leave it at `1`.
-- `-v /dev/char:/dev/char:ro` is the libcuda node-lookup contract (§4.2). It
+- `-v /dev/char:/dev/char:ro` is the libcuda node-lookup contract (Sec.4.2). It
   is a read-only view; the container cannot create nodes.
 - The lane gets no podman socket and no extra capabilities.
 
-### 9.2 `scripts/install-build-host-lanes.sh`
+### 9.2 `scripts/install-[ci-node]-lanes.sh`
 
-Add a GPU inventory entry that is **guarded**, so the build-host inventory is
+Add a GPU inventory entry that is **guarded**, so the [ci-node] inventory is
 unchanged unless the host explicitly opts in:
 
 ```diff
---- a/scripts/install-build-host-lanes.sh
-+++ b/scripts/install-build-host-lanes.sh
+--- a/scripts/install-[ci-node]-lanes.sh
++++ b/scripts/install-[ci-node]-lanes.sh
 @@ -22,6 +22,10 @@ LANES=(
    "radvulscanner:1"
    "rustilio:1"
  )
 +
-+# GPU lanes are inventory only on a host that has the nvdriver nodes. build-host
++# GPU lanes are inventory only on a host that has the nvdriver nodes. [ci-node]
 +# has no GPU; DEVGATE_GPU_HOST=1 on the GPU host adds this entry. The guard
-+# keeps a build-host reimage from starting a lane that must fail closed.
++# keeps a [ci-node] reimage from starting a lane that must fail closed.
 +GPU_LANES=("nvdriver:1")
  
- [ "$(id -u)" -eq 0 ] || { echo "run as root on build-host" >&2; exit 2; }
+ [ "$(id -u)" -eq 0 ] || { echo "run as root on [ci-node]" >&2; exit 2; }
 @@ -31,6 +35,9 @@ LANES=(
-   || { echo "unit missing: /etc/systemd/system/build-host-lane@.service" >&2; exit 4; }
+   || { echo "unit missing: /etc/systemd/system/[ci-node]-lane@.service" >&2; exit 4; }
  
 +if [ "${DEVGATE_GPU_HOST:-0}" = "1" ]; then
 +  LANES+=("${GPU_LANES[@]}")
@@ -1313,17 +1316,17 @@ unchanged unless the host explicitly opts in:
 ```
 
 The same guard should appear in the GPU host's provisioning script, or the GPU
-host can simply run `DEVGATE_GPU_HOST=1 bash install-build-host-lanes.sh`. The
+host can simply run `DEVGATE_GPU_HOST=1 bash install-[ci-node]-lanes.sh`. The
 authoritative inventory stays one file, which is the point of the existing
-script (`install-build-host-lanes.sh`:9-10`).
+script (`install-[ci-node]-lanes.sh`:9-10`).
 
-### 9.3 `scripts/test-build-host-lane-runner.sh`
+### 9.3 `scripts/test-[ci-node]-lane-runner.sh`
 
 Add the lane assertions after the rustilio block (around line 151):
 
 ```diff
---- a/scripts/test-build-host-lane-runner.sh
-+++ b/scripts/test-build-host-lane-runner.sh
+--- a/scripts/test-[ci-node]-lane-runner.sh
++++ b/scripts/test-[ci-node]-lane-runner.sh
 @@ -149,6 +149,41 @@ run_lane rustilio
  ! grep -q -- '/run/podman/podman.sock' "$FAKE_PODMAN_LOG" \
    || fail "rustilio: podman socket leaked into a lane that does not need it"
@@ -1332,9 +1335,9 @@ Add the lane assertions after the rustilio block (around line 151):
 +export DEVGATE_GPU_DEVICE_CHECK=0
 +run_lane nvdriver
 +unset DEVGATE_GPU_DEVICE_CHECK
-+grep -q -- '--name build-host-runner-nvdriver ' "$FAKE_PODMAN_LOG" \
++grep -q -- '--name [ci-node]-runner-nvdriver ' "$FAKE_PODMAN_LOG" \
 +  || fail "nvdriver: wrong container name"
-+grep -q -- 'RUNNER_NAME=build-host-build-host-nvdriver' "$FAKE_PODMAN_LOG" \
++grep -q -- 'RUNNER_NAME=[ci-node]-nvdriver' "$FAKE_PODMAN_LOG" \
 +  || fail "nvdriver: wrong runner name"
 +grep -q -- 'RUNNER_LABELS=gpu-nvdriver' "$FAKE_PODMAN_LOG" \
 +  || fail "nvdriver: labels do not match the workflow's runs-on"
@@ -1361,8 +1364,8 @@ Add the lane assertions after the rustilio block (around line 151):
 +: > "$FAKE_PODMAN_LOG"
 +set +e
 +DEVGATE_MINT_HELPER="$WORK/bin/gh-app-api" \
-+DEVGATE_build-host_WORK_ROOT="$WORK/work" \
-+DEVGATE_build-host_CONFIG_ROOT="$WORK/config" \
++DEVGATE_[ci-node]_WORK_ROOT="$WORK/work" \
++DEVGATE_[ci-node]_CONFIG_ROOT="$WORK/config" \
 +DEVGATE_GPU_DEVICE_ROOT="$WORK/no-devices" \
 +DEVGATE_GPU_DEVICE_CHECK=1 \
 +  bash "$SCRIPT" nvdriver >/dev/null 2>&1
@@ -1378,29 +1381,29 @@ The success-path test exports `DEVGATE_GPU_DEVICE_CHECK=0` for this lane
 because the fake environment has no real `/dev/nvidia*`. The
 fail-closed test uses the default `1` and an empty root. Both paths are
 hermetic; neither needs root, network or a GPU, matching the existing test's
-design (`test-build-host-lane-runner.sh`:1-8`).
+design (`test-[ci-node]-lane-runner.sh`:1-8`).
 
-### 9.4 `ci-fleet/build-host-runbook.md` (new section)
+### 9.4 `ci-fleet/[ci-node]-runbook.md` (new section)
 
 Insert after the "Second-host lane runners" section:
 
 ```markdown
 ## GPU lane: rustilio CUDA acceptance (nvdriver)
 
-`build-host` has no GPU. This lane runs on a **dedicated GPU host** (or a
+`[ci-node]` has no GPU. This lane runs on a **dedicated GPU host** (or a
 disposable VFIO VM) and is registered here only so the wrapper, inventory and
-tests stay one design. On build-host the inventory guard keeps it off.
+tests stay one design. On [ci-node] the inventory guard keeps it off.
 
 | | |
 |---|---|
-| Host | `gpu01` (dedicated, headless, single tenant) |
-| Runner | `gpu01-nvdriver` |
+| Host | `[gpu-node]` (dedicated, headless, single tenant) |
+| Runner | `[gpu-node]-nvdriver` |
 | Labels | `gpu-nvdriver` only (never `ci-runner`, never `gpu`) |
 | Image | `localhost/devgate-runner-nvdriver:local` |
 | Work dir | `/_work/nvdriver` |
 | Credentials | `/var/lib/devgate/runner-config/nvdriver` |
 | Inventory | `nvdriver:1`, gated by `DEVGATE_GPU_HOST=1` |
-| Unit | `build-host-lane@nvdriver.service` with `DEVGATE_RUNNER_HOST_PREFIX=gpu01` |
+| Unit | `[ci-node]-lane@nvdriver.service` with `DEVGATE_RUNNER_HOST_PREFIX=[gpu-node]` |
 
 Prerequisites on the GPU host: `nvidia_rs` loaded from cold boot with
 `runtime_engines=1`, `pci_target=<bdf>`, `driver_version=<installed 580>`,
@@ -1409,7 +1412,7 @@ Prerequisites on the GPU host: `nvidia_rs` loaded from cold boot with
 `live`; the stock 580 userspace and NVRTC 12.8 in the image; no stock nvidia
 modules loaded. The wrapper fails closed (exit 6) if the nodes are missing.
 
-Do not enroll this lane on build-host, do not add it to the lane autoscaler, and do
+Do not enroll this lane on [ci-node], do not add it to the lane autoscaler, and do
 not give it the podman socket. The CUDA workflow is manual + nightly,
 concurrency 1, and never runs on `pull_request`. Rollback is `./uninstall.sh`
 plus an initramfs rebuild; the full runbook is
@@ -1435,7 +1438,7 @@ lane should watch; "owner" is the role that decides, not a person.
 | Firmware drift (wrong release) | Medium | High | `gp10x.fw` missing/wrong; bring-up fails | extract from 580.178.04 object; hash the file; record it | infra |
 | Userspace/module version mismatch | High | Medium | `cuInit` 803/999; `nvidia-smi` version differs | one userspace version; `driver_version` equal; preflight | engine/infra |
 | NVRTC 12.8 refuses Pascal | Medium | High | `compute_61` compile error | early G3 probe; fallback is an engine/toolkit decision | engine |
-| Cold-POST refusal (GP102/GTX 1080) | High | High | card absent after cold boot | use GTX 1070/P4; GP102 only manual/warm | owner |
+| Cold-POST refusal (GP102 / GP104-exception) | High | High | card absent after cold boot | use GTX 1070/P4; GP102 only manual/warm | owner |
 | Shared-host contamination | High on shared | High | other jobs' OOM, clocks, VRAM | never the personal host; dedicated only | owner |
 | Secret exposure | Low | High | token/key in argv or logs | App mint on host, token by name, no secrets in jobs, no fork triggers | infra |
 | Budget/autoscaler stops the runner | Low | Medium | unit stopped mid-queue | name outside `devgate-runner-*`; no autoscaler | infra |
@@ -1451,7 +1454,7 @@ and not a log line.
 | # | Decision | Options | Recommendation | Why |
 |---|---|---|---|---|
 | D1 | Host shape | dedicated bare metal / VFIO VM / shared dev host | dedicated bare metal for Phase 1, VFIO for Phase 2 | the only shape that is unattended and recoverable |
-| D2 | Acceptance target | GP104 (GTX 1070/P4) / GP102 (GTX 1080 Ti/P40) / Turing T4 | GP104 for the lane; GP102 manual | cold-POST text excludes GP102/GTX 1080; GTX 1070/P4 are named verified |
+| D2 | Acceptance target | GP104 (GTX 1070/P4) / GP102 (the GP102 cell/P40) / Turing T4 | GP104 for the lane; GP102 manual | cold-POST text excludes GP102 / GP104-exception; GTX 1070/P4 are named verified |
 | D3 | Secure Boot | disabled / MOK-enrolled | disabled on a single-tenant test host, or MOK if policy requires | an unattended host cannot complete MokManager |
 | D4 | CUDA lane status | advisory/nightly / required on main / required on PRs | advisory/nightly now; required on main after 3 green runs | hardware availability must not block unrelated PRs |
 | D5 | Pascal NVRTC-only gate | add `compile-ptx --arch` / rely on G4 | add `--arch` (small engine change) | G2 currently proves only Ada |
@@ -1460,7 +1463,7 @@ and not a log line.
 | D8 | Whether to run the gate in a container at all | container / host | container with manual `--device`; host as fallback | isolation and reproducibility; the host fallback is Phase 0 |
 
 D2 is the decision that most affects cost. If the owner insists on GP102
-coverage in CI, the first step is a cold-boot test on the GTX 1080 Ti, not a
+coverage in CI, the first step is a cold-boot test on the GP102 cell, not a
 purchase; the result decides whether a GP102 lane is even possible on the
 current tree.
 
@@ -1521,7 +1524,7 @@ Those are separate experiments and separate claims.
 
 ## 13. Open questions and unverified claims
 
-1. **Does a GTX 1080 Ti (GP102) cold-boot under `1980a84`?** The parameter text
+1. **Does a GP102 cell cold-boot under `1980a84`?** The parameter text
    refuses GP102 in the cold-POST opt-in; whether the ordinary geometry probe
    works is unverified. This is the first manual experiment.
 2. **Does NVRTC 12.8 compile `compute_61`?** CUDA 12.8 deprecates offline
@@ -1543,14 +1546,14 @@ Engine (commit `7e0de4e`): `docs/ci.md`; `ops/ci/runner/Containerfile`;
 `src/main.rs`; `docs/research/alternate-driver-support/03-engine-integration-design.md`
 (for consistency; not duplicated).
 
-Infra-info (commit `325374f`, read-only): `ci-fleet/build-host-runbook.md`;
+Infra-info (commit `325374f`, read-only): `ci-fleet/[ci-node]-runbook.md`;
 `ci-fleet/gpu-ci-fleet.md`; `ci-fleet/2026-12-12-biteclub-gpu-reregistration.md`;
 `ci-fleet/runner-install-runbook.md`; `ci-fleet/github-app-api-access.md`;
-`scripts/build-host-lane-runner-start.sh`; `scripts/install-build-host-lanes.sh`;
-`scripts/test-build-host-lane-runner.sh`; `scripts/build-host-runner-podman-start.sh`;
-`scripts/build-host-runner-heartbeat.sh`; `scripts/runner-budget.sh`;
+`scripts/[ci-node]-lane-runner-start.sh`; `scripts/install-[ci-node]-lanes.sh`;
+`scripts/test-[ci-node]-lane-runner.sh`; `scripts/[ci-node]-runner-podman-start.sh`;
+`scripts/[ci-node]-runner-heartbeat.sh`; `scripts/runner-budget.sh`;
 `scripts/runner-budget-watch.sh`; `scripts/runner-autoscale.sh`;
-`scripts/systemd/build-host-lane@.service`.
+`scripts/systemd/[ci-node]-lane@.service`.
 
 nvdriver (commit `1980a84`): `README.md`; `docs/INSTALL.md`;
 `docs/GPU_BRINGUP_GUIDE.md`; `docs/MODULE_PARAMETERS.md`; `docs/AUTO_TUNE.md`;

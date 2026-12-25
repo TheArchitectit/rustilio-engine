@@ -8,4 +8,4 @@ Use Python 3.10.12 with [`gguf==0.19.0`](https://pypi.org/project/gguf/0.19.0/) 
 
 The binder checks the expected static tensor layout for the pinned Mini profile. It does not read individual entries in `attention.sliding_window_pattern` to reclassify these visits on other checkpoints. The pinned metadata and Strata loader both classify physical layers 21 and 22 as sliding and layer 23 as global. A different file with a contradictory pattern is outside this adapter's claim.
 
-This does not implement the final global-attention layer 23, the head connection, or an actual repeated-pass predecessor. No CLI, serving, device or delivery change.
+This does not implement the final global-attention layer 23, the head connection, or an actual repeated-pass predecessor. No CLI, serving, device or delivery change. *(Superseded 2026-12-25 for two of these: physical layer 23 is implemented in [coda-exit](inkling2-coda-exit.md) and the coda-to-head connection in [coda-head-link](inkling2-coda-head-link.md); an actual repeated-pass predecessor remains out of scope.)*

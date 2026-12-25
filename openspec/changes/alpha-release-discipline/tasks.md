@@ -1,6 +1,6 @@
 # Execution plan — alpha release discipline
 
-This queue defines `scripts/check-release.py`, `scripts/release-policy.json`, `tests/test_prevention.py`, `docs/RELEASING.md` and the `scripts/check-local.sh` wiring. No box starts checked. A task is complete only with the named evidence at a committed HEAD; a plan, a code read or a local experiment is not a result. Nothing here creates a tag, cuts a release, dispatches a workflow, runs cargo, or touches a device or the network.
+This queue defines `scripts/check-release.py`, `scripts/release-policy.json`, `tests/test_prevention.py`, `docs/RELEASING.md` and the `scripts/check-local.sh` wiring. The gate, its policy file and the prevention tests are committed at HEAD; the boxes stay unchecked because each needs its named evidence at a recorded reviewed head, not because the artifacts are absent. A task is complete only with the named evidence at a committed HEAD; a plan, a code read or a local experiment is not a result. Nothing here creates a tag, cuts a release, dispatches a workflow, runs cargo, or touches a device or the network.
 
 ## A — Committed-HEAD gate, policy and history safety
 
@@ -21,8 +21,8 @@ This queue defines `scripts/check-release.py`, `scripts/release-policy.json`, `t
 
 - [ ] 3.1 Read the limit from the tracked policy file and keep the CLI to `--candidate` only; no argument overrides `max_changes`. Evidence: policy values of 1, 5 and an invalid value behave as defined; an added override switch is rejected by review.
 - [ ] 3.2 Block an open window at or above the limit when no validated tag closes it; name the count, limit and missing release. Evidence: fixture history at the threshold is blocked.
-- [ ] 3.3 Check every window, not only the first: a released window at or above the limit is checked and warns as recovery, and a release below the limit passes once at least one validated release exists. Evidence: a second window at the threshold warns; a release below it passes.
-- [ ] 3.4 Permit a later recovery when a released window reaches or exceeds the limit, with a visible overdue warning and no rebase, reset, amend or rewrite. Evidence: fixture at and above the limit passes with the warning while every commit object is unchanged.
+- [ ] 3.3 Check every window, not only the first: a window already closed by a validated tag that reaches or exceeds the limit is recorded as a labelled overdue-recovery notice, and a release below the limit passes once at least one validated release exists. Evidence: a closed window at the threshold records the notice; a release below it passes.
+- [ ] 3.4 Refuse an over-limit batch in every mode, including candidate mode, with no rebase, reset, amend or rewrite; an over-limit batch is refused, not warned. Evidence: a default-mode open window and a candidate at or above the limit are both refused while every commit object is unchanged.
 
 ## D — Contiguous first-parent alpha tags and the HEAD block
 
@@ -40,9 +40,9 @@ This queue defines `scripts/check-release.py`, `scripts/release-policy.json`, `t
 
 ## F — Candidate preview
 
-- [ ] 6.1 Add `--candidate v0.1.0-alpha.N` running the same count, limit, numbering and README checks against committed HEAD, including a prospective next section. Evidence: valid candidate fixture prints ready.
+- [ ] 6.1 Add `--candidate v0.1.0-alpha.N` running the same count, limit, numbering and README checks against committed HEAD, including a prospective next section and a refusal at or above the limit. Evidence: valid candidate fixture prints ready; a candidate at or above the limit is refused.
 - [ ] 6.2 Assert no writes in candidate mode: no file, tag, ref, index or reset change; capture `git for-each-ref`, `git status --porcelain` and file hashes before and after. Evidence: identical captures and no new ref.
-- [ ] 6.3 State in the candidate report that tagging needs separate authorization; block an out-of-sequence, already-tagged or invalid-README candidate without writing. Evidence: three negative fixtures.
+- [ ] 6.3 State in the candidate report that tagging needs separate authorization; block an out-of-sequence, already-tagged, over-limit or invalid-README candidate without writing. Evidence: one negative fixture per refusal.
 
 ## G — Maintainer-written failure registry and prevention test
 

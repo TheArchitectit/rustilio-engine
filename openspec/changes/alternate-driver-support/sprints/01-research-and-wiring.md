@@ -33,7 +33,8 @@ run-start SHA is refreshed and recorded separately, never taken from this base.
 - `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled` — manual-only,
   `gpu-nvdriver` label, not installed.
 - `ops/ci/nvdriver-lane/` — image template, operator README, validated
-  `infra-info.patch` (not applied).
+  `infra-info.patch` (not applied; held in the local `infra-info/` drop, not
+  tracked - D-REV-1).
 
 ## Verification (re-run; do not trust this list)
 
@@ -45,8 +46,8 @@ cargo fmt --all -- --check
 cargo test --locked
 cargo test --locked --all-features
 cargo clippy --locked --all-targets --all-features -- -D warnings -A clippy::needless_range_loop
-openspec validate --all --strict          # 52/52
-git -C <infra-info-checkout> apply --check ops/ci/nvdriver-lane/infra-info.patch
+openspec validate --all --strict          # 53/53 at the current head
+git -C <infra-info-checkout> apply --check <drop>/ops/ci/nvdriver-lane/infra-info.patch
 ```
 
 DevGate-only: the commands below run with a physical `.devgate/` at the

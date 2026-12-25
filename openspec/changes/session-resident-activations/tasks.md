@@ -1,3 +1,12 @@
+# Tasks
+
+**Status:** offline work is done and recorded 2026-12-22
+(`docs/qa/2026-12-22-resident-activations.md`). The hardware exit gate — an
+approved device run with actual metrics and zero exit — is **NOT_RUN**; blocker:
+hardware hold / decision D-4 open. The checked boxes record offline CPU,
+tooling and compilation work; they do not satisfy the device exit. No owner or
+expiry is recorded here.
+
 ## 1. Plan and CPU oracle
 - [x] Reproduce Drop 02 gates against its pinned commit.
 - [x] Define shape, original-input and workspace contracts before changes.

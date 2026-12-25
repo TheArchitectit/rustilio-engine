@@ -6,7 +6,7 @@ A host can expose several CUDA toolkits. `cudarc` loads the unversioned
 `libnvrtc.so` first, which is normally the newest toolkit. A newer NVRTC can
 emit a PTX ISA the installed driver rejects with
 `CUDA_ERROR_UNSUPPORTED_PTX_VERSION`, even though an older installed NVRTC
-would work. Measured on build-host: CUDA 13.1 default fails, CUDA 12.4 succeeds.
+would work. Measured on the mixed-toolkit host: CUDA 13.1 default fails, CUDA 12.4 succeeds.
 
 ## What changes
 
@@ -23,7 +23,7 @@ driver identity probe, the CPU path, or any held evidence.
 
 ## Acceptance
 
-- On build-host, plain `cargo run --features cuda -- check-cuda 0` passes without
+- On the mixed-toolkit host, plain `cargo run --features cuda -- check-cuda 0` passes without
   `LD_LIBRARY_PATH` and reports `nvrtc=12.4`.
 - Forced nvdriver assertion still fails before device initialization.
 - Candidate ordering and name parsing have unit tests.

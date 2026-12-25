@@ -7,8 +7,8 @@
 ## P0.1a — pin, provenance and snapshots
 
 **Entry / dependencies:** none beyond the package entry.
-**Deliverables:** (1) ledger pin with the full `188dfde` identity and the `582794f` docs-only distinction; (2) reference provenance table with source, revision, retrieval method and label; (3) snapshot index; (4) drift record for the working tree and branch tips.
-**Checks / tests:** every fact names a path and revision; every snapshot is marked non-baseline; a reader can distinguish baseline, reference, snapshot and working-tree evidence without asking the writer.
+**Deliverables:** (1) ledger pin with the full `188dfde` identity, the `582794f` docs-only distinction and the controlled evidence-class vocabulary (measured, inspected, inferred, unverified; `NOT_RUN` excluded), with operational detail held in infra-info and repo-relative paths only; (2) reference provenance table with source, revision, retrieval method, evidence class and label; (3) snapshot index; (4) drift record for the working tree and branch tips.
+**Checks / tests:** every fact names a path and revision; every row carries exactly one evidence class and no `NOT_RUN` class; every snapshot is marked non-baseline; no row or filename carries a host name, account name, absolute private path, serial or topology detail; a reader can distinguish baseline, reference, snapshot and working-tree evidence without asking the writer.
 **Pass:** all four deliverables are complete and the reviewer reproduces the pin and labels.
 **Stop:** any fact lacks a revision or label, or a snapshot, docs-only successor or working tree is used as baseline; record `NOT_RUN` with the blocker.
 **Evidence:** the ledger record and the reviewer note, kept with the artifact.
@@ -16,7 +16,7 @@
 ## P0.1b — portfolio manifest and workload contracts
 
 **Entry / dependencies:** P0.1a pin and provenance accepted.
-**Deliverables:** (1) manifest rows for Qwen4 35B-A3B, Muse Glimmer 30B, Inkling-2-Mini, Ling 3.0, compact Qwen3 and Qwen3.8 2B Q6_K, Flash-Next and DeepSeek V4.1 with the identity tuple and coverage state; (2) alias, duplicate and unknown-field record; (3) rejection list including the DeepSeek 2/5 partial set and the absent historical 35B; (4) workload contracts for primary daily, second graph, calibration and beyond-memory with quality and performance targets declared before results.
+**Deliverables:** (1) manifest rows for Qwen4 35B-A3B, Muse Glimmer 30B, Inkling-2-Mini, Ling 3.0, compact Qwen3 and Qwen3.8 2B Q6_K, Flash-Next and DeepSeek V4.1 with the identity tuple and coverage state; (2) alias, duplicate and unknown-field record; (3) rejection list including the DeepSeek 2/5 partial set and the absent historical 35B; (4) workload contracts for primary daily, second graph, calibration and beyond-memory with quality, performance and minimum sample count declared before results, a single sample labelled smoke, and the numeric sample floor recorded as BLOCKED: architect input (see evidence-governance-addenda).
 **Checks / tests:** identity is by `(dev, ino, len, mtime/ctime, whole-file SHA-256 where available)`; hardlink aliases share one budget; a same-size different-inode asset is not a match; header presence, filename or quant label is not completeness, fit, pairing or usable context; an empty target is `NOT_RUN`.
 **Pass:** every admitted row has identity and declared targets, and the reviewer finds no header-only or partial asset described as complete, fit, paired or usable.
 **Stop:** a candidate cannot be identified, or a target would be written after a result; leave the row rejected or open and record `NOT_RUN`.

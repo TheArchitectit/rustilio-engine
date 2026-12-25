@@ -4,7 +4,7 @@
 - **Release readiness is a conjunction.** Identity, P0-P4 measurements, quality/tool/error, sustained performance, packaging and controls must all pass. A missing cell is `NOT_RUN` with a blocker, owner and expiry, never a partial pass; `BLOCKED` is a workflow status that maps to `NOT_RUN`.
 - **Expansion is a ledger, not a bundle.** Native, vision embedding parity, speculative verifier-only differential, product surfaces, multi-device and beyond-memory each carry their own gate, asset and evidence. One pass transfers nowhere.
 - **Measurement precedes claims.** Baselines, methodology, cold/warm state and percentiles are declared before runs; decode uses actual predicted tokens, not the requested maximum. Resource budgets come from measured counters per tier and are checked before allocation.
-- **P5 is conditional.** Accelerator evidence is required only when the claimed envelope or behavior needs a GPU. The alternate kernel driver H1 remains independent and blocked; it is not required, and no driver is implemented or tested.
+- **P5 is conditional.** Accelerator evidence is required only when the claimed envelope or behavior needs a GPU. The alternate kernel driver H1 remains independent and blocked, and no driver is implemented or tested here; it is not a P6 deliverable, but any P5 evidence a P6 claim rests on must satisfy the P5 same-cell nvdriver requirement in addition to the stock controls (D-REV-4).
 
 ## Interfaces
 

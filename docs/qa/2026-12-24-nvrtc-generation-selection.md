@@ -2,10 +2,14 @@
 
 **Date:** 2026-12-24
 **Branch:** `research/alternate-driver-support`
-**Host:** build-host, Ubuntu, kernel 7.0.0-43-generic
-**GPU:** RTX 4080 SUPER, `sm_89`, 16 GB
-**Driver:** proprietary 580.196.07
+**Cell:** one Ada-generation 16 GiB card, `sm_89`
+**Driver:** proprietary
 **Toolkits present:** CUDA 13.1.1 (unversioned default), CUDA 12.4 (`libnvrtc.so.12`)
+
+> Sanitized tracked record. Host identity and full raw output live in the local
+> infra-info drop (gitignored). The device portion was recorded outside the
+> project's device envelope (bare-metal desktop) — retained as labelled history
+> only; it supports no envelope-gated claim (no waiver exists).
 
 ## Failure before the change
 
@@ -16,16 +20,15 @@ error: CUDA PTX loading: DriverError(CUDA_ERROR_UNSUPPORTED_PTX_VERSION,
 "the provided PTX was compiled with an unsupported toolchain.")
 ```
 
-Forcing `LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu` (CUDA 12.4) passed. The
-engine had inherited the newest toolkit, whose PTX ISA the installed driver
-rejects.
+Pinning `LD_LIBRARY_PATH` to the CUDA 12.4 library directory passed. The engine
+had inherited the newest toolkit, whose PTX ISA the installed driver rejects.
 
 ## Result after the change
 
 Same command, no environment override:
 
 ```text
-CUDA device 0: NVIDIA GeForce RTX 4080 SUPER, sm_89,
+CUDA device 0: Ada-generation 16 GiB card, sm_89,
 driver=proprietary (proc_version), nvrtc=12.4
 CUDA parity PASS (atol=0.00001, rtol=0.00001)
 ```
@@ -33,7 +36,8 @@ CUDA parity PASS (atol=0.00001, rtol=0.00001)
 - run 1 exit 0, run 2 exit 0, both with the parity line
 - every matvec/workspace/fixture delta exactly `0.00000000e0`
 - forced assertion `RUSTILIO_CUDA_DRIVER=nvdriver` exits 1 before device init,
-  naming the mismatch, with no parity line
+  naming the mismatch, with no parity line — recorded on the bare-metal desktop;
+  out-of-envelope history, see the header; supports no envelope-gated claim
 - `RUSTILIO_NVRTC` is the explicit first candidate; discovery is versioned
   newest-first with unit tests for parsing, ordering and dedup
 
@@ -41,7 +45,8 @@ CUDA parity PASS (atol=0.00001, rtol=0.00001)
 
 The engine selects an NVRTC generation the installed driver accepts on a host
 with two toolkits, and reports which one produced the loaded PTX. This is the
-first real multi-generation CUDA cell.
+first real multi-generation CUDA cell, subject to the out-of-envelope label
+above.
 
 ## What it does not prove
 

@@ -3,6 +3,8 @@
 ### Requirement: Pinned Qwen3.6 plain-text chat requests
 The checked Qwen3.6 CPU model SHALL offer a typed text-only chat prompt matching the pinned packed Jinja for the supported subset. It SHALL preserve the existing raw completion path and reject malformed or unsupported content without silently changing its meaning.
 
+**Tokenizer evidence.** Rust and the Python reference both invoke the same upstream Tokenizers implementation, so agreement on rendered bytes and token IDs is wired evidence only. This requirement needs an independent tokenizer oracle before any PASS, and it is NOT_RUN until one exists.
+
 #### Scenario: Render and encode known accepted histories
 - **WHEN** valid typed messages and thinking options are provided
 - **THEN** the rendered bytes and tokenizer IDs match independent evaluation of the exact packed template
@@ -13,6 +15,8 @@ The checked Qwen3.6 CPU model SHALL offer a typed text-only chat prompt matching
 
 ### Requirement: Shared chat termination
 The chat request SHALL use the existing generation loop and grounded stop token policy rather than implement its own selector.
+
+**EOS acceptance.** A configured terminator selected by the shared loop proves the stop contract only when a real run emits it. No accepted run has emitted a real Qwen EOS ID yet, so end-token acceptance is NOT_RUN; controlled shared-runtime fixtures cover the refusal and non-emission boundary only and SHALL NOT be recorded as a pass.
 
 #### Scenario: A configured terminator wins
 - **WHEN** the shared loop selects a configured chat end token

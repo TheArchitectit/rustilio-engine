@@ -2,3 +2,5 @@
 - [x] Add truly live per-token observation and guarded text framing.
 - [x] Verify real response, all terminal/error shapes and disconnect handling over local client sockets.
 - [ ] Verify the cumulative import and previous acceptance gates.
+- [ ] Capture one accepted real stream that finishes on a Qwen EOS ID; until then the EOS termination scenario stays NOT_RUN.
+- [ ] Keep test doubles only for fail-closed, refusal, negative or error-boundary cases (D-REV-2); replace any double standing in for a success or stop claim with a real packed-model stream.

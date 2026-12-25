@@ -2,3 +2,4 @@
 - [x] Implement bounded loopback adapter and separate its local control, pure count, and real generation gates.
 - [x] Add real packed CPU, official SDK and controlled fixture gates; exercise controlled fixture and SDK failure paths.
 - [ ] Verify the real model and cumulative import before distribution.
+- [ ] Keep test doubles only for fail-closed, refusal, negative or error-boundary cases (D-REV-2); replace any double standing in for a success path with the real packed-model route.

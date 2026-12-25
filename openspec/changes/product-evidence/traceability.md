@@ -5,12 +5,14 @@
 | Exact requirement | Sprint | Tasks | Evidence or test (planned) | Open gap |
 | --- | --- | --- | --- | --- |
 | `Baseline ledger pins 188dfde and separates reference provenance from snapshots` | P0.1a | 1.1–1.2 | ledger pin record, reference table, snapshot index | no ledger record exists yet; `582794f` is docs-only, not baseline |
-| `Portfolio manifest and workload contracts declare identity, coverage, quality and performance before results` | P0.1b | 1.3–1.4 | manifest rows, contract rows with `declared_at`, rejection list | no numeric targets; headers do not prove completeness, fit, pairing or usable context |
-| `Every gate is PASS, FAIL or NOT_RUN with a named blocker and evidence` | P0.2a | 2.1–2.2 | gate schema and negative validation cases | no gate record populated; all P0 gates are `NOT_RUN` |
+| `Portfolio manifest and workload contracts declare identity, coverage, quality and performance before results` | P0.1b | 1.3–1.4 | manifest rows, contract rows with `declared_at` and minimum sample count, rejection list | no numeric targets; minimum sample floor BLOCKED: architect input; headers do not prove completeness, fit, pairing or usable context |
+| `Every gate is PASS, FAIL or NOT_RUN with scoped ownership and captured evidence` | P0.2a | 2.1–2.2 | gate schema and negative validation cases; command-output and attestation shapes | no gate record populated; all P0 gates are `NOT_RUN` |
 | `Gate evidence is reproducible at the handed-off head and never weakened` | P0.2a and P0.2b | 2.2–2.3 | head, command and environment binding; gate inventory | no executed head or command; the stale-head case is untested |
 | `Safety and support-claim bounds are recorded before execution` | P0.2b | 2.4 | safety record and claim matrix | LLMs off; no device, driver or model evidence; future approval absent |
+| `A gate result rests on real behavior, never on a double` | P0.2a and P0.2b | 2.1–2.4 | negative-evidence boundary; rejected success-claim cases | no double inventory exists yet; all doubles must be removed or restricted to negative proof |
+| `The definition of done counts tracked gate inputs only` | P0.2b | 2.2–2.4 | tracked gate inventory; optional local-extras table | `.devgate/` overlay runs are optional and not audited here |
 
-**Focus coverage:** portfolio manifest and contracts (requirement 2, tasks 1.3–1.4), targets before results (task 1.4), provenance and pin (requirement 1, tasks 1.1–1.2), tri-state gates (requirements 3–4, tasks 2.1–2.3), safety (requirement 5, task 2.4).
+**Focus coverage:** portfolio manifest and contracts (requirement 2, tasks 1.3–1.4), targets before results (task 1.4), provenance and pin (requirement 1, tasks 1.1–1.2), tri-state gates (requirements 1–2, tasks 2.1–2.3), safety (requirement 3, task 2.4), double boundary and tracked-input done (requirements 4–5, tasks 2.1–2.4).
 
 ## Open gaps
 

@@ -7,7 +7,7 @@ reviewed revision and independent audit; it cannot itself prove completion.
 **Briefs:** [`sprints/`](sprints/) plus the child change plans under
 `../product-*/`. Each child brief is a self-contained runbook.
 **Evidence rules:** [`specs/release-evidence/spec.md`](specs/release-evidence/spec.md)
-and [`design.md`](design.md) §workload contracts.
+and [`design.md`](design.md) Sec.workload contracts.
 
 ## Route
 

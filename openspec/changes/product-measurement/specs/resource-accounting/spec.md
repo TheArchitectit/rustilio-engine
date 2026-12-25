@@ -4,11 +4,11 @@
 
 ### Requirement: Tier budgets close before allocation
 
-For every planned run the engine SHALL compute, per GPU, RAM and SSD tier, usable budget and demand for weights, graph state, scratch, read-ahead window and outputs at each declared long-context step, and SHALL refuse allocation before committing bytes when any term is unknown or the demand exceeds the budget, naming the tier, step and limiting term. No silent spill, precision change, context cut or partial model is permitted.
+For every planned run the engine SHALL compute, per GPU, RAM and SSD tier, usable budget and demand for weights, graph state, scratch, read-ahead window and outputs at each declared long-context step, and SHALL refuse allocation before committing bytes when any term is unknown or the demand exceeds the budget, naming the tier, step and limiting term. Demand SHALL be the peak physical resident bytes per pool at each declared step; logical referenced bytes SHALL be recorded separately and SHALL NOT stand in for demand. The weights term SHALL be each pool's physical resident weight bytes, counting the resident portion of every backing-file copy and replica in that pool, not the apparent or on-disk size. For a real measurement cell, usable capacity SHALL be observed, not nameplate. A docs-only exercise SHALL use labelled nameplate-plus-margin inputs, state the margin, and SHALL NOT claim observed capacity. No silent spill, precision change, context cut or partial model is permitted.
 
 #### Scenario: Budget closes
 
-- **WHEN** every declared step's demand fits its tier budgets and all terms are known
+- **WHEN** every declared step's physical resident demand fits its tier budgets and all terms are known
 - **THEN** the plan is accepted with per-tier occupancy and the limiting term recorded
 
 #### Scenario: Overcommit or unknown term
@@ -16,9 +16,19 @@ For every planned run the engine SHALL compute, per GPU, RAM and SSD tier, usabl
 - **WHEN** a step exceeds a tier budget, or a required term cannot be measured
 - **THEN** allocation is refused before any bytes are committed, with tier, step and limiting term named
 
+#### Scenario: Docs-only exercise
+
+- **WHEN** P3.2a works a fit or overcommit case on paper without hardware
+- **THEN** every input is a labelled nameplate-plus-margin figure with its margin stated, and no observed capacity is claimed
+
+#### Scenario: Logical bytes offered as demand
+
+- **WHEN** logical referenced bytes are compared against a physical tier budget, or the weights term uses apparent size
+- **THEN** the closure is invalid and is recomputed from peak physical resident bytes per pool
+
 ### Requirement: Accounting separates physical occupancy from logical demand
 
-Counters SHALL report per-tier physical bytes, logical referenced bytes, bytes read, hit/miss or page-fault counts, and peak and steady occupancy with the observation point. The backing-file inventory SHALL deduplicate hardlink aliases by device/inode. Runtime occupancy SHALL count each distinct live allocation, replica, staging buffer and resident cache page in its physical memory pool, counting shared pages once only where sharing is proven. A shared CPU/GPU pool SHALL satisfy one combined peak budget including concurrent requests. A virtual mapping is not a resident allocation. An ambiguous value SHALL be flagged and SHALL NOT be reported as headroom.
+Counters SHALL report per-tier physical bytes, logical referenced bytes, bytes read, hit/miss or page-fault counts, and peak and steady occupancy with the observation point. The backing-file inventory SHALL deduplicate hardlink aliases by device/inode. Runtime occupancy SHALL count each distinct live allocation, replica, staging buffer and resident cache page in its physical memory pool, counting shared pages once only where sharing is proven. A shared CPU/GPU pool SHALL satisfy one combined peak budget including concurrent requests. A virtual mapping is not a resident allocation. Logical referenced bytes SHALL be reported beside the physical figure and SHALL NOT be offered as capacity or demand. An ambiguous value SHALL be flagged and SHALL NOT be reported as headroom.
 
 #### Scenario: Normal snapshot
 

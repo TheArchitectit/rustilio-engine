@@ -224,7 +224,7 @@ thresholds are re-derived, not stretched.
 
 | ID | Metric | Proposed threshold | Cell |
 | --- | --- | --- | --- |
-| H-DD-01 | Daily fit | 8,192-token prefill plus 512-token decode; GPU peak ≤ 15.0 GiB; host RSS ≤ 52 GiB; measured plan within ±5% of declared | Qwen4-35B-A3B, 8k |
+| H-DD-01 | Daily fit | 8,192-token prefill plus 512-token decode; GPU peak ≤ 15.0 GiB; host RSS ≤ 52 GiB; measured plan within +/-5% of declared | Qwen4-35B-A3B, 8k |
 | H-DD-02 | Prefill | ≥ 150 tok/s median at 8k; ≥ 60 tok/s at 32k | Qwen4-35B-A3B |
 | H-DD-03 | TTFT | p95 ≤ 60 s at 8k; ≤ 540 s at 32k | Qwen4-35B-A3B |
 | H-DD-04 | Early decode feasibility (not a daily-driver target) | ≥ 12 tok/s median; p10 ≥ 9 tok/s over ≥ 20 samples; an early feasibility hypothesis only | Qwen4-35B-A3B feasibility cell |

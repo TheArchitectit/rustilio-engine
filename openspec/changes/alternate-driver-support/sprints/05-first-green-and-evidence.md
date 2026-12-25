@@ -26,7 +26,7 @@ need only that workflow and host access. They do not depend on `.devgate/`,
    `CUDA parity PASS (atol=1e-5, rtol=1e-5)`. Gather the URLs.
 
 3. Assemble the evidence bundle defined in
-   `docs/research/alternate-driver-support/04-ci-runner-infra.md` §7.6:
+   `docs/research/alternate-driver-support/04-ci-runner-infra.md` Sec.7.6:
    - the static engine base `6c90caa` (diff base) and the workflow run id;
    - the nvdriver run-start SHA recorded at this task's start, kept separate
      from the static engine base;

@@ -1,5 +1,7 @@
 ## 1. Checks
 
+No sprint brief is tracked for this package; the checks below and `traceability.md` are its evidence record.
+
 - [x] Pin real-pack shapes and compare GGUF and original-checkpoint head layouts.
 - [x] Add the stateful mixer components using reusable prepared backend projections.
 - [x] Compare real layer-0 recurrence and layer-3 attention against a separate FP64 oracle across two interleaved CPU sessions.

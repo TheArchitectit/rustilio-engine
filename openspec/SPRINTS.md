@@ -27,8 +27,10 @@ Decided GPU priority, not execution approval: the [GPU plan](../docs/GPU-PLAN.md
 makes Rust `nvdriver` the lead engineering target under the unchanged userspace,
 with the stock driver kept as the control. No D-4/D-5 or D-LI-05/07 decision
 changes and no hardware step is approved. The alternate driver requires a
-separate contract approval it does not have and stays an independent HOLD for
-official qualification gates.
+separate contract approval it does not have. Under D-REV-4 (below) a same-cell
+nvdriver PASS is a hard requirement of every P5 qualification, in addition to the
+stock P5.1a/b controls; execution stays blocked until the contract and hardware
+are separately approved.
 
 Driver source tracks the live upstream tip, not a frozen commit. The only pinned
 value is the canonical URL `https://github.com/nvdriver/nvdriver.git`; upstream
@@ -38,7 +40,7 @@ HEAD is discovered symbolically on every run and there is no pin JSON.
 
 | Change | Plan | State |
 | --- | --- | --- |
-| `alternate-driver-support` | [`changes/alternate-driver-support/sprint-plan.md`](changes/alternate-driver-support/sprint-plan.md) | active; Sprint 01 done, 02–06 blocked |
+| `alternate-driver-support` | [`changes/alternate-driver-support/sprint-plan.md`](changes/alternate-driver-support/sprint-plan.md) | active; Sprint 01 DONE on historical green evidence (`828b9cd`), current-head Rust gate `NOT_RUN` (toolchain/compiler risk); 02–06 blocked |
 | `alpha-release-discipline` | [`changes/alpha-release-discipline/sprint-plan.md`](changes/alpha-release-discipline/sprint-plan.md) | active; offline release tooling only, not an authorized release |
 
 ## Proposed planning-only changes
@@ -52,6 +54,20 @@ not be claimed or executed.
 | `local-inference-2026` | [`changes/local-inference-2026/sprint-plan.md`](changes/local-inference-2026/sprint-plan.md) | proposed; planning only; not started |
 | `recover-cpu-verification` | [`changes/recover-cpu-verification/sprint-plan.md`](changes/recover-cpu-verification/sprint-plan.md) | proposed; planning only; not started |
 | `recover-packed-dense` | [`changes/recover-packed-dense/sprint-plan.md`](changes/recover-packed-dense/sprint-plan.md) | proposed; planning only; not started |
+
+## Registered packages outside the active queue
+
+The packages below are registered so the guide names them; they are not in the
+active queue. Listing a package here authorizes no implementation, hardware,
+model run, download, CI dispatch or commit; each row states only the disposition
+that exists today.
+
+| Package | Plan | Disposition |
+| --- | --- | --- |
+| `nvrtc-generation-selection` | [`changes/nvrtc-generation-selection/tasks.md`](changes/nvrtc-generation-selection/tasks.md) | landed: code and docs at HEAD; task boxes unreconciled; the 2026-12-24 device QA is out-of-envelope history, not evidence |
+| `strata-parity-baseline` | [`changes/strata-parity-baseline/tasks.md`](changes/strata-parity-baseline/tasks.md) | proposed; status unresolved — BLOCKED: architect input (see evidence-governance-addenda) on whether it is superseded by the `local-inference-2026` parity ledger |
+| `qwen36 drop program` (14 packages, 2026-11..12) | [`changes/qwen36-*`](changes/) | implemented drops: landed code and docs; not an active queue and no execution authority; task boxes partly unreconciled |
+| `session-resident-activations` | [`changes/session-resident-activations/tasks.md`](changes/session-resident-activations/tasks.md) | offline work done; hardware exit `NOT_RUN` on the hardware hold |
 
 ## Roles
 
@@ -105,7 +121,9 @@ not done.
 9. **Tracked gate inputs, no waivers.** The gate inputs are tracked in this
    repository: `.guardrails/scope.json`, `openspec/gate-config.json` and
    `.guardrails/spec-dispositions.json`. `.devgate/` holds only untracked
-   optional local tools, never a required gate input. A missing
+   optional local tools, never a required gate input; an absent overlay is a
+   `NOT_RUN` row, never a pass and never a blocker to sprint done, so a clean
+   clone can satisfy the definition of done. A missing
    `secret-allowlist.json` is not a prerequisite. When a required tool is
    absent, its gate is `NOT_RUN` with a named blocker, never PASS and never a
    waiver. The OpenSpec CLI and the Rust gates still apply and must run.
@@ -132,9 +150,17 @@ not done.
 
 - Every task in the sprint is either checked with its evidence or explicitly
   left open with a named blocker.
-- The local gate is green at the handed-off head, or a pre-existing failure is
-  identified as such with evidence.
-- `spec_traceability.py --require-dispositions` reports 0 unhandled IDs.
+- The local gate defined by tracked inputs is green at the handed-off head, or a
+  pre-existing failure is identified as such with evidence. The tracked gate
+  inputs are `.guardrails/scope.json`, `openspec/gate-config.json` and
+  `.guardrails/spec-dispositions.json`. The OpenSpec CLI and the Rust gates still
+  apply and must run; their results are recorded at the handed-off head. A clean
+  clone, with no untracked overlay, satisfies this.
+- A `.devgate/` overlay run — for example
+  `spec_traceability.py --require-dispositions` — is an optional local extra and
+  never a required gate input. When the overlay is present and runs, record its
+  result; when it is absent, record that row as `NOT_RUN` with the named blocker.
+  Absence is never a pass and never blocks done.
 - The independent audit returned `PASS` or its findings were fixed and
   re-verified.
 - No unqualified support claim exists anywhere in the diff.
@@ -147,6 +173,51 @@ not done.
 | D-5 | Promote the nvdriver lane to blocking, and on which green run | advisory | Sprint 06 |
 | D-6 | Archive the change after research, or keep active until a lane exists | keep active | Sprint 06 |
 | D-7 | Add a gap inventory so the advisory gap scan speaks | no; honest "unknown scope" | optional |
+
+## Review addenda (2026-12-25)
+
+A 2026-12-25 full-tree review produced architect decisions and owner rulings that
+bind later work. They are recorded here so no package restates a superseded rule.
+Sensitive operational detail for these items stays in infra-info or the
+gitignored local `infra-info/` drop, never in this tree.
+
+Architect decisions:
+
+- **D-REV-1** — All sensitive operational data (hostnames, machine topology,
+  serials, private paths) goes to infra-info and/or the gitignored local
+  `infra-info/` drop. The tracked tree carries only sanitized text, and tracked
+  filenames carry no hostname.
+- **D-REV-2** — Test doubles are permitted only to prove fail-closed, refusal,
+  negative or error-boundary behavior. No success, parity, throughput, quality or
+  acceptance claim may rest on a double; every other mock, fake, stub or fixture
+  double is scheduled for removal or replacement.
+- **D-REV-3** — Pascal GP102 is the research-control cell (G2); the 16 GiB Ada
+  card is the product-qualification cell. These are two separate gates and are
+  never cross-credited.
+- **D-REV-4** — A same-cell nvdriver PASS is a hard requirement of every P5
+  qualification, in addition to — never replacing — the stock P5.1a/b controls.
+  Any text that calls the alternate driver "never a dependency of P5" is
+  superseded. Execution stays blocked until the alternate-driver contract and
+  hardware are separately approved.
+
+Owner rulings (engineering owner, 2026-12-25):
+
+- **O-REV-1** — Second-graph split: P5.2 owns device-path second-graph
+  qualification; P6.2a owns release-envelope second-graph qualification (the
+  CPU/runtime contract). Each records its own evidence and neither cross-credits
+  the other. With no device claim, the P5.2 row stays `NOT_RUN`.
+- **O-REV-2** — The definition of done counts tracked gate inputs only. A
+  `.devgate/` overlay run is an optional local extra; its absence is a `NOT_RUN`
+  row, never a pass and never a blocker to done.
+- **O-REV-3** — Docs-only P3.2 exercises use labelled nameplate-plus-margin
+  inputs and may never claim observed capacity. "Observed, not nameplate" binds
+  real measurement cells.
+- **O-REV-4** — The evidence-class vocabulary is exactly measured / inspected /
+  inferred / unverified. `NOT_RUN` is a gate disposition, never an evidence class.
+- **O-REV-5** — The release cadence limit blocks in every mode, including
+  candidate mode. An over-limit batch is refused, not warned.
+- **O-REV-6** — Token-budget conflict behavior follows the code: a conflicting
+  `max_completion_tokens` / `max_tokens` pair is rejected.
 
 ## Starting a new active change
 

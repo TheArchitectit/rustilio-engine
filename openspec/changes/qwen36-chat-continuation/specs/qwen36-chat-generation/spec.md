@@ -3,6 +3,10 @@
 ### Requirement: Independently verified packed Qwen3.6 chat feedback
 The supported packed Qwen3.6 plain-text chat path SHALL feed the runtime's own selected chat tokens back into the checked CPU decoder and preserve the independently verified end-token policy.
 
+**Tolerance reference.** Acceptance is falsifiable only against the tracked table `openspec/changes/qwen36-gguf-foundation/tolerances.md` revision `2026-12-25a`; with no approved value there this requirement is NOT_RUN (`BLOCKED: architect input (see evidence-governance-addenda)`).
+
+**Tokenizer evidence.** Rust and the Python reference both invoke the same upstream Tokenizers implementation, so agreement on prompt IDs and decoded bytes is wired evidence only. This requirement needs an independent tokenizer oracle before any PASS, and it is NOT_RUN until one exists.
+
 #### Scenario: More than one emitted token from a real chat
 - **WHEN** the verified text-chat prompt is evaluated with an allowance of at least three tokens
 - **THEN** the emitted raw token sequence, decoded bytes, full vocabulary comparisons and observed stop reason match the independent reference

@@ -1,0 +1,102 @@
+# Traceability
+
+Every state here is a plan state, not a result. This package runs no test and
+records no live PASS. Requirement IDs are the exact markers in the six spec
+deltas; task IDs refer to [`tasks.md`](tasks.md); the finding references are
+rows in [`findings-ledger.md`](findings-ledger.md).
+
+## Marker plan
+
+- Requirement markers are `<!-- id: ev-env-NN -->`, `<!-- id: td-NN -->`,
+  `<!-- id: gpu-cell-NN -->`, `<!-- id: p5-nv-NN -->`, `<!-- id: ops-sha-NN -->`
+  and `<!-- id: gate-wire-NN -->`, placed directly under the requirement
+  heading, following the `alternate-driver-support` convention.
+- Source markers will be `// spec: <id>` on a named test, added in Wave 3 only
+  where executable code exists. This package adds no source marker because it
+  adds no code: a marker on behaviour with no test behind it is not coverage.
+  The `ops-sha` and `gate-wire` rows take markers in Wave 3.6 where the gate
+  tooling exists to carry them.
+- Until Wave 3 adds a marker or Wave 2.5 adds a disposition, the traceability
+  tool reports each new ID as unhandled. That is a `NOT_RUN` row, not a pass,
+  and it is the expected state of a documentation-only package.
+- The `ops-sha` rows are additionally bound through the proof ledger
+  (`.guardrails/openspec-proof-ledger.json`) once it is built in Wave 5.6: a
+  docs-only requirement records an explicit absence, a GAP and never a proof.
+
+## Requirements
+
+| Requirement | Spec | Finding reference | Task | Evidence state |
+| --- | --- | --- | --- | --- |
+| `ev-env-01` sensitive operational data is never tracked | evidence-envelope | GOV-07, GOV-09 | 1.3; 2.1, 2.2 | Specification adopted; enforcement is the Wave 2 hostname sweep and the tracked ignore rule. `NOT_RUN` as a test. |
+| `ev-env-02` evidence records carry no host identifiers | evidence-envelope | GOV-02, GOV-07 | 1.3; 2.1 | Specification adopted; prose enforcement only until a scanner rule exists. `NOT_RUN` as a test. |
+| `ev-env-03` out-of-envelope results are labelled history | evidence-envelope | GOV-01, GOV-02 | 1.3; 2.3 | Specification adopted; the 2026-12-24 records keep the label and support no claim. `NOT_RUN` as a test. |
+| `ev-env-04` accepted device evidence names host class and authorization | evidence-envelope | (no single finding; binds `ev-env-02`) | 1.3; 2.5 | Specification adopted; no device result may be accepted until an authorization reference exists. `NOT_RUN`. |
+| `ev-env-05` one evidence class per claim | evidence-envelope | P0-03, QWEN36-EXT-10 | 1.3; 2.3, 2.5 | Specification adopted; vocabulary correction is Wave 2. `NOT_RUN` as a test. |
+| `td-01` doubles only for refusal proofs | test-double-scope | GOV-12, GPU-01, LI-03 | 1.4; 3.1-3.3 | Specification adopted; existing doubles are classified in Wave 3. `NOT_RUN` as a test. |
+| `td-02` doubles behind a real injected seam | test-double-scope | GOV-12, GPU-01 | 1.4; 3.3 | Specification adopted; the `ProbeSources` seam is the reference pattern. `NOT_RUN`. |
+| `td-03` doubles only under tests | test-double-scope | (policy requirement) | 1.4; 3.1, 3.3 | Specification adopted; inventory in Wave 3. `NOT_RUN`. |
+| `td-04` no claim rests on a double | test-double-scope | GPU-01, LI-03 | 1.4; 3.2 | Specification adopted; affected claims return to `NOT_RUN` in Wave 3. `NOT_RUN`. |
+| `td-05` impersonating fixtures are removed | test-double-scope | D-REV-2 scope | 1.4; 3.2 | Specification adopted; removal scheduled, not performed. `NOT_RUN`. |
+| `gpu-cell-01` two qualification cells are defined | gpu-cell-separation | GPU-08 (D-REV-3) | 1.5; 2.3 | Specification adopted; the cell question stays an open architect row. `NOT_RUN`. |
+| `gpu-cell-02` cells are never cross-credited | gpu-cell-separation | GPU-08 (D-REV-3) | 1.5; 2.3 | Specification adopted; no hardware result is accepted in this change. `NOT_RUN`. |
+| `gpu-cell-03` every hardware claim names its cell | gpu-cell-separation | (policy requirement) | 1.5; 2.3 | Specification adopted; prose enforcement. `NOT_RUN`. |
+| `gpu-cell-04` a cell with no run does not inherit status | gpu-cell-separation | (policy requirement) | 1.5 | Specification adopted; both cells are `NOT_RUN`. `NOT_RUN`. |
+| `p5-nv-01` current same-cell nvdriver PASS required | p5-nvdriver-gate | LI-02, P5-LABEL-10 | 1.6; 2.3, 2.5 | Specification adopted; D-REV-4 supersedes the conflicting text. `NOT_RUN`. |
+| `p5-nv-02` stock controls never replaced or waived | p5-nvdriver-gate | LI-02, P5-SAFETY-02 | 1.6; 2.3 | Specification adopted. `NOT_RUN`. |
+| `p5-nv-03` the result is tri-state | p5-nvdriver-gate | P5-STATUS-04 | 1.6; 2.3 | Specification adopted; `BEHAVIOR-PENDING` is not a gate value. `NOT_RUN`. |
+| `p5-nv-04` execution stays on HOLD until approved | p5-nvdriver-gate | LI-02, D-REV-4 | 1.6; 2.7 | Specification adopted; the alternate-driver contract and hardware are unapproved. `NOT_RUN`. |
+| `p5-nv-05` failure of the nvdriver arm stops the row | p5-nvdriver-gate | LI-02 | 1.6 | Specification adopted. `NOT_RUN`. |
+| `ops-sha-01` every openspec package carries a provenance record | openspec-sha-provenance | PRG-01 (D-REV-5) | 5.1; 2.8 | Specification adopted; `openspec/SHA-PROVENANCE.md` is authored in this wave (a git-SHA provenance manifest); its new-this-wave row pins at the release commit. `NOT_RUN`. |
+| `ops-sha-02` evidence citations are pinned to full SHAs | openspec-sha-provenance | P0-01 (D-REV-5) | 5.1; 2.8 | Specification adopted; the P0-01 lesson is restated tree-wide. `NOT_RUN`. |
+| `ops-sha-03` the proof ledger binds requirement to source sha256 | openspec-sha-provenance | PRG-01 (D-REV-5) | 5.6; 3.6 | Specification adopted; the proof ledger exists (`.guardrails/openspec-proof-ledger.json`, 14/46 proven, 32 unproven tracked debt; `--build`/`--check`). `NOT_RUN`. |
+| `ops-sha-04` docs-only work records an explicit absence, not a proof | openspec-sha-provenance | D-REV-5 | 5.6 | Specification adopted; an absence is a GAP. `NOT_RUN`. |
+| `ops-sha-05` regeneration keeps ledgers and provenance current | openspec-sha-provenance | PRG-01 (D-REV-5) | 5.11 | Specification adopted; the rebuild ceremony is Wave 5. `NOT_RUN`. |
+| `gate-wire-01` the full gate suite runs locally and in CI | aiggp-gate-wiring | PRG-04, PRG-06, PRG-09, PRG-13, PRG-14, PRG-15, PRG-16, PRG-17 (D-REV-6) | 5.2-5.6, 5.9-5.11 | Specification adopted; the suite is wired and ran locally at close-out (23 OK / 4 FAIL / 3 NOT_RUN, `ops/ci/GATES.md`); CI is `wired-unenrolled` until the fleet runner produces report lines. `NOT_RUN`. |
+| `gate-wire-02` every gate reports the uniform gate-report contract | aiggp-gate-wiring | PRG-04, PRG-12, PRG-15 (D-REV-6) | 5.2 | Specification adopted; the contract is specified, not enforced here. `NOT_RUN`. |
+| `gate-wire-03` NOT_RUN names its reason instead of a silent drop | aiggp-gate-wiring | PRG-10, PRG-12, PRG-18 (D-REV-6) | 5.2, 5.7 | Specification adopted; every unrunnable gate is `NOT_RUN` with a reason. `NOT_RUN`. |
+| `gate-wire-04` the fleet image carries the Rust and gate toolchain | aiggp-gate-wiring | PRG-03 (D-REV-6) | 5.8, 5.10 | Specification adopted; the fleet image is not yet built. `NOT_RUN`. |
+| `gate-wire-05` the boundary gate runs against the declared product-tiers boundary | aiggp-gate-wiring | PRG-05 (D-REV-7) | 5.13 ruling | Specification adopted; the boundary gate is wired-green locally against the empty product-tiers declaration (`boundary OK — 682 checked`, 2026-12-25). Not enforced on CI until the runner is enrolled. |
+
+No fixed covered or total count is quoted: the traceability tool computes it, and
+this package's committed evidence records no live PASS for any row above.
+
+## What runs offline and what does not
+
+- **Offline, when a build host is available:** `openspec validate --all
+  --strict`, the guardrails and secret scans, and the traceability tool over the
+  tracked inputs.
+- **Not run here:** every Rust gate. This host's toolchain risk is the blocker,
+  so those rows are `NOT_RUN` and are never reported as green.
+- **Never run by this package:** any device, driver, model, network or release
+  action. The `p5-nv`, `gpu-cell` and `ev-env-04` rows cannot pass without an
+  approved hardware window and a recorded authorization reference, and the
+  owner and expiry for that window are
+  `BLOCKED: architect input (see evidence-governance-addenda)`.
+
+## What is NOT_RUN now
+
+- Every `ops-sha-01..05` row is `NOT_RUN`: `openspec/SHA-PROVENANCE.md` (authored
+  in this wave) and the proof ledger (`.guardrails/openspec-proof-ledger.json`,
+  14/46 proven, 32 unproven) now exist, but the obligations are specified and
+  tracked, not satisfied (PRG-01).
+- The `gate-wire-01..05` rows are `NOT_RUN` on CI: the 30-gate suite is wired and
+  ran locally at close-out (23 OK / 4 FAIL / 3 NOT_RUN, `ops/ci/GATES.md`) but is
+  not yet enrolled in CI, the uniform report is specified but not CI-enforced, and
+  the fleet runner image is not built. Locally, the boundary gate (D-REV-7) now
+  runs green against the empty product-tiers declaration (`boundary OK — 682
+  checked`, 2026-12-25), so `gate-wire-05` is wired-green locally and only waits
+  on CI enrollment. Version truth is `BLOCKED` on the first tag (PRG-02).
+- It is a finding to claim any of these green while unimplemented; the package
+  records the unenforced rows as `NOT_RUN`, never as a pass.
+
+## Source identity
+
+The review's nvdriver run-start identity was
+`526f1d916d6c9eb6f981f4cbe8e168ec9f361e10`; the earlier
+`13a64a2a` identity is historical only. Neither is a pin. Any future nvdriver
+task refreshes the dedicated source and verifies the run-start identity at the
+evidence write and the handoff; drift invalidates the current claim.
+
+This change does not touch the nvdriver task track's code. It records the policy
+that a same-cell nvdriver PASS is required for P5, and leaves the gate itself to
+`alternate-driver-support` and the future harness.

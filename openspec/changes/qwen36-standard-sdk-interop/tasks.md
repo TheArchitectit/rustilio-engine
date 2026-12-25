@@ -2,3 +2,5 @@
 - [x] Add separate official SDK JSON, SSE and fault-fixture gates, with opt-in real CPU cases.
 - [x] Check the supported fixture request shapes for runtime gaps. No runtime changes were needed.
 - [ ] Run the real-model SDK and import acceptance gates for distribution.
+- [ ] Complete one real packed-model call per qualified client, including the JavaScript client, before claiming interoperability; fixture-only coverage stays NOT_RUN.
+- [ ] Keep test doubles only for fail-closed, refusal, negative or error-boundary cases (D-REV-2); replace any double standing in for a success path with the real SDK call.

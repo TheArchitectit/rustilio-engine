@@ -1,9 +1,11 @@
 # nvdriver as a platform for RUSTILIO: compatibility, risk and a first experiment
 
+Sanitized 2026-12-25 (D-REV-1): host identity, absolute paths and machine-topology/hardware-inventory identifiers replaced with [bracketed] placeholders (host-class references kept per the GPU cell naming); unredacted original in the local infra-info drop at research/01-nvdriver-platform.md.
+
 **Date:** 2026-12-23
 **Scope:** read-only investigation. No package installed, no module loaded, no GPU or driver state touched, no nvdriver script executed.
 **Reference checkout:** `/tmp/nvdriver-src`, `nvdriver/nvdriver`, HEAD `1980a8461009e68ff6e8e3c843c07d84080b7af6` (`1980a84`, 2026-12-24 04:45:11 +0100, "gpu, rmapi: Turing TLB invalidates with SYS_MEMBAR; evict L2 before GPU-cacheable sysmem free (#1941)"). The clone is shallow: `.git/shallow` contains exactly `1980a84`, `git rev-list --count HEAD` is 1, and no tags or other branches exist in it.
-**Host under assessment:** CachyOS, kernel `7.3.9-1-cachyos`, NVIDIA proprietary `580.196.11`, CUDA toolkit `12.9.2`, GPUs `0000:01:00.0` GP102 `10de:1b06` (GeForce GTX 1080 Ti, sm_61) and `0000:03:00.0` GP104 `10de:1b80` (GeForce GTX 1080, sm_61), both VGA display controllers.
+**Host under assessment:** the research workstation's rolling distribution and 7.x kernel (`[host-kernel]`), stock NVIDIA proprietary driver (the version under study, 580.x) and CUDA toolkit 12.x, two Pascal cells: GP102 (`[BDF-0]`, sm_61) and GP104 (`[BDF-1]`, sm_61).
 **Engine under assessment:** `rustilio-engine` at `research/alternate-driver-support`, CUDA fixture backend via `cudarc 0.19.10` (`driver`, `nvrtc`, `dynamic-loading`, `cuda-12080`).
 
 Evidence labels used throughout:
@@ -21,14 +23,14 @@ No nvdriver behavior, version or support status below is invented. Where the sou
 
 1. nvdriver is a real, unusually well-documented clean-room replacement for NVIDIA's Linux kernel driver, but at `1980a84` its Pascal row is explicitly **"Partial hardware coverage"** (`README.md:48`), not drop-in support. On this host's exact dies — GP102 and GP104, both sm_61 — no field report against bare `master` proves a CUDA context.
 2. The one GP104 CUDA report is a **branch** build (`feat/gp104-gtx1080-gddr5x-qualification`, base `aaeb3499`, module 0.2.0) using **warm handoff** (stock driver initialized the card first) and module parameters that do not exist on `master` (`docs/FIELD-REPORT-gtx-1080-gp104.md:3,17`). `aaeb3499` is absent from this shallow checkout, so the branch claims cannot be re-checked here. `[I: docs/FIELD-REPORT-gtx-1080-gp104.md]`
-3. On `master`, both of this host's boards are excluded from nvdriver's own Pascal cold-POST path: GTX 1080 (`0x1b80/0x1ba0/0x1be0`) returns early, and every GP102 is refused (`src/nvidia/src/gpu/vbios_devinit.rs:57,65-72`; `src/nvidia/kernel/devinit_bringup.rs:1918-1926`). The card must already be POSTed by firmware or by stock. `[I]`
-4. The engine's CUDA surface is narrow and entirely at the kernel boundary the driver owns: `cuInit`, primary-context retain, `cuMemAlloc`, memset, H2D/D2H, events, a stream, PTX module load, kernel launch and stream sync. It uses no cuBLAS, UVM managed memory, graphs, P2P, NVENC or ECC. That makes a trial cheaper than nvdriver's own parity suite — but **context creation is exactly the step that fails on GP106 on `master`** (`cuDevicePrimaryCtxRetain` → 999, `docs/FIELD-REPORT-gtx-1060-mobile-gp106m.md`). `[I]`
-5. The host **cannot build nvdriver's stock-module bridges**: `CONFIG_MODVERSIONS` is unset (`zcat /proc/config.gz | grep MODVERSIONS` → `# CONFIG_MODVERSIONS is not set`). `docs/INSTALL.md` documents this exact failure for "CachyOS or custom Gentoo kernels"; `BUILD_BRIDGES=0` is mandatory here. `[M]`
+3. On `master`, both of this host's boards are excluded from nvdriver's own Pascal cold-POST path: the GP104 cell (`0x1b80/0x1ba0/0x1be0`) returns early, and every GP102 is refused (`src/nvidia/src/gpu/vbios_devinit.rs:57,65-72`; `src/nvidia/kernel/devinit_bringup.rs:1918-1926`). The card must already be POSTed by firmware or by stock. `[I]`
+4. The engine's CUDA surface is narrow and entirely at the kernel boundary the driver owns: `cuInit`, primary-context retain, `cuMemAlloc`, memset, H2D/D2H, events, a stream, PTX module load, kernel launch and stream sync. It uses no cuBLAS, UVM managed memory, graphs, P2P, NVENC or ECC. That makes a trial cheaper than nvdriver's own parity suite — but **context creation is exactly the step that fails on GP106 on `master`** (`cuDevicePrimaryCtxRetain` -> 999, `docs/FIELD-REPORT-gtx-1060-mobile-gp106m.md`). `[I]`
+5. The host **cannot build nvdriver's stock-module bridges**: `CONFIG_MODVERSIONS` is unset (`zcat /proc/config.gz | grep MODVERSIONS` -> `# CONFIG_MODVERSIONS is not set`). `docs/INSTALL.md` documents this exact failure for "the host distribution or custom Gentoo kernels"; `BUILD_BRIDGES=0` is mandatory here. `[M]`
 6. The host has **no 580.178.04 pre-GSP firmware source**: only `/usr/src/nvidia-580.196.11` and `/lib/firmware/nvidia/580.196.11` exist; `/lib/firmware/nvidia-rs` does not. Installing on Pascal therefore needs the 580.178.04 `nv-kernel.o_binary` fetched or extracted first (`README.md` Volta section; `docs/INSTALL.md` firmware section). `[M]`
 7. The version model is "580.178.04 semantics plus negotiation". `driver_version=580.196.11` makes the module answer as the host userspace, but it does not add 580.196.11-only RM behavior. The GP104 report against 580.196.11 still logged two unsupported RM controls and left clocks, power and power-limit unwired on `0x1b80`. `[I: docs/FIELD-REPORT-gtx-1080-gp104.md:76,130-134]`
 8. Security-wise this is a **root kernel module with DMA, 0666 control/UVM/render nodes, and unprivileged profiling on by default** (`install.sh:597-603`; `kernel-open/nvidia/gpu_owner.c:1207-1210`). It is not appropriate for the shared CI host, and it is disruptive even on the workstation because stock modules must be unloaded.
-9. For an FP32 inference engine, **none of nvdriver's feature unlocks matter**. The only performance-relevant findings are negative or neutral: GP104 runs at a fixed ~1733 MHz instead of stock's ~1860 MHz Boost 3.0, GP106 FP32 FMA measured −8.8%, and usable VRAM is 427–436 MiB lower. `[I: docs/FIELD-REPORT-gtx-1080-gp104.md:57-66; docs/p106-090-notes.md]`
-10. Recommendation: treat nvdriver as **research-only, VFIO-only, one card at a time**, with the engine's own `check-cuda` as the acceptance gate and an explicit stop list. Do not install it on the workstation desktop or on `build-host`, and do not use `AUTOLOAD=1` anywhere shared. Section 15 is the falsifiable experiment that would change this verdict.
+9. For an FP32 inference engine, **none of nvdriver's feature unlocks matter**. The only performance-relevant findings are negative or neutral: GP104 runs at a fixed ~1733 MHz instead of stock's ~1860 MHz Boost 3.0, GP106 FP32 FMA measured -8.8%, and usable VRAM is 427-436 MiB lower. `[I: docs/FIELD-REPORT-gtx-1080-gp104.md:57-66; docs/p106-090-notes.md]`
+10. Recommendation: treat nvdriver as **research-only, VFIO-only, one card at a time**, with the engine's own `check-cuda` as the acceptance gate and an explicit stop list. Do not install it on the workstation desktop or on `[ci-node]`, and do not use `AUTOLOAD=1` anywhere shared. Section 15 is the falsifiable experiment that would change this verdict.
 
 ---
 
@@ -47,17 +49,17 @@ That last point is architectural, not marketing. The Rust core is compiled by or
 - **A large Rust implementation**: 866 `.rs` files under `src/`, of which 739 are under `src/nvidia/src` and 96 under `src/nvidia/kernel` (`find src -name '*.rs' | wc -l`; directory counts). `[M]`
 - **A generated RM API surface**: `src/nvidia/src/rmapi/control_table.rs:34` declares `pub static METHODS: [ControlMethod; 2107]`, generated from the 580.178.04 RM API dossier. `[I]`
 - **A UVM ioctl surface of 73 routes**: `src/nvidia/src/uvm/ioctl.rs:158` (`ROUTES: [Route; 45]`) plus `:302` (`EXT_ROUTES: [Route; 28]`), with the caveat at `:299` that only seven tools-node commands are dispatched under the 580 interface. `[I]`
-- **68 module parameters** (`grep -c 'module_param(' kernel-open/nvidia/*.c` → 68), from `pci_target`, `runtime_engines`, `driver_version`, `ga10x_gsp`, `ga10x_gsp_rm` down to `v100_hbm_ndiv`, `gddr5x_timing_profile`, `pascal_cold_post_unverified`, `unpriv_profiling` and `disable_ecc`. `[M/I]`
+- **68 module parameters** (`grep -c 'module_param(' kernel-open/nvidia/*.c` -> 68), from `pci_target`, `runtime_engines`, `driver_version`, `ga10x_gsp`, `ga10x_gsp_rm` down to `v100_hbm_ndiv`, `gddr5x_timing_profile`, `pascal_cold_post_unverified`, `unpriv_profiling` and `disable_ecc`. `[M/I]`
 - **A pre-1.0 package**: `dkms.conf:2` says `PACKAGE_VERSION="0.4.0"`, while the Rust workspace is `0.1.0` (`Cargo.toml`, `src/nvidia/Cargo.toml`) and `version.mk` says `PROJECT_VERSION := 0.1.0`, `REFERENCE_DRIVER_VERSION := 580.178.04`. `releasing.md` says the dkms version is the release version and crate versions are independent. `[I]`
 
 ### 2.3 What it is not
 
 - **Not nouveau.** Nouveau is a reverse-engineered DRM driver with its own userspace stack. nvdriver reimplements NVIDIA's RM control surface so that NVIDIA's own `libcuda.so` runs unchanged. `[I: README.md; CONTRIBUTING.md:1-6]`
 - **Not a userspace replacement.** It ships no `libcuda`, no NVML, no NVRTC, no PTX JIT and no CUDA libraries. The README requires "The NVIDIA userspace of the driver release you run (`libcuda.so`, `nvidia-smi`, ...)" (`README.md:78-80`). `[I]`
-- **Not kernel-Rust.** See §2.1. `[I]`
-- **Not a stable ABI.** It matches one reference release and a few driver profiles; module parameters and field reports are tied to commits and branches. The GP104 report's exact load line does not load on `master` (§4.5). `[I/D]`
+- **Not kernel-Rust.** See Sec.2.1. `[I]`
+- **Not a stable ABI.** It matches one reference release and a few driver profiles; module parameters and field reports are tied to commits and branches. The GP104 report's exact load line does not load on `master` (Sec.4.5). `[I/D]`
 - **Not fully clean-room in the strictest legal sense.** The RM logic is derived by REA; but `abi/mmu/` contains NVIDIA's MIT-licensed UVM MMU C sources (`abi/mmu/provenance.json` lists `uvm_pascal_mmu.c`, `uvm_maxwell_mmu.c`, etc. with SHA-256), and `src/nvidia/src/gpu/ucode/` contains MIT-licensed boot ucode extracted from NVIDIA's open-kernel tag (`licenses/gsp-booter-tu10x-mit.txt`). `NOTICE.txt` says NVIDIA class headers "retain their original copyright notices in the evidence tree. They are not copied into this project." The distinction matters for licence review, not for runtime compatibility. `[I]`
-- **Not a hardened multi-tenant driver.** Its defaults are tuned for a single-owner workstation (0666 nodes, unprivileged profiling, unlimited NVENC), not for a shared host (§8). `[I]`
+- **Not a hardened multi-tenant driver.** Its defaults are tuned for a single-owner workstation (0666 nodes, unprivileged profiling, unlimited NVENC), not for a shared host (Sec.8). `[I]`
 
 ---
 
@@ -87,7 +89,7 @@ The pre-GSP open path is `boot_maxwell_pascal_pre_gsp_inner` in `src/nvidia/kern
 7. FECS golden-context size discovery (`FECS_METHOD_DISCOVER_IMAGE_SIZE = 0x10`; `adapter_start.rs:2996-3004`).
 8. With `runtime_engines=1`, activate the legacy runtime (`rmapi_node::activate_legacy_runtime`, `adapter_start.rs:3040-3072`), which builds channels, TSGs, page tables, USERD and telemetry in Rust (`src/nvidia/kernel/rmapi_engine.rs:8751+`).
 
-The exact hardware support behind each step is chip-specific. GP100 starts neither FECS nor GPCCS, so `no_compute_log` returns a message saying CUDA does not run on GP100 yet (`src/nvidia/src/gpu/legacy_hal.rs:190-216`). GP10x has ACR bundles and a runtime path; whether it reaches working CUDA on `master` is the open question in §4. `[I]`
+The exact hardware support behind each step is chip-specific. GP100 starts neither FECS nor GPCCS, so `no_compute_log` returns a message saying CUDA does not run on GP100 yet (`src/nvidia/src/gpu/legacy_hal.rs:190-216`). GP10x has ACR bundles and a runtime path; whether it reaches working CUDA on `master` is the open question in Sec.4. `[I]`
 
 ### 3.3 RM control: the compatibility contract
 
@@ -114,7 +116,7 @@ UVM depth   HW level                            VA bits
 4           PTE_64K / PTE_4K                    20:16 / 20:12
 ```
 
-That is the 5-level V2 format used by Pascal. The Rust side selects it through `ArchFamily::Pascal → MmuFormat::Ver2` (`src/nvidia/src/gpu/chip_arch.rs:205`). For the engine this matters only indirectly: `cuMemAlloc` and `cuMemcpyHtoD` need the driver to build and update these tables correctly; a page-table bug appears as a data corruption or a GPU fault, not a clean error. `[I/D]`
+That is the 5-level V2 format used by Pascal. The Rust side selects it through `ArchFamily::Pascal -> MmuFormat::Ver2` (`src/nvidia/src/gpu/chip_arch.rs:205`). For the engine this matters only indirectly: `cuMemAlloc` and `cuMemcpyHtoD` need the driver to build and update these tables correctly; a page-table bug appears as a data corruption or a GPU fault, not a clean error. `[I/D]`
 
 ### 3.6 Firmware and the GSP-RM protocol
 
@@ -148,13 +150,13 @@ Percentages below are nvdriver's own dial values from `docs/GPU_SUPPORT_MATRIX.m
 | Family | Path | Core | CUDA | Graphics | Display | Strongest evidence |
 |---|---|:---:|:---:|:---:|:---:|---|
 | Volta GV100 | pre-GSP | 100% | 100% | 25% offline | n/a | Tesla V100 0-diff vs stock 580.178.04; Quadro GV100 live; Titan V untested |
-| Turing TU10x/TU11x | GSP-RM | 50–75% | 25–75% | 25% offline | 25% offline | RTX 2060, GTX 1650, CMP 50HX on silicon; TU104 bring-up only |
-| Ampere GA10x/GA100 | GSP-RM | 75% | 75% | 25–75% | 25–75% | RTX A4500, 3090, 3080 Ti, A100 in VFIO |
+| Turing TU10x/TU11x | GSP-RM | 50-75% | 25-75% | 25% offline | 25% offline | RTX 2060, GTX 1650, CMP 50HX on silicon; TU104 bring-up only |
+| Ampere GA10x/GA100 | GSP-RM | 75% | 75% | 25-75% | 25-75% | RTX A4500, 3090, 3080 Ti, A100 in VFIO |
 | Ada AD10x | GSP-RM | 75% | 75% | 75% | 75% | RTX 4060 full stack; RTX 4090 community |
 | Blackwell 2 GB20x | GSP-RM | 75% | 75% | 50% | 50% | RTX 5060 Ti, RTX PRO 6000 |
 | Blackwell 1 / Hopper / Rubin | GSP-RM | 25% offline | 25% offline | — | n/a | No silicon |
-| **Pascal GP10x** | **pre-GSP** | **50–75%** | **50–75%** | **not started** | **not started** | **branch reports, see below** |
-| Maxwell 1/2 | pre-GSP | 50% | 25–50% | not started | not started | GTX 750 Ti branch, Tesla M40 branch |
+| **Pascal GP10x** | **pre-GSP** | **50-75%** | **50-75%** | **not started** | **not started** | **branch reports, see below** |
+| Maxwell 1/2 | pre-GSP | 50% | 25-50% | not started | not started | GTX 750 Ti branch, Tesla M40 branch |
 | Kepler GK10x | pre-GSP | fail-closed | — | — | — | First open `-EOPNOTSUPP` |
 
 Sources: `docs/GPU_SUPPORT_MATRIX.md` rows; `docs/PARITY_AND_UNLOCKS.md:9-30`. `[I]`
@@ -165,30 +167,30 @@ The matrix gives **different Pascal status to different products on the same die
 
 | Row | Dies | Core | CUDA | Notes |
 |---|---|:---:|:---:|---|
-| Tesla P100 | GP100 | 75% | 75% | 2×/4× P100 live: `nvidia-smi`, HBM2 overclock, 27B llama.cpp token-for-token vs stock |
-| Tesla P40 / P6 / P4 | GP102 / GP104 | 50% | 50% | P40 `nvidia-smi` live; P4 stages 0–9; P4 CUDA only on draft #897 |
-| Quadro Pascal & TITAN | GP100–GP107 | 75% | 75% | P2000 Mobile live; GP102/104/106 runtime on #358/#545 |
-| GeForce GTX 10 | GP102–GP108 | 75% | 75% | GTX 1080 Ti, 1070 Ti, 1070, 1080, 1050 Ti named |
-| Pascal Mining | GP102–GP106 | 75% | 75% | P106-100 live; P106-090 recent branch |
+| Tesla P100 | GP100 | 75% | 75% | 2x/4x P100 live: `nvidia-smi`, HBM2 overclock, 27B llama.cpp token-for-token vs stock |
+| Tesla P40 / P6 / P4 | GP102 / GP104 | 50% | 50% | P40 `nvidia-smi` live; P4 stages 0-9; P4 CUDA only on draft #897 |
+| Quadro Pascal & TITAN | GP100-GP107 | 75% | 75% | P2000 Mobile live; GP102/104/106 runtime on #358/#545 |
+| GeForce GTX 10 | GP102-GP108 | 75% | 75% | the GP102 and GP104 cells, 1070 Ti, 1070, 1050 Ti named |
+| Pascal Mining | GP102-GP106 | 75% | 75% | P106-100 live; P106-090 recent branch |
 
-So a GTX 1080 Ti (GP102) is claimed at 75% under "GeForce GTX 10", while a Tesla P40 (same GP102) is claimed at 50%. A P4 (GP104) is 50%, a GTX 1080 (GP104) is 75%. "Partial hardware coverage" therefore cannot be converted into one number for "GP104"; it depends on board, VBIOS, branch and workload. `[I/D]`
+So the GP102 cell is claimed at 75% under "GeForce GTX 10", while a Tesla P40 (same GP102) is claimed at 50%. A P4 (GP104) is 50%, the GP104 cell is 75%. "Partial hardware coverage" therefore cannot be converted into one number for "GP104"; it depends on board, VBIOS, branch and workload. `[I/D]`
 
 ### 4.3 What "partial hardware coverage" concretely means on Pascal
 
 It means five separate gaps, all visible in code or reports:
 
 1. **No display / graphics.** The Pascal Graphics and Display cells are blank (not started) and the README says "there is no output on Pascal" (`README.md:279`, issues #1253, #747, #1449). For a headless compute engine this gap is irrelevant, but it means nvdriver cannot replace the driver on the workstation desktop. `[I]`
-2. **Cold POST is refused on the exact host boards.** `is_gtx_1080()` matches `0x1b80`, `0x1ba0`, `0x1be0` and returns early (`vbios_devinit.rs:57,71-72`; `devinit_bringup.rs:1918-1920`); `cold_post_admitted()` also refuses every `PascalDevinitChip::Gp102` (`vbios_devinit.rs:65-67`). The module parameter text confirms "GP102 and GTX 1080 remain refused" (`docs/MODULE_PARAMETERS.md:30`). A card whose VBIOS/firmware has not POSTed it cannot be cold-POSTed by nvdriver alone. `[I]`
+2. **Cold POST is refused on the exact host boards.** `is_gtx_1080()` matches `0x1b80`, `0x1ba0`, `0x1be0` and returns early (`vbios_devinit.rs:57,71-72`; `devinit_bringup.rs:1918-1920`); `cold_post_admitted()` also refuses every `PascalDevinitChip::Gp102` (`vbios_devinit.rs:65-67`). The module parameter text confirms "GP102 and the GP104 cell remain refused" (`docs/MODULE_PARAMETERS.md:30`). A card whose VBIOS/firmware has not POSTed it cannot be cold-POSTed by nvdriver alone. `[I]`
 3. **CUDA coverage is die- and branch-dependent.** GP100 has no compute at all (`no_compute_log`, `legacy_hal.rs:200-216`). On bare `master` (`2294243b`, not in this checkout), a GTX 1060 3GB reaches `nvidia-smi` but `cuDevicePrimaryCtxRetain` fails with 999 (`docs/GPU_SUPPORT_MATRIX.md:73`). The GP106M report reproduces a 999 at the same call with `RM_CONTROL cmd=0xa06c0101 status=0x65` and SEC2 ACR `MAILBOX0=0x29`, and explicitly says the cause is not isolated (`docs/FIELD-REPORT-gtx-1060-mobile-gp106m.md`). `[I]`
-4. **Telemetry and clocks are partial.** On GTX 1080, `power1_average`, `power1_cap`, `temp1_max`, `temp1_crit` and `pstate` return `-ENODATA`, and `nvidia-smi` shows placeholder clock/power values, because INA3221 PMGR telemetry is gated behind `gp104_boost3_in_scope` and `0x1b80` is not in scope (`docs/FIELD-REPORT-gtx-1080-gp104.md:70-76`). The card runs at a fixed rated boost (1733 MHz) instead of stock Boost 3.0 (1860 MHz observed). `[I]`
-5. **Usable VRAM is lower.** 7680 MiB vs 8107 MiB under stock on GTX 1080 (−427 MiB), and 5632 MiB vs 6068 MiB on P106-090 (−436 MiB); the P106 note attributes it to `legacy_vram_window()` subtracting 512 MiB instead of stock's 75.9375 MiB reserve, fixed in #2476 but not re-measured (`docs/FIELD-REPORT-gtx-1080-gp104.md:43-53`; `docs/p106-090-notes.md`). `[I]`
+4. **Telemetry and clocks are partial.** On the GP104 cell, `power1_average`, `power1_cap`, `temp1_max`, `temp1_crit` and `pstate` return `-ENODATA`, and `nvidia-smi` shows placeholder clock/power values, because INA3221 PMGR telemetry is gated behind `gp104_boost3_in_scope` and `0x1b80` is not in scope (`docs/FIELD-REPORT-gtx-1080-gp104.md:70-76`). The card runs at a fixed rated boost (1733 MHz) instead of stock Boost 3.0 (1860 MHz observed). `[I]`
+5. **Usable VRAM is lower.** 7680 MiB vs 8107 MiB under stock on the GP104 cell (-427 MiB), and 5632 MiB vs 6068 MiB on P106-090 (-436 MiB); the P106 note attributes it to `legacy_vram_window()` subtracting 512 MiB instead of stock's 75.9375 MiB reserve, fixed in #2476 but not re-measured (`docs/FIELD-REPORT-gtx-1080-gp104.md:43-53`; `docs/p106-090-notes.md`). `[I]`
 
 ### 4.4 What the GP104 field report proves — and what it does not
 
 The report (`docs/FIELD-REPORT-gtx-1080-gp104.md`) is the closest evidence to this host's GP104:
 
-- **Proves**, on a physical GTX 1080 FE (`10de:1b80`, 8 GiB GDDR5X, VBIOS `86.04.17.00.01`), Arch kernel `7.3.7`, userspace `580.196.11`, branch `feat/gp104-gtx1080-gddr5x-qualification` at base `aaeb3499`, module 0.2.0, with **warm handoff**:
-  - signed-PMU CUDA runtime, `nvidia-smi`/NVML, `hwmon`, a 7168 MiB × 3 GDDR5X silent-data-corruption gate with 0 bit flips, and `llama-bench` parity;
+- **Proves**, on a physical GP104 cell (`[pci-id-1]`, 8 GiB GDDR5X, VBIOS `86.04.17.00.01`), Arch kernel `7.3.7`, userspace `580.196.11`, branch `feat/gp104-gtx1080-gddr5x-qualification` at base `aaeb3499`, module 0.2.0, with **warm handoff**:
+  - signed-PMU CUDA runtime, `nvidia-smi`/NVML, `hwmon`, a 7168 MiB x 3 GDDR5X silent-data-corruption gate with 0 bit flips, and `llama-bench` parity;
   - CUDA transcript diff vs stock: 610 stock steps vs 614 nvdriver, **0 missing steps, 0 status mismatches**, four extra `status=0` alloc/control steps;
   - clean rollback to stock `580.196.11` with `nvidia-smi -L` and `cuda_basic.py` passing.
 - **Does not prove**:
@@ -200,9 +202,9 @@ The report (`docs/FIELD-REPORT-gtx-1080-gp104.md`) is the closest evidence to th
 
 ### 4.5 What the GP102 evidence proves
 
-The 1080 Ti is GP102 `10de:1b06`. The matrix cites live CUDA runtime on GP102 GTX 1080 Ti from #545/#411/#476/#530, with Boost 3.0 1961 MHz and GDDR5X 5505 MHz (`docs/GPU_SUPPORT_MATRIX.md:43`). Those are branch/PR results, mostly against 580.178.04, and the PR numbers are not in this shallow checkout. The only GP102 document physically present is `docs/FIELD-REPORT-tesla-p40-dual-gp102.md` (Tesla P40, a different board/VBIOS) and stock-reference HDMI audio notes. There is **no GP102 GeForce field report in this checkout** and no 580.196.11 GP102 transcript. `[I/U: verify against the PR branches named in the matrix, which are not fetched here]`
+The GP102 cell is `[pci-id-0]`. The matrix cites live CUDA runtime on the GP102 cell from #545/#411/#476/#530, with Boost 3.0 1961 MHz and GDDR5X 5505 MHz (`docs/GPU_SUPPORT_MATRIX.md:43`). Those are branch/PR results, mostly against 580.178.04, and the PR numbers are not in this shallow checkout. The only GP102 document physically present is `docs/FIELD-REPORT-tesla-p40-dual-gp102.md` (Tesla P40, a different board/VBIOS) and stock-reference HDMI audio notes. There is **no GP102 GeForce field report in this checkout** and no 580.196.11 GP102 transcript. `[I/U: verify against the PR branches named in the matrix, which are not fetched here]`
 
-For this host, that means: the 1080 Ti is the card with the *older* and *less directly applicable* evidence, while the 1080 is the card with the *newer but branch-only* evidence. Neither is a master-verified, 580.196.11-verified, engine-shaped result.
+For this host, that means: the GP102 cell is the board with the *older* and *less directly applicable* evidence, while the GP104 cell is the board with the *newer but branch-only* evidence. Neither is a master-verified, 580.196.11-verified, engine-shaped result.
 
 ### 4.6 This host's exact boards
 
@@ -210,10 +212,7 @@ Measured:
 
 ```text
 $ lspci -nn | grep -i nvidia
-0000:01:00.0 VGA compatible controller [0300]: NVIDIA Corporation GP102 [GeForce GTX 1080 Ti] [10de:1b06] (rev a1)
-0000:01:00.1 Audio device [0403]: NVIDIA Corporation GP102 HDMI Audio Controller [10de:10ef] (rev a1)
-0000:03:00.0 VGA compatible controller [0300]: NVIDIA Corporation GP104 [GeForce GTX 1080] [10de:1b80] (rev a1)
-0000:03:00.1 Audio device [0403]: NVIDIA Corporation GP104 High Definition Audio Controller [10de:10f0] (rev a1)
+> Host PCI inventory (unredacted): local infra-info drop, research/01-nvdriver-platform.md.
 ```
 
 Both are VGA display controllers, so `install.sh` would default `LOAD_DESKTOP_KMS=1` (`install.sh:27-45`: only an all-headless 3D-controller host flips it to 0). Replacing the driver therefore means taking the desktop away, not just the compute device. `[M/I]`
@@ -289,18 +288,18 @@ This is why "runs unmodified userspace" is a kernel-interface claim, not a claim
 | Kernel target | `x86_64-unknown-none` (or `aarch64-unknown-none`) | `rust-toolchain.toml`; `utils.mk:42,89` |
 | Kernel Rust support | not required (`CONFIG_RUST` unused) | `README.md:21-23`; `kernel-open/Kbuild` |
 | Unstable flags | `RUSTC_BOOTSTRAP=1` exported for `-Z cf-protection=branch`, `-Z function-return=thunk-extern`, `-Z retpoline-external-thunk` | `utils.mk:98-132` |
-| Module hygiene | 0 GOT relocations, 0 `memcpy`/`memset`/`memmove`, 0 SIMD/x87, stack ≤ 1024 B, unwind-free | `CONTRIBUTING.md`; `tools/check_kernel_module.py` |
+| Module hygiene | 0 GOT relocations, 0 `memcpy`/`memset`/`memmove`, 0 SIMD/x87, stack <= 1024 B, unwind-free | `CONTRIBUTING.md`; `tools/check_kernel_module.py` |
 
 The engine's own `1.100.1` is unrelated; nvdriver's build selects its pinned toolchain via rustup when `make` runs in the repository root (`utils.mk:31-35`). `[I]`
 
-### 6.2 Kernel versions and Arch/CachyOS specifics
+### 6.2 Kernel versions and host-distribution specifics
 
 `docs/KERNEL_COMPAT.md:3` claims support across "Linux 5.15 through 7.4+". It contains explicit guards for 7.3-era changes that matter to this host:
 
 - `screen_info` no longer exported on 7.3; the shim uses `sysfb_primary_display.screen` when available (`KERNEL_COMPAT.md` version-guard table).
-- `struct drm_atomic_state` → `struct drm_atomic_commit` in atomic callbacks (seen in 7.3), and `.reset` → `.atomic_create_state` (7.3 added, 7.4 removed) (`KERNEL_COMPAT.md:50-51`).
-- `init_task.fs` → `userspace_init_fs`; from 7.3 a relative `firmware_class.path` resolves from userspace init's working directory (`KERNEL_COMPAT.md:66`).
-- `file->f_count` → `get_file_active()` (6.8+, required on 6.12+) (`KERNEL_COMPAT.md:69`).
+- `struct drm_atomic_state` -> `struct drm_atomic_commit` in atomic callbacks (seen in 7.3), and `.reset` -> `.atomic_create_state` (7.3 added, 7.4 removed) (`KERNEL_COMPAT.md:50-51`).
+- `init_task.fs` -> `userspace_init_fs`; from 7.3 a relative `firmware_class.path` resolves from userspace init's working directory (`KERNEL_COMPAT.md:66`).
+- `file->f_count` -> `get_file_active()` (6.8+, required on 6.12+) (`KERNEL_COMPAT.md:69`).
 - `utils.mk:8-14` auto-detects `CONFIG_CC_IS_CLANG=y` and exports `LLVM=1`, because a clang-built kernel hands clang-only flags to external module builds. This host is exactly that case. `[I]`
 
 Measured host configuration:
@@ -323,7 +322,7 @@ CONFIG_X86_KERNEL_IBT=y
 
 So the build will use clang/LLD (`LLVM=1` auto), emit ENDBR64 and retpolines/rethunks to satisfy IBT and objtool, and strip Rust DWARF for BTF (`kernel-open/Kbuild:11-30`). `[M/I]`
 
-The absence of `CONFIG_MODVERSIONS` is the single most consequential host-specific fact after the GPU model. `docs/INSTALL.md` states the consequence directly: "Some custom kernels (such as CachyOS or custom Gentoo kernels) disable `CONFIG_MODVERSIONS`" and the bridge build fails with `modprobe: FATAL: could not get modversions ... No data available`; the fix is `BUILD_BRIDGES=0 ./install.sh` to use `nvidia_rs.ko`'s built-in UVM. `[M/I]`
+The absence of `CONFIG_MODVERSIONS` is the single most consequential host-specific fact after the GPU model. `docs/INSTALL.md` states the consequence directly: "Some custom kernels (such as the host distribution or custom Gentoo kernels) disable `CONFIG_MODVERSIONS`" and the bridge build fails with `modprobe: FATAL: could not get modversions ... No data available`; the fix is `BUILD_BRIDGES=0 ./install.sh` to use `nvidia_rs.ko`'s built-in UVM. `[M/I]`
 
 ### 6.3 DKMS versus `make modules`
 
@@ -365,7 +364,7 @@ The installer signs with `/var/lib/shim-signed/mok/MOK.{priv,der}` or `MOK_PRIV`
 
 If `AUTOLOAD=1` and the distro embeds NVIDIA modules in the initramfs, rebuild it before rebooting (`update-initramfs -u`, `dracut --force --regenerate-all`, `mkinitcpio -P`). The Arch packaging hook (`packaging/arch/51-nvdriver-firmware.conf`) includes only `gsp_tu10x.bin` / `gsp_ga10x.bin` from the retained store, not the pre-GSP packs under `/lib/firmware/nvidia-rs`. For a pre-GSP autoload-at-boot setup, verify that the pack is available before the root filesystem is up; if it is not, the module's `request_firmware` fails and the open continues without ACR (the code explicitly continues: `adapter_start.rs:2743-2767`). `[I/D/U: test an AUTOLOAD=1 pre-GSP boot in a VM]`
 
-Measured: `/boot` is not readable by this user (`ls /boot` → permission denied), so the initramfs contents and naming on this host are unverified. `[M/U: inspect as root]`
+Measured: `/boot` is not readable by this user (`ls /boot` -> permission denied), so the initramfs contents and naming on this host are unverified. `[M/U: inspect as root]`
 
 ### 7.5 Module parameters that matter here
 
@@ -376,7 +375,7 @@ Measured: `/boot` is not readable by this user (`ls /boot` → permission denied
 | `driver_version` | `auto` | version reported/negotiated | set `580.196.11` here |
 | `ga10x_gsp`, `ga10x_gsp_rm` | `1`, `580` | GSP-RM path/profile | irrelevant on Pascal |
 | `gddr5x_timing_profile` | `0` | GP102/GP104 GDDR5X timing | opt-in; report says it conflicts with MCLK scripts on the branch |
-| `pascal_cold_post_unverified` | `0` | allow cold POST beyond verified boards | cannot admit GP102 or GTX 1080 |
+| `pascal_cold_post_unverified` | `0` | allow cold POST beyond verified boards | cannot admit GP102 or the GP104 cell |
 | `pascal_tlb_ack` | — | Pascal TLB ack | used in GP106M report |
 | `unpriv_profiling` | `1` | non-root CUPTI/ncu/nsys | security-relevant |
 | `unlock_nvenc_sessions` | `1` | remove 8-session NVENC cap | irrelevant to this engine |
@@ -420,7 +419,7 @@ A reboot is the reliable rollback because the stock driver only reinitializes cl
 nvdriver is a **root kernel module** that owns PCI device access, DMA mappings, the IOMMU view of the GPU, and the GPU's command processors. A bug can:
 
 - corrupt host memory through DMA (the driver maps user and system pages for the GPU);
-- hang the GPU or the host kernel (the project's own `AGENTS.md` §2 documents a PCI reset that left an open path in uninterruptible sleep and a reboot that hung systemd for 50 minutes);
+- hang the GPU or the host kernel (the project's own `AGENTS.md` Sec.2 documents a PCI reset that left an open path in uninterruptible sleep and a reboot that hung systemd for 50 minutes);
 - leave the card in a state where the stock driver cannot reinitialize it without a power cycle (`docs/GPU_BRINGUP_GUIDE.md:1-12`).
 
 The project claims it never flashes VBIOS/InfoROM/fuses, so "no permanent bricking" in the flash sense; it does not claim the absence of host instability. `[I]`
@@ -441,7 +440,7 @@ The stock driver also exposes 0666 device nodes, so this is not unique to nvdriv
 
 ### 8.3 Why installing it on a shared CI host is dangerous
 
-`build-host` is a shared, diskless Debian CI node with no GPU mentioned in `docs/ci.md`. Loading a kernel module there would still be host-wide and would:
+`[ci-node]` is a shared, diskless Debian CI node with no GPU mentioned in `docs/ci.md`. Loading a kernel module there would still be host-wide and would:
 
 - run a pre-1.0 module with DMA on a host other jobs depend on, for no GPU benefit;
 - rewrite `/etc/modprobe.d`, `/etc/modules-load.d`, `/etc/udev/rules.d` and add a boot service, which on a diskless node may or may not persist but will affect the running system;
@@ -453,14 +452,14 @@ The correct boundary is: build and offline tests on CI; any module load only on 
 
 The project's own recommended path is `tools/vm/run_vfio_guest.py --bdf <bdf> --driver rust`, which binds the GPU (and same-slot audio/USB functions) to `vfio-pci`, boots a guest with the staged module, and never rebinds automatically. The runner refuses a group containing an unrelated PCI device, takes a 90 s default timeout, and records bindings and tree/host input digests (`docs/GPU_BRINGUP_GUIDE.md` Step 2). For this host:
 
-- `0000:01:00.0` + `01:00.1` are the same slot, so the runner's same-slot multi-function rule applies; check the IOMMU group first (`ls -la /sys/bus/pci/devices/0000:01:00.0/iommu_group/devices/`). `[U: run the read-only group check]`
+- `[BDF-0]` + `[BDF-0a]` are the same slot, so the runner's same-slot multi-function rule applies; check the IOMMU group first (`ls -la /sys/bus/pci/devices/[BDF-0]/iommu_group/devices/`). `[U: run the read-only group check]`
 - The guest needs the 580.196.11 userspace and NVRTC 12.9 visible. The runner exports the checkout read-only and stages stock modules; it fingerprints host `/usr` NVIDIA libraries and firmware, but `/opt/cuda` is not part of the documented export set. Plan to pass `LD_LIBRARY_PATH` or a guest NVRTC, and verify with `ldd`/`is_culib_present` before claiming a GPU failure. `[I/D]`
 
 ---
 
 ## 9. Feature unlocks versus the proprietary driver, and what an FP32 engine needs
 
-nvdriver advertises a long unlock list (`docs/FEATURES.md`): P2P and Dynamic BAR1 on GeForce, unlimited NVENC sessions, zero-reboot ECC toggle, unprivileged profiling, full compute on mining cards, V100 HBM2 clock scaling, GDDR5X timing, PCIe Gen1–5/ASPM, SR-IOV/vGPU, and live clock offsets. `[I]`
+nvdriver advertises a long unlock list (`docs/FEATURES.md`): P2P and Dynamic BAR1 on GeForce, unlimited NVENC sessions, zero-reboot ECC toggle, unprivileged profiling, full compute on mining cards, V100 HBM2 clock scaling, GDDR5X timing, PCIe Gen1-5/ASPM, SR-IOV/vGPU, and live clock offsets. `[I]`
 
 Relevance to this engine:
 
@@ -478,9 +477,9 @@ Relevance to this engine:
 
 The performance evidence that does exist is not a reason to switch:
 
-- GTX 1080 FE, branch, `llama-bench` Qwen3.5 2B Q8_0: `pp512` 3455 ± 8 vs same-day stock 3256 ± 5 (nvdriver higher) and prior stock 3590 ± 8; `tg128` 84.50 ± 0.19 vs 85.41 ± 0.05 (slightly lower). The report itself notes nvdriver runs 1733 MHz vs stock 1860 MHz Boost 3.0 (`docs/FIELD-REPORT-gtx-1080-gp104.md:57-66`). `[I]`
-- P106-090, branch, `sm_61` PTX FMA: 1.842 TFLOP/s vs stock 2.020 (−8.8%), D2D 79.240 vs 77.291 GB/s (+2.5%), memset parity, usable VRAM −436 MiB (`docs/p106-090-notes.md`). `[I]`
-- No Pascal head-to-head exists for this engine's tiny kernels, which are launch-bound rather than bandwidth-bound. The Ada numbers (submit 1.66 µs vs 1.93 µs) do not transfer to Pascal. `[I/D]`
+- the GP104 cell, branch, `llama-bench` Qwen3.5 2B Q8_0: `pp512` 3455 +/- 8 vs same-day stock 3256 +/- 5 (nvdriver higher) and prior stock 3590 +/- 8; `tg128` 84.50 +/- 0.19 vs 85.41 +/- 0.05 (slightly lower). The report itself notes nvdriver runs 1733 MHz vs stock 1860 MHz Boost 3.0 (`docs/FIELD-REPORT-gtx-1080-gp104.md:57-66`). `[I]`
+- P106-090, branch, `sm_61` PTX FMA: 1.842 TFLOP/s vs stock 2.020 (-8.8%), D2D 79.240 vs 77.291 GB/s (+2.5%), memset parity, usable VRAM -436 MiB (`docs/p106-090-notes.md`). `[I]`
+- No Pascal head-to-head exists for this engine's tiny kernels, which are launch-bound rather than bandwidth-bound. The Ada numbers (submit 1.66 us vs 1.93 us) do not transfer to Pascal. `[I/D]`
 
 So the honest position: nvdriver's unlocks are mostly orthogonal to RUSTILIO, and its Pascal clock behavior may be a small regression rather than a gain. `[D]`
 
@@ -501,7 +500,7 @@ For the engine's path, the kernel must implement:
 
 These are exactly the RM control, UVM and channel objects that nvdriver's 2,107-method table and 73 UVM routes cover in principle. `[I/D]`
 
-Evidence for the API list: `cudarc` `CudaContext::new` calls `result::init()` → `cuInit(0)` (`.../cudarc-0.19.10/src/driver/result.rs:89`), `device::get`, `primary_ctx::retain` → `cuDevicePrimaryCtxRetain` (`result.rs:459`), and `cuDeviceGetAttribute` (`result.rs:150`); `load_module` → `cuModuleLoadData` (`result.rs:1167`); `cuLaunchKernel` (`result.rs:1333`); `alloc` chooses `cuMemAllocAsync` or `malloc_sync` (`src/driver/safe/core.rs:1623-1632`); `alloc_zeros` calls `memset_zeros` (`core.rs:1652-1658`); event tracking creates two events per allocation (`core.rs:1633-1640`). `[I]`
+Evidence for the API list: `cudarc` `CudaContext::new` calls `result::init()` -> `cuInit(0)` (`.../cudarc-0.19.10/src/driver/result.rs:89`), `device::get`, `primary_ctx::retain` -> `cuDevicePrimaryCtxRetain` (`result.rs:459`), and `cuDeviceGetAttribute` (`result.rs:150`); `load_module` -> `cuModuleLoadData` (`result.rs:1167`); `cuLaunchKernel` (`result.rs:1333`); `alloc` chooses `cuMemAllocAsync` or `malloc_sync` (`src/driver/safe/core.rs:1623-1632`); `alloc_zeros` calls `memset_zeros` (`core.rs:1652-1658`); event tracking creates two events per allocation (`core.rs:1633-1640`). `[I]`
 
 ### 10.2 What stock userspace owns
 
@@ -517,12 +516,12 @@ Consequence: a PTX/NVRTC problem is a **userspace** failure and will reproduce o
 `Cuda::new(device)`:
 
 1. `is_culib_present()` (dlopen `libcuda.so.1`; no device work).
-2. `CudaContext::new(device)` → `cuInit`, `cuDeviceGet`, `cuDevicePrimaryCtxRetain`, `cuDeviceGetAttribute(MEMORY_POOLS_SUPPORTED)`, bind to thread.
-3. `ctx.name()` → `cuDeviceGetName`; `ctx.compute_capability()` → two attribute reads.
+2. `CudaContext::new(device)` -> `cuInit`, `cuDeviceGet`, `cuDevicePrimaryCtxRetain`, `cuDeviceGetAttribute(MEMORY_POOLS_SUPPORTED)`, bind to thread.
+3. `ctx.name()` -> `cuDeviceGetName`; `ctx.compute_capability()` -> two attribute reads.
 4. NVRTC `compile_ptx_with_opts` for `compute_61`.
-5. `ctx.load_module(ptx)` → `cuModuleLoadData` (JIT).
-6. `module.load_function("matvec_f32"/"relu_f32"/"add_input_f32")` → `cuModuleGetFunction`.
-7. `ctx.new_stream()` → `cuStreamCreate` with non-blocking flag.
+5. `ctx.load_module(ptx)` -> `cuModuleLoadData` (JIT).
+6. `module.load_function("matvec_f32"/"relu_f32"/"add_input_f32")` -> `cuModuleGetFunction`.
+7. `ctx.new_stream()` -> `cuStreamCreate` with non-blocking flag.
 
 Each `evaluate` then does `cuMemAlloc` + `cuMemsetD8` for the output, `cuMemcpyHtoD` for the input, `cuLaunchKernel`, `cuMemcpyDtoH`, `cuStreamSynchronize`; each `CudaSlice` also records events. `[I]`
 
@@ -539,9 +538,9 @@ This is a small but non-trivial surface: it includes primary context (the docume
 | `cuDevicePrimaryCtxRetain` returns 999 | GPU runtime came up without a usable compute context; on GP106M accompanied by `RM_CONTROL cmd=0xa06c0101 status=0x65` and SEC2 `MAILBOX0=0x29` | `docs/FIELD-REPORT-gtx-1060-mobile-gp106m.md` |
 | `RM_CONTROL 0x2080xxxx status 0x56` | class/method not implemented for that object, or command sent to a class that does not own it | `docs/GPU_BRINGUP_GUIDE.md` decoding section |
 | `nvidia_rs: /proc/driver/nvidia already exists; skipping procfs tree` | stock `nvidia`/`nvidia_uvm` still registered procfs; handoff incomplete | `docs/GPU_BRINGUP_GUIDE.md` Stage 3b note |
-| `nvidia-smi` shows placeholder clocks/power on GTX 1080 | NVML telemetry unwired for `0x1b80`; INA3221 gated behind Boost3 scope | `docs/FIELD-REPORT-gtx-1080-gp104.md:76` |
+| `nvidia-smi` shows placeholder clocks/power on the GP104 cell | NVML telemetry unwired for `0x1b80`; INA3221 gated behind Boost3 scope | `docs/FIELD-REPORT-gtx-1080-gp104.md:76` |
 | `hwmon` `power1_average`, `pstate`, `temp*_max/crit` return `-ENODATA` | same telemetry gap | same report |
-| Usable VRAM 427–436 MiB lower than stock | `legacy_vram_window()` reserve differs from stock | GP104/P106 reports |
+| Usable VRAM 427-436 MiB lower than stock | `legacy_vram_window()` reserve differs from stock | GP104/P106 reports |
 | `Devinit DMA retained` | Pascal Devinit DMA could not be drained; module pins itself | `docs/MODULE_PARAMETERS.md:30`; `docs/INSTALL.md` GP104 recovery |
 | `GSP-RM not confirmed stopped` / `quarantined DMA context retaining N allocations` | teardown could not prove firmware stopped; FLR via `release_retained` is the only recovery | `docs/INSTALL.md` |
 | `Module nvidia_rs is in use` after workloads | a process still holds a node, or the runtime worker is parked | `docs/INSTALL.md`; Stage 3b |
@@ -558,17 +557,17 @@ This is a small but non-trivial surface: it includes primary context (the docume
 
 | Family / board | Silicon-verified | Offline-verified only | Branch-only in this checkout | No evidence |
 |---|---|---|---|---|
-| Volta V100 | 8× V100-SXM2 0-diff; Quadro GV100 live | — | Titan V | Titan V CUDA |
+| Volta V100 | 8x V100-SXM2 0-diff; Quadro GV100 live | — | Titan V | Titan V CUDA |
 | Volta CMP 100-210 | 100-210 live | — | — | — |
 | Turing TU106/TU117/TU102 | RTX 2060, GTX 1650, CMP 50HX, Quadro RTX 6000 | TU104 bring-up | RTX 2070 compute/display | T4 |
 | Ampere GA102/GA104/GA100 | A4500, 3090, 3080 Ti, 3050M, A100 VFIO | A16/A10/A10G/A2 | 3070 LHR smoke | — |
 | Ada AD107/AD102 | 4060 full stack; 4090 community | L4/L40/L20 | 4090 615 profile | — |
-| Blackwell 2 | 2× 5060 Ti; RTX PRO 6000 | RTX PRO workstation | 5070/5070 Ti | — |
+| Blackwell 2 | 2x 5060 Ti; RTX PRO 6000 | RTX PRO workstation | 5070/5070 Ti | — |
 | Hopper / Blackwell 1 / Rubin | none | 119/119 mock + 19/19 oracle claims | — | all silicon |
-| **Pascal GP104 GTX 1080** | **branch `aaeb3499` only, warm handoff** | MMU/ACR/clock tables | **yes** | **master, 580.196.11, engine-shaped** |
-| **Pascal GP102 GTX 1080 Ti** | **PR branches (#545 etc.), not in checkout** | same | **yes** | **master, 580.196.11, this checkout** |
+| **Pascal GP104 cell** | **branch `aaeb3499` only, warm handoff** | MMU/ACR/clock tables | **yes** | **master, 580.196.11, engine-shaped** |
+| **Pascal GP102 cell** | **PR branches (#545 etc.), not in checkout** | same | **yes** | **master, 580.196.11, this checkout** |
 | Pascal GP106 | P106-090 branch; GTX 1650 is Turing, not Pascal | same | GTX 1060M / P106 V3 | master CUDA context |
-| Pascal GP100 | 2×/4× P100 live (llama.cpp) | same | — | CUDA compute (explicitly no FECS/GPCCS) |
+| Pascal GP100 | 2x/4x P100 live (llama.cpp) | same | — | CUDA compute (explicitly no FECS/GPCCS) |
 | Pascal GP107 | P2000 Mobile, GTX 1050 Ti | same | — | — |
 | Maxwell GM107 | GTX 750 Ti branch; Tesla M10 branch | same | yes | master CUDA |
 | Kepler GK10x | recognition/VRAM sizing only | yes | — | compute (fail-closed) |
@@ -605,11 +604,11 @@ Likelihood/impact are for a trial on this workstation, not for a datacenter flee
 ## 14. Owner decisions required
 
 1. **Is nvdriver in scope at all?** Options: (a) research-only, no product dependency; (b) an experimental optional backend; (c) a supported platform. Recommendation: (a) until a master-based Pascal CUDA result exists.
-2. **Which card is the trial target?** Recommendation: `0000:01:00.0` (GP102 1080 Ti) first, because it is the faster card and has the older but broader PR history; fall back to `0000:03:00.0` (GP104 1080) only after a clean GP102 result. Both are display controllers, so both require a VM or a desktop outage.
+2. **Which card is the trial target?** Recommendation: `[BDF-0]` (the GP102 cell) first, because it is the faster card and has the older but broader PR history; fall back to `[BDF-1]` (the GP104 cell) only after a clean GP102 result. Both are display controllers, so both require a VM or a desktop outage.
 3. **Which nvdriver revision?** Options: `master 1980a84` (reproducible here) or a branch carrying the GP104 signed-PMU/Boost3/MCLK stack (not in this checkout). Recommendation: `1980a84` first; do not chase branch-only parameters until master is measured.
 4. **Which userspace version to pin?** Recommendation: `driver_version=580.196.11`, matching the host, with `strict_version_check=0`; record every `0x56` and compare against stock.
 5. **What is the acceptance gate?** Recommendation: the engine's `cargo run --features cuda -- check-cuda 0` must print `CUDA parity PASS` and exit 0, on the same guest where stock first passed the same gate. No benchmark claim before that.
-6. **Security posture.** Recommendation: no install on `build-host`; no `AUTOLOAD=1` anywhere; VFIO only; `unpriv_profiling=0` if the host is ever multi-user.
+6. **Security posture.** Recommendation: no install on `[ci-node]`; no `AUTOLOAD=1` anywhere; VFIO only; `unpriv_profiling=0` if the host is ever multi-user.
 7. **Firmware acquisition.** Approve a one-time fetch of the 580.178.04 `nv-kernel.o_binary` (network) or an extracted `.run`, with SHA-256 verification, and stage it outside the repo.
 8. **Documentation/claim policy.** Recommendation: do not state "nvdriver supports Pascal" in project docs; state "nvdriver was evaluated in a VFIO VM on GP102/GP104 with these results" once measured.
 9. **Who owns the rollback drill?** A named platform owner must rehearse `uninstall.sh` + initramfs rebuild + reboot on the trial host before the first module load.
@@ -618,13 +617,13 @@ Likelihood/impact are for a trial on this workstation, not for a datacenter flee
 
 ## 15. Falsifiable next experiment
 
-**Hypothesis H1:** On a disposable VFIO guest on `0000:01:00.0` (GP102 GTX 1080 Ti), nvdriver `1980a84` built for `7.3.9-1-cachyos`, loaded with `runtime_engines=1 pci_target=0000:01:00.0 driver_version=580.196.11`, after a stock 580.196.11 warm handoff, runs RUSTILIO's `check-cuda 0` to `CUDA parity PASS` with exit 0.
+**Hypothesis H1:** On a disposable VFIO guest on `[BDF-0]` (the GP102 cell), nvdriver `1980a84` built for `[host-kernel]`, loaded with `runtime_engines=1 pci_target=[BDF-0] driver_version=580.196.11`, after a stock 580.196.11 warm handoff, runs RUSTILIO's `check-cuda 0` to `CUDA parity PASS` with exit 0.
 
-This is falsified by any of: `cuInit`/`cuDevicePrimaryCtxRetain` returning 999; an RM control status other than 0 on the context/alloc/module paths; a launch or sync error; a data mismatch outside `1e-5 + 1e-5·|cpu|`; or a hang/timeout. Any of those is a real result, not a reason to patch.
+This is falsified by any of: `cuInit`/`cuDevicePrimaryCtxRetain` returning 999; an RM control status other than 0 on the context/alloc/module paths; a launch or sync error; a data mismatch outside `1e-5 + 1e-5*|cpu|`; or a hang/timeout. Any of those is a real result, not a reason to patch.
 
 ### Preconditions (all read-only or offline)
 
-1. Confirm the IOMMU group of `0000:01:00.0` and that only same-slot functions share it.
+1. Confirm the IOMMU group of `[BDF-0]` and that only same-slot functions share it.
 2. Confirm stock `nvidia`/`nvidia-uvm` versions and that no process holds `/dev/nvidia*`.
 3. Build `1980a84` in a scratch clone: `make modules` (expect `LLVM=1` auto), then `python3 tools/check_kernel_module.py`; record the module sha256 and `modinfo` version/srcversion.
 4. Acquire the 580.178.04 `nv-kernel.o_binary`, verify its SHA-256, extract `gp10x.fw` with `tools/extract_gv100_firmware.py --family gp10x`, and stage it under the guest's `/lib/firmware/nvidia-rs/580.178.04/`.
@@ -633,7 +632,7 @@ This is falsified by any of: `cuInit`/`cuDevicePrimaryCtxRetain` returning 999; 
 ### Procedure
 
 1. In the guest, run the engine's gate on **stock first**: `cargo run --locked --release --features cuda -- check-cuda 0`; require `CUDA parity PASS`. This proves the guest, the engine and Pascal sm_61 are sound before nvdriver is involved.
-2. Unload stock (or let the runner stage it), load `nvidia_rs.ko` with the parameters above, and confirm `/proc/driver/nvidia/gpus/0000:01:00.0/information` and the hwmon node appear.
+2. Unload stock (or let the runner stage it), load `nvidia_rs.ko` with the parameters above, and confirm `/proc/driver/nvidia/gpus/[BDF-0]/information` and the hwmon node appear.
 3. Run the same `check-cuda 0` under nvdriver.
 4. Capture: full `dmesg` from before `insmod`, the exact RM/UVM statuses on failure, `nvidia-smi -q`, hwmon, `modinfo`, `srcversion`, the engine's stdout/stderr, and the guest's exit status.
 5. Unbind and `rmmod`; verify no Xid/DMAR/oops; restore stock in a fresh boot.
@@ -641,12 +640,12 @@ This is falsified by any of: `cuInit`/`cuDevicePrimaryCtxRetain` returning 999; 
 ### Pass / fail and time box
 
 - **Pass:** `CUDA parity PASS`, exit 0, all deltas printed, no fault, clean unload, and a second run reproduces it.
-- **Fail:** any documented signature in §11; record it as the boundary.
+- **Fail:** any documented signature in Sec.11; record it as the boundary.
 - **Time box:** one working day for the GP102 arm; stop at the first hang and power-cycle the VM, not the host.
 
 ### Secondary arms (only after H1 passes)
 
-- Repeat on `0000:03:00.0` (GP104 1080) to test the die the field report used.
+- Repeat on `[BDF-1]` (the GP104 cell) to test the die the field report used.
 - Run the same gate against a branch carrying the GP104 signed-PMU/Boost3/MCLK stack; if the branch is used, record its commit and the exact parameter set, because it is not reproducible from `1980a84`.
 - Compare clocks and usable VRAM against stock in the same guest; report them even if correctness passes.
 
@@ -662,7 +661,7 @@ A clean H1 pass on master would justify a second, larger experiment: a small mod
 |---|---|
 | `/tmp/nvdriver-src/README.md` | project claim, family table, build/install overview, bridges, limitations |
 | `/tmp/nvdriver-src/AGENTS.md` | REA-first rules, machine-safety incidents, validation gate, no-reset rules |
-| `/tmp/nvdriver-src/docs/GPU_SUPPORT_MATRIX.md` | per-product dial values and Pascal rows (lines 40–44), `2,107/2,107` claim (line 78) |
+| `/tmp/nvdriver-src/docs/GPU_SUPPORT_MATRIX.md` | per-product dial values and Pascal rows (lines 40-44), `2,107/2,107` claim (line 78) |
 | `/tmp/nvdriver-src/docs/PARITY_AND_UNLOCKS.md` | 43-chip table, Pascal "partial hardware coverage", verified workloads, `2,096/2,096` claim |
 | `/tmp/nvdriver-src/docs/INSTALL.md` | per-distro prerequisites, Secure Boot/MOK, firmware, initramfs, rollback, failure troubleshooting |
 | `/tmp/nvdriver-src/docs/FEATURES.md` | full unlock list and goals |
@@ -675,9 +674,9 @@ A clean H1 pass on master would justify a second, larger experiment: a small mod
 | `/tmp/nvdriver-src/docs/FIELD-REPORT-gtx-1060-mobile-gp106m.md` | master GP106M failure at `cuDevicePrimaryCtxRetain` 999 |
 | `/tmp/nvdriver-src/docs/FIELD-REPORT-gm107-750ti-big-pages.md` | GM107 A/B big pages, llama.cpp 15% tg gain |
 | `/tmp/nvdriver-src/docs/FIELD-REPORT-gm107-750ti-stride-sweep.md` | 139-point sparse-read sweep, correction to the big-page report |
-| `/tmp/nvdriver-src/docs/p106-090-notes.md` | GP106 V3 branch, 580.196.11, CachyOS 7.3.9, sm_61 FMA and VRAM numbers |
+| `/tmp/nvdriver-src/docs/p106-090-notes.md` | GP106 V3 branch, 580.196.11, [host-kernel], sm_61 FMA and VRAM numbers |
 | `/tmp/nvdriver-src/docs/GSP_FIRMWARE.md` | GSP image layout, lookup order, trust requirements |
-| `/tmp/nvdriver-src/docs/KERNEL_COMPAT.md` | 5.15–7.4 guards, IBT/rethunk, 7.3 changes |
+| `/tmp/nvdriver-src/docs/KERNEL_COMPAT.md` | 5.15-7.4 guards, IBT/rethunk, 7.3 changes |
 | `/tmp/nvdriver-src/docs/RUNTIME_KTHREAD_STATES.md` | parked `nvidia_rs_rtN` semantics |
 | `/tmp/nvdriver-src/docs/OFFLINE_TESTING.md` | offline replay and fuzz coverage |
 | `/tmp/nvdriver-src/dkms.conf` | 0.4.0 package, four modules |
@@ -687,20 +686,20 @@ A clean H1 pass on master would justify a second, larger experiment: a small mod
 | `/tmp/nvdriver-src/install.sh` | installer behavior, `AUTOLOAD`, blacklist, udev 0666, signing |
 | `/tmp/nvdriver-src/uninstall.sh` | unload/unbind and file removal |
 | `/tmp/nvdriver-src/kernel-open/Kbuild`, `kernel-open/nvidia/pci_driver.c` | module composition, no `MODULE_DEVICE_TABLE` (line 1294) |
-| `/tmp/nvdriver-src/kernel-open/nvidia/gpu_owner.c` | defaults for NVENC, P2P, ECC, profiling (lines 764–767, 1199–1210) |
+| `/tmp/nvdriver-src/kernel-open/nvidia/gpu_owner.c` | defaults for NVENC, P2P, ECC, profiling (lines 764-767, 1199-1210) |
 | `/tmp/nvdriver-src/kernel-open/uvm_bridge/uvm_bridge.c` | UVM bridge symbols and forwarding |
 | `/tmp/nvdriver-src/src/nvidia/src/rmapi/control_table.rs:34` | 2,107 RM methods |
 | `/tmp/nvdriver-src/src/nvidia/src/uvm/ioctl.rs:158,302` | 45 + 28 UVM routes |
 | `/tmp/nvdriver-src/src/nvidia/src/gpu/legacy_hal.rs:190-216` | GP100 no-compute log, chip capability model |
-| `/tmp/nvdriver-src/src/nvidia/src/gpu/vbios_devinit.rs:57,65-72` | GTX 1080 / GP102 cold-POST refusal |
+| `/tmp/nvdriver-src/src/nvidia/src/gpu/vbios_devinit.rs:57,65-72` | the GP104 cell / GP102 cold-POST refusal |
 | `/tmp/nvdriver-src/src/nvidia/kernel/devinit_bringup.rs:1909-1998` | `gp104_runtime_vram` admission |
 | `/tmp/nvdriver-src/src/nvidia/kernel/adapter_start.rs` | pre-GSP sequence, Pascal runtime activation, GDDR5X timings |
 | `/tmp/nvdriver-src/abi/mmu/pascal_mmu.c:26-32` | Pascal 5-level V2 page-table mapping |
 | `/tmp/nvdriver-src/abi/mmu/provenance.json` | NVIDIA MIT UVM MMU source provenance |
-| `/mnt/data/git/rustilio-engine/README.md` | engine's CUDA path, NVRTC + driver API, acceptance command |
-| `/mnt/data/git/rustilio-engine/docs/architecture.md` | engine boundary, fixtures, CUDA workspace model |
-| `/mnt/data/git/rustilio-engine/docs/ci.md` | build-host lane, runner image, no GPU gate |
-| `/mnt/data/git/rustilio-engine/docs/parity/strata-v0.2.38.md` | DEV-01 "Hardware open" status for NVIDIA CUDA |
-| `/mnt/data/git/rustilio-engine/src/cuda.rs` | exact engine CUDA calls |
-| `/mnt/data/git/rustilio-engine/src/main.rs:87-140` | `check-cuda` acceptance details |
-| `/home/build-host/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cudarc-0.19.10` | driver API call sites (`result.rs:89,150,459,1167,1333`; `safe/core.rs:1623-1658`) |
+| `README.md` | engine's CUDA path, NVRTC + driver API, acceptance command |
+| `docs/architecture.md` | engine boundary, fixtures, CUDA workspace model |
+| `docs/ci.md` | [ci-node] lane, runner image, no GPU gate |
+| `docs/parity/strata-v0.2.38.md` | DEV-01 "Hardware open" status for NVIDIA CUDA |
+| `src/cuda.rs` | exact engine CUDA calls |
+| `src/main.rs:87-140` | `check-cuda` acceptance details |
+| `<home>/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cudarc-0.19.10` | driver API call sites (`result.rs:89,150,459,1167,1333`; `safe/core.rs:1623-1658`) |

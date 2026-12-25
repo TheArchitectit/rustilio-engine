@@ -1,5 +1,7 @@
 # Snapshot: `wave` partition — `gh/queue-wave2`
 
+Sanitized 2026-12-25 (D-REV-1): host identity and absolute paths removed; unredacted copy in the local infra-info drop.
+
 **Verified at:** HEAD `188dfdea0f5a984d3d601fccac968eb017c4ef3e` (2026-12-25 02:15:35 UTC).
 **Source ref:** `gh/queue-wave2` tip `b0d89fc` (2026-12-24 20:15:54 -0600 = 2026-12-25 02:15 UTC).
 **Merge base:** `94789b7`. HEAD is **not** an ancestor of the wave; the two lines diverged there.
@@ -46,7 +48,7 @@ None of this partition is shipped on HEAD. The wave branch carries the entire Wa
 - Exact per-session ID equality gates and the "timing is reported, never asserted" rule (`smollm2-*`).
 - Q4_K 144-byte block contract, ascending-column/`fmad=false` rules (`q4k-packed-row.md`), and the layout traps: Q2_K's trailing `d`/`dmin`, IQ1_M's stitched scale, Q3_K's shared `hmask` (`iq-q2-decoder-plan.md`).
 - Pinned dense target identities, file SHA-256s, FFN byte/param sizes and licences (`dense-targets.md`).
-- build-host freeze timeline and the 32,966-restart crash loop; watchdog/PDU/alert follow-ups (`2026-12-25-build-host-freeze.md`).
+- [workstation] freeze timeline and the 32,966-restart crash loop; watchdog/PDU/alert follow-ups (`2026-12-25-[workstation]-freeze.md`).
 - The six-prompt bank-ceiling set (`scripts/bank-ceiling-prompts.txt`) and the index's 102 resolving links (validated: 102/102 present on the wave ref).
 
 ## No assumed approvals
@@ -61,7 +63,7 @@ D-01…D-13, G-01…G-07 and H1–H6 are all still open owner decisions or `NOT_
 | `gh/queue-wave2:docs/qa/2026-12-24-nvrtc-candidates.md` | NEW off-branch; **superseded on HEAD** | Accurate for wave's single-file selector; F3 (`/opt/cuda`) closed on HEAD; path/tests changed |
 | `gh/queue-wave2:docs/qa/2026-12-24-smollm2-batching.md` | NEW off-branch; valid CPU evidence | Exact-ID gate, B∈{1,2,4,8,16}, fixed-width padding cost; no GPU/target claim |
 | `gh/queue-wave2:docs/qa/2026-12-24-smollm2-bench-v2.md` | NEW off-branch; valid CPU evidence | Raw samples, VmHWM, cache caveat; torch `2.9.0` vs pinned `2.8.0` (D-08) |
-| `gh/queue-wave2:docs/qa/2026-12-25-build-host-freeze.md` | NEW off-branch; incident record | Unattributed hard hang; no OOM/panic; 32,966 restart loop; watchdog/PDU follow-ups |
+| `gh/queue-wave2:docs/qa/2026-12-25-[workstation]-freeze.md` | NEW off-branch; incident record | Unattributed hard hang; no OOM/panic; 32,966 restart loop; watchdog/PDU follow-ups |
 | `gh/queue-wave2:docs/research/INDEX.md` | NEW off-branch; **stale row** | 102/102 links resolve; item-39 "no log" (`:133`) and G-07 blocker (`:187`) wrong |
 | `gh/queue-wave2:docs/research/dense-targets.md` | NEW off-branch; valid metadata | Pinned Glimmer 30B / Qwen3.8-27B; Qwen hybrid Gated DeltaNet (`:41`); codec blocker (`:57`) |
 | `gh/queue-wave2:docs/research/iq-q2-decoder-plan.md` | NEW off-branch; valid design | Block layouts/semantics; Q2_0 done, Q2_K/Q3_K/IQ* pending; layout traps |

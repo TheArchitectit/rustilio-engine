@@ -1,0 +1,123 @@
+{
+ "schema": "devgate.gap-features/v1",
+ "note": "Honest gap-feature status for the evidence-governance-addenda change package (the 2026-12-25 full-tree review's gap analysis), covering all 29 requirement ids across its six spec deltas: evidence-envelope (ev-env-01..05), test-double-scope (td-01..05), gpu-cell-separation (gpu-cell-01..04), p5-nvdriver-gate (p5-nv-01..05), openspec-sha-provenance (ops-sha-01..05) and aiggp-gate-wiring (gate-wire-01..05). The package is specification and governance documentation plus the Wave 5 gate-wiring artifacts its tasks produced (scripts/run-aiggp-gates.sh, .github/workflows/gates.yml, ops/ci/fleet-image/, the .guardrails/ fixtures, LICENSE and the fleet-manager boundary declaration per D-REV-7); it runs no engine build, device, driver, model or release. Every feature below is an EXPLICIT ABSENCE with a named reason, never an implementation binding: none of the 29 has an independently coded artifact that names its requirement id (F8), and binding a requirement to its own spec, the package design, or this package's disposition/tracking records is a circular proof (openspec-proof-gate rule-proof-03, finding F3). Note the mechanical _is_circular_impl check only rejects openspec/specs/** and the two gate-own record names; this repo keeps specs under openspec/changes/*/specs/**, so a spec binding would slip past the mechanism and must still never be made. Absence entries convert to implementation{path,sha256} bindings as the scheduled waves produce artifacts that name their ids (Wave 3.4/3.6 markers, Wave 2/5 follow-ups). The three pre-existing unmarked requirements the proof ledger surfaced (drv-lane-01, drv-lane-03, drv-lane-05 of nvdriver-ci-lane) sit outside this gap analysis's 29-id scope and are tracked in ops/ci/GATES.md and tasks.md Wave 3.6. Uncovered requirement ids and their traceability dispositions are recorded in .guardrails/spec-dispositions.json.",
+ "acceptance_note": "This manifest intentionally carries NO acceptance claim. rule-proof-06 (F7) requires the gap manifest's entries to be accepted by the independent AUDIT role's sealed claim (seal-gap-acceptance.py, run in a different session that re-resolves the bindings); the writer must not self-certify. The audit instrument REFUSES to seal a manifest whose entries are absences ('a recorded absence is a gap record, not a proof'), so an acceptance can be sealed only after the waves convert these entries into implementation bindings; the refusal is the honest audit answer, not a missing step. Until then 'openspec_proof_gate.py --gaps' and '--check' report the manifest unaccepted (__gap-manifest__, exit 1). That is the honest current state, tracked in ops/ci/GATES.md and tasks.md; it is not a green.",
+ "features": [
+  {
+   "id": "ev-env-01",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('Sensitive operational data is never tracked', specs/evidence-envelope/spec.md). The placement rule (sensitive data -> infra-info; tracked text and filenames carry only sanitized text) is recorded in the spec and design.md. No coded implementation exists to hash; enforcement is review-time. The D-REV-1 placement sweep in this change replaced hostname/username/absolute-path identifiers with host-class placeholders across docs/qa/, docs/review-2026/ and the research set (e.g. the CI-node hostname -> [ci-node], the secondary-host identifier -> [host-2], the workstation hostname -> [workstation]); placeholdered machine-topology/hardware-inventory identifiers in the research set (PCI BDFs -> [BDF-0]/[BDF-1] and PCI device IDs -> [pci-id-0]/[pci-id-1], server model / CPU model / RAM / GPU marketing names -> class references, host kernel string -> [host-kernel]); and preserved the unredacted originals in the local gitignored infra-info drop. The task-2.1 checkbox stays unticked until the post-commit independent audit verifies the sweep; wholesale archival record moves to the external infra-info checkout remain under 2.1. Marker binding is Wave 3.4."
+  },
+  {
+   "id": "ev-env-02",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('Evidence records carry no host identifiers', specs/evidence-envelope/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash. The D-REV-1 sweep in this change replaced hostname/username/absolute-path identifiers with host-class placeholders across docs/qa/, docs/review-2026/ and the research set (e.g. the CI-node hostname -> [ci-node], the secondary-host identifier -> [host-2], the workstation hostname -> [workstation]); placeholdered machine-topology/hardware-inventory identifiers in the research set (PCI BDFs -> [BDF-0]/[BDF-1] and PCI device IDs -> [pci-id-0]/[pci-id-1], server model / CPU model / RAM / GPU marketing names -> class references, host kernel string -> [host-kernel]); and preserved the unredacted originals in the local gitignored infra-info drop. The task-2.1 checkbox stays unticked until the post-commit independent audit verifies the sweep; wholesale archival record moves to the external infra-info checkout remain under 2.1."
+  },
+  {
+   "id": "ev-env-03",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('Out-of-envelope results are labelled history', specs/evidence-envelope/spec.md). The labelling rule is recorded in the spec and design.md; no coded implementation exists to hash. It governs how retained records are labelled, not a runnable check."
+  },
+  {
+   "id": "ev-env-04",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('Accepted device evidence names host class and authorization', specs/evidence-envelope/spec.md). The acceptance rule (host class + authorization reference + cell + run-start identity; otherwise NOT_RUN) is recorded in the spec and design.md; no coded implementation exists to hash. Acceptance of real device evidence is separately hardware-blocked (see p5-nv rows)."
+  },
+  {
+   "id": "ev-env-05",
+   "absence": "evidence-governance-addenda: docs-only vocabulary rule ('One evidence class per claim'; classes measured/inspected/inferred/unverified, NOT_RUN is a gate disposition not a class, specs/evidence-envelope/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+  },
+  {
+   "id": "gpu-cell-01",
+   "absence": "evidence-governance-addenda: docs-only definition ('Two qualification cells are defined': Pascal GP102 research-control G2 and the 16 GiB Ada product cell, specs/gpu-cell-separation/spec.md; architect ruling D-REV-3 in design.md). The cell definition is recorded; no coded implementation exists to hash. Actual qualification runs in either cell are hardware-blocked (no approved device execution)."
+  },
+  {
+   "id": "gpu-cell-02",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('Cells are never cross-credited', specs/gpu-cell-separation/spec.md; D-REV-3). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+  },
+  {
+   "id": "gpu-cell-03",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('Every hardware claim names its cell', specs/gpu-cell-separation/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+  },
+  {
+   "id": "gpu-cell-04",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('A cell with no run does not inherit status', specs/gpu-cell-separation/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+  },
+  {
+   "id": "p5-nv-01",
+   "absence": "evidence-governance-addenda: hardware-blocked ('Every P5 qualification requires a current same-cell nvdriver PASS', specs/p5-nvdriver-gate/spec.md; architect ruling D-REV-4 in design.md). No device execution is approved (no pre-provisioned gpu-nvdriver host, alternate-driver contract and hardware approval outstanding), so a current same-cell nvdriver PASS does not exist; the row is NOT_RUN until an approved device run produces and verifies it."
+  },
+  {
+   "id": "p5-nv-02",
+   "absence": "evidence-governance-addenda: docs-only procedure rule ('Stock controls are never replaced or waived': P5.1a fixture and P5.1b calibration controls stay mandatory, specs/p5-nvdriver-gate/spec.md; D-REV-4). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+  },
+  {
+   "id": "p5-nv-03",
+   "absence": "evidence-governance-addenda: docs-only vocabulary rule ('The result is tri-state': PASS/FAIL/NOT_RUN, BLOCKED maps to NOT_RUN, BEHAVIOR-PENDING is not a gate value, specs/p5-nvdriver-gate/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+  },
+  {
+   "id": "p5-nv-04",
+   "absence": "evidence-governance-addenda: hardware/approval-blocked ('Execution stays on HOLD until separately approved', specs/p5-nvdriver-gate/spec.md; D-REV-4). No P5 device execution is approved, so every affected row is NOT_RUN until the alternate-driver contract and the hardware are separately approved; a required owner/expiry that is absent stays 'BLOCKED: architect input (see evidence-governance-addenda)' and is not invented."
+  },
+  {
+   "id": "p5-nv-05",
+   "absence": "evidence-governance-addenda: docs-only procedure rule ('Failure of the nvdriver arm stops the P5 row'; no stock-only pass, no partial credit, specs/p5-nvdriver-gate/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+  },
+  {
+   "id": "td-01",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('Doubles are permitted only for refusal proofs': fail-closed/refusal/negative/error-boundary only, specs/test-double-scope/spec.md; architect ruling D-REV-2 in design.md). The rule is recorded; no coded implementation exists to hash. Removing the offending doubles is scheduled as a later implementation wave (tasks.md), not built in this package."
+  },
+  {
+   "id": "td-02",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('Doubles sit behind a real injected seam', as the ProbeSources seam in src/driver.rs; production cannot select a double, specs/test-double-scope/spec.md; D-REV-2). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+  },
+  {
+   "id": "td-03",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('Doubles live only under tests/'; never in src/, a shipped binary, an operator surface or a claim, specs/test-double-scope/spec.md; D-REV-2). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+  },
+  {
+   "id": "td-04",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('No claim may rest on a double': success/parity/throughput/quality/acceptance claims need a real run on the exact cell, specs/test-double-scope/spec.md; D-REV-2). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+  },
+  {
+   "id": "td-05",
+   "absence": "evidence-governance-addenda: docs-only governance rule ('Impersonating fixtures are removed'; the supported result returns to NOT_RUN until a real run replaces it, specs/test-double-scope/spec.md; D-REV-2). The rule and the listings are recorded in the spec, design.md and findings-ledger.md; the actual removal/conversion of fixtures is scheduled implementation-wave work, not built in this documentation package."
+  },
+  {
+   "id": "ops-sha-01",
+   "absence": "evidence-governance-addenda: document-side record ('Every openspec package carries a provenance record', specs/openspec-sha-provenance/spec.md). The record is authored this wave in openspec/SHA-PROVENANCE.md (one entry per package). No coded implementation exists to hash, and binding the requirement to that manifest would be citing the tracking record to prove itself; the AIGGP gate that enforces the record is not yet wired (see gate-wire rows, ops-sha-03/05)."
+  },
+  {
+   "id": "ops-sha-02",
+   "absence": "evidence-governance-addenda: docs-only citation convention ('Evidence citations are pinned to full SHAs': full 40-hex commit SHA, never a moving branch/tag or HEAD-resolving relative link; the P0-01 lesson, specs/openspec-sha-provenance/spec.md). Recorded in the spec; no coded implementation exists to hash; enforced at review, and the ops-sha-01 manifest pins full SHAs."
+  },
+  {
+   "id": "ops-sha-03",
+   "absence": "evidence-governance-addenda: ledger built at close-out, self-reference cannot prove ('The proof ledger binds requirement to source sha256', specs/openspec-sha-provenance/spec.md). .guardrails/openspec-proof-ledger.json was built in the 2026-12-25 close-out ceremony (openspec_proof_gate.py --build: 14/46 requirements proven via source markers) and --check runs against it (32 unproven + the unaccepted gap manifest - see acceptance_note). The ledger is the gate's own record and cannot prove this requirement (F3); no implementation entry is claimed. Marker/tooling binding is Wave 3.6."
+  },
+  {
+   "id": "ops-sha-04",
+   "absence": "evidence-governance-addenda: record deliverable ('Docs-only work records an explicit absence, not a proof', specs/openspec-sha-provenance/spec.md). The explicit absences this rule requires are recorded for this package in .guardrails/gap-features.json and .guardrails/spec-dispositions.json; no coded implementation exists to hash. A recorded absence is a GAP, never a proof and never a completion certificate."
+  },
+  {
+   "id": "ops-sha-05",
+   "absence": "evidence-governance-addenda: ceremony executed at close-out, unbound ('Regeneration keeps ledgers and provenance current', specs/openspec-sha-provenance/spec.md). The 2026-12-25 close-out ran the regeneration steps (proof-ledger rebuild, openspec/INDEX.md bootstrap and check, CHECKSUMS refresh at the end of the diff); the acceptance re-seal was refused because the manifest records absences (see acceptance_note). No implementation entry is claimed: the ceremony script is framework tooling outside the tracked tree, and a ceremony-run evidence record naming ops-sha-05 is follow-up binding work (Wave 3.6)."
+  },
+  {
+   "id": "gate-wire-01",
+   "absence": "evidence-governance-addenda: suite wiring landed, CI half unproven ('The full gate suite runs locally and in CI', specs/aiggp-gate-wiring/spec.md). The runner (scripts/run-aiggp-gates.sh), the workflow (.github/workflows/gates.yml) and the fleet image definition (ops/ci/fleet-image/) land in this package; the 2026-12-25 lead close-out run executed all 30 gates locally (results in ops/ci/GATES.md). CI stays wired-unenrolled: no fleet runner enrollment and no CI gate-report line exists, so the CI half carries no proof. Marker binding of the runner is Wave 3.6."
+  },
+  {
+   "id": "gate-wire-02",
+   "absence": "evidence-governance-addenda: conformance demonstrated locally, unbound ('Every gate reports the uniform gate-report contract', specs/aiggp-gate-wiring/spec.md). The runner executes every gate, refuses to drop one silently, and the not-run-monitor's NOT_RUN rows all carried named reasons in the 2026-12-25 close-out run (ops/ci/GATES.md). Suite-wide conformance enforcement is demonstrated but not marker-bound (Wave 3.6); the requirement is unproven until the markers bind the enforcing tooling."
+  },
+  {
+   "id": "gate-wire-03",
+   "absence": "evidence-governance-addenda: monitor behavior demonstrated locally, unbound ('NOT_RUN names its reason instead of a silent drop', specs/aiggp-gate-wiring/spec.md). The runner emits gate-fleet.tsv and runs not-run-monitor last against it; the 2026-12-25 close-out run exercised both (named NOT_RUN rows: secret-scan gitleaks-absent, failure-registry rel-fixcommit-02, spec-state no-published-specs; ops/ci/GATES.md). Marker binding is Wave 3.6; the CI half stays wired-unenrolled."
+  },
+  {
+   "id": "gate-wire-04",
+   "absence": "evidence-governance-addenda: real image build not run ('The fleet image carries the Rust and gate toolchain', specs/aiggp-gate-wiring/spec.md). The fleet runner image (pinned Rust 1.100.1 + cargo/rustfmt/clippy + Node + Python 3 + pinned gitleaks + openspec CLI + AIGGP framework) is not built at this head; a gate whose tool is absent must report NOT_RUN. Build is Wave 5.8/5.10."
+  },
+  {
+   "id": "gate-wire-05",
+   "absence": "evidence-governance-addenda: boundary instance green under D-REV-7, suite-wide enforcement unbound ('Structurally inapplicable gates report NOT_RUN, never faked', specs/aiggp-gate-wiring/spec.md). The boundary gate runs against the real empty product-tiers declaration (fleet-manager/manifest.json; BSD-3-Clause per D-REV-7; separate_grant false; lead-verified green in the 2026-12-25 close-out run) and no license is named that the architect did not choose. Suite-wide enforcement that structurally-inapplicable gates report NOT_RUN rather than faked green is the runner/monitor behavior demonstrated in that run; marker binding is Wave 3.6/5.9."
+  }
+ ]
+}

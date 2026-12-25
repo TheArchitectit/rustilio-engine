@@ -26,7 +26,7 @@ The explicit purpose is a **placement-aware operator execution platform that ser
 Today's tree is a **serial prototype**, and that is its honest label, not the platform.
 
 - **Prototype now:** one synchronous request at a time; the runtime validates a prompt, owns the greedy loop and EOS/limits/ties, and serves only a serial loopback API (`src/local_chat_api/`) with no scheduler or cache allocator (`docs/architecture.md:15`; parity INF-07: "serial loop and independent interleavable test sessions only"). Evidence is three integer fixtures, a CPU SmolLM2 path, and bounded CPU Qwen3.6/Inkling slices; the CUDA fixture compiles/assembles but has no device-model run (`README.md:10,50-53`).
-- **Product target:** a workload class met on owned hardware with a written memory plan, measured resident/active/KV/state bytes, honored placement and proved read-ahead (§7). Serving beyond one-at-a-time, scheduling, API and app/control surfaces are **parity workstreams** built and gated later — not shipped, not "done" because a prototype slice is green.
+- **Product target:** a workload class met on owned hardware with a written memory plan, measured resident/active/KV/state bytes, honored placement and proved read-ahead (Sec.7). Serving beyond one-at-a-time, scheduling, API and app/control surfaces are **parity workstreams** built and gated later — not shipped, not "done" because a prototype slice is green.
 
 Rule: a green prototype proves a seam or oracle, never a product capability, support claim, or release gate.
 
@@ -35,7 +35,7 @@ Rule: a green prototype proves a seam or oracle, never a product capability, sup
 - **C1 — "Serving" is engine serving, not gateway routing.** The name promises Serving (`README.md:2`); the pinned scope keeps the loop serial *today* (`docs/architecture.md:15`) and gives cross-model routing/cascades to rad-gateway (`:13`). *Resolution:* the engine owns single-request serving now plus parallel serving/scheduling (INF-07) and API (API-01/02) as in-scope workstreams; delegate only multi-model policy, never serving, to rad-gateway. Do not read "Serving" as "serving tensors to a scheduler" — no such tensor-scheduler concept exists; "Serving" is the engine's own serving/scheduling scope.
 - **C2 — Model-agnostic operators vs per-family pull.** Per-family modules (`src/inkling2/`, `src/qwen36_*.rs`, `src/strata_native_index/`) are admissible only if they feed shared operators/contracts reusable by another family, or prove a required operator. Model-specific scheduling, caching or placement logic violates the boundary (parity `:52`).
 - **C3 — Parity vs independence.** Parity is behavioral per cell, never a structural clone of the reference runtime (parity `:52`, ordering rules).
-- **C4 — Efficiency goal vs non-claim.** `README.md:6` and `docs/architecture.md:7` name the goal and, in the same breath, call tiering/read-ahead/offload/splitting roadmap, not shipped (`docs/architecture.md:9`); no PERF cell is closed (parity `:31`). Efficiency is the declared, unproven reason to exist; gate it by measurement (§7), not by operators.
+- **C4 — Efficiency goal vs non-claim.** `README.md:6` and `docs/architecture.md:7` name the goal and, in the same breath, call tiering/read-ahead/offload/splitting roadmap, not shipped (`docs/architecture.md:9`); no PERF cell is closed (parity `:31`). Efficiency is the declared, unproven reason to exist; gate it by measurement (Sec.7), not by operators.
 
 ## 5. Architecture boundaries
 
@@ -51,7 +51,7 @@ Ground these in the **owned portfolio**, not an unowned prototype pin: `docs/rev
 
 ## 7. Workload-led release criteria (model-agnostic; proposal)
 
-Gates key to workload classes — `(footprint vs envelope, context length, precision policy)` — and cite **only header-coverage complete owned sets** (`local-models.md` §2 families, §4 completeness state), where *complete* means shard and tensor counts agree, never that weights were read or that a set runs. Selected by coverage and workload, never by family brand or prototype status. No gate may rest on an unowned checkpoint; the unowned Qwen3.6-35B pin is a bounded CPU oracle, never a release path.
+Gates key to workload classes — `(footprint vs envelope, context length, precision policy)` — and cite **only header-coverage complete owned sets** (`local-models.md` Sec.2 families, Sec.4 completeness state), where *complete* means shard and tensor counts agree, never that weights were read or that a set runs. Selected by coverage and workload, never by family brand or prototype status. No gate may rest on an unowned checkpoint; the unowned Qwen3.6-35B pin is a bounded CPU oracle, never a release path.
 
 | Class | Anchored to (owned, header-coverage complete) | Forces |
 | --- | --- | --- |
@@ -70,11 +70,11 @@ Open questions to settle before tiering code (proposal): planner in-runtime vs s
 
 ## 8. Immediate actions (planning only, no implementation)
 
-1. **Adopt this charter as the scope lens**; treat §4 contradictions and §3's prototype rule as review criteria, not suggestions.
-2. **Pin workload classes (§7) to header-coverage complete owned sets** in `local-models.md`; no model name in a gate unless owned and header-coverage complete (shard/tensor counts consistent), and never assume it runs.
-3. **Write the placement/residency-planner contract** (last §7 paragraph) as an OpenSpec change *before* tiering code, keeping adapter specifics out of the planner.
-4. **Reframe per-family modules** against §4/C2: each cites the shared operator it feeds, or is labelled oracle-only.
-5. **Fold §7 gates into** the `docs/review-2026/gaps.md` phase map (P3 product-measurement, P4 product-efficiency/residency, P6 product-release) so register and charter agree; do not duplicate rows.
+1. **Adopt this charter as the scope lens**; treat Sec.4 contradictions and Sec.3's prototype rule as review criteria, not suggestions.
+2. **Pin workload classes (Sec.7) to header-coverage complete owned sets** in `local-models.md`; no model name in a gate unless owned and header-coverage complete (shard/tensor counts consistent), and never assume it runs.
+3. **Write the placement/residency-planner contract** (last Sec.7 paragraph) as an OpenSpec change *before* tiering code, keeping adapter specifics out of the planner.
+4. **Reframe per-family modules** against Sec.4/C2: each cites the shared operator it feeds, or is labelled oracle-only.
+5. **Fold Sec.7 gates into** the `docs/review-2026/gaps.md` phase map (P3 product-measurement, P4 product-efficiency/residency, P6 product-release) so register and charter agree; do not duplicate rows.
 
 ## 9. Evidence index (baseline `188dfde`)
 

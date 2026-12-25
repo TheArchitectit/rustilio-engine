@@ -200,7 +200,7 @@ tensor-level verification.
 Selection is by architectural coverage and the user's daily workload, not by prototype status. Each
 row is a design intent, not a measured capability, and cites only header-coverage candidates.
 
-| Role | Candidate | Graph work it earns | Observable (see §6) |
+| Role | Candidate | Graph work it earns | Observable (see Sec.6) |
 | --- | --- | --- | --- |
 | Calibration, not end goal | Compact `qwen3` / Qwen3.8 2B / `qwen2` | Small dense/hybrid decoders for early token/logit/EOS feedback before any tiering | Quality, tool |
 | Daily workload | Qwen4-35B-A3B (`qwen4exp`, 41 blocks, 256 / 8, embedded nextn) | The resident real target: hybrid recurrent + attention + sparse FFN | Context, quality, tool |

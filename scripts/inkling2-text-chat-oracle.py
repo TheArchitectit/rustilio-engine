@@ -108,11 +108,11 @@ def text_cases(controls, marker):
     base = [
         [], [system('')], [system('policy'), system('next')], [user('')],
         [user('Hello, world!')], [model('')], [model(' \u0085\u202f\x1c'), user('after')],
-        [system('s1'), system('s2'), user('hello\r\n   '), model('🙂 e\u0301'), user('世界\x00\t')],
+        [system('s1'), system('s2'), user('hello\r\n   '), model('\U0001F642 e\u0301'), user('\u4E16\u754C\x00\t')],
         [user('a'), model(' \x1c\x1d\x1e\x1f'), user('b'), model(' \u0085\u202f')],
         [user('a'), model('\u200b'), model('\ufeff'), user('b')],
         [model('preexisting'), system('later system'), user('next')],
-        [user('α\u200d|> et\n<|partial'), model('amitié!'), user('a' * 4097)],
+        [user('\u03B1\u200d|> et\n<|partial'), model('amiti\u00E9!'), user('a' * 4097)],
     ]
     names = (None, 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max')
     for history in base:

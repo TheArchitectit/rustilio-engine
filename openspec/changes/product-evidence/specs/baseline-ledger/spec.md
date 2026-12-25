@@ -1,23 +1,31 @@
 ## ADDED Requirements
 
 ### Requirement: Baseline ledger pins 188dfde and separates reference provenance from snapshots
-The P0 baseline ledger SHALL name one immutable evidence tree, `188dfde`, with its full commit identity, and SHALL record the exact paths and revisions read for every fact. It SHALL label each external reference, historical snapshot, branch tip and working-tree observation with source, revision, date and evidence state, and SHALL NOT treat `582794f`, a snapshot document, a branch tip or an uncommitted working tree as the baseline.
+The P0 baseline ledger SHALL name one immutable evidence tree, `188dfde`, with its full commit identity, and SHALL record the exact paths and revisions read for every fact. It SHALL label each external reference, historical snapshot, branch tip and working-tree observation with source, revision, date and exactly one evidence class drawn from `measured`, `inspected`, `inferred` or `unverified`; a coverage state SHALL be a separate field, and `NOT_RUN` SHALL NOT be used as an evidence class because it is a gate disposition. The ledger SHALL cite repo-relative paths only; host names, account names, absolute private paths, serials and machine topology SHALL be held in infra-info and SHALL NOT appear in a tracked ledger record or its filename. The ledger SHALL NOT treat `582794f`, a snapshot document, a branch tip or an uncommitted working tree as the baseline.
 
 #### Scenario: Pinned baseline is reproducible
 - **WHEN** a P0 gate or downstream plan reads the ledger
-- **THEN** it finds `188dfde` with the full commit identity, the reviewed paths and the label for each reference or snapshot, and can reproduce which tree each fact came from
+- **THEN** it finds `188dfde` with the full commit identity, the reviewed paths and one evidence class per reference or snapshot, and can reproduce which tree each fact came from
 
 #### Scenario: A docs-only tree or snapshot is offered as baseline
 - **WHEN** a request cites `582794f`, a historical snapshot, a branch tip or the working tree as the baseline
 - **THEN** the ledger records it as evidence or drift, leaves the `188dfde` pin unchanged, and the dependent gate stays `NOT_RUN` until a new dated ledger entry is approved
 
+#### Scenario: An evidence class or path falls outside the contract
+- **WHEN** a row carries an evidence class outside `measured`, `inspected`, `inferred` and `unverified`, uses `NOT_RUN` as an evidence class, or carries a host name, account name, absolute private path, serial or topology detail
+- **THEN** the row is invalid; the class is corrected to the controlled vocabulary and the operational detail is moved to infra-info before the ledger is accepted
+
 ### Requirement: Portfolio manifest and workload contracts declare identity, coverage, quality and performance before results
-The portfolio manifest SHALL give each candidate a stable identity `(dev, ino, len, mtime/ctime, whole-file SHA-256 where available, header-coverage state)` and SHALL state apparent size, declared geometry, aliases, unknown fields and admissibility. Each workload contract SHALL declare its quality target and performance target before any result is recorded, and SHALL state whether the candidate is complete, partial, absent or rejected. Header presence, a filename, a quant label or a hardlink alias SHALL NOT be treated as proof of completeness, fit, pairing or usable context.
+The portfolio manifest SHALL give each candidate a stable identity `(dev, ino, len, mtime/ctime, whole-file SHA-256 where available, header-coverage state)` and SHALL state apparent size, declared geometry, aliases, unknown fields and admissibility. Each workload contract SHALL declare its quality target, performance target and minimum sample count before any result is recorded, and SHALL state whether the candidate is complete, partial, absent or rejected. A single sample SHALL be recorded as a smoke result and SHALL NOT be performance evidence. The numeric floor for each cell class is BLOCKED: architect input (see evidence-governance-addenda); while the floor is undeclared the dependent performance gate stays `NOT_RUN`. Header presence, a filename, a quant label or a hardlink alias SHALL NOT be treated as proof of completeness, fit, pairing or usable context.
 
 #### Scenario: A complete candidate enters a workload contract
-- **WHEN** a candidate has a stable identity, the required whole-file verification and a declared quality and performance target
-- **THEN** the contract row is admissible for the named workload and its evidence state and `declared_at` are recorded
+- **WHEN** a candidate has a stable identity, the required whole-file verification and declared quality and performance targets
+- **THEN** the contract row is admissible for the named workload and its evidence class, coverage state, `declared_at` and minimum sample count are recorded
 
 #### Scenario: A header-only, partial, aliased or absent asset is offered
 - **WHEN** only headers, a filename or quant label, a hardlink alias or a partial shard set is available
 - **THEN** the row remains header-coverage, partial or rejected, no target is inferred from it, and any dependent gate is `NOT_RUN`
+
+#### Scenario: A single sample is offered as performance evidence
+- **WHEN** a claim rests on one sample, or the minimum sample count was not declared before the run
+- **THEN** the result is labelled smoke, no percentile band or target is claimed, and the dependent gate is `NOT_RUN`

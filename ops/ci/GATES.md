@@ -1,0 +1,257 @@
+# AIGGP gate suite — CI runner wiring contract
+
+Reviewed 2026-12-25 (close-out rewrite). This is the document the infrastructure
+operator consumes to run the AIGGP gate suite on the rustilio fleet runner. It
+states how the suite is wired on CI, and the honest status of every gate as of
+the 2026-12-25 lead close-out run against this checkout — locally run, and
+wired-but-not-yet-enrolled on CI. It is a wiring contract, not gate proof.
+
+## What this document claims and does not claim
+
+- It claims what the suite is, how it is invoked locally and on CI, and the result
+  each gate produced in the 2026-12-25 full-suite lead close-out runs against this
+  checkout (run 3 final: 24 OK / 3 FAIL / 3 NOT_RUN at 693 checked; the table below
+  records run 2: 23 OK / 4 FAIL / 3 NOT_RUN at 688, kept as history).
+- It does **not** claim any gate is green on CI. Every gate's CI status below is
+  `wired-unenrolled` until the fleet runner is enrolled and a run emits real
+  `gate-report:` lines. Green is never assumed from configuration.
+- A green run of `.github/workflows/gates.yml` is not proof on its own; the gate
+  run's report lines are the evidence.
+
+## The suite
+
+The 30-gate suite is DATA at `$DEVGATE_ROOT/.guardrails/openspec-gate-suite.json`
+(schema `aiggp-gate-suite/v1`). Every gate terminates with a report line:
+
+```
+gate-report: <name> <result> — <N> checked; <surfaces> (subject sha256:…, standard sha256:…)
+```
+
+A repository that cannot run a gate reports `NOT_RUN` with a named reason. It
+never drops a gate silently. Exit status is 0 when every gate is OK or an honest
+NOT_RUN, 1 when a gate FAILs, 2 on usage/config error.
+
+The local runner is `scripts/run-aiggp-gates.sh`. Two runner contracts matter
+operationally:
+
+1. **cwd is the subject.** The gate-report subject commitment resolves from the
+   process CWD, not `--repo`; the runner `cd`s to the repository root before any
+   gate runs. A wrong cwd yields "evaluated zero inputs" or "the subject
+   commitment is unavailable".
+2. **`DEVGATE_ROOT` is canonicalized.** A relative `DEVGATE_ROOT` (the documented
+   local form is `DEVGATE_ROOT=.devgate`) used to break every gate that runs with
+   its cwd inside the framework checkout, because the script paths resolved as
+   `.devgate/.devgate/scripts/...` against that cwd. The runner now canonicalizes
+   `DEVGATE_ROOT` with `cd … && pwd` exactly like `REPO`; the close-out run
+   surfaced and fixed this defect (see the close-out record).
+
+## How the suite runs on the fleet runner
+
+| Element | Value |
+| --- | --- |
+| Runner labels | `self-hosted`, `Linux`, `X64`, `ci-runner`, `fleet` (docs/research/alternate-driver-support/04-ci-runner-infra.md Sec. 1.1) |
+| `runs-on` in the workflow | `[self-hosted, Linux, X64, ci-runner]` — the documented CPU gate label; `fleet` is left off because a repo-scoped runner only needs its own label |
+| Workflow | `.github/workflows/gates.yml` (push + workflow_dispatch; concurrency per ref, cancel-in-progress) |
+| Framework checkout (image path) | `/opt/devgate` |
+| `DEVGATE_ROOT` | `/opt/devgate` (set on the suite step) |
+| Runner script | `scripts/run-aiggp-gates.sh` (invoked as `bash scripts/run-aiggp-gates.sh`) |
+| Fleet image definition | `ops/ci/fleet-image/` |
+| Rust toolchain used by the pre-suite steps | the fleet image's Rust requirements (fmt, test, clippy, release build) |
+| Secrets / deploy / device work | none — this workflow carries no secrets, dispatches nothing device-related, and deploys nothing |
+
+The workflow runs the Rust build/test gates the fleet image's toolchain serves,
+then the full AIGGP suite:
+
+1. `cargo fmt --all -- --check`
+2. `cargo test --locked`
+3. `cargo test --locked --all-features`
+4. `cargo clippy --locked --all-targets --all-features -- -D warnings`
+5. `cargo build --locked --release --all-features`
+6. `DEVGATE_ROOT=/opt/devgate bash scripts/run-aiggp-gates.sh`
+
+The image and workflow are written in parallel with this document; the local
+invocation and the exact 30 gates are the same script the fleet invokes.
+
+### Known layout limitation of `DEVGATE_ROOT=/opt/devgate`
+
+`scripts/run-aiggp-gates.sh` derives the layout repo from `DEVGATE_ROOT/..`. When
+`DEVGATE_ROOT` is not `REPO/.devgate` (the fleet image keeps the framework at
+`/opt/devgate`, so `DEVGATE_ROOT/..` is `/opt`, not the checked-out repo), four
+layout-rooted scanners cannot be aimed at the repo and report `NOT_RUN` with that
+named reason instead of a wrong-tree green: `pattern-scan`, `semantic-scan`,
+`regression`, `failure-registry`. This is honest, not a pass. The operator can
+later bind the framework inside the checkout (`REPO/.devgate`) or pass
+`AIGGP_REPO` at a framework checkout so those four evaluate a real tree; until
+then their CI status below is `wired-unenrolled` and their first-enrollment
+result will be NOT_RUN with that layout reason, not green.
+
+`semantic-scan` additionally needs the TypeScript compiler API on the runner
+(`npm install --no-save typescript@5`; the fleet image should pin it alongside
+the other toolchain versions — tracked with the image pins).
+
+## Gate status — 30 gates, 2026-12-25 close-out (run 2 column; run 3 final below)
+
+Local column: the lead's full 30-gate suite close-out run 2 against this work
+checkout — `23 OK / 4 FAIL / 3 NOT_RUN`, counts quoted as-is from the run's
+summary. **Run 3 is the final close-out** (after the D-REV-1 residual scrub and
+the infra-info.patch move): `24 OK / 3 FAIL / 3 NOT_RUN` at 693 checked —
+checksums OK (77 digests) and exec-bits OK (83 files) stay green; the three FAILs
+are the honest tracked ones (version-truth, proof-gate, completion-audit); run 2's
+checksums FAIL is history. The 688-count rows below are run 2 history, not the
+final count. CI column: `wired-unenrolled` (step wired in `gates.yml`, runner not
+yet enrolled, no report line exists) — never green without a run. Where a gate is
+known to stay NOT_RUN or FAIL even after enrollment, the named reason is given.
+
+| # | gate | local (2026-12-25 run 2) | CI (2026-12-25) | note |
+| --- | --- | --- | --- | --- |
+| 1 | pattern-scan | OK 688 | wired-unenrolled | with `/opt/devgate`, first-enrollment result is NOT_RUN (layout) |
+| 2 | semantic-scan | OK 688 | wired-unenrolled | first-enrollment result is NOT_RUN (layout); needs typescript@5 on the runner |
+| 3 | secret-scan | NOT_RUN — "gitleaks pinned release not installed" | wired-unenrolled | NOT_RUN until the gitleaks pinned release is in the image; do not skip the scan |
+| 4 | silent-success | OK 3438 | wired-unenrolled | — |
+| 5 | regression | OK 341 | wired-unenrolled | first-enrollment result is NOT_RUN (layout) |
+| 6 | artifact-hygiene | OK 688 | wired-unenrolled | green once `gates.yml` existed (run 1 caught the empty-scan case) |
+| 7 | baseline-ownership | OK 3438 | wired-unenrolled | — |
+| 8 | boundary | OK 688 | wired-unenrolled | runs against `fleet-manager/manifest.json` (BSD-3-Clause per D-REV-7; product-tiers boundary declared empty) |
+| 9 | charset | OK 688 | wired-unenrolled | allowlist present at `.guardrails/charset-allowlist.json` |
+| 10 | corruption | OK 688 | wired-unenrolled | U+FFFD literals re-encoded as `\u{FFFD}` escapes (behavior-identical) before this run |
+| 11 | encoding | OK 688 | wired-unenrolled | — |
+| 12 | exec-bits | OK 688 | wired-unenrolled | 83 shebang'd files at 100755 (lead applied via chmod + `git update-index`); a staging pass had silently reverted the index modes — both sides now set and verified `check-exec-bits: OK — 83 shebang'd file(s), all 100755` |
+| 13 | manifest-join | OK 688 | wired-unenrolled | joins declared at `.guardrails/manifest-joins.json` |
+| 14 | version-truth | FAIL 688 — "VERSION is missing; doc-version-01 owns it and it must exist" | wired-unenrolled | blocked on the first authorized release tag (named blocked row) |
+| 15 | failure-registry | NOT_RUN rel-fixcommit-02 — bundled rows' `fix_commit` claims unverifiable in the shallow framework clone | wired-unenrolled | "the verdict on them is 'not checked', never 'clean'" |
+| 16 | not-run-monitor | OK 3 — "3/3 NOT_RUN rows carry the required reason" | wired-unenrolled | runs last; reads the run's fresh fleet report |
+| 17 | negative-controls | OK 3438 | wired-unenrolled | — |
+| 18 | rules-check | OK 48 | wired-unenrolled | — |
+| 19 | allowlist-health | OK 1 — "0 allowlist entries; net +0 (budget +25)" | wired-unenrolled | — |
+| 20 | evidence-claim | OK 688 — "every mock/stub/deferred marker carries evidence" | wired-unenrolled | — |
+| 21 | proof-gate | FAIL 688 — 33 proof failure(s): 32 unproven + `__gap-manifest__` unaccepted | wired-unenrolled | tracked debt, never a green (see Proof-gate disposition) |
+| 22 | proof-negative-control | OK 3 — "canary, unproven refusal, hash-drift refusal" | wired-unenrolled | — |
+| 23 | traceability | OK 688 (advisory) | wired-unenrolled | advisory only |
+| 24 | spec-state | NOT_RUN — "no published specs found at HEAD — an empty scan is a failure, not a pass" | wired-unenrolled | specs live under `openspec/changes/*/specs/**` until a change is published |
+| 25 | spec-index | OK 688 | wired-unenrolled | `openspec/INDEX.md` bootstrapped through the generator at close-out |
+| 26 | gap-scan | OK 688 | wired-unenrolled | — |
+| 27 | id-inventory | OK 3438 | wired-unenrolled | — |
+| 28 | checksums | FAIL 688 at run 2; **OK after end-of-diff generation** — 77 digests, `gen-checksums VERIFY OK` | wired-unenrolled | generated over the git index (`gen-checksums.py generate --repo .`) after staging, then verified; the run-2 FAIL is kept here because it is what that run honestly reported |
+| 29 | completion-audit | FAIL 46 — "46 requirement(s), 83 scenario(s) — 0 named test(s)" | wired-unenrolled | task 5.9 owns the completion-audit rows; the FAIL is the honest empty-audit result |
+| 30 | openspec-validate | OK 53 | wired-unenrolled | runs via the openspec CLI (`openspec validate --all --strict`); the suite's `openspec-validate.sh` is not shipped |
+
+Counts above are the lead's, quoted as-is. The checksums row flipped from FAIL to
+OK inside this change (end-of-diff generation, 77 digests verified), and the
+exec-bits row is verified green at end-of-diff (83 files, index 100755); every
+other non-green row stays non-green until its named blocker clears.
+
+## Close-out run record (2026-12-25)
+
+Three full-suite runs, all against this work checkout:
+
+- **Run 1 (defect discovery): 15 OK / 5 FAIL / 10 NOT_RUN.** The run surfaced
+  three real wiring/tooling defects, none of them fabricated greens:
+  1. a relative `DEVGATE_ROOT` broke the six framework-cwd gates
+     (`silent-success`, `baseline-ownership`, `negative-controls`,
+     `rules-check`, `proof-negative-control`, `id-inventory`) with a
+     `.devgate/.devgate/scripts/...` double join — fixed by canonicalizing
+     `DEVGATE_ROOT` in `scripts/run-aiggp-gates.sh`;
+  2. `openspec/INDEX.md` did not exist (`spec_index.py --write` refuses to
+     create a missing index) — bootstrapped through the generator's stdout and
+     then rewritten clean with `--write`;
+  3. `semantic-scan` could not load the TypeScript compiler API — installed
+     `typescript@5` project-locally (the tool's named remedy).
+- **Run 2 (the table column above): 23 OK / 4 FAIL / 3 NOT_RUN** at 688 checked.
+  Every remaining non-green is a named, honest blocker: version-truth (no tag),
+  proof-gate (32 unproven + unaccepted manifest), checksums (end-of-diff),
+  completion-audit (0 named tests — task 5.9), secret-scan (gitleaks), 
+  failure-registry (rel-fixcommit-02), spec-state (no published specs at HEAD).
+- **Run 3 (the final close-out): 24 OK / 3 FAIL / 3 NOT_RUN** at 693 checked.
+  Run after the D-REV-1 residual scrub (placeholder sweep over the review and
+  research sets) and the infra-info.patch move (see the redaction note). The
+  checksums FAIL from run 2 flipped to OK (77 digests, generated over the index
+  and verified); exec-bits stayed OK (83 shebang'd files at 100755). The three
+  FAILs are the honest tracked ones and unchanged: version-truth (blocked on the
+  first tag), proof-gate (32 unproven + unaccepted gap manifest), completion-audit
+  (0 named tests at unticked boxes). NOT_RUNs unchanged with their named reasons:
+  secret-scan (gitleaks), failure-registry (rel-fixcommit-02), spec-state (no
+  published specs). Subject count 693.
+
+The run 1 defect fixes are part of this change and are subject to the same
+post-commit independent audit as every other task checkbox: a task is never
+complete merely because a script exists.
+
+## Proof-gate disposition (tracked debt, never a green)
+
+The proof ledger was built at close-out: **14/46 requirements PROVEN** from
+source markers; **32 UNPROVEN** (tracked debt — Waves 2-3/5.9 work and the
+hardware-blocked rows), plus the gap manifest itself unaccepted. The gate FAILS
+on exactly those, and it must:
+
+- `seal-gap-acceptance.py` REFUSES to seal a manifest whose entries are absences
+  ("a recorded absence is a gap record, not a proof"). An absence-only manifest
+  can never carry an acceptance claim; the refusal is the honest audit answer,
+  not a missing step. Acceptance can be sealed only after the waves convert the
+  absences into implementation bindings (document-side implementations that NAME
+  the requirement id are legitimate proof surfaces).
+- **Never bind a spec file as an implementation (F3).** The mechanical
+  circularity check rejects only `openspec/specs/**` and the two ledger/manifest
+  basenames; this repo keeps specs under `openspec/changes/*/specs/**`, which
+  would slip past the mechanism — the discipline is manual and absolute.
+- Three requirements the ledger surfaced are **pre-existing and unmarked** —
+  `drv-lane-01`, `drv-lane-03`, `drv-lane-05` of `nvdriver-ci-lane` — outside
+  this change's 29-id gap-manifest scope. They are tracked here and in
+  `tasks.md` task 3.6 (marker binding wherever the lane tooling carries their
+  coded work); they are never smuggled into the gap manifest to make a count
+  look better.
+
+## Named blocked rows
+
+These gates cannot honestly go green on their current blocker; each carries a
+named reason, never fabricated data, never a silent skip.
+
+- **secret-scan** — NOT_RUN until the gitleaks pinned release is in the fleet
+  image. Do not skip the scan. (Operator task: pinned release install, image +
+  local.)
+- **version-truth** — blocked on the first authorized release tag: the gate
+  requires `VERSION` == newest `v*` tag == CHANGELOG sections, and no tag is
+  authorized. First release tag is the user's decision. (Release cadence:
+  `evidence-governance-addenda` is change #5 of the window — a release is
+  required before any further change package; **no tag without the user's
+  word**.)
+- **failure-registry** — NOT_RUN rel-fixcommit-02: the bundled framework rows'
+  `fix_commit` claims cannot be verified from the shallow framework clone; the
+  verdict on them is "not checked", never "clean".
+- **spec-state** — NOT_RUN "no published specs found at HEAD": this change's
+  specs live under `openspec/changes/*/specs/**` until the change is published;
+  an empty scan is a failure, not a pass.
+- **completion-audit** — FAILs honestly at 0 named tests; task 5.9 owns the
+  rows. The FAIL is the point until the audit rows exist.
+- **openspec-validate** — runs via the openspec CLI (`openspec validate`), not
+  via the suite's `openspec-validate.sh`, which is not shipped in the framework
+  scripts.
+
+## CI status vocabulary
+
+- `wired-unenrolled` — the step exists in `.github/workflows/gates.yml`, the
+  runner is not yet enrolled, and no `gate-report:` line exists. This is not
+  green.
+- `NOT_RUN: runner not enrolled` — same condition stated on the gate itself.
+- A real result (OK / FAIL / NOT_RUN with reason) is copied from the run's report
+  lines once the runner produces them; nothing else is used to fill the column.
+
+## Redaction note (D-REV-1)
+
+This document carries no hostnames, usernames, absolute private paths, machine
+topology or serials. Any unredacted original for a future edit is preserved in
+the gitignored `infra-info/` drop at the mirrored path before tracking.
+
+The 2026-12-25 residual scrub extended the placeholder vocabulary across the
+review and research sets: CI-node hostnames and short forms become `[ci-node]`,
+the workstation hostname becomes `[workstation]`, the secondary-host identifier
+becomes `[host-2]`, the runner-host name becomes `[gpu-node]`, PCI BDFs become
+`[BDF-0]`/`[BDF-1]`, PCI device IDs become `[pci-id-0]`/`[pci-id-1]`, our GPU
+marketing names become cell references (the GP102 cell, the GP104 cell) or "the
+16 GiB Ada product GPU", and the host kernel/server/CPU/RAM/GPU classes become
+`[host-kernel]`/`[server-class]`/`[cpu-class]`/`[ram-class]`/`[gpu-class]`.
+Upstream public artifact names and third-party product names in coverage
+citations are kept as citations, not scrubbed. The operable `infra-info.patch`
+(infra-namespace unit and script names) is not tracked: it lives in the gitignored
+drop at `ops/ci/nvdriver-lane/infra-info.patch` (mirrored path), and the tracked
+tree carries only schematic names. External `infra-info` wholesale sync remains
+under task 2.1.

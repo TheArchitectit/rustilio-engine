@@ -1,0 +1,91 @@
+## ADDED Requirements
+
+### Requirement: The full gate suite runs locally and in CI
+<!-- id: gate-wire-01 -->
+
+Every gate in the AIGGP suite (`openspec-gate-suite.json`, 30 gates) SHALL be wired to run both locally and on the CI runner infrastructure. Each gate SHALL terminate in exactly one of three states: green, honestly failing with tracked debt, or `NOT_RUN` with a named reason. No gate SHALL be silently dropped from either invocation. Local gates SHALL be fixed first; CI wiring SHALL follow.
+
+#### Scenario: Local run
+
+- **WHEN** the suite is run locally
+- **THEN** all 30 gates produce a result — green, an honest failure with its tracked debt, or a `NOT_RUN` with a named reason
+
+#### Scenario: CI run
+
+- **WHEN** the suite is run on the CI runner
+- **THEN** the same 30 gates run and each produces its result, with no gate omitted
+
+#### Scenario: A gate is dropped
+
+- **WHEN** a gate that exists in the suite produces no result
+- **THEN** the run fails and the missing gate is named; a silent drop is never accepted
+
+### Requirement: Every gate reports the uniform gate-report contract
+<!-- id: gate-wire-02 -->
+
+Every gate SHALL terminate with a `gate-report: <name> <result> — <N> checked; <surfaces> (subject sha256:…, standard sha256:…)` line. `<result>` SHALL be `OK`, `FAIL` or `NOT_RUN` and SHALL never be a bare echo. `<N> checked` SHALL be the count of evaluated inputs; zero evaluated inputs SHALL be `NOT_RUN`, never green.
+
+#### Scenario: Conforming report
+
+- **WHEN** a gate finishes
+- **THEN** it prints the uniform `gate-report` line with a real result and a non-zero checked count
+
+#### Scenario: Zero inputs
+
+- **WHEN** a gate evaluates zero inputs
+- **THEN** it reports `NOT_RUN` (or the suite's zero-input failure), never `OK`
+
+#### Scenario: Bare success echo
+
+- **WHEN** a gate prints a success message with no `gate-report` line or no checked count
+- **THEN** the report is rejected as non-conforming
+
+### Requirement: NOT_RUN names its reason instead of a silent drop
+<!-- id: gate-wire-03 -->
+
+A gate a repository cannot run SHALL report `NOT_RUN` with a named reason; it SHALL NEVER be dropped silently and SHALL never be reported green. A `NOT_RUN` whose reason needs an owner or expiry SHALL carry them, or state `BLOCKED: architect input (see evidence-governance-addenda)` rather than an invented owner.
+
+#### Scenario: Gate cannot run
+
+- **WHEN** a required tool, input or environment is absent
+- **THEN** the gate reports `NOT_RUN` with the absent item named as the reason
+
+#### Scenario: Anonymous skip
+
+- **WHEN** a gate is skipped with no reason
+- **THEN** the run fails the not-run monitor; an unnamed skip is never accepted
+
+### Requirement: The fleet image carries the Rust and gate toolchain
+<!-- id: gate-wire-04 -->
+
+The fleet runner image SHALL carry the full Rust toolchain requirements (pinned Rust 1.100.1, cargo, rustfmt, clippy, locked builds) plus the gate toolchain (Node, Python 3, pinned gitleaks, the openspec CLI and the AIGGP framework). The image SHALL be pinned so every platform resolves the same tools, and a tool that is absent from the image SHALL cause the dependent gate to report `NOT_RUN` with the tool named, never to run green.
+
+#### Scenario: Image provides the toolchain
+
+- **WHEN** the fleet runner image is built
+- **THEN** it carries pinned Rust 1.100.1 with cargo, rustfmt and clippy, plus Node, Python 3, pinned gitleaks, the openspec CLI and the AIGGP framework
+
+#### Scenario: Toolchain is incomplete
+
+- **WHEN** a gate's tool is absent from the image
+- **THEN** that gate reports `NOT_RUN` naming the missing tool, and no other gate is affected
+
+### Requirement: The boundary gate runs against the declared product-tiers boundary
+<!-- id: gate-wire-05 -->
+
+The boundary gate SHALL run against the declared product-tiers boundary at `fleet-manager/manifest.json`. That manifest's license SHALL be BSD-3-Clause per D-REV-7, with `separate_grant` `false` and `license.file` `LICENSE`. The declaration SHALL match the tree's real product-tier content: an empty boundary — no enterprise, commercial or proprietary tier — is valid and truthful, and the directory name stays `fleet-manager` because the framework gate contract fixes it (OD-002). A manifest SHALL NEVER name a license the architect has not chosen and SHALL NEVER declare a path that does not exist. If a real product tier is ever introduced it goes under `fleet-manager/` and is declared in `manifest.json` in the same change. A gate whose premise truly does not exist SHALL report `NOT_RUN` with a named reason and SHALL NEVER be made green by fabricating its inputs.
+
+#### Scenario: Boundary gate runs against the declaration
+
+- **WHEN** the boundary gate runs against a repository whose `fleet-manager/manifest.json` declares the real product-tier content with a BSD-3-Clause license (D-REV-7)
+- **THEN** the gate evaluates the declared paths and license and reports `OK` with its checked count, not a fabricated result
+
+#### Scenario: Empty boundary is truthful
+
+- **WHEN** the repository has no enterprise, commercial or proprietary tier
+- **THEN** the manifest declares the boundary empty (`separate_grant` false, paths = the declaration files) and the gate reports `OK`; the empty declaration is valid, never a fabricated product
+
+#### Scenario: Unchosen license or absent path
+
+- **WHEN** a change proposes a `fleet-manager` manifest naming a license the architect has not chosen, or declaring a path that does not exist
+- **THEN** the proposal is rejected and the gate does not report green on it

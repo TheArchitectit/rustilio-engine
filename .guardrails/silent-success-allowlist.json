@@ -1,0 +1,11 @@
+{
+  "note": "EMPTY BY DESIGN. This is the rustilio-engine consumer overlay read by scripts/silent-success-scan.sh and gated by base-own-01 (scripts/baseline_ownership_check.py): every entry in a bundled baseline data file SHALL reference only paths of this repository, so a CONSUMER's entries belong here, in the consumer's own <project>/.guardrails/silent-success-allowlist.json, never in the framework baseline. The scanner merges this overlay into the baseline at scan time (additive: an overlay widens coverage, it never deletes a baseline requirement). Current state: zero tolerated occurrences recorded. The silent-success detector families are disabled by default; opt-in wiring is tracked in the evidence-governance-addenda package. Add an entry here only after review, with a real removal ticket.",
+  "entry_shape": {
+    "file": "repo-relative path of the file containing the marker",
+    "marker": "substring of the offending line that identifies it",
+    "family": "the detector family it matches (informational)",
+    "reason": "why it is tolerated for now",
+    "removal": "the sprint/ticket that removes it"
+  },
+  "entries": []
+}

@@ -2,3 +2,4 @@
 - [x] Add the prepared raw Qwen3.6 adapter and transactional prefill.
 - [x] Generate independent recursive real-pack tokens and verify text, stops and rollback.
 - [x] Preserve prior exact numerical tests and document the cumulative import gate.
+- [ ] Capture one accepted real run that emits a Qwen EOS ID (`248046` or `248044`); until then EOS and stop-reason acceptance stays NOT_RUN and the shared-loop fixture is fail-closed evidence only.
