@@ -59,6 +59,12 @@ The user-level outcome we are aiming at: point the engine at a file you already 
 
 Aim for **one to three changes per alpha**. At five, the local check fails until a valid release tag closes that batch. Each `v0.1.0-alpha.N` tag needs a fresh note here explaining what changed and how to verify it. See [the release guide](docs/RELEASING.md) for what counts and how to check a candidate without publishing it.
 
+## Latest alpha: v0.1.0-alpha.1
+
+Changed: Close release window #1 — CPU quickstart and architecture guide, the alpha cadence gate, the GPU-first plan with live nvdriver provenance, the evidence-governance addenda (D-REV-1..7, 30-gate AIGGP suite, BSD-3-Clause), Wave 2 findings remediation, and the doc-version-01 release artifacts.
+
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.1`.
+
 ## How the work is run
 
 Day-to-day work follows three public projects, each doing a different job.
