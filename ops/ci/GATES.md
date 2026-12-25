@@ -10,8 +10,8 @@ wired-but-not-yet-enrolled on CI. It is a wiring contract, not gate proof.
 
 - It claims what the suite is, how it is invoked locally and on CI, and the result
   each gate produced in the 2026-12-25 full-suite lead close-out runs against this
-  checkout (run 4 at the tagged release commit is the latest: 24 OK / 2 FAIL /
-  4 NOT_RUN at 695 checked; the table below
+  checkout (run 6 at the ceremony commit is the latest: 25 OK / 2 FAIL /
+  3 NOT_RUN at 695 checked; the table below
   records run 2: 23 OK / 4 FAIL / 3 NOT_RUN at 688, kept as history).
 - It does **not** claim any gate is green on CI. Every gate's CI status below is
   `wired-unenrolled` until the fleet runner is enrolled and a run emits real
@@ -90,17 +90,18 @@ result will be NOT_RUN with that layout reason, not green.
 (`npm install --no-save typescript@5`; the fleet image should pin it alongside
 the other toolchain versions — tracked with the image pins).
 
-## Gate status — 30 gates, 2026-12-25 close-out (run 2 column; runs 3-4 in the run record below)
+## Gate status — 30 gates, 2026-12-25 close-out (run 2 column; runs 3-6 in the run record below)
 
 Local column: the lead's full 30-gate suite close-out run 2 against this work
 checkout — `23 OK / 4 FAIL / 3 NOT_RUN`, counts quoted as-is from the run's
-summary. **Run 4 (release cut, at the tagged commit) is the current state**:
-`24 OK / 2 FAIL / 4 NOT_RUN` at 695 checked — version-truth flipped FAIL→OK at
-the release tags, regression's run-2 `OK 341` is superseded by an honest
-zero-input NOT_RUN, and proof-gate / completion-audit stay the two tracked
-FAILs. Run 3 (`24 OK / 3 FAIL / 3 NOT_RUN` at 693, after the D-REV-1 residual
-scrub and the infra-info.patch move) sits between them; the run record below
-carries both. The 688-count rows below are run 2 history, not the final count. CI column: `wired-unenrolled` (step wired in `gates.yml`, runner not
+summary. **Run 6 (the post-commit audit's independent re-run at the ceremony
+commit `67ed423`) is the current state**: `25 OK / 2 FAIL / 3 NOT_RUN` at 695
+checked — checksums OK after the 5.11 ceremony, `regression` OK (8 checked),
+and proof-gate / completion-audit stay the two tracked FAILs. Run 4 (release
+cut at the tagged commit: `24 OK / 2 FAIL / 4 NOT_RUN`) recorded the
+version-truth FAIL→OK flip at the release tags and the regression zero-input
+disposition; run 5 (at the LI-04 fix `d751ba8`) caught the checksum digest the
+fix staled. The run record below carries all of them. The 688-count rows below are run 2 history, not the final count. CI column: `wired-unenrolled` (step wired in `gates.yml`, runner not
 yet enrolled, no report line exists) — never green without a run. Where a gate is
 known to stay NOT_RUN or FAIL even after enrollment, the named reason is given.
 
@@ -144,7 +145,7 @@ other non-green row stays non-green until its named blocker clears.
 
 ## Close-out run record (2026-12-25)
 
-Four full-suite runs, all against this work checkout:
+Six full-suite runs, all against this work checkout:
 
 - **Run 1 (defect discovery): 15 OK / 5 FAIL / 10 NOT_RUN.** The run surfaced
   three real wiring/tooling defects, none of them fabricated greens:
@@ -197,6 +198,31 @@ Four full-suite runs, all against this work checkout:
   as fabricated: the tree state between the runs differs, and the honest reading
   of this run is NOT_RUN. not-run-monitor confirms `4/4 NOT_RUN rows carry the
   required reason`.
+- **Run 5 (at the LI-04 fix `d751ba8`): 24 OK / 3 FAIL / 3 NOT_RUN** at 695
+  checked. `regression` flipped the run-4 zero-input NOT_RUN to `OK — 8
+  checked` (its named `PREVENT-DRV-004` invalid-regex warning and
+  size-override WARNING rows remain in the report). `checksums` flipped
+  OK→`FAIL — 1 DIGEST MISMATCH`: the LI-04 fix staled
+  `scripts/check-release.py`'s digest, so the 5.11 same-diff ceremony was owed
+  in that commit and landed one commit late (`67ed423` — the deviation is
+  recorded there; history is never rewritten). proof-gate and completion-audit
+  stay FAIL; NOT_RUN set = secret-scan, failure-registry, spec-state.
+- **Run 6 (the post-commit audit's independent re-run, at the ceremony commit
+  `67ed423`): 25 OK / 2 FAIL / 3 NOT_RUN** at 695 checked. `checksums` OK after
+  the ceremony (77 digests VERIFY OK). The two FAILs are the honest tracked
+  ones: proof-gate (`openspec-proof: 14/46 requirements proven at the current
+  head`; `HARD GATE FAILURE — 33 proof failure(s)`) and completion-audit
+  (`46 TEST-MISSING`). NOT_RUN set, each with its named reason: secret-scan
+  (gitleaks pinned release not installed), failure-registry
+  (`NOT_RUN (rel-fixcommit-02)`), spec-state (no published specs at HEAD);
+  not-run-monitor confirms `3/3 NOT_RUN rows carry the required reason`. This
+  re-run is the tick evidence for tasks 2.3-2.7, 5.1 and 5.7 of
+  `evidence-governance-addenda`; the audit's one refutation (stale
+  candidate-mode claims in `alpha-release-discipline`) is remediated in the
+  tick commit. Companion checks measured in the same audit: `python3 -B
+  tests/test_release.py` 33 tests OK, `tests/test_prevention.py` PASS,
+  `openspec validate --all --strict` 53/53, version-truth OK, deny sweep clean
+  over 665 tracked files.
 - **Release gate record (window #1).** Candidate:
   `python3 -B scripts/check-release.py --candidate v0.1.0-alpha.1` → `PASS
   count=9 limit=5 remaining=0 latest=none head=0feaba0… next=v0.1.0-alpha.1

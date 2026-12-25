@@ -50,7 +50,7 @@ section at the end of this file). This is a record, not a new task row.
 - [x] 2.2 Add the tracked ignore rule for the local `infra-info/` drop, so the
   placement rule in `ev-env-01` is enforced by the repository rather than by
   habit. The external `infra-info` checkout remains the primary store.
-- [ ] 2.3 Per-package contradiction fixes, one reviewed diff per package:
+- [x] 2.3 Per-package contradiction fixes, one reviewed diff per package:
   - `product-accelerator/device-qualification`: remove the "independent hold,
     not a prerequisite" text and add the same-cell nvdriver requirement
     (`p5-nv-01`, `p5-nv-02`; LI-02, P5-SAFETY-02).
@@ -73,30 +73,57 @@ section at the end of this file). This is a record, not a new task row.
     GOV-02, GPU-11).
   - Remaining contradiction rows in the ledger, each closed with its evidence
     path.
-- [ ] 2.4 SPRINTS registrations: register this change as active documentation,
+
+  Ticked by the post-commit independent audit (2026-12-25). inspected: every
+  sub-bullet re-checked at `67ed423` — the package diffs named above are
+  in-tree, one reviewed diff per package. The audit's refuter named one gap,
+  remediated in this same diff: the stale present-tense candidate-mode claims
+  in `alpha-release-discipline` (`tasks.md:25,43`, `traceability.md:9,12`)
+  "only warns and exits 0" were false since the LI-04 fix and now match the
+  committed gate (measured at `d751ba8`: candidate mode raises at count >=
+  limit).
+- [x] 2.4 SPRINTS registrations: register this change as active documentation,
   register `nvrtc-generation-selection` and its task state, give the fourteen
   qwen36 packages an explicit disposition, and give `strata-parity-baseline` a
   stated status (`re-doc`; GOV-11, GPU-09, QWEN36-GOV-06, QWEN36-STRUCT-07,
-  LI-09).
-- [ ] 2.5 Dispositions: record an owner-and-reason disposition for every
+  LI-09). Ticked by the post-commit independent audit (2026-12-25). measured at
+  `67ed423`: `openspec/SPRINTS.md` registers this change as active
+  documentation, `nvrtc-generation-selection` with its task state, fourteen
+  qwen36 rows matching the fourteen package directories (QWEN36-STRUCT-07
+  remains a named structural row), and `strata-parity-baseline` with a stated
+  status — zero missing registrations.
+- [x] 2.5 Dispositions: record an owner-and-reason disposition for every
   requirement with no executable test, in the tracked disposition ledger, so
   `spec_traceability.py --require-dispositions` reports zero unhandled IDs. Use
   the committed `rustilio maintainers` role with the reason naming this package;
   a row that needs a named individual or an expiry is
   `BLOCKED: architect input (see evidence-governance-addenda)` and is not
-  invented.
-- [ ] 2.6 Tracked-input corrections: reconcile the size overrides with current
+  invented. Ticked by the post-commit independent audit (2026-12-25). measured:
+  `spec_traceability.py --require-dispositions` → `32 dispositioned, 0
+  unhandled`; owners are `rustilio maintainers` x30 and the exact
+  `BLOCKED: architect input (see evidence-governance-addenda)` x2
+  (drv-lane-01/03) — none invented.
+- [x] 2.6 Tracked-input corrections: reconcile the size overrides with current
   file sizes (GOV-06), path-neutralize or retire the overnight queue (GOV-08),
   remove or relocate the other programme's backlog (GOV-09), correct the
   failure-registry schema text (GOV-15), and state the advisory-overlay position
-  in README and SPRINTS (GOV-14).
-- [ ] 2.7 Cut the release required by this window before any further change
+  in README and SPRINTS (GOV-14). Ticked by the post-commit independent audit
+  (2026-12-25). measured at `67ed423`: all five corrections re-checked — the 14
+  size-override entries are strictly above current sizes (the only cap edit is
+  900→950 for `src/strata_native_index.rs`, 915<950), the overnight queue is
+  retired path-neutral, DIGEST-FOLLOWUPS lives in the infra-info drop, the
+  failure-registry schema text and `file_glob` are documented, and the
+  advisory-overlay position is stated at `README.md:78` and in SPRINTS.
+- [x] 2.7 Cut the release required by this window before any further change
   package. The over-limit state is refused in every mode, candidate included
   (`O-REV-5`). Cut 2026-12-25 at `0feaba0753ccb52d0b001f899c73848c39e49f7a`
   (tags `v0.1.0-alpha.1` + `v0.1.0` pushed). The O-REV-5 refusal clause is now
   implemented: `scripts/check-release.py` candidate mode refuses at count >=
   limit (LI-04 closed; `python3 -B tests/test_release.py` measured 33 tests OK
-  at the fix commit); the audit decides this tick.
+  at the fix commit). Ticked by the post-commit independent audit (2026-12-25).
+  measured: tags `v0.1.0-alpha.1` and `v0.1.0` at `0feaba0` on local and origin;
+  inspected: the candidate refusal is present in `scripts/check-release.py` and
+  reproduced by the 33-test suite.
 - [x] 2.8 Create `openspec/SHA-PROVENANCE.md` with one entry per active change
   package (`ops-sha-01`). Each entry's authored-at tree SHA is `UNSET` until the
   release commit exists; existing citations are pinned to full 40-hex SHAs and
@@ -150,20 +177,24 @@ image follow. The wiring artifacts for 5.2-5.6, 5.12 and 5.13 landed in this
 change, and the 2026-12-25 lead close-out ran the full suite locally (results in
 `ops/ci/GATES.md`). Every checkbox here stays unchecked until the post-commit
 independent audit ticks it: a task is never complete merely because a script
-exists, and the audit's re-run is the tick's evidence. 5.1 completed in the
-post-release record commit; 5.7 unblocked by the release cut (both tick only by
-the audit); 5.8 is a named blocker; 5.9 (completion-audit rows), 5.10 (image
-build at CI enrollment) and 5.11 (standing ceremony discipline) remain open
-work.
+exists, and the audit's re-run is the tick's evidence. The post-commit
+independent audit of 2026-12-25 ticked 2.3-2.7, 5.1 and 5.7 (its re-run at
+`67ed423` is the tick evidence; its one refutation — the stale candidate-mode
+claims in `alpha-release-discipline` — is remediated in the tick commit). 5.8
+is a named blocker; 5.9 (completion-audit rows), 5.10 (image build at CI
+enrollment) and 5.11 (standing ceremony discipline) remain open work.
 
-- [ ] 5.1 Complete `openspec/SHA-PROVENANCE.md` at the release commit: every
+- [x] 5.1 Complete `openspec/SHA-PROVENANCE.md` at the release commit: every
   active package entry records its authored-at tree SHA and full-SHA evidence
   (`ops-sha-01`, `ops-sha-02`). Values are `UNSET` until the commit exists; none
   is invented. Completed 2026-12-25 in the post-release record commit: 53/53
   rows refreshed at the release commit
   `0feaba0753ccb52d0b001f899c73848c39e49f7a` — 8 pinned / 45
-  recorded-no-citations / 0 UNSET, none invented. Tick only by the post-commit
-  audit.
+  recorded-no-citations / 0 UNSET, none invented. Ticked by the post-commit
+  independent audit (2026-12-25). measured: all 53 manifest rows re-derived
+  against `git log`/`git show` at `0feaba0` — 0 mismatches, 0 UNSET; the six
+  cited full SHAs that do not resolve in-checkout are disclaimed at
+  `SHA-PROVENANCE.md:150-154`.
 - [ ] 5.2 Wire the gate runner and the CI workflow so all 30 gates run locally
   and on the runner, each printing the uniform `gate-report: <name> <result> —
   <N> checked` line (`gate-wire-01`, `gate-wire-02`, `gate-wire-03`). Run
@@ -193,12 +224,14 @@ work.
   then `--check`; a docs-only requirement records an explicit absence (a GAP,
   never a proof); rebuild in the same diff as any marked-source change
   (`ops-sha-03`, `ops-sha-04`, `ops-sha-05`; D-REV-5; PRG-01).
-- [ ] 5.7 Version truth: `VERSION` must equal the newest `v*` tag and the
+- [x] 5.7 Version truth: `VERSION` must equal the newest `v*` tag and the
   CHANGELOG sections (`gate-wire-03`; PRG-02). Unblocked 2026-12-25 by the
   release cut: tags `v0.1.0-alpha.1` and `v0.1.0` sit at
   `0feaba0753ccb52d0b001f899c73848c39e49f7a` and the gate reports
   `VERSION 0.1.0 == newest tag v0.1.0, 1 tag(s) all documented in CHANGELOG.md`.
-  Tick only by the post-commit audit.
+  Ticked by the post-commit independent audit (2026-12-25). measured: that
+  version-truth line at `67ed423`, both directions (VERSION to newest tag, and
+  every bare `vX.Y.Z` tag documented in `CHANGELOG.md`).
 - [ ] 5.8 Secret scan stays a named blocker until the pinned gitleaks release is
   installed on `PATH`; the scan is not skipped, it is `NOT_RUN` with the tool
   named (`gate-wire-04`; PRG-03).
