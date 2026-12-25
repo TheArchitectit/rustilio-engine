@@ -4,21 +4,33 @@ This directory is the deployment kit for the advisory CUDA lane described in
 [`docs/research/alternate-driver-support/04-ci-runner-infra.md`](../../../docs/research/alternate-driver-support/04-ci-runner-infra.md).
 Nothing here has been applied to `infra-info`, and no GPU host is enrolled.
 
+The workflow that previously lived under `.github/workflows/` is now the
+inert template [`cuda-nvdriver.yml.disabled`](cuda-nvdriver.yml.disabled) in
+this directory. It cannot be dispatched from this tree, it is not safe to
+dispatch, and it is **not a product dependency**. Do not enable, schedule or
+re-enable it as part of ordinary work; that is a separate reviewed step after
+the lane's entry criteria are met. The template is an unreviewed historical
+draft, not a safe or approved job.
+
 ## Safety first
 
 A kernel module is host-global: it cannot be namespaced, containerized or
-scoped to a job. Loading `nvidia_rs` unloads the stock driver for every process
-on the machine. **Do not** deploy this lane on `build-host`, on `build-host`, on the
-shared development workstation, or on any host with an interactive user or a
-model server. Use a dedicated, single-tenant, headless GPU host, or a
-disposable VFIO guest on one. The nvdriver project says the same
+scoped to a job, so installing it affects every process using the card. Loading
+`nvidia_rs` does not unload another driver: the proprietary modules must be
+unloaded first, and the two cannot drive the same card at once. **No driver
+work is authorized by this kit, and this kit carries no procedure to follow.**
+The lane must not be deployed on the development workstation, a shared CI host,
+a shared development host, or any host with an interactive user or a model
+server. The only shape that could contain a failed bring-up is a disposable
+VFIO guest with a single assigned card on a dedicated, single-tenant, headless
+physical host; the physical host itself is not a target, and the guest is
+discarded after the run. The nvdriver project says the same
 (`README.md`, `CONTRIBUTING.md`); a failed bring-up can hang the host or leave
 the card unusable until a power cycle.
 
-The two cards on the development host are GP102 (`10de:1b06`) and GP104
-(`10de:1b80`). Both are excluded from nvdriver's cold-POST opt-in on master,
-so they are **not** valid targets for an unattended CI lane; they are targets
-for a manual, warm-handoff experiment only.
+Pascal GP102 and GP104 parts are excluded from nvdriver's cold-POST opt-in on
+master, so they are **not** valid targets for an unattended CI lane; they are
+targets for a manual, warm-handoff experiment only.
 
 ## What is included
 
@@ -26,49 +38,29 @@ for a manual, warm-handoff experiment only.
 | --- | --- |
 | `Containerfile` | Image template: the existing rustilio runner image plus the stock NVIDIA userspace and NVRTC 12.8, with fail-closed build checks |
 | `infra-info.patch` | Review text for the four `infra-info` changes (lane case, gated inventory, hermetic test, runbook section). **Not applied.** |
-| `../../.github/workflows/cuda-nvdriver.yml` | The workflow; manual-only, label `gpu-nvdriver`, never on `pull_request` |
+| `cuda-nvdriver.yml.disabled` | Relocated workflow template; inert, not dispatchable, not safe to dispatch, not a product dependency |
 
-The DevGate wiring (`.devgate/`, `.github/workflows/specs.yml`, `docs/ci.md`,
-`.guardrails/scope.json`) lives on the CI-wiring branch. On a main-based clone
-the overlay rules and disposition ledger are inert until it merges; the
-workflow and the image template are usable regardless.
+The merged tree tracks the gate overlays itself: `.guardrails/scope.json`,
+`openspec/gate-config.json` and `.guardrails/spec-dispositions.json`;
+`.devgate/` holds only untracked optional local tools. The image template
+remains reviewable; the relocated workflow is an inert text template, not a
+runnable job.
 
-## Provisioning outline
+## Historical runbook
 
-1. **Record the stock baseline first.** On the target GPU host or VFIO guest,
-   run `cargo run --locked --release --features cuda -- check-cuda 0` under the
-   proprietary driver and require `CUDA parity PASS`. A driver swap with no
-   baseline confounds two unknowns.
-2. **Build the image.** Extract the stock 580 userspace (`libcuda.so.1`,
-   `libnvidia-ml.so.1`, `libnvidia-ptxjitcompiler.so.1`, `nvidia-smi`) and the
-   CUDA 12.8 Update 1 NVRTC (`libnvrtc.so.12`, `libnvrtc-builtins.so.12.8`)
-   into `userspace/` and `nvrtc/`, then build on a podman host:
-   `podman build -t localhost/devgate-runner-nvdriver:local ops/ci/nvdriver-lane`
-   and load it on the GPU host (`podman save | ssh | podman load`).
-3. **Apply the infra patch by hand** after review. It adds an `nvdriver` lane
-   case, an inventory entry gated by `DEVGATE_GPU_HOST=1`, hermetic assertions,
-   and a runbook section. Keep the lane label `gpu-nvdriver` only; never add
-   `ci-runner` or `gpu`.
-4. **Install the runner** with `DEVGATE_RUNNER_HOST_PREFIX=gpu01`, work dir
-   `/_work/nvdriver`, credentials `/var/lib/devgate/runner-config/nvdriver`.
-5. **Verify the host contract:** `nvidia_rs` loaded with `runtime_engines=1`,
-   `/dev/nvidia{ctl,0,-uvm}` present, both `/sys/module/nvidia*/initstate`
-   `live`, no stock `nvidia*` modules loaded, stock 580 userspace and NVRTC in
-   the image. The wrapper exits 6 if the nodes are missing.
-6. **Run the workflow manually.** Require exit 0 and the exact line
-   `CUDA parity PASS (atol=1e-5, rtol=1e-5)`. A red run is a result; do not
-   retry it or weaken a step.
-7. **Only after a green run** add a nightly schedule and open the promotion
-   decision (D-5) as a separate change. The workflow is advisory until then.
-
-## Rollback
-
-`./uninstall.sh` from the nvdriver checkout, rebuild the initramfs, reboot, and
-confirm the proprietary driver and `nvidia-smi` are back. Keep the stock
-baseline log from step 1 so the rollback has a comparison. Full runbook:
-[`04-ci-runner-infra.md`](../../../docs/research/alternate-driver-support/04-ci-runner-infra.md) §6.
+The old provisioning and rollback steps in
+[`04-ci-runner-infra.md`](../../../docs/research/alternate-driver-support/04-ci-runner-infra.md)
+are **historical only**. They described an unprovisioned advisory lane and are
+not instructions to execute, not an authorization, and not evidence that any
+step was run. This kit deliberately carries no provisioning, enrollment or
+rollback procedure, because acting on those steps against the disabled workflow
+would be unsafe and unauthorized. If lane work is ever authorized, it needs a
+new reviewed change with its own entry criteria, host authorization and
+rollback plan.
 
 ## What this kit does not claim
 
-No `check-cuda` run under nvdriver exists on any device. The workflow and the
-image are a safe way to produce that evidence, not evidence itself.
+No `check-cuda` run under nvdriver exists on any device. The disabled workflow
+and the image are a design sketch for producing that evidence, not evidence
+itself. Nothing here shows that the lane works, is safe to dispatch, or should
+be provisioned.
