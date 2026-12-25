@@ -40,9 +40,6 @@ The other evidence is bounded in similar ways:
 - **Qwen3.6.** Raw greedy continuation, chat template and a live answer-only
   loopback stream on pinned CPU ranges, plus official Python and JS SDK
   fixtures. A loopback client proof, not a deployment or parity claim.
-- **CUDA fixtures.** A stock-device fixture-parity result was recorded on
-  2026-12-24 in [`qa/`](qa/), at the revision that record names. It covers the
-  fixture kernels, not native model execution.
 
 ## What is missing
 
@@ -53,8 +50,12 @@ The other evidence is bounded in similar ways:
 - **Qwen3.6 at scale.** Full-file install, sustained chat, reasoning and tool
   dialects, cancellation during compute and real EOS handling are open.
 - **Native device parity.** No native Inkling model run exists on any device.
-  The alternate kernel-driver track has no hardware run and its workflow is
-  inert (below).
+  The alternate kernel-driver track has no in-envelope hardware run and its
+  workflow is inert (below). A 2026-12-24 fixture-parity record in [`qa/`](qa/)
+  documents a real Ada device run, but it was produced on a bare-metal host
+  outside the project's device envelope: it is labelled out-of-envelope history,
+  covers the fixture kernels only, and supports no acceptance or qualification
+  claim.
 - **The engine's own roadmap.** Vulkan, automatic tiering, read-ahead, offload
   and multi-device splitting are planned. None is shipped.
 

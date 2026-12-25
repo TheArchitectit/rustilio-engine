@@ -1,6 +1,6 @@
 # RUSTILIO — executive review index (review-2026)
 
-**Status:** proposed architecture, not release approval. The review covers `188dfde`, the snapshot reports in `582794f` and the seven baseline audits in `80db0c9`. The inventory used local metadata only. Public upstream releases were checked separately.
+**Status:** proposed architecture, not release approval. The review covers the baseline tree `188dfde`, the snapshot-only commit `582794f` (not a baseline) and the seven baseline audits in `80db0c9`. The inventory used local metadata only. Public upstream releases were checked separately.
 
 ## Viability verdict
 
@@ -11,7 +11,7 @@
 Qwen4-35B-A3B is the primary daily target as **one 38,576,714,016 B GGUF** (912 tensors, 30 distinct `ssm` blocks plus an embedded `nextn` layer) — not that plus a trunk. Header identity, exact: metadata-to-data `11,006,752` + root `token_embd` and other tensors `3,140,578,816` (~2.925 GiB) + `per_layer_token_embd.weight` `14,080,315,392` (128-wide packed `Q5_0`, 88 B/row) + `_exps` `21,344,813,056` (all layers incl `nextn`) = `38,576,714,016`.
 Even the non-expert tensors total **16.04 GiB** before KV or workspace. But the lookup table need not be fully resident. Test row gathers separately from expert-bank caching, then measure what stays hot and how much actually crosses each tier. The remaining 2.925 GiB is a packed span, not a measured minimum VRAM requirement. The 23.58 GB trunk is a derived carrier, not a second base.
 
-Second graph: Muse 30B (52 blocks, window 2048) or Inkling-2-Mini (24 blocks, loop+SWA; native pack 19.37 GB / GGUF 16.53 GB). Calibration only: compact Qwen3 / Qwen3.8 2B (1.61 GB Q6_K). Beyond memory: Flash-Next mixed-type, two 3-shard sets at 94.53/93.94 GB with each final shard one 38.40/32.00 GB lookup tensor; DeepSeek 3 shards sum **116,838,698,912 B** (corrected), 1042 tensors incl `engram_gate` and `kv` but `engram_embd` absent — the 2-of-5 partial is two `engram_embd` tables, reject as a base, external companion only if a manifest proves it.
+Second-graph candidate: Muse Glimmer 30B (52 blocks, window 2048) or Inkling-2-Mini (24 blocks, loop+SWA; native pack 19.37 GB / GGUF 16.53 GB). Calibration only: compact Qwen3 / Qwen3.8 2B (1.61 GB Q6_K). Beyond memory: Flash-Next mixed-type, two 3-shard sets at 94.53/93.94 GB with each final shard one 38.40/32.00 GB lookup tensor; DeepSeek 3 shards sum **116,838,698,912 B** (corrected), 1042 tensors incl `engram_gate` and `kv` but `engram_embd` absent — the 2-of-5 partial is two `engram_embd` tables, reject as a base, external companion only if a manifest proves it.
 
 ## One vertical slice
 
@@ -36,7 +36,7 @@ Stop if artifact identity, independent parity or the declared memory budget fail
 
 - **Coverage:** 293 baseline paths at `188dfde` verified exactly once in the audit tables, plus 164 distinct docs across 3 other snapshots. Sampling is declared per report; CLI/box-checking is not semantic proof.
 - **Secrets:** the `582794f` snapshot evidence (not a baseline) carries a secret scan that flags four tokenizer SHA literals in tree and history (8 findings). Open item, not waived.
-- **Toolchain:** default `1.100.1` lacks `rustfmt`/`clippy`; the fallback `rustfmt 1.97.1` diffs in NVRTC. At audit-only `80db0c9` the identical source tree isolates 44 pass on the default; all-features `rustc` SIGSEGV during compilation, against an earlier working-tree 134 pass / 102 ignored. **Rust builds on hold; no waiver; no GPU or LLM runs.** No newer outcome is assumed.
+- **Toolchain:** default `1.100.1` lacks `rustfmt`/`clippy`; the fallback `rustfmt 1.97.1` diffs in NVRTC. At audit-only `80db0c9` the identical source tree isolates 44 pass on the default; all-features `rustc` SIGSEGV during compilation, against an earlier working-tree 134 pass / 102 ignored. **Rust builds on hold; no waiver; no in-envelope GPU or LLM run exists.** The 2026-12-24 Ada fixture-parity records are out-of-envelope history labelled as such in the gap register ([GAP-011](gaps.md), "the GPU path is fixture-only" row); they support no acceptance or parity claim, and no newer outcome is assumed.
 
 ## Index
 

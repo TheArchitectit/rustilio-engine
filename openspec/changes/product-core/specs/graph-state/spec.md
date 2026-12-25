@@ -23,7 +23,7 @@ Every operator SHALL declare the dtype or quant layout, shape constraints and ba
 - **THEN** the run stops before that tensor executes with a diagnostic naming the tensor, the operator set and the unsupported fact
 
 ### Requirement: Independent CPU oracle over two owned graphs
-Each owned graph SHALL be qualified against a CPU oracle implemented on a separate path from the operator under test and run on the same artifact, with pinned inputs; token streams, stops and EOS SHALL match exactly and deterministically, and finite teacher-forced logits SHALL agree within a tolerance declared before the run. One runtime and session contract SHALL execute two materially different owned graphs, and neither a mismatch nor a family-specific branch in the shared runtime SHALL be hidden by retrying, widening the logit tolerance or relabelling the result.
+Each owned graph SHALL be qualified against a CPU oracle implemented on a separate path from the operator under test and run on the same artifact, with pinned inputs; token streams, stops and EOS SHALL match exactly and deterministically, and finite teacher-forced logits SHALL agree within a tolerance declared before the run. One runtime and session contract SHALL execute two materially different owned graphs, and neither a mismatch nor a family-specific branch in the shared runtime SHALL be hidden by retrying, widening the logit tolerance or relabelling the result. P1.2b's second-graph oracle evidence supplies the runtime contract that the release-envelope second-graph qualification in product-release P6.2a consumes, but it is not cited in the device-path second-graph qualification in P5.2; each gate records its own evidence and neither cross-credits the other (O-REV-1).
 
 #### Scenario: Oracle agreement on both graphs
 - **WHEN** the primary hybrid recurrent-plus-attention graph and the contrast dense-windowed or loop/SWA graph run the pinned inputs on the same artifact
@@ -32,3 +32,7 @@ Each owned graph SHALL be qualified against a CPU oracle implemented on a separa
 #### Scenario: Divergence or shared-runtime family branch
 - **WHEN** a token stream, stop or EOS differs, a teacher-forced logit is non-finite or exceeds tolerance, or the runtime needs a family-specific state path
 - **THEN** qualification fails, the result is recorded as a failure, and no capability or support claim is made for that graph
+
+#### Scenario: No cross-credit between second-graph gates
+- **WHEN** a P1.2b CPU-oracle result or a P5.2 device-path result is offered as evidence for another second-graph gate
+- **THEN** the claim is rejected, the receiving gate stays NOT_RUN without its own evidence, and no cross-credit is recorded (O-REV-1)

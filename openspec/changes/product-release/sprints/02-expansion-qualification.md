@@ -8,10 +8,10 @@
 **Rollback:** retain the prior candidate and container; no native migration or model substitution.
 **Evidence:** second-graph evidence note for P6.2a; qualification ledger for P6.2b, with one row per track.
 
-## P6.2a — Second graph qualification
+## P6.2a — Release-envelope second-graph qualification (CPU/runtime contract)
 
 - **Deliverable:** one selected graph, Muse Glimmer 30B (dense, mixed quants, windowed attention) or Inkling-2-Mini (loop/SWA, GGUF or native), with identity, header coverage, container and sidecar coupling recorded. No pairing by filename or directory.
-- **Test:** run the graph through the shared request, operator and backend contracts with an independent CPU oracle; assert no forked generation loop and no model-specific placement logic.
+- **Test:** run the graph through the shared request, operator and backend contracts with an independent CPU oracle; assert no forked generation loop and no model-specific placement logic. This is the release-envelope second-graph qualification; it consumes no P5.2 device-path evidence as credit and re-runs what its own gate names (O-REV-1).
 - **Test:** quality, tool and error cases at the declared context floor and ceiling, with real EOS and the same tolerance policy as P6.1b.
 - **Test:** apply the same resource algebra and sustained-performance method; record a per-graph verdict that transfers to no other family or container.
 

@@ -7,7 +7,7 @@
 ## P0.1a — pin, provenance and snapshots
 
 **Entry / dependencies:** none beyond the package entry.
-**Deliverables:** (1) ledger pin with the full `188dfde` identity, the `582794f` docs-only distinction and the controlled evidence-class vocabulary (measured, inspected, inferred, unverified; `NOT_RUN` excluded), with operational detail held in infra-info and repo-relative paths only; (2) reference provenance table with source, revision, retrieval method, evidence class and label; (3) snapshot index; (4) drift record for the working tree and branch tips.
+**Deliverables:** (1) ledger pin with the full `188dfde` identity, the `582794f` docs-only distinction and the controlled evidence-class vocabulary (measured, inspected, inferred, unverified; `NOT_RUN` excluded), with operational detail held in infra-info and repo-relative paths only; (2) reference provenance table with source, revision, retrieval method and one evidence class per row; (3) snapshot index; (4) drift record for the working tree and branch tips.
 **Checks / tests:** every fact names a path and revision; every row carries exactly one evidence class and no `NOT_RUN` class; every snapshot is marked non-baseline; no row or filename carries a host name, account name, absolute private path, serial or topology detail; a reader can distinguish baseline, reference, snapshot and working-tree evidence without asking the writer.
 **Pass:** all four deliverables are complete and the reviewer reproduces the pin and labels.
 **Stop:** any fact lacks a revision or label, or a snapshot, docs-only successor or working tree is used as baseline; record `NOT_RUN` with the blocker.

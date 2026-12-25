@@ -2,6 +2,8 @@
 
 The schedule is for the pinned Mini `inkling2_loop` GGUF only. It checks the whole physical attention pattern as well as physical count, loop start/end/pass count and residual block size. The GGUF index retains the values of validated boolean metadata arrays; other array types keep their existing summaries. A missing, wrong-type, wrong-length or changed attention pattern is rejected before coda weight binding. This is a check of the pinned header's canonical fields and its 24-value pattern, not a planner for other Inkling layouts or a general Strata-equivalence guard. The pinned prefix has no `num_loops`, `loop.core_start` or `loop.core_end` override keys; the Rust check does not apply the Strata loader's precedence rules for those aliases.
 
+Ownership: no OpenSpec change under `openspec/changes/` assigns an owner for this 48-visit schedule or its `tests/inkling2_schedule.rs` gate. The coda packages name only their own layer slices, and `inkling2-first-core-visit` covers the physical-layer-6 visit rather than the full plan, so the schedule is unowned evidence. Owning package: BLOCKED: architect input (see evidence-governance-addenda).
+
 | Phase | Virtual visits | Physical layers | Controller messages |
 |---|---|---|---|
 | Prelude | 0–5 | 0–5 | No |

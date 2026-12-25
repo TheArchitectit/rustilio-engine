@@ -4,7 +4,7 @@ All tasks are proposed and unchecked; none has executed.
 
 ## P5.1a — qualification cell on an approved stock host
 
-- [ ] 1.1 Record the approved host, window, power-cycle authority, watchdog and restart alert as the safety approval.
+- [ ] 1.1 Record the approved host, window, power-cycle authority, watchdog, restart alert and the single-GPU VFIO-only disposable-guest envelope as the safety approval.
 - [ ] 1.2 Record ordinal, name, compute capability, UUID/PCI, driver version and kind, runtime and toolkit/NVRTC.
 - [ ] 1.3 Pin the revision, exact commands, exit statuses and whether device execution occurred.
 - [ ] 1.4 Reproduce the stock fixture gate and record PASS; a missing or nonpassing fixture is FAIL or NOT_RUN with a named blocker, owner and expiry and always stops — no model step follows.
@@ -19,17 +19,17 @@ All tasks are proposed and unchecked; none has executed.
 - [ ] 2.5 Reproduce the calibration model on the stock device and require exact deterministic same-artifact token streams, stops, EOS and finite teacher-forced logits inside the tolerance declared before the run; any mismatch is FAIL.
 - [ ] 2.6 Record fit and usable context from measured allocation; keep the primary model BEHAVIOR-PENDING until a whole-file device run exists.
 
-## P5.2a — interchangeable backend, parity and transfer
+## P5.2a — explicitly selected backend, parity and transfer
 
 - [ ] 3.1 Specify the backend contract, explicit selection and identity report.
 - [ ] 3.2 Prove a CPU-only build rejects an accelerator request without substitution (off-device).
 - [ ] 3.3 Prove failure paths with injected seams; never trigger a negative test on a device.
 - [ ] 3.4 Gate real-model parity for the primary model (the calibration model was gated in P5.1b); the second graph is gated separately in 3.5.
-- [ ] 3.5 Gate the device-path second graph on the same runtime and record it separately; release-envelope second-graph qualification is product-release P6.2a, and neither cross-credits.
+- [ ] 3.5 Gate the device-path second-graph qualification on the same runtime and record it separately; release-envelope second-graph qualification is product-release P6.2a, and neither cross-credits.
 - [ ] 3.6 Measure host-to-device and device-to-host transfer per cell: bytes, counts, bandwidth, variance.
 
 ## P5.2b — split plan and rollback
 
 - [ ] 4.1 Write the split plan: placement, peer-access assumptions, failure handling and single-device/CPU rollback.
 - [ ] 4.2 Record the split NOT_RUN with a named blocker, owner and expiry until single-device evidence exists.
-- [ ] 4.3 Keep the alternate kernel driver an independently approved hold whose current same-cell PASS is required by every P5 qualification in addition to the stock controls (never replacing them), and keep the ~94 GB / 116.84 GB packs separate 2/5 admission rejects, not cells or P5 tasks; DeepSeek 116.84 GB requires an engram manifest and Ling 8.41 GB is a MoE isolation test, not beyond memory.
+- [ ] 4.3 Keep the alternate kernel driver a separately approved track whose current same-cell PASS is required by every P5 qualification in addition to the stock controls (never replacing them), and keep the ~94 GB / 116.84 GB packs separate 2/5 admission rejects, not cells or P5 tasks; DeepSeek 116.84 GB requires an engram manifest and Ling 8.41 GB is a MoE isolation test, not beyond memory.

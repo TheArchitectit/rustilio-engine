@@ -87,7 +87,7 @@ loop.
 | SmolLM2 135M, CPU | Bounded bring-up. Raw text matches an independent FP32 oracle. |
 | Qwen3.6, CPU, file-backed | Bounded. Index, MoE slice, operators, a short greedy continuation, a chat template, loopback JSON/SSE and SDK fixtures on pinned ranges. |
 | Inkling native, CPU | Bounded scalar path. A pinned short prompt decodes `pip install`; metadata and sampled rows are checked against tagged C++. |
-| CUDA fixtures | Device parity recorded 2026-12-24 on a stock NVIDIA driver. Fixture kernels only, at `atol=rtol=1e-5`. |
+| CUDA fixtures | Out-of-envelope history: a fixture-kernel device run recorded 2026-12-24 on a stock NVIDIA driver, from a bare-metal host outside the device envelope; supports no acceptance claim. Fixture kernels only, at `atol=rtol=1e-5`. |
 | Vulkan, tiering, read-ahead, offload, multi-device | Planned. No shipped code, no device evidence. |
 
 The Qwen3.6 and SmolLM2 limits do not transfer to the native pack, and the

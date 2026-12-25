@@ -16,10 +16,10 @@ This is the P6 work queue under `local-inference-2026`. No box starts checked. A
 - [ ] 2.3 Sustained performance: declare baselines, methodology, cold/warm state and percentiles before the run; report prefill, time to first token and actual decoded-token rate over a sustained run.
 - [ ] 2.4 Envelope and verdict: derive per-tier bytes from measured counters, fail before allocation when over budget, and mark `PASS` only if every gate passes; otherwise record `NOT_RUN` with the named cell, blocker, owner and expiry.
 
-## P6.2a — Second graph qualification
+## P6.2a — Release-envelope second-graph qualification (CPU/runtime contract)
 
 - [ ] 3.1 Select one second graph: Muse Glimmer 30B dense mixed quants or Inkling-2-Mini loop/SWA GGUF or native. Record identity and header coverage; pair no sidecar by filename, directory or proximity.
-- [ ] 3.2 Run the graph through the same request, operator and backend contracts with an independent CPU oracle; no forked generation loop.
+- [ ] 3.2 Run the graph through the same request, operator and backend contracts with an independent CPU oracle; no forked generation loop. This is the release-envelope second-graph qualification and consumes no P5.2 device-path evidence as credit (O-REV-1).
 - [ ] 3.3 Run quality, tool and error cases at the declared context floor and ceiling with real EOS, and apply the same resource algebra and sustained-performance method.
 - [ ] 3.4 Record a per-graph verdict. A pass does not transfer to another family or container.
 

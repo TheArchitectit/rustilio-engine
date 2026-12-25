@@ -47,8 +47,19 @@ so a later nvdriver result is attributable.
    echo "rc=${PIPESTATUS[0]}" | tee -a /tmp/baseline-2.log
    ```
 
-   Every `rc` must be `0` and each log must contain the exact line
-   `CUDA parity PASS (atol=1e-5, rtol=1e-5)`.
+   Every `rc` must be `0` and each log must contain the exact line the engine
+   actually prints. The line is emitted at `src/main.rs:176`
+   (`println!("CUDA parity PASS (atol={ATOL}, rtol={RTOL})")`) with `ATOL` and
+   `RTOL` both `1e-5f32` (`src/main.rs:89-90`). Rust's `Display` for `f32`
+   renders those constants as `0.00001` (positional, not `{:e}` exponent form),
+   so the exact expected line is `CUDA parity PASS (atol=0.00001, rtol=0.00001)`
+   (inspected from source; corroborated by the recorded 2026-12-24 QA line).
+   Confirm it with a literal (not regex) match:
+
+   ```sh
+   grep -Fq 'CUDA parity PASS (atol=0.00001, rtol=0.00001)' /tmp/baseline-1.log
+   grep -Fq 'CUDA parity PASS (atol=0.00001, rtol=0.00001)' /tmp/baseline-2.log
+   ```
 
 3. Prove the fail-closed probe path offline only, never on the host. The forced
    driver-kind mismatch is covered by injected sources in `tests/driver.rs`

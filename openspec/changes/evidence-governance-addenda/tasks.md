@@ -35,6 +35,12 @@ defects the 30-gate run found.
   dispositions are from the fixed vocabulary, no tracked file carries a host
   identifier, and no live PASS is claimed.
 
+Note: the package also carries two in-wave authored spec deltas,
+`specs/aiggp-gate-wiring/` and `specs/openspec-sha-provenance/`, that have no
+explicit 1.x authoring row above. They exist, `openspec validate` passes for
+them, and the post-commit audit reviewed them as spec content (see the audit
+section at the end of this file). This is a record, not a new task row.
+
 ## Wave 2 — remaining re-documentation
 
 - [x] 2.1 Review-2026 hostname sweep. Rename every tracked record whose filename
@@ -168,7 +174,7 @@ work.
 - [x] 5.4 Generate `openspec/INDEX.md` with `spec_index.py --write`, run
   `--check`, and resolve the root with `--repo` so the gate inspects this
   repository, not the `.devgate` host repo (PRG-13; `gate-wire-01`).
-- [x] 5.5 Repository-state fixes: set the exec bit on the 82 shebang'd files the
+- [x] 5.5 Repository-state fixes: set the exec bit on the 83 shebang'd files the
   exec-bits gate named (via the git index, by the lead), re-encode the
   intentional U+FFFD literals in `src/inkling2_tokenizer.rs` and
   `src/local_chat_api.rs` as behavior-identical `\u{FFFD}` escapes, and generate
@@ -352,6 +358,57 @@ command. 17 ticks survived; 23 boxes stay open.
 - **5.11** — standing regeneration discipline; no same-diff regeneration
   evidence exists yet.
 
+### Post-wave reconciliation (2026-12-25)
+
+This subsection reconciles the "Not ticked" list above with the Wave 2 FOLLOW-UP
+edits that landed on disk after the audit. The audit history above stays
+readable as the pre-wave record; the boxes are unchanged (17 [x] / 23 [ ]), and
+each bullet below states the current post-wave truth and what still keeps its
+box open.
+
+- **1.8** — the residual named gaps are now O-REV-2, O-REV-5 and O-REV-6. The
+  Wave 2 addenda-bindings writer bound O-REV-1 through the cross-package
+  product-core/product-release requirement deltas
+  (`product-core/specs/graph-state/spec.md:26,36-39`;
+  `product-release/specs/expansion-qualification/spec.md:3`), and the
+  `ev-env-03`/`ev-env-04` bindings were restated (`design.md:7,360`;
+  `traceability.md:68,83,90`). O-REV-2/5/6 still carry no enforcing delta, so the
+  box stays open on those three named gaps.
+- **2.3** — REMEDIATED. The research set carries the D-REV-4 record
+  (`docs/review-2026/gaps.md:113,123`); `gaps.md` no longer keeps the superseded
+  interchangeable-backends text (the P5.2 exit gate is restated as general
+  backend coverage, not an interchangeable one, `sprint-plan.md:39`); and
+  `alpha-release-discipline` no longer says "defaulting to 5" (a positive integer
+  with no default; an absent or malformed value blocks). The box still waits for
+  the post-commit audit tick.
+- **2.4** — DONE. `openspec/SPRINTS.md:45` registers `evidence-governance-addenda`
+  as active documentation, with the nvrtc (`:70`), strata-parity (`:71`) and
+  fourteen qwen36 (`:72-85`) disposition rows. Tick by the post-commit audit.
+- **2.5** — placeholder owners replaced. The `UNSET-D4-OPEN`/`UNSET-D5-OPEN`
+  markers became the mandated `BLOCKED: architect input (see
+  evidence-governance-addenda)` literal or the committed `rustilio maintainers`
+  role. The read-only check
+  `python3 -B .devgate/scripts/spec_traceability.py --require-dispositions`
+  reports "32 dispositioned, 0 unhandled". Tick by the post-commit audit.
+- **2.6** — REMEDIATED. The overnight queue is retired in place
+  (`openspec/OVERNIGHT-QUEUE.md:1-4`, never armed) and the failure-registry
+  schema now documents `file_glob` (`docs/RELEASING.md:84`). Tick by the
+  post-commit audit.
+- **2.7 / 5.7** — unblocked 2026-12-25; the architect authorized the release cut
+  and it is in flight. Tick only by the post-commit audit after the tags exist;
+  no tag is claimed here.
+- **3.1-3.6** — still design-open: Wave 3 (test doubles, negative controls,
+  marker binding) is implementation work not done by this pass.
+- **4.1-4.4** — still `NOT_RUN` by design until builds resume.
+- **5.1** — waits for the release commit; the provenance entries complete there.
+- **5.2** — the local side is proven but the "on the runner" clause is still
+  unmet: CI is `wired-unenrolled` and no `gate-report:` line exists.
+- **5.8** — operator stage: the pinned gitleaks release is still not on `PATH`.
+- **5.9** — the completion-audit verification rows are still absent.
+- **5.10** — the fleet image is authored but unbuilt and unenrolled.
+- **5.11** — the standing regeneration discipline still has no same-diff
+  regeneration evidence.
+
 ### Refutation adjudications
 
 - **2.8 upheld** against the scope refuter. The refuter read ops-sha-01's "an
@@ -374,8 +431,11 @@ command. 17 ticks survived; 23 boxes stay open.
 2. `findings-ledger` row content is count-checked against the in-session review
    digest; no separate tracked digest enumerates the 105 ids for source
    reconciliation.
-3. `findings-ledger` "Run-2 close-out reconciliation" is stale at 23/4/3@688;
-   run 3 (24/3/3@693) is authoritative in `ops/ci/GATES.md`. A refresh is owed.
+3. RESOLVED (2026-12-25 Wave 2 FOLLOW-UP): the refresh that was owed is done.
+   `findings-ledger.md` "Run-3 (final) reconciliation" restates every row that
+   moved and supersedes the run-2 23/4/3@688 snapshot with the authoritative
+   24/3/3@693, which the post-commit re-run matched. The run-2 section is kept
+   verbatim as history.
 4. `gate-fleet.tsv` is transient (not committed); not-run-monitor's 3 rows rest
    on the run log.
 5. One pre-image (the gap-features sweep-note before-values) was not mirrored to
@@ -383,8 +443,9 @@ command. 17 ticks survived; 23 boxes stay open.
    drop's other unredacted originals, and the placeholder vocabulary is recorded
    in the `ops/ci/GATES.md` redaction note. A reconstructed original is never
    fabricated to paper over the miss.
-6. Task 5.5's text says 82 shebang'd files; the gate named and the close-out
-   fixed 83 — text drift only; the work is complete and verified at 83.
+6. Task 5.5's text once said 82 shebang'd files while the gate named and the
+   close-out fixed 83; the count is now corrected to 83 in the task text — text
+   drift only, and the work is complete and verified at 83.
 7. The framework clone carries its own ratchet charset baseline
    (framework-internal paths only). The project has no grandfather file, and an
    independent scan finds 0 deny-listed occurrences at HEAD.

@@ -6,11 +6,11 @@ Baseline tree: `188dfde` ("Wire the AIGGP gate overlay and register the size pol
 
 Evidence labels used on each row:
 
-- **measured-historical** — a recorded run in a repo doc, quoted, not re-executed here.
+- **measured** — a result recorded in a repo doc and quoted here; a provenance/era note names when, and it is not re-executed or re-accepted.
 - **inspected** — static read of a committed file at `188dfde`.
-- **derived** — arithmetic or cross-document inference from inspected facts.
+- **inferred** — arithmetic or cross-document inference from inspected facts.
 - **unverified** — claimed somewhere, not re-checkable here.
-- **blocked** — needs an owner-scheduled window, decision, or host; nothing ran.
+- **blocked** — a gate disposition, never an evidence class: an owner-scheduled window, decision or host is missing and nothing ran, so the row stays `unverified`.
 
 Cross-references to the current snapshots live in `docs/review-2026/snapshots/` (`logs0..4`, `queues`, `research`, `spec-diffs`, `wave`).
 
@@ -23,10 +23,10 @@ Proposed sprint map (P = zero-based phase index; `.x` = child slug). These child
 | P2 product-loopback | `product-loopback/text-contract` (.1), `product-loopback/request-lifecycle` (.2) | Template, stops, reasoning, structured tools and malformed inputs; SSE/JSON differential tests; API/SDK limits; overlap/cancellation/backpressure, per-session isolation, bounded scheduler. |
 | P3 product-measurement | `product-measurement/matched-benchmark` (.1), `product-measurement/resource-accounting` (.2) | Baselines and methodology declared before runs, cold/warm pages, prefill/TTFT/actual decode, percentiles, comparable cells and quality; concrete resource algebra per tier and state, memory/IO counters, physical vs logical, long-context steps, fail before allocation. |
 | P4 product-efficiency | `product-efficiency/packed-operators` (.1), `product-efficiency/residency-policy` (.2) | Packed per-tensor layout and kernel conformance, bounded scratch, heterogeneous quants; tier policy GPU/RAM/SSD, route locality/bank-hit traces, read-ahead, cancellation, spill and visible budget fallback vs reject. |
-| P5 product-accelerator | `product-accelerator/device-qualification` (.1a stock fixture, .1b calibration), `product-accelerator/accelerated-inference` (.2) | Interchangeable backends; P5.1a stock-fixture qualification after P0 and D-LI-05, then P5.1b calibration-model parity through a minimal backend; P5.2 adds general backend coverage, measured transfer, explicit multi-device split plan and rollback, and the primary model. The alternate kernel driver is an independent HOLD, not required; no driver implementation. |
+| P5 product-accelerator | `product-accelerator/device-qualification` (.1a stock fixture, .1b calibration), `product-accelerator/accelerated-inference` (.2) | ~~Interchangeable backends~~ **superseded 2026-12-25 as a driver claim**: nvdriver replaces the kernel module only, the NVIDIA userspace is unchanged and there is no second userspace backend to select ([GPU-PLAN](../GPU-PLAN.md)); P5.1a stock-fixture qualification after P0 and D-LI-05, then P5.1b calibration-model parity through a minimal calibration backend; P5.2 adds general backend coverage, measured transfer, explicit multi-device split plan and rollback, and the primary model. The alternate driver stays an independent HOLD (D-LI-07) and no driver is implemented here, but a current same-cell nvdriver PASS is an additional requirement for every P5 qualification, never a replacement for the stock controls (D-REV-4, ratified 2026-12-25); its contract and hardware are approved separately and execution stays HOLD. |
 | P6 product-release | `product-release/release-readiness` (.1), `product-release/expansion-qualification` (.2) | P6.1 is a one-model daily release; P6.2a makes a distinct second graph mandatory for any platform claim; P6.2b keeps every other expansion separate. Quality/tool/error and sustained performance gates; packaging, operator controls. Separate future qualification: native, vision-embedding parity, verifier-only speculative differential, wider parity backlog including product surfaces and multi-device, each gated independently. |
 
-Order is dependency order, not numeric. P0 first; then P1.1 with P3 design only (P3.2a resource/admission algebra and P3.1a benchmark methodology) in parallel. P3 execution and measurement require a real graph and repeat per path; no P3 measurement precedes P1.2. P1.2 and P4.1 require P1.1 and the resource contract; P4.2 requires P1.2, P4.1 and the contract; P2 requires P1.2 and the admission contract. Only the P5.1a stock fixture is independent after P0 and the D-LI-05 safety decision, on a separately approved host and not dependent on the alternate driver lane. P5.1b requires a current same-cell P5.1a PASS, P1.1 verified identity, the P1.2 CPU oracle for that calibration graph, P3.2a admission and the P4.1 packed path for the Qwen3.8 2B Q6_K calibration; P5.1b brings up its own minimal calibration backend and does not depend on P5.2. P5.2 requires P5.1, P4 and P1.2 and covers the primary model plus transfer/split. P6.1 requires P0–P4 results including actual measurements, and P5 if the envelope is claimed; P6.2a needs P6.1, P1.2, P4.1 and the resource contract, and P6.2b is separate. The alternate driver is an independent HOLD; H1 is independently blocked. Never test negatives on a device — all refusals run off-device against fakes, never on a device even for a guest. LLMs OFF: every run named here is a proposed future experiment.
+Order is dependency order, not numeric. P0 first; then P1.1 with P3 design only (P3.2a resource/admission algebra and P3.1a benchmark methodology) in parallel. P3 execution and measurement require a real graph and repeat per path; no P3 measurement precedes P1.2. P1.2 and P4.1 require P1.1 and the resource contract; P4.2 requires P1.2, P4.1 and the contract; P2 requires P1.2 and the admission contract. Only the P5.1a stock fixture is independent at entry after P0 and the D-LI-05 safety decision, on a separately approved host and not dependent on the alternate driver lane; D-REV-4 separately makes a current same-cell nvdriver PASS an additional completion requirement for every P5 qualification, in addition to the stock controls and never replacing them. P5.1b requires a current same-cell P5.1a PASS, P1.1 verified identity, the P1.2 CPU oracle for that calibration graph, P3.2a admission and the P4.1 packed path for the Qwen3.8 2B Q6_K calibration; P5.1b brings up its own minimal calibration backend and does not depend on P5.2. P5.2 requires P5.1, P4 and P1.2 and covers the primary model plus transfer/split. P6.1 requires P0–P4 results including actual measurements, and P5 if the envelope is claimed; P6.2a needs P6.1, P1.2, P4.1 and the resource contract, and P6.2b is separate. The alternate driver is an independent HOLD; H1 is independently blocked. Never test negatives on a device: refusal and fail-closed proofs run off-device behind the real injected probe seam under `tests/`, with test doubles used only to prove refusal, fail-closed or error-boundary behaviour and never a success, parity, quality or acceptance claim (D-REV-2, 2026-12-25). LLMs OFF: every run named here is a proposed future experiment.
 
 Design target is constrained local consumer hardware (GPU/RAM/SSD): tiering, read-ahead and interchangeable Rust operators, with local serving in scope. Cross-model routing/cascades and agent orchestration are out of scope. Owned models drive design, not loader support; no download.
 
@@ -36,7 +36,7 @@ Severity: **S1** blocks any product/parity claim; **S2** blocks one inventory ro
 
 ## Ranked gap register
 
-### GAP-001 — Full-file vs sparse proof (S1, measured-historical)
+### GAP-001 — Full-file vs sparse proof (S1, measured; recorded-run history, not re-executed here)
 - **Location:** `docs/qwen36-greedy.md:17`, `docs/qwen36-head.md:20`, `docs/qwen36-local-api.md:18`, `src/local_chat_api.rs:900-912`.
 - **Observed impact:** every Qwen3.6 result in the recorded runs is bounded range emulation over the 22,853,663,008-byte pinned GGUF (pinned 16 MiB prefix + selected spans; head = 61 spans / 540,344,320 bytes). No whole-file install, no whole-file SHA at serve time in any recorded run, and `docs/qwen36-local-api.md:18` states the whole-file CLI startup "is not exercised here with a full model file." Head logits and token IDs agree on the selected ranges, but the object is never authenticated end-to-end.
 - **Owner / sprint:** engine core eng → P1 `.1 artifact-lifecycle`.
@@ -50,44 +50,44 @@ Severity: **S1** blocks any product/parity claim; **S2** blocks one inventory ro
 - **Fix / exit gate:** hold the original fd for the run (dup per read) or compare `(dev, ino, len)`; add a test that swaps to a same-size, same-times different inode. Exit: the swap is rejected, or continuity is proven by descriptor identity.
 - **Blocked decision:** none; this is local code + test.
 
-### GAP-003 — Real EOS, token cap, output quality unproven (S1, measured-historical)
+### GAP-003 — Real EOS, token cap, output quality unproven (S1, measured; recorded-run history, not re-executed here)
 - **Location:** `docs/qwen36-local-stream.md:21`, `docs/qa/2026-12-22-qwen36-local-api.md:3`, `docs/parity/strata-v0.2.38.md:13` (INF-01), `src/local_chat_api.rs:22` (`MAX_NEW=32`), `:912` (context `1..=1024`).
 - **Observed impact:** every real loopback answer ends at `TokenLimit` (`Hello!`), not model EOS; EOS is exercised only by shared-loop fixtures (`tests/local_chat_api.rs:262,374`). Product output is ≤32 tokens into a ≤1024-position context, so there is no evaluated full answer, no real stop-on-EOS, and no output-quality gate. The prototype Qwen3.6-35B is a historical oracle; no owned graph has passed this gate.
 - **Owner / sprint:** model integration → P1 `.2 graph-state`.
 - **Fix / exit gate:** on the prototype or an owned graph, a real run reaches the model EOS with `finish_reason: stop`, plus 100% exact deterministic tokens/stops/EOS and finite logits against an independent same-artifact reference on a fixed corpus. Task/tool quality is scored separately under a predeclared tolerance. Exit: at least one real EOS emission with matching tokens/logits, or the cap is documented as a non-product slice.
 - **Blocked decision:** longer-context/quality-gate scope; ties to GAP-005/GAP-009 limits.
 
-### GAP-004 — CLI negative-route matrix is fixture-only; live loopback is happy-path (S2, measured-historical)
+### GAP-004 — CLI negative-route matrix is fixture-only; live loopback is happy-path (S2, measured; recorded-run history, not re-executed here)
 - **Location:** `tests/local_chat_api.rs:73` (405/404 negatives), `:157`, `:210`, `:368` (live text), `:481` (real reset), `:939` (Anthropic reset); `docs/qwen36-local-api.md:27`.
 - **Observed impact:** measured historically, real live loopback tests do exist and are genuine (JSON `Hello`; live SSE with the decode held behind a gate; observed TCP reset with server reuse). The live SSE answer is two tokens and stops at `TokenLimit`, not EOS. But 404/405/Origin/oversized/chunked refusal is proven against fixtures, and the CLI `serve-qwen36` real-pack startup is unexercised (GAP-001). The negative matrix and the real path are never combined.
 - **Owner / sprint:** serving/API → P2 `.1 text-contract`.
 - **Fix / exit gate:** run the refusal matrix through the real pack path, or split the evidence labels honestly. Exit: real CLI pack passes at least 404/405/Origin/body-limit negatives, or the register records the matrix as fixture-only by design.
 - **Blocked decision:** GAP-001 full-file artifact.
 
-### GAP-005 — Scaling/memory: 485-tile head vs four-block anecdote (S2, derived)
+### GAP-005 — Scaling/memory: 485-tile head vs four-block anecdote (S2, inferred; arithmetic over inspected doc figures)
 - **Location:** `docs/qwen36-head.md:20` (485 x 512-row tiles, 540,344,320 bytes), `docs/qwen36-memory.md:24` (table: resident VmHWM 540,748 KiB / file-backed 39,976 KiB on a 465-range, 4-block sparse carrier).
 - **Observed impact:** 248,320 rows / 512 = 485 head tiles; the only process-memory figure is a four-block sparse-carrier anecdote (its own text excludes page cache, allocator overhead, and the other 36 blocks). No measured RSS, admission bound, or read count exists for the full head or the 40-block stack. Treating 540,748 KiB as the model footprint would be wrong.
 - **Owner / sprint:** perf → P3 `.2 resource-accounting`.
 - **Fix / exit gate:** measure VmHWM + packed-read counts for a full-head (485-tile) and a full-stack run under the P3.2 resource algebra. Exit: a measured budget at the named tile count/bytes, not extrapolated from the 4-block carrier.
 - **Blocked decision:** GAP-001 full-file artifact.
 
-### GAP-006 — Real performance and fit missing (S2, measured-historical)
+### GAP-006 — Real performance and fit missing (S2, inspected; committed docs at `188dfde`)
 - **Location:** `docs/parity/strata-v0.2.38.md:26` (PERF-01), `docs/architecture.md:9`.
 - **Observed impact:** no target prefill/decode, latency, draft-acceptance, long-context memory, concurrency or sustained-run numbers; only fixture and CPU slices. Release-table Strata numbers are publisher-reported and explicitly not reproduced.
 - **Owner / sprint:** perf → P3 `.1 matched-benchmark`.
 - **Fix / exit gate:** declare the baseline and methodology before the run; pair prefill/decode + RSS on one pinned target vs a named reference at identical model/quant/backend/settings, raw samples included. Exit: the same cell measured on both sides, or the RUSTILIO number alone labelled non-comparative.
 - **Blocked decision:** device cell (GAP-011) for any GPU number.
 
-### GAP-007 — Inkling2 is bounded operator slices plus a short native scalar text sample (S2, measured-historical)
+### GAP-007 — Inkling2 is bounded operator slices plus a short native scalar text sample (S2, measured; recorded-run history, not re-executed here)
 - **Location:** `docs/parity/strata-v0.2.38.md:34`, `docs/inkling2-*.md` (layer proofs through physical layer 17, repeat controllers), `docs/inkling2-native-index.md` (`native-text`).
 - **Observed impact:** real descriptors, layer-zero through final-core visits, and repeat-entry controllers are independently verified. The two proof paths differ: the native `.strata` raw scalar CPU path does generate short bounded text (`native-text` / `generate_native_scalar_text`; the pinned two-token `!` sample stops at `TokenLimit`, with no native EOS, long-context, chat, serving or device proof), while the Inkling GGUF work is operator slices only with no text generation. Neither path has device execution or parallel slots, and the native sample does not establish unbounded generation or EOS. The two raw global K-convolution deviations are recorded separately from verified values.
 - **Owner / sprint:** model adapter → P6 `.2 expansion-qualification`.
 - **Fix / exit gate:** one Inkling pack generates text tokens matching the reference over a multi-position pass. Exit: real output tokens + stop, labelled separately from operator proofs.
 - **Blocked decision:** pack choice + full artifact (GAP-001 pattern).
 
-### GAP-008 — SmolLM2 is bring-up/oracle, not a product target (S3, measured-historical)
+### GAP-008 — SmolLM2 is bring-up/oracle, not a product target (S3, measured; recorded-run history, not re-executed here)
 - **Location:** `docs/smollm2.md`, `docs/parity/strata-v0.2.38.md:13`.
-- **Observed impact:** measured-historical: 135M CPU FP32, 1024-token cap, independent Transformers oracle, no speed/quality/long-context/CUDA/Strata claim. The weights are absent in the owned store, so it cannot anchor a product gate. Correct as an oracle; must not be cited as a target row.
+- **Observed impact:** measured (recorded-run history, not re-executed here): 135M CPU FP32, 1024-token cap, independent Transformers oracle, no speed/quality/long-context/CUDA/Strata claim. The weights are absent in the owned store, so it cannot anchor a product gate. Correct as an oracle; must not be cited as a target row.
 - **Owner / sprint:** parity → P1 `.2 graph-state`.
 - **Fix / exit gate:** keep as reference; no product claim. Exit: no SmolLM2 number presented as a target.
 
@@ -105,12 +105,12 @@ Severity: **S1** blocks any product/parity claim; **S2** blocks one inventory ro
 - **Fix / exit gate:** an installable artifact with a pinned version identity and an update/validation path. Exit: fresh install + prior-version upgrade + failure recovery all traced.
 - **Blocked decision:** packaging policy (license/redistribution) is an owner decision; no weights ship.
 
-### GAP-011 — GPU path is fixture-only; no model runs on device (S1, measured-historical)
+### GAP-011 — GPU path is fixture-only; no model runs on device (S1, measured; out-of-envelope 2026-12-24 history)
 - **Location:** `README.md` CUDA section, `docs/qa/2026-12-24-cuda-device-parity.md` ("does not prove" list), `docs/architecture.md:35`.
-- **Observed impact:** measured historically, real Ada `sm_89` JIT, launch and fixture parity passed at `atol=0.00001, rtol=0.00001` (2026-12-24 QA note), but there is no Qwen/Glimmer/SmolLM2 CUDA model path, no quantized kernels, no multi-device/throughput/memory. The CUDA fixture gate is real; model acceleration is not.
+- **Observed impact:** measured in out-of-envelope 2026-12-24 history: real Ada `sm_89` JIT, launch and fixture parity passed at `atol=0.00001, rtol=0.00001` (2026-12-24 QA note), but there is no Qwen/Glimmer/SmolLM2 CUDA model path, no quantized kernels, no multi-device/throughput/memory. Those 2026-12-24 records are labelled history: they support no acceptance, parity or performance claim and earn no PASS/FAIL disposition, and no in-envelope GPU run exists (see [README.md](README.md), "Scope and validation limitations"). The CUDA fixture path exists; model acceleration is not.
 - **Owner / sprint:** backend → P5 `.2 accelerated-inference`.
 - **Fix / exit gate:** only after a current same-cell P5.1a PASS, P1.1 verified identity, the P1.2 CPU oracle, P3.2a admission and the P4.1 packed path, a minimal calibration backend brought up in P5.1b runs the owned Qwen3.8 2B Q6_K (not Qwen3 2B) on device matching the CPU reference; P5.2 then covers the primary model and measured transfer/split. Exit: a real model's tokens/logits match CPU on the device, or the device row stays fixture-only.
-- **Blocked decision:** GPU host/window and safety prerequisites (D-LI-05) for stock P5.1a; the alternate-driver lane is an independent HOLD and not a prerequisite.
+- **Blocked decision:** GPU host/window and safety prerequisites (D-LI-05) for stock P5.1a; the alternate-driver lane is an independent HOLD and not a prerequisite for entering the stock lane, but D-REV-4 separately makes a current same-cell nvdriver PASS an additional completion requirement for every P5 qualification, in addition to the stock controls and never replacing them (ratified 2026-12-25).
 
 ---
 
@@ -120,9 +120,12 @@ These are the reviewed driver concerns; none is a support claim. They belong to
 the alternate-driver lane, which is an independent HOLD. None is a requirement
 for stock P5 `.1 device-qualification`: only the P5.1a stock fixture is
 independent after P0 and the D-LI-05 safety decision, on its own separately
-approved host/window, and it does not require nvdriver, H1 or F1–F9. H1 is
-independently blocked, and no negative/failure case is tested on a device;
-refusal paths run off-device against fakes, never on a device even for a guest.
+approved host/window, and its entry does not require nvdriver, H1 or F1–F9 evidence; D-REV-4 separately makes a current same-cell nvdriver PASS an additional completion requirement for every P5 qualification, in addition to the stock controls and never replacing them (ratified 2026-12-25). H1 is
+independently blocked, and no negative/failure case is tested on a device:
+refusal and fail-closed proofs run off-device behind the real injected probe
+seam under `tests/`, with test doubles confined to refusal, fail-closed and
+error-boundary behaviour and never cited for a success, parity or acceptance
+claim (D-REV-2, 2026-12-25).
 
 ### GAP-DRV-01 — F1 topology (S2, inspected)
 - **Location:** `src/driver.rs:139-186` (`classify`, `modules_disagree`), `src/driver/probe.rs:20-52`.
@@ -130,7 +133,7 @@ refusal paths run off-device against fakes, never on a device even for a guest.
 - **Owner / sprint:** alternate-driver lane (HOLD); not stock P5.1.
 - **Fix / exit gate:** classify a real nvdriver host and a mixed module state. Exit: recorded banner+module agreement on a real host, or the topology limits documented.
 
-### GAP-DRV-02 — F2 failed-insmod dmesg not captured (S2, blocked)
+### GAP-DRV-02 — F2 failed-insmod dmesg not captured (S2, unverified; disposition blocked — nothing ran)
 - **Location:** `docs/research/alternate-driver-support/01-nvdriver-platform.md:638`, `openspec/changes/alternate-driver-support/sprints/03-vfio-nvdriver-experiment.md:71`.
 - **Observed impact:** the required full pre-insmod `dmesg`, RM/UVM statuses, `nvidia-smi -q`, `modinfo`, `srcversion` capture has never executed (no nvdriver boot exists).
 - **Owner / sprint:** alternate-driver lane (HOLD); not stock P5.1.
@@ -142,7 +145,7 @@ refusal paths run off-device against fakes, never on a device even for a guest.
 - **Owner / sprint:** alternate-driver lane (HOLD); not stock P5.1.
 - **Fix / exit gate:** run on a stub-shadowing `LD_LIBRARY_PATH` and show the real driver binds. Exit: the stub-shadow host passes parity with the interposer, and fails without it (non-vacuous).
 
-### GAP-DRV-04 — F4 version + GPU binding (S2, blocked)
+### GAP-DRV-04 — F4 version + GPU binding (S2, unverified; disposition blocked — nothing ran)
 - **Location:** `openspec/changes/alternate-driver-support/specs/nvdriver-ci-lane/spec.md` (drv-lane-01), `.guardrails/spec-dispositions.json` (drv-lane-01/03/05 NOT_RUN).
 - **Observed impact:** the lane must assert a pinned driver version and the requested device before any GPU work; no such run exists. Driver×userspace×NVRTC cells beyond the single Ada pair are NOT_RUN.
 - **Owner / sprint:** alternate-driver lane (HOLD); not stock P5.1.
@@ -155,7 +158,7 @@ refusal paths run off-device against fakes, never on a device even for a guest.
 - **Fix / exit gate:** the authority/window is recorded before any assignment, and the job refuses without it. Exit: a run (or a refused run) that names the authority first.
 - **Blocked decision:** owner power-cycle/window authority (tracked, open).
 
-### GAP-DRV-06 — F6 wave2-only lint class (S3, measured-historical)
+### GAP-DRV-06 — F6 wave2-only lint class (S3, inspected; wave2 branch file and snapshot logs)
 - **Location:** `gh/queue-wave2:src/quant_codecs.rs:135` (absent on `188dfde`); `Cargo.toml` has no `rust-version`; host clippy `0.1.97` vs lane `0.1.100` (`snapshots/logs3.md`).
 - **Observed impact:** an eight-site `needless_range_loop`/`chunks_exact_to_as_chunks` class fails the lane only on wave2; the shipped tree cannot name it. The `gqa.rs:148` single suppression is not the whole class.
 - **Owner / sprint:** toolchain/CI → P0 `.2 gate-integrity`.
@@ -183,13 +186,13 @@ refusal paths run off-device against fakes, never on a device even for a guest.
 
 ## Evidence-integrity and merge notes
 
-### GAP-DOC-01 — Exact-line gate is impossible at `src/main.rs:176` (S2, derived)
+### GAP-DOC-01 — Exact-line gate is impossible at `src/main.rs:176` (S2, inferred; committed code plus 2026-12-24 history)
 - **Location:** `src/main.rs:89-90` (`ATOL/RTOL: f32 = 1e-5`), `:176` (`println!("CUDA parity PASS (atol={ATOL}, rtol={RTOL})")`); gates `openspec/changes/alternate-driver-support/sprints/02-proprietary-baseline.md:48` and `05-first-green-and-evidence.md:23` plus `docs/research/alternate-driver-support/03-engine-integration-design.md:691` and `04-ci-runner-infra.md:27,165,879` grep the literal `atol=1e-5, rtol=1e-5`.
 - **Observed impact:** Rust `f32` `Display` prints `1e-5` as `0.00001`, so the emitted line is `atol=0.00001, rtol=0.00001`, measured historically in [the 2026-12-24 Ada QA note](../qa/2026-12-24-cuda-device-parity.md). `README.md:36` states a formula (`1e-5 + 1e-5 * abs(cpu)`), not the gate literal. A gate matching `atol=1e-5` never matches. The three cited sprints/docs are self-inconsistent with the actual output.
 - **Owner / sprint:** QA → P0 `.2 gate-integrity`.
 - **Fix / exit gate:** gates match the printed `0.00001` (or the format is pinned). Exit: the gate reproduces the real line and a doctored line fails.
 
-### GAP-DOC-02 — Stale CUDA/NVRTC path docs vs real Ada QA (S2, measured-historical)
+### GAP-DOC-02 — Stale CUDA/NVRTC path docs vs real Ada QA (S2, inspected; committed code and docs, 2026-12-24 QA as history)
 - **Location:** `docs/research/alternate-driver-support/02-cuda-path-compatibility.md:20-21` ("a hypothetical 13-only install is not [found]", citing `src/cuda.rs:20-21`); branch-only `driver-matrix.md` C10/S12; real Ada results in `docs/qa/2026-12-24-cuda-device-parity.md` and `docs/qa/2026-12-24-nvrtc-generation-selection.md`.
 - **Observed impact:** on `188dfde` the discovery seeds `/usr/local/cuda` and `/opt/cuda`, scans `cuda-*` trees, and probes loader-visible `libnvrtc.so.13` (`src/nvrtc_compat/discovery.rs:137-172`), so a 13-only install is found and tried. The `02-...md:20-21` claim and the branch C10/S12 are stale; the `research` snapshot already flags the `/opt/cuda` premise reversal. The real Ada evidence is the two QA docs, not the prose.
 - **Owner / sprint:** docs/QA → P0 `.2 gate-integrity`.
@@ -201,7 +204,7 @@ refusal paths run off-device against fakes, never on a device even for a guest.
 - **Owner / sprint:** docs/QA → P1 `.2 graph-state`.
 - **Fix / exit gate:** all references name UD-Q4_K_XL (or state the exact object SHA). Exit: one label across GGUF, serve, and stream docs matching the SHA-pinned file.
 
-### GAP-MERGE-01 — 9 overlapping files vs 135 wave2 changed; no automatic merge (S1, derived)
+### GAP-MERGE-01 — 9 overlapping files vs 135 wave2 changed; no automatic merge (S1, inferred; git diff counts at the named refs)
 - **Location:** `git diff --name-only 94789b7 188dfde` = 23 files; `git diff --name-only 94789b7 gh/queue-wave2` = 135; intersection = **9**: `.gitignore`, `.guardrails/failure-registry.jsonl`, `scripts/qwen36-answer-oracle.py`, `scripts/qwen36-chat-continuation-oracle.py`, `src/cuda.rs`, `src/gguf.rs`, `src/lib.rs`, `src/main.rs`, `src/nvrtc_compat.rs`. Snapshot: `snapshots/logs1.md`, `logs3.md`, `research.md`.
 - **Observed impact:** the two lines forked at `94789b7` and diverge in opposite directions (HEAD split `nvrtc_compat.rs` into a module dir and added `cuda_soname.rs`; wave2 changed 135 files and never rebased). `nvrtc_compat.rs` is add/add-deleted on HEAD. Item 38 would be a 23-file/2-module move, not a formality; the wave's checked `tasks.md` state contradicts HEAD's unchecked state. **No automatic merge is safe.**
 - **Owner / sprint:** integration lead → P0 `.1 baseline-ledger` (record only).
@@ -271,9 +274,9 @@ The parity inventory's other family rows (Ornith, NemoChonk, Hy4) remain parity 
 
 - No approvals exist in any source. Owner-gated items 16/38/39 stay `[~]`/`[ ]`; H1–H6, D-01…D-13, G-01…G-07 remain open. This register claims none of them.
 - D-4 and D-5 remain unapproved. A `2027-03-31` expiry or owner string found in a branch or working-tree ledger is a proposal, not a host window or permission. D-7 (optional gap inventory for the advisory scan) is also not host permission.
-- Driver-specific blockers (F1–F9, H1–H6, `drv-lane-01/03/05`) belong to the alternate-driver lane HOLD and do not gate stock P5.1. Only the P5.1a stock fixture is independent after P0 and the D-LI-05 approved host/window and safety prerequisites; P5.1b additionally requires the current same-cell P5.1a PASS and the P1.1/P1.2/P3.2a/P4.1 prerequisites named above. Stock CPU/product gaps are separate. Never test negatives on a device: refusal cases run off-device with fakes, even for a guest.
+- Driver-specific blockers (F1–F9, H1–H6, `drv-lane-01/03/05`) belong to the alternate-driver lane HOLD and do not gate stock P5.1's own evidence. Only the P5.1a stock fixture is independent at entry after P0 and the D-LI-05 approved host/window and safety prerequisites; P5.1b additionally requires the current same-cell P5.1a PASS and the P1.1/P1.2/P3.2a/P4.1 prerequisites named above, and D-REV-4 separately makes a current same-cell nvdriver PASS an additional completion requirement for every P5 qualification, never a replacement for the stock controls. Stock CPU/product gaps are separate. Never test negatives on a device: refusal and fail-closed cases run off-device behind the real injected probe seam under `tests/`, with test doubles confined to refusal, fail-closed and error-boundary behaviour and never cited for a success, parity or acceptance claim (D-REV-2, 2026-12-25).
 - No D-LI decision is assumed by this register. Hypotheses and conservative defaults are not sign-off; owner-gated choices stay open until recorded.
 - The watchdog/PDU/restart-checklist and the pre-GPU-run gate are prerequisites, not satisfied by this document.
 - HOLD stands on: new live model runs, CI dispatch, merges, driver handoff implementation, and any device window. LLMs OFF; every run named here is a proposed future experiment.
-- Historical QA notes (Ada fixture parity, live loopback JSON/SSE) are measured-historical, not current pass/fail and not product claims.
+- Historical QA notes (Ada fixture parity, live loopback JSON/SSE) are measured results retained as out-of-envelope history: labelled history, not current pass/fail, supporting no acceptance claim and not product claims.
 - Full parity remains open; this register only ranks what blocks each row. No accepted Strata cell is unproved here, and no row is marked complete.

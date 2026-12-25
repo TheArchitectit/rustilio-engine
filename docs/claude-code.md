@@ -52,7 +52,9 @@ that produced it.
 
 Device acceptance is a separate sprint decision, run only on an approved host;
 it is not part of this pass. The device-parity record from 2026-12-24 in
-[`qa/`](qa/) states what was measured, and
+[`qa/`](qa/) states what was measured, but it was produced on a bare-metal host
+outside the device envelope: it is labelled out-of-envelope history, supports no
+acceptance claim, and is not device acceptance. No in-envelope device run exists.
 [`ops/ci/nvdriver-lane/README.md`](../ops/ci/nvdriver-lane/README.md) explains
 why the alternate-driver workflow stays inactive.
 

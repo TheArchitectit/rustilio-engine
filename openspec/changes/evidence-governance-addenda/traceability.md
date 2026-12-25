@@ -29,8 +29,8 @@ rows in [`findings-ledger.md`](findings-ledger.md).
 | --- | --- | --- | --- | --- |
 | `ev-env-01` sensitive operational data is never tracked | evidence-envelope | GOV-07, GOV-09 | 1.3; 2.1, 2.2 | Specification adopted; enforcement is the Wave 2 hostname sweep and the tracked ignore rule. `NOT_RUN` as a test. |
 | `ev-env-02` evidence records carry no host identifiers | evidence-envelope | GOV-02, GOV-07 | 1.3; 2.1 | Specification adopted; prose enforcement only until a scanner rule exists. `NOT_RUN` as a test. |
-| `ev-env-03` out-of-envelope results are labelled history | evidence-envelope | GOV-01, GOV-02 | 1.3; 2.3 | Specification adopted; the 2026-12-24 records keep the label and support no claim. `NOT_RUN` as a test. |
-| `ev-env-04` accepted device evidence names host class and authorization | evidence-envelope | (no single finding; binds `ev-env-02`) | 1.3; 2.5 | Specification adopted; no device result may be accepted until an authorization reference exists. `NOT_RUN`. |
+| `ev-env-03` out-of-envelope results are labelled history | evidence-envelope | GOV-01, GOV-02 (D-REV-1) | 1.3; 2.3 | Specification adopted; binds the D-REV-1 placement-rule substance — an out-of-envelope device record is labelled history and supports no acceptance claim; the 2026-12-24 records keep the label. `NOT_RUN` as a test. |
+| `ev-env-04` accepted device evidence names host class and authorization | evidence-envelope | (no single finding; binds `ev-env-02`; enforces D-REV-1, D-REV-3, D-REV-4) | 1.3; 2.5 | Specification adopted; composite — host-class/authorization half enforces D-REV-1, the cell-naming clause enforces D-REV-3, and the run-start-identity/`NOT_RUN`-until-authorized/not-invented-owner clauses enforce D-REV-4. No device result may be accepted until an authorization reference exists. `NOT_RUN`. |
 | `ev-env-05` one evidence class per claim | evidence-envelope | P0-03, QWEN36-EXT-10 | 1.3; 2.3, 2.5 | Specification adopted; vocabulary correction is Wave 2. `NOT_RUN` as a test. |
 | `td-01` doubles only for refusal proofs | test-double-scope | GOV-12, GPU-01, LI-03 | 1.4; 3.1-3.3 | Specification adopted; existing doubles are classified in Wave 3. `NOT_RUN` as a test. |
 | `td-02` doubles behind a real injected seam | test-double-scope | GOV-12, GPU-01 | 1.4; 3.3 | Specification adopted; the `ProbeSources` seam is the reference pattern. `NOT_RUN`. |
@@ -39,7 +39,7 @@ rows in [`findings-ledger.md`](findings-ledger.md).
 | `td-05` impersonating fixtures are removed | test-double-scope | D-REV-2 scope | 1.4; 3.2 | Specification adopted; removal scheduled, not performed. `NOT_RUN`. |
 | `gpu-cell-01` two qualification cells are defined | gpu-cell-separation | GPU-08 (D-REV-3) | 1.5; 2.3 | Specification adopted; the cell question stays an open architect row. `NOT_RUN`. |
 | `gpu-cell-02` cells are never cross-credited | gpu-cell-separation | GPU-08 (D-REV-3) | 1.5; 2.3 | Specification adopted; no hardware result is accepted in this change. `NOT_RUN`. |
-| `gpu-cell-03` every hardware claim names its cell | gpu-cell-separation | (policy requirement) | 1.5; 2.3 | Specification adopted; prose enforcement. `NOT_RUN`. |
+| `gpu-cell-03` every hardware claim names its cell | gpu-cell-separation | (policy requirement; enforces O-REV-3) | 1.5; 2.3 | Specification adopted; prose enforcement. Also enforces O-REV-3: a nameplate figure is not measured on a cell, so it must be labelled `NOT_RUN`/unverified and cannot stand as observed capacity. `NOT_RUN`. |
 | `gpu-cell-04` a cell with no run does not inherit status | gpu-cell-separation | (policy requirement) | 1.5 | Specification adopted; both cells are `NOT_RUN`. `NOT_RUN`. |
 | `p5-nv-01` current same-cell nvdriver PASS required | p5-nvdriver-gate | LI-02, P5-LABEL-10 | 1.6; 2.3, 2.5 | Specification adopted; D-REV-4 supersedes the conflicting text. `NOT_RUN`. |
 | `p5-nv-02` stock controls never replaced or waived | p5-nvdriver-gate | LI-02, P5-SAFETY-02 | 1.6; 2.3 | Specification adopted. `NOT_RUN`. |
@@ -59,6 +59,38 @@ rows in [`findings-ledger.md`](findings-ledger.md).
 
 No fixed covered or total count is quoted: the traceability tool computes it, and
 this package's committed evidence records no live PASS for any row above.
+
+## Decision bindings
+
+Each of the thirteen decisions names the requirement delta that enforces it, or
+is a named gap. The remaining O-REV bindings run through the requirement rows
+above (`gpu-cell-03` and `ev-env-05` for O-REV-3; `ev-env-05` for O-REV-4); the
+D-REV rulings run through their capability deltas, and O-REV-1 binds through the
+cross-package Wave 2 deltas (`product-core` `graph-state:26` with its
+no-cross-credit scenario `:36-39`; `product-release` `expansion-qualification:3`).
+The remaining three rulings (O-REV-2, O-REV-5, O-REV-6) have no enforcing
+requirement delta and are gaps owed a delta.
+
+| Decision | Enforcing requirement delta(s) | State |
+| --- | --- | --- |
+| D-REV-1 | `ev-env-01`, `ev-env-02`, `ev-env-03`, `ev-env-04` | bound |
+| D-REV-2 | `td-01`, `td-02`, `td-03`, `td-04`, `td-05` | bound |
+| D-REV-3 | `gpu-cell-01`, `gpu-cell-02`, `gpu-cell-03`, `gpu-cell-04`, `ev-env-04` | bound |
+| D-REV-4 | `p5-nv-01`, `p5-nv-02`, `p5-nv-03`, `p5-nv-04`, `p5-nv-05`, `ev-env-04` | bound |
+| D-REV-5 | `ops-sha-01`, `ops-sha-02`, `ops-sha-03`, `ops-sha-04`, `ops-sha-05` | bound |
+| D-REV-6 | `gate-wire-01`, `gate-wire-02`, `gate-wire-03`, `gate-wire-04` | bound |
+| D-REV-7 | `gate-wire-05` | bound |
+| O-REV-1 | `graph-state` (product-core) `:26` + no-cross-credit scenario `:36-39`; `expansion-qualification` (product-release) `:3` | bound via cross-package Wave 2 deltas (charter clause (a) counts any requirement delta; PC-06) |
+| O-REV-2 | none | **named gap — owed a delta** (definition of done over tracked inputs only) |
+| O-REV-3 | `gpu-cell-03`, `ev-env-05` | bound (never an observed-capacity claim) |
+| O-REV-4 | `ev-env-05` | bound (unchanged) |
+| O-REV-5 | none | **named gap — owed a delta** (over-limit batch refused in every mode) |
+| O-REV-6 | none | **named gap — owed a delta** (conflicting token budget pair rejected) |
+
+The three remaining named gaps (O-REV-2, O-REV-5, O-REV-6) are not enforced by
+any requirement delta in this package or the cross-package Wave 2 record; they
+are recorded here and in `tasks.md` as owed requirement work, never papered over
+with an invented binding.
 
 ## What runs offline and what does not
 

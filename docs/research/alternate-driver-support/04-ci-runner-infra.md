@@ -10,24 +10,34 @@ container was touched.
 `research/alternate-driver-support`, HEAD `7e0de4e`.
 **Infrastructure repository (read-only):** the infra-info checkout, branch
 `work/rustilio-lane`, HEAD `325374f`.
-**nvdriver reference checkout:** `/tmp/nvdriver-src`, HEAD `1980a84`.
+**nvdriver reference (historical):** `1980a84`, a historical shallow clone in an
+external checkout (not tracked, not a pin).
 **Question:** what does it take to run the engine's existing CUDA acceptance
 gate against the clean-room `nvdriver` kernel module on a CI runner, and which
 host shape is safe enough to do it unattended?
 
 ## Bottom line
 
-A safe nvdriver acceptance lane is a **single-tenant, headless GPU host** (or a
-disposable VFIO VM on one) that is **not** the personal development machine,
-**not** `[ci-node]`, and **not** `[ci-cpu-host]`. It runs the `nvidia_rs` kernel module
-on the host, runs only NVIDIA's stock 580 userspace plus CUDA 12.8 NVRTC inside
-a container, exposes exactly three device nodes to that container, and runs a
+A safe nvdriver acceptance lane is a **disposable VFIO guest with exactly one
+assigned GPU on a single-tenant, headless GPU host** — never bare metal — that is
+**not** the personal development machine, **not** `[ci-node]`, and **not**
+`[ci-cpu-host]`. The guest kernel runs the `nvidia_rs` kernel module. The lane
+runs only NVIDIA's stock 580 userspace plus CUDA 12.8 NVRTC inside a container,
+exposes exactly three device nodes to that container, and runs a
 single repo-scoped runner with a distinct `gpu-nvdriver` label and concurrency
 1. The acceptance gate is the command the engine already documents ---
 `cargo run --locked --release --features cuda -- check-cuda 0` --- and the only
 passing result is exit 0 with the exact line
 `CUDA parity PASS (atol=1e-5, rtol=1e-5)`. No retry, no fallback, no "green"
 from a run that did not execute device code.
+
+The bare-metal, module-at-boot-on-the-host shape that the earlier draft of this
+document was written around is **research only**: it is not an approved
+execution shape, and no driver install or module load happens outside the guest
+(the hardware envelope in [`docs/GPU-PLAN.md`](../../GPU-PLAN.md); D-REV-3). The
+stock vendor driver remains the P5.1a/b control. nvdriver is the lead
+engineering target by priority, not an approved execution path: execution stays
+HOLD/BLOCKED on approved hardware and approvals.
 
 Swapping the GPU driver on a shared runner is unacceptable for one structural
 reason and several consequences of it: **a kernel module is host-global and
@@ -53,7 +63,8 @@ Three findings drive the design:
    cell and the named GP104 exception are the two cards;
    `pascal_cold_post_unverified` refuses both (nvdriver
    `MODULE_PARAMETERS.md`:30). A lane must cold-boot unattended, so those cards
-   are for manual, warm-handoff evidence, not the lane.
+   are for manual, warm-handoff evidence in a disposable VFIO guest on approved
+   hardware, not the lane.
 3. **The container needs the module's nodes and the stock userspace, not the
    module.** With `runtime_engines=1`, `nvidia_rs` claims the standard 195 nodes
    and presents `/sys/module/nvidia` and `/sys/module/nvidia_uvm` as links to
@@ -64,7 +75,9 @@ Three findings drive the design:
    `cudarc`'s dynamic loading works unchanged.
 
 What this document does **not** claim: that `check-cuda` passes on any Pascal
-card under nvdriver at `1980a84`. No such run exists in either repository. The
+card under nvdriver at any run-start identity. No such run exists in either
+repository. (The design was reviewed at historical `1980a84`; that SHA is
+history, not a pin.) The
 Pascal cells in nvdriver's own matrix are partial, and on `master` `2294243b` a
 GTX 1060 3 GB reached `nvidia-smi` but failed CUDA context creation with error
 999 (`docs/GPU_SUPPORT_MATRIX.md`:73). The lane exists to produce that evidence
@@ -190,9 +203,9 @@ prose after it records why each row got its verdict.
 |---|---|---|---|---|---|
 | **[ci-node]** (diskless CI node) | No GPU; none listed (L3) | Would affect the only CI node for 19 lanes; diskless NFS root, no module build path | Already paid for | Existing `[ci-node]-lane@` wrapper and App mint | **No.** Cannot host the gate; do not add a GPU lane here |
 | **`[ci-cpu-host]`** (podman/CPU host) | No NVIDIA hardware (L3) | Would affect the hub, 19 lane runners and the container store | Already paid for | Existing quadlets | **No.** Nothing to bind; wrong tier |
-| **Development host** (GP102 + GP104 Pascal cells, stock NVIDIA proprietary driver, [host-kernel]) | Yes, but the two cards are the cold-POST exclusions (L6) | Kills the desktop/other GPU users; a failed unload can wedge the machine; the owner must approve reboots | Sunk | New runner would need a new label and a host-level module load | **Manual evidence only, never unattended jobs.** Right for a warm-handoff experiment with the owner present |
-| **New dedicated GPU host** (headless, single tenant) | Buy a verified Pascal card (GTX 1070/P4) or reuse one | Contained: one host, one card, one runner; BMC/IPMI recovery | ~$300-700 used, inferred market estimate | New repo-scoped runner `gpu-nvdriver`, new unit, same App mint | **Recommended.** The only shape that satisfies "unattended" and "recoverable" |
-| **VFIO/disposable VM on a dedicated host** | One GPU passed through; host keeps an iGPU or second card | Guest panic is bounded; host stays up; recreate the VM | Host cost + IOMMU setup | Runner inside the guest, same label | **Recommended for the long term**; best safety per nvdriver's own guide (nvdriver `GPU_BRINGUP_GUIDE.md`:96-127) |
+| **Development host** (GP102 + GP104 Pascal cells, stock NVIDIA proprietary driver, [host-kernel]) | Yes, but the two cards are the cold-POST exclusions (L6) | Kills the desktop/other GPU users; a failed unload can wedge the machine; the owner must approve reboots | Sunk | New runner would need a new label and a host-level module load | **No.** Out of envelope for any device run, manual or unattended: no shared or desktop host and no bare metal. Historical reasoning only |
+| **New dedicated GPU host** (headless, single tenant) | Buy a verified Pascal card (GTX 1070/P4) or reuse one | Contained: one host, one card, one runner; BMC/IPMI recovery | ~$300-700 used, inferred market estimate | New repo-scoped runner `gpu-nvdriver`, new unit, same App mint | **The substrate, not the execution shape.** The gate runs in a VFIO guest on it, one assigned GPU; a module loaded at boot on this host is research only |
+| **VFIO/disposable VM on a dedicated host** | One GPU passed through; host keeps an iGPU or second card | Guest panic is bounded; host stays up; recreate the VM | Host cost + IOMMU setup | Runner inside the guest, same label | **The only approved execution shape** where approved hardware and approvals exist; one card at a time, never bare metal (nvdriver `GPU_BRINGUP_GUIDE.md`:96-127) |
 | Existing `[workstation]` (the 16 GiB Ada product GPU) | Ada, not Pascal; and it is not a CI host (L12) | Policy already moved all CI off it | N/A | N/A | **No.** Reopening it contradicts an owner decision |
 | Existing `[host-2]` (the GP104 cell + [gpu-class]) | Pascal, but paused for maintenance (infra `gpu-ci-fleet.md`:109-116) | Unknown; shared with other lanes when live | N/A | Needs re-registration and relabeling | **Unverified; do not plan around it** |
 
@@ -229,31 +242,41 @@ afterwards" (`AGENTS.md` section 2). Other GPU users also change clocks, power
 and VRAM; in the BiteClub incident a model service held 15,743 MiB of 16,376
 MiB and the GPU job died with an out-of-memory render error
 (`2026-12-12-biteclub-gpu-reregistration.md`:60-75`). A parity failure caused by
-someone else's workload is not evidence about nvdriver. The host remains right
-for **manual** work: a warm handoff, a VFIO guest with the owner present, dmesg
-capture, and the first `check-cuda` run. It is wrong for a scheduled workflow.
+someone else's workload is not evidence about nvdriver. It is also not an
+execution host for a manual run: under the current envelope the warm handoff,
+dmesg capture and first `check-cuda` run happen in a disposable VFIO guest with
+exactly one assigned GPU on approved dedicated hardware with the owner present,
+never on the desktop or a shared system (D-LI-05 and the hardware approvals
+remain open).
 
 ### 2.4 The recommended shape
 
-**Phase 0 (now): manual evidence on the development host, owner present.** Use
-a VFIO guest or a warm handoff, capture the section 7 bundle, and do not enroll
-a runner. This answers "does `check-cuda` pass at all on Pascal?" before any
-infrastructure is bought.
+**Phase 0 (now): design and paper review only; no execution.** A first manual
+evidence run is HOLD/BLOCKED until approved hardware and approvals exist. When
+they do, it happens in a disposable VFIO guest with exactly one assigned card on
+approved dedicated hardware, owner present; capture the section 7 bundle there
+and enroll no runner. It answers "does `check-cuda` pass at all on Pascal?"
+before any infrastructure is bought, without loading a module on a desktop or
+shared system.
 
-**Phase 1 (the lane): a dedicated headless host with one verified Pascal
-card.** A GTX 1070 (GP104) or Tesla P4 (GP104) is named in the cold-POST
-parameter text as verified, and GP104 is the compute-capability-6.1 target. The
-host has no desktop, no other GPU users, a BMC or smart plug, a serial console,
-and a pinned kernel. It runs the module at boot, one runner, and the gate in a
-container.
+**Phase 1 (the lane, research-only until approved): a dedicated headless host
+whose gate runs in a disposable VFIO guest with one verified Pascal card.** A GTX
+1070 (GP104) or Tesla P4 (GP104) is named in the cold-POST parameter text as
+verified, and GP104 is the compute-capability-6.1 target. The host has no
+desktop, no other GPU users, a BMC or smart plug, a serial console, and a pinned
+kernel. The guest kernel loads the module, one runner lives in the guest, and the
+gate runs in a container there. A bare-metal host that loads `nvidia_rs` at boot
+is retained only as the historical research design in this document; it is not an
+approved execution shape, and any driver swap stays research-only, VFIO-only,
+one card at a time, never on a shared or development host.
 
-**Phase 2 (the safer long-term shape): the same host, with the gate in a
-disposable VFIO VM.** nvdriver's guide recommends a disposable QEMU/KVM guest
-whenever IOMMU isolation is available: a guest panic exits cleanly, a guest hang
-is bounded by the runner's wall-clock timeout, and the host kernel is not
-tainted (`GPU_BRINGUP_GUIDE.md`:12, 96-127`). The runner then lives in the
-guest; a failed run is a VM recreate, not a host power cycle. This is more
-setup and belongs after Phase 1 proves the gate.
+**Phase 2 (promotion of the same shape): the VFIO guest hardened and made
+blocking.** The runner is already in the guest, so a failed run is a VM recreate,
+not a host power cycle; a guest panic exits cleanly, a guest hang is bounded by
+the runner's wall-clock timeout, and the host kernel is not tainted
+(`GPU_BRINGUP_GUIDE.md`:12, 96-127`). This belongs after Phase 1 proves the gate
+on three consecutive green runs, a complete evidence bundle and a recorded D-5
+decision; none of those exists today.
 
 ### 2.5 Cost, stated honestly
 
@@ -429,14 +452,16 @@ handoff, more fragile and harder to make idempotent); or the card cannot be
 initialized unattended at all on the current tree. The design therefore **does
 not bet on GP102 / GP104-exception for the lane**. It uses a GP104 card the parameter
 text names as verified and treats GP102 as a separate manual experiment. If GP102
-coverage in CI is required, the first step is a cold-boot test on the
-development host's GP102 cell with the owner present, not a purchase order.
+coverage in CI is required, the first step is a cold-boot test with the GP102 cell
+assigned to a disposable VFIO guest on approved dedicated hardware, owner present,
+not a purchase order.
 
 ## 4. Container strategy
 
 ### 4.1 The boundary
 
-The boundary is simple and must not be blurred. The **host kernel** runs
+The boundary is simple and must not be blurred. The **host kernel** (the guest
+kernel in the VFIO shape) runs
 `nvidia_rs.ko`, loaded at boot and bound to the card; it owns the PCI function,
 the RMAPI, the UVM device, the sysfs links and the device nodes. The
 **container userspace** runs the stock NVIDIA 580 libraries, NVRTC 12.8, the
@@ -485,9 +510,9 @@ This is the **primary** strategy: it uses the installer's documented path
 userspace expects. The alternative, `compat_chardev_major=1`, creates real 195
 nodes via `device_create` (`rmapi_node.c`:15552-15570`) and is the Stage 1
 desktop path; it is a fallback if the bind-mounted nodes do not survive podman's
-`--device` handling. A third fallback is to run the gate on the host through
-`tools/rmapi_namespace_launcher.py` with no container, acceptable only for
-Phase 0 manual evidence.
+`--device` handling. A third fallback is to run the gate in the guest through
+`tools/rmapi_namespace_launcher.py` with no container; that is research only, not
+an approved execution shape.
 
 ### 4.3 Manual `--device` versus nvidia-container-toolkit
 
@@ -574,7 +599,7 @@ stock node from an earlier load makes `cuInit` fail with 999
 reject `/dev/nvidiactl` even though it is openable. (3) `/sys/module/nvidia` is
 absent because the standard registration lost `EBUSY` to a stock driver; then
 `nvidia-modprobe` and NVML report "GPU access blocked", and the fallback is the
-namespace launcher on the host, not a container hack. (4) A stale `nvidia-caps`
+namespace launcher in the guest, not a container hack. (4) A stale `nvidia-caps`
 node can produce `NV_ESC_RM_ALLOC`/`EBADF` on some families
 (`FIELD-REPORT-gb203-5070ti.md`:147-158`); the gate does not use MIG, so this
 is lower-probability but real.
@@ -733,8 +758,11 @@ otherwise the nvdriver result confounds two failures.
 
 ### 6.4 Install nvdriver
 
-1. Clone the pinned commit (record it; do not track a branch):
-   `git clone https://github.com/nvdriver/nvdriver && git checkout 1980a84`.
+1. Refresh the dedicated clone to the canonical default-branch tip with
+   `python3 -B scripts/check-nvdriver.py`, build the run-start identity it
+   prints, and record that SHA as run evidence; do not check out a frozen
+   commit, track a branch or add a pin file (`drv-lane-07`). The run is held at
+   handoff with `--expect <run-start-sha>`.
 2. `make modules`; confirm the `.ko` files exist and record their SHA-256.
 3. `sh tools/validate_all.sh --offline` (no module load, no GPU). The full
    `validate_all.sh` has a live `insmod` step and must not run on a shared host
@@ -760,8 +788,8 @@ absent) before rebooting.
 
 ### 6.5 Cold boot and verify
 
-Reboot; this is the first cold boot with `nvidia_rs`, and stock must not have
-touched the card in this boot. Run the 3.7 checks in order, then `nvidia-smi -L`
+Reboot the guest; this is the first cold boot with `nvidia_rs`, and stock must not
+have touched the card in this boot. Run the 3.7 checks in order, then `nvidia-smi -L`
 and the minimal CUDA probe. If `nvidia-smi` fails with "GPU access blocked", do
 not reinstall; diagnose the sysfs link and device names first
 (`INSTALL.md`:373-391`). Run the engine gate once, manually, before the runner
@@ -772,7 +800,7 @@ around a failing gate. Record the boot log, module parameters
 
 ### 6.6 Install the runner
 
-Build the lane image (4.7) and load it on the host. Install the wrapper and a
+Build the lane image (4.7) and load it in the guest. Install the wrapper and a
 unit named outside the `devgate-runner-*` namespace, for example
 `gpu-lane@nvdriver.service`, with `DEVGATE_RUNNER_HOST_PREFIX=[gpu-node]`,
 `DEVGATE_GPU_DEVICE_CHECK=1`, and the fleet App IDs. Start it; verify
@@ -852,23 +880,30 @@ section 2; `INSTALL.md`:440-475`).
 
 ### 7.1 Gate definitions
 
+These are the **lane ladder**, `LANE-G0`–`LANE-G7`: CI acceptance gates for one
+driver arm. The `LANE-` prefix keeps every label distinct from the **plan
+ladder** `G0`–`G6` in [`docs/GPU-PLAN.md`](../../GPU-PLAN.md), which is an
+unrelated engineering sequence; the mapping between the two ladders is recorded
+in that document. A lane gate is never a plan step and vice versa.
+
 | Gate | What it proves | Command / check | Pass condition |
 |---|---|---|---|
-| G0 Host preflight | the module owns the card and the userspace can see it | `lsmod`, `initstate`, `/dev` nodes, `nvidia-smi -L`, hwmon, `dmesg` | all section 3.7 checks |
-| G1 Toolchain | the lane is the pinned toolchain, not a drifted image | `rustc --version`, `cargo --version`, `libnvrtc` version, `libcuda` version | rustc 1.100.1 exact; NVRTC 12.8; libcuda == driver_version |
-| G2 NVRTC compile | NVRTC loads and compiles without a device | `cargo run --locked --release --features cuda -- compile-ptx` | exit 0, non-empty PTX |
-| G3 NVRTC for Pascal | NVRTC compiles `compute_61` | a probe that calls NVRTC with `--gpu-architecture=compute_61` | exit 0; see the gap note below |
-| G4 **The gate** | CUDA parity on the device | `cargo run --locked --release --features cuda -- check-cuda 0` | exit 0 and `^CUDA parity PASS ` |
-| G5 Negative | explicit CUDA never falls back to CPU | `check-cuda 99` (invalid ordinal) and a no-libcuda run | non-zero exit, no CPU generation, the documented diagnostic |
-| G6 Evidence | the result is attributable | the bundle in 7.6 | manifest hashes match; commit and module SHA recorded |
-| G7 Repeatability | the result is not a one-off | three separate runs (not retries) | 3/3 G4 passes for the first acceptance |
+| LANE-G0 Host preflight | the module owns the card and the userspace can see it | `lsmod`, `initstate`, `/dev` nodes, `nvidia-smi -L`, hwmon, `dmesg` | all section 3.7 checks |
+| LANE-G1 Toolchain | the lane is the pinned toolchain, not a drifted image | `rustc --version`, `cargo --version`, `libnvrtc` version, `libcuda` version | rustc 1.100.1 exact; NVRTC 12.8; libcuda == driver_version |
+| LANE-G2 NVRTC compile | NVRTC loads and compiles without a device | `cargo run --locked --release --features cuda -- compile-ptx` | exit 0, non-empty PTX |
+| LANE-G3 NVRTC for Pascal | NVRTC compiles `compute_61` | a probe that calls NVRTC with `--gpu-architecture=compute_61` | exit 0; see the gap note below |
+| LANE-G4 **The gate** | CUDA parity on the device | `cargo run --locked --release --features cuda -- check-cuda 0` | exit 0 and `^CUDA parity PASS ` |
+| LANE-G5 Negative | explicit CUDA never falls back to CPU | `check-cuda 99` (invalid ordinal) and a no-libcuda run | non-zero exit, no CPU generation, the documented diagnostic |
+| LANE-G6 Evidence | the result is attributable | the bundle in 7.6 | manifest hashes match; commit and module SHA recorded |
+| LANE-G7 Repeatability | the result is not a one-off | three separate runs (not retries) | 3/3 LANE-G4 passes for the first acceptance |
 
-**G3 is a gap in the current engine.** `compile-ptx` is hardcoded to
+**LANE-G3 is a gap in the current engine.** `compile-ptx` is hardcoded to
 `compute_89` (`src/cuda.rs`:39-42), so it proves NVRTC loads but not that NVRTC
 12.8 accepts Pascal. Two honest options: (a) add a `--arch` argument to
 `compile-ptx` (a small engine change, outside this document), or (b) accept
-that G4 is the first real Pascal NVRTC proof and run G2 only as a loader check.
-Do not describe G2 as a Pascal compile proof. This is owner decision D5.
+that LANE-G4 is the first real Pascal NVRTC proof and run LANE-G2 only as a
+loader check. Do not describe LANE-G2 as a Pascal compile proof. This is owner
+decision D5.
 
 ### 7.2 The command and the exact pass string
 
@@ -907,7 +942,7 @@ userspace package version; a mismatch is a stop condition (the mixed-userspace
 ### 7.4 NVRTC-only compile
 
 `compile-ptx` is the existing no-GPU check (`README.md`:47-52`). Run it before
-G4 so a loader problem is distinguished from a device problem:
+LANE-G4 so a loader problem is distinguished from a device problem:
 
 ```
 cargo run --locked --release --features cuda -- compile-ptx > /tmp/rustilio-ptx.txt
@@ -915,7 +950,7 @@ test -s /tmp/rustilio-ptx.txt
 ```
 
 It emits Ada PTX. On Pascal it proves only that NVRTC is loadable and compiles
-*something*; the Pascal-specific compile happens inside G4 when `Cuda::new`
+*something*; the Pascal-specific compile happens inside LANE-G4 when `Cuda::new`
 calls `compile("compute_61")`. If a true NVRTC-only Pascal gate is wanted, add
 `--arch compute_61`; until then, say what the check proves (D5).
 
@@ -1188,7 +1223,7 @@ Four design notes:
 - **The workflow does not run `check-local.sh`.** That is the CPU gate's job.
   Duplicating it here would make the GPU lane slow and would hide which gate
   failed. If the owner wants a build sanity check, the checkout plus
-  `cargo build --locked --release --features cuda` is enough, and G4 does it
+  `cargo build --locked --release --features cuda` is enough, and LANE-G4 does it
   implicitly.
 
 Relationship to the hard gate: the existing `ci.yml` remains the required
@@ -1437,7 +1472,7 @@ lane should watch; "owner" is the role that decides, not a person.
 | Secure Boot unsigned module | Medium | Medium | module load refused at boot | disable SB or enroll MOK; re-sign every rebuild | infra |
 | Firmware drift (wrong release) | Medium | High | `gp10x.fw` missing/wrong; bring-up fails | extract from 580.178.04 object; hash the file; record it | infra |
 | Userspace/module version mismatch | High | Medium | `cuInit` 803/999; `nvidia-smi` version differs | one userspace version; `driver_version` equal; preflight | engine/infra |
-| NVRTC 12.8 refuses Pascal | Medium | High | `compute_61` compile error | early G3 probe; fallback is an engine/toolkit decision | engine |
+| NVRTC 12.8 refuses Pascal | Medium | High | `compute_61` compile error | early LANE-G3 probe; fallback is an engine/toolkit decision | engine |
 | Cold-POST refusal (GP102 / GP104-exception) | High | High | card absent after cold boot | use GTX 1070/P4; GP102 only manual/warm | owner |
 | Shared-host contamination | High on shared | High | other jobs' OOM, clocks, VRAM | never the personal host; dedicated only | owner |
 | Secret exposure | Low | High | token/key in argv or logs | App mint on host, token by name, no secrets in jobs, no fork triggers | infra |
@@ -1453,14 +1488,14 @@ and not a log line.
 
 | # | Decision | Options | Recommendation | Why |
 |---|---|---|---|---|
-| D1 | Host shape | dedicated bare metal / VFIO VM / shared dev host | dedicated bare metal for Phase 1, VFIO for Phase 2 | the only shape that is unattended and recoverable |
+| D1 | Host shape | VFIO guest on a dedicated host / bare metal / shared dev host | VFIO guest on a dedicated host, one assigned card, in every phase | bare metal and shared/dev hosts are out of envelope; only the VFIO guest is unattended and recoverable |
 | D2 | Acceptance target | GP104 (GTX 1070/P4) / GP102 (the GP102 cell/P40) / Turing T4 | GP104 for the lane; GP102 manual | cold-POST text excludes GP102 / GP104-exception; GTX 1070/P4 are named verified |
 | D3 | Secure Boot | disabled / MOK-enrolled | disabled on a single-tenant test host, or MOK if policy requires | an unattended host cannot complete MokManager |
 | D4 | CUDA lane status | advisory/nightly / required on main / required on PRs | advisory/nightly now; required on main after 3 green runs | hardware availability must not block unrelated PRs |
-| D5 | Pascal NVRTC-only gate | add `compile-ptx --arch` / rely on G4 | add `--arch` (small engine change) | G2 currently proves only Ada |
+| D5 | Pascal NVRTC-only gate | add `compile-ptx --arch` / rely on LANE-G4 | add `--arch` (small engine change) | LANE-G2 currently proves only Ada |
 | D6 | Kernel policy | pinned / DKMS | pinned + explicit rebuild | DKMS does not sign or reconfigure the devnodes unit |
 | D7 | Recovery authority | human power-cycle / automation via BMC | human decides; automation alerts only | nvdriver's safety rules forbid agent reboots |
-| D8 | Whether to run the gate in a container at all | container / host | container with manual `--device`; host as fallback | isolation and reproducibility; the host fallback is Phase 0 |
+| D8 | Whether to run the gate in a container at all | container / host | container with manual `--device`; no host-level fallback | isolation and reproducibility; a host-level fallback is outside the envelope and stays research only |
 
 D2 is the decision that most affects cost. If the owner insists on GP102
 coverage in CI, the first step is a cold-boot test on the GP102 cell, not a
@@ -1471,44 +1506,48 @@ current tree.
 
 ### 12.1 Hypothesis
 
-**H1.** On a dedicated GP104 host (GTX 1070 or Tesla P4), with nvdriver at
-`1980a84`, `runtime_engines=1`, `driver_version` equal to the installed 580
-userspace, and NVRTC 12.8, the engine command
+**H1.** In a disposable VFIO guest with exactly one assigned GP104 (GTX 1070 or
+Tesla P4) on approved dedicated hardware, with nvdriver built from the run-start
+identity that `scripts/check-nvdriver.py` prints (the write-up was derived at
+historical `1980a84`; that SHA is history, not a pin, and the run-start SHA is
+recorded as run evidence), `runtime_engines=1`, `driver_version` equal to the
+installed 580 userspace, and NVRTC 12.8, the engine command
 
 ```
 cargo run --locked --release --features cuda -- check-cuda 0
 ```
 
-exits 0 and prints `CUDA parity PASS` on three consecutive cold-boot runs, with
+exits 0 and prints `CUDA parity PASS` on three consecutive guest cold boots, with
 no CPU fallback and no host stop condition.
 
 **H2 (container equivalence).** The same command in the lane container, with
 the three device nodes and `/dev/char` mapped, produces the same verdict as the
-host-level command on the same boot.
+guest-level command on the same boot.
 
 **H3 (upgrade survival).** After a documented kernel upgrade and module
 rebuild (same `MODPROBE_ARGS`, re-signed if Secure Boot), the lane returns to
 H1's result without a manual GPU reset.
 
-**H4 (safety).** A job killed at the CUDA step (SIGTERM/timeout) leaves the host
-usable: the next preflight passes and the next gate run passes.
+**H4 (safety).** A job killed at the CUDA step (SIGTERM/timeout) leaves the guest
+recreatable and the dedicated host usable: the next preflight passes and the next
+gate run passes.
 
 ### 12.2 Procedure
 
-1. Provision the host; record the stock baseline (6.3).
-2. Install nvdriver (6.4) and cold-boot (6.5).
-3. Run the host-level gate three times, with a cold boot between runs (or a full
-   module unload/reload; record which).
-4. Build the container image and run the same gate three times; compare host and
-   container.
-5. Upgrade the kernel, rebuild, reboot, repeat step 3 once; then kill a run at
-   the CUDA step and re-run the preflight and gate.
+1. Provision the guest on the dedicated host; record the stock baseline (6.3).
+2. Install nvdriver in the guest (6.4) and cold-boot the guest (6.5).
+3. Run the guest-level gate three times, with a guest cold boot between runs (or
+   a full module unload/reload; record which).
+4. Build the container image and run the same gate three times; compare
+   guest-level and container.
+5. Upgrade the guest kernel, rebuild, reboot the guest, repeat step 3 once; then
+   kill a run at the CUDA step and re-run the preflight and gate.
 
 ### 12.3 Predictions and refutations
 
 | Prediction | Refuted if |
 |---|---|
-| 3/3 host runs PASS | any run exits non-zero or lacks the PASS line |
+| 3/3 guest runs PASS | any run exits non-zero or lacks the PASS line |
 | `compute_cap` is 6.1 | it reports another capability |
 | `nvidia-smi` shows the card from cold boot | the card is absent after a cold boot (cold-POST refusal) |
 | `cuInit` succeeds | error 999 or "GPU access blocked" |

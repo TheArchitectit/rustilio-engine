@@ -42,6 +42,7 @@ HEAD is discovered symbolically on every run and there is no pin JSON.
 | --- | --- | --- |
 | `alternate-driver-support` | [`changes/alternate-driver-support/sprint-plan.md`](changes/alternate-driver-support/sprint-plan.md) | active; Sprint 01 DONE on historical green evidence (`828b9cd`), current-head Rust gate `NOT_RUN` (toolchain/compiler risk); 02–06 blocked |
 | `alpha-release-discipline` | [`changes/alpha-release-discipline/sprint-plan.md`](changes/alpha-release-discipline/sprint-plan.md) | active; offline release tooling only, not an authorized release |
+| `evidence-governance-addenda` | [`changes/evidence-governance-addenda/tasks.md`](changes/evidence-governance-addenda/tasks.md) (no `sprint-plan.md`; the queue is `tasks.md`) | active documentation; change #5 of the current release window, committed at HEAD (`3d0d44f`). The architect authorized the release cut on 2026-12-25 and it is in flight: tags `v0.1.0-alpha.1` and `v0.1.0` will exist at the release commit. A release is REQUIRED before any further change package. Task 2.4 (this SPRINTS registration) is satisfied by this row, pending the post-commit audit tick; task 1.8 stays open pending the audit re-run (O-REV-2/5/6 remain named gaps) |
 
 ## Proposed planning-only changes
 
@@ -60,13 +61,28 @@ not be claimed or executed.
 The packages below are registered so the guide names them; they are not in the
 active queue. Listing a package here authorizes no implementation, hardware,
 model run, download, CI dispatch or commit; each row states only the disposition
-that exists today.
+that exists today. The 2026-12-25 re-documentation wave that names these
+packages is owned by the active change `evidence-governance-addenda`, registered
+in the Active changes table above.
 
 | Package | Plan | Disposition |
 | --- | --- | --- |
-| `nvrtc-generation-selection` | [`changes/nvrtc-generation-selection/tasks.md`](changes/nvrtc-generation-selection/tasks.md) | landed: code and docs at HEAD; task boxes unreconciled; the 2026-12-24 device QA is out-of-envelope history, not evidence |
-| `strata-parity-baseline` | [`changes/strata-parity-baseline/tasks.md`](changes/strata-parity-baseline/tasks.md) | proposed; status unresolved — BLOCKED: architect input (see evidence-governance-addenda) on whether it is superseded by the `local-inference-2026` parity ledger |
-| `qwen36 drop program` (14 packages, 2026-11..12) | [`changes/qwen36-*`](changes/) | implemented drops: landed code and docs; not an active queue and no execution authority; task boxes partly unreconciled |
+| `nvrtc-generation-selection` | [`changes/nvrtc-generation-selection/sprint-plan.md`](changes/nvrtc-generation-selection/sprint-plan.md) | implemented; offline code and unit tests committed at HEAD and pending independent audit. Its committed QA record documents a device cell, but that cell is out-of-envelope bare-metal history, so the device result is proven only as labelled history and supports no envelope-gated claim. Its task boxes stay OPEN because the device-exercise tasks need an in-envelope run and a docs wave never ticks them — the post-commit audit owns every tick |
+| `strata-parity-baseline` | [`changes/strata-parity-baseline/tasks.md`](changes/strata-parity-baseline/tasks.md) (no `sprint-plan.md`; only an ordering note under `sprints/`) | documentation programme, not dispatched; two boxes are checked as committed history (release pin, product inventory) and four remain open; status unresolved — BLOCKED: architect input (see evidence-governance-addenda) on whether it is superseded by the `local-inference-2026` parity ledger |
+| `qwen36-anthropic-local-messages` | [`changes/qwen36-anthropic-local-messages/tasks.md`](changes/qwen36-anthropic-local-messages/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-attention-recurrence` | [`changes/qwen36-attention-recurrence/tasks.md`](changes/qwen36-attention-recurrence/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-chat-continuation` | [`changes/qwen36-chat-continuation/tasks.md`](changes/qwen36-chat-continuation/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-decoder-block` | [`changes/qwen36-decoder-block/tasks.md`](changes/qwen36-decoder-block/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-file-backed` | [`changes/qwen36-file-backed/tasks.md`](changes/qwen36-file-backed/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-four-block-stack` | [`changes/qwen36-four-block-stack/tasks.md`](changes/qwen36-four-block-stack/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-gguf-foundation` | [`changes/qwen36-gguf-foundation/tasks.md`](changes/qwen36-gguf-foundation/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-greedy-generation` | [`changes/qwen36-greedy-generation/tasks.md`](changes/qwen36-greedy-generation/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-local-chat-api` | [`changes/qwen36-local-chat-api/tasks.md`](changes/qwen36-local-chat-api/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-local-chat-stream` | [`changes/qwen36-local-chat-stream/tasks.md`](changes/qwen36-local-chat-stream/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-packed-text-chat` | [`changes/qwen36-packed-text-chat/tasks.md`](changes/qwen36-packed-text-chat/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-standard-sdk-interop` | [`changes/qwen36-standard-sdk-interop/tasks.md`](changes/qwen36-standard-sdk-interop/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-streamed-base` | [`changes/qwen36-streamed-base/tasks.md`](changes/qwen36-streamed-base/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
+| `qwen36-vocabulary-head` | [`changes/qwen36-vocabulary-head/tasks.md`](changes/qwen36-vocabulary-head/tasks.md) | documentation workstream; not active dispatch; no `sprint-plan.md`; see its `tasks.md` |
 | `session-resident-activations` | [`changes/session-resident-activations/tasks.md`](changes/session-resident-activations/tasks.md) | offline work done; hardware exit `NOT_RUN` on the hardware hold |
 
 ## Roles
@@ -127,6 +143,13 @@ not done.
    `secret-allowlist.json` is not a prerequisite. When a required tool is
    absent, its gate is `NOT_RUN` with a named blocker, never PASS and never a
    waiver. The OpenSpec CLI and the Rust gates still apply and must run.
+
+   The DevGate advisory overlay `openspec/gate-config.json` is **advisory**
+   (`"default_mode": "advisory"`) and grants no waiver. Its empty `specs` map
+   beside this no-waivers rule means nothing is waived, not that everything is:
+   an advisory default cannot turn a failing or missing gate into a pass. The
+   enforceable suite is the 30 AIGGP gates recorded in
+   [`ops/ci/GATES.md`](../ops/ci/GATES.md).
 
 ## How to claim a sprint
 

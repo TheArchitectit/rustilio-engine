@@ -3,10 +3,16 @@
 ## Decision
 
 Seven architect decisions and six engineering-owner rulings fix the tree-wide
-rules; six requirement deltas bind them. The addenda are documentation and
-specification only. They change no engine behaviour, and the implementation
-waves that remove doubles, relabel evidence and correct package text follow once
-this re-documentation is reviewed.
+rules. Six of this package's requirement deltas bind nine of the thirteen
+decisions. O-REV-1 is bound by the cross-package Wave 2 deltas that assign the
+P5.2/P6.2a split and bar cross-credit: `product-core` `graph-state:26` with its
+no-cross-credit scenario at `:36-39`, and `product-release`
+`expansion-qualification:3` (at HEAD). The remaining three engineering-owner
+rulings — O-REV-2, O-REV-5 and O-REV-6 — have no enforcing requirement delta and
+are recorded below as named gaps, each owed a delta. The addenda are
+documentation and specification only. They change no engine behaviour, and the
+implementation waves that remove doubles, relabel evidence and correct package
+text follow once this re-documentation is reviewed.
 
 The addenda apply to tracked text everywhere in the tree, not only to the
 packages that produced the review findings. A package that predates them keeps
@@ -334,6 +340,39 @@ change.
   warned.
 - **O-REV-6 — Token budgets are code-as-truth.** A conflicting
   `max_completion_tokens`/`max_tokens` pair is rejected.
+
+### Requirement-delta bindings
+
+Charter clause (a) requires each of the thirteen decisions to name the
+requirement delta that enforces it. The bindings are explicit here; a decision
+with no enforcing delta is recorded as a named gap owed a delta, never given an
+invented one.
+
+| Decision | Enforcing requirement delta(s) | Note |
+| --- | --- | --- |
+| D-REV-1 sensitive-data placement | `ev-env-01`, `ev-env-02`, `ev-env-03`, `ev-env-04` | `ev-env-03` binds the placement-rule substance: an out-of-envelope device record is labelled history and supports no acceptance claim. `ev-env-04` binds the host-class-and-authorization half. |
+| D-REV-2 fail-closed-only doubles | `td-01`, `td-02`, `td-03`, `td-04`, `td-05` | The test-double delta enforces the ruling in full. |
+| D-REV-3 dual GPU cells | `gpu-cell-01`, `gpu-cell-02`, `gpu-cell-03`, `gpu-cell-04`, `ev-env-04` | `ev-env-04` binds the cell-naming half of accepted device evidence. |
+| D-REV-4 hard P5 nvdriver | `p5-nv-01`, `p5-nv-02`, `p5-nv-03`, `p5-nv-04`, `p5-nv-05`, `ev-env-04` | `ev-env-04` binds the run-start-identity, the `NOT_RUN`-until-authorized and the not-invented-owner (`BLOCKED`) parts. |
+| D-REV-5 SHA provenance | `ops-sha-01`, `ops-sha-02`, `ops-sha-03`, `ops-sha-04`, `ops-sha-05` | |
+| D-REV-6 gate wiring | `gate-wire-01`, `gate-wire-02`, `gate-wire-03`, `gate-wire-04` | |
+| D-REV-7 license / product-tiers boundary | `gate-wire-05` | |
+| O-REV-1 second-graph split | `product-core` `graph-state:26` + no-cross-credit scenario `:36-39`; `product-release` `expansion-qualification:3` | Bound by cross-package Wave 2 deltas, not by this package's six specs. `openspec/changes/product-core/specs/graph-state/spec.md:26` assigns the two second-graph obligations (the P1.2b runtime contract feeds product-release P6.2a; the P5.2 device path stays separate) and its scenario at `:36-39` rejects cross-credit, leaving the receiving gate `NOT_RUN` without its own evidence (PC-06); `openspec/changes/product-release/specs/expansion-qualification/spec.md:3` carries the same O-REV-1 enforcement at HEAD. Charter clause (a) (`tasks.md` 1.8) requires a requirement delta, not one of these six; `tasks.md` 2.3 assigns O-REV-1 to product-core and product-release. |
+| O-REV-2 tracked-only definition of done | **none — named gap** | No delta states that the definition of done counts tracked gate inputs only, or that a `.devgate/` overlay absence is `NOT_RUN` and not a blocker to done. `gate-wire-03` covers a gate that reports `NOT_RUN`, not the composition of the definition of done. Owed: a delta defining the definition of done over tracked inputs with the overlay advisory. |
+| O-REV-3 nameplate in docs-only exercises | `gpu-cell-03`, `ev-env-05` | A nameplate figure is not measured on a cell, so `gpu-cell-03` forces it to `NOT_RUN`/unverified and it cannot stand as observed capacity; `ev-env-05` fixes its evidence class (never `measured`). The nameplate-plus-margin input method is a documentation convention, not an acceptance claim, and is not itself specified by a delta. |
+| O-REV-4 evidence vocabulary | `ev-env-05` | Existing binding, unchanged. |
+| O-REV-5 cadence blocks in every mode | **none — named gap** | No delta in the six specs mentions the release cadence, candidate mode or an over-limit refusal. Owed: a delta that refuses an over-limit batch in every mode, candidate included. |
+| O-REV-6 token budgets code-as-truth | **none — named gap** | No delta in the six specs governs token budgets or the `max_completion_tokens`/`max_tokens` conflict. Owed: a delta that rejects a conflicting pair and makes the documentation match the rejecting code. |
+
+`ev-env-04` is composite and is decomposed across decisions rather than bound to
+one. Its host-class-and-authorization clause enforces D-REV-1 (an accepted device
+result is identified by class and authorization, never by a host identifier); its
+cell-naming clause enforces D-REV-3 (the result names a cell); and its
+run-start-identity, `NOT_RUN`-until-authorized and not-invented-owner clauses
+enforce D-REV-4 ("current" means the run-start identity was verified at the
+evidence write and the handoff, an unapproved window leaves the row `NOT_RUN`,
+and an absent owner is `BLOCKED: architect input (see evidence-governance-addenda)`,
+never invented).
 
 ## What this package does not do
 

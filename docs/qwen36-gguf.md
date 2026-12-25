@@ -1,6 +1,8 @@
 # Qwen3.6: real-pack GGUF and block-0 MoE proof
 
-RUSTILIO inspected the first exact Strata-family checkpoint used in this project and verified one feed-forward part of it. It does not generate a Qwen3.6 answer yet. The GGUF adapter shares the existing prepared projection backend with the project; it does not introduce a second runtime. The next operator work is the Gated DeltaNet/attention path, followed by embedding/tokenizer, full-layer and prefill/decode verification.
+RUSTILIO inspected the first exact Strata-family checkpoint used in this project and verified one feed-forward part of it. This GGUF-and-block-0 proof does not itself generate a Qwen3.6 answer; answer generation arrived in later drops. The GGUF adapter shares the existing prepared projection backend with the project; it does not introduce a second runtime. The operator work that followed was the Gated DeltaNet/attention path ([the mixer proof](qwen36-operators.md)), then embedding/tokenizer, full-layer and prefill/decode verification ([the base decoder](qwen36-base.md), [the vocabulary head](qwen36-head.md), [the greedy proof](qwen36-greedy.md)).
+
+**Drop labels.** `Drop NN` across the Qwen3.6 docs is an internal development-drop tag — the order in which each proof landed, not a release, gate or OpenSpec identifier. This GGUF proof is Drop 05 (as the [operators QA note](qa/2026-12-22-qwen36-operators.md) records); later proofs continue that sequence.
 
 ## Exact pack, permission and feasibility
 
@@ -14,7 +16,7 @@ RUSTILIO inspected the first exact Strata-family checkpoint used in this project
 cargo run --locked --features gguf -- inspect-gguf /path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
 ```
 
-This reports `gguf_v3_index_only`, architecture, field and tensor counts, alignment, data offset and the numeric GGML type histogram. It validates the index and declared ranges against local file size. It does not authenticate file contents or load the full model. This cut supports only little-endian GGUF v3 and the six tensor types in this pack (F32, BF16, Q8_0, Q4_K, Q5_K, Q6_K). It rejects unsupported cases rather than guessing: bounded header size, counts, array/string lengths, dimensions and row buffers; wrong block widths, duplicates, nonzero padding, out-of-bounds and overlapping spans. See the [GGUF specification](https://raw.githubusercontent.com/ggml-org/ggml/master/docs/gguf.md) for format background. The first decoder keeps tensor allocation bounded and uses Candle only for dequantizing to FP32 before handing rows to the shared backend; it is not an optimized quantized runtime.
+This reports `gguf_v3_index_only`, architecture, field and tensor counts, alignment, data offset and the numeric GGML type histogram. It validates the index and declared ranges against local file size. It does not authenticate file contents or load the full model. This cut's Qwen3.6 pack uses six tensor types (F32, BF16, Q8_0, Q4_K, Q5_K, Q6_K); the reader at HEAD also indexes and decodes NVFP4 descriptors for the Inkling-2 line (`src/gguf.rs:42,180`), so the six-type list is this pack's scope, not the reader's present limit. It rejects unsupported cases rather than guessing: bounded header size, counts, array/string lengths, dimensions and row buffers; wrong block widths, duplicates, nonzero padding, out-of-bounds and overlapping spans. See the [GGUF specification](https://raw.githubusercontent.com/ggml-org/ggml/master/docs/gguf.md) for format background. The first decoder keeps tensor allocation bounded and uses Candle only for dequantizing to FP32 before handing rows to the shared backend; it is not an optimized quantized runtime.
 
 ## Independently reproduce the real-pack gate
 

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
-### Requirement: Backends are interchangeable and explicitly selected
-The engine SHALL expose one runtime contract that every accelerator backend implements interchangeably with the CPU reference, and SHALL select a backend only from an explicit request or build feature; a failed or unavailable accelerator SHALL return an error and SHALL NOT silently run the request on another backend.
+### Requirement: Backends are explicitly selected and each is qualified on its own cell
+The engine SHALL expose one runtime contract that every accelerator backend implements, and SHALL select a backend only from an explicit request or build feature. Every backend SHALL be qualified on its own cell with no cross-credit (D-REV-3), and no success, parity or quality claim SHALL rest on a substitute or a double (D-REV-2). The driver lane is not interchangeable with stock: a current same-cell nvdriver PASS is an additional hard requirement of every P5 qualification and never replaces the stock controls (D-REV-4). A failed or unavailable accelerator SHALL return an error and SHALL NOT silently run the request on another backend, device or driver.
 
 #### Scenario: Normal — explicit accelerator request
 - **WHEN** a request names the accelerator backend and the qualified device is available

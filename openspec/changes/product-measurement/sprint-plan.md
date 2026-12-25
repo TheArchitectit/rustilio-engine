@@ -3,7 +3,7 @@
 **State:** proposed; documentation only, no path exists here. **Queue:** [`tasks.md`](tasks.md). **Briefs:** [`sprints/`](sprints/). **Specs:** [`specs/matched-benchmark/spec.md`](specs/matched-benchmark/spec.md), [`specs/resource-accounting/spec.md`](specs/resource-accounting/spec.md).
 
 ## Order
-P3.1a and P3.2a run in parallel after P0. Their outputs are the benchmark contract and the resource contract. P3.1b and P3.2b follow when their inputs exist; P3 measurements repeat for each available path.
+P3.1a and P3.2a run in parallel after P0. Their outputs are the benchmark contract and the resource contract. P3.1b records a cell only after both contracts are accepted — P3.1a and P3.2a — plus P1.2 graph state and an available qualified path; P3.2b follows P3.2a, P1.1, P1.2 and P4.1; P3 measurements repeat for each available path.
 
 | Sub-sprint | Goal | Depends on | Exit |
 | --- | --- | --- | --- |
