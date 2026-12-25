@@ -52,13 +52,14 @@ records provenance, not proof.
 
 ## Summary
 
-53 packages: **8 pinned**, **45 recorded-no-citations**, **0 new-this-wave**.
+54 packages: **8 pinned**, **45 recorded-no-citations**, **1 new-this-wave**.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
   `evidence-governance-addenda`, `inkling2-raw-tokenizer`, `product-evidence`,
   `product-measurement`, `recover-cpu-verification`, `recover-packed-dense`.
-- new-this-wave: none — every package has an authored-at commit at the release
-  commit.
+- new-this-wave: `driver-offline-preflight` -- authored after the release
+  commit, so it has no authored-at commit yet and its row names the base it was
+  cut from.
 - Task 5.1 delta over the first generation: 16 rows now carry the Wave 2 commit
   `a6aba72f9654be58d655c8beb643e0d9e24331f9` as their last commit;
   `inkling2-raw-tokenizer` flips to `pinned` on the Wave 2 full-SHA citation
@@ -72,6 +73,7 @@ records provenance, not proof.
 | --- | --- | --- | --- | --- |
 | alpha-release-discipline | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | c14714639a3c10e298026248d7d398d03fc423d7 | pinned |
 | alternate-driver-support | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 6c90caa1d2140725a9cfecef1ae25d03c288249f | pinned |
+| driver-offline-preflight | UNSET (new this wave; cut from base e802a3b7fab13927339207b3c06b7dcb124ca7da) | 2026-12-25 | 526f1d916d6c9eb6f981f4cbe8e168ec9f361e10, e7edb3195ac005f44141638325e726735cdc3973, a03e4123f42357c3dded2f2abe719704ac4284ce, 107c1110a4d2defad8a6c8e91f38e81ead25d367 | new-this-wave |
 | evidence-governance-addenda | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e, 36ebf8bc7cf4b7b66dea07dd5737239dea830369, 526f1d916d6c9eb6f981f4cbe8e168ec9f361e10, 83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8 | pinned |
 | inkling2-coda-continuation | 4ca27d0816dfddf81c70ebdc2612c471d5b3f696 | 2026-12-22 | none | recorded-no-citations |
 | inkling2-coda-entry | c6f2d5ff24f1ce4c8337e2855c4ae6feb4e3d66f | 2026-12-22 | none | recorded-no-citations |

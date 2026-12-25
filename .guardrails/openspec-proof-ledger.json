@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-25T17:40:25Z",
+ "generated": "2026-12-25T19:04:01Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -148,6 +148,56 @@
   },
   "dense-slice-replay": {},
   "device-qualification": {},
+  "driver-offline-preflight": {
+   "drv-pf-01": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   },
+   "drv-pf-02": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   },
+   "drv-pf-03": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   },
+   "drv-pf-04": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   },
+   "drv-pf-05": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   },
+   "drv-pf-06": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   },
+   "drv-pf-07": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   },
+   "drv-pf-08": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   },
+   "drv-pf-09": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   },
+   "drv-pf-10": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   },
+   "drv-pf-11": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   },
+   "drv-pf-12": {
+    "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
+    "sources": []
+   }
+  },
   "evidence-envelope": {
    "ev-env-01": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
@@ -462,8 +512,8 @@
   "text-contract": {}
  },
  "summary": {
-  "total": 46,
+  "total": 58,
   "proven": 14,
-  "unproven": 32
+  "unproven": 44
  }
 }
