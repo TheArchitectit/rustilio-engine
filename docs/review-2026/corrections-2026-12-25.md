@@ -26,7 +26,8 @@ Corrected: both docs (dated 2026-12-25, D1).
 "two documentation gaps and one audit pass, no code change". The window also
 carried GAP-DOC-02 and two code commits (`a5b8f38` the self-defeating
 single-export test fix, `fd1fca9` the interposer-test move with the GAP-DOC-02
-re-derivation), plus `cce13f5`, `cb3fcae` and the free README note commit.
+re-derivation), plus `9b8ca24` (the window #5 release-gate record), `cce13f5`,
+`cb3fcae` and the free README note commit — six first-parent commits.
 
 A tagged README release block is not rewritten. This record is the dated
 correction; the `v0.1.0-alpha.7` note describes window #6 correctly.
@@ -40,8 +41,9 @@ literal is at `:181`. Corrected in `docs/review-2026/gaps.md`.
 
 `scripts/check-release.py` `recovered()` selected closed windows with
 `count >= limit`, so a compliant window that used its whole budget was reported
-as having "recovered an overrun" — observed for `v0.1.0-alpha.5` and
-`v0.1.0-alpha.6`, each at `count=5 limit=5`. The `alpha-rel-03` requirement and
+as having "recovered an overrun" — observed for `v0.1.0-alpha.3`,
+`v0.1.0-alpha.5` and `v0.1.0-alpha.6`, each at `count=5 limit=5` (the audit of
+`4623e5a` found the third, alpha.3, that this record first missed). The `alpha-rel-03` requirement and
 its "closed window over the limit is recorded, not passed" scenario say *more*
 counted changes than the limit. Fixed to `count > limit` with a boundary test
 (`TestCountingAndLimits.test_closed_window_at_limit_is_not_recovered`), run as

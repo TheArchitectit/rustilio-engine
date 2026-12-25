@@ -6,32 +6,32 @@ strengthened Rust test is `NOT_RUN` and no row may lean on it.
 
 ## Driver-doc corrections (D1, D3)
 
-- [ ] Correct the GAP-DOC-01 status in `docs/review-2026/gaps.md`: the planned driver-detail print is not landed, `src/main.rs:106` is the pre-existing matvec metric, and `04-ci-runner-infra.md` is cited at `:31,181,918`. Evidence: inspected (code at HEAD; `grep "driver detail" src/` empty).
-- [ ] Correct the engine integration design sample and its "two added `println!`s" sentence (`docs/research/alternate-driver-support/03-engine-integration-design.md`) to planned output with the single detail print and no `:106` anchor. Evidence: inspected.
+- [x] Correct the GAP-DOC-01 status in `docs/review-2026/gaps.md`: the planned driver-detail print is not landed, `src/main.rs:106` is the pre-existing matvec metric, and `04-ci-runner-infra.md` is cited at `:31,181,918`. Evidence: inspected (code at HEAD; `grep "driver detail" src/` empty).
+- [x] Correct the engine integration design sample and its "two added `println!`s" sentence (`docs/research/alternate-driver-support/03-engine-integration-design.md`) to planned output with the single detail print and no `:106` anchor. Evidence: inspected.
 
 ## Correction record (D2)
 
-- [ ] Add `docs/review-2026/corrections-2026-12-25.md` recording D1–D6 with evidence and dispositions, and stating window #6's true contents against the immutable tagged README block. Evidence: inspected (commit list of window #6 read from first-parent history).
+- [x] Add `docs/review-2026/corrections-2026-12-25.md` recording D1–D6 with evidence and dispositions, and stating window #6's true contents against the immutable tagged README block. Evidence: inspected (commit list of window #6 read from first-parent history).
 
 ## Release-gate boundary (D4, alpha-rel-03)
 
-- [ ] Make `recovered()` in `scripts/check-release.py` select closed windows with `count > limit`, not `>=`. Evidence: inspected (code change), measured by the next row.
-- [ ] Add the boundary test `test_closed_window_at_limit_is_not_recovered` to `tests/test_release.py` (a two-change window tagged under `max_changes: 2` passes with no notice). Evidence: measured (`python3 -B tests/test_release.py` -> 34 tests OK, 2026-12-25).
-- [ ] Confirm the positive case still fires (`test_closed_window_over_limit_is_recorded_not_passed`) and the live gate no longer warns for `v0.1.0-alpha.5` and `v0.1.0-alpha.6`. Evidence: measured (the same suite; the live gate run before the fix showed both warnings, after it shows none).
+- [x] Make `recovered()` in `scripts/check-release.py` select closed windows with `count > limit`, not `>=`. Evidence: inspected (code change), measured by the next row.
+- [x] Add the boundary test `test_closed_window_at_limit_is_not_recovered` to `tests/test_release.py` (a two-change window tagged under `max_changes: 2` passes with no notice). Evidence: measured (`python3 -B tests/test_release.py` -> 34 tests OK, 2026-12-25).
+- [x] Confirm the positive case still fires (`test_closed_window_over_limit_is_recorded_not_passed`) and the live gate no longer warns for `v0.1.0-alpha.3`, `v0.1.0-alpha.5` or `v0.1.0-alpha.6` at the limit; only the genuinely over-limit `v0.1.0-alpha.1` (count=9) and `v0.1.0-alpha.4` (count=6) still warn. Evidence: measured (the same suite; the live gate at HEAD prints exactly those two warnings).
 
 ## Budget acceptance (D5, chat-api-02)
 
-- [ ] Add the acceptance-scenario requests to `loopback_chat_has_structured_stops_usage_and_errors`: `max_tokens` alone and an equal `max_completion_tokens`/`max_tokens` pair both answer 200 with the budget-1 usage; the fixture call counts become 5 and 8. Evidence: inspected (code change); the test is `NOT_RUN` until compiled.
+- [x] Add the acceptance-scenario requests to `loopback_chat_has_structured_stops_usage_and_errors`: `max_tokens` alone and an equal `max_completion_tokens`/`max_tokens` pair both answer 200 with the budget-1 usage; the fixture call counts become 5 and 8. Evidence: inspected (code change); the test is `NOT_RUN` until compiled.
 
 ## Registration and rebuild
 
-- [ ] Register `review-wave2-corrections` in the `openspec/SPRINTS.md` active-changes table. Evidence: inspected.
-- [ ] Add one `new-this-wave` row for this package and record the authored-at commit for `orev-ruling-bindings` in `openspec/SHA-PROVENANCE.md`. Evidence: inspected.
-- [ ] Regenerate `openspec/INDEX.md` and rebuild the proof ledger. Evidence: inspected (Python, not a Rust build).
+- [x] Register `review-wave2-corrections` in the `openspec/SPRINTS.md` active-changes table. Evidence: inspected.
+- [x] Add one `new-this-wave` row for this package and record the authored-at commit for `orev-ruling-bindings` in `openspec/SHA-PROVENANCE.md`. Evidence: inspected.
+- [x] Regenerate `openspec/INDEX.md` and rebuild the proof ledger. Evidence: inspected (Python, not a Rust build).
 
 ## Validation
 
-- [ ] `python3 -B tests/test_release.py` passes with the boundary test. Evidence needed: measured.
+- [x] `python3 -B tests/test_release.py` passes with the boundary test. Evidence needed: measured.
 - [ ] `cargo test --locked --features cuda` for the strengthened Rust test. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
 - [ ] `cargo clippy --locked --features cuda` clean. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
 
@@ -40,3 +40,5 @@ strengthened Rust test is `NOT_RUN` and no row may lean on it.
 No release, tag, device, driver, model or download action. The only gate run
 is the Python release suite and the ceremony gates. Window #7 carries this
 package as its fourth tracked change.
+
+- 2026-12-25 — post-commit audit of `4623e5a` (single ticks writer): ticked the GAP-DOC-01 status row (`grep "driver detail" src/` empty; `src/main.rs:106` is the FP32 matvec metric; `04-ci-runner-infra.md:31,181,918` cited, all three carrying the literal `atol=0.00001, rtol=0.00001`), the integration-design row (single planned detail print, no `:106` anchor), the D2 record row (`git log --first-parent v0.1.0-alpha.5..v0.1.0-alpha.6` = six commits against the immutable tagged README block), the `count > limit` row (`scripts/check-release.py:275`), the boundary-test row and the Python-suite row (both measured here: `python3 -B tests/test_release.py` = 34 tests OK, boundary and positive tests bound to `alpha-rel-03`), the positive/live-gate row (live gate PASS count=4 limit=5; warnings only `alpha.1` count=9 and `alpha.4` count=6, none at the limit; the pre-fix `>=` false notices cannot be re-derived from HEAD), the D5 request row on inspected code only (`max_tokens` alone and the equal pair both asserted 200; fixture counts 5 and 8; the test stays `NOT_RUN`), and the three registration/rebuild rows (SPRINTS entry; SHA-PROVENANCE `new-this-wave` base `afeffd2f0b81c77c24d93b2de7105b54081b4149` and `orev-ruling-bindings` authored-at `d76f2f77479113993140cb4c93981375aeb9893f`; INDEX and ledger rebuild). Left unchecked only the two cargo rows (`cargo test`, `cargo clippy`) as `NOT_RUN` under the paused builds. Gates at HEAD: gen-checksums VERIFY OK 77/77; proof gate --build 29/62 proven with only the generated timestamp differing from HEAD, --check exit 1 with the expected 34 hard failures (33 unproven plus the gap-manifest acceptance); spec-index OK; version truth 0.1.0 == v0.1.0; regression 0 over limit / 0 scope gaps / one false-positive PREVENT unwrap warning in integration-test code; check-release PASS count=4 limit=5; D-REV-1 sweep zero private-path/host/BDF hits. Recorded remainders: the pre-fix `>=` notice also fired for `v0.1.0-alpha.3` at the limit (unmentioned in D4), the D2 list omits `9b8ca24`, and the traceability one-label sentence was corrected to match this file's delegated measured claim; no other prose rewritten.

@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-25T21:02:21Z",
+ "generated": "2026-12-25T21:06:21Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {

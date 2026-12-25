@@ -22,8 +22,9 @@ here, not a new requirement.
 window that consults a limit of five and uses exactly five changes is
 compliant; the notice exists for the window that could not be stopped in time
 and was closed over the limit. With `>=`, every window cut exactly at the
-limit emits "recovered an overrun" — true of `v0.1.0-alpha.5` and
-`v0.1.0-alpha.6`, both `count=5 limit=5` — which makes the notice meaningless
+limit emits "recovered an overrun" — true of `v0.1.0-alpha.3`,
+`v0.1.0-alpha.5` and `v0.1.0-alpha.6`, each `count=5 limit=5` — which makes
+the notice meaningless
 where it should be rare and alarming. The fix is one comparison, `count >
 limit`. The boundary test tags a two-change window under `max_changes: 2` and
 asserts PASS plus the absence of the notice; the over-limit test beside it

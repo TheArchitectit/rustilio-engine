@@ -16,8 +16,8 @@ HEAD and each is a statement or a gate behaviour contradicted by the code:
   at `:181`.
 - D4: `scripts/check-release.py` `recovered()` selects closed windows with
   `count >= limit`, so a compliant window that uses its whole budget is
-  reported as "recovered an overrun" — observed live for `v0.1.0-alpha.5` and
-  `v0.1.0-alpha.6` at `count=5 limit=5`. The `alpha-rel-03` requirement says
+  reported as "recovered an overrun" — observed live for `v0.1.0-alpha.3`,
+  `v0.1.0-alpha.5` and `v0.1.0-alpha.6`, each at `count=5 limit=5`. The `alpha-rel-03` requirement says
   *more* counted changes than the limit.
 - D5: the `chat-api-02` bound test asserts only the conflicting-pair rejection;
   the "one budget or two equal budgets are accepted" scenario has no

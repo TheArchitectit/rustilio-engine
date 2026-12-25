@@ -27,5 +27,6 @@ where `orev-ruling-bindings` bound them.
 
 ## Evidence vocabulary
 
-Every row in `tasks.md` carries exactly one of measured, inspected, inferred or
-unverified. `NOT_RUN` is a gate disposition, never a pass.
+Every row in `tasks.md` names its evidence as measured, inspected, inferred or
+unverified; a row may delegate its measured claim to the next row. `NOT_RUN` is
+a gate disposition, never a pass.
