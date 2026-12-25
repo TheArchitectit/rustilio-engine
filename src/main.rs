@@ -177,6 +177,7 @@ fn check_cuda(device: usize) -> Result<()> {
     Ok(())
 }
 
+// spec: drv-sel-03
 #[cfg(not(feature = "cuda"))]
 fn no_cuda() -> Error {
     Error::Backend("this binary was built without CUDA; rebuild with --features cuda".into())
@@ -378,7 +379,9 @@ fn run(args: &[String]) -> Result<()> {
                 })?;
                 let context = args.get(4).map_or(Ok(128), |s| {
                     s.parse::<usize>()
-                        .map_err(|_| Error::Request("context must be a positive integer"))
+                        .ok()
+                        .filter(|&n| n > 0)
+                        .ok_or(Error::Request("context must be a positive integer"))
                 })?;
                 rustilio_engine::local_chat_api::serve_verified_model(
                     std::path::Path::new(&args[1]),

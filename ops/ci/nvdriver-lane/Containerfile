@@ -1,0 +1,49 @@
+# GPU acceptance lane image for the nvdriver host.
+#
+# Base: the existing rustilio runner image (same runner contract: Rust 1.100.1,
+# Node, gitleaks, openspec). Everything below is additive:
+#   - stock NVIDIA 580 userspace (libcuda, NVML, PTX JIT, nvidia-smi)
+#   - CUDA 12.8 Update 1 NVRTC (libnvrtc + builtins)
+# No kernel headers, no DKMS, no module and no stub libcuda: the kernel module
+# belongs to the host and stays there.
+#
+# Stage the userspace out of band from the host's installed 580 package:
+#   userspace/lib/libcuda.so.1
+#   userspace/lib/libnvidia-ml.so.1
+#   userspace/lib/libnvidia-ptxjitcompiler.so.1
+#   userspace/bin/nvidia-smi
+#   nvrtc/lib/libnvrtc.so.12
+#   nvrtc/lib/libnvrtc-builtins.so.12.8
+#
+# Build (on a podman host, then `podman save | ssh | podman load`):
+#   podman build -t localhost/devgate-runner-nvdriver:local ops/ci/nvdriver-lane
+#
+# The build fails closed when a required library is missing or a stub libcuda.so
+# would shadow the driver.
+
+ARG BASE_IMAGE=localhost/devgate-runner-rustilio:local
+FROM ${BASE_IMAGE}
+
+USER root
+
+COPY userspace/ /opt/nvidia/userspace/
+COPY nvrtc/ /opt/nvidia/nvrtc/
+
+RUN set -eux; \
+    install -d /usr/lib/x86_64-linux-gnu /usr/bin; \
+    cp -a /opt/nvidia/userspace/lib/*.so* /usr/lib/x86_64-linux-gnu/; \
+    install -m 0755 /opt/nvidia/userspace/bin/nvidia-smi /usr/bin/nvidia-smi; \
+    cp -a /opt/nvidia/nvrtc/lib/*.so* /usr/lib/x86_64-linux-gnu/; \
+    ldconfig; \
+    test -e /usr/lib/x86_64-linux-gnu/libcuda.so.1; \
+    test -e /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1; \
+    test -e /usr/lib/x86_64-linux-gnu/libnvidia-ptxjitcompiler.so.1; \
+    test -e /usr/lib/x86_64-linux-gnu/libnvrtc.so.12; \
+    test -e /usr/lib/x86_64-linux-gnu/libnvrtc-builtins.so.12.8; \
+    test ! -e /usr/lib/x86_64-linux-gnu/libcuda.so; \
+    ! command -v dkms >/dev/null 2>&1; \
+    ! ldd /usr/bin/nvidia-smi | grep -q 'not found'; \
+    ldconfig -p | grep 'libcuda.so.1'; \
+    ldconfig -p | grep 'libnvrtc.so.12'
+
+USER runner

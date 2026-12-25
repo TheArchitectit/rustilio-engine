@@ -1,0 +1,49 @@
+## ADDED Requirements
+
+### Requirement: Checked ingest and stable artifact identity
+Before an artifact is admitted, the engine SHALL validate its manifest, tensor table, shard coverage and byte ranges, and SHALL bind it to `(dev, ino, len, mtime, ctime, whole-file SHA-256, header-coverage state)`; every later read SHALL use the descriptor verified at ingest, and a path reopen resolving to another inode SHALL be rejected even when size and timestamps match.
+
+#### Scenario: Complete artifact with hardlink aliases
+- **WHEN** a complete owned GGUF and its hardlink aliases are ingested
+- **THEN** they resolve to one inode and one identity, and one whole-file SHA-256 is recorded for that inode
+
+#### Scenario: Inode swap or incomplete coverage
+- **WHEN** a reopen resolves to a different inode, a shard is missing, or coverage is partial
+- **THEN** ingest fails closed, no artifact is registered, and a partial set is never reported as a complete base
+
+### Requirement: Shard joins and tensor-level type truth
+For a sharded or mixed-type artifact the engine SHALL join shards by declared index and SHALL check every tensor's dtype, shape, offset and span against the tensor table; filename and `general.file_type` SHALL be advisory. The engine SHALL report discrepancies without reinterpreting bytes or silently changing precision. Contradictions between the checked tensor directory and a required per-tensor manifest or shard declaration SHALL reject the artifact.
+
+#### Scenario: Mixed-type shard set
+- **WHEN** a multi-shard pack declares one file type but its tensor table contains several dtypes
+- **THEN** each tensor is classified from its own table entry and accepted only if a declared operator supports that dtype
+
+#### Scenario: Binding declarations disagree
+- **WHEN** a tensor's dtype or shape contradicts the required per-tensor manifest or another shard
+- **THEN** the join fails with the tensor name and both facts, and no tensor from that artifact executes
+
+### Requirement: One adapter contract and transactional load
+GGUF and native adapters SHALL produce the same checked artifact view for the runtime, SHALL keep container parsing and family layout inside the adapter, and SHALL publish a prepared model only after identity, shards, tensors and the resource budget pass; any failure SHALL drop staged state so that a retry starts from no registered artifact and no reusable partial buffers.
+
+#### Scenario: Same model through both containers
+- **WHEN** an owned model family is inspected through its GGUF and native forms
+- **THEN** both adapters expose the same tensor, metadata and sidecar fields, with container differences confined to the adapter
+
+#### Scenario: Failure mid-load
+- **WHEN** a check fails after some staging has occurred
+- **THEN** the transaction rolls back, no artifact is executable, and the failure names the stage and the offending fact
+
+### Requirement: Absent component tables are declared dependencies, not inferred omissions
+For an artifact whose tensor table lacks a component the graph may require, the engine SHALL record the absence as an explicit dependency state, SHALL NOT infer that the missing tables are optional, scrap or supplied by a nearby file, and SHALL bind a companion set only when a manifest proves its shard index, tensor names, shapes, dtypes and identity against the base. A companion the base requires but no manifest supplies SHALL fail ingest closed.
+
+#### Scenario: Absent tables with no proven companion
+- **WHEN** the DeepSeek 3-shard set (1,042 tensors, corrected sum 116,838,698,912 B) presents `engram_gate` and `engram_kv` but no `engram_embd` table, and no manifest proves the component optional or supplied
+- **THEN** ingest records the artifact as dependency-unknown and does not admit it as a complete executable base, even though all three shards are present
+
+#### Scenario: Proven external companion
+- **WHEN** a manifest binds the 2-of-5 set's `blk.1` and `blk.14` `engram_embd` tables to the base by index, tensor name, shape, dtype and identity
+- **THEN** the companion is admitted as an external part of that artifact and the combined view is checked as one identity, while the 2-of-5 set alone is still rejected as a base
+
+#### Scenario: Missing or unproven required companion
+- **WHEN** the base requires a companion and it is absent, unpaired or fails its check
+- **THEN** ingest fails closed before any tensor is read for the run, names the base identity and the missing or mismatched component, and does not discard the unpaired companion as scrap

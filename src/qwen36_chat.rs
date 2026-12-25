@@ -2,7 +2,7 @@
 use crate::{
     Error, Result, Token,
     gguf::{Index, Metadata},
-    qwen36_tokenizer::Qwen36Tokenizer,
+    qwen36_tokenizer::{CONTROL_IDS as RESERVED, Qwen36Tokenizer},
 };
 use sha2::{Digest, Sha256};
 
@@ -11,7 +11,6 @@ const IM_START: &str = "<|im_start|>";
 const IM_END: &str = "<|im_end|>";
 const MAX_TEXT_BYTES: usize = 256 * 1024;
 const MAX_MESSAGES: usize = 128;
-const RESERVED: std::ops::RangeInclusive<u32> = 248044..=248069;
 pub(crate) const CHAT_ADDITIONAL_STOPS: &[Token] = &[248044];
 
 #[derive(Clone, Copy)]

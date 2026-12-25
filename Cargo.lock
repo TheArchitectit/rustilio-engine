@@ -1100,6 +1100,7 @@ dependencies = [
  "half",
  "httpdate",
  "libc",
+ "libloading",
  "ruzstd",
  "serde",
  "serde_json",

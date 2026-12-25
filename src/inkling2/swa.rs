@@ -515,7 +515,7 @@ pub(super) fn dense(
     input: &[f32],
 ) -> Result<Vec<f32>> {
     finite(input)?;
-    let max_rows = MAX_ROW_ELEMENTS / input.len();
+    let max_rows = (MAX_ROW_ELEMENTS / input.len()).max(1);
     let rows = t.rows() as usize;
     let mut output = Vec::with_capacity(rows);
     for start in (0..rows).step_by(max_rows) {

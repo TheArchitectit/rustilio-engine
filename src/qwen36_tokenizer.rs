@@ -7,6 +7,14 @@ use tokenizers::Tokenizer;
 const ARTIFACT_BYTES: u64 = 12_807_982;
 const ARTIFACT_SHA: &str = "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42";
 
+/// Model output rows the answer-only contract may surface as assistant text.
+/// Anything outside this range — protocol/reasoning control rows
+/// ([`CONTROL_IDS`]) or reserved output rows without raw-tokenizer entries —
+/// is never content and must fail closed.
+pub(crate) const TEXT_IDS: std::ops::Range<u32> = 0..248044;
+/// Protocol/reasoning control rows. Never assistant content on any surface.
+pub(crate) const CONTROL_IDS: std::ops::RangeInclusive<u32> = 248044..=248069;
+
 pub struct Qwen36Tokenizer(Tokenizer);
 
 impl Qwen36Tokenizer {
@@ -40,7 +48,7 @@ impl Qwen36Tokenizer {
     }
     #[cfg(feature = "local-chat-api")]
     pub(crate) fn control_tokens(&self) -> impl Iterator<Item = String> + '_ {
-        (248044..=248069).map(|id| {
+        CONTROL_IDS.map(|id| {
             self.0
                 .id_to_token(id)
                 .expect("pinned control token inventory")
