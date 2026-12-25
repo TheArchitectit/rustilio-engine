@@ -206,6 +206,10 @@ Four full-suite runs, all against this work checkout:
   a limit of 5. Postcheck at the tag: `PASS count=0 limit=5 remaining=5
   latest=v0.1.0-alpha.1 head=0feaba0… next=v0.1.0-alpha.2` with `WARNING: release
   v0.1.0-alpha.1 recovered an overrun: window count=9 reached limit=5`.
+  LI-04 supersedes the candidate over-limit warn-then-pass quoted above as history
+  only: the current gate refuses such a candidate rather than warning, per
+  `openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md`, and
+  that refusal is measured by `python3 -B tests/test_release.py`.
   Prevention marker: `PASS prevention gate: rows=1 named_tests=1`. Both tags are
   cut on the release commit `0feaba0753ccb52d0b001f899c73848c39e49f7a` and
   pushed to the private repository. Tags are never moved or rewritten; a GitHub
