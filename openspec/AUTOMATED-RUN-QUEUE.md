@@ -114,7 +114,7 @@ listed here.
 
 ### Wave 5 status
 
-- [ ] 38 branch reconciliation
+- [~] 38 branch reconciliation — ON HOLD: needs an owner merge/policy decision plus the item-39 Clippy fix and a four-workflow dispatch; automation must skip
 - [ ] 39 CI03 on driver line
 - [x] 40 evidence index
 
