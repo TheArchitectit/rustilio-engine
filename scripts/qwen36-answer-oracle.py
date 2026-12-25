@@ -135,7 +135,7 @@ def main(args):
                 tokens=([seed['winner']] if seed else [])+([] if ended else [winner])
                 state.update(logits=logits.tolist(),ranking=order.tolist(),winner=winner,gap=gap,tokens=tokens,text=tok.decode(tokens,skip_special_tokens=False),finish_reason='stop' if ended else 'length',completion_tokens=len(tokens))
                 WRITE(progress,state)
-                print('Independent answer-only token:',winner,repr(state['text']),state['finish_reason'],'gap',gap,flush=True)
+                print('Independent answer-only token:',winner,repr(state['text']),state['finish_reason'],'gap',gap,flush=True)  # guardrails-allow PREVENT-003: decoded fixture token label, not a credential
     if state['logits'] is not None:
         WRITE(root/f'{purpose}-oracle.json',state)
     if args.derive:
