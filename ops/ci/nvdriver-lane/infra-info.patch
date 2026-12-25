@@ -1,0 +1,194 @@
+# infra-info: nvdriver acceptance lane — review text, NOT APPLIED.
+#
+# Generated against TheArchitectit/infra-info (branch work/rustilio-lane) and
+# validated with `git apply --check` from that checkout. Apply by hand after
+# review:
+#
+#   git -C /mnt/data/git/infra-info apply <this-file>
+#
+# READ FIRST: ucs-ci03 is a diskless CPU node with no GPU. This patch targets a
+# dedicated GPU host or a disposable VFIO guest, using the existing lane wrapper
+# as deployment glue. Applying it to CI03 would fail closed at the device check
+# (exit 6) and start a restart loop. On CI03 only the inventory guard applies,
+# and it is disabled unless DEVGATE_GPU_HOST=1.
+#
+# Full rationale: rustilio-engine docs/research/alternate-driver-support/
+# 04-ci-runner-infra.md §9.
+
+diff --git a/ci-fleet/ucs-ci03-runbook.md b/ci-fleet/ucs-ci03-runbook.md
+index b3a3009..f085fcb 100644
+--- a/ci-fleet/ucs-ci03-runbook.md
++++ b/ci-fleet/ucs-ci03-runbook.md
+@@ -653,3 +653,33 @@ podman containers up; latest heartbeat in the hub (HTTP 200 on
+ `http://ucs03.tailb5b205.ts.net:8443/health`). A transient failed
+ `devgate-runner-ci03@spare1.service` is a budget-watcher stop, not a fault; a
+ transient `systemd-remount-fs.service` failure is the NFS root remount.
++
++## GPU lane: rustilio CUDA acceptance (nvdriver)
++
++`ucs-ci03` has no GPU. This lane runs on a **dedicated GPU host** (or a
++disposable VFIO VM) and is registered here only so the wrapper, inventory and
++tests stay one design. On CI03 the inventory guard keeps it off.
++
++| | |
++|---|---|
++| Host | `gpu01` (dedicated, headless, single tenant) |
++| Runner | `gpu01-nvdriver` |
++| Labels | `gpu-nvdriver` only (never `devgate-rustilio`, never `gpu`) |
++| Image | `localhost/devgate-runner-nvdriver:local` |
++| Work dir | `/_work/nvdriver` |
++| Credentials | `/var/lib/devgate/runner-config/nvdriver` |
++| Inventory | `nvdriver:1`, gated by `DEVGATE_GPU_HOST=1` |
++| Unit | `ci03-lane@nvdriver.service` with `DEVGATE_RUNNER_HOST_PREFIX=gpu01` |
++
++Prerequisites on the GPU host: `nvidia_rs` loaded from cold boot with
++`runtime_engines=1`, `pci_target=<bdf>`, `driver_version=<installed 580>`,
++`uvm_sysfs_compat=1`; `/dev/nvidia{ctl,0,-uvm}` present; both
++`/sys/module/nvidia/initstate` and `/sys/module/nvidia_uvm/initstate` are
++`live`; the stock 580 userspace and NVRTC 12.8 in the image; no stock nvidia
++modules loaded. The wrapper fails closed (exit 6) if the nodes are missing.
++
++Do not enroll this lane on CI03, do not add it to the lane autoscaler, and do
++not give it the podman socket. The CUDA workflow is manual + nightly,
++concurrency 1, and never runs on `pull_request`. Rollback is `./uninstall.sh`
++plus an initramfs rebuild; the full runbook is
++`rustilio-engine/docs/research/alternate-driver-support/04-ci-runner-infra.md`.
+diff --git a/scripts/ci03-lane-runner-start.sh b/scripts/ci03-lane-runner-start.sh
+index 48a28b3..ee8db5e 100644
+--- a/scripts/ci03-lane-runner-start.sh
++++ b/scripts/ci03-lane-runner-start.sh
+@@ -64,6 +64,12 @@ case "$LANE" in
+     REPO=TheArchitectit/rustilio-engine
+     LABELS=devgate-rustilio,fleet
+     IMAGE=localhost/devgate-runner-rustilio:local ;;
++  nvdriver)
++    # GPU lane: one runner, one card, no CPU label. See
++    # docs/research/alternate-driver-support/04-ci-runner-infra.md.
++    REPO=TheArchitectit/rustilio-engine
++    LABELS=gpu-nvdriver
++    IMAGE=localhost/devgate-runner-nvdriver:local ;;
+   *)
+     echo "unknown CI03 lane '$LANE'" >&2
+     exit 2 ;;
+@@ -102,7 +108,9 @@ print(json.load(urllib.request.urlopen(req, timeout=30)).get("token", ""))
+ # `systemctl status` and `ps` expose it to every local user.
+ export RUNNER_TOKEN="$RT"
+ 
+-NAME="ucs03-ci03-${LANE}"
++# The default keeps every existing CI03 runner name stable. A GPU host sets
++# DEVGATE_RUNNER_HOST_PREFIX=gpu01 so the name identifies the real host.
++NAME="${DEVGATE_RUNNER_HOST_PREFIX:-ucs03-ci03}-${LANE}"
+ [ -n "$REPLICA" ] && NAME="${NAME}-r${REPLICA}"
+ WORK_ROOT="${DEVGATE_CI03_WORK_ROOT:-/_work}"
+ CONFIG_ROOT="${DEVGATE_CI03_CONFIG_ROOT:-/var/lib/devgate/runner-config}"
+@@ -168,6 +176,26 @@ case "$LANE" in
+       -e CONTAINER_HOST=unix:///var/run/docker.sock \
+       -e DOCKER_HOST=unix:///var/run/docker.sock \
+       -e XDG_RUNTIME_DIR=/home/runner ;;
++  nvdriver)
++    # The kernel module belongs to the host; the container only consumes the
++    # three stock-named nodes and the /dev/char lookups libcuda needs. The
++    # device check fails closed so a runner never starts on a host whose
++    # nvdriver module or devnodes unit is missing.
++    GPU_DEV_ROOT="${DEVGATE_GPU_DEVICE_ROOT:-/dev}"
++    if [ "${DEVGATE_GPU_DEVICE_CHECK:-1}" = "1" ]; then
++      for n in nvidiactl nvidia0 nvidia-uvm; do
++        [ -c "${GPU_DEV_ROOT}/${n}" ] || {
++          echo "nvdriver lane requires ${GPU_DEV_ROOT}/${n}; is nvidia_rs loaded and nvdriver-devnodes active?" >&2
++          exit 6
++        }
++      done
++    fi
++    set -- "$@" \
++      --device "${GPU_DEV_ROOT}/nvidiactl:/dev/nvidiactl" \
++      --device "${GPU_DEV_ROOT}/nvidia0:/dev/nvidia0" \
++      --device "${GPU_DEV_ROOT}/nvidia-uvm:/dev/nvidia-uvm" \
++      -v /dev/char:/dev/char:ro
++    ;;
+ esac
+ [ "$LANE" = "radical" ] && set -- "$@" --pids-limit 8192 \
+   -v /home/discord/.local/onnxruntime:/home/discord/.local/onnxruntime:ro
+diff --git a/scripts/install-ci03-lanes.sh b/scripts/install-ci03-lanes.sh
+index 2538ecb..0d4fb5b 100644
+--- a/scripts/install-ci03-lanes.sh
++++ b/scripts/install-ci03-lanes.sh
+@@ -24,12 +24,21 @@ LANES=(
+   "rustilio:1"
+ )
+ 
++# GPU lanes are inventory only on a host that has the nvdriver nodes. CI03
++# has no GPU; DEVGATE_GPU_HOST=1 on the GPU host adds this entry. The guard
++# keeps a CI03 reimage from starting a lane that must fail closed.
++GPU_LANES=("nvdriver:1")
++
+ [ "$(id -u)" -eq 0 ] || { echo "run as root on ucs-ci03" >&2; exit 2; }
+ [ -x /usr/local/bin/ci03-lane-runner-start.sh ] \
+   || { echo "wrapper missing: /usr/local/bin/ci03-lane-runner-start.sh" >&2; exit 3; }
+ [ -f /etc/systemd/system/ci03-lane@.service ] \
+   || { echo "unit missing: /etc/systemd/system/ci03-lane@.service" >&2; exit 4; }
+ 
++if [ "${DEVGATE_GPU_HOST:-0}" = "1" ]; then
++  LANES+=("${GPU_LANES[@]}")
++fi
++
+ systemctl daemon-reload
+ for entry in "${LANES[@]}"; do
+   lane="${entry%%:*}"
+diff --git a/scripts/test-ci03-lane-runner.sh b/scripts/test-ci03-lane-runner.sh
+index 484ef53..a1f0a45 100644
+--- a/scripts/test-ci03-lane-runner.sh
++++ b/scripts/test-ci03-lane-runner.sh
+@@ -148,7 +148,52 @@ grep -q -- 'REPO_URL=https://github.com/TheArchitectit/rustilio-engine' "$FAKE_P
+   || fail "rustilio: wrong repository"
+ ! grep -q -- '/run/podman/podman.sock' "$FAKE_PODMAN_LOG" \
+   || fail "rustilio: podman socket leaked into a lane that does not need it"
+-echo 'PASS rustilio carries the Rust gate label without a podman socket' 
++echo 'PASS rustilio carries the Rust gate label without a podman socket'
++
++# The fake environment has no GPU nodes, so the success path disables only the
++# character-device check; the argument assertions still exercise the lane case.
++export DEVGATE_GPU_DEVICE_CHECK=0
++run_lane nvdriver
++grep -q -- '--name ci03-runner-nvdriver ' "$FAKE_PODMAN_LOG" \
++  || fail "nvdriver: wrong container name"
++grep -q -- 'RUNNER_NAME=ucs03-ci03-nvdriver' "$FAKE_PODMAN_LOG" \
++  || fail "nvdriver: wrong runner name"
++grep -q -- 'RUNNER_LABELS=gpu-nvdriver' "$FAKE_PODMAN_LOG" \
++  || fail "nvdriver: labels do not match the workflow's runs-on"
++! grep -q -- 'RUNNER_LABELS=.*devgate-rustilio' "$FAKE_PODMAN_LOG" \
++  || fail "nvdriver: GPU lane must not carry the CPU label"
++grep -q -- 'localhost/devgate-runner-nvdriver:local' "$FAKE_PODMAN_LOG" \
++  || fail "nvdriver: wrong lane image"
++grep -q -- 'REPO_URL=https://github.com/TheArchitectit/rustilio-engine' "$FAKE_PODMAN_LOG" \
++  || fail "nvdriver: wrong repository"
++grep -q -- '--device .*/nvidiactl:/dev/nvidiactl' "$FAKE_PODMAN_LOG" \
++  || fail "nvdriver: /dev/nvidiactl was not passed"
++grep -q -- '--device .*/nvidia0:/dev/nvidia0' "$FAKE_PODMAN_LOG" \
++  || fail "nvdriver: /dev/nvidia0 was not passed"
++grep -q -- '--device .*/nvidia-uvm:/dev/nvidia-uvm' "$FAKE_PODMAN_LOG" \
++  || fail "nvdriver: /dev/nvidia-uvm was not passed"
++grep -q -- '-v /dev/char:/dev/char:ro' "$FAKE_PODMAN_LOG" \
++  || fail "nvdriver: /dev/char lookup path is missing"
++! grep -q -- '/run/podman/podman.sock' "$FAKE_PODMAN_LOG" \
++  || fail "nvdriver: podman socket leaked into the GPU lane"
++echo 'PASS nvdriver carries only the GPU label and the three device nodes'
++
++# The device check must fail closed before podman runs.
++: > "$FAKE_PODMAN_LOG"
++set +e
++DEVGATE_MINT_HELPER="$WORK/bin/gh-app-api" \
++DEVGATE_CI03_WORK_ROOT="$WORK/work" \
++DEVGATE_CI03_CONFIG_ROOT="$WORK/config" \
++DEVGATE_GPU_DEVICE_ROOT="$WORK/no-devices" \
++DEVGATE_GPU_DEVICE_CHECK=1 \
++  bash "$SCRIPT" nvdriver >/dev/null 2>&1
++rc=$?
++set -e
++[ "$rc" -eq 6 ] || fail "nvdriver: missing devices must exit 6, got $rc"
++# The wrapper's early `podman rm -f` clean-up is expected; a `podman run`
++# before the device check is not.
++! grep -q '^run ' "$FAKE_PODMAN_LOG" || fail "nvdriver: podman run started despite missing devices"
++echo 'PASS nvdriver fails closed when the GPU nodes are absent'
+ 
+ set +e
+ run_lane not-a-lane >/dev/null 2>&1

@@ -1,0 +1,22 @@
+## Decisions
+
+- **Owned, complete assets gate release.** A candidate must have identity (device/inode/length/hash), header coverage and a declared role. Qwen4 35B-A3B is primary; Muse Glimmer 30B or Inkling-2-Mini is the second graph. Header facts never prove fit, completeness, pairing or usable context.
+- **Release readiness is a conjunction.** Identity, P0-P4 measurements, quality/tool/error, sustained performance, packaging and controls must all pass. A missing cell is `NOT_RUN` with a blocker, owner and expiry, never a partial pass; `BLOCKED` is a workflow status that maps to `NOT_RUN`.
+- **Expansion is a ledger, not a bundle.** Native, vision embedding parity, speculative verifier-only differential, product surfaces, multi-device and beyond-memory each carry their own gate, asset and evidence. One pass transfers nowhere.
+- **Measurement precedes claims.** Baselines, methodology, cold/warm state and percentiles are declared before runs; decode uses actual predicted tokens, not the requested maximum. Resource budgets come from measured counters per tier and are checked before allocation.
+- **P5 is conditional.** Accelerator evidence is required only when the claimed envelope or behavior needs a GPU. The alternate kernel driver H1 remains independent and blocked; it is not required, and no driver is implemented or tested.
+
+## Interfaces
+
+- **Release manifest:** `{asset identity, header coverage, declared context, tensor types vs labels, sidecar coupling, P0-P5 evidence refs, open gaps}`. Hardlink aliases are one backing asset; each physical allocation or replica still consumes its own budget.
+- **Gate result:** `{PASS | FAIL | NOT_RUN, cell, owner, command, evidence path, blocker, expiry}`. `BLOCKED` is workflow status only and maps to `NOT_RUN` with blocker, owner and expiry; no gate value is `BLOCKED`. Unknown is never `PASS`.
+- **Operator surface:** model select, start/stop, status, fit/reject and logs; the engine serves its own runs. Cross-model routing, cascades and agent orchestration stay outside.
+- **Qualification ledger:** `{track, asset, gate, evidence, owner, status}`, with a separate row for each expansion track and each beyond-memory candidate.
+
+## Tradeoffs
+
+- Depth before breadth: one daily model and one second graph are qualified before the wider backlog; schedule risk is accepted to avoid shallow claims.
+- A single-file GGUF candidate simplifies identity and rollback; mixed-type shard sets (Flash-Next, DeepSeek) stay in admission tests rather than the first release.
+- Native is not inferred from GGUF: Inkling's native pack is a separate qualification, which costs evidence but prevents a container conflation.
+- Conservative `NOT_RUN` entries expose gaps instead of filling them with header or prototype evidence.
+- No download and no unowned checkpoint: the absent Qwen3.6 35B pin stays historical, not a release path. This package selects no final quant, declares no measured result and signs off no release.

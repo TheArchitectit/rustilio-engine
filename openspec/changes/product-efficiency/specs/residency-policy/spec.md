@@ -1,0 +1,99 @@
+# residency-policy (P4.2, proposed)
+
+## ADDED Requirements
+
+### Requirement: Tier placement is a plan, not a label
+
+The engine SHALL emit an explicit placement plan assigning each tensor or segment to GPU memory, RAM or SSD before allocation, and the plan SHALL report per-tier bytes and a declared fallback and reject threshold.
+
+#### Scenario: Plan fits
+- **WHEN** the plan's per-tier bytes fit the resource contract budgets
+- **THEN** the engine allocates in plan order and records the plan as that run's placement identity
+
+#### Scenario: Plan cannot fit
+- **WHEN** no legal assignment fits the declared budgets
+- **THEN** the engine takes the declared visible fallback or rejects before allocating, and never marks the run as fitting
+
+### Requirement: Route locality is traceable to counters
+
+The engine SHALL record per route and memory segment the hit and miss counts and bytes read, and SHALL bound read-ahead by a window declared in the plan.
+
+#### Scenario: Warm route
+- **WHEN** a repeated route reads segments already resident
+- **THEN** the trace shows those hits and the reported locality equals the recorded counters, not an estimate
+
+#### Scenario: Zero-hit route
+- **WHEN** a route's recorded hit count is zero across its declared window
+- **THEN** the run reports the cold route and applies the declared policy instead of describing the path as cached or fast
+
+### Requirement: Cancellation and spill are visible and reversible
+
+The engine SHALL check cancellation at declared segment boundaries, SHALL account spilled and re-read bytes, and SHALL make any budget fallback visible in the result; an unapproved precision, layout or context reduction SHALL NOT substitute for a fallback.
+
+#### Scenario: Cancelled mid-route
+- **WHEN** cancellation is requested between segments
+- **THEN** the run stops at the next boundary, releases its tier allocations, and reports completed and spilled bytes
+
+#### Scenario: Budget exhausted after admission
+- **WHEN** live usage exceeds the plan's budget after admission
+- **THEN** the engine spills per the declared policy or rejects with a budget error naming the tier, and does not silently reduce precision or skip tensors
+
+### Requirement: Row gathers resolve checked rows without promoting whole tables
+
+The engine SHALL resolve every embedding or lookup row gather to a checked `(table identity, row id, row byte range)` tuple, SHALL reject a row id outside the declared row count or addressing padding before any read, and SHALL fetch each row through either a bounded page window or an ingest-verified mapped range. A tall per-layer table SHALL NOT be fetched or promoted whole by default during inference. Record any full promotion explicitly. A virtual mapping is not evidence of residency or I/O; the plan SHALL bound the working set and account for actual page and read-ahead traffic separately from rows returned.
+
+#### Scenario: Random versus contiguous rows
+- **WHEN** the same row ids are gathered as a contiguous run and in random order
+- **THEN** each id resolves to the same checked row range and returns the same bytes; traces show actual fetch counts and coalesced spans for each order, including a tie if both touch the same pages
+
+#### Scenario: Bounded page fetch versus mapped range
+- **WHEN** an 88-byte row straddles two pages in a verified mapping or a bounded page window
+- **THEN** only the 88 checked bytes are returned; the plan accounts for both pages and any read-ahead, and a window too small for the chosen operation must split the read or reject it
+
+#### Scenario: Tall table stays unpromoted
+- **WHEN** a gather touches a small number of rows in the Qwen4 per-layer embedding table (14,080,315,392 B; 88 B per Q5_0 row) or a Flash-Next lookup shard (38,400,184,320 B Q5_1 at 120 B per row, or 32,000,153,600 B Q4_1 at 100 B per row)
+- **THEN** only the requested row ranges are returned and physical reads stay within the page and read-ahead budgets without full-table promotion
+
+#### Scenario: Out-of-range row id
+- **WHEN** a row id is outside the declared row count or addresses padding or another tensor's range
+- **THEN** the gather fails closed before the read and names the table, row id and boundary
+
+### Requirement: Gather rows match an independent reference including repeats and out-of-range
+
+Each row gather SHALL be compared with an independent row reference on pinned ids before graph use, repeated ids SHALL return identical bytes on every occurrence, and an out-of-range id SHALL produce the same typed failure in both paths rather than a substituted row.
+
+#### Scenario: Repeated ids
+- **WHEN** a pinned gather contains an id more than once
+- **THEN** every occurrence returns identical bytes, the independent reference agrees, and the trace reports distinct rows touched separately from total row requests
+
+#### Scenario: Out-of-range parity
+- **WHEN** a pinned id lies outside the reference's declared row count
+- **THEN** the engine and the reference return the same typed out-of-range failure, no row bytes are produced and no read occurs
+
+#### Scenario: Reference disagreement or substituted row
+- **WHEN** the engine and the independent reference disagree on any row, or a failure substitutes zero, a neighboring row or a whole-table decode
+- **THEN** the gather is disabled for that table family and the run stops before graph use
+
+### Requirement: Access traces separate logical from physical amplification
+
+For each route and table the engine SHALL record logical requested bytes, distinct rows or spans touched, physical bytes read, cache or page hits and misses, and the initial cache state. The report SHALL give IO amplification as physical bytes read divided by distinct useful bytes (union of requested ranges in the named observation interval). Undefined ratios, including zero denominators or unavailable physical counters, SHALL be marked unavailable, never estimated.
+
+#### Scenario: Cold then warm gather
+- **WHEN** the same pinned gather runs cold and then warm
+- **THEN** both runs report the same logical bytes and distinct rows, both record actual physical bytes and misses, and equal or worse warm results remain in the report
+
+#### Scenario: Coalescing or cache claim
+- **WHEN** a report claims rows were coalesced or cached
+- **THEN** the recorded fetch spans and hit counts support that claim; cache state is not inferred from the amplification ratio
+
+### Requirement: Expert banks and row tables use separate placement and coalescing policies
+
+The placement plan SHALL declare one policy for expert-bank reads and a separate policy for row-table gathers, SHALL bound the read-ahead window per bank and the page or coalescing window per table, and SHALL NOT retune either policy as a side effect of the other. Expert accounting SHALL use the per-expert packed sub-tensor as its hit/miss and read-ahead unit.
+
+#### Scenario: Expert bank route
+- **WHEN** a routed layer selects 8 of 256 Qwen4 experts, 10 of 512 Flash-Next experts or 6 of 384 DeepSeek experts
+- **THEN** record the visited layer, selected expert IDs, packed ranges, hits, misses and actual transfers separately from row gathers; neither total file size nor the routing fraction determines bytes per step
+
+#### Scenario: Independent policy change
+- **WHEN** the row-gather page or coalescing window changes, or the expert read-ahead window changes
+- **THEN** the other policy's configuration remains unchanged, counters report any shared-cache effects, and a plan that cannot declare the two policies separately is rejected before allocation

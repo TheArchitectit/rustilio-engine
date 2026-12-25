@@ -459,12 +459,21 @@ impl Index {
             return Err(problem("expected a regular GGUF file"));
         }
         let file = File::open(path).map_err(problem)?;
+        Self::inspect_open(&file)
+    }
+
+    /// Inspect a GGUF through an already-open, already-authorized handle. The
+    /// handle's inode is the authority; the path is never reopened here. The
+    /// handle's file offset advances past the header prefix.
+    pub fn inspect_open(file: &File) -> Result<Self> {
         let actual = file.metadata().map_err(problem)?;
         if !actual.is_file() {
             return Err(problem("expected a regular GGUF file"));
         }
         let mut prefix = Vec::new();
-        file.take(MAX_HEADER_BYTES as u64)
+        file.try_clone()
+            .map_err(problem)?
+            .take(MAX_HEADER_BYTES as u64)
             .read_to_end(&mut prefix)
             .map_err(problem)?;
         Self::parse_prefix(&prefix, actual.len())

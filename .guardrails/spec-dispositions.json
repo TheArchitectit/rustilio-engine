@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "dispositions": {
+    "drv-lane-01": {
+      "state": "NOT_RUN",
+      "owner": "rustilio maintainers (decision D-4)",
+      "reason": "The lane contract is designed but no pre-provisioned gpu-nvdriver host exists, so the preflight assertion has never executed."
+    },
+    "drv-lane-03": {
+      "state": "NOT_RUN",
+      "owner": "rustilio maintainers (decision D-4)",
+      "reason": "No lane run has produced an evidence record yet; the runbook defines the six required fields and the NOT_RUN labelling."
+    },
+    "drv-lane-05": {
+      "state": "NOT_RUN",
+      "owner": "rustilio maintainers (decision D-5)",
+      "reason": "Promotion to blocking requires the first green run on the pinned host; that run does not exist and the lane stays advisory."
+    }
+  }
+}

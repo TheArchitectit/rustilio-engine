@@ -2,6 +2,9 @@
 
 #[cfg(feature = "cuda")]
 pub mod cuda;
+#[cfg(feature = "cuda")]
+mod cuda_soname;
+pub mod driver;
 pub mod fixtures;
 #[cfg(feature = "gguf")]
 pub mod gguf;
@@ -15,6 +18,8 @@ pub mod inkling2_text_output;
 pub mod inkling2_tokenizer;
 #[cfg(feature = "local-chat-api")]
 pub mod local_chat_api;
+#[cfg(feature = "cuda")]
+mod nvrtc_compat;
 pub mod pipeline;
 #[cfg(feature = "gguf")]
 pub mod qwen36;
@@ -45,6 +50,7 @@ pub enum Error {
     Request(&'static str),
     InvalidLogits,
     Backend(String),
+    Driver(String),
 }
 
 impl std::fmt::Display for Error {
@@ -54,6 +60,7 @@ impl std::fmt::Display for Error {
             Self::Request(msg) => write!(out, "invalid request: {msg}"),
             Self::InvalidLogits => write!(out, "model returned invalid logits"),
             Self::Backend(msg) => write!(out, "{msg}"),
+            Self::Driver(msg) => write!(out, "{msg}"),
         }
     }
 }

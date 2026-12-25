@@ -1,0 +1,22 @@
+# Tasks — product measurement
+
+## 1. Benchmark contract (P3.1)
+- [ ] 1.1 Pin the P0 baseline ledger and fix the pre-run manifest template.
+- [ ] 1.2 Define the cell key across model/quant, graph, context, feature state, page state and quality gate.
+- [ ] 1.3 Define prefill, TTFT, actual decode, percentile and minimum-sample rules; separate cold/warm cells.
+- [ ] 1.4 Publish the per-model quality gate and the non-comparable rule.
+- [ ] 1.5 Record a cell for each available path, or an explicit NOT_RUN.
+
+## 2. Resource contract (P3.2)
+- [ ] 2.1 Define GPU, RAM and SSD usable budgets with observed reserves.
+- [ ] 2.2 Define weights, KV/recurrent/SWA/repeat/engram, scratch, read-ahead and output terms.
+- [ ] 2.3 Define the long-context step schedule, closure check and limiting-term report.
+- [ ] 2.4 Define fail-before-allocation and the partial-set reject.
+- [ ] 2.5 Define physical versus logical bytes and hardlink dedupe.
+- [ ] 2.6 Define IO, bank/page hit-miss, peak/steady and observation-point counters.
+- [ ] 2.7 Work the Qwen4 38.58 GB / three-hardlink case and one beyond-memory reject.
+- [ ] 2.8 Record a resource snapshot and ambiguity note per available path, or an explicit NOT_RUN.
+
+## 3. Review
+- [ ] 3.1 Check every spec scenario against a concrete artifact or a named NOT_RUN.
+- [ ] 3.2 Confirm no result is called a support, quality or performance claim.

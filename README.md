@@ -35,6 +35,16 @@ cargo run --locked --release --features cuda -- check-cuda 0
 
 `0` is the first visible CUDA device. The command initializes the device, compiles the embedded kernel for its compute capability, loads it, launches work, and checks GPU results against the CPU reference. It checks a 257×17 non-square projection, reuses one uploaded matrix for three dispatches with two distinct inputs, then checks two interleaved workspaces on a 257-wide residual pipeline against independent expected values. Finally it checks all four input tokens of all prepared fixtures, two multi-token contextual prompts, and exact token/stop parity. FP32 numerical checks use `abs(actual - cpu) <= 1e-5 + 1e-5 * abs(cpu)`. Only the final `CUDA parity PASS` line and zero exit status satisfy this gate. Explicit CUDA requests fail rather than silently switching to CPU.
 
+### Alternate kernel drivers (research)
+
+The CUDA userspace is the same under NVIDIA's proprietary kernel module and
+under nvdriver, the clean-room Rust Linux kernel driver, so there is no second
+backend to select. `src/driver.rs` reports which kernel driver it observed and
+`RUSTILIO_CUDA_DRIVER=proprietary|nvdriver` fails closed on a mismatch. No
+nvdriver run exists on any device, and Pascal support upstream is branch-scoped.
+See [the alternate-driver research](docs/research/alternate-driver-support/README.md);
+this is identity reporting, not a support claim.
+
 ### Verified without a GPU
 
 - All three CPU fixture commands return the expected token sequences.

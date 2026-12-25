@@ -1,0 +1,52 @@
+{
+  "description": "Rustilio overlay: alternate-driver policy rules. Merged with the bundled DevGate baseline by rule_id.",
+  "version": "1.0.0",
+  "rules": [
+    {
+      "rule_id": "PREVENT-DRV-001",
+      "name": "CPU fallback on explicit CUDA request",
+      "enabled": true,
+      "pattern": "unwrap_or[_a-z]*\\([^)\\n]*\\bCpu\\b|or_else\\([^)\\n]*\\bCpu\\b|Err\\([^)]*\\)\\s*=>\\s*[^\\n]*\\bCpu\\b|is_err\\(\\)[^\\n]*\\bCpu\\b",
+      "forbidden_context": null,
+      "message": "Explicit CUDA failure is being converted into a CPU run",
+      "severity": "critical",
+      "file_glob": ["*.rs"],
+      "suggestion": "Propagate the backend error; a CUDA request must fail closed."
+    },
+    {
+      "rule_id": "PREVENT-DRV-002",
+      "name": "Unqualified support or verification claim",
+      "enabled": true,
+      "pattern": "(?i)\\b(fully supported|hardware[- ]verified|driver[- ]verified|verified support|production[- ]ready on)\\b",
+      "forbidden_context": "(?i)(NOT[ _]RUN|pending|not yet|unverified|evidence|parity|scenario)",
+      "message": "Unqualified support/verification claim",
+      "severity": "warning",
+      "file_glob": ["*.rs", "*.py"],
+      "scan_comments": true,
+      "suggestion": "State the exact tested cell, or mark it BEHAVIOR-PENDING/NOT_RUN with an owner."
+    },
+    {
+      "rule_id": "PREVENT-DRV-003",
+      "name": "Driver install or load in project files",
+      "enabled": true,
+      "pattern": "(?i)(nvidia-installer|dkms\\s+(install|add)|modprobe\\s+(nvidia|nvdriver)|insmod\\s+\\S+\\.ko|rmmod\\s+nvidia|apt(-get)?\\s+install\\s+\\S*nvidia|pacman\\s+-S\\S*\\s+\\S*nvidia)", "allow_note": "guardrails-allow PREVENT-DRV-003: rule-definition self-match; the pattern literal necessarily names the forbidden commands",
+      "forbidden_context": null,
+      "message": "Driver install/load step in a tracked project file",
+      "severity": "error",
+      "file_glob": ["*"],
+      "suggestion": "CI must never install or load a driver; require a pre-provisioned host."
+    },
+    {
+      "rule_id": "PREVENT-DRV-004",
+      "name": "Private key material committed",
+      "enabled": true,
+      "pattern": "-----BEGIN [A-Z ]*PRIVATE KEY-----|(?i)\\bAKIA[0-9A-Z]{16}\\b",
+      "forbidden_context": null,
+      "message": "Key material in a source file",
+      "severity": "critical",
+      "file_glob": ["*"],
+      "scan_comments": true,
+      "suggestion": "Remove and rotate; secrets belong in the runner's secret store."
+    }
+  ]
+}
