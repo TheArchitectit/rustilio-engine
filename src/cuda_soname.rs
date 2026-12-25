@@ -43,7 +43,7 @@ fn real_dlopen() -> Option<Dlopen> {
         if sym.is_null() {
             None
         } else {
-            Some(unsafe { std::mem::transmute(sym) })
+            Some(unsafe { std::mem::transmute::<*mut c_void, Dlopen>(sym) })
         }
     })
 }
@@ -64,13 +64,13 @@ unsafe extern "C" fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_voi
     }
     // SAFETY: `filename` is a live NUL-terminated string for the call's sake.
     let requested = unsafe { std::ffi::CStr::from_ptr(filename) };
-    if let Some(aliased) = driver_soname_alias(requested.to_bytes()) {
-        if let Ok(preferred) = std::ffi::CString::new(aliased) {
-            // SAFETY: `preferred` is a live NUL-terminated string.
-            let handle = unsafe { real(preferred.as_ptr(), flags) };
-            if !handle.is_null() {
-                return handle;
-            }
+    if let Some(aliased) = driver_soname_alias(requested.to_bytes())
+        && let Ok(preferred) = std::ffi::CString::new(aliased)
+    {
+        // SAFETY: `preferred` is a live NUL-terminated string.
+        let handle = unsafe { real(preferred.as_ptr(), flags) };
+        if !handle.is_null() {
+            return handle;
         }
     }
     // SAFETY: `filename` is forwarded unchanged to the system loader.
