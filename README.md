@@ -59,11 +59,11 @@ The user-level outcome we are aiming at: point the engine at a file you already 
 
 Aim for **one to three changes per alpha**. At five, the local check fails until a valid release tag closes that batch. Each `v0.1.0-alpha.N` tag needs a fresh note here explaining what changed and how to verify it. See [the release guide](docs/RELEASING.md) for what counts and how to check a candidate without publishing it.
 
-## Latest alpha: v0.1.0-alpha.4
+## Latest alpha: v0.1.0-alpha.5
 
-Changed: Close release window #4 — the GAP-DRV-07 exit: one first-only `RUSTILIO_NVRTC` pin policy in both NVRTC selection paths. Runtime `select` now treats a set pin as the sole attempt (no discovery scan, no loader probes) and refuses a failing pin naming the path and blocker instead of advancing to a discovered candidate, matching the offline `compile_ada_ptx`. The loop sits behind a `select_from` seam that takes its attempt list from the pinned argument, with always-run seam tests proving first-only and unpinned iteration. Re-documented by the `nvrtc-pin-first-only` package (MODIFIED `nvrtc-sel-01`/`02` deltas under the owning capability), the driver-offline-preflight addendum #3 and the dated GAP-DRV-07 status line. Cargo rows stay `NOT_RUN` while builds are paused under the page-cache investigation, and this window carries a recovered two-commit overrun of the cadence counter, disclosed rather than rewritten.
+Changed: Close release window #5 — the GAP-DRV-09 exit: the global `dlopen` interposition is bounded to one name and the bound is enumerated. The exported interposer delegates to `interposed_open`, which takes the real loader as a function pointer so the always-run tests can record the forward without a loader or device: only the byte-exact unversioned final component `libcuda.so` rewrites to `libcuda.so.1` path-preserving, every other name forwards, a failed alias open retries the original name, `flags` and a null filename forward unchanged, and exactly one `#[unsafe(no_mangle)]` export exists. Five always-run tests cover the decision table and near misses, prefix preservation, the recorded forward, the two anchor call sites, and the single export. Re-documented by the `cuda-loader-interposer-bound` package (ADDED `drv-sel-07` under the owning `cuda-driver-selection` capability), addendum #4 and the dated GAP-DRV-09 status line; the post-commit audit ticked the evidence-backed rows and its four findings landed as corrections. Cargo rows stay `NOT_RUN` while builds are paused under the page-cache investigation.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.4`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.5`.
 
 ## How the work is run
 
