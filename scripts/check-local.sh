@@ -2,6 +2,16 @@
 # Deterministic local gate; this does not report hardware acceptance.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+
+if [[ $# -eq 0 ]]; then
+  python3 -B scripts/check-release.py
+elif [[ $# -eq 2 && $1 == "--candidate" ]]; then
+  python3 -B scripts/check-release.py --candidate "$2"
+else
+  echo "usage: $0 [--candidate v0.1.0-alpha.N]" >&2
+  exit 2
+fi
+
 cargo fmt --all -- --check
 cargo test --locked
 cargo test --locked --all-features

@@ -124,14 +124,14 @@ The gate SHALL NOT write the failure registry. When a real defect is fixed, a ma
 - **THEN** every earlier byte is unchanged and duplicate failure_ids are rejected
 
 ### Requirement: The first recorded failure prevents reactivation
-The first registry row SHALL record the alpha-entry observation: a dispatchable unsafe alternate-driver workflow draft was moved outside active workflows at `461c9ca` and now sits at `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled`. The named regression SHALL be a static check that scans `.github/workflows/` for a dispatchable workflow whose filename or text carries that lane's markers — `nvdriver`, `nvidia_rs` or a GPU-lane label — rather than relying on the original filename alone, because a copy can be renamed. The check is scoped to this lane and SHALL NOT claim to catch every unsafe workflow. The regression SHALL prevent reactivation only and SHALL NOT be reported as fixing the underlying safety defects.
+The first registry row SHALL record the alpha-entry observation: an unsafe alternate-driver workflow draft was moved outside active workflows at `461c9ca` and now sits at `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled`; the recorded evidence proves only that workflow's location history, not that it could be dispatched. The named regression SHALL be a static check that scans `.github/workflows/` for any workflow file whose filename or text carries that lane's markers — `nvdriver`, `nvidia_rs` or a GPU-lane label — regardless of trigger, rather than relying on the original filename alone, because a copy can be renamed. The check is scoped to this lane and SHALL NOT claim to catch every unsafe workflow. The regression SHALL prevent reactivation only and SHALL NOT be reported as fixing the underlying safety defects.
 
 #### Scenario: moved draft stays inert
 - **WHEN** the prevention test checks the workflows directory at HEAD
-- **THEN** no dispatchable workflow carrying the disabled lane's markers is present and the check passes
+- **THEN** no workflow file carrying the disabled lane's markers is present and the check passes
 
 #### Scenario: reactivation attempt
-- **WHEN** a dispatchable workflow carrying the disabled lane's markers is added under `.github/workflows/`, whatever its filename
+- **WHEN** a workflow file carrying the disabled lane's markers is added under `.github/workflows/`, whatever its filename and trigger
 - **THEN** the named regression fails and the gate blocks release
 
 #### Scenario: safety defect remains open

@@ -53,8 +53,8 @@ This queue defines `scripts/check-release.py`, `scripts/release-policy.json`, `t
 
 ## H — First observed failure prevention
 
-- [ ] 8.1 Commit the first real observation as one registry row: a dispatchable unsafe alternate-driver workflow draft was moved outside active workflows at `461c9ca`. Evidence: the row and its `evidence` field naming the commit and moved path.
-- [ ] 8.2 Add the static regression that blocks when a dispatchable workflow whose filename or text carries the disabled lane's markers (`nvdriver`, `nvidia_rs` or a GPU-lane label) returns under `.github/workflows/`, whatever its filename; state that filename matching alone is not the check. Evidence: pass at HEAD and a renamed fixture that restores the lane markers blocks.
+- [ ] 8.1 Commit the first real observation as one registry row: an unsafe alternate-driver workflow draft was moved outside active workflows at `461c9ca`. Evidence: the row and its `evidence` field naming the commit and moved path.
+- [ ] 8.2 Add the static regression that blocks when any workflow file whose filename or text carries the disabled lane's markers (`nvdriver`, `nvidia_rs` or a GPU-lane label), whatever its trigger, returns under `.github/workflows/`, whatever its filename; state that filename matching alone is not the check. Evidence: pass at HEAD and a renamed fixture that restores the lane markers blocks.
 - [ ] 8.3 State in the row and traceability that the underlying safety defects remain open and unfixed, and that the check is scoped to this lane rather than universal. Evidence: prevention text and an open-defect note.
 
 ## I — Local wiring and scope verification
