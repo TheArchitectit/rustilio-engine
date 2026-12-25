@@ -43,6 +43,7 @@ This is the index for the alpha merge `461c9ca`. [`../README.md`](../README.md) 
 - [`../openspec/changes/product-efficiency/`](../openspec/changes/product-efficiency/) — proposed P4 package; its [`residency-policy` spec](../openspec/changes/product-efficiency/specs/residency-policy/spec.md) is the 88-byte cross-page example in CONTRIBUTING.
 - [`../openspec/changes/recover-cpu-verification/proposal.md`](../openspec/changes/recover-cpu-verification/proposal.md) and [`../openspec/changes/recover-packed-dense/proposal.md`](../openspec/changes/recover-packed-dense/proposal.md) — proposed recovery of verifier evidence and packed-dense replay.
 - [`review-2026/README.md`](review-2026/README.md), [`gaps.md`](review-2026/gaps.md), [`audit/`](review-2026/audit/) and [`snapshots/`](review-2026/snapshots/) — review index, ranked gaps, baseline audits and source snapshots; read the scope note.
+- [`review-2026/g1-platform-review.md`](review-2026/g1-platform-review.md) -- G1 current-upstream compatibility review under its own review identity (a label, not a pin); review only, no transfer.
 - [`research/alternate-driver-support/README.md`](research/alternate-driver-support/README.md) — question, bottom line and non-claims; the five numbered notes follow it.
 - [`GPU-PLAN.md`](GPU-PLAN.md) — proposed lead GPU sequencing for Rust `nvdriver`; live-upstream check via `../scripts/check-nvdriver.py` (no fixed pin), historical citations at an exact snapshot, priority only, no hardware or approval.
 

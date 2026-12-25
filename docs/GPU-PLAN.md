@@ -107,6 +107,13 @@ claim about the current tip. This document set was reviewed at run-start
 review, never a pin, and each execution discovers its own live identity with
 `scripts/check-nvdriver.py` and holds it with `--expect` at handoff.
 
+The current-upstream compatibility review is recorded at
+[`docs/review-2026/g1-platform-review.md`](review-2026/g1-platform-review.md)
+under review identity `107c1110a4d2defad8a6c8e91f38e81ead25d367` (a label, not a
+pin). `526f1d916d6c9eb6f981f4cbe8e168ec9f361e10` is retained as the historical
+review label, and `4df468f70b5034b6bde81078aa619768e1904b9b` is retained for
+historical citations only.
+
 - At that snapshot, `cold_post_admitted` in
   [`src/nvidia/src/gpu/vbios_devinit.rs`](https://github.com/nvdriver/nvdriver/blob/4df468f70b5034b6bde81078aa619768e1904b9b/src/nvidia/src/gpu/vbios_devinit.rs)
   returns false for GTX 1080 IDs and for GP102 on that path. That is one function
@@ -160,7 +167,7 @@ Each step's detail is in the prose below the table; keep the table cells short.
 | Step | Depends on | Deliverable | Gate |
 | --- | --- | --- | --- |
 | G0 Offline preflight | nothing; no device | one dispatch-free preflight proving refusals and fail-closed behavior | refusals name the failing stage, no dispatch |
-| G1 Platform review | G0 | current-upstream compatibility review | review only; no transfer claim |
+| G1 Platform review | G0 | current-upstream compatibility review ([review](review-2026/g1-platform-review.md)) | review only; no transfer claim |
 | G2 Stock Pascal baseline | G0, D-4, approved host | shipped `check-cuda` on the stock driver | exit 0, exact parity line |
 | G3 nvdriver same cell | G1 PASS, G2 PASS, separate contract approval, approved host | `check-cuda` in an isolated guest | parity line, clean unload |
 | G4 CPU oracle and packed design | P0, P1.1, P3.1a, P3.2a, P4.1; no hardware | real-model CPU oracle plus packed-operator design | exact tokens/stop, design reviewed |
@@ -203,11 +210,12 @@ on a double, and no double runs on a device or runner. Any stub or fixture on
 that path that is not a fail-closed proof is removed or replaced before G0 can
 PASS.
 
-**G1 — platform compatibility on paper.** Review the current upstream at the
-run's identity (not a pinned commit) for kernel/module parameters, plus the
-historical cold-POST behavior above. Pass: the review names what current upstream
-does and does not cover and states that neither the matrix nor the historical
-function qualifies the 16 GiB Ada target.
+**G1 — platform compatibility on paper.** The deliverable is
+[`docs/review-2026/g1-platform-review.md`](review-2026/g1-platform-review.md).
+Review the current upstream at the run's identity (not a pinned commit) for
+kernel/module parameters, plus the historical cold-POST behavior above. Pass:
+the review names what current upstream does and does not cover and states that
+neither the matrix nor the historical function qualifies the 16 GiB Ada target.
 
 **G2 — stock Pascal baseline (alternate-driver-support sprint 02).** This is the
 research-control cell (D-REV-3): the research baseline on the proprietary Pascal
