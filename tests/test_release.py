@@ -351,6 +351,18 @@ class TestCountingAndLimits(GateCase):
         self.fx.change("src/five.txt")
         self.assertFail(self.fx.run(), "count=2", "limit=2", "cadence overrun")
 
+    def test_closed_window_at_limit_is_not_recovered(self) -> None:
+        # spec: alpha-rel-03
+        self.fx.install(policy='{"max_changes": 2}')
+        self.fx.change("src/one.txt")
+        self.fx.change("src/two.txt")
+        self.fx.note(1, "Ship the first two substantive fixture changes together.")
+        self.fx.tag("v0.1.0-alpha.1")
+        proc = self.fx.run()
+        self.assertPass(proc)
+        self.assertIn("latest=v0.1.0-alpha.1", proc.stdout)
+        self.assertNotIn("recovered an overrun", proc.stdout)
+
     def test_trailing_blank_readme_edit_counts(self) -> None:
         self.fx.change("src/one.txt")
         self.fx.write("README.md", "# Fixture\n\nNo release yet.\n\n\n")

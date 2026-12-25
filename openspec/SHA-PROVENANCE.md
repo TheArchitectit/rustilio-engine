@@ -63,7 +63,7 @@ records provenance, not proof.
 
 ## Summary
 
-57 packages: **10 pinned**, **46 recorded-no-citations**, **1 new-this-wave**.
+58 packages: **10 pinned**, **47 recorded-no-citations**, **1 new-this-wave**.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
   `driver-offline-preflight`,
@@ -78,8 +78,11 @@ records provenance, not proof.
   `8b1d3d59b4ff29b8b93b26f4e75fec74674f9f2b` (cut from
   `085079c336e31a0ee079fc385cf158fc6362587c`); it cites no full 40-character
   SHA, so it records the authored-at commit as `recorded-no-citations`.
-- `orev-ruling-bindings` is new this wave: cut from base
-  `4f585775a6dd01b485ee83fb473724cea87d9c8e`, with no authored-at commit and no
+- `orev-ruling-bindings` landed at
+  `d76f2f77479113993140cb4c93981375aeb9893f`; it cites no full 40-character
+  SHA, so it records the authored-at commit as `recorded-no-citations`.
+- `review-wave2-corrections` is new this wave: cut from base
+  `afeffd2f0b81c77c24d93b2de7105b54081b4149`, with no authored-at commit and no
   full-40-character citation yet, so it records `new-this-wave` (base only).
 - driver-offline-preflight advances to `pinned` at its last authoring commit
   `7eeb14d4101a74a3ce888921788b8681cd29dbb1`; the four full-SHA identity-chain
@@ -127,7 +130,7 @@ records provenance, not proof.
 | local-inference-2026 | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | nvrtc-generation-selection | 22c34bccff7bda05936388c050b73b2f553c409a | 2026-12-25 | none | recorded-no-citations |
 | nvrtc-pin-first-only | 22c34bccff7bda05936388c050b73b2f553c409a | 2026-12-25 | none | pinned |
-| orev-ruling-bindings | 4f585775a6dd01b485ee83fb473724cea87d9c8e (base) | 2026-12-25 | none | new-this-wave |
+| orev-ruling-bindings | d76f2f77479113993140cb4c93981375aeb9893f | 2026-12-25 | none | recorded-no-citations |
 | product-accelerator | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-core | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-efficiency | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
@@ -151,6 +154,7 @@ records provenance, not proof.
 | qwen36-vocabulary-head | 36ebf8bc7cf4b7b66dea07dd5737239dea830369 | 2026-12-25 | none | recorded-no-citations |
 | recover-cpu-verification | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 1ee096d8e685f5eacebc09af0e607bdf87cac447, 3614cc4b973120b9315d75fd5e964e48d39eb78e, 3d0d44fbf1f2759b8c5a9bc2e020f9549640d8b9, 5ae33acae0270b97c8da6d4e6f441541a709b685 | pinned |
 | recover-packed-dense | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 3614cc4b973120b9315d75fd5e964e48d39eb78e, 5ae33acae0270b97c8da6d4e6f441541a709b685 | pinned |
+| review-wave2-corrections | afeffd2f0b81c77c24d93b2de7105b54081b4149 (base) | 2026-12-25 | none | new-this-wave |
 | session-resident-activations | 36ebf8bc7cf4b7b66dea07dd5737239dea830369 | 2026-12-25 | none | recorded-no-citations |
 | smollm2-cpu | 71deb2f7f9663df7d970ab1f2436ae62eea3f61d | 2026-12-22 | none | recorded-no-citations |
 | strata-parity-baseline | 36ebf8bc7cf4b7b66dea07dd5737239dea830369 | 2026-12-25 | none | recorded-no-citations |

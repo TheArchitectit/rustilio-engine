@@ -48,7 +48,7 @@ Every published capability and requirement is linked to its canonical specificat
 
 ## Active changes
 
-57 active changes are cataloged from their change directories.
+58 active changes are cataloged from their change directories.
 
 | Change | Links |
 |---|---|
@@ -106,6 +106,7 @@ Every published capability and requirement is linked to its canonical specificat
 | Real Qwen3.6 packed language head and first greedy decisions (`qwen36-vocabulary-head`) | [proposal](changes/qwen36-vocabulary-head/proposal.md) · [tasks](changes/qwen36-vocabulary-head/tasks.md) · [design](changes/qwen36-vocabulary-head/design.md) · [traceability](changes/qwen36-vocabulary-head/traceability.md) · [delta: qwen36-vocab/spec](changes/qwen36-vocabulary-head/specs/qwen36-vocab/spec.md) |
 | Recover the CPU verifier evidence (proposed, documentation only) (`recover-cpu-verification`) | [sprint plan](changes/recover-cpu-verification/sprint-plan.md) · [proposal](changes/recover-cpu-verification/proposal.md) · [tasks](changes/recover-cpu-verification/tasks.md) · [design](changes/recover-cpu-verification/design.md) · [traceability](changes/recover-cpu-verification/traceability.md) · [delta: cpu-verifier-replay/spec](changes/recover-cpu-verification/specs/cpu-verifier-replay/spec.md) |
 | Recover packed dense slice replay (proposed) (`recover-packed-dense`) | [sprint plan](changes/recover-packed-dense/sprint-plan.md) · [proposal](changes/recover-packed-dense/proposal.md) · [tasks](changes/recover-packed-dense/tasks.md) · [design](changes/recover-packed-dense/design.md) · [traceability](changes/recover-packed-dense/traceability.md) · [delta: dense-slice-replay/spec](changes/recover-packed-dense/specs/dense-slice-replay/spec.md) |
+| Proposal: apply the six findings of the post-d76f2f7 review (`review-wave2-corrections`) | [proposal](changes/review-wave2-corrections/proposal.md) · [tasks](changes/review-wave2-corrections/tasks.md) · [design](changes/review-wave2-corrections/design.md) · [traceability](changes/review-wave2-corrections/traceability.md) |
 | Session-resident FP32 activations (`session-resident-activations`) | [proposal](changes/session-resident-activations/proposal.md) · [tasks](changes/session-resident-activations/tasks.md) · [design](changes/session-resident-activations/design.md) · [traceability](changes/session-resident-activations/traceability.md) · [delta: resident-fp32-pipeline/spec](changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md) |
 | First real checkpoint on the shared engine (`smollm2-cpu`) | [proposal](changes/smollm2-cpu/proposal.md) · [tasks](changes/smollm2-cpu/tasks.md) · [design](changes/smollm2-cpu/design.md) · [traceability](changes/smollm2-cpu/traceability.md) · [delta: smollm2-cpu/spec](changes/smollm2-cpu/specs/smollm2-cpu/spec.md) |
 | Establish full Strata parity as a program (`strata-parity-baseline`) | [proposal](changes/strata-parity-baseline/proposal.md) · [tasks](changes/strata-parity-baseline/tasks.md) · [design](changes/strata-parity-baseline/design.md) · [traceability](changes/strata-parity-baseline/traceability.md) · [delta: parity-evidence/spec](changes/strata-parity-baseline/specs/parity-evidence/spec.md) |

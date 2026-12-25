@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-25T20:59:56Z",
+ "generated": "2026-12-25T21:02:21Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -31,9 +31,10 @@
     "sources": [
      {
       "path": "tests/test_release.py",
-      "sha256": "bc14be63222f69a717d6d65de7b4ef4171ddf4a73e35b1f47e8b12bf70e2cc66",
+      "sha256": "3b047423e09becfe8b45bc0078bc999299af7ea3a67b1c0a85819158dc9e007b",
       "lines": [
-       273
+       273,
+       355
       ]
      }
     ]
@@ -395,7 +396,7 @@
     "sources": [
      {
       "path": "tests/local_chat_api.rs",
-      "sha256": "91fda8238acc67fcf13aafa74edc1a025e0db9f3b40e911d27496ec5118239f3",
+      "sha256": "2fbf742a12c815fa2f69c7942ded98407da57ece8fa57aca06a1d9774c6b36b8",
       "lines": [
        72
       ]

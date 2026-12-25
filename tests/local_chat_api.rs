@@ -112,6 +112,23 @@ fn loopback_chat_has_structured_stops_usage_and_errors() {
             json!({"prompt_tokens":2,"completion_tokens":1,"total_tokens":3})
         );
     }
+    // One budget or two equal budgets are accepted (spec acceptance scenario).
+    let mut tokens_only = body("ok", 1);
+    tokens_only
+        .as_object_mut()
+        .unwrap()
+        .remove("max_completion_tokens");
+    tokens_only["max_tokens"] = json!(1);
+    let mut equal_pair = body("ok", 1);
+    equal_pair["max_tokens"] = json!(1);
+    for accepted in [tokens_only, equal_pair] {
+        let (status, _, got) = send("POST", PATH, &accepted.to_string(), "");
+        assert_eq!(status, 200, "{got}");
+        assert_eq!(
+            got["usage"],
+            json!({"prompt_tokens":2,"completion_tokens":1,"total_tokens":3})
+        );
+    }
     let mut bad = body("ok", 1);
     bad["stream"] = json!(true);
     let mut unknown = body("ok", 1);
@@ -193,7 +210,8 @@ fn loopback_chat_has_structured_stops_usage_and_errors() {
                 .contains("x-rustilio-stop-reason")
         );
     }
-    assert_eq!(fixture.calls.get(), 3);
+    // Three accepted completions plus the two acceptance-scenario budgets.
+    assert_eq!(fixture.calls.get(), 5);
     for (msg, status, code) in [
         ("too long", 400, "context_length_exceeded"),
         ("backend fault", 503, "inference_failed"),
@@ -204,7 +222,7 @@ fn loopback_chat_has_structured_stops_usage_and_errors() {
         assert_eq!(got["error"]["code"], code);
         assert!(got.get("choices").is_none());
     }
-    assert_eq!(fixture.calls.get(), 6);
+    assert_eq!(fixture.calls.get(), 8);
 }
 
 #[test]

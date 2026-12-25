@@ -682,7 +682,7 @@ device 0: NVIDIA GeForce RTX 4060, sm_89, driver=proprietary (proc_version: NVRM
 
 That is too long for a one-line CLI. `summary()` therefore emits a shortened detail:
 `driver=proprietary (proc_version)`, and `detail()` remains available for the richer
-report. The `check-cuda` output becomes:
+report. The planned `check-cuda` output becomes:
 
 ```
 CUDA device 0: NVIDIA GeForce RTX 4060, sm_89, driver=proprietary (proc_version)
@@ -691,9 +691,13 @@ driver detail: NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.196.11
 CUDA parity PASS (atol=0.00001, rtol=0.00001)
 ```
 
-Two added `println!`s in `check_cuda` (`src/main.rs:92` and `:106`), the frozen PASS line
-untouched (C9). No test asserts either string; `tests/cli.rs` never reaches `check_cuda`
-on a `cuda` build.
+One added `println!` in `check_cuda` for the driver detail, printed after the existing
+`CUDA {description}` line (`src/main.rs:92`); the frozen PASS line stays untouched (C9).
+Both prints are planned, not landed: the `CUDA {description}` line already exists, the
+detail line does not (`grep "driver detail" src/` is empty), and `src/main.rs:106` is the
+pre-existing FP32 matvec metric print, not a diagnostic line this design adds (corrected
+2026-12-25 by review D1). No test asserts either string; `tests/cli.rs` never reaches
+`check_cuda` on a `cuda` build.
 
 Also add a three-line accessor, so a future `serve-*` path can report the driver without
 string-parsing the description:

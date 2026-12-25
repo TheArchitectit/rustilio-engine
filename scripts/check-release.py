@@ -272,7 +272,7 @@ def overrun(count, limit, latest):
 
 def recovered(releases, limit):
     return [f"release {release.tag} recovered an overrun: window count={release.count} "
-            f"reached limit={limit}" for release in releases if release.count >= limit]
+            f"reached limit={limit}" for release in releases if release.count > limit]
 
 
 def finish(count, total, excluded, limit, latest, head, next_tag, candidate, warnings):
