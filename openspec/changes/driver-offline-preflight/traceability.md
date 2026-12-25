@@ -58,6 +58,52 @@ is the class each row would need to close, and no row is closed by plan text.
   G2 or G3, satisfies none of D-REV-4's current same-cell nvdriver requirement,
   and a lane-ladder green row is not a plan-ladder PASS.
 
+## Post-commit audit gaps (2026-12-25, open)
+
+These survived the independent audit's refutation pass (the two majors) or were
+independently re-read at HEAD during the tick pass. Code and tests are not
+patched by the audit; each is an open row in `tasks.md`.
+
+- **preflight-not-on-compile-ptx-path (code defect, open).** The explicit
+  `compile-ptx` command reaches `compile_ada_ptx` (`src/main.rs:415`), and its
+  multi-toolkit/no-pin arm calls `CudaContext::new(0)` (`src/cuda.rs:43`) and
+  `ctx.load_module` through `nvrtc_compat::select` (`src/cuda.rs:53-57`) with no
+  preflight call and no `RUSTILIO_CUDA_DRIVER` enforcement. drv-pf-01's "before
+  any CUDA initialization" and the design's "before any `CudaContext::new`" were
+  false for that explicit CUDA request until the design sentence was qualified
+  in this pass.
+- **drv-pf-07-evidence-vacuous (test defect, open).**
+  `refusals_carry_no_parity_line` (`tests/preflight.rs:309-332`) asserts on the
+  refusal text, but the parity line is stdout (`src/main.rs:176`) and cannot
+  appear in an error's Display, so no always-run test observes drv-pf-07.
+- **nvrtc-refusal-names-no-path (code defect, open).** `resolve_nvrtc`
+  (`src/driver/preflight.rs:142-167`) pushes each generation failure as bare
+  `err.to_string()` and does not format the pin path into the pin refusal, so
+  the "naming the pin" and "naming each candidate's blocker" clauses of
+  drv-pf-04 and drv-pf-03 depend on the injected seam's error text.
+- **audit-residuals-2026-12-25 (minor, open).**
+  - `tests/preflight.rs:23` (drv-pf-06s2) credits
+    `real_pin_compiles_to_pinned_selection` with checking the pin stage, but it
+    is the `#[ignore]`d compile-success test and produces no refusal; the
+    always-run pin test uses `contains(STAGE_NVRTC_PIN)`, not an exact stage
+    prefix.
+  - `tests/preflight.rs:433-456` asserts only that the fixture is visible to
+    discovery; `order_candidates` may select another installed toolkit, so the
+    "gated on the recorded toolkit" wording overstates the evidence.
+  - `staged()` (`src/driver/preflight.rs:169-177`) preserves `Error::Driver` at
+    the NVRTC stages, while the invariant at `:103-105` says NVRTC failures are
+    `Error::Backend`.
+  - `order_candidates` canonicalizes on the host filesystem outside the
+    `NvrtcSources` seam (`src/nvrtc_compat/discovery.rs:93` via
+    `src/driver/preflight.rs:150`); the design discloses this at `:36-37` but
+    `tests/preflight.rs:37-38` still calls the doubles the only I/O seam.
+  - the preflight module's spec tag list stops at drv-pf-09
+    (`src/driver/preflight.rs:14-15`), so the rebuilt ledger maps drv-pf-10..12
+    to zero sources.
+  - an invalid non-empty `RUSTILIO_CUDA_DRIVER` string (the `parse_policy`
+    error arm) has no always-run test; `non_utf8_driver_value` covers only
+    `VarError::NotUnicode`.
+
 ## Staging map
 
 The scenarios' resolution of the two families' overlapping prose is fixed:

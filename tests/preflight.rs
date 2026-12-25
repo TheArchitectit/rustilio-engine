@@ -14,15 +14,14 @@
 //! - drv-pf-02s1 `known_kind_mismatch_refuses_at_driver_identity`.
 //! - drv-pf-02s2 `both_parts_banner_marker_wins_at_driver_identity` and `marker_win_passes_identity_and_names_the_next_stage`.
 //! - drv-pf-03s1 `empty_candidate_set_refuses_at_generation` and `all_candidates_fail_names_every_path_and_blocker`.
-//! - drv-pf-03s2 `real_discovery_compiles_to_discovered_selection` (#[ignore], fixture-pinned).
+//! - drv-pf-03s2 `real_discovery_compiles_to_discovered_selection` (#[ignore], fixture-visible); it asserts the fixture is visible to discovery, not that the fixture rather than another installed toolkit compiled (audit residual).
 //! - drv-pf-04s1 `failing_pin_refuses_at_pin_without_advancing`.
 //! - drv-pf-04s2 "no pin and no generation" is `empty_candidate_set_refuses_at_generation`; pin-compiles is `real_pin_compiles_to_pinned_selection` (#[ignore]).
 //! - drv-pf-05s1 `unreadable_identity_refuses_at_identity`.
 //! - drv-pf-05s2 structural: `Require(Unknown)` rejected at `enforce()` in `tests/driver.rs`; `parse_policy` can never construct it.
 //! - drv-pf-06s1 stage names asserted across every refusal test above.
-//! - drv-pf-06s2 `failing_pin_refuses_at_pin_without_advancing` and `real_pin_compiles_to_pinned_selection` check exactly `preflight/nvrtc-pin`.
-//! - drv-pf-07s1 `refusals_carry_no_parity_line`.
-//! - drv-pf-07s2 `refusals_carry_no_parity_line` includes the identity-stage refusal.
+//! - drv-pf-06s2 `failing_pin_refuses_at_pin_without_advancing` checks the `preflight/nvrtc-pin` stage substring; `real_pin_compiles_to_pinned_selection` is the #[ignore]d compile-success path and produces no refusal. An exact-stage assertion is owed (audit residual).
+//! - drv-pf-07s1/s2 `refusals_carry_no_parity_line` exercises refusal texts only; it cannot observe the stdout parity line (`src/main.rs:176`), so drv-pf-07 needs a process-level assertion (named gap `drv-pf-07-evidence-vacuous`).
 //! - drv-pf-08s1 `failing_doubles_refuse_without_dispatch` (no library, no device).
 //! - drv-pf-08s2 structural: the call site runs after the library-presence gate (`src/cuda.rs:78`) and no context is created on refusal (review).
 //! - drv-pf-09s1 `stale_pin_refuses_at_pin`.
@@ -35,9 +34,11 @@
 //! - drv-pf-12s2 structural: any inventory finding is removed or replaced before G0 can PASS (`tasks.md`).
 //!
 //! This suite runs with no CUDA library, no context and no device: the injected
-//! doubles are the ONLY I/O seam, so every refusal below is produced without a
-//! dispatch (drv-pf-08). The static half -- preflight.rs imports no
-//! `cudarc::driver`, `CudaContext` or `load_module` -- is verified by review.
+//! doubles are the only injection seam. Ordered candidate discovery still
+//! canonicalizes paths on the host filesystem outside the seam (audit
+//! residual), so every refusal below is produced without a dispatch (drv-pf-08).
+//! The static half -- preflight.rs imports no `cudarc::driver`, `CudaContext` or
+//! `load_module` -- is verified by review.
 
 #![cfg(feature = "cuda")]
 
@@ -198,8 +199,9 @@ fn both_parts_banner_marker_wins_at_driver_identity() {
 #[test]
 fn marker_win_passes_identity_and_names_the_next_stage() {
     // drv-pf-02 s2 + drv-pf-03 s1: the same both-parts banner with a matching
-    // assertion PASSES the identity stage (the refusal names the NEXT stage),
-    // which proves the marker -- not the prefix -- decided the kind.
+    // assertion moves the refusal to the NEXT stage, which shows the identity
+    // stage did not refuse. The pass itself is an inference from a refusal and
+    // is not claimed as success evidence from a double (D-REV-2).
     let fake = Fake::default().with_version(BOTH_BANNER);
     let text = refusal_text(&fake, &FakeNvrtc::default(), Ok("nvdriver".into()), None);
     assert!(text.contains(STAGE_NVRTC_GENERATION), "{text}");

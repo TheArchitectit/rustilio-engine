@@ -268,6 +268,15 @@ Seven full-suite runs, all against this work checkout:
   with a full budget. Tag `v0.1.0-alpha.2` is cut on the release-note commit
   `c475c962b8b75b4b1493bd20eb83f7ffe75a9f63` and pushed; no GitHub Release
   object was created.
+- **Release gate record (window #3).** The window held 5 counted first-parent
+  changes against limit=5 (`e802a3b`, `31286d6`, `d8b8845`, `0c54cad`,
+  `7eeb14d`), so it closed at the cadence limit. Postcheck at the tag: `PASS
+  count=0 limit=5 remaining=5 latest=v0.1.0-alpha.3 head=0d1ba972… next=v0.1.0-alpha.4`
+  with `WARNING: release v0.1.0-alpha.3 recovered an overrun: window count=5
+  reached limit=5` and `total=18 excluded=2`. Tag `v0.1.0-alpha.3` is cut on the
+  README-note commit `0d1ba972fcd91b1df58389f96608d55111b75aa4` and pushed; no
+  GitHub Release object was created. No candidate-mode line is recorded for this
+  window.
 
 The run 1 defect fixes are part of this change and are subject to the same
 post-commit independent audit as every other task checkbox: a task is never

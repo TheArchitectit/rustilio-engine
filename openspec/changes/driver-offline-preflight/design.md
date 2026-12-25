@@ -35,10 +35,14 @@ three-argument shape, recorded in the addendum section below.
   wraps the existing discovery and compile functions unchanged. The preflight
   adds no probe or library I/O of its own beyond the seam calls; ordering still
   canonicalizes the discovered candidate paths on the host filesystem.
-- It runs before any `CudaContext::new` (`src/cuda.rs:91`) and before any
-  dispatch. In `Cuda::new` the call site is the former `resolve_from` position
-  (`src/cuda.rs:85-90`), broadened to the unified preflight; the library-presence
-  gate (`src/cuda.rs:78`) still outranks identity.
+- It runs before `CudaContext::new` on the `Cuda::new` path (`src/cuda.rs:91`)
+  and before any dispatch there. In `Cuda::new` the call site is the former
+  `resolve_from` position (`src/cuda.rs:85-90`), broadened to the unified
+  preflight; the library-presence gate (`src/cuda.rs:78`) still outranks
+  identity. The explicit `compile-ptx` command is not routed through this
+  preflight: its multi-toolkit/no-pin arm reaches `CudaContext::new(0)`
+  (`src/cuda.rs:43`) and a module load (`src/cuda.rs:53-57`) directly, which is
+  the open gap `preflight-not-on-compile-ptx-path`.
 - It never selects a backend. Selection stays explicit in the build; the
   preflight observes and enforces.
 
