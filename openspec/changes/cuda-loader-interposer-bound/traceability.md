@@ -40,12 +40,12 @@ cargo-driven proof `NOT_RUN`.
 - **Docs:** `# Bound` module section (`src/cuda_soname.rs:13-40`); the
   duplicated table in `src/cuda.rs` is now the two-line pointer comment
   (`src/cuda.rs:420-421`).
-- **Tests:** `src/cuda_soname.rs` `tests` module (`:124-279`) --
+- **Tests:** `src/cuda_soname.rs` `tests` module (`:124-295`) --
   `driver_alias_decision_table_covers_exact_name_and_near_misses` (`:165-207`),
   `driver_alias_preserves_the_directory_prefix_and_other_bytes` (`:211-217`),
   `interposer_forwards_the_alias_first_then_the_original_name` (`:224-252`),
   `anchor_call_sites_remain_at_the_cuda_entry_points` (`:257-265`),
-  `exactly_one_symbol_is_interposed` (`:270-278`).
+  `exactly_one_symbol_is_interposed` (`:274-295`).
 
 ## Named gaps
 

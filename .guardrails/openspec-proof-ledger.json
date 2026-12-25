@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-25T20:21:36Z",
+ "generated": "2026-12-25T20:31:38Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -150,7 +150,7 @@
     "sources": [
      {
       "path": "src/cuda_soname.rs",
-      "sha256": "6a2b06273438b576a6621cf6d63b1dc83341f06597d546affe7f2293bebb3a86",
+      "sha256": "d67d3717da39ccef6c5d05467e7c85e60eb125e7178ca384009f998e9bbb3f24",
       "lines": [
        1
       ]

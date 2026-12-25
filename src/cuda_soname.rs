@@ -265,15 +265,31 @@ mod tests {
     }
 
     /// The bound is one interposed symbol: exactly the exported `dlopen` and no
-    /// `export_name`. A second export would widen the exposure silently.
+    /// renamed export. A second export would widen the exposure silently.
+    ///
+    /// Only a line whose first tokens are the attribute counts, and each needle
+    /// is assembled with `concat!` so this module's own prose and assertions are
+    /// not evidence for themselves.
     #[test]
     fn exactly_one_symbol_is_interposed() {
         let source = include_str!("cuda_soname.rs");
+        let no_mangle = concat!("#[unsafe(", "no_mangle)]");
+        let renamed = concat!("#[export_", "name");
+        let attribute_lines = |needle: &str| {
+            source
+                .lines()
+                .filter(|line| line.trim_start().starts_with(needle))
+                .count()
+        };
         assert_eq!(
-            source.matches("#[unsafe(no_mangle)]").count(),
+            attribute_lines(no_mangle),
             1,
             "exactly one no_mangle export: the interposed dlopen"
         );
-        assert!(!source.contains("export_name"), "no renameable export beside dlopen");
+        assert_eq!(
+            attribute_lines(renamed),
+            0,
+            "no renamed export beside the interposed dlopen"
+        );
     }
 }

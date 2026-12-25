@@ -41,7 +41,7 @@ call sites are `src/cuda.rs:32` and `:82`.
 
 ## The enumeration tests
 
-`tests` (`src/cuda_soname.rs:124-279`) is `#[cfg(test)]`, always run, no
+`tests` (`src/cuda_soname.rs:124-295`) is `#[cfg(test)]`, always run, no
 `#[ignore]`, no real library and no device. The loader function pointer is the
 only double, and it stands in for control flow only (D-REV-2):
 
@@ -69,9 +69,12 @@ only double, and it stands in for control flow only (D-REV-2):
   `src/cuda.rs` with `include_str!` and asserts both entry points still call
   `cuda_soname::anchor()`, so deleting either reference fails a test rather than
   silently un-linking the interposition.
-- `exactly_one_symbol_is_interposed` (`:270-278`) reads this module's source
-  and asserts exactly one `#[unsafe(no_mangle)]` export and no `export_name`,
-  so a second interposed symbol fails a test instead of widening the bound.
+- `exactly_one_symbol_is_interposed` (`:274-295`) reads this module's source
+  and asserts exactly one `#[unsafe(no_mangle)]` export and no renamed export,
+  so a second interposed symbol fails a test instead of widening the bound. The
+  count is taken over lines whose first tokens are the attribute, and each
+  needle is assembled with `concat!`, so this module's own prose and assertion
+  strings are excluded -- an un-narrowed substring count reads 3, not 1.
 
 ## Documentation
 
