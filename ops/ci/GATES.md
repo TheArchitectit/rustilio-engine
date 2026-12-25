@@ -293,6 +293,20 @@ Seven full-suite runs, all against this work checkout:
   builds-paused, so the note's "proving" describes their designed property; the
   exit's measured proof row is `NOT_RUN(builds paused)` in the package tasks.
 
+- **Release gate record (window #5).** The window held 5 counted first-parent
+  changes against limit=5: the window-#4 record commit `6506d15`, the GAP-DRV-07
+  post-commit audit round `085079c`, and the GAP-DRV-09 wave `929a51b` (bounded
+  interposer code and tests), `8b1d3d5` (the `cuda-loader-interposer-bound`
+  package and registers) and `8327a7f` (post-audit corrections: the one-symbol
+  test, GAP-DRV-03 location, the 27/59 proof disposition). The cadence gate
+  instructed the cut at the limit (`FAIL: cadence overrun: count=5 since
+  v0.1.0-alpha.4 reached limit=5; create v0.1.0-alpha.5 now`); the README-note
+  commit is free. Postcheck at the tag: `PASS count=0 limit=5 remaining=5
+  latest=v0.1.0-alpha.5 head=a9fe192… next=v0.1.0-alpha.6` with `total=29
+  excluded=4`. Tag `v0.1.0-alpha.5` is cut on the README-note commit
+  `a9fe19209dac72ba45bc8c8adc6fffe0d9f1838a` and pushed; no GitHub Release
+  object was created. No candidate-mode line is recorded for this window.
+
 The run 1 defect fixes are part of this change and are subject to the same
 post-commit independent audit as every other task checkbox: a task is never
 complete merely because a script exists.
