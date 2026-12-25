@@ -319,6 +319,61 @@ pub struct NativeScalarSecondRepeatPassPrefixStep {
 
 const REPEAT_INTERIOR_OFFSET: usize = FIRST_CORE_BLOCK_END - (CORE_START + 1);
 
+const TEXT_FINAL_LAYER: usize = LAYERS - 1;
+const TEXT_LOCAL_CODA_VISITS: usize = TEXT_FINAL_LAYER - CORE_END;
+const TEXT_PREFIX_VISITS: usize = CORE_END + 2 * (CORE_END - CORE_START);
+const TEXT_PREFIX_GLOBAL_VISITS: usize = 7;
+const TEXT_LOCAL_VISITS: usize =
+    TEXT_PREFIX_VISITS - TEXT_PREFIX_GLOBAL_VISITS + TEXT_LOCAL_CODA_VISITS;
+const TEXT_GLOBAL_VISITS: usize = TEXT_PREFIX_GLOBAL_VISITS + 1;
+
+/// Logical K/V payload plan for one tagged scalar native text request.
+/// This includes only FP16 page payload, not host memory, allocator overhead,
+/// global page tables, weights, ShortConv state or computation scratch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NativeScalarTextKvPlan {
+    context: u32,
+    per_local_visit: usize,
+    per_global_visit: u64,
+}
+
+impl NativeScalarTextKvPlan {
+    /// Plan for the declared context without opening a model or allocating
+    /// pages. An out-of-envelope context fails like body construction.
+    pub fn for_context(context: u32) -> Result<Self> {
+        Ok(Self {
+            context,
+            per_local_visit: reserved_local_payload_bytes(context)?,
+            per_global_visit: staged_global_payload_bytes(context)?,
+        })
+    }
+
+    /// The declared context used for page rounding, in token positions.
+    pub fn context(self) -> u32 {
+        self.context
+    }
+
+    /// Payload reserved at construction across the forty local visit caches.
+    pub fn reserved_local_bytes(self) -> u64 {
+        TEXT_LOCAL_VISITS as u64 * self.per_local_visit as u64
+    }
+
+    /// Maximum staged page payload across the eight global visit caches;
+    /// the full value is not allocated at construction.
+    pub fn staged_global_ceiling_bytes(self) -> u64 {
+        TEXT_GLOBAL_VISITS as u64 * self.per_global_visit
+    }
+
+    /// Minimum caller-supplied K/V payload cap for this context.
+    pub fn required_cap_bytes(self) -> u64 {
+        self.reserved_local_bytes() + self.staged_global_ceiling_bytes()
+    }
+
+    fn coda_bytes(self) -> u64 {
+        TEXT_LOCAL_CODA_VISITS as u64 * self.per_local_visit as u64 + self.per_global_visit
+    }
+}
+
 /// Fixed 48-visit native scalar text body from embedding vector to coda end.
 /// The caller owns input embedding, output depth/head and token selection.
 pub struct NativeScalarTextBody<'a, R> {
@@ -903,18 +958,14 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         max_positions: u32,
         max_kv_payload_bytes: u64,
     ) -> Result<NativeScalarTextBody<'_, R>> {
-        let local = reserved_local_payload_bytes(max_positions)?;
-        let global = staged_global_payload_bytes(max_positions)?;
-        let last = LAYERS - 1;
-        let coda_local = CORE_END..last;
-        let coda_bytes = coda_local.len() as u64 * local as u64 + global;
-        let core_visits = CORE_END + 2 * (CORE_END - CORE_START);
-        let minimum = (core_visits as u64 - 7) * local as u64 + 7 * global + coda_bytes;
-        if minimum > max_kv_payload_bytes {
+        let plan = NativeScalarTextKvPlan::for_context(max_positions)?;
+        if plan.required_cap_bytes() > max_kv_payload_bytes {
             return Err(invalid(
                 "native text body K/V payload exceeds declared budget",
             ));
         }
+        let last = TEXT_FINAL_LAYER;
+        let coda_local = CORE_END..last;
         for layer in coda_local.clone() {
             self.check_local_prelude_layer(layer)?;
         }
@@ -930,18 +981,23 @@ impl<R: Read + Seek> NativeTensorReader<R> {
         }
         let first = self.start_native_scalar_second_repeat_pass_prefix(
             max_positions,
-            max_kv_payload_bytes - coda_bytes,
+            max_kv_payload_bytes - plan.coda_bytes(),
         )?;
         let reader = &mut *first.first.first.first.first.first.first.first.reader;
         let mut coda = Vec::with_capacity(coda_local.len() + 1);
         for layer in coda_local {
-            coda.push(VisitCore::load(reader, layer, max_positions, local)?);
+            coda.push(VisitCore::load(
+                reader,
+                layer,
+                max_positions,
+                plan.per_local_visit,
+            )?);
         }
         coda.push(VisitCore::load_with_cache(
             reader,
             last,
             max_positions,
-            NativeScalarFp16Kv::with_staged_global_payload(max_positions, global)?,
+            NativeScalarFp16Kv::with_staged_global_payload(max_positions, plan.per_global_visit)?,
         )?);
         Ok(NativeScalarTextBody { first, coda })
     }
@@ -5268,6 +5324,14 @@ mod tests {
         }
         assert_eq!(reader.source.requested.len(), 3);
         let mut body = reader.start_native_scalar_text_body(2, cap).unwrap();
+        let global_visit_slots: Vec<_> = coda_cores(&body)
+            .enumerate()
+            .filter_map(|(slot, visit)| {
+                (visit.cache.mode() == super::super::NativeScalarKvMode::Global).then_some(slot)
+            })
+            .collect();
+        assert_eq!(coda_cores(&body).count(), 48);
+        assert_eq!(global_visit_slots, [5, 11, 17, 23, 29, 35, 41, 47]);
         assert!(body.prepare(&[0.0]).is_err());
         let mut trace = Vec::new();
         for p in 0..2 {

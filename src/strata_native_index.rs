@@ -45,7 +45,8 @@ pub use first_local_visit::{
     NativeScalarSecondRepeatPassPrefixStep, NativeScalarSecondRepeatPrefix,
     NativeScalarSecondRepeatPrefixDraft, NativeScalarSecondRepeatPrefixStep, NativeScalarTextBody,
     NativeScalarTextBodyDraft, NativeScalarTextBodyStep, NativeScalarTextHeadDraft,
-    NativeScalarTwoLocalDraft, NativeScalarTwoLocalPrelude, NativeScalarTwoLocalStep,
+    NativeScalarTextKvPlan, NativeScalarTwoLocalDraft, NativeScalarTwoLocalPrelude,
+    NativeScalarTwoLocalStep,
 };
 mod gqa;
 pub use gqa::{NativeScalarGqa, NativeScalarGqaInputs, NativeScalarGqaOutput};
