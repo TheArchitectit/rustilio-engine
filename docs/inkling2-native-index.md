@@ -198,3 +198,16 @@ The exact short CLI validation uses a test-only file restored from pinned SQ10 r
 `NativeTensorReader<File>::with_native_static_cache` opts a local immutable model reader into first-fit retention of exact raw read windows in the validated Section 1 descriptors for repeated physical layers 6-17. Passing zero disables it; `open` and the CLI still default to no cache. The byte cap is a raw payload limit up to 512 MiB; an independent entry limit bounds the metadata. The cache does not retain experts, embeddings, the vocabulary head or windows crossing indexed tensor boundaries. The reader does not retry a failed read as a success, and retains bytes only after an exact read succeeds. No eviction, prefetch, external cache file, or device placement is added.
 
 A file must stay unchanged for the entire reader lifetime. Open a fresh reader after changing a model. A hit copies already-read bytes instead of advancing the underlying file cursor. Cache data is reader-local; a new request still gets its own decoder, K/V and lag state. The stats count hits and retained raw payload, not physical disk I/O, allocator overhead or total memory. An opt-in two-token controlled SQ10 check compares unretained and retained output, then aborts and restarts a request on the same cached reader. This is a controlled correctness gate, not a full-file, speed or memory benchmark.
+
+### Scalar text K/V payload planning without a model read
+
+`NativeScalarTextKvPlan::for_context(context)` reports the same minimum K/V
+payload cap enforced by text body construction. It can run before opening a
+model. It separates forty local visit caches reserved at construction from
+eight global visit caches whose pages are allocated as needed. Each FP16
+page holds 64 positions and 256 KiB of payload per visit. Local reservation
+stops growing at 1,024 positions; the global ceiling follows the declared
+context. Contexts 1 through 64 require a 12 MiB K/V payload cap, of which
+10 MiB is reserved local payload. A valid plan does not mean a model is
+available, that the host has enough memory, or that the declared context has
+been tested. It does not count weights, page tables, other state, or scratch.
