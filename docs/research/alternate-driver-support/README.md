@@ -1,5 +1,19 @@
 # Alternate driver support — research index
 
+> **Current alpha status (2026-12-25). This overrides the dated notes below.**
+> Main is now the alpha merge `461c9ca`; its parents are native main `f077294`
+> and research `1425ee1`, and `f077294` is not the merged head. The merged tree
+> tracks its gate inputs (`.guardrails/scope.json`, `openspec/gate-config.json`
+> and `.guardrails/spec-dispositions.json`); `.devgate/` holds only untracked
+> optional local tools. The CUDA workflow is inert at
+> `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled` and cannot be dispatched.
+> The 2026-12-23 base note below (based on `244db17`) and every workflow, scope
+> and approval statement in the historical sections are dated research claims.
+> The historical administrative holds are superseded as current state, not
+> renewed, and this notice grants no approval and authorizes no work. Read this
+> material only as background for driver work; it is not a mandate to build,
+> load or run anything.
+
 **Date:** 2026-12-23
 **Status:** research only. No driver installed, no module loaded, no GPU state touched.
 
