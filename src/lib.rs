@@ -2,6 +2,8 @@
 
 #[cfg(feature = "cuda")]
 pub mod cuda;
+#[cfg(feature = "cuda")]
+mod cuda_soname;
 pub mod driver;
 pub mod fixtures;
 #[cfg(feature = "gguf")]
