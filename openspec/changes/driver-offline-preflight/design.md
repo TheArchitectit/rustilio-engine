@@ -373,3 +373,57 @@ reviewed only, and the cargo evidence is `NOT_RUN(builds paused: page-cache
 investigation)`. The preflight's own first-only offline policy is unchanged, so
 the two paths now agree; drv-pf-04's parenthetical was reworded in this wave to
 describe the former divergence as pre-exit and point at this exit.
+
+## Addendum 2026-12-25 #4: the GAP-DRV-09 exit is implemented on code
+
+`GAP-DRV-09` (`docs/review-2026/gaps.md:180`) is the F9 exposure: the process
+exports a global `#[unsafe(no_mangle)]` `dlopen` (`src/cuda_soname.rs`) that
+redirects exactly the unversioned `libcuda.so` and forwards every other name.
+The exit gate is a test that enumerates the interposer's effect and shows only
+the intended name changes, with the exposure bounded and documented.
+
+The implemented contract, read from the code before asserting it: the alias
+matches the **final path component** after the last `/`, byte-exact against
+`b"libcuda.so"`, and rewrites only that component to `libcuda.so.1`, copying
+every byte before it unchanged. The test module
+(`src/cuda_soname.rs`, always-run `#[cfg(test)]`, no `#[ignore]`, no real
+library, no real loader call) now carries:
+
+- `driver_alias_decision_table_covers_exact_name_and_near_misses` -- the one
+  intended change for the bare and path spellings; prefix-only behaviour for a
+  non-final component (`libcuda.so.bak/libcuda.so`); duplicate separators and a
+  non-UTF-8 prefix preserved; and pass-through for `libcuda.so.1`,
+  `libcuda.so.12`, `libcuda.so.stub`, `libcuda.so.bak`, `libcuda.so64`,
+  `libcuda.so64_12`, `xlibcuda.so`, `libcudart.so`, `libnvrtc.so.12`,
+  `libnvidia-ml.so.1`, `libc.so.6`, empty, `/`, and the trailing-slash forms
+  (`libcuda.so/`, `libcuda.so//`) whose final component is empty.
+- `driver_alias_preserves_the_directory_prefix_and_other_bytes` -- the rewrite
+  is the prefix plus `libcuda.so.1`, exactly two bytes longer, nothing else
+  touched.
+- `interposer_forwards_the_alias_first_then_the_original_name` -- runs the real
+  forward (`interposed_open`, the loader passed as a function pointer) against
+  recording loaders: the alias is opened first with the caller's exact flags,
+  the original name is retried when the alias open fails, a near miss forwards
+  directly once, and a null filename forwards. The loader is a control-flow
+  double only (D-REV-2).
+- `anchor_call_sites_remain_at_the_cuda_entry_points` -- reads `src/cuda.rs`
+  with `include_str!` and asserts both entry points still reference
+  `cuda_soname::anchor()`, so deleting one fails a test instead of silently
+  un-linking the interposition.
+
+The module docs gained a `# Bound` section stating the same limits: only the
+exact unversioned final component, path-preserving rewrite to `libcuda.so.1`,
+original name forwarded when the alias open fails or the spelling differs,
+`flags` and a null filename forwarded unchanged, no other symbol interposed,
+and the anchor requirement (dropping `anchor()` silently removes the
+interposition). It cites `GAP-DRV-09`.
+
+The duplicated alias table at the old `src/cuda.rs:420-447` was removed and
+replaced by a two-line pointer comment, so `src/cuda.rs` shrank from 448 to 421
+lines (soft 300 / hard 500 still far away) and `src/cuda_soname.rs` is 269
+lines (the `# Bound` docs, the split forward, and four tests).
+
+This addendum changes no spec row and ticks no checkbox; the cargo test row is
+`NOT_RUN(builds paused)`, the code and tests are `inspected` statically only.
+The post-commit audit owns the tick, the proof-ledger rebuild and the
+provenance movement for this package.

@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-25T20:06:50Z",
+ "generated": "2026-12-25T20:21:36Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -36,7 +36,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "e6421f0cf4230e1da9483e026f38038cc761bb6b0eedeee0c2f2a1a31214a843",
+      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
       "lines": [
        2
       ]
@@ -62,7 +62,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "e6421f0cf4230e1da9483e026f38038cc761bb6b0eedeee0c2f2a1a31214a843",
+      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
       "lines": [
        2
       ]
@@ -112,7 +112,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "e6421f0cf4230e1da9483e026f38038cc761bb6b0eedeee0c2f2a1a31214a843",
+      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
       "lines": [
        2
       ]
@@ -124,7 +124,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "e6421f0cf4230e1da9483e026f38038cc761bb6b0eedeee0c2f2a1a31214a843",
+      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
       "lines": [
        2
       ]
@@ -141,6 +141,18 @@
       "sha256": "8be8241b02290e66a9ef9a4740da7aa54135689e7e00f4830bb60e0edbb50ea5",
       "lines": [
        5
+      ]
+     }
+    ]
+   },
+   "drv-sel-07": {
+    "spec": "openspec/changes/cuda-loader-interposer-bound/specs/cuda-driver-selection/spec.md",
+    "sources": [
+     {
+      "path": "src/cuda_soname.rs",
+      "sha256": "6a2b06273438b576a6621cf6d63b1dc83341f06597d546affe7f2293bebb3a86",
+      "lines": [
+       1
       ]
      }
     ]
@@ -440,7 +452,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "e6421f0cf4230e1da9483e026f38038cc761bb6b0eedeee0c2f2a1a31214a843",
+      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
       "lines": [
        106
       ]
@@ -459,7 +471,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "e6421f0cf4230e1da9483e026f38038cc761bb6b0eedeee0c2f2a1a31214a843",
+      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
       "lines": [
        106
       ]
@@ -485,7 +497,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "e6421f0cf4230e1da9483e026f38038cc761bb6b0eedeee0c2f2a1a31214a843",
+      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
       "lines": [
        106
       ]
@@ -497,7 +509,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "e6421f0cf4230e1da9483e026f38038cc761bb6b0eedeee0c2f2a1a31214a843",
+      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
       "lines": [
        106
       ]
@@ -608,8 +620,8 @@
   "text-contract": {}
  },
  "summary": {
-  "total": 58,
-  "proven": 26,
+  "total": 59,
+  "proven": 27,
   "unproven": 32
  }
 }

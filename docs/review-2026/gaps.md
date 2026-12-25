@@ -178,10 +178,11 @@ claim (D-REV-2, 2026-12-25).
 - **Fix / exit gate:** a multi-toolkit run shows clean module lifecycle across rejected generations. Exit: repeated mixed-compiler selection leaves no loadable-module leak (or documented bound).
 
 ### GAP-DRV-09 — F9 global loader stub exposure (S3, inspected)
-- **Location:** `src/cuda_soname.rs:56-78` (`#[unsafe(no_mangle)] extern "C" fn dlopen`).
-- **Observed impact:** the process exports a global `dlopen` that redirects exactly `libcuda.so` and forwards everything else. The blast radius is one name and the forward is faithful, but global symbol interposition is not proven non-exploitable: any in-process `dlopen("libcuda.so")` is redirected, and the anchor (`:80-86`) must stay live or the interposition vanishes silently. No test bounds this to the CUDA loader.
+- **Location:** `src/cuda_soname.rs:86-91` (`#[unsafe(no_mangle)] extern "C" fn dlopen`), forward in `interposed_open` (`:96-115`); anchor at `src/cuda_soname.rs:119-121`.
+- **Observed impact:** the process exports a global `dlopen` that redirects exactly `libcuda.so` and forwards everything else. The blast radius is one name and the forward is faithful, but global symbol interposition is not proven non-exploitable: any in-process `dlopen("libcuda.so")` is redirected, and the anchor (`:119-121`) must stay live or the interposition vanishes silently. Before this exit, no test bounded this to the CUDA loader.
 - **Owner / sprint:** CUDA backend / security review → P5 `.2`.
 - **Fix / exit gate:** a test that enumerates the interposer's effect and shows only the intended name changes. Exit: the exposure is bounded and documented, not "no exploit found."
+- **Status 2026-12-25:** exit implemented on code at this commit -- an always-run decision table in `src/cuda_soname.rs` tests (`driver_alias_decision_table_covers_exact_name_and_near_misses`) enumerates the exact unversioned final component and every named near miss, prefix preservation is asserted separately, the real forward is run against recording loaders (`interposer_forwards_the_alias_first_then_the_original_name`: alias first with the caller's flags, original retried on failure, near miss direct, null forwarded), the two anchor call sites are pinned by a source test, and the module docs carry a `# Bound` section (path-preserving rewrite, original-name fallback, flags/null forwarded, no other symbol, anchor requirement). The duplicated table at the old `src/cuda.rs:420-447` moved here. Re-documented by addendum #4 in `openspec/changes/driver-offline-preflight/design.md` and the package `openspec/changes/cuda-loader-interposer-bound` (requirement `drv-sel-07`). Tests NOT_RUN(builds paused); the box stays unchecked -- the post-commit audit owns the tick.
 
 ---
 
