@@ -137,7 +137,7 @@ The preflight SHALL refuse a pinned path that no longer names a loadable compone
 
 ### Requirement: Doubles are fail-closed only and behind the seam
 
-Each forced-negative path that its seam covers SHALL be exercised under `tests/` behind the injected seam for the surface it covers -- `ProbeSources` for driver-identity refusals -- and a test double SHALL be used only to prove fail-closed, refusal or error-boundary behaviour, never a success, parity or acceptance path. The NVRTC-pin and NVRTC-generation forced-negative paths require an injectable candidate seam that this package does not add, recorded as the named gap `nvrtc-discovery-not-behind-seam`.
+Each forced-negative path that its seam covers SHALL be exercised under `tests/` behind the injected seam for the surface it covers -- `ProbeSources` for driver-identity refusals -- and a test double SHALL be used only to prove fail-closed, refusal or error-boundary behaviour, never a success, parity or acceptance path. The injectable candidate seam `NvrtcSources` is added, and the NVRTC-pin and NVRTC-generation forced-negative paths sit behind it.
 <!-- id: drv-pf-10 -->
 
 #### Scenario: Forced-negative through the seam

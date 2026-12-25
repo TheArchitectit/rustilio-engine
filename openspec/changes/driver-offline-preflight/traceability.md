@@ -2,9 +2,9 @@
 
 Requirement IDs `drv-pf-01..12` live in
 [`specs/driver-offline-preflight/spec.md`](specs/driver-offline-preflight/spec.md).
-This package is the reviewed shape only: every implementation row in
-[`tasks.md`](tasks.md) is unchecked and no requirement is implemented or
-verified. The disposition column records the current state; the evidence class
+This package records the reviewed shape plus the 2026-12-25 NVRTC seam
+addendum: every implementation row in [`tasks.md`](tasks.md) is unchecked and
+no requirement is verified. The disposition column records the current state; the evidence class
 is the class each row would need to close, and no row is closed by plan text.
 
 | Requirement | Task rows | Evidence class needed | Disposition |
@@ -12,7 +12,7 @@ is the class each row would need to close, and no row is closed by plan text.
 | drv-pf-01 preflight before CUDA init | extend probing; add entry point; call from entry point before context | measured (`cargo test --locked`) | open |
 | drv-pf-02 kernel-driver identity refusal | kernel-driver identity refusal row | measured (offline test) | open |
 | drv-pf-03 NVRTC generation selection refusal | NVRTC-generation refusal row | measured (offline test) | open |
-| drv-pf-04 explicit pin and fallback decision | NVRTC-pin refusal row | measured (offline test) | open |
+| drv-pf-04 explicit pin and fallback decision | NVRTC-pin refusal row; NVRTC-generation refusal row (no-pin/no-generation) | measured (offline test) | open |
 | drv-pf-05 unknown or mismatched identity | identity refusal row | measured (offline test) | open |
 | drv-pf-06 stage-named refusal error | entry point; four family rows | measured (offline test) | open |
 | drv-pf-07 no parity line on refusal | no-parity-line assertion row | measured (offline test) | open |
@@ -41,12 +41,13 @@ is the class each row would need to close, and no row is closed by plan text.
   observable only after `CudaContext::new` and `ctx.load_module`, i.e. a device
   dispatch. G0 is dispatch-free, so drv-pf-03 covers only the compile refusal;
   the device-acceptance half stays in `Cuda::new` and is not claimed here.
-- **nvrtc-discovery-not-behind-seam.** `ProbeSources` covers the driver probe
-  only; NVRTC candidate discovery and pin resolution read the environment and
-  filesystem and `dlopen` directly. A map-backed `ProbeSources` cannot inject a
-  stale pin or an absent generation, so the NVRTC-pin and NVRTC-generation
-  forced-negative rows need an injectable candidate seam that this package does
-  not add; they stay open against this gap.
+- **nvrtc-discovery-not-behind-seam** -- CLOSED by the 2026-12-25
+  implementation. The `NvrtcSources` seam (`src/driver/preflight.rs:39-57`,
+  passed at `src/cuda.rs:87`) puts NVRTC candidate discovery and compilation
+  behind an injectable interface, with `SystemNvrtcSources` as the only
+  OS-touching implementation; the NVRTC-pin and NVRTC-generation
+  forced-negative rows sit behind it. The rows stay open because builds are
+  paused, not because the seam is missing.
 - **pin-policy-split (GAP-DRV-07).** The preflight states and enforces the
   offline first-only pin policy; runtime `select` still advances past a rejected
   candidate (`src/nvrtc_compat/mod.rs:246-252`). GAP-DRV-07's exit gate (one
@@ -57,10 +58,27 @@ is the class each row would need to close, and no row is closed by plan text.
   G2 or G3, satisfies none of D-REV-4's current same-cell nvdriver requirement,
   and a lane-ladder green row is not a plan-ladder PASS.
 
+## Staging map
+
+The scenarios' resolution of the two families' overlapping prose is fixed:
+parse errors and a known-versus-known mismatch resolve to
+`preflight/driver-identity` (drv-pf-02 scenario 1); an unreadable identity and
+`Require(Unknown)` resolve to `preflight/identity` (drv-pf-05 scenario 1); a pin
+load or compile failure resolves to `preflight/nvrtc-pin`; an empty or
+all-failed candidate set resolves to `preflight/nvrtc-generation`. This mirrors
+`preflight` and `resolve_nvrtc` in `src/driver/preflight.rs`.
+
+drv-pf-05's `Require(Unknown)` scenario is proven at the `enforce()` level in
+`tests/driver.rs`, because `parse_policy` can never construct
+`Require(Unknown)` from an environment string and the preflight composes
+`enforce` rather than re-deriving the policy check.
+
 ## Doubles
 
 No requirement in this package may be closed by a test double. A
-`ProbeSources` double proves only a driver-identity refusal; it cannot reach the
-NVRTC-pin or NVRTC-generation surfaces, whose forced-negative rows stay open
-against the `nvrtc-discovery-not-behind-seam` gap. No success, parity,
-throughput or acceptance row exists in this change.
+`ProbeSources` double proves only a driver-identity refusal; the implemented
+`NvrtcSources` seam carries the NVRTC-pin and NVRTC-generation forced-negative
+tests, which a double may also only prove fail-closed. No success, parity,
+throughput or acceptance row exists in this change; a compile-success proof
+runs against a real toolkit, fixture-gated on `RUSTILIO_NVRTC_FIXTURE` with an
+`#[ignore = "..."]` attribute.

@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-25T19:04:01Z",
+ "generated": "2026-12-25T19:24:01Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -36,14 +36,14 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "sha256": "a4ca67dc37dd452a400a308a786277f9499ae53fe7230d10578cb1cdedaac6b4",
       "lines": [
        2
       ]
      },
      {
       "path": "src/driver.rs",
-      "sha256": "50c03bc55481c47ca82daf1a24c3ff9b68dbe0dc43af0d9677c77b7c6e114a11",
+      "sha256": "a6d092c9d110bd80091dd649b3e559b0005f61e45a0decebd3688f7f1df9a354",
       "lines": [
        10
       ]
@@ -62,14 +62,14 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "sha256": "a4ca67dc37dd452a400a308a786277f9499ae53fe7230d10578cb1cdedaac6b4",
       "lines": [
        2
       ]
      },
      {
       "path": "src/driver.rs",
-      "sha256": "50c03bc55481c47ca82daf1a24c3ff9b68dbe0dc43af0d9677c77b7c6e114a11",
+      "sha256": "a6d092c9d110bd80091dd649b3e559b0005f61e45a0decebd3688f7f1df9a354",
       "lines": [
        10
       ]
@@ -93,7 +93,7 @@
     "sources": [
      {
       "path": "src/driver.rs",
-      "sha256": "50c03bc55481c47ca82daf1a24c3ff9b68dbe0dc43af0d9677c77b7c6e114a11",
+      "sha256": "a6d092c9d110bd80091dd649b3e559b0005f61e45a0decebd3688f7f1df9a354",
       "lines": [
        10
       ]
@@ -112,7 +112,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "sha256": "a4ca67dc37dd452a400a308a786277f9499ae53fe7230d10578cb1cdedaac6b4",
       "lines": [
        2
       ]
@@ -124,14 +124,14 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "sha256": "a4ca67dc37dd452a400a308a786277f9499ae53fe7230d10578cb1cdedaac6b4",
       "lines": [
        2
       ]
      },
      {
       "path": "src/driver.rs",
-      "sha256": "50c03bc55481c47ca82daf1a24c3ff9b68dbe0dc43af0d9677c77b7c6e114a11",
+      "sha256": "a6d092c9d110bd80091dd649b3e559b0005f61e45a0decebd3688f7f1df9a354",
       "lines": [
        10
       ]
@@ -151,39 +151,111 @@
   "driver-offline-preflight": {
    "drv-pf-01": {
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/driver/preflight.rs",
+      "sha256": "8e2bc73beba7f02bfdb923878005103d05ca3bb7e12127d93e2a557d402c9956",
+      "lines": [
+       14
+      ]
+     }
+    ]
    },
    "drv-pf-02": {
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/driver/preflight.rs",
+      "sha256": "8e2bc73beba7f02bfdb923878005103d05ca3bb7e12127d93e2a557d402c9956",
+      "lines": [
+       14
+      ]
+     }
+    ]
    },
    "drv-pf-03": {
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/driver/preflight.rs",
+      "sha256": "8e2bc73beba7f02bfdb923878005103d05ca3bb7e12127d93e2a557d402c9956",
+      "lines": [
+       14
+      ]
+     }
+    ]
    },
    "drv-pf-04": {
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/driver/preflight.rs",
+      "sha256": "8e2bc73beba7f02bfdb923878005103d05ca3bb7e12127d93e2a557d402c9956",
+      "lines": [
+       14
+      ]
+     }
+    ]
    },
    "drv-pf-05": {
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/driver/preflight.rs",
+      "sha256": "8e2bc73beba7f02bfdb923878005103d05ca3bb7e12127d93e2a557d402c9956",
+      "lines": [
+       14
+      ]
+     }
+    ]
    },
    "drv-pf-06": {
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/driver/preflight.rs",
+      "sha256": "8e2bc73beba7f02bfdb923878005103d05ca3bb7e12127d93e2a557d402c9956",
+      "lines": [
+       14
+      ]
+     }
+    ]
    },
    "drv-pf-07": {
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/driver/preflight.rs",
+      "sha256": "8e2bc73beba7f02bfdb923878005103d05ca3bb7e12127d93e2a557d402c9956",
+      "lines": [
+       15
+      ]
+     }
+    ]
    },
    "drv-pf-08": {
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/driver/preflight.rs",
+      "sha256": "8e2bc73beba7f02bfdb923878005103d05ca3bb7e12127d93e2a557d402c9956",
+      "lines": [
+       15
+      ]
+     }
+    ]
    },
    "drv-pf-09": {
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/driver/preflight.rs",
+      "sha256": "8e2bc73beba7f02bfdb923878005103d05ca3bb7e12127d93e2a557d402c9956",
+      "lines": [
+       15
+      ]
+     }
+    ]
    },
    "drv-pf-10": {
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
@@ -344,9 +416,9 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "sha256": "a4ca67dc37dd452a400a308a786277f9499ae53fe7230d10578cb1cdedaac6b4",
       "lines": [
-       92
+       97
       ]
      },
      {
@@ -363,14 +435,14 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "sha256": "a4ca67dc37dd452a400a308a786277f9499ae53fe7230d10578cb1cdedaac6b4",
       "lines": [
-       92
+       97
       ]
      },
      {
       "path": "src/nvrtc_compat/discovery.rs",
-      "sha256": "6dcb942224d5fbc487475fc9ea484ea8ea2f15ffd8e89d2570d6092799fe88c2",
+      "sha256": "6023390bf8ed94f90c68af7ac856be79a46cd7178b06d85978e656bd4faf0451",
       "lines": [
        6
       ]
@@ -389,9 +461,9 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "sha256": "a4ca67dc37dd452a400a308a786277f9499ae53fe7230d10578cb1cdedaac6b4",
       "lines": [
-       92
+       97
       ]
      }
     ]
@@ -401,14 +473,14 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "sha256": "a4ca67dc37dd452a400a308a786277f9499ae53fe7230d10578cb1cdedaac6b4",
       "lines": [
-       92
+       97
       ]
      },
      {
       "path": "src/nvrtc_compat/discovery.rs",
-      "sha256": "6dcb942224d5fbc487475fc9ea484ea8ea2f15ffd8e89d2570d6092799fe88c2",
+      "sha256": "6023390bf8ed94f90c68af7ac856be79a46cd7178b06d85978e656bd4faf0451",
       "lines": [
        6
       ]
@@ -513,7 +585,7 @@
  },
  "summary": {
   "total": 58,
-  "proven": 14,
-  "unproven": 44
+  "proven": 23,
+  "unproven": 35
  }
 }

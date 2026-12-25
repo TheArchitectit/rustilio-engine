@@ -39,9 +39,9 @@ four refusal families, and can be exercised end to end with no GPU.
 - Put the driver-identity forced-negative paths behind the real injected probe
   seam (`ProbeSources`) under `tests/`, with test doubles used only to prove
   fail-closed and error-boundary behaviour (D-REV-2, 2026-12-25). The
-  NVRTC-pin and NVRTC-generation forced-negative paths cannot run behind
-  `ProbeSources`; they stay open against the named gap
-  `nvrtc-discovery-not-behind-seam` until an injectable candidate seam exists.
+  NVRTC-pin and NVRTC-generation forced-negative paths now sit behind the
+  implemented injectable candidate seam `NvrtcSources`, closing the named gap
+  `nvrtc-discovery-not-behind-seam`.
 - Statically inventory any stub or fixture on the preflight path that is not a
   fail-closed proof, and remove or replace it before G0 can PASS.
 
@@ -74,8 +74,12 @@ four refusal families, and can be exercised end to end with no GPU.
 
 ## Impact
 
-Documentation and specification only in this change: a design shape, requirement
-markers `drv-pf-01..12`, task rows and a traceability matrix. No `src/`,
-`tests/` or `scripts/` code is written here; implementation is a follow-on.
-Every implementation task stays open with its cargo evidence `NOT_RUN` while
-heavy Rust builds are paused on this host (page-cache investigation).
+The 2026-12-25 addendum implementation adds the dispatch-free preflight:
+`src/driver/preflight.rs` (the `NvrtcSources` seam and `SystemNvrtcSources`), its
+call site in `src/cuda.rs`, and `tests/preflight.rs` (fail-closed doubles plus
+two `#[ignore]`d real-toolkit positive tests). The design shape, requirement
+markers `drv-pf-01..12`, task rows and the traceability matrix record the
+contract. Every implementation task still stays open with its cargo evidence
+`NOT_RUN` while heavy Rust builds are paused on this host (page-cache
+investigation). What remains genuinely open: builds-paused, device acceptance
+(`device-acceptance-not-in-G0`) and the GAP-DRV-07 runtime `select()` alignment.

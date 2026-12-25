@@ -1,19 +1,24 @@
 # Design
 
 This is the reviewed shape for `G0` offline preflight. It specifies an entry
-point and its invariants; it does not claim the entry point exists. Every
-implementation row is unchecked in [`tasks.md`](tasks.md).
+point and its invariants; the 2026-12-25 addendum below records the NVRTC
+candidate seam the implementation added. Every implementation row is unchecked
+in [`tasks.md`](tasks.md).
 
 ## Entry point
 
 A single preflight function SHALL live beside the probing it unifies and SHALL
-take only the injected seam plus the raw environment values the callers already
+take only the injected seams plus the raw environment values the callers already
 read:
 
 ```
-preflight(sources: &impl ProbeSources, raw_driver: Result<String, VarError>,
+preflight(sources: &impl ProbeSources, nvrtc: &impl NvrtcSources,
+          raw_driver: Result<String, VarError>,
           raw_nvrtc: Option<PathBuf>) -> Result<Preflight>
 ```
+
+The `NvrtcSources` parameter is the 2026-12-25 addendum to the reviewed
+three-argument shape, recorded in the addendum section below.
 
 - It returns `Preflight` (the observed driver identity plus the resolved NVRTC
   selection policy) or a stage-named `Error`.
@@ -24,14 +29,16 @@ preflight(sources: &impl ProbeSources, raw_driver: Result<String, VarError>,
   the `RUSTILIO_NVRTC` pin as `override_path`
   (`src/nvrtc_compat/discovery.rs:60`) reads it with `var_os` -- an
   `Option<PathBuf>`, not a `String` -- so a non-UTF-8 pin that `override_path`
-  accepts is not rejected here. NVRTC candidate discovery keeps its own
-  filesystem and loader access (see `nvrtc-discovery-not-behind-seam`); this
-  preflight does not reroute it and adds no probe I/O of its own beyond the
-  NVRTC compile attempts the generation and pin stages already perform.
-- It runs before any `CudaContext::new` (`src/cuda.rs:86`) and before any
-  dispatch. In `Cuda::new` the call site is the current `resolve_from` position
-  (`src/cuda.rs:82`), broadened to the unified preflight; the library-presence
-  gate (`src/cuda.rs:77`) still outranks identity.
+  accepts is not rejected here. NVRTC candidate discovery and compilation are
+  now behind the `NvrtcSources` seam; `SystemNvrtcSources`
+  (`src/driver/preflight.rs:47`) is the only OS-touching implementation and
+  wraps the existing discovery and compile functions unchanged. The preflight
+  adds no probe or library I/O of its own beyond the seam calls; ordering still
+  canonicalizes the discovered candidate paths on the host filesystem.
+- It runs before any `CudaContext::new` (`src/cuda.rs:91`) and before any
+  dispatch. In `Cuda::new` the call site is the former `resolve_from` position
+  (`src/cuda.rs:85-90`), broadened to the unified preflight; the library-presence
+  gate (`src/cuda.rs:78`) still outranks identity.
 - It never selects a backend. Selection stays explicit in the build; the
   preflight observes and enforces.
 
@@ -43,28 +50,29 @@ failed:
 | kernel-driver identity | `preflight/driver-identity` |
 | NVRTC generation selection | `preflight/nvrtc-generation` |
 | explicit NVRTC pin and its fallback decision | `preflight/nvrtc-pin` |
-| unknown or mismatched identity | `preflight/identity` |
+| unreadable identity / `Require(Unknown)` | `preflight/identity` |
+| known-versus-known kind mismatch | `preflight/driver-identity` |
 
 A refusal is `Error::Driver` or `Error::Backend` carrying its stage name; it is
 never a value that a caller can mistake for a resolved preflight.
 
 ## The four refusal families
 
-1. **Kernel-driver identity.** `classify` (`src/driver.rs:129`) reads the
-   `/proc` banner, checking the nvdriver marker (`src/driver.rs:21`) before the
-   shared `NVRM version:` prefix (`src/driver.rs:23`); `enforce`
-   (`src/driver.rs:222`) refuses when `RUSTILIO_CUDA_DRIVER`
-   (`src/driver.rs:18`) requires one kind and the probe finds another. Detail
-   stays capped by `MAX_DETAIL` (`src/driver.rs:26`).
+1. **Kernel-driver identity.** `classify` (`src/driver.rs:134`) reads the
+   `/proc` banner, checking the nvdriver marker (`src/driver.rs:26`) before the
+   shared `NVRM version:` prefix (`src/driver.rs:28`); `enforce`
+   (`src/driver.rs:227`) refuses when `RUSTILIO_CUDA_DRIVER`
+   (`src/driver.rs:23`) requires one kind and the probe finds another. Detail
+   stays capped by `MAX_DETAIL` (`src/driver.rs:31`).
 2. **NVRTC generation selection.** `nvrtc_compat::select`
    (`src/nvrtc_compat/mod.rs:233`) compiles candidates in order and, once a
    CUDA context exists, keeps the first PTX the device accepts; the generation
    that produced the loaded module is reported in `Cuda::description`
-   (`src/cuda.rs:116`). The preflight proves only the dispatch-free half: it
+   (`src/cuda.rs:121`). The preflight proves only the dispatch-free half: it
    refuses when no ordered candidate compiles the kernel source. The
    device-acceptance half -- whether the driver accepts an emitted PTX through
-   `ctx.load_module` (`src/cuda.rs:98`) -- needs a device, stays in `Cuda::new`
-   after `CudaContext::new` (`src/cuda.rs:86`), and is the named gap
+   `ctx.load_module` (`src/cuda.rs:103`) -- needs a device, stays in `Cuda::new`
+   after `CudaContext::new` (`src/cuda.rs:91`), and is the named gap
    `device-acceptance-not-in-G0`; the preflight makes no claim about it.
 3. **Explicit pin and fallback decision.** A pinned `RUSTILIO_NVRTC`
    (`ENV_NVRTC`, `src/nvrtc_compat/discovery.rs:14`; `override_path`,
@@ -96,14 +104,23 @@ the only OS-touching implementation. A map-backed `ProbeSources`
 driver-identity refusals -- a mismatched banner or an unreadable identity --
 with no file and no GPU.
 
-NVRTC selection does not pass through this seam. `override_path`
-(`src/nvrtc_compat/discovery.rs:60`) reads `RUSTILIO_NVRTC` with `var_os`;
-`search_dirs` (`:128`) reads `LD_LIBRARY_PATH` and scans the toolkit roots;
-`loader_visible` (`:170`) `dlopen`s `libnvrtc.so.*`. A map-backed
-`ProbeSources` cannot inject a stale pin or an absent generation, so this
-package does not claim it can: rerouting NVRTC discovery behind an injectable
-candidate seam is the named gap `nvrtc-discovery-not-behind-seam`, and the
-NVRTC forced-negative rows stay open against it.
+The NVRTC half is a second seam, `NvrtcSources` (`src/driver/preflight.rs:39`),
+with exactly two primitives: `discovered()` returns every candidate library the
+local install exposes, and `compile(path, source, architecture)` runs the NVRTC
+compile for one candidate. `SystemNvrtcSources` (`:47`) wraps the existing
+discovery and compile functions (`nvrtc_compat::discover` and
+`nvrtc_compat::compile_with`); it is the only OS-touching implementation. The
+environment and `var_os` pin read, the `LD_LIBRARY_PATH` and toolkit-root scan,
+and the `dlopen` stay inside those wrapped functions and are not re-implemented
+behind the seam.
+
+NVRTC doubles are fail-closed only (D-REV-2): a double may return an empty or
+an erroring candidate set, or a failing `compile`, to force the NVRTC-pin and
+NVRTC-generation refusals. It may never supply a compiling candidate as a
+success result. Compile-success proofs are therefore fixture-gated on a real
+toolkit through the environment pin `RUSTILIO_NVRTC_FIXTURE` and carry an
+`#[ignore = "..."]` attribute, matching the house pattern (for example
+`tests/smollm2.rs:41-43` and `tests/inkling2.rs:50-52`).
 
 Doubles are confined to fail-closed, refusal and error-boundary behaviour
 (D-REV-2). A double may inject a mismatched banner or an unreadable identity
@@ -112,6 +129,59 @@ or acceptance result, and no double runs on a device or runner. A double SHALL
 NOT introduce a parallel production path, and production SHALL NOT select a
 double through an environment variable, feature flag or registry
 (`test-double-scope` `td-02`).
+
+## Addendum 2026-12-25: the NVRTC candidate seam is implemented
+
+The issue was the named gap `nvrtc-discovery-not-behind-seam`: the preflight's
+only injectable seam was the driver-only `ProbeSources`, and NVRTC discovery
+and compilation reached the environment, the filesystem and the loader
+directly, so the NVRTC-pin and NVRTC-generation forced-negative rows could not
+be exercised through an injected seam.
+
+The fix is the `NvrtcSources` seam in `src/driver/preflight.rs` (`:39-57`): two
+primitives, `discovered()` and `compile()`, with `SystemNvrtcSources` as the
+only OS-touching implementation wrapping the existing `nvrtc_compat` discovery
+and compile functions. The entry point (`:107-112`) takes `nvrtc: &impl
+NvrtcSources`, and `resolve_nvrtc` (`:142-167`) drives both the pin and the
+generation stage through it. `Cuda::new` passes `&SystemNvrtcSources`
+(`src/cuda.rs:87`).
+
+The scenarios force a fixed resolution of the two refusal families' overlapping
+prose. A parse error and a known-versus-known mismatch resolve to
+`preflight/driver-identity`; an unreadable identity and `Require(Unknown)`
+resolve to `preflight/identity`; a pin load or compile failure resolves to
+`preflight/nvrtc-pin`; an empty or all-failed candidate set resolves to
+`preflight/nvrtc-generation`. This map follows the scenarios' own assignments:
+drv-pf-02 scenario 1 places a known mismatch at the driver-identity stage, and
+drv-pf-05 scenario 1 places an unreadable identity at the identity stage. The
+code that realises it is the `staged(stage, err)` composition in `preflight`
+(`src/driver/preflight.rs:113-139`) and the two NVRTC refusals in
+`resolve_nvrtc` (`:150-166`).
+
+The compile target is the kernel source compiled for `compute_89`, the shared
+`ADA_ARCH` constant (`src/cuda.rs:15`) that the offline `compile_ada_ptx`
+already uses. G0 is dispatch-free and cannot ask a device for its capability, so
+it compiles the offline parity target rather than the device architecture; the
+device's actual architecture is compiled after `CudaContext::new` in `select()`,
+which is the `device-acceptance-not-in-G0` gap restated below.
+
+The pin policy is first-only, following the offline `compile_ada_ptx` code
+intent (`src/cuda.rs:31-34`, the pinned library compiled alone with no
+fallback). The runtime `select()` fallthrough past a rejected override remains;
+the GAP-DRV-07 exit gate (one policy enforced in both paths) stays open as
+`traceability.md:51-56` records, so that split is the recorded divergent
+companion gap, not something this addendum changes.
+
+The accepted cost is one extra small-kernel NVRTC compile per `Cuda::new`: the
+preflight compiles the pinned or first compiling candidate for `compute_89`,
+and the runtime `select()` after `CudaContext::new` compiles again for the
+device architecture.
+
+What stays open is unchanged by this addendum: builds-paused keeps every cargo
+row `NOT_RUN`; upstream-drift keeps the identity citations historical;
+`device-acceptance-not-in-G0` keeps the module-load claim out of G0; the
+GAP-DRV-07 runtime `select()` alignment is companion work; and G0 remains not a
+device qualification.
 
 ## Invariants on every refusal
 
@@ -166,16 +236,14 @@ touches the `D-LI-07` HOLD.
   historical and invalidated for current use; this package makes no current
   nvdriver behaviour claim.
 - **device-acceptance-not-in-G0.** Whether the driver accepts a compiled PTX is
-  observable only after `CudaContext::new` (`src/cuda.rs:86`) and
-  `ctx.load_module` (`src/cuda.rs:98`), which is a device dispatch. G0 is
+  observable only after `CudaContext::new` (`src/cuda.rs:91`) and
+  `ctx.load_module` (`src/cuda.rs:103`), which is a device dispatch. G0 is
   dispatch-free, so drv-pf-03 is scoped to the dispatch-free compile refusal and
   the device-acceptance half is deferred to the gate where a device exists. The
   preflight does not claim it.
-- **nvrtc-discovery-not-behind-seam.** `ProbeSources` is the driver-only seam;
-  NVRTC candidate discovery and pin resolution read the environment and the
-  filesystem and `dlopen` libraries directly
-  (`src/nvrtc_compat/discovery.rs:60,128,170`). A map-backed `ProbeSources`
-  cannot inject a stale pin or an absent generation, so the NVRTC-pin and
-  NVRTC-generation forced-negative rows cannot be proven through it as written.
-  Rerouting NVRTC discovery behind an injectable candidate seam is required to
-  close them; this package records the gap and does not add that seam.
+- **nvrtc-discovery-not-behind-seam** -- CLOSED by the 2026-12-25
+  implementation. The `NvrtcSources` seam (`src/driver/preflight.rs:39-57`,
+  passed at `src/cuda.rs:87`) puts NVRTC candidate discovery and compilation
+  behind an injectable interface, so the NVRTC-pin and NVRTC-generation
+  forced-negative rows no longer depend on a future seam. See the addendum
+  above.

@@ -7,11 +7,11 @@ cargo evidence that is `NOT_RUN` while heavy Rust builds are paused on this host
 
 ## Extend the existing probing
 
-- [ ] Factor the identity and generation observations into the preflight input. The driver probes are reused unchanged; routing NVRTC candidate discovery behind an injectable seam is required for the NVRTC forced-negative rows and is the named gap `nvrtc-discovery-not-behind-seam`. Anchors: `classify` / `parse_policy` / `enforce` (`src/driver.rs`), `detect` / `resolve_from` (`src/driver/probe.rs`), `override_path` / `candidates` / `order_candidates` (`src/nvrtc_compat/discovery.rs`). Evidence needed: inspected at the new commit plus `cargo test --locked` (drv-pf-01, drv-pf-02).
+- [ ] Factor the identity and generation observations into the preflight input. The driver probes are reused unchanged, and NVRTC candidate discovery and compilation now sit behind the implemented injectable seam `NvrtcSources` (`src/driver/preflight.rs:39-57`), with `SystemNvrtcSources` as the only OS-touching implementation; the named gap `nvrtc-discovery-not-behind-seam` is therefore closed. Anchors: `classify` / `parse_policy` / `enforce` (`src/driver.rs`), `detect` / `resolve_from` (`src/driver/probe.rs`), `override_path` / `candidates` / `order_candidates` (`src/nvrtc_compat/discovery.rs`). Evidence needed: inspected at the new commit plus `cargo test --locked` (drv-pf-01, drv-pf-02).
 
 ## Preflight entry point
 
-- [ ] Add the dispatch-free `preflight` entry point returning `Preflight` or a stage-named refusal, taking `&impl ProbeSources` and the raw environment values. Evidence needed: `cargo test --locked` offline (drv-pf-01, drv-pf-06).
+- [ ] Add the dispatch-free `preflight` entry point returning `Preflight` or a stage-named refusal, taking `&impl ProbeSources`, `&impl NvrtcSources` and the raw environment values. Evidence needed: `cargo test --locked` offline (drv-pf-01, drv-pf-06).
 - [ ] Call the preflight from the backend entry point before `CudaContext::new` (`src/cuda.rs`), keeping the library-presence gate first. Evidence needed: code review plus `cargo test --locked` (drv-pf-01, drv-pf-08, drv-pf-11).
 
 ## Four refusal families
@@ -25,13 +25,13 @@ cargo evidence that is `NOT_RUN` while heavy Rust builds are paused on this host
 ## Forced-negative tests behind the probe seam
 
 - [ ] Forced identity mismatch through `ProbeSources` under `tests/`. Evidence needed: `cargo test --locked` (drv-pf-10).
-- [ ] Stale pinned fixture forced-negative for the NVRTC-pin stage; requires the injectable candidate seam of `nvrtc-discovery-not-behind-seam`, since the driver-only `ProbeSources` cannot reach it. Evidence needed: `cargo test --locked` (drv-pf-09, drv-pf-10).
+- [ ] Stale pinned fixture forced-negative for the NVRTC-pin stage, injected through the implemented `NvrtcSources` seam (`src/driver/preflight.rs:39-57`); the stale-pin row no longer depends on a future seam. Evidence needed: `cargo test --locked` (drv-pf-09, drv-pf-10).
 - [ ] No-dispatch-before-identity proof under `tests/`. Evidence needed: `cargo test --locked` (drv-pf-08, drv-pf-10).
 - [ ] No-CPU-fallback-after-refusal proof under `tests/`. Evidence needed: `cargo test --locked` (drv-pf-11).
 
 ## Remove or replace non-fail-closed stubs and fixtures
 
-- [ ] Static inventory of stubs and fixtures on the preflight path (inspected at HEAD: no placeholder stub on `src/driver.rs`, `src/driver/probe.rs`, `src/cuda_soname.rs` or `src/nvrtc_compat`; the fixture-only CUDA path in `src/cuda.rs` is real and outside the preflight path). Record the inventory in this package. Evidence needed: inspected (drv-pf-12).
+- [ ] Static inventory of stubs and fixtures on the preflight path (inspected at HEAD: no placeholder stub on `src/driver.rs`, `src/driver/probe.rs`, `src/driver/preflight.rs`, `src/cuda_soname.rs` or `src/nvrtc_compat`). The production impls `SystemSources` and `SystemNvrtcSources` are real; `tests/preflight.rs` exists and carries the fail-closed `FakeNvrtc` double (a compile failure for every candidate, never a canned `Ok`) and a `ShapeNvrtc` error-boundary double, all proving refusals only. The two positive compile-success tests there are `#[ignore]`d and gated on the real `SystemNvrtcSources` via the `RUSTILIO_NVRTC_FIXTURE` pin. No placeholder stub exists on the preflight path. Record the inventory in this package. Evidence needed: inspected (drv-pf-12).
 - [ ] Remove or replace any non-fail-closed stub or fixture the inventory finds before G0 can PASS. Evidence needed: inspected diff at the new commit (drv-pf-12).
 
 ## Validation
