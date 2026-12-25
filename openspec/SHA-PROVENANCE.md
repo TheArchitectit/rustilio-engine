@@ -15,7 +15,10 @@ audit to its last authoring commit
 `22c34bccff7bda05936388c050b73b2f553c409a`, and the release commit contains that
 pin. `cuda-loader-interposer-bound` is the newest: it landed at
 `8b1d3d59b4ff29b8b93b26f4e75fec74674f9f2b` after the release commit and records
-its authored-at commit as `recorded-no-citations`.
+its authored-at commit as `recorded-no-citations`. `orev-ruling-bindings` is
+newer still, new in this uncommitted wave, cut from
+`4f585775a6dd01b485ee83fb473724cea87d9c8e`; it has no authored-at commit yet and
+records `new-this-wave`.
 
 A later commit that touches a package moves that package's last-commit SHA past
 its row here; the next regeneration (task 5.11 discipline) records the movement.
@@ -60,7 +63,7 @@ records provenance, not proof.
 
 ## Summary
 
-56 packages: **10 pinned**, **46 recorded-no-citations**, **0 new-this-wave**.
+57 packages: **10 pinned**, **46 recorded-no-citations**, **1 new-this-wave**.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
   `driver-offline-preflight`,
@@ -75,6 +78,9 @@ records provenance, not proof.
   `8b1d3d59b4ff29b8b93b26f4e75fec74674f9f2b` (cut from
   `085079c336e31a0ee079fc385cf158fc6362587c`); it cites no full 40-character
   SHA, so it records the authored-at commit as `recorded-no-citations`.
+- `orev-ruling-bindings` is new this wave: cut from base
+  `4f585775a6dd01b485ee83fb473724cea87d9c8e`, with no authored-at commit and no
+  full-40-character citation yet, so it records `new-this-wave` (base only).
 - driver-offline-preflight advances to `pinned` at its last authoring commit
   `7eeb14d4101a74a3ce888921788b8681cd29dbb1`; the four full-SHA identity-chain
   citations were already present. The post-commit audit corrected the stale
@@ -121,6 +127,7 @@ records provenance, not proof.
 | local-inference-2026 | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | nvrtc-generation-selection | 22c34bccff7bda05936388c050b73b2f553c409a | 2026-12-25 | none | recorded-no-citations |
 | nvrtc-pin-first-only | 22c34bccff7bda05936388c050b73b2f553c409a | 2026-12-25 | none | pinned |
+| orev-ruling-bindings | 4f585775a6dd01b485ee83fb473724cea87d9c8e (base) | 2026-12-25 | none | new-this-wave |
 | product-accelerator | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-core | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-efficiency | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |

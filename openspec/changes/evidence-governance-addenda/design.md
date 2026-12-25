@@ -8,8 +8,9 @@ decisions. O-REV-1 is bound by the cross-package Wave 2 deltas that assign the
 P5.2/P6.2a split and bar cross-credit: `product-core` `graph-state:26` with its
 no-cross-credit scenario at `:36-39`, and `product-release`
 `expansion-qualification:3` (at HEAD). The remaining three engineering-owner
-rulings — O-REV-2, O-REV-5 and O-REV-6 — have no enforcing requirement delta and
-are recorded below as named gaps, each owed a delta. The addenda are
+rulings — O-REV-2, O-REV-5 and O-REV-6 — had no enforcing requirement id in this
+package; their requiring deltas were later found in the tree and bound by
+`orev-ruling-bindings` (2026-12-25), recorded below. The addenda are
 documentation and specification only. They change no engine behaviour, and the
 implementation waves that remove doubles, relabel evidence and correct package
 text follow once this re-documentation is reviewed.
@@ -358,11 +359,11 @@ invented one.
 | D-REV-6 gate wiring | `gate-wire-01`, `gate-wire-02`, `gate-wire-03`, `gate-wire-04` | |
 | D-REV-7 license / product-tiers boundary | `gate-wire-05` | |
 | O-REV-1 second-graph split | `product-core` `graph-state:26` + no-cross-credit scenario `:36-39`; `product-release` `expansion-qualification:3` | Bound by cross-package Wave 2 deltas, not by this package's six specs. `openspec/changes/product-core/specs/graph-state/spec.md:26` assigns the two second-graph obligations (the P1.2b runtime contract feeds product-release P6.2a; the P5.2 device path stays separate) and its scenario at `:36-39` rejects cross-credit, leaving the receiving gate `NOT_RUN` without its own evidence (PC-06); `openspec/changes/product-release/specs/expansion-qualification/spec.md:3` carries the same O-REV-1 enforcement at HEAD. Charter clause (a) (`tasks.md` 1.8) requires a requirement delta, not one of these six; `tasks.md` 2.3 assigns O-REV-1 to product-core and product-release. |
-| O-REV-2 tracked-only definition of done | **none — named gap** | No delta states that the definition of done counts tracked gate inputs only, or that a `.devgate/` overlay absence is `NOT_RUN` and not a blocker to done. `gate-wire-03` covers a gate that reports `NOT_RUN`, not the composition of the definition of done. Owed: a delta defining the definition of done over tracked inputs with the overlay advisory. |
+| O-REV-2 tracked-only definition of done | `gate-int-05` (package `orev-ruling-bindings`) | The substance was found in the tree as the fifth requirement of `product-evidence/specs/gate-integrity/spec.md:55`; the id and proof binding land in `orev-ruling-bindings` (2026-12-25). The requirement is procedural and stays unproven with the named reason "no executable surface; enforced by the tracked-input rule and the SPRINTS definition of done". |
 | O-REV-3 nameplate in docs-only exercises | `gpu-cell-03`, `ev-env-05` | A nameplate figure is not measured on a cell, so `gpu-cell-03` forces it to `NOT_RUN`/unverified and it cannot stand as observed capacity; `ev-env-05` fixes its evidence class (never `measured`). The nameplate-plus-margin input method is a documentation convention, not an acceptance claim, and is not itself specified by a delta. |
 | O-REV-4 evidence vocabulary | `ev-env-05` | Existing binding, unchanged. |
-| O-REV-5 cadence blocks in every mode | **none — named gap** | No delta in the six specs mentions the release cadence, candidate mode or an over-limit refusal. Owed: a delta that refuses an over-limit batch in every mode, candidate included. |
-| O-REV-6 token budgets code-as-truth | **none — named gap** | No delta in the six specs governs token budgets or the `max_completion_tokens`/`max_tokens` conflict. Owed: a delta that rejects a conflicting pair and makes the documentation match the rejecting code. |
+| O-REV-5 cadence blocks in every mode | `alpha-rel-03` (package `orev-ruling-bindings`) | The substance was found in the tree as the third requirement of `alpha-release-discipline/specs/alpha-releases/spec.md:39`; the id and proof binding land in `orev-ruling-bindings` (2026-12-25), bound to `tests/test_release.py:273`. |
+| O-REV-6 token budgets code-as-truth | `chat-api-02` (package `orev-ruling-bindings`) | The substance was found in the tree as the second requirement of `qwen36-local-chat-api/specs/local-chat-api/spec.md:19`; the id and proof binding land in `orev-ruling-bindings` (2026-12-25), bound to `tests/local_chat_api.rs:72`. |
 
 `ev-env-04` is composite and is decomposed across decisions rather than bound to
 one. Its host-class-and-authorization clause enforces D-REV-1 (an accepted device

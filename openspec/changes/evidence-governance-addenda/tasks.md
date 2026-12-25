@@ -410,14 +410,16 @@ readable as the pre-wave record; the boxes are unchanged (17 [x] / 23 [ ]), and
 each bullet below states the current post-wave truth and what still keeps its
 box open.
 
-- **1.8** — the residual named gaps are now O-REV-2, O-REV-5 and O-REV-6. The
-  Wave 2 addenda-bindings writer bound O-REV-1 through the cross-package
+- **1.8** — no O-REV ruling is an unfilled named gap any more. The Wave 2
+  addenda-bindings writer bound O-REV-1 through the cross-package
   product-core/product-release requirement deltas
   (`product-core/specs/graph-state/spec.md:26,36-39`;
   `product-release/specs/expansion-qualification/spec.md:3`), and the
   `ev-env-03`/`ev-env-04` bindings were restated (`design.md:7,360`;
-  `traceability.md:68,83,90`). O-REV-2/5/6 still carry no enforcing delta, so the
-  box stays open on those three named gaps.
+  `traceability.md:68,83,90`). O-REV-2/5/6 were bound by the
+  `orev-ruling-bindings` package (2026-12-25) to ids `gate-int-05`,
+  `alpha-rel-03` and `chat-api-02`, two of them with source markers; the box
+  stays open only until the post-commit audit re-run ticks task 1.8.
 - **2.3** — REMEDIATED. The research set carries the D-REV-4 record
   (`docs/review-2026/gaps.md:113,123`); `gaps.md` no longer keeps the superseded
   interchangeable-backends text (the P5.2 exit gate is restated as general

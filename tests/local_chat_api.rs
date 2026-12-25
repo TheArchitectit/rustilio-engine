@@ -69,6 +69,7 @@ fn body(text: &str, n: usize) -> Value {
     json!({"model":MODEL_ID,"messages":[{"role":"user","content":text}],"max_completion_tokens":n,"stream":false})
 }
 
+// spec: chat-api-02
 #[test]
 fn loopback_chat_has_structured_stops_usage_and_errors() {
     let server = LoopbackChat::bind(0).unwrap();

@@ -270,6 +270,7 @@ class TestCountingAndLimits(GateCase):
         self.assertFail(self.fx.run(), "count=1", "limit=1")
 
     def test_threshold_refused_in_default_and_candidate_modes(self) -> None:
+        # spec: alpha-rel-03
         self.fx.install(policy='{"max_changes": 2}')
         self.fx.change("src/one.txt")
         self.fx.change("src/two.txt")

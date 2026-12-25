@@ -68,8 +68,8 @@ above (`gpu-cell-03` and `ev-env-05` for O-REV-3; `ev-env-05` for O-REV-4); the
 D-REV rulings run through their capability deltas, and O-REV-1 binds through the
 cross-package Wave 2 deltas (`product-core` `graph-state:26` with its
 no-cross-credit scenario `:36-39`; `product-release` `expansion-qualification:3`).
-The remaining three rulings (O-REV-2, O-REV-5, O-REV-6) have no enforcing
-requirement delta and are gaps owed a delta.
+The remaining three rulings (O-REV-2, O-REV-5, O-REV-6) are bound by ids
+assigned in `orev-ruling-bindings` (2026-12-25).
 
 | Decision | Enforcing requirement delta(s) | State |
 | --- | --- | --- |
@@ -81,16 +81,18 @@ requirement delta and are gaps owed a delta.
 | D-REV-6 | `gate-wire-01`, `gate-wire-02`, `gate-wire-03`, `gate-wire-04` | bound |
 | D-REV-7 | `gate-wire-05` | bound |
 | O-REV-1 | `graph-state` (product-core) `:26` + no-cross-credit scenario `:36-39`; `expansion-qualification` (product-release) `:3` | bound via cross-package Wave 2 deltas (charter clause (a) counts any requirement delta; PC-06) |
-| O-REV-2 | none | **named gap — owed a delta** (definition of done over tracked inputs only) |
+| O-REV-2 | `gate-int-05` (package `orev-ruling-bindings`) | bound (procedural; unproven — no executable surface) |
 | O-REV-3 | `gpu-cell-03`, `ev-env-05` | bound (never an observed-capacity claim) |
 | O-REV-4 | `ev-env-05` | bound (unchanged) |
-| O-REV-5 | none | **named gap — owed a delta** (over-limit batch refused in every mode) |
-| O-REV-6 | none | **named gap — owed a delta** (conflicting token budget pair rejected) |
+| O-REV-5 | `alpha-rel-03` (package `orev-ruling-bindings`) | bound (source marker `tests/test_release.py:273`) |
+| O-REV-6 | `chat-api-02` (package `orev-ruling-bindings`) | bound (source marker `tests/local_chat_api.rs:72`) |
 
-The three remaining named gaps (O-REV-2, O-REV-5, O-REV-6) are not enforced by
-any requirement delta in this package or the cross-package Wave 2 record; they
-are recorded here and in `tasks.md` as owed requirement work, never papered over
-with an invented binding.
+The three rulings (O-REV-2, O-REV-5, O-REV-6) are bound by ids assigned in
+`orev-ruling-bindings` (2026-12-25): `gate-int-05`, `alpha-rel-03` and
+`chat-api-02`. Their substance was found in the tree — this package
+under-reported it as a gap — and the ids and proof bindings land in that
+package. `gate-int-05` stays unproven with the named reason "no executable
+surface"; the other two bind the tests named above.
 
 ## What runs offline and what does not
 

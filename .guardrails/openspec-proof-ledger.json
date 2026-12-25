@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-25T20:40:37Z",
+ "generated": "2026-12-25T20:55:28Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -25,7 +25,20 @@
     "sources": []
    }
   },
-  "alpha-releases": {},
+  "alpha-releases": {
+   "alpha-rel-03": {
+    "spec": "openspec/changes/orev-ruling-bindings/specs/alpha-releases/spec.md",
+    "sources": [
+     {
+      "path": "tests/test_release.py",
+      "sha256": "bc14be63222f69a717d6d65de7b4ef4171ddf4a73e35b1f47e8b12bf70e2cc66",
+      "lines": [
+       273
+      ]
+     }
+    ]
+   }
+  },
   "anthropic-local-messages": {},
   "artifact-lifecycle": {},
   "baseline-ledger": {},
@@ -329,7 +342,12 @@
    }
   },
   "expansion-qualification": {},
-  "gate-integrity": {},
+  "gate-integrity": {
+   "gate-int-05": {
+    "spec": "openspec/changes/orev-ruling-bindings/specs/gate-integrity/spec.md",
+    "sources": []
+   }
+  },
   "gpu-cell-separation": {
    "gpu-cell-01": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md",
@@ -371,7 +389,20 @@
   "inkling2-static-prelude": {},
   "inkling2-text-chat-prompt": {},
   "inkling2-text-output-dialect": {},
-  "local-chat-api": {},
+  "local-chat-api": {
+   "chat-api-02": {
+    "spec": "openspec/changes/orev-ruling-bindings/specs/local-chat-api/spec.md",
+    "sources": [
+     {
+      "path": "tests/local_chat_api.rs",
+      "sha256": "91fda8238acc67fcf13aafa74edc1a025e0db9f3b40e911d27496ec5118239f3",
+      "lines": [
+       72
+      ]
+     }
+    ]
+   }
+  },
   "local-chat-stream": {},
   "matched-benchmark": {},
   "nvdriver-ci-lane": {
@@ -620,8 +651,8 @@
   "text-contract": {}
  },
  "summary": {
-  "total": 59,
-  "proven": 27,
-  "unproven": 32
+  "total": 62,
+  "proven": 29,
+  "unproven": 33
  }
 }
