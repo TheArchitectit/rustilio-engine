@@ -12,6 +12,11 @@
 mod probe;
 pub use probe::{ProbeSources, SystemSources, detect, resolve_from};
 
+/// Unified dispatch-free preflight (drv-pf-01). Feature-gated because it
+/// unifies the CUDA path probing; the non-cuda build gains no reference to it.
+#[cfg(feature = "cuda")]
+pub mod preflight;
+
 use crate::{Error, Result};
 
 /// Environment variable that asserts the expected kernel driver.

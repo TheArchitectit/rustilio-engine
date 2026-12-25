@@ -10,7 +10,9 @@ use cudarc::{
 };
 use std::sync::Arc;
 
-const KERNEL: &str = include_str!("../cuda/matvec.cu");
+pub(crate) const KERNEL: &str = include_str!("../cuda/matvec.cu");
+/// PTX architecture the offline parity target is compiled for.
+pub(crate) const ADA_ARCH: &str = "compute_89";
 const BLOCK_ROWS: u32 = 128;
 
 fn cuda_error(stage: &'static str) -> impl FnOnce(cudarc::driver::DriverError) -> Error {
@@ -28,16 +30,15 @@ fn cuda_error(stage: &'static str) -> impl FnOnce(cudarc::driver::DriverError) -
 /// a PTX ISA. A single candidate still compiles without any GPU.
 pub fn compile_ada_ptx() -> Result<String> {
     crate::cuda_soname::anchor();
-    const ADA: &str = "compute_89";
     if let Some(pinned) = nvrtc_compat::override_path() {
-        return Ok(nvrtc_compat::compile_with(&pinned, KERNEL, ADA)?.ptx);
+        return Ok(nvrtc_compat::compile_with(&pinned, KERNEL, ADA_ARCH)?.ptx);
     }
     let candidates = nvrtc_compat::candidates();
     match candidates.as_slice() {
         [] => Err(Error::Backend(
             "CUDA NVRTC: no libnvrtc candidate found; set RUSTILIO_NVRTC".into(),
         )),
-        [sole] => Ok(nvrtc_compat::compile_with(sole, KERNEL, ADA)?.ptx),
+        [sole] => Ok(nvrtc_compat::compile_with(sole, KERNEL, ADA_ARCH)?.ptx),
         _ => {
             let ctx = CudaContext::new(0).map_err(|err| {
                 Error::Backend(format!(
@@ -54,7 +55,7 @@ pub fn compile_ada_ptx() -> Result<String> {
                     .map(|_| ())
                     .map_err(|err| format!("driver rejected PTX: {err:?}"))
             })?;
-            Ok(nvrtc_compat::compile_with(&winner.path, KERNEL, ADA)?.ptx)
+            Ok(nvrtc_compat::compile_with(&winner.path, KERNEL, ADA_ARCH)?.ptx)
         }
     }
 }
@@ -79,9 +80,13 @@ impl Cuda {
         }
         // Availability outranks identity (the gate above), and a forced-kind
         // mismatch must cost no device initialisation. Never selects a backend.
-        let driver = crate::driver::resolve_from(
+        // Dispatch-free preflight (drv-pf-01): identity plus dispatch-free NVRTC
+        // selection. Device acceptance stays below, after the context exists.
+        let pre = crate::driver::preflight::preflight(
             &crate::driver::SystemSources,
+            &crate::driver::preflight::SystemNvrtcSources,
             std::env::var(crate::driver::ENV_DRIVER),
+            crate::nvrtc_compat::override_path(),
         )?;
         let ctx = CudaContext::new(device).map_err(cuda_error("initialization"))?;
         let name = ctx.name().map_err(cuda_error("device name"))?;
@@ -115,7 +120,7 @@ impl Cuda {
             add_input,
             description: format!(
                 "device {device}: {name}, sm_{major}{minor}, driver={}, nvrtc={nvrtc_major}.{nvrtc_minor}",
-                driver.summary()
+                pre.driver().summary()
             ),
         })
     }

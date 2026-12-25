@@ -99,7 +99,7 @@ pub(crate) fn dedup_canonical(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     out
 }
 
-fn discover() -> Vec<PathBuf> {
+pub(crate) fn discover() -> Vec<PathBuf> {
     let mut paths = Vec::new();
     for dir in search_dirs() {
         let Ok(entries) = std::fs::read_dir(&dir) else {
