@@ -423,7 +423,7 @@ interposition). It cites `GAP-DRV-09`.
 
 The duplicated alias table at the old `src/cuda.rs:420-447` was removed and
 replaced by a two-line pointer comment, so `src/cuda.rs` shrank from 448 to 421
-lines (soft 300 / hard 500 still far away) and `src/cuda_soname.rs` is 126 and its tests live in `src/cuda_soname_tests.rs` (179)
+lines (soft 300 / hard 500 still far away) and `src/cuda_soname.rs` is 127 and its tests live in `src/cuda_soname_tests.rs` (179)
 lines (the `# Bound` docs, the split forward, and five tests).
 
 This addendum changes no spec row and ticks no checkbox; the cargo test row is

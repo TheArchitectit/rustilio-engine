@@ -23,7 +23,9 @@ need only that workflow and host access. They do not depend on `.devgate/`,
    ```
 
 2. For each run, require exit 0 and the exact line
-   `CUDA parity PASS (atol=1e-5, rtol=1e-5)`. Gather the URLs.
+   `CUDA parity PASS (atol=0.00001, rtol=0.00001)`. The constants are `1e-5f32`
+   (`src/main.rs:89-90`) and Rust's `Display` prints them positionally
+   (`src/main.rs:176`), so `1e-5` in a gate never matches. Gather the URLs.
 
 3. Assemble the evidence bundle defined in
    `docs/research/alternate-driver-support/04-ci-runner-infra.md` Sec.7.6:

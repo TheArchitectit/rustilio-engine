@@ -78,3 +78,11 @@ and this engine has never executed its own Pascal path on any driver. Hardware
 parity is therefore `BEHAVIOR-PENDING` with owner **TBD (D-4)**; the research
 index records the falsifiable experiment. The OpenSpec change stays active until
 a lane run exists; it is not archived here.
+
+## Addendum 2026-12-25 (GAP-DOC-01): the PASS gate names what the engine prints
+
+The acceptance gate in these sprints matched `CUDA parity PASS (atol=1e-5, rtol=1e-5)`, but the engine prints its `f32` constants through `Display`, which renders `1e-5` positionally: the emitted line is `CUDA parity PASS (atol=0.00001, rtol=0.00001)` (`src/main.rs:89-90`, `:176`). The gate could never match.
+
+`02-proprietary-baseline.md` already carried the display explanation and a literal `grep -Fq` on the printed line; this addendum covers the remaining sites, now corrected to the printed literal: `sprints/05-first-green-and-evidence.md`, the sample output in `03-engine-integration-design.md` (which read `atol=1e-05`, a third spelling), and three sites in `04-ci-runner-infra.md`. The two diagnostic prints the integration design cites moved to `src/main.rs:92` and `:106` and are updated.
+
+Exit demonstrated statically, no build and no device: `grep -Fq` on the printed literal accepts a log line holding the real text (exit 0) and rejects a doctored line carrying the old `atol=1e-5` spelling (exit 1). The gates now reproduce the real line, and a doctored line fails.

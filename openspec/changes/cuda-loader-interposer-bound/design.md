@@ -10,7 +10,7 @@ through the real interposer with the loader passed in. It adds one requirement,
 
 `driver_soname_alias` (`src/cuda_soname.rs:48-60`) is the whole decision
 surface. It splits the requested bytes at the last `/` into `(dir, name)`
-(`rposition`, `:48-51`; no separator means the whole input is the name, `:49`),
+(`rposition`, `:48-51`; no separator means the whole input is the name, `:51`),
 and rewrites only when `name == b"libcuda.so"` byte-exact (`:52-54`). The
 rewrite copies `dir` unchanged and appends `b"libcuda.so.1"` (`:55-58`), so it
 is path-preserving and exactly two bytes longer.
@@ -31,7 +31,7 @@ The interposer is split so the forward is testable without a loader.
 function pointer and holds the whole decision: a null filename forwards
 unchanged (`:98-100`); a matched alias is opened first (`:105-112`); when it
 succeeds the handle is returned, and when it fails (or the `CString` build
-fails) the original name is retried unchanged (`:112-114`). The exported
+fails) the original name is retried unchanged (`:115`). The exported
 `dlopen` (`:87-93`) only resolves the real loader once via
 `dlsym(RTLD_NEXT, "dlopen")` (`real_dlopen`, `:69-79`) and calls
 `interposed_open`; it is the only `#[unsafe(no_mangle)]` item, and `dlsym` is
@@ -41,7 +41,7 @@ call sites are `src/cuda.rs:32` and `:82`.
 
 ## The enumeration tests
 
-`tests` (`src/cuda_soname_tests.rs`, declared at `src/cuda_soname.rs:124-126`)
+`tests` (`src/cuda_soname_tests.rs`, declared at `src/cuda_soname.rs:125-127`)
 is `#[cfg(test)]`, always run, no
 `#[ignore]`, no real library and no device. The loader function pointer is the
 only double, and it stands in for control flow only (D-REV-2):
@@ -76,7 +76,7 @@ only double, and it stands in for control flow only (D-REV-2):
   a second interposed symbol fails a test instead of widening the bound. The
   count is taken over lines whose first tokens are the attribute, and each
   needle is assembled with `concat!`, so this module's own prose and assertion
-  strings are excluded -- an un-narrowed substring count reads 3, not 1.
+  strings are excluded -- an un-narrowed substring count reads 2, not 1.
 
 ## Documentation
 
@@ -87,7 +87,7 @@ pointer comment (`src/cuda.rs:420-421`) at the test module that now owns it, so
 `src/cuda.rs` shrank. The tests themselves live in `src/cuda_soname_tests.rs`
 (declared `#[cfg(test)] #[path]` at `src/cuda_soname.rs:125-127`): the
 source-text assertions read the module they bound, never their own text, and
-`src/cuda_soname.rs` stays at 126 lines after the fifth test was added.
+`src/cuda_soname.rs` is 127 lines after the fifth test moved to `src/cuda_soname_tests.rs`.
 
 ## Evidence
 

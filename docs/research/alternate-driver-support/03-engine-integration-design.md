@@ -688,10 +688,10 @@ report. The `check-cuda` output becomes:
 CUDA device 0: NVIDIA GeForce RTX 4060, sm_89, driver=proprietary (proc_version)
 driver detail: NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.196.11
 ...
-CUDA parity PASS (atol=1e-05, rtol=1e-05)
+CUDA parity PASS (atol=0.00001, rtol=0.00001)
 ```
 
-Two added `println!`s in `check_cuda` (`src/main.rs:92-93`), the frozen PASS line
+Two added `println!`s in `check_cuda` (`src/main.rs:92` and `:106`), the frozen PASS line
 untouched (C9). No test asserts either string; `tests/cli.rs` never reaches `check_cuda`
 on a `cuda` build.
 

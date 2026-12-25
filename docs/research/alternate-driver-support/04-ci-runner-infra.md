@@ -28,7 +28,8 @@ single repo-scoped runner with a distinct `gpu-nvdriver` label and concurrency
 1. The acceptance gate is the command the engine already documents ---
 `cargo run --locked --release --features cuda -- check-cuda 0` --- and the only
 passing result is exit 0 with the exact line
-`CUDA parity PASS (atol=1e-5, rtol=1e-5)`. No retry, no fallback, no "green"
+`CUDA parity PASS (atol=0.00001, rtol=0.00001)` (`f32` display of the `1e-5`
+constants; `1e-5` never matches). No retry, no fallback, no "green"
 from a run that did not execute device code.
 
 The bare-metal, module-at-boot-on-the-host shape that the earlier draft of this
@@ -177,7 +178,7 @@ The gate is `cargo run --locked --release --features cuda -- check-cuda 0`
    (`matvec_f32`, `relu_f32`, `add_input_f32`) must be found and launched
    (`src/cuda.rs`:67-76`).
 6. All the numeric and token-parity checks must pass, ending with the literal
-   `CUDA parity PASS (atol=1e-5, rtol=1e-5)` (`src/main.rs`:176`).
+   `CUDA parity PASS (atol=0.00001, rtol=0.00001)` (`src/main.rs`:176`).
 
 On an nvdriver host, requirements 1-3 add a second layer: the stock
 `libcuda.so` is unchanged, but it must be able to reach the *Rust* kernel
@@ -914,7 +915,7 @@ cargo run --locked --release --features cuda -- check-cuda 0
 Run from the checked-out repository with `--locked` so the dependency set is
 pinned. The pass condition is **both** exit 0 and a stdout line matching
 `^CUDA parity PASS ` (the full line is
-`CUDA parity PASS (atol=1e-5, rtol=1e-5)`, `src/main.rs`:176`). Grepping only
+`CUDA parity PASS (atol=0.00001, rtol=0.00001)`, `src/main.rs`:176`). Grepping only
 for `PASS` can be fooled by a fixture or a log line; accepting a non-zero exit
 because the line printed is also wrong. The README is explicit: only the final
 line and zero exit status satisfy the gate (`README.md`:38`). No retry. A flaky

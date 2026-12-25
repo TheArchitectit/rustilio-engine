@@ -20,7 +20,7 @@ enumerates the interposer's effect and shows only the intended name changes.
   `libcuda.so.1` with the prefix copied byte-for-byte; the original name is
   retried when the alias open fails; `flags` and a null filename are forwarded
   unchanged; no other symbol is interposed; the anchor requirement stands.
-- Add an always-run `#[cfg(test)]` module (`src/cuda_soname_tests.rs`, declared at `src/cuda_soname.rs:124-126`) that
+- Add an always-run `#[cfg(test)]` module (`src/cuda_soname_tests.rs`, declared at `src/cuda_soname.rs:125-127`) that
   enumerates the decision surface from the real rule:
   `driver_alias_decision_table_covers_exact_name_and_near_misses` (the intended
   change for bare and path spellings, prefix-only behaviour, and pass-through for

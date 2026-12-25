@@ -34,14 +34,14 @@ cargo-driven proof `NOT_RUN`.
   via `dlsym(RTLD_NEXT, "dlopen")` (`real_dlopen`, `:69-79`) and calls
   `interposed_open` (`:98-116`), which forwards a null filename (`:98-100`),
   opens the alias first (`:105-112`), and retries the original name on failure
-  (`:112-114`).
+  (`:115`).
 - **Anchor:** `anchor` (`src/cuda_soname.rs:121-123`); call sites
   `src/cuda.rs:32` and `:82`.
 - **Docs:** `# Bound` module section (`src/cuda_soname.rs:13-41`); the
   duplicated table in `src/cuda.rs` is now the two-line pointer comment
   (`src/cuda.rs:420-421`).
 - **Tests:** `src/cuda_soname_tests.rs` (declared `#[cfg(test)] #[path]` at
-  `src/cuda_soname.rs:124-126`) --
+  `src/cuda_soname.rs:125-127`) --
   `driver_alias_decision_table_covers_exact_name_and_near_misses` (`src/cuda_soname_tests.rs:45-87`),
   `driver_alias_preserves_the_directory_prefix_and_other_bytes` (`src/cuda_soname_tests.rs:91-97`),
   `interposer_forwards_the_alias_first_then_the_original_name` (`src/cuda_soname_tests.rs:104-132`),
