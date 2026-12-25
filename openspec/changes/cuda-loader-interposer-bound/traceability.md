@@ -26,26 +26,27 @@ cargo-driven proof `NOT_RUN`.
 
 - **Marker:** `// spec: drv-sel-07` (`src/cuda_soname.rs:1`), the proof gate's
   binding of this requirement to the implementing file.
-- **Decision rule:** `driver_soname_alias` (`src/cuda_soname.rs:47-59`) splits at
+- **Decision rule:** `driver_soname_alias` (`src/cuda_soname.rs:48-60`) splits at
   the last `/` (`:48-51`), matches the final component byte-exact against
   `b"libcuda.so"` (`:52-54`), and rewrites only it to `libcuda.so.1` with the
   prefix copied (`:55-58`).
-- **Interposer:** `dlopen` (`src/cuda_soname.rs:87-92`) resolves the real loader
+- **Interposer:** `dlopen` (`src/cuda_soname.rs:87-93`) resolves the real loader
   via `dlsym(RTLD_NEXT, "dlopen")` (`real_dlopen`, `:69-79`) and calls
-  `interposed_open` (`:97-115`), which forwards a null filename (`:98-100`),
-  opens the alias first (`:103-110`), and retries the original name on failure
+  `interposed_open` (`:98-116`), which forwards a null filename (`:98-100`),
+  opens the alias first (`:105-112`), and retries the original name on failure
   (`:112-114`).
-- **Anchor:** `anchor` (`src/cuda_soname.rs:120-122`); call sites
+- **Anchor:** `anchor` (`src/cuda_soname.rs:121-123`); call sites
   `src/cuda.rs:32` and `:82`.
-- **Docs:** `# Bound` module section (`src/cuda_soname.rs:13-40`); the
+- **Docs:** `# Bound` module section (`src/cuda_soname.rs:13-41`); the
   duplicated table in `src/cuda.rs` is now the two-line pointer comment
   (`src/cuda.rs:420-421`).
-- **Tests:** `src/cuda_soname.rs` `tests` module (`:124-295`) --
-  `driver_alias_decision_table_covers_exact_name_and_near_misses` (`:165-207`),
-  `driver_alias_preserves_the_directory_prefix_and_other_bytes` (`:211-217`),
-  `interposer_forwards_the_alias_first_then_the_original_name` (`:224-252`),
-  `anchor_call_sites_remain_at_the_cuda_entry_points` (`:257-265`),
-  `exactly_one_symbol_is_interposed` (`:274-295`).
+- **Tests:** `src/cuda_soname_tests.rs` (declared `#[cfg(test)] #[path]` at
+  `src/cuda_soname.rs:124-126`) --
+  `driver_alias_decision_table_covers_exact_name_and_near_misses` (`src/cuda_soname_tests.rs:45-87`),
+  `driver_alias_preserves_the_directory_prefix_and_other_bytes` (`src/cuda_soname_tests.rs:91-97`),
+  `interposer_forwards_the_alias_first_then_the_original_name` (`src/cuda_soname_tests.rs:104-132`),
+  `anchor_call_sites_remain_at_the_cuda_entry_points` (`src/cuda_soname_tests.rs:137-145`),
+  `exactly_one_symbol_is_interposed` (`src/cuda_soname_tests.rs:154-179`).
 
 ## Named gaps
 
