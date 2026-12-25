@@ -44,8 +44,8 @@ template, dispositions, apply/bind IDs) are recorded on
 | 25 | Repeated-L6 capture gate wiring against a supplied root/archive | script only | fail closed; pass only with real captures |
 | 26 | Bring the CI03 lane workflow onto this branch (CI, guardrails, specs) | workflows/docs | openspec strict; workflow lint |
 
-**Suggested order:** 20 -> 19 -> 21 -> 17 -> 18 -> 22 -> 24 -> 23 -> 15 -> 16 ->
-25 -> 26. Item 16 and any device step require the GPU owner even if the item is
+**Suggested order:** 20 -> 19 -> 21 -> 17 -> 18 -> 22 -> 24 -> 23 -> 15 -> 25 ->
+26 (16 is owner-gated and skipped by automation). Item 16 and any device step require the GPU owner even if the item is
 listed here.
 
 ### Wave 2 status
@@ -59,7 +59,7 @@ listed here.
 - [x] 24 benchmark harness v2
 - [x] 23 async-ring scheduler skeleton
 - [x] 15 NVRTC candidate inventory
-- [ ] 16 CUDA version matrix (owner-scheduled device step)
+- [~] 16 CUDA version matrix — ON HOLD: needs owner-scheduled dell-u2 access; automation must skip
 - [x] 25 repeated-L6 capture gate wiring
 - [x] 26 CI03 workflow on this branch
 
