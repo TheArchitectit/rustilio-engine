@@ -28,12 +28,18 @@ four refusal families, and can be exercised end to end with no GPU.
 
 - Add one offline preflight entry point that unifies and extends the existing
   probing above. It runs before any CUDA initialization, performs no device
-  dispatch, and returns a stage-named, fail-closed result.
+  dispatch, and returns a stage-named, fail-closed result. Scope is both
+  explicit CUDA entry points: before `CudaContext::new` in `Cuda::new`, and
+  first operation after the soname anchor in the explicit `compile-ptx` command
+  (`compile_ada_ptx`), ahead of its pin attempt and its multi-toolkit/no-pin
+  context creation.
 - Prove four refusal families through it: (i) kernel-driver identity;
   (ii) dispatch-free NVRTC compile selection (the generation selection half
   only; device acceptance is not claimed here); (iii) an explicit NVRTC pin and
   its fallback decision; (iv) unknown or mismatched identity.
-- Every refusal names the failing stage, emits no parity line, performs no
+- Every refusal names the failing stage, emits no parity line (observed at the
+  process boundary by a test that drives the built binary with a forced
+  refusal and asserts stdout and stderr carry no parity line), performs no
   device dispatch, never accepts a stale pinned fixture, and never falls back to
   CPU for an explicit CUDA request.
 - Put the driver-identity forced-negative paths behind the real injected probe
@@ -76,10 +82,14 @@ four refusal families, and can be exercised end to end with no GPU.
 
 The 2026-12-25 addendum implementation adds the dispatch-free preflight:
 `src/driver/preflight.rs` (the `NvrtcSources` seam and `SystemNvrtcSources`), its
-call site in `src/cuda.rs`, and `tests/preflight.rs` (fail-closed doubles plus
-two `#[ignore]`d real-toolkit positive tests). The design shape, requirement
-markers `drv-pf-01..12`, task rows and the traceability matrix record the
-contract. Every implementation task still stays open with its cargo evidence
-`NOT_RUN` while heavy Rust builds are paused on this host (page-cache
-investigation). What remains genuinely open: builds-paused, device acceptance
-(`device-acceptance-not-in-G0`) and the GAP-DRV-07 runtime `select()` alignment.
+call sites in `src/cuda.rs` (both `Cuda::new` and the explicit `compile_ada_ptx`
+command), `tests/preflight.rs` (fail-closed doubles), and
+`tests/preflight_bin_test.rs` (two `#[ignore]`d real-toolkit positive tests and
+the drv-pf-07 parity observation at the process boundary in a built-binary
+test). The design
+shape, requirement markers `drv-pf-01..12`, task rows and the traceability
+matrix record the contract. Every implementation task still stays open with its
+cargo evidence `NOT_RUN` while heavy Rust builds are paused on this host
+(page-cache investigation). What remains genuinely open: builds-paused, device
+acceptance (`device-acceptance-not-in-G0`) and the GAP-DRV-07 runtime `select()`
+alignment.
