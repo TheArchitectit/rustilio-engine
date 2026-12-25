@@ -8,8 +8,9 @@
 //! generation is compiled only after the device rejects the previous one, and
 //! the CUDA backend keeps the first PTX the driver accepts.
 //!
-//! An explicit `RUSTILIO_NVRTC` library is always the first candidate and is
-//! never re-sorted behind discovered generations. Every candidate failure
+//! An explicit `RUSTILIO_NVRTC` library is first-only (GAP-DRV-07): it is the
+//! sole attempt, discovery is skipped entirely, and a failing pin never
+//! advances to a discovered generation. Without a pin every candidate failure
 //! (dlopen, compile or rejection) is retained and named when nothing works.
 //!
 //! It does not change the generated kernel source or any numerical option.
@@ -230,20 +231,68 @@ pub fn compile_with(path: &Path, source: &str, architecture: &str) -> Result<Com
 /// accepts is never preceded by needless full compilations. Every candidate
 /// failure is retained; when nothing is accepted the error names each
 /// candidate's blocker (nvrtc-sel-04).
+///
+/// An explicit `RUSTILIO_NVRTC` pin is first-only (GAP-DRV-07): the pinned
+/// library is the sole attempt and discovery is skipped entirely -- no scan, no
+/// loader probes -- so a pin that fails to compile or whose PTX the device
+/// rejects is refused naming the pin and its blocker, never advancing to a
+/// discovered candidate. With no pin the ordered newest-first candidates
+/// (nvrtc-sel-02) are tried as above.
 pub fn select<T>(
     source: &str,
     architecture: &str,
     try_ptx: &mut dyn FnMut(&Compiled) -> std::result::Result<T, String>,
 ) -> Result<(Compiled, T)> {
+    if let Some(pin) = override_path() {
+        // GAP-DRV-07 first-only: the attempt list is exactly [pin] and neither
+        // discovery nor the loader is touched.
+        return select_from(
+            std::slice::from_ref(&pin),
+            source,
+            architecture,
+            &mut compile_with,
+            try_ptx,
+            Some(&pin),
+        );
+    }
     let candidates = candidates();
-    if candidates.is_empty() {
+    select_from(
+        &candidates,
+        source,
+        architecture,
+        &mut compile_with,
+        try_ptx,
+        None,
+    )
+}
+
+/// The selection loop behind [`select`], with compilation injectable.
+///
+/// `pinned` is the first-only policy seam (GAP-DRV-07): when it is `Some`, the
+/// attempt list is the pinned path itself, taken from this argument and never
+/// from the candidate slice, so no caller ordering can bypass the pin or
+/// advance past it. A pin that yields no accepted PTX is refused naming the pin
+/// and its blocker, stating that discovery was not tried (nvrtc-sel-02).
+fn select_from<T>(
+    candidates: &[PathBuf],
+    source: &str,
+    architecture: &str,
+    compile: &mut dyn FnMut(&Path, &str, &str) -> Result<Compiled>,
+    try_ptx: &mut dyn FnMut(&Compiled) -> std::result::Result<T, String>,
+    pinned: Option<&Path>,
+) -> Result<(Compiled, T)> {
+    let attempts: Vec<&Path> = match pinned {
+        Some(pin) => vec![pin],
+        None => candidates.iter().map(PathBuf::as_path).collect(),
+    };
+    if attempts.is_empty() {
         return Err(Error::Backend(
             "CUDA NVRTC: no libnvrtc candidate found; set RUSTILIO_NVRTC".into(),
         ));
     }
     let mut failures: Vec<String> = Vec::new();
-    for path in &candidates {
-        let compiled = match compile_with(path, source, architecture) {
+    for path in attempts {
+        let compiled = match compile(path, source, architecture) {
             Ok(compiled) => compiled,
             Err(err) => {
                 failures.push(err.to_string());
@@ -255,7 +304,20 @@ pub fn select<T>(
             Err(reason) => failures.push(format!("{}: {reason}", path.display())),
         }
     }
-    Err(no_usable_ptx(failures))
+    Err(match pinned {
+        Some(pin) => pinned_refusal(pin, failures.join("\n")),
+        None => no_usable_ptx(failures),
+    })
+}
+
+/// First-only pin refusal: the pinned path, its blocker(s), and the fact that
+/// discovered candidates were not tried (GAP-DRV-07). Blockers keep the
+/// nvrtc-sel-04 wording carried by `compile_with` and the rejection reason.
+fn pinned_refusal(pin: &Path, blocker: impl std::fmt::Display) -> Error {
+    Error::Backend(format!(
+        "CUDA NVRTC: pinned RUSTILIO_NVRTC library {} produced no usable PTX\n{blocker}\ndiscovered candidates were not tried (first-only pin policy, GAP-DRV-07)",
+        pin.display()
+    ))
 }
 
 /// Terminal error when no candidate compiled and loaded: every recorded
@@ -267,6 +329,9 @@ fn no_usable_ptx(failures: Vec<String>) -> Error {
         failures.join("\n")
     ))
 }
+
+#[cfg(test)]
+mod pin_policy_tests;
 
 #[cfg(test)]
 mod tests {

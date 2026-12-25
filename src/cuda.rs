@@ -104,10 +104,12 @@ impl Cuda {
             .map_err(cuda_error("device capability"))?;
         let arch = format!("compute_{major}{minor}");
         // spec: nvrtc-sel-01, nvrtc-sel-02, nvrtc-sel-03, nvrtc-sel-04
-        // Override first, then newest generation first, each compiled only
-        // after the previous PTX is rejected. A newer toolkit can emit a PTX
-        // ISA this driver rejects; older installed toolkits remain valid
-        // candidates, and every rejection is retained for the failure report.
+        // One pin policy in both paths (GAP-DRV-07): a set RUSTILIO_NVRTC is
+        // first-only, exactly as compile_ada_ptx above; without a pin the
+        // newer generation is compiled first, the next only after the previous
+        // PTX is rejected. A newer toolkit can emit a PTX ISA this driver
+        // rejects, older installed toolkits remain valid candidates, and every
+        // rejection is retained for the failure report.
         let (compiled, module) = nvrtc_compat::select(KERNEL, &arch, &mut |compiled| {
             ctx.load_module(Ptx::from_src(compiled.ptx.clone()))
                 .map_err(|err| format!("driver rejected PTX: {err:?}"))
