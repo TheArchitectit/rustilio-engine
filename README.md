@@ -1,17 +1,26 @@
 # RUSTILIO Engine
-Rust Unified Serving and Tensor Inference Layer with Interchangeable Operators.
 
-RUSTILIO is an independent Rust inference engine built by reverse-engineering and testing behavior from Strata and Basalt, with llama.cpp and Ollama as additional references, including their Vulkan GPU backend work. Strata is the product parity target; the other projects inform the design and help cross-check behavior.
+*Rust Unified Serving and Tensor Inference Layer with Interchangeable Operators.*
 
-The goal is ultra-efficient local inference for large models on lower-end consumer hardware: advanced tiering across GPU memory, system RAM and SSD, read-ahead, offload, and splitting model work across multiple devices. These are roadmap goals, not shipped features or measured speed claims. Current parity evidence is limited to specific scalar CPU paths on pinned models and inputs. See the [architecture and roadmap](docs/architecture.md) and the [pinned Strata parity inventory](docs/parity/strata-v0.2.38.md).
+RUSTILIO Engine is being built so one ordinary machine can run a language model that is larger than its graphics card. You own the weights, you have one consumer GPU and some system RAM, and you would rather run the model locally than send every request to a hosted API. The engine's job is to make that possible without pretending the hardware is bigger than it is.
 
-RUSTILIO focuses on the inference engine. It decides where model data and computation go within a run. Request routing and model cascades belong to rad-gateway; agent orchestration belongs to RADICAL.
+The question we keep coming back to is concrete: can you use a 38.58 GB model with a 16 GiB card? Qwen4-35B-A3B is one 38,576,714,016-byte GGUF file. You cannot load it into 16 GiB. The engine has to decide what stays in GPU memory, what sits in RAM, what remains on disk, and what is read just before it is needed — then stand behind that decision.
 
-Three small, original token fixtures run through one Rust generation loop. The CPU backend is the reference. The optional CUDA backend uses NVIDIA NVRTC and the CUDA Driver API through `cudarc` to run row-major FP32 matrix-vector, ReLU and original-input skip-add kernels. A prepared model owns its projection weights, and each request owns a prefill/decode workspace. On CUDA, the prepared path uploads one input and reads one logits vector per evaluation; intermediate activation values stay on the device. The runtime still selects tokens on the host. This CUDA fixture path does not run Qwen or Glimmer weights.
+**Status: alpha development.** Alpha starts at `461c9ca`, the merge of the native baseline `f077294` and the research line `1425ee1`. It is not a release, not a supported model runner, and not a fit or speed claim.
 
-## Run it
+## Why expert offload alone falls short
 
-Rust `1.100.1` on Linux x86-64 was used for verification. The default CPU build needs no CUDA libraries or GPU.
+The usual answer is to keep attention and shared weights on the GPU and stream the expert tensors. It helps, and it is not enough, because the model is not just experts plus a spine.
+
+Start with the bytes. In the Qwen4 file, the attention and state-space spine, root token embedding and small tensors come to 3,140,578,816 bytes — about 2.925 GiB. The expert tensors across all layers are 21,344,813,056 bytes. The third class is a 14,080,315,392-byte per-layer token embedding table whose packed rows are 88 bytes each. That table is neither spine nor expert, and it exposes the problem.
+
+An 88-byte row does not arrive as 88 bytes. Memory moves in 4 KiB pages, and a row starting at offset 4,080 crosses a page boundary, so one row can touch two pages. Page traffic is therefore not bounded by 4,096 bytes per row; it depends on row alignment and on how gathers coalesce, with read-ahead a separate budgeted choice. Keep the whole table resident and the non-expert data is 16.04 GiB before KV or workspace; stream it naively and page traffic can swamp the payload.
+
+So the design has to separate at least three placement units — spine, expert banks, and narrow row gathers — and budget them independently. None of this is measured model execution yet. The planner that would enforce a placement does not exist, and the choice of Qwen4 as the primary target is still undecided. The header arithmetic is real; the fit is not.
+
+## Quickstart
+
+Linux x86-64; the recorded runs use Rust `1.100.1`, which is not an enforced minimum. No GPU, CUDA libraries or downloaded model is needed, and `--locked` uses the committed `Cargo.lock`.
 
 ```sh
 cargo test --locked
@@ -20,51 +29,61 @@ cargo run --locked -- run cpu residual
 cargo run --locked -- run cpu contextual
 ```
 
-Run `bash scripts/check-local.sh` for formatting, both test suites, Clippy, the optimized all-feature build, and the CPU fixture CLI checks in one command.
-
-Expected fixture results: `bigram` produces `[1, 2]`, `residual` produces `[2, 1]`, and `contextual` produces `[1]` from BOS. All stop on EOS. Tokens are fixture integers, not text. The contextual fixture is genuinely prefix-sensitive: `[1, 0]` generates `[2]`, while `[2, 0]` generates `[1]`. These three different models use one runtime and backend contract.
-
-## CUDA acceptance on NVIDIA hardware
-
-Use a Linux x86-64 host with an NVIDIA GPU and the CUDA 12.8 Update 1 NVRTC libraries visible to its loader. Use an installed driver that meets the [NVIDIA CUDA 12.8 Update 1 toolkit driver requirement](https://docs.nvidia.com/cuda/archive/12.8.1/cuda-toolkit-release-notes/index.html); the runtime JIT needs support for the emitted PTX ISA. Avoid Toolkit stub driver libraries. No installation, service restart, or workload unload is needed if the prerequisites and available GPU capacity are already in place.
-
-```sh
-nvidia-smi
-cargo run --locked --release --features cuda -- check-cuda 0
+```text
+backend=cpu model=bigram tokens=[1, 2] stop=Eos
+backend=cpu model=residual tokens=[2, 1] stop=Eos
+backend=cpu model=contextual tokens=[1] stop=Eos
 ```
 
-`0` is the first visible CUDA device. The command initializes the device, compiles the embedded kernel for its compute capability, loads it, launches work, and checks GPU results against the CPU reference. It checks a 257×17 non-square projection, reuses one uploaded matrix for three dispatches with two distinct inputs, then checks two interleaved workspaces on a 257-wide residual pipeline against independent expected values. Finally it checks all four input tokens of all prepared fixtures, two multi-token contextual prompts, and exact token/stop parity. FP32 numerical checks use `abs(actual - cpu) <= 1e-5 + 1e-5 * abs(cpu)`. Only the final `CUDA parity PASS` line and zero exit status satisfy this gate. Explicit CUDA requests fail rather than silently switching to CPU.
+These are fixture integers, not text. The contextual model is genuinely prefix-sensitive: starting at BOS, it predicts 1 or 2 from the parity of earlier 1 tokens. `bash scripts/check-local.sh` runs the release gate, formatting, both test suites, Clippy, a release all-feature build and the fixture CLI in one command. It goes beyond the CPU fixtures but runs no device command. Dependencies are fetched on the first build; after that the default path needs no network.
 
-### Alternate kernel drivers (research)
+## What works today
 
-The CUDA userspace is the same under NVIDIA's proprietary kernel module and
-under nvdriver, the clean-room Rust Linux kernel driver, so there is no second
-backend to select. `src/driver.rs` reports which kernel driver it observed and
-`RUSTILIO_CUDA_DRIVER=proprietary|nvdriver` fails closed on a mismatch. No
-nvdriver run exists on any device, and Pascal support upstream is branch-scoped.
-See [the alternate-driver research](docs/research/alternate-driver-support/README.md);
-this is identity reporting, not a support claim.
+- **Fixture CPU runtime.** Three small original integer models share one runtime and backend contract. This is the demo that runs from a clean checkout.
+- **Native Inkling CPU slice, opt-in.** With `strata-native-index` and `inkling2-tokenizer`, a pinned Inkling-2-Mini SQ10 file turns the raw prompt `!` into IDs `[31274, 151056]`, decoded as `pip install`; stderr reports `backend=cpu tokens=2 stop=TokenLimit`. The stream command flushes each non-empty UTF-8 delta as it is decoded. Only that pinned request and short context are covered — not the full 10.47 GB pack, long context, sampling, chat format or native EOS.
+- **Qwen3.6 CPU slices, opt-in.** Pinned `Qwen3.6-35B-A3B` ranges generate greedily; the independent evaluator continues `The capital` as ` of the United`. A loopback SSE server streams `Hi` as `Hello!` over the local chat API. Both are bounded, file-backed CPU proofs, not deployment or model-parity claims.
+- **SmolLM2 135M bring-up.** A short raw-text completion is checked token by token against an independent eager FP32 Transformers oracle.
+- **CUDA fixture parity only.** The math fixtures matched the CPU reference on a stock driver at `atol=rtol=1e-5`. That covers fixture kernels on one device, not a model on a GPU.
 
-### Verified without a GPU
+Every result above is pinned to its own artifact and input. A passing case is evidence for that exact case; it is not model support, usable context or performance.
 
-- All three CPU fixture commands return the expected token sequences.
-- Drop 05 passed 22 default-feature tests and 26 all-feature tests. The opt-in SmolLM2 and Qwen3.6 evidence gates are separate. Formatting, Clippy and the optimized all-feature build passed.
-- In Drop 03, NVIDIA NVRTC 12.8 compiled the exact embedded matvec, ReLU and add-input kernels to Ada PTX 8.7. NVIDIA `ptxas` 12.8.93 assembled it for `sm_89` into a CUDA binary. The CUDA source is unchanged in Drops 04 and 05. This proves compilation and assembly, not device execution.
-- The CPU-only and missing-driver negative paths exited with status 1 and a diagnostic. Driver JIT, GPU launch, numerical parity and performance are **not yet verified**.
+## Where alpha goes next
 
-To reproduce the NVRTC-only compilation when NVRTC is available, including on a machine without a GPU:
+The first milestone is not a feature. It is defining and reviewing P0 evidence for the proposed `local-inference-2026` plan: what is pinned, what counts as PASS, FAIL or NOT_RUN, who owns each undecided row, and where the raw artifact lives. After that comes a thin vertical slice — whole-file identity on the owned Qwen4 artifact, byte algebra on that same object, one graph's KV/recurrent state against an independent CPU oracle, then one matched prefill and decode cell with a real EOS stop.
 
-```sh
-cargo run --locked --features cuda -- compile-ptx > /tmp/rustilio-fp32-sm89.ptx
-ptxas -arch=sm_89 /tmp/rustilio-fp32-sm89.ptx -o /tmp/rustilio-fp32-sm89.cubin
-```
+The user-level outcome we are aiming at: point the engine at a file you already own, ask a question, and get tokens back on hardware you can afford, with a clear account of what was read from which tier. Long context, quantized device kernels and multi-device splitting come later, each measured on real hardware before it is claimed.
 
-See [architecture and exclusions](docs/architecture.md) and the [next Claude Code pass](docs/claude-code.md), and the [OpenSpec change](openspec/changes/session-resident-activations/proposal.md).
+## Releases
 
-## Real checkpoint and parity work
+Aim for **one to three changes per alpha**. At five, the local check fails until a valid release tag closes that batch. Each `v0.1.0-alpha.N` tag needs a fresh note here explaining what changed and how to verify it. See [the release guide](docs/RELEASING.md) for what counts and how to check a candidate without publishing it.
 
-Run the optional `smollm2` feature for [pinned SmolLM2 CPU text completion](docs/smollm2.md), with an offline independent comparison. This does not add a Strata model or a CUDA model path. The [pinned v0.2.38 parity inventory](docs/parity/strata-v0.2.38.md) tracks full product scope and acceptance evidence.
+## How the work is run
 
-## First Strata-family slice
+Day-to-day work follows three public projects, each doing a different job.
 
-The optional `gguf` feature can inspect the pinned Qwen3.6-35B-A3B GGUF and run its verified MoE feed-forward slice through the existing projection backend. Follow the [Qwen3.6 proof and format limits](docs/qwen36-gguf.md). This does not yet generate Qwen3.6 text or verify a full model.
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) is how a change is written before it is built: proposal, design, spec deltas, tasks and traceability, so a feature has a reviewed shape instead of appearing in one large diff. The [Agent Guardrails Template](https://github.com/TheArchitectit/agent-guardrails-template) supplies the practices that keep agent-written changes honest — separate writer and auditor sessions, evidence labels, fail-closed gates, one diff per state change. [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework) provides the DevGate tooling that checks those practices against the tree, with its scope and gate inputs tracked here. The failure registry is enforced the same way in-tree: `tests/test_prevention.py` validates the append-only `.guardrails/failure-registry.jsonl`, runs each regression it names, and blocks any workflow under `.github/workflows/` that carries an alternate-driver marker, whatever its trigger.
+
+One concrete example of what that means in code. WHEN a build has no CUDA feature enabled, THEN `check-cuda` must exit non-zero with `built without CUDA`; it must not quietly run the CPU path. That rule is asserted in `tests/cli.rs`, and it matters because a silent fallback would turn "tested on device" into a false claim. The same shape applies to evidence: WHEN a claim lands in a document or a sprint note, THEN it is labelled inspected, measured, inferred or unverified, with the command or path that produced it. A green gate at an older commit is stale; a gate nobody could run is `NOT_RUN` with a named blocker, never PASS.
+
+We do not claim complete enforcement. The overlay, the OpenSpec CLI and the Rust gates are wired in. A gate whose local tooling is missing reports `NOT_RUN` with a named blocker rather than passing.
+
+## Ways to help
+
+- **Reproduce a gate and report the exact output.** Run `bash scripts/check-local.sh` on your toolchain and open an issue with the versions and any diff. A clean pass on another CPU or toolchain is useful, and so is a clean failure.
+- **Take one bounded evidence gate.** Each pinned path has a small script under `scripts/` and a note under `docs/`. Picking one up means running it against data you own and recording the result.
+- **Correct one claim.** Find a sentence in the docs that asserts more than its evidence and give it the right label. That is real work here, not busywork.
+- **Pick up recovered design work.** Two pinned PR snapshots hold verifier semantics, negative controls and an FFN bank-ceiling measurement; the [PR recovery notes](docs/review-2026/pr-recovery.md) map what is reusable and what was only reported.
+- **Answer a technical question.** With 88-byte rows and 4 KiB pages, what is the smallest read-ahead that keeps a row gather from becoming a page storm while still keeping the SSD queue busy? A measured answer on any owned table would change how the planner is built.
+
+The [contributing guide](CONTRIBUTING.md) has the branch, audit and handoff rules. The [documentation index](docs/README.md) is the map. Start with [the alpha guide](docs/ALPHA.md), then [the sprint dispatch guide](openspec/SPRINTS.md) if you want to claim a sprint.
+
+## Scope
+
+RUSTILIO owns execution and the placement of weights, state and compute for a run. Request routing between models and agent orchestration stay in separate projects. Models are inputs to one operator and backend contract. The [architecture note](docs/architecture.md) covers boundaries and lineage.
+
+## Sponsor
+
+If the project is useful to you, sponsorship supports continued work:
+
+- GitHub Sponsors: <https://github.com/sponsors/TheArchitectit>
+- Buy Me a Coffee: <https://www.buymeacoffee.com/TheArchitectit>
