@@ -211,3 +211,13 @@ context. Contexts 1 through 64 require a 12 MiB K/V payload cap, of which
 10 MiB is reserved local payload. A valid plan does not mean a model is
 available, that the host has enough memory, or that the declared context has
 been tested. It does not count weights, page tables, other state, or scratch.
+
+### Optional positioned file I/O on Unix
+
+`NativeTensorReader::open_positioned(file)` uses absolute file offsets for
+native metadata and weight reads. The input file must still stay immutable.
+It does not move the original file cursor, including on a clone of the file
+handle. The existing index validation, exact-read and range rules still
+apply. There is no prefetch, background I/O, or new default, and the optional
+static retention works with either file mode. This does not by itself
+establish a speed or physical I/O improvement.
