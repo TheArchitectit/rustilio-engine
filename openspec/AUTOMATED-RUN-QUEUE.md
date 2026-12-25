@@ -115,7 +115,7 @@ listed here.
 ### Wave 5 status
 
 - [~] 38 branch reconciliation — ON HOLD: needs an owner merge/policy decision plus the item-39 Clippy fix and a four-workflow dispatch; automation must skip
-- [ ] 39 CI03 on driver line
+- [~] 39 CI03 on driver line — ON HOLD: needs the item-33d Clippy fix (`src/quant_codecs.rs:135`, clippy 0.1.100) plus one owner dispatch of `ci.yml`; automation must skip
 - [x] 40 evidence index
 
 ## H-series — hardware, owner-gated only
