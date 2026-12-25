@@ -1,2 +1,14 @@
 /target/
 *.ptx
+
+# AIGGP/DevGate tooling checkout — local-only, never committed (PREVENT-SUB-001)
+.devgate/
+node_modules/
+
+# Secrets — before first gate run (forbidden-file check blocks tracked .env)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+

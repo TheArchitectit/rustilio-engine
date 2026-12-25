@@ -29,7 +29,7 @@
       "rule_id": "PREVENT-DRV-003",
       "name": "Driver install or load in project files",
       "enabled": true,
-      "pattern": "(?i)(nvidia-installer|dkms\\s+(install|add)|modprobe\\s+(nvidia|nvdriver)|insmod\\s+\\S+\\.ko|rmmod\\s+nvidia|apt(-get)?\\s+install\\s+\\S*nvidia|pacman\\s+-S\\S*\\s+\\S*nvidia)",
+      "pattern": "(?i)(nvidia-installer|dkms\\s+(install|add)|modprobe\\s+(nvidia|nvdriver)|insmod\\s+\\S+\\.ko|rmmod\\s+nvidia|apt(-get)?\\s+install\\s+\\S*nvidia|pacman\\s+-S\\S*\\s+\\S*nvidia)", "allow_note": "guardrails-allow PREVENT-DRV-003: rule-definition self-match; the pattern literal necessarily names the forbidden commands",
       "forbidden_context": null,
       "message": "Driver install/load step in a tracked project file",
       "severity": "error",

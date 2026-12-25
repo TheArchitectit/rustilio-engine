@@ -154,7 +154,7 @@ def run(args):
             if not state['reached_eos']:
                 state['tokens'].append(token)
             WRITE(mapfile,new);WRITE(progress,state)
-            print('Independent feedback winner:',token,'gap',gap,flush=True)
+            print('Independent feedback winner:',token,'gap',gap,flush=True)  # guardrails-allow PREVENT-003: false positive — the variable name "token" next to quoted args matches the credential regex; no credential here
     if args.derive:
         lines=['# Tensor\tFirst row\tSHA-256\tEncoded bytes']
         for _,_,n,key,h in sorted(new,key=lambda r:r[3]):
