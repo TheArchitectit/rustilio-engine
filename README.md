@@ -59,11 +59,11 @@ The user-level outcome we are aiming at: point the engine at a file you already 
 
 Aim for **one to three changes per alpha**. At five, the local check fails until a valid release tag closes that batch. Each `v0.1.0-alpha.N` tag needs a fresh note here explaining what changed and how to verify it. See [the release guide](docs/RELEASING.md) for what counts and how to check a candidate without publishing it.
 
-## Latest alpha: v0.1.0-alpha.2
+## Latest alpha: v0.1.0-alpha.3
 
-Changed: Close release window #2 — the post-release record (SHA-PROVENANCE 53/53 at the release commit), the LI-04 fix refusing an over-limit cadence candidate in every mode, the 5.11 same-diff ceremony discipline, and the post-commit audit's tick pass (tasks 2.3-2.7, 5.1, 5.7) with its one refutation remediated.
+Changed: Close release window #3 — the G1 platform review (the Ada non-claim, labelled identity, question rows open for the architect) and the G0 dispatch-free preflight implemented: one stage-named refusal before any device context, the NVRTC candidate seam closed behind `NvrtcSources` with fail-closed doubles proving every refusal and compile-success gated on a real toolkit, plus the package addendum re-documenting the implemented shape and the rebuilt proof ledger (23/58 proven, honestly red on the rest). Cargo rows stay `NOT_RUN` while builds are paused under the page-cache investigation; the package makes no current nvdriver behaviour claims.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.2`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.3`.
 
 ## How the work is run
 
