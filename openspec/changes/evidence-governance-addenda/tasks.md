@@ -1,0 +1,280 @@
+# Execution plan — evidence governance addenda
+
+This queue is the route for the package. No box starts checked: the documents
+below exist in the working tree, but a task is complete only when the lead has
+committed it and an independent audit has passed it. Nothing in this package
+runs a build, test, device, driver, model, network call or release.
+
+Wave 1 is this commit and the core re-documentation. Wave 2 is the remaining
+re-documentation. Wave 3 is implementation. Wave 4 is validation, and it does
+not run until builds resume. Wave 5 is the CI-and-fleet wiring that makes every
+AIGGP gate run locally and on the runner (D-REV-6) and keeps the proof ledger
+and SHA provenance current (D-REV-5). Finding identifiers refer to
+[`findings-ledger.md`](findings-ledger.md), which carries one row for each of the
+105 review findings and a separate post-review gate-validation section for the
+defects the 30-gate run found.
+
+## Wave 1 — package and core re-documentation (this commit)
+
+- [ ] 1.1 Author [`proposal.md`](proposal.md): why, scope, supersession, the
+  release-window position as change #5, and the capability list.
+- [ ] 1.2 Author [`design.md`](design.md): the tree-wide application of the seven
+  architect decisions and six owner rulings, with the decisions recorded in
+  substance and dated 2026-12-25.
+- [ ] 1.3 Author [`specs/evidence-envelope/spec.md`](specs/evidence-envelope/spec.md)
+  with `ev-env-01..05` requirement markers and scenarios.
+- [ ] 1.4 Author [`specs/test-double-scope/spec.md`](specs/test-double-scope/spec.md)
+  with `td-01..05` requirement markers and scenarios.
+- [ ] 1.5 Author [`specs/gpu-cell-separation/spec.md`](specs/gpu-cell-separation/spec.md)
+  with `gpu-cell-01..04` requirement markers and scenarios.
+- [ ] 1.6 Author [`specs/p5-nvdriver-gate/spec.md`](specs/p5-nvdriver-gate/spec.md)
+  with `p5-nv-01..05` requirement markers and scenarios.
+- [ ] 1.7 Author [`findings-ledger.md`](findings-ledger.md) with one row per
+  review finding and [`traceability.md`](traceability.md) with the marker plan.
+- [ ] 1.8 Independent audit of this package: requirements map to decisions,
+  dispositions are from the fixed vocabulary, no tracked file carries a host
+  identifier, and no live PASS is claimed.
+
+## Wave 2 — remaining re-documentation
+
+- [ ] 2.1 Review-2026 hostname sweep. Rename every tracked record whose filename
+  or text carries a hostname, username or personal absolute path; move the raw
+  identifier to `infra-info` and leave a host-class reference. Cover `docs/qa/`,
+  `docs/review-2026/` and the research set (`ev-env-01`, `ev-env-02`; GOV-07).
+- [ ] 2.2 Add the tracked ignore rule for the local `infra-info/` drop, so the
+  placement rule in `ev-env-01` is enforced by the repository rather than by
+  habit. The external `infra-info` checkout remains the primary store.
+- [ ] 2.3 Per-package contradiction fixes, one reviewed diff per package:
+  - `product-accelerator/device-qualification`: remove the "independent hold,
+    not a prerequisite" text and add the same-cell nvdriver requirement
+    (`p5-nv-01`, `p5-nv-02`; LI-02, P5-SAFETY-02).
+  - `product-core` and `product-release`: state the P5.2/P6.2a second-graph
+    split and its evidence rule (`O-REV-1`; PC-06, LI-01, P3-NAMING-01).
+  - `product-evidence`, `product-measurement` and `local-inference-2026`: use
+    the four evidence classes only and treat `NOT_RUN` as a disposition
+    (`O-REV-4`; P0-03, LI-12).
+  - `alpha-release-discipline`: make candidate mode block at the limit
+    (`O-REV-5`; LI-04) and make the policy file required rather than
+    "defaulting to 5" (LI-13).
+  - `qwen36-local-api` documentation: correct the token-budget precedence to the
+    code's reject behaviour (`O-REV-6`; QWEN36-DOC-01).
+  - `docs/GPU-PLAN.md` and the research set: record the D-REV-4 supersession,
+    correct the G0 fakes wording to refusal proofs only, reconcile the driver
+    status statements and the G-ladder labels (GPU-02, GPU-04, GPU-07, GPU-10;
+    LI-03).
+  - Out-of-envelope records in the root evidence ledgers: keep them as labelled
+    history and remove any acceptance-shaped citation (`ev-env-03`; GOV-01,
+    GOV-02, GPU-11).
+  - Remaining contradiction rows in the ledger, each closed with its evidence
+    path.
+- [ ] 2.4 SPRINTS registrations: register this change as active documentation,
+  register `nvrtc-generation-selection` and its task state, give the fourteen
+  qwen36 packages an explicit disposition, and give `strata-parity-baseline` a
+  stated status (`re-doc`; GOV-11, GPU-09, QWEN36-GOV-06, QWEN36-STRUCT-07,
+  LI-09).
+- [ ] 2.5 Dispositions: record an owner-and-reason disposition for every
+  requirement with no executable test, in the tracked disposition ledger, so
+  `spec_traceability.py --require-dispositions` reports zero unhandled IDs. Use
+  the committed `rustilio maintainers` role with the reason naming this package;
+  a row that needs a named individual or an expiry is
+  `BLOCKED: architect input (see evidence-governance-addenda)` and is not
+  invented.
+- [ ] 2.6 Tracked-input corrections: reconcile the size overrides with current
+  file sizes (GOV-06), path-neutralize or retire the overnight queue (GOV-08),
+  remove or relocate the other programme's backlog (GOV-09), correct the
+  failure-registry schema text (GOV-15), and state the advisory-overlay position
+  in README and SPRINTS (GOV-14).
+- [ ] 2.7 Cut the release required by this window before any further change
+  package. The over-limit state is refused in every mode, candidate included
+  (`O-REV-5`).
+- [ ] 2.8 Create `openspec/SHA-PROVENANCE.md` with one entry per active change
+  package (`ops-sha-01`). Each entry's authored-at tree SHA is `UNSET` until the
+  release commit exists; existing citations are pinned to full 40-hex SHAs and
+  every HEAD-resolving relative link is replaced (`ops-sha-02`; D-REV-5). No SHA
+  is invented; an unknown value is `UNSET` with the reason.
+
+## Wave 3 — implementation
+
+- [ ] 3.1 Enumerate every double and fault fixture in `tests/` and `src/`, and
+  classify each as a refusal proof or an impersonation (`td-01`, `td-05`).
+- [ ] 3.2 Remove or convert every non-fail-closed double and every
+  impersonating fixture; the result each supported returns to `NOT_RUN` until a
+  real run replaces it (`td-04`, `td-05`; D-REV-2).
+- [ ] 3.3 Verify no production load path can select a double, and that every
+  remaining double sits behind the production type's seam (`td-02`, `td-03`).
+- [ ] 3.4 Apply evidence labels in code, tests and QA records; add `// spec:`
+  markers for `ev-env-*`, `td-*`, `gpu-cell-*` and `p5-nv-*` wherever executable
+  code exists to carry them.
+- [ ] 3.5 Confirm the tracked ignore rule covers the local `infra-info/` drop
+  and that new files add no scanner path-class exclusion.
+- [ ] 3.6 Add `// spec:` / `# spec:` markers for `gate-wire-*` and `ops-sha-*`
+  where executable tooling exists to carry them, and rebuild the proof ledger
+  in the same diff as any marked-source change (`gate-wire-01`, `ops-sha-03`,
+  `ops-sha-05`). Extend the same marker binding to the three pre-existing
+  unmarked requirements the proof ledger surfaced (`drv-lane-01`, `drv-lane-03`,
+  `drv-lane-05` of `nvdriver-ci-lane`), wherever the lane tooling or
+  `tests/driver_lane_policy.rs` carries their coded work.
+
+## Wave 4 — validation when builds resume (never run now)
+
+- [ ] 4.1 `cargo fmt --all -- --check`, `cargo test --locked`,
+  `cargo test --locked --all-features`, `cargo clippy --locked --all-targets
+  --all-features -- -D warnings` and `cargo build --locked --release
+  --all-features` on a trusted-toolchain host.
+- [ ] 4.2 `openspec validate --all --strict`.
+- [ ] 4.3 `spec_traceability.py --require-dispositions` reports zero unhandled
+  IDs, over a physical local `.devgate/` if one is present; a missing overlay is
+  a `NOT_RUN` row, not a pass (`O-REV-2`).
+- [ ] 4.4 Guardrails scan and secret scan; record every finding honestly and
+  never report `NOT_RUN` as green.
+
+All four are `NOT_RUN` now: this host's toolchain risk blocks the Rust gates,
+and this package executes nothing.
+
+## Wave 5 — CI and fleet
+
+D-REV-6 wires every gate in the AIGGP suite (`openspec-gate-suite.json`, 30
+gates) to run both locally and on the CI runner; D-REV-5 keeps the proof ledger
+and SHA provenance current. Local gates are fixed first; CI wiring and the fleet
+image follow. The wiring artifacts for 5.2-5.6, 5.12 and 5.13 landed in this
+change, and the 2026-12-25 lead close-out ran the full suite locally (results in
+`ops/ci/GATES.md`). Every checkbox here stays unchecked until the post-commit
+independent audit ticks it: a task is never complete merely because a script
+exists, and the audit's re-run is the tick's evidence. 5.1 waits for the release
+commit; 5.7/5.8 are named blockers; 5.9 (completion-audit rows), 5.10 (image
+build at CI enrollment) and 5.11 (standing ceremony discipline) remain open
+work.
+
+- [ ] 5.1 Complete `openspec/SHA-PROVENANCE.md` at the release commit: every
+  active package entry records its authored-at tree SHA and full-SHA evidence
+  (`ops-sha-01`, `ops-sha-02`). Values are `UNSET` until the commit exists; none
+  is invented.
+- [ ] 5.2 Wire the gate runner and the CI workflow so all 30 gates run locally
+  and on the runner, each printing the uniform `gate-report: <name> <result> —
+  <N> checked` line (`gate-wire-01`, `gate-wire-02`, `gate-wire-03`). Run
+  `openspec validate --all --strict` through the openspec CLI directly: the
+  `.devgate/scripts/openspec-validate.sh` wrapper is not shipped in the overlay
+  (PRG-16). The runner produces `gate-fleet.tsv` for the not-run monitor
+  (PRG-18). The workflow supplies the `.github/workflows/` scan target
+  artifact-hygiene reads (PRG-04).
+- [ ] 5.3 Create the fail-closed overlay configs the gates need, and the scope
+  fields they require: `.guardrails/charset-allowlist.json`,
+  `.guardrails/manifest-joins.json` (a declared, non-empty joins list),
+  `.guardrails/silent-success-allowlist.json` (object shape), and
+  `.guardrails/scope.json` `extra_source_dirs`/`inventory_dirs`/`anchor_exts`/
+  `inventory_note`. Evaluate the project `.guardrails/failure-registry.jsonl`
+  at the correct root; the bundled `.devgate` rows are the framework owner's to
+  repair (`gate-wire-01`; PRG-06, PRG-09, PRG-10, PRG-11, PRG-14).
+- [ ] 5.4 Generate `openspec/INDEX.md` with `spec_index.py --write`, run
+  `--check`, and resolve the root with `--repo` so the gate inspects this
+  repository, not the `.devgate` host repo (PRG-13; `gate-wire-01`).
+- [ ] 5.5 Repository-state fixes: set the exec bit on the 82 shebang'd files the
+  exec-bits gate named (via the git index, by the lead), re-encode the
+  intentional U+FFFD literals in `src/inkling2_tokenizer.rs` and
+  `src/local_chat_api.rs` as behavior-identical `\u{FFFD}` escapes, and generate
+  `CHECKSUMS.sha256` at the end of the wave (`gate-wire-01`; PRG-07, PRG-08,
+  PRG-17).
+- [ ] 5.6 Build and verify the proof ledger: `openspec_proof_gate.py --build`,
+  then `--check`; a docs-only requirement records an explicit absence (a GAP,
+  never a proof); rebuild in the same diff as any marked-source change
+  (`ops-sha-03`, `ops-sha-04`, `ops-sha-05`; D-REV-5; PRG-01).
+- [ ] 5.7 Version truth stays a named blocker: `VERSION` must equal the newest
+  `v*` tag and the CHANGELOG sections. No tag is authorized, so this is
+  `BLOCKED: architect input (see evidence-governance-addenda)` — the first
+  release tag is the user's word, not this wave's (`gate-wire-03`; PRG-02).
+- [ ] 5.8 Secret scan stays a named blocker until the pinned gitleaks release is
+  installed on `PATH`; the scan is not skipped, it is `NOT_RUN` with the tool
+  named (`gate-wire-04`; PRG-03).
+- [ ] 5.9 Add the `.github/workflows/` target and record the completion-audit
+  verification rows: named tests, evidence-only implementations, and `NOT_RUN`
+  verifications for the requirements that have no executable proof yet
+  (`gate-wire-01`; PRG-15).
+- [ ] 5.10 Build the fleet runner image Containerfile carrying the full Rust
+  toolchain (pinned Rust 1.100.1, cargo, rustfmt, clippy, locked builds) and the
+  gate toolchain (Node, Python 3, pinned gitleaks, the openspec CLI, the AIGGP
+  framework), pinned so every platform resolves the same tools (`gate-wire-04`;
+  D-REV-6).
+- [ ] 5.11 Regenerate ceremony: after any change to a marked source or a
+  package's normative content, rebuild the ledger, re-run `spec_index.py
+  --check`, and refresh `CHECKSUMS.sha256` in the same diff; a stale ledger is a
+  stop (`ops-sha-05`, `gate-wire-01`).
+- [ ] 5.12 Charset zero-tolerance sweep: re-encode the 279 deny-listed non-ASCII
+  occurrences across the 26 tracked files the charset gate named (PRG-21) to
+  ASCII, with NO charset-baseline grandfather file. In prose, U+00A7 becomes
+  "Sec." with doubled markers collapsed, U+00B1 becomes "+/-", U+00B5 becomes
+  "u", and U+00B2/B3/B9 become "^2/^3/^1". In code, test-vector literals (emoji,
+  CJK, Thai, Arabic in `src/` and `scripts/`) become unicode escapes that
+  preserve the runtime value. Re-run the charset gate to green after the sweep.
+- [ ] 5.13 BSD-3-Clause application (D-REV-7): record the applied artifacts —
+  `LICENSE` at the repo root, `license = "BSD-3-Clause"` in `Cargo.toml`, the
+  rewritten `CONTRIBUTING.md` license paragraph, and the empty product-tiers
+  boundary declaration at `fleet-manager/manifest.json` + `README.md`. Verify the
+  boundary gate stays green (`[boundary] OK … 682 checked`, 2026-12-25). The
+  ruling supersedes every "license selection not authorized" statement
+  (`gate-wire-05`; PRG-05, PRG-22).
+- [ ] 5.14 Close-out lead run (2026-12-25): run the full 30-gate suite at the
+  work checkout and record every result in `ops/ci/GATES.md`; fix the runner
+  wiring defects the first run surfaced (a relative `DEVGATE_ROOT` broke the six
+  framework-cwd gates with a `.devgate/.devgate/` double join); bootstrap
+  `openspec/INDEX.md` through the generator; record the proof-gate disposition
+  (32 unproven requirements + the unaccepted gap manifest = tracked debt for
+  Waves 2-3/5.9 and the hardware-blocked rows, never a green) and the three
+  pre-existing unmarked requirements the ledger surfaced (`drv-lane-01`,
+  `drv-lane-03`, `drv-lane-05`). Tick at the post-commit independent audit
+  (`gate-wire-01`, `gate-wire-03`).
+
+### Gate rulings (2026-12-25)
+
+- **Boundary gate under D-REV-7 — the license is BSD-3-Clause and the boundary
+  is declared empty.** The architect's ruling is BSD-3-Clause applied
+  project-wide, and the product-tiers boundary is declared EMPTY at
+  `fleet-manager/manifest.json` (no enterprise/commercial/proprietary tier,
+  `separate_grant` false, `license.file` `LICENSE`, paths = the two declaration
+  files). The gate runs green: `[boundary] OK: 2 file(s) under fleet-manager/,
+  all declared` / `gate-report: boundary OK — 682 checked` (2026-12-25). It is
+  no longer `NOT_RUN`. The no-fabrication rule holds sharpened: a manifest SHALL
+  NEVER name an unchosen license or a path that does not exist; a real tier, if
+  ever introduced, is declared in `manifest.json` in the same change
+  (`gate-wire-05`; PRG-05, PRG-22).
+- **Version truth — blocked on the first tag.** `VERSION` is required to equal
+  the newest `v*` tag and the CHANGELOG sections; with no authorized tag the row
+  is `BLOCKED: architect input (see evidence-governance-addenda)` (`gate-wire-03`;
+  PRG-02).
+- **Proof gate — CRITICAL, now ledger-backed and honestly red.** The proof
+  ledger was built at the 2026-12-25 close-out (14/46 requirements PROVEN from
+  source markers; the other 32 are tracked debt: Waves 2-3/5.9 work and the
+  hardware-blocked rows). The gate FAILS on those unproven requirements plus the
+  unaccepted gap manifest — and it must: `seal-gap-acceptance.py` REFUSES to seal
+  a manifest whose entries are absences ("a recorded absence is a gap record, not
+  a proof"), so the refusal is the honest audit answer, never a missing step.
+  Never bind a spec file as an implementation (F3); the mechanical circularity
+  check misses `openspec/changes/*/specs/**`, so the discipline is manual. The
+  gate is never claimed green until the waves convert absences into real
+  implementation bindings and the audit re-run seals acceptance (`ops-sha-03`;
+  PRG-01).
+
+## Release-cadence consequence
+
+This package is change #5 of the current release window. The limit blocks in
+every mode; an over-limit batch is refused, not warned (`O-REV-5`). A release is
+required before any further change package, and this wave creates no other
+package. Wave 2.7 is therefore a prerequisite for later documentation work, not
+an optional cleanup.
+
+## Finding coverage
+
+The 105-finding ledger disposes 5 rows to the evidence-envelope spec, 3 to the
+test-double spec, 3 to the P5 nvdriver spec, 9 to an owner ruling, 1 to this
+package's own text, 56 to Wave 2 and 28 to architect input (the six question-type
+rows and twenty-two owner-value rows). The `gpu-cell-separation` requirements are
+bound by D-REV-3 and covered by the GPU-08 row's coverage note; no finding is
+dispositioned to a cell spec because the cell question is one of the open rows.
+
+The separate post-review gate-validation section disposes 22 rows: 1 to
+`spec-ops-sha` (PRG-01), 17 to `spec-gate-wire` (PRG-03..PRG-18, PRG-21), 1 to
+`blocked-architect` (PRG-02, the first-tag blocker), 2 to Wave 2
+re-documentation (PRG-19, PRG-20) and 1 to this package's own text
+(`re-doc-this-wave`, PRG-22). PRG-21 is the charset zero-tolerance sweep under
+`spec-gate-wire`; PRG-22 is the D-REV-7 BSD-3-Clause ruling. None of these
+renumbers a review finding; they are closed by the Wave 5 CI-and-fleet tasks and
+the two new specs.

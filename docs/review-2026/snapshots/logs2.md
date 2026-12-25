@@ -1,5 +1,7 @@
 # Snapshot `logs2` — queue-wave2 automated-run logs (items 22–33c)
 
+Sanitized 2026-12-25 (D-REV-1): host identity and absolute paths removed; unredacted copy in the local infra-info drop.
+
 - **HEAD verified:** `188dfdea0f5a984d3d601fccac968eb017c4ef3e` (branch `research/alternate-driver-support`).
 - **Ref audited:** `gh/queue-wave2` (off-branch). These 14 docs are **unique to that branch**; `HEAD` contains **0** files under `docs/qa/automated-runs/`. Nothing here is shipped.
 - **Partition key:** `logs2` = sorted-index 28–41 of 68 logs → items 22,23,24,25,26,27,28,29,30,31,32,33a,33b,33c.
@@ -24,9 +26,9 @@
 - Pinned refs: llama.cpp **`1deefcca3`** (`b10488-11-g1deefcca3`); nvdriver **`1980a8461009…`** (`1980a84`).
 - Table FNV-1a64: `iq2xs_grid` `0xc9b1ee61e79909bd` (4096 B), `ksigns_iq2xs` `0xf19ba8f8c3292ba5` (128 B), `kmask_iq2xs` `0x0af7003a53c25e16` (8 B), `iq1s_grid` `0x6703ed863501ae2e` (16384 B).
 - Block geometry (QK_K 256): Q4_K **144 B**, IQ2_XS **74 B**, IQ1_S **50 B**, IQ1_M **56 B**.
-- Fleet-wide ceiling: **r580 = PTX ISA 9.0**, so CUDA 13.1+ toolkits are out of bounds on every host regardless of kernel driver — matches dell-u2's 13.1.1 reject / 12.4 accept.
-- Item 27 host: only GP102 `10de:1b06` + GP104 `10de:1b80` (**Pascal**); all Ada/GB20x rows are from the pinned tree, never re-measured.
-- Item 28: dell-u2 resolves but SSH banner-times-out; runbook ships commands + **empty** record table.
+- Fleet-wide ceiling: **r580 = PTX ISA 9.0**, so CUDA 13.1+ toolkits are out of bounds on every host regardless of kernel driver — matches [workstation]'s 13.1.1 reject / 12.4 accept.
+- Item 27 host: only GP102 `[pci-id-0]` + GP104 `[pci-id-1]` (**Pascal**); all Ada/GB20x rows are from the pinned tree, never re-measured.
+- Item 28: [workstation] resolves but SSH banner-times-out; runbook ships commands + **empty** record table.
 - Item 22 SmolLM2 bank-ceiling: budget 0.02 → `budget_met=false` (layer 0 decides; 8-bit ratio 0.2601 vs exact 15.81; layers 1–29 <0.0175); non-monotone in width.
 - Item 24 bench (warm cache, CPU): B=1 137.5 ms → B=16 432.9 ms; peak RSS ~808–809 MiB; samples only (fresh-process spread ≤5.8%).
 
@@ -47,9 +49,9 @@ No log asserts owner approval. All device/weight/firmware steps are explicitly N
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-23.md` | done (CPU skeleton) | async-ring scheduler; 14 synthetic tests; pinned mem/overlap NOT_RUN; 44 suites (reported) |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-24.md` | done (CPU) | bench v2; oracle IDs first; warm-cache only; **torch 2.9.0 vs 2.8.0 pin deviation**; 43 suites |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-25.md` | wired, positive half NOT_RUN | repeat-L6 capture gate; fail-closed proven; no real capture set; 44 suites/83 tests |
-| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-26.md` | done (workflows/docs), lane NOT_RUN | CI03 lane + lint; negative control absent; **pre-existing check-local.sh red (gqa.rs:148)**; openspec 1.13.0 |
+| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-26.md` | done (workflows/docs), lane NOT_RUN | [ci-node] lane + lint; negative control absent; **pre-existing check-local.sh red (gqa.rs:148)**; openspec 1.13.0 |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-27.md` | done (docs) | nvdriver Ada/GB20x audit; 80 cites @ `1980a84`; host is Pascal-only; attr-115/primary-ctx open |
-| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-28.md` | done (runbook), values NOT_RUN | VFIO runbook; dell-u2 SSH unreachable; empty record table; inspect-only audit 0 violations |
+| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-28.md` | done (runbook), values NOT_RUN | VFIO runbook; [workstation] SSH unreachable; empty record table; inspect-only audit 0 violations |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-29.md` | done, real-host NOT_RUN | `preflight.sh` + 18 tests; dry-run pass; real mode exit 10 on stock host (correct fail-closed) |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-30.md` | done, runner NOT_RUN | `cuda-nvdriver.yml` manual-only + no-install; 7 policy tests; mutations shown to bite; 46 suites |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-31.md` | done (docs), device cells NOT_RUN | driver matrix; 67/67 cites; **lock written late (deviation)**; supersedes 02-note claim but does not edit it |

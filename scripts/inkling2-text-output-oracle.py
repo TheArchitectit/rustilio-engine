@@ -63,7 +63,7 @@ def sample_streams(codec, dialect, byte_id, stop_ids):
     pad = control(dialect.ENDOFTEXT)
     assert set(eos + pad) == stop_ids
     literals = text(' '.join(sorted(dialect.ALL_CHANNEL_TAGS)))
-    scalar = [byte_id[b] for b in '🧪'.encode()]
+    scalar = [byte_id[b] for b in '\U0001F9EA'.encode()]
     bad = [byte_id[b] for b in (0xff, 0xe2, 0x28, 0xa1, 0x00, 0x80)]
     incomplete = scalar[:3]
     samples = {
@@ -83,11 +83,11 @@ def sample_streams(codec, dialect, byte_id, stop_ids):
         'discard-end-whitespace-on-close': visible + text('ok') + end + text(' \t') + eos,
         'unexpected-true-header-and-think-in-visible': visible + text('look: ') + header + thought + text(' complete') + eos,
         'unexpected-true-header-in-thinking': thought + text('inside ') + header + text(' still inside ') + eos,
-        'empty-header-to-reasoning': header + thought + text('早上好') + eos,
+        'empty-header-to-reasoning': header + thought + text('\u65E9\u4E0A\u597D') + eos,
         'visible-error-channel': header + error_text + text('text only') + eos,
         'visible-error-after-reasoning': thought + text('hidden') + end + error_text + text('text only') + eos,
         'typed-header-fallback-on-newline': header + text('Short header\nnow plain') + eos,
-        'typed-header-fallback-on-length': header + text('文' * 130) + eos,
+        'typed-header-fallback-on-length': header + text('\u6587' * 130) + eos,
         'typed-header-flush-on-stop': header + text('short name') + eos,
         'typed-header-flush-on-caller-finish': header + text('short name'),
         'unicode-split-in-both-lanes': thought + scalar + end + visible + scalar + pad,
@@ -111,7 +111,7 @@ def sample_streams(codec, dialect, byte_id, stop_ids):
                     yield f'surrogate-{second:02x}-{phase}-{suffix_label}-{close}', opening + prefix + suffix + finish
     rng = random.Random(0x1A2919)
     vocabulary = [header, thought, visible, end, error_text, scalar, bad, literals,
-                  text(' '), text(' é\r\n'), text('part'), text(' x'), text('हिन्दी'), text('[')]
+                  text(' '), text(' \u00E9\r\n'), text('part'), text(' x'), text('\u0939\u093F\u0928\u094D\u0926\u0940'), text('[')]
     for i in range(128):
         stream = []
         for _ in range(rng.randint(1, 19)):

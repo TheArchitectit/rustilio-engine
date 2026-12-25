@@ -3,7 +3,7 @@
 //!
 //! These are the enforcement the pattern scanner cannot provide: the scanner
 //! walks only source extensions, so it never reads `.sh` or `.yml`. See
-//! `docs/research/alternate-driver-support/05-spec-guardrails-aiggp.md` §5.3.
+//! `docs/research/alternate-driver-support/05-spec-guardrails-aiggp.md` Sec.5.3.
 
 use std::fs;
 use std::path::{Path, PathBuf};

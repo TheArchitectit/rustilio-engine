@@ -2,3 +2,5 @@
 - [x] Add local protocol handling and stop/error fixture tests.
 - [x] Independently verify a real no-thinking packed input and loopback response.
 - [x] Keep the cumulative import and local regression gates separate from deployment.
+- [ ] Exercise the documented `serve-qwen36 <complete-gguf> <tokenizer.json>` whole-file CLI startup end to end on a complete digest-verified model file; until then it is an unexercised surface, not acceptance evidence.
+- [ ] Keep test doubles only for fail-closed, refusal, negative or error-boundary cases (D-REV-2); replace any double standing in for a success path with the real packed-model route.

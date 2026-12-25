@@ -37,19 +37,23 @@ The gate SHALL count only first-parent diffs after the fixed base `461c9ca89529c
 - **THEN** the gate is blocked rather than accepting a tag with nothing behind it
 
 ### Requirement: The cadence limit fails closed at the threshold
-The gate SHALL read the limit from the tracked `scripts/release-policy.json` key `max_changes`, a positive integer defaulting to 5, with no command-line override. It SHALL evaluate every window, not only the first: for each window whose end is not a validated tag, reaching the limit SHALL fail, and a window closed by a validated tag MAY reach or exceed the limit only with a visible overdue warning. It SHALL never rebase, reset, amend or rewrite history.
+The gate SHALL read the limit from the tracked `scripts/release-policy.json` key `max_changes`, a positive integer defaulting to 5, with no command-line override. It SHALL evaluate every window, not only the first. The limit SHALL block in every mode, including candidate mode: an open window, or a candidate batch, that reaches the limit SHALL be refused, not warned. A window already closed by a validated tag is checked, and any over-limit release there is recorded as a labelled overdue-recovery notice, because a released window cannot be rewritten; that notice never lets a pending over-limit batch pass. It SHALL never rebase, reset, amend or rewrite history.
 
 #### Scenario: limit reached in the open window
-- **WHEN** the current count is at or above `max_changes` and no validated tag closes the window
+- **WHEN** the current count is at or above `max_changes` and no validated tag closes the window, in default or candidate mode
 - **THEN** the gate is blocked and names the count, the limit and the missing release
+
+#### Scenario: candidate over the limit is refused
+- **WHEN** a candidate release would sit at or above `max_changes`
+- **THEN** the gate refuses the candidate, names the count and the limit, and does not downgrade the refusal to a warning
 
 #### Scenario: release below the limit
 - **WHEN** at least one validated release exists and the open count is below the limit
 - **THEN** the gate passes and reports the remaining budget
 
-#### Scenario: later recovery after an overrun
-- **WHEN** a release window contains more counted changes than the limit
-- **THEN** the gate passes with a visible overdue warning and leaves every commit object unchanged
+#### Scenario: closed window over the limit is recorded, not passed
+- **WHEN** a window already closed by a validated tag contains more counted changes than the limit
+- **THEN** the gate records a labelled overdue-recovery notice and leaves every commit object unchanged; the notice documents released history and does not let any pending over-limit batch pass
 
 #### Scenario: no command-line override
 - **WHEN** the limit is set, missing or malformed in the policy file
@@ -90,10 +94,10 @@ The gate SHALL require the tagged commit's README to contain exactly one level 2
 - **THEN** the README contains no `## Latest alpha:` heading and the gate reports zero releases
 
 ### Requirement: Candidate mode validates committed HEAD without writes
-The gate SHALL accept `--candidate v0.1.0-alpha.N`, SHALL validate the committed HEAD and a prospective next release section against the count, numbering and README rules and report an over-limit state as a warning, SHALL write no file, tag, reference, index or reset, and SHALL report a pass that only permits a separately authorized tagging step. It SHALL promise only exit 0 for a pass and nonzero for a block.
+The gate SHALL accept `--candidate v0.1.0-alpha.N`, SHALL validate the committed HEAD and a prospective next release section against the count, numbering and README rules, SHALL refuse a candidate at or above the limit rather than warn, SHALL write no file, tag, reference, index or reset, and SHALL report a pass that only permits a separately authorized tagging step. It SHALL promise only exit 0 for a pass and nonzero for a block.
 
 #### Scenario: valid candidate
-- **WHEN** HEAD satisfies the count, numbering and README rules for the requested candidate, and any over-limit state is only warned
+- **WHEN** HEAD satisfies the count, numbering and README rules for the requested candidate and the count is below the limit
 - **THEN** the gate reports the candidate as ready and states that tagging still requires separate authorization
 
 #### Scenario: no writes or implied authorization
@@ -101,8 +105,8 @@ The gate SHALL accept `--candidate v0.1.0-alpha.N`, SHALL validate the committed
 - **THEN** the repository refs, index, HEAD, tags and files are byte-identical afterwards and no release is created
 
 #### Scenario: invalid candidate
-- **WHEN** the requested candidate is out of sequence, already tagged, or its README section fails validation
-- **THEN** the gate is blocked without writing or tagging
+- **WHEN** the requested candidate is out of sequence, already tagged, at or above the limit, or its README section fails validation
+- **THEN** the gate refuses the candidate without writing or tagging
 
 ### Requirement: Recorded failures are committed append-only in a reviewed change
 The gate SHALL NOT write the failure registry. When a real defect is fixed, a maintainer SHALL append one newline-terminated row to the tracked `.guardrails/failure-registry.jsonl` in the same reviewed change as the fix, commit it, and never edit an earlier row. Each row SHALL use the AIGGP shape — a unique `FAIL-<id>` `failure_id`, `timestamp`, `category`, `severity`, `error_message`, `root_cause`, `affected_files`, `fix_commit`, `regression_pattern`, `prevention_rule`, `status`, `evidence` and the OpenSpec `spec_path` — plus a `regression_test` naming a local `Class.method` in `tests/test_prevention.py`. Duplicate IDs SHALL be rejected; a recurrence SHALL get a distinct ID linked to the earlier one. The gate SHALL run `python3 -B tests/test_prevention.py`, which SHALL fail when a named test is missing, skipped or discovers no tests. The process SHALL follow capture, root cause, OpenSpec scenario, negative test, scoped gate, proof, then review of the next similar change.

@@ -257,7 +257,7 @@ impl SafeText {
         }
         let mut stable = text;
         if !terminal {
-            stable = stable.trim_end_matches('�');
+            stable = stable.trim_end_matches('\u{FFFD}');
         }
         let hold = marker_prefix_hold(stable, &self.markers, self.longest_marker);
         stable = &stable[..stable.len() - hold];
@@ -960,7 +960,7 @@ mod tests {
                 got.push(s.to_string());
                 Ok(())
             };
-            gate.send("ok�", false, &mut emit).unwrap();
+            gate.send("ok\u{FFFD}", false, &mut emit).unwrap();
             gate.send("ok✓<th", false, &mut emit).unwrap();
             gate.send("ok✓<the", false, &mut emit).unwrap();
             gate.send("ok✓<the", true, &mut emit).unwrap();

@@ -1,3 +1,11 @@
+# Tasks
+
+**Status:** BLOCKED: architect input (see evidence-governance-addenda) — whether
+this program stays active or is superseded by the `local-inference-2026` parity
+traceability ledger is unresolved; the owner must record the disposition before
+claiming either. The two checked boxes carry committed evidence; the remaining
+boxes are open.
+
 ## 1. Baseline and parity stages
 
 - [x] Pin the current external release and separate newer main.

@@ -213,9 +213,12 @@ Out of scope: cross-model request routing and model cascades, agent
 orchestration, and model downloads or weight redistribution. Device and driver
 work needs an approved host and an owner-scheduled window.
 
-There is no project license in this tree. Do not add a license, badge or
-redistribution claim. Third-party checkpoints, tokenizers and tools keep their
-own terms; cite them, do not vendor them. Open an issue with the revision,
+The project is licensed under the BSD 3-Clause License (SPDX: BSD-3-Clause);
+see [LICENSE](LICENSE). There is no separate product-tier grant — the
+boundary declaration lives in
+[`fleet-manager/manifest.json`](fleet-manager/manifest.json). Third-party
+checkpoints, tokenizers and tools keep their own terms; cite them, do not
+vendor them. Open an issue with the revision,
 command, expected and actual result, and redact paths and host details. If you
 are new, name the area you want to learn: the CPU runtime, packed operators, the
 placement plan, docs or evidence.

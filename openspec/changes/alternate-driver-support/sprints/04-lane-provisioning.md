@@ -1,5 +1,7 @@
 # Sprint 04 — lane provisioning
 
+Sanitized 2026-12-25 (D-REV-1): host identity and absolute paths removed; unredacted copy in the local infra-info drop.
+
 **Goal:** stand up the advisory `gpu-nvdriver` runner on dedicated hardware so
 the accepted experiment can run unattended.
 **Owner:** infrastructure operator (infra-info) + engine lead.
@@ -36,8 +38,11 @@ any shared host, and do not use the current development host to build.
    ```sh
    cd "$INFRA"
    git switch -c work/nvdriver-lane
-   git apply /path/to/rustilio-engine/ops/ci/nvdriver-lane/infra-info.patch
-   bash scripts/test-ci03-lane-runner.sh
+   git apply <drop>/ops/ci/nvdriver-lane/infra-info.patch
+   # <drop> = the local infra-info/ drop (the drop patch carries the infra
+   # checkout's real unit and script names; the tracked tree keeps only
+   # schematic names - D-REV-1)
+   bash scripts/test-[ci-node]-lane-runner.sh
    ```
 
    The hermetic suite must pass, including the fail-closed device check. This is
@@ -66,17 +71,17 @@ any shared host, and do not use the current development host to build.
    ```
 
 4. Install the runner. The wrapper and unit are the fleet's; the GPU lane adds a
-   host-prefix drop-in so the runner is not named `ucs03-ci03-*`:
+   host-prefix drop-in so the runner is not named `[ci-node]-*`:
 
    ```sh
-   install -m 700 "$INFRA/scripts/ci03-lane-runner-start.sh" /usr/local/bin/
-   install -m 644 "$INFRA/scripts/systemd/ci03-lane@.service" /etc/systemd/system/
+   install -m 700 "$INFRA/scripts/[ci-node]-lane-runner-start.sh" /usr/local/bin/
+   install -m 644 "$INFRA/scripts/systemd/[ci-node]-lane@.service" /etc/systemd/system/
    # Non-interactive drop-in: `systemctl edit` is not scriptable.
-   install -d /etc/systemd/system/ci03-lane@nvdriver.service.d
-   printf '%s\n' '[Service]' 'Environment=DEVGATE_RUNNER_HOST_PREFIX=gpu01' \
-     > /etc/systemd/system/ci03-lane@nvdriver.service.d/override.conf
+   install -d /etc/systemd/system/[ci-node]-lane@nvdriver.service.d
+   printf '%s\n' '[Service]' 'Environment=DEVGATE_RUNNER_HOST_PREFIX=[gpu-node]' \
+     > /etc/systemd/system/[ci-node]-lane@nvdriver.service.d/override.conf
    systemctl daemon-reload
-   DEVGATE_GPU_HOST=1 bash "$INFRA/scripts/install-ci03-lanes.sh"
+   DEVGATE_GPU_HOST=1 bash "$INFRA/scripts/install-[ci-node]-lanes.sh"
    ```
 
 5. Verify the guest contract before trusting a job:
@@ -87,7 +92,7 @@ any shared host, and do not use the current development host to build.
    cat /sys/module/nvidia_uvm/initstate    # live
    lsmod | grep '^nvidia_rs'
    ! lsmod | grep -E '^nvidia(_uvm|_modeset|_drm)?\b'
-   systemctl status ci03-lane@nvdriver.service --no-pager
+   systemctl status [ci-node]-lane@nvdriver.service --no-pager
    ```
 
    The wrapper exits 6 if the three nodes are missing. Do not set
@@ -119,7 +124,7 @@ any shared host, and do not use the current development host to build.
   authority. Do not bypass the check, and do not modify the host from here.
 - A stock module is still loaded: stop and report to the recovery authority; do
   not change host modules from here.
-- Rollback: `systemctl disable --now ci03-lane@nvdriver.service`, remove the
+- Rollback: `systemctl disable --now [ci-node]-lane@nvdriver.service`, remove the
   container. The physical host driver is untouched; recovery of the guest is the
   recovery authority's call.
 

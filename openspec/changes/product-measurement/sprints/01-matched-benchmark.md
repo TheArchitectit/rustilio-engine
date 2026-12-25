@@ -9,9 +9,9 @@
 **Evidence:** manifest template, cell matrix, per-cell raw record and an audit note.
 
 ## P3.1a — declare baseline and cells
-Deliverables: P0 baseline pin; cell-key schema; manifest template; metric definitions; minimum samples and percentiles; cold/warm rule; per-model quality gate; non-comparable rule.
-Tests: review every field as observable; reject a manifest missing a gate; confirm no target is set after data.
+Deliverables: P0 baseline pin; cell-key schema; manifest template; metric definitions; minimum samples and percentiles with the numeric floor recorded as BLOCKED: architect input (see evidence-governance-addenda); operational cold/warm rule with the page-cache drop method recorded; per-model quality gate; observed stop-reason field; reproduced same-cell baseline rule with the `reproduced upstream` label; non-comparable rule.
+Tests: review every field as observable; reject a manifest missing a gate, baseline, sample count or stop rule; confirm no target is set after data; confirm a single sample is labelled smoke.
 
 ## P3.1b — record comparable cells
 Deliverables: one record per available path and cell (Qwen4 primary, second graph, small hybrid or calibration), a separate beyond-memory or partial 2/5 reject, raw samples and a NOT_RUN list.
-Tests: recompute each percentile from raw; reject a drifted manifest; verify quality stays separate from speed and draft acceptance.
+Tests: recompute each percentile from raw; reject a drifted manifest; verify quality stays separate from speed and draft acceptance; label a token-cap stop as truncated and invalidate its quality claim; label an upstream baseline `reproduced upstream`.

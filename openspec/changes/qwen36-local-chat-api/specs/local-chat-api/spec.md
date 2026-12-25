@@ -14,3 +14,22 @@ The loopback-only adapter SHALL serve an explicitly bounded plain-text subset of
 #### Scenario: Distinguish stop and inference failure
 - **WHEN** the shared runtime stops at a token or context limit, reaches a configured EOS, or returns an inference failure
 - **THEN** the adapter preserves the corresponding truthful completion result or raises a stable non-success error without leaking backend details
+- **AND** a configured EOS here is the shared-runtime stop contract only; real Qwen EOS emission is not claimed by this scenario
+
+### Requirement: Token budget precedence is rejection, not override
+The adapter SHALL accept `max_completion_tokens`, `max_tokens`, or both only when both spellings carry the same value in the supported 1 to 32 range. A pair whose values disagree SHALL be rejected before inference; neither spelling may silently override the other.
+
+#### Scenario: Conflicting budgets are refused
+- **WHEN** a request supplies `max_completion_tokens` and `max_tokens` with different values
+- **THEN** the adapter returns a client error and performs no model work, substituting neither value
+
+#### Scenario: One budget or two equal budgets are accepted
+- **WHEN** a request supplies one valid budget from 1 to 32, or both spellings with the same value
+- **THEN** the completion uses that budget
+
+### Requirement: Acceptance is the range-backed harness
+Acceptance for this capability SHALL rest on the range-backed harness against verified packed spans. The documented whole-file `serve-qwen36` CLI startup is not part of the accepted surface and SHALL stay an unchecked task until it is exercised end to end on a complete digest-verified model file.
+
+#### Scenario: Whole-file startup is not presented as evidence
+- **WHEN** this capability's evidence is reviewed
+- **THEN** whole-file model startup beyond the range-backed harness is reported as unexercised, never as a passing scenario

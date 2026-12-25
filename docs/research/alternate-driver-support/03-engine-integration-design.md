@@ -90,9 +90,9 @@ base for the document; anything not in it is reasoning, not observation.
 | E31 | `nvidia-modprobe` gates on `access("/sys/module/nvidia/initstate")`, so that path is a reliable proprietary-driver tell | `HANDOFF.md:847-853` | inspected |
 | E32 | nvdriver bind-mounts `/dev/nvidia{0,ctl,-uvm}` over its own `nvidia-rs-*` misc nodes | `HANDOFF.md:843-845` | inspected |
 | E33 | Ada / RTX 40-series CUDA is at "75% partial silicon": 77/77 CUDA parity digests plus UVM on RTX 4060 (AD107), 0 diffs vs stock 580.196.07 | `docs/GPU_SUPPORT_MATRIX.md` (RTX 40 row) | inspected |
-| E34 | Pascal GP102/GP104 CUDA is at "75% partial silicon", verified live (GTX 1080 Ti, GTX 1070 Ti) | `docs/GPU_SUPPORT_MATRIX.md` (GTX 10 row) | inspected |
+| E34 | Pascal GP102/GP104 CUDA is at "75% partial silicon", verified live (the GP102 cell, GTX 1070 Ti) | `docs/GPU_SUPPORT_MATRIX.md` (GTX 10 row) | inspected |
 | E35 | MPS clients fail on nvdriver (open issue #1625) | `docs/GPU_SUPPORT_MATRIX.md` (Ada workstation row) | inspected |
-| E36 | **This host** runs the proprietary driver: `/proc/driver/nvidia/version` = `NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.196.11` (no marker); `/sys/module/{nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm}` present, `nvidia_rs` absent; two GPUs, `GP102 [GeForce GTX 1080 Ti]` and `GP104 [GeForce GTX 1080]` | read-only probe, 2026-12-23 | inspected |
+| E36 | **This host** runs the proprietary driver: `/proc/driver/nvidia/version` = `NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.196.11` (no marker); `/sys/module/{nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm}` present, `nvidia_rs` absent; two GPUs, `GP102 [the GP102 cell]` and `GP104 [the GP104 cell]` | read-only probe, 2026-12-23 | inspected |
 | E37 | That host's GPUs are Pascal (compute capability 6.1), **not** the Ada `sm_89` the README pins for CUDA acceptance | `lspci`; `README.md`; `src/cuda.rs:40-42` | inspected / inferred |
 | E38 | The embedded kernel is portable CUDA C with no architecture intrinsics; NVRTC is invoked with `fmad: Some(false)` | `cuda/matvec.cu`; `src/cuda.rs:23-31` | inspected |
 | E39 | nvdriver cannot be chosen at process start; the module binding happens at kernel level before the engine runs | nvdriver `README.md`, `docs/INSTALL.md` | inferred |
@@ -131,7 +131,7 @@ asserts a `Cuda` string.
 
 **C5 — The default build needs no CUDA and no GPU.** `cargo test --locked` must stay green
 on a machine with no NVIDIA hardware at all — including the machine this was written on if
-the driver were absent, and the CI03 container.
+the driver were absent, and the [ci-node] container.
 
 **C6 — Guardrail file-size budget.** 300 soft / 500 hard for source, 600 hard for tests
 (E19). `src/cuda.rs` is at 365 (E20). It is *already* over the soft limit with no
@@ -1192,7 +1192,7 @@ So the next architect does not re-derive them:
   drivers (E26). Rejected (R10).
 - **Version-number ranges** — configurable and already observed at three values (E28).
   Rejected (T9).
-- **PCI vendor/device IDs** — identify the *card*, not the driver. A GTX 1080 Ti exists on
+- **PCI vendor/device IDs** — identify the *card*, not the driver. A GP102 cell exists on
   both. Rejected.
 - **`nvidia-smi` output** — a subprocess, a second failure mode, and the tool is itself
   gated on `/sys/module/nvidia/initstate` in some versions (E31). Rejected: the engine

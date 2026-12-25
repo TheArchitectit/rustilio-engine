@@ -12,15 +12,23 @@ The engine SHALL expose one runtime contract that every accelerator backend impl
 - **THEN** the request fails with a backend error and no CPU, second device or alternate-driver result is substituted
 
 ### Requirement: Real-model device parity precedes any acceleration claim
-An accelerator SHALL be described as supporting a model only after that model's real prefill and decode produce matching output on the qualified device: exact deterministic same-artifact token streams, the same stops and EOS, and finite teacher-forced logits within a tolerance declared before the run; file-header metadata SHALL NOT count as proof of completeness, fit, pairing or usable context. The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry.
+An accelerator SHALL be described as supporting a model only after that model's real prefill and decode produce matching output on the qualified device. A repeat run of the same artifact on the same cell SHALL produce exact deterministic token streams, the same stops and EOS. A CPU-versus-device comparison SHALL match the CPU reference's token streams, stops and EOS and finite teacher-forced logits within a tolerance declared before the run and recorded in the parity ledger; where no approved tolerance exists the parity row SHALL be NOT_RUN with `BLOCKED: architect input (see evidence-governance-addenda)`, and a tolerance SHALL NOT be invented. File-header metadata SHALL NOT count as proof of completeness, fit, pairing or usable context. The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry.
 
 #### Scenario: Normal — real-model parity
 - **WHEN** a declared owned model runs prefill and decode on the qualified device
-- **THEN** its token streams, stops, EOS and finite teacher-forced logits match the same-artifact CPU reference within the predeclared tolerance and the result names model, quant, device and revision
+- **THEN** its token streams, stops, EOS and finite teacher-forced logits match the same-artifact CPU reference within the predeclared tolerance recorded in the ledger, and the result names model, quant, device and revision
+
+#### Scenario: Normal — same-artifact repeat is deterministic
+- **WHEN** the same artifact runs again on the same cell
+- **THEN** its token streams, stops and EOS are exactly deterministic
 
 #### Scenario: Failure — header-only or partial evidence
 - **WHEN** the only evidence is header metadata, a partial-file read or a fixture-only run
-- **THEN** the model path is NOT_RUN or BEHAVIOR-PENDING with an owner and is not described as accelerated
+- **THEN** the model path is NOT_RUN with a blocker, owner and expiry and is not described as accelerated
+
+#### Scenario: Missing tolerance — parity is not run
+- **WHEN** no approved tolerance exists for a CPU-versus-device comparison
+- **THEN** the parity row is NOT_RUN with `BLOCKED: architect input (see evidence-governance-addenda)` and no tolerance is invented
 
 ### Requirement: Accelerator data transfer is measured for each cell
 A transfer result SHALL record host-to-device and device-to-host bytes, operation counts, elapsed time, achieved bandwidth and run-to-run variance for the declared cell; it SHALL NOT substitute vendor peak bandwidth or an unmeasured estimate.
@@ -43,3 +51,14 @@ Any multi-device execution SHALL be preceded by a written split plan naming the 
 #### Scenario: Failure — split unavailable or failing
 - **WHEN** the planned split cannot be established or a device fails mid-run
 - **THEN** the run stops with a placement error and the declared rollback is followed explicitly, not by silent fallback
+
+### Requirement: Gate dispositions and model-status notes use separate vocabularies
+A gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry. A note about a model or plan that has no passing observed run yet SHALL use the separate non-gate label BEHAVIOR-PENDING, which SHALL NOT be recorded as a gate value or as an evidence class. Evidence classes SHALL remain measured, inspected, inferred or unverified (p5-nv-03; O-REV-4).
+
+#### Scenario: Normal — pending model
+- **WHEN** a model has no passing whole-file device run yet
+- **THEN** its gate row is NOT_RUN with a blocker, owner and expiry, and any narrative note calls it BEHAVIOR-PENDING
+
+#### Scenario: Failure — label used as a gate value
+- **WHEN** BEHAVIOR-PENDING is entered in a gate-result field or used as an evidence class
+- **THEN** it is rejected and the row is recorded as NOT_RUN

@@ -7,8 +7,8 @@
 ## P0.2a — tri-state schema and claim rules
 
 **Entry / dependencies:** P0.1a baseline ledger.
-**Deliverables:** (1) gate record schema with `PASS`, `FAIL`, `NOT_RUN`, blocker, owner role, expiry and evidence, where `BLOCKED` is workflow status mapped to `NOT_RUN`, not a gate value; (2) head, command and environment binding; (3) no-weakening and no-retry-to-green rules; (4) support-claim matrix template.
-**Checks / tests:** blank, `SKIP`, `PASS` without output, stale head and retry-to-green are rejected; a `NOT_RUN` without a blocker, owner or expiry is invalid; a support claim without an exact cell is non-supporting.
+**Deliverables:** (1) gate record schema with `PASS`, `FAIL`, `NOT_RUN` and evidence, where blocker, owner role and expiry are required on `NOT_RUN` only and `BLOCKED` is workflow status mapped to `NOT_RUN`, not a gate value; (2) head, command or check and environment binding, with command output and reviewer attestation as the two `PASS` shapes and captured output plus diagnosis for `FAIL`; (3) no-weakening and no-retry-to-green rules; (4) support-claim matrix template; (5) the double boundary and tracked-input definition of done.
+**Checks / tests:** blank, `SKIP`, `PASS` without output, stale head and retry-to-green are rejected; a `NOT_RUN` without a blocker, owner or expiry is invalid; a `PASS` or `FAIL` row carrying an owner or expiry is rejected; a document-review `PASS` without an attestation at the pinned head is rejected; a success claim resting on a double is rejected; a missing optional overlay row stays `NOT_RUN` without blocking done; a support claim without an exact cell is non-supporting.
 **Pass:** the reviewer can classify every sample record and every invalid case is rejected.
 **Stop:** any record can imply a pass without captured output, or a `NOT_RUN` can be counted green; record the schema as incomplete.
 **Evidence:** gate contract and negative validation note.

@@ -1,0 +1,469 @@
+{
+ "schema": "devgate.openspec-proof/v1",
+ "generated": "2026-12-25T07:33:40Z",
+ "requirements": {
+  "accelerated-inference": {},
+  "aiggp-gate-wiring": {
+   "gate-wire-01": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+    "sources": []
+   },
+   "gate-wire-02": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+    "sources": []
+   },
+   "gate-wire-03": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+    "sources": []
+   },
+   "gate-wire-04": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+    "sources": []
+   },
+   "gate-wire-05": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+    "sources": []
+   }
+  },
+  "alpha-releases": {},
+  "anthropic-local-messages": {},
+  "artifact-lifecycle": {},
+  "baseline-ledger": {},
+  "cpu-verifier-replay": {},
+  "cuda-driver-selection": {
+   "drv-sel-01": {
+    "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
+    "sources": [
+     {
+      "path": "src/cuda.rs",
+      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "lines": [
+       2
+      ]
+     },
+     {
+      "path": "src/driver.rs",
+      "sha256": "50c03bc55481c47ca82daf1a24c3ff9b68dbe0dc43af0d9677c77b7c6e114a11",
+      "lines": [
+       10
+      ]
+     },
+     {
+      "path": "src/driver/probe.rs",
+      "sha256": "8be8241b02290e66a9ef9a4740da7aa54135689e7e00f4830bb60e0edbb50ea5",
+      "lines": [
+       5
+      ]
+     }
+    ]
+   },
+   "drv-sel-02": {
+    "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
+    "sources": [
+     {
+      "path": "src/cuda.rs",
+      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "lines": [
+       2
+      ]
+     },
+     {
+      "path": "src/driver.rs",
+      "sha256": "50c03bc55481c47ca82daf1a24c3ff9b68dbe0dc43af0d9677c77b7c6e114a11",
+      "lines": [
+       10
+      ]
+     }
+    ]
+   },
+   "drv-sel-03": {
+    "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
+    "sources": [
+     {
+      "path": "src/main.rs",
+      "sha256": "d886a51ed559597bc4ddafad7cabad8139c3133e7d030c7998c615cb546fcd97",
+      "lines": [
+       180
+      ]
+     }
+    ]
+   },
+   "drv-sel-04": {
+    "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
+    "sources": [
+     {
+      "path": "src/driver.rs",
+      "sha256": "50c03bc55481c47ca82daf1a24c3ff9b68dbe0dc43af0d9677c77b7c6e114a11",
+      "lines": [
+       10
+      ]
+     },
+     {
+      "path": "src/driver/probe.rs",
+      "sha256": "8be8241b02290e66a9ef9a4740da7aa54135689e7e00f4830bb60e0edbb50ea5",
+      "lines": [
+       5
+      ]
+     }
+    ]
+   },
+   "drv-sel-05": {
+    "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
+    "sources": [
+     {
+      "path": "src/cuda.rs",
+      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "lines": [
+       2
+      ]
+     }
+    ]
+   },
+   "drv-sel-06": {
+    "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
+    "sources": [
+     {
+      "path": "src/cuda.rs",
+      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "lines": [
+       2
+      ]
+     },
+     {
+      "path": "src/driver.rs",
+      "sha256": "50c03bc55481c47ca82daf1a24c3ff9b68dbe0dc43af0d9677c77b7c6e114a11",
+      "lines": [
+       10
+      ]
+     },
+     {
+      "path": "src/driver/probe.rs",
+      "sha256": "8be8241b02290e66a9ef9a4740da7aa54135689e7e00f4830bb60e0edbb50ea5",
+      "lines": [
+       5
+      ]
+     }
+    ]
+   }
+  },
+  "dense-slice-replay": {},
+  "device-qualification": {},
+  "evidence-envelope": {
+   "ev-env-01": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
+    "sources": []
+   },
+   "ev-env-02": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
+    "sources": []
+   },
+   "ev-env-03": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
+    "sources": []
+   },
+   "ev-env-04": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
+    "sources": []
+   },
+   "ev-env-05": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
+    "sources": []
+   }
+  },
+  "expansion-qualification": {},
+  "gate-integrity": {},
+  "gpu-cell-separation": {
+   "gpu-cell-01": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md",
+    "sources": []
+   },
+   "gpu-cell-02": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md",
+    "sources": []
+   },
+   "gpu-cell-03": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md",
+    "sources": []
+   },
+   "gpu-cell-04": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md",
+    "sources": []
+   }
+  },
+  "graph-state": {},
+  "inkling2-coda-continuation": {},
+  "inkling2-coda-entry": {},
+  "inkling2-coda-exit": {},
+  "inkling2-coda-head-link": {},
+  "inkling2-coda-q8": {},
+  "inkling2-coda-tail-static": {},
+  "inkling2-first-core-global": {},
+  "inkling2-first-core-static": {},
+  "inkling2-first-core-visit": {},
+  "inkling2-first-pass-completion": {},
+  "inkling2-first-swa": {},
+  "inkling2-full-output-head": {},
+  "inkling2-global-prelude": {},
+  "inkling2-layer-zero": {},
+  "inkling2-packed-moe": {},
+  "inkling2-raw-tokenizer": {},
+  "inkling2-repeat-entry-controller": {},
+  "inkling2-sampled-output-head": {},
+  "inkling2-second-core-block-boundary": {},
+  "inkling2-static-prelude": {},
+  "inkling2-text-chat-prompt": {},
+  "inkling2-text-output-dialect": {},
+  "local-chat-api": {},
+  "local-chat-stream": {},
+  "matched-benchmark": {},
+  "nvdriver-ci-lane": {
+   "drv-lane-01": {
+    "spec": "openspec/changes/alternate-driver-support/specs/nvdriver-ci-lane/spec.md",
+    "sources": []
+   },
+   "drv-lane-02": {
+    "spec": "openspec/changes/alternate-driver-support/specs/nvdriver-ci-lane/spec.md",
+    "sources": [
+     {
+      "path": "tests/driver_lane_policy.rs",
+      "sha256": "6410ae4a70867dd1abdab0842ea6cd21bf5d3c3de54079cf961ed2395836eaf3",
+      "lines": [
+       1
+      ]
+     }
+    ]
+   },
+   "drv-lane-03": {
+    "spec": "openspec/changes/alternate-driver-support/specs/nvdriver-ci-lane/spec.md",
+    "sources": []
+   },
+   "drv-lane-04": {
+    "spec": "openspec/changes/alternate-driver-support/specs/nvdriver-ci-lane/spec.md",
+    "sources": [
+     {
+      "path": "tests/driver_lane_policy.rs",
+      "sha256": "6410ae4a70867dd1abdab0842ea6cd21bf5d3c3de54079cf961ed2395836eaf3",
+      "lines": [
+       1
+      ]
+     }
+    ]
+   },
+   "drv-lane-05": {
+    "spec": "openspec/changes/alternate-driver-support/specs/nvdriver-ci-lane/spec.md",
+    "sources": []
+   },
+   "drv-lane-06": {
+    "spec": "openspec/changes/alternate-driver-support/specs/nvdriver-ci-lane/spec.md",
+    "sources": [
+     {
+      "path": "tests/driver_lane_policy.rs",
+      "sha256": "6410ae4a70867dd1abdab0842ea6cd21bf5d3c3de54079cf961ed2395836eaf3",
+      "lines": [
+       1
+      ]
+     }
+    ]
+   },
+   "drv-lane-07": {
+    "spec": "openspec/changes/alternate-driver-support/specs/nvdriver-ci-lane/spec.md",
+    "sources": [
+     {
+      "path": "tests/test_nvdriver_redaction.py",
+      "sha256": "3fc1924b1433f651c709e921ae39f249a39b4e9de6c1006b8c2911f6fcfcfff3",
+      "lines": [
+       11
+      ]
+     },
+     {
+      "path": "tests/test_nvdriver_sync.py",
+      "sha256": "cf5bd7f0ca5a338da012cd6285bf0b8c81f20af02c9228f99999fbd3ea1370bc",
+      "lines": [
+       166,
+       266,
+       291,
+       332
+      ]
+     }
+    ]
+   }
+  },
+  "nvrtc-generation-selection": {
+   "nvrtc-sel-01": {
+    "spec": "openspec/changes/nvrtc-generation-selection/specs/nvrtc-generation-selection/spec.md",
+    "sources": [
+     {
+      "path": "src/cuda.rs",
+      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "lines": [
+       92
+      ]
+     },
+     {
+      "path": "src/nvrtc_compat/mod.rs",
+      "sha256": "d165ef644a9f1c7de028619992c03182365a1915966757a892ad3bf2c7f405d6",
+      "lines": [
+       16
+      ]
+     }
+    ]
+   },
+   "nvrtc-sel-02": {
+    "spec": "openspec/changes/nvrtc-generation-selection/specs/nvrtc-generation-selection/spec.md",
+    "sources": [
+     {
+      "path": "src/cuda.rs",
+      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "lines": [
+       92
+      ]
+     },
+     {
+      "path": "src/nvrtc_compat/discovery.rs",
+      "sha256": "6dcb942224d5fbc487475fc9ea484ea8ea2f15ffd8e89d2570d6092799fe88c2",
+      "lines": [
+       6
+      ]
+     },
+     {
+      "path": "src/nvrtc_compat/mod.rs",
+      "sha256": "d165ef644a9f1c7de028619992c03182365a1915966757a892ad3bf2c7f405d6",
+      "lines": [
+       16
+      ]
+     }
+    ]
+   },
+   "nvrtc-sel-03": {
+    "spec": "openspec/changes/nvrtc-generation-selection/specs/nvrtc-generation-selection/spec.md",
+    "sources": [
+     {
+      "path": "src/cuda.rs",
+      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "lines": [
+       92
+      ]
+     }
+    ]
+   },
+   "nvrtc-sel-04": {
+    "spec": "openspec/changes/nvrtc-generation-selection/specs/nvrtc-generation-selection/spec.md",
+    "sources": [
+     {
+      "path": "src/cuda.rs",
+      "sha256": "b09874a877a1309d19bc3c737baec88276c9faced4163f95d0f79f5163f68716",
+      "lines": [
+       92
+      ]
+     },
+     {
+      "path": "src/nvrtc_compat/discovery.rs",
+      "sha256": "6dcb942224d5fbc487475fc9ea484ea8ea2f15ffd8e89d2570d6092799fe88c2",
+      "lines": [
+       6
+      ]
+     },
+     {
+      "path": "src/nvrtc_compat/mod.rs",
+      "sha256": "d165ef644a9f1c7de028619992c03182365a1915966757a892ad3bf2c7f405d6",
+      "lines": [
+       16
+      ]
+     }
+    ]
+   }
+  },
+  "openspec-sha-provenance": {
+   "ops-sha-01": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
+    "sources": []
+   },
+   "ops-sha-02": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
+    "sources": []
+   },
+   "ops-sha-03": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
+    "sources": []
+   },
+   "ops-sha-04": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
+    "sources": []
+   },
+   "ops-sha-05": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
+    "sources": []
+   }
+  },
+  "p5-nvdriver-gate": {
+   "p5-nv-01": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
+    "sources": []
+   },
+   "p5-nv-02": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
+    "sources": []
+   },
+   "p5-nv-03": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
+    "sources": []
+   },
+   "p5-nv-04": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
+    "sources": []
+   },
+   "p5-nv-05": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
+    "sources": []
+   }
+  },
+  "packed-operators": {},
+  "parity-evidence": {},
+  "qwen36-block": {},
+  "qwen36-chat": {},
+  "qwen36-chat-generation": {},
+  "qwen36-generation": {},
+  "qwen36-gguf-probe": {},
+  "qwen36-memory": {},
+  "qwen36-operators": {},
+  "qwen36-prefix": {},
+  "qwen36-streamed-base": {},
+  "qwen36-vocab": {},
+  "release-evidence": {},
+  "release-readiness": {},
+  "request-lifecycle": {},
+  "residency-policy": {},
+  "resident-fp32-pipeline": {},
+  "resource-accounting": {},
+  "smollm2-cpu": {},
+  "standard-sdk-interop": {},
+  "test-double-scope": {
+   "td-01": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
+    "sources": []
+   },
+   "td-02": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
+    "sources": []
+   },
+   "td-03": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
+    "sources": []
+   },
+   "td-04": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
+    "sources": []
+   },
+   "td-05": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
+    "sources": []
+   }
+  },
+  "text-contract": {}
+ },
+ "summary": {
+  "total": 46,
+  "proven": 14,
+  "unproven": 32
+ }
+}

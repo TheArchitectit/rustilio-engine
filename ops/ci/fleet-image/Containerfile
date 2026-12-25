@@ -1,0 +1,159 @@
+# Fleet runner image: localhost/devgate-runner-rustilio:local
+#
+# The base CPU runner for the RUSTILIO engine. The engine is 100% Rust, so this
+# image must satisfy every Rust gate and every AIGGP gate-suite tool before any
+# job starts. The GPU acceptance lane builds on top of this tag
+# (ops/ci/nvdriver-lane/Containerfile, BASE_IMAGE=localhost/devgate-runner-rustilio:local)
+# and adds only the NVIDIA userspace and NVRTC; nothing GPU-specific lives here.
+#
+# The build fails closed: every requirement below is asserted after install, so a
+# missing tool, wrong toolchain or accidental kernel content stops the build
+# instead of producing a runner that reports NOT_RUN or silently passes.
+#
+# No kernel, header, DKMS, mokutil or module content belongs in this image: the
+# engine needs no device and the CUDA feature compiles through cudarc's dynamic
+# loading without the libraries (docs/research/alternate-driver-support/04-ci-runner-infra.md).
+#
+# Build (podman host), then distribute with `podman save | ssh | podman load`
+# because the CI node's container store is not reachable:
+#   podman build -t localhost/devgate-runner-rustilio:local ops/ci/fleet-image
+#
+# The build context MUST contain a directory `aiggp/` that is a clean clone of
+# TheArchitectit/AIGGP-Agentic-Framework at AIGGP_COMMIT (below). The framework
+# is never vendored into the engine tree (PREVENT-SUB-001); it is copied in from
+# the build context and kept out of version control.
+
+ARG BASE_IMAGE=debian:13-slim
+FROM ${BASE_IMAGE}
+
+# --- Pinned inputs -----------------------------------------------------------
+# Each pin and its source are recorded in REQUIREMENTS.md. Values the tree does
+# not name are marked UNSET-OPERATOR and are the infrastructure operator's to set.
+ARG RUST_VERSION=1.100.1
+ARG RUST_TARGET=x86_64-unknown-linux-gnu
+# Node/gitleaks/openspec pins are the versions recorded in the tracked research
+# doc (04-ci-runner-infra.md:126, 05-spec-guardrails-aiggp.md:933/940).
+ARG NODE_VERSION=20.20.2
+ARG GITLEAKS_VERSION=8.30.1
+ARG OPENSPEC_VERSION=1.14.3
+# AIGGP framework commit: CONTRIBUTING.md pins the local .devgate checkout here.
+ARG AIGGP_COMMIT=bf84edb05c5877e0add856210971ed1e63979251
+# Python: no version is named anywhere in the tree; the base distro python3 is
+# used. UNSET-OPERATOR — set by infrastructure operator (see REQUIREMENTS.md).
+ARG PYTHON_VERSION=""
+
+USER root
+SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    CARGO_HOME=/home/runner/.cargo \
+    RUSTUP_HOME=/home/runner/.rustup \
+    PATH="/home/runner/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+# --- Base distro pin assertion ----------------------------------------------
+# Pinned to Debian 13; the operator should also pass a digest-pinned BASE_IMAGE
+# (see REQUIREMENTS.md, UNSET-OPERATOR rows).
+RUN set -eux; \
+    test -r /etc/debian_version; \
+    case "$(cat /etc/debian_version)" in 13*) ;; *) echo "base is not Debian 13" >&2; exit 1 ;; esac
+
+# --- build toolchain and gate prerequisites ---------------------------------
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        build-essential \
+        pkg-config \
+        ca-certificates \
+        git \
+        curl \
+        xz-utils \
+        python3 \
+        python3-venv; \
+    rm -rf /var/lib/apt/lists/*
+
+# --- runner user -------------------------------------------------------------
+RUN set -eux; \
+    groupadd --gid 1001 runner; \
+    useradd --uid 1001 --gid 1001 --create-home --shell /bin/bash runner; \
+    test -d /home/runner
+
+# --- Node (LTS pin) ----------------------------------------------------------
+RUN set -eux; \
+    curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" -o /tmp/node.tar.xz; \
+    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 \
+        --exclude=CHANGELOG.md --exclude=LICENSE --exclude=README.md; \
+    rm -f /tmp/node.tar.xz; \
+    test -x /usr/local/bin/node; \
+    test "$(node --version)" = "v${NODE_VERSION}"; \
+    test -x /usr/local/bin/npm
+
+# --- gitleaks (pinned) -------------------------------------------------------
+RUN set -eux; \
+    curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+        | tar -xz -C /usr/local/bin gitleaks; \
+    chmod 0755 /usr/local/bin/gitleaks; \
+    test "$(gitleaks version)" = "${GITLEAKS_VERSION}"
+
+# --- openspec CLI (pinned; invoked as `openspec`) ---------------------------
+RUN set -eux; \
+    npm install -g "@fission-ai/openspec@${OPENSPEC_VERSION}"; \
+    test -x "$(command -v openspec)"; \
+    openspec --version | grep -q "${OPENSPEC_VERSION}"
+
+# --- AIGGP framework at a fixed path ----------------------------------------
+# The context directory `aiggp/` is a clean clone of the pinned commit. It must
+# not be a submodule or vendored path (PREVENT-SUB-001).
+COPY aiggp/ /opt/devgate/
+
+RUN set -eux; \
+    test -d /opt/devgate; \
+    test -n "$(ls -A /opt/devgate)"
+
+# --- Rust toolchain (pinned) for the runner user -----------------------------
+RUN set -eux; \
+    curl -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh; \
+    chmod 0755 /tmp/rustup-init.sh; \
+    su -s /bin/bash runner -c "/tmp/rustup-init.sh -y --no-modify-path --profile minimal \
+        --default-toolchain ${RUST_VERSION} --target ${RUST_TARGET} \
+        --component rustfmt --component clippy --component rust-src"; \
+    rm -f /tmp/rustup-init.sh; \
+    chown -R runner:runner /home/runner/.cargo /home/runner/.rustup
+
+# --- WORKDIR -----------------------------------------------------------------
+RUN set -eux; \
+    install -d -o runner -g runner /work
+WORKDIR /work
+
+USER runner
+
+# --- Fail-closed assertions (must match REQUIREMENTS.md) --------------------
+RUN set -eux; \
+    test -x "$(command -v cargo)"; \
+    test -x "$(command -v rustc)"; \
+    rustc --version | grep -q "rustc ${RUST_VERSION} "; \
+    rustc --print target-list | grep -qx "${RUST_TARGET}"; \
+    rustup component list --installed | grep -q '^rustfmt-'; \
+    rustup component list --installed | grep -q '^clippy-'; \
+    rustup component list --installed | grep -q '^rust-src'; \
+    test -f "${RUSTUP_HOME}/settings.toml"; \
+    test -d "${CARGO_HOME}/bin"
+
+RUN set -eux; \
+    test -x "$(command -v cc)"; \
+    test -x "$(command -v pkg-config)"; \
+    test -x "$(command -v git)"; \
+    test -x "$(command -v curl)"; \
+    test -f /etc/ssl/certs/ca-certificates.crt; \
+    command -v python3 >/dev/null; \
+    python3 -c 'import venv'; \
+    test -x "$(command -v node)"; \
+    test "$(node --version)" = "v${NODE_VERSION}"; \
+    test -x "$(command -v openspec)"; \
+    test -x "$(command -v gitleaks)"; \
+    test -d /opt/devgate
+
+# --- No kernel / DKMS / module content --------------------------------------
+RUN set -eux; \
+    ! command -v dkms; \
+    ! command -v mokutil; \
+    test -z "$(ls -d /lib/modules/* 2>/dev/null || true)"

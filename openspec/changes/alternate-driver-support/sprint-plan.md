@@ -1,8 +1,9 @@
 # Sprint plan — alternate-driver-support
 
 **State:** active. Sprint 00 is wired (no live PASS recorded in this change's
-committed evidence); 01 is done; 02–06
-are blocked on hardware, infra, or an owner decision.
+committed evidence); 01 is DONE on historical green evidence (`828b9cd`) with the
+current-head Rust gate `NOT_RUN` (toolchain/compiler risk); 02–06 are blocked on
+hardware, infra, or an owner decision.
 **Work queue:** [`tasks.md`](tasks.md). A checked box there is the only
 completion truth. This file is the route and the handoff map.
 **Briefs:** [`sprints/`](sprints/). Each brief is a self-contained runbook.
@@ -12,7 +13,7 @@ completion truth. This file is the route and the handoff map.
 | Sprint | Goal | Depends on | Owner role | Exit gate | Artifact |
 | --- | --- | --- | --- | --- | --- |
 | 00 Provenance gate | Keep every claim on the live upstream tip | — | software provenance maintainer | live `PASS` refresh and an `--expect` handoff | nvdriver run-start SHA in evidence, separate from the static engine base |
-| 01 Research and wiring | Make the track reviewable and fail-closed | — | engine writer + auditor | historical Sprint 01 gates green at their recorded head; OpenSpec 52/52 | this change |
+| 01 Research and wiring | Make the track reviewable and fail-closed | — | engine writer + auditor | historical Sprint 01 gates green at their recorded head (OpenSpec 52/52 there; 53/53 at the current head) | this change |
 | 02 Proprietary Pascal baseline | Prove the engine's own sm_61 path before any swap | approved single-GPU VFIO cell | hardware operator | `CUDA parity PASS`, exit 0 | `docs/qa/<date>-pascal-proprietary-baseline.md` |
 | 03 VFIO nvdriver experiment | Test H1 on the same disposable guest | G1 PASS + 02 PASS + alternate contract approval (currently absent) | hardware operator + reviewer | PASS, or FAIL at a documented boundary; never boundary-green | `docs/qa/<date>-nvdriver-vfio-<gpu>.md` |
 | 04 Lane provisioning | Stand up `gpu-nvdriver` in the approved VFIO guest | 03 PASS + infra owner | infra operator | preflight passes; no install/load outside guest | infra commit + image digest |

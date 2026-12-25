@@ -1,9 +1,15 @@
 /target/
 *.ptx
+__pycache__/
+*.pyc
 
 # AIGGP/DevGate tooling checkout — local-only, never committed (PREVENT-SUB-001)
 .devgate/
 node_modules/
+
+# Local sensitive/infrastructure drop — hostnames, machine topologies and
+# private paths. Same class as .devgate/: local-only, never committed (D-REV-1).
+/infra-info/
 
 # Secrets — before first gate run (forbidden-file check blocks tracked .env)
 .env

@@ -1,0 +1,35 @@
+{
+  "api_version": "devgate.manifest-joins/v1",
+  "note": [
+    "fw-manifest-join-01: rustilio-engine overlay of reviewed joins between a",
+    "DECLARED set and a WIRED set, both keyed by name. scripts/check_manifest_join.py",
+    "checks each join in both directions and fails closed.",
+    "",
+    "This repo declares ONE join, test-suite-floor: every tests/test_*.py suite",
+    "must carry a floor row in tests/expected-counts.json, or it can shrink to",
+    "zero silently. A stale join (path gone, or zero names extracted) is a",
+    "FAILURE, never a skip - that is how the gates this framework replaced went",
+    "blind."
+  ],
+  "joins": [
+    {
+      "id": "test-suite-floor",
+      "reason": "Every collected test suite in this repo must carry a floor row in tests/expected-counts.json, or it can shrink to zero silently: a floor check only iterates rows that already exist, so a suite with no row is never compared to anything. This join is the missing half of fw-floor-01, scoped to rustilio-engine's tests/ tree.",
+      "declared": {
+        "paths": [
+          "tests"
+        ],
+        "source": "filename",
+        "pattern": "^(test_[a-z0-9_]+)\\.py$"
+      },
+      "wired": {
+        "paths": [
+          "tests/expected-counts.json"
+        ],
+        "pattern": "\"(test_[a-z0-9_]+)\":\\s*[0-9]+"
+      },
+      "bidirectional": true,
+      "allow_undeclared": []
+    }
+  ]
+}

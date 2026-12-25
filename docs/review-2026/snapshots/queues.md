@@ -1,5 +1,7 @@
 # Snapshot: `queues` partition — openspec run/overnight queue docs
 
+Sanitized 2026-12-25 (D-REV-1): host identity and absolute paths removed; unredacted copy in the local infra-info drop.
+
 **Audited HEAD:** `188dfdea0f5a984d3d601fccac968eb017c4ef3e` (`research/alternate-driver-support`).
 **Refs:** `gh/openspec-automated-run` (`959492a2`), `gh/openspec-overnight` (`6ca4a8e9`).
 **Partition key:** `queues` (35 unique off-HEAD docs; the `spec-diffs`, `logs*`, `wave`, `research` keys are other agents' scope). Authored file is the only change; all else read-only git/grep.
@@ -55,7 +57,7 @@ A `// spec:` marker is a binding, not behavioral proof. "62/67 covered" must be 
 
 ## Stale instructions / obsolete details
 
-- Run recipes assume a different checkout path (`/mnt/data/git/rustilio-engine`); the actual checkout is elsewhere — the hardcoded path is stale.
+- Run recipes assume a different checkout path (`<engine-checkout>`); the actual checkout is elsewhere — the hardcoded path is stale.
 - Gate block hardcodes a user-local npm-global `openspec` binary and suppresses a local rustc lint (`gqa.rs:148`); not valid on every host — unverified here.
 - `overnight` header says "documented, not armed" but the body hardcodes a 60-min cron cadence; header is authoritative (no scheduler exists).
 - Item-10 log and README describe "all ten items" then items 11–14 were appended without updating that line.

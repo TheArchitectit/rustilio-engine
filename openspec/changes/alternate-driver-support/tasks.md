@@ -36,7 +36,7 @@ Rules:
   it.
 - **No support claim without a tested cell.** Hardware parity stays `NOT_RUN`
   until a run produces `CUDA parity PASS` with exit 0 and the evidence bundle
-  in `04-ci-runner-infra.md` §7.6.
+  in `04-ci-runner-infra.md` Sec.7.6.
 - **Fail closed.** Never add a CPU fallback to an explicit CUDA path. Never
   weaken, retry, or skip a gate to get green.
 - **Run gates at the head you will push.** A green run on an earlier commit is
@@ -68,12 +68,13 @@ cargo test --locked
 cargo test --locked --all-features
 cargo clippy --locked --all-targets --all-features -- -D warnings -A clippy::needless_range_loop
 cargo build --locked --release --all-features
-openspec validate --all --strict          # 52/52
+openspec validate --all --strict          # 53/53 at the current head
 ```
 
 On this host the Rust commands above are `NOT_RUN`: toolchain/compiler risk on
 this machine is the blocker, not the historical lint alone. `openspec validate
---all --strict` passed here (52/52). Run the Rust gates on a host with a trusted
+--all --strict` passed at the close-out (53/53 at the current head; 52 packages
+at the original recorded run). Run the Rust gates on a host with a trusted
 toolchain; the `-A clippy::needless_range_loop` exception covers only the
 pre-existing `src/strata_native_index/gqa.rs:148` on rustc 1.97.1 (CI pins
 1.100.1, where it does not fire — run there without `-A` and require zero
@@ -99,7 +100,7 @@ pass. `NOT_RUN` is not green and must never be reported as a pass.
 | Sprint | State | Exit gate |
 | --- | --- | --- |
 | 00 Provenance gate | WIRED — no live PASS recorded in this change's committed evidence | A recorded `PASS` line from a live refresh and an `--expect` handoff |
-| 01 Research and wiring | DONE | Historical Sprint 01 gates green at their recorded head; OpenSpec 52/52; current-host Rust re-run `NOT_RUN` — toolchain/compiler risk |
+| 01 Research and wiring | DONE on historical green evidence (`828b9cd`); current-head Rust gate `NOT_RUN` (toolchain/compiler risk) | Historical Sprint 01 gates green at their recorded head; OpenSpec 53/53 at the current head; current-host Rust re-run `NOT_RUN` — toolchain/compiler risk |
 | 02 Proprietary Pascal baseline | BLOCKED — needs approved hardware access | `CUDA parity PASS` on sm_61 under the proprietary driver in the approved VFIO guest |
 | 03 VFIO nvdriver experiment | BLOCKED on G1 PASS, 02 PASS and unapproved alternate contract | H1 PASS, or FAIL at a documented boundary; a boundary is never green |
 | 04 Lane provisioning | BLOCKED on 03 + infra owner | Runner online with only `gpu-nvdriver` |
@@ -134,7 +135,7 @@ box is checked**: the live upstream gate has not been recorded here, so the
 sprint stays WIRED and unproven, and a passing offline suite is not committed
 evidence until its note exists.
 
-## Sprint 01 — research and wiring (DONE)
+## Sprint 01 — research and wiring (DONE on historical green evidence; current-head gate `NOT_RUN`)
 
 - [x] 1.1 Five research documents plus synthesis under `docs/research/alternate-driver-support/` (52,467 words; each ≥8,000).
 - [x] 1.2 `src/driver.rs` probe with injected sources, fail-closed policy, and `Error::Driver`.
@@ -170,12 +171,18 @@ run.
 - [ ] 2.2 Run `cargo run --locked --release --features cuda -- check-cuda 0` and require exit 0 plus `CUDA parity PASS`.
 - [ ] 2.3 Run it twice; capture both outputs.
 - [ ] 2.4 Prove the probe fails closed without a host negative run. The forced
-  driver-kind mismatch is already covered offline by `tests/driver.rs` injected
-  sources (`resolve_from_rejects_a_forced_mismatch`,
-  `enforce_fails_closed_only_when_an_assertion_was_made`); reference that test
-  and do not run `RUSTILIO_CUDA_DRIVER=nvdriver` on the host. A dispatch-free G0
-  preflight over fakes is planned in `docs/GPU-PLAN.md` G0 but does not exist
-  yet, so do not record it as passing.
+  driver-kind mismatch is covered offline by `tests/driver.rs` injected sources
+  (`resolve_from_rejects_a_forced_mismatch`,
+  `enforce_fails_closed_only_when_an_assertion_was_made`); reference those tests
+  and do not run `RUSTILIO_CUDA_DRIVER=nvdriver` on the host. The forced-driver
+  negative in the 2026-12-24 NVRTC QA record ran on a bare-metal host outside the
+  device envelope: it is retained as labelled out-of-envelope history and is not
+  evidence for any fail-closed claim. Under D-REV-2 the injected-source tests are
+  permitted doubles for the fail-closed/negative behavior only; they cannot stand
+  in for an observed probe fact, so `drv-sel-04`'s evidence state is `NOT_RUN`
+  until an in-envelope fail-closed proof exists. A dispatch-free G0 preflight over
+  doubles is planned in `docs/GPU-PLAN.md` G0 but does not exist yet, so do not
+  record it as passing.
 - [ ] 2.5 Write `docs/qa/<date>-pascal-proprietary-baseline.md` with the evidence labels and the exact commands.
 - [ ] 2.6 If 2.2 fails, stop the track here: a later nvdriver failure cannot be attributed without a valid baseline.
 
@@ -217,7 +224,7 @@ dedicated hardware, under the GPU plan's safety and recovery authority. Never us
 bare metal, a CI host without the specifically assigned GPU, or a development or
 shared host.
 
-- [ ] 4.1 Review and apply `ops/ci/nvdriver-lane/infra-info.patch` on a branch in `infra-info`; run its hermetic suite.
+- [ ] 4.1 Review and apply `infra-info/ops/ci/nvdriver-lane/infra-info.patch` (the local drop copy; the external `infra-info` checkout is the primary store) on a branch in `infra-info`; run its hermetic suite.
 - [ ] 4.2 Stage the stock 580 userspace and NVRTC 12.8 into `userspace/` and `nvrtc/`; build `localhost/devgate-runner-nvdriver:local`; record the image digest.
 - [ ] 4.3 Load the image in the approved VFIO guest; install the runner there with `DEVGATE_RUNNER_HOST_PREFIX=<host>` and label `gpu-nvdriver` only.
 - [ ] 4.4 Verify the guest contract: `/dev/nvidia{ctl,0,-uvm}`, both `initstate` files `live`, `nvidia_rs` loaded, no stock modules, no podman socket.
@@ -230,11 +237,12 @@ CI. Artifact: infra commit, image digest, run URL.
 ## Sprint 05 — first green run and evidence (BLOCKED on 04)
 
 - [ ] 5.1 Run the workflow three times on the provisioned host; require 3/3 exit 0 and the exact parity line.
-- [ ] 5.2 Assemble the evidence bundle from `04-ci-runner-infra.md` §7.6 (host, module SHA, userspace version, command, exit, execution flag). Record the static engine base `6c90caa` separately from the nvdriver run-start SHA; the two identities are distinct and neither stands in for the other.
+- [ ] 5.2 Assemble the evidence bundle from `04-ci-runner-infra.md` Sec.7.6 (host, module SHA, userspace version, command, exit, execution flag). Record the static engine base `6c90caa` separately from the nvdriver run-start SHA; the two identities are distinct and neither stands in for the other.
 - [ ] 5.3 Record the tested cell in the research index and `docs/qa/`.
 - [ ] 5.4 Confirm the recorded offline negative case (a forced driver-kind
-  mismatch through injected sources and fakes) still fails without a parity
-  line. Do not run a negative case on a device or the lane host.
+  mismatch through injected sources — permitted test doubles under D-REV-2) still
+  fails without a parity line. Do not run a negative case on a device or the lane
+  host.
 
 Gate: 3/3 green; evidence bundle complete. Artifact: QA note + bundle.
 

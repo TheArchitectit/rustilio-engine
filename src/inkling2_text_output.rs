@@ -303,7 +303,7 @@ mod tests {
         assert_eq!(tail, [0xf0, 0x9f]);
         assert_eq!(
             incremental_utf8(&mut tail, &[0xa7, 0xaa, 0xff, b'b']),
-            "🧪\u{fffd}b"
+            "\u{1F9EA}\u{fffd}b"
         );
         assert!(tail.is_empty());
     }

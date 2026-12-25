@@ -1,5 +1,7 @@
 # RUSTILIO gap register — ranked, actionable (review-2026)
 
+Sanitized 2026-12-25 (D-REV-1): host identity and absolute paths removed; unredacted copy in the local infra-info drop.
+
 Baseline tree: `188dfde` ("Wire the AIGGP gate overlay and register the size policy"). Snapshot commit `582794f` adds review docs only and changes no tree fact used here. Scope is documentation and planning only: no implementation, no sign-off, no hardware, no CI dispatch, no new model runs, no merges, no driver handoff, no staging/commit. Every row below is a proposal, not an approval.
 
 Evidence labels used on each row:
@@ -104,7 +106,7 @@ Severity: **S1** blocks any product/parity claim; **S2** blocks one inventory ro
 - **Blocked decision:** packaging policy (license/redistribution) is an owner decision; no weights ship.
 
 ### GAP-011 — GPU path is fixture-only; no model runs on device (S1, measured-historical)
-- **Location:** `README.md` CUDA section, `docs/qa/2026-12-24-cuda-device-parity-dell-u2.md` ("does not prove" list), `docs/architecture.md:35`.
+- **Location:** `README.md` CUDA section, `docs/qa/2026-12-24-cuda-device-parity.md` ("does not prove" list), `docs/architecture.md:35`.
 - **Observed impact:** measured historically, real Ada `sm_89` JIT, launch and fixture parity passed at `atol=0.00001, rtol=0.00001` (2026-12-24 QA note), but there is no Qwen/Glimmer/SmolLM2 CUDA model path, no quantized kernels, no multi-device/throughput/memory. The CUDA fixture gate is real; model acceleration is not.
 - **Owner / sprint:** backend → P5 `.2 accelerated-inference`.
 - **Fix / exit gate:** only after a current same-cell P5.1a PASS, P1.1 verified identity, the P1.2 CPU oracle, P3.2a admission and the P4.1 packed path, a minimal calibration backend brought up in P5.1b runs the owned Qwen3.8 2B Q6_K (not Qwen3 2B) on device matching the CPU reference; P5.2 then covers the primary model and measured transfer/split. Exit: a real model's tokens/logits match CPU on the device, or the device row stays fixture-only.
@@ -183,12 +185,12 @@ refusal paths run off-device against fakes, never on a device even for a guest.
 
 ### GAP-DOC-01 — Exact-line gate is impossible at `src/main.rs:176` (S2, derived)
 - **Location:** `src/main.rs:89-90` (`ATOL/RTOL: f32 = 1e-5`), `:176` (`println!("CUDA parity PASS (atol={ATOL}, rtol={RTOL})")`); gates `openspec/changes/alternate-driver-support/sprints/02-proprietary-baseline.md:48` and `05-first-green-and-evidence.md:23` plus `docs/research/alternate-driver-support/03-engine-integration-design.md:691` and `04-ci-runner-infra.md:27,165,879` grep the literal `atol=1e-5, rtol=1e-5`.
-- **Observed impact:** Rust `f32` `Display` prints `1e-5` as `0.00001`, so the emitted line is `atol=0.00001, rtol=0.00001`, measured historically in [the 2026-12-24 Ada QA note](../qa/2026-12-24-cuda-device-parity-dell-u2.md). `README.md:36` states a formula (`1e-5 + 1e-5 * abs(cpu)`), not the gate literal. A gate matching `atol=1e-5` never matches. The three cited sprints/docs are self-inconsistent with the actual output.
+- **Observed impact:** Rust `f32` `Display` prints `1e-5` as `0.00001`, so the emitted line is `atol=0.00001, rtol=0.00001`, measured historically in [the 2026-12-24 Ada QA note](../qa/2026-12-24-cuda-device-parity.md). `README.md:36` states a formula (`1e-5 + 1e-5 * abs(cpu)`), not the gate literal. A gate matching `atol=1e-5` never matches. The three cited sprints/docs are self-inconsistent with the actual output.
 - **Owner / sprint:** QA → P0 `.2 gate-integrity`.
 - **Fix / exit gate:** gates match the printed `0.00001` (or the format is pinned). Exit: the gate reproduces the real line and a doctored line fails.
 
 ### GAP-DOC-02 — Stale CUDA/NVRTC path docs vs real Ada QA (S2, measured-historical)
-- **Location:** `docs/research/alternate-driver-support/02-cuda-path-compatibility.md:20-21` ("a hypothetical 13-only install is not [found]", citing `src/cuda.rs:20-21`); branch-only `driver-matrix.md` C10/S12; real Ada results in `docs/qa/2026-12-24-cuda-device-parity-dell-u2.md` and `docs/qa/2026-12-24-nvrtc-generation-selection-dell-u2.md`.
+- **Location:** `docs/research/alternate-driver-support/02-cuda-path-compatibility.md:20-21` ("a hypothetical 13-only install is not [found]", citing `src/cuda.rs:20-21`); branch-only `driver-matrix.md` C10/S12; real Ada results in `docs/qa/2026-12-24-cuda-device-parity.md` and `docs/qa/2026-12-24-nvrtc-generation-selection.md`.
 - **Observed impact:** on `188dfde` the discovery seeds `/usr/local/cuda` and `/opt/cuda`, scans `cuda-*` trees, and probes loader-visible `libnvrtc.so.13` (`src/nvrtc_compat/discovery.rs:137-172`), so a 13-only install is found and tried. The `02-...md:20-21` claim and the branch C10/S12 are stale; the `research` snapshot already flags the `/opt/cuda` premise reversal. The real Ada evidence is the two QA docs, not the prose.
 - **Owner / sprint:** docs/QA → P0 `.2 gate-integrity`.
 - **Fix / exit gate:** re-derive C10/S12 against `188dfde`, delete the 13-only miss claim. Exit: no doc states a path behavior the code contradicts.

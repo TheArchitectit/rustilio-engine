@@ -1,0 +1,81 @@
+## ADDED Requirements
+
+### Requirement: Sensitive operational data is never tracked
+<!-- id: ev-env-01 -->
+
+Tracked files SHALL carry only sanitized text: no hostnames, usernames, personal absolute paths, serial numbers, private addresses, machine topology or hardware inventory. Sensitive operational data SHALL be recorded in the external infrastructure checkout (`infra-info`) and/or a local `infra-info/` drop covered by a tracked ignore rule. A tracked filename SHALL NOT encode a hostname.
+
+#### Scenario: Operational detail is needed
+
+- **WHEN** a record needs a host identifier, a private path or an inventory fact
+- **THEN** the detail is written to `infra-info` and the tracked text cites a host class and a repo-relative path
+
+#### Scenario: Host-named file or path
+
+- **WHEN** a tracked file, its name, or a command line contains a hostname, username or personal absolute path
+- **THEN** the change is rejected at review and the text is sanitized before it lands
+
+#### Scenario: Local drop is used
+
+- **WHEN** the local `infra-info/` drop holds operational detail
+- **THEN** it is excluded by a tracked ignore rule and its contents are never quoted into tracked text
+
+### Requirement: Evidence records carry no host identifiers
+<!-- id: ev-env-02 -->
+
+Every tracked evidence record SHALL identify its environment by host class and authorization reference, never by hostname, username, personal absolute path or serial. Commands SHALL be cited with repo-relative paths. A location that exists only on a local machine SHALL be described, never pasted.
+
+#### Scenario: Device record names a machine
+
+- **WHEN** a QA record, ledger row or report names a machine
+- **THEN** it is rewritten with the host class and the authorization reference, and the raw identifiers stay in `infra-info`
+
+#### Scenario: Local artifact is cited
+
+- **WHEN** a writer cites a local digest, log or checkout location
+- **THEN** the tracked text describes the location without reproducing the absolute path
+
+### Requirement: Out-of-envelope results are labelled history
+<!-- id: ev-env-03 -->
+
+A result produced outside the approved execution envelope SHALL be retained only as labelled history. It SHALL support no `PASS` or `FAIL` gate disposition, SHALL NOT be cited as acceptance, parity or performance evidence, and its retention SHALL NOT be recorded as an acceptance or waiver. Where no waiver exists, no disposition, owner or expiry SHALL be recorded for it.
+
+#### Scenario: Out-of-envelope record retained
+
+- **WHEN** a record exists from outside the approved envelope
+- **THEN** it is labelled as history, out of envelope, supporting no claim, and any gate that would cite it is `NOT_RUN`
+
+#### Scenario: An acceptance is inferred from retention
+
+- **WHEN** tracked text treats a retained out-of-envelope record as accepted
+- **THEN** the claim is rejected and the record keeps its history label
+
+### Requirement: Accepted device evidence names host class and authorization
+<!-- id: ev-env-04 -->
+
+A device result SHALL be accepted only when it names the host class, the recorded authorization reference that opened the window, the cell and the run-start identity. Until such an authorization exists the row SHALL be `NOT_RUN`. An owner, reason or expiry SHALL NOT be invented; where one is required and absent the record SHALL state `BLOCKED: architect input (see evidence-governance-addenda)`.
+
+#### Scenario: Authorization absent
+
+- **WHEN** no authorization reference exists for the cell
+- **THEN** the row is `NOT_RUN` with the missing field named and no invented owner
+
+#### Scenario: Authorization present
+
+- **WHEN** the record names the authorization reference, the cell and the run-start identity
+- **THEN** the result may be accepted without any host identifier
+
+### Requirement: One evidence class per claim
+<!-- id: ev-env-05 -->
+
+Every claim SHALL carry exactly one evidence class: measured, inspected, inferred or unverified. `NOT_RUN` SHALL be a gate disposition and SHALL never be used as an evidence class. A claim SHALL NOT change class without a new recorded result.
+
+#### Scenario: Misused vocabulary
+
+- **WHEN** a record calls `NOT_RUN` an evidence class, or states a claim with no class
+- **THEN** the record is rejected and relabelled from the four permitted classes
+
+#### Scenario: Unlabelled external fact
+
+- **WHEN** a document asserts an external fact without an evidence class
+- **THEN** it is labelled unverified or removed

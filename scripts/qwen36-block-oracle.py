@@ -14,7 +14,7 @@ MIXER = runpy.run_path(str(ROOT / 'qwen36-operators-oracle.py'))
 SOURCE = MIXER['SOURCE']
 FETCH, VERIFY, MATRIX = (SOURCE[x] for x in ('fetch', 'verify', 'matrix'))
 RMS, RECURRENCE, SILU, SIGMOID = (MIXER[x] for x in ('rms','recurrent','silu','sigmoid'))
-EMBEDDING_CASES = [('The', 'Ġcapital', 'Ġof'), ('Code', 'Ġworks')]
+EMBEDDING_CASES = [('The', '\u0120capital', '\u0120of'), ('Code', '\u0120works')]
 SHARED = [('ffn_gate_shexp.weight', 0, 512), ('ffn_up_shexp.weight', 0, 512),
           ('ffn_down_shexp.weight', 0, 2048), ('ffn_gate_inp_shexp.weight', 0, 1)]
 ROUTED = [('ffn_gate_exps.weight',512), ('ffn_up_exps.weight',512), ('ffn_down_exps.weight',2048)]

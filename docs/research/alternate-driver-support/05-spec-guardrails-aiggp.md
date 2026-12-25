@@ -1,5 +1,7 @@
 # Spec, guardrails and AIGGP wiring for alternate driver support
 
+Sanitized 2026-12-25 (D-REV-1): host identity and node names replaced with bracketed placeholders (`[ci-node]` among them); host-specific absolute paths removed; unredacted copy in the local infra-info drop at `research/05-spec-guardrails-aiggp.md`.
+
 **Date:** 2026-12-23
 **Scope:** research and wiring only. No driver was installed, loaded or reset; no
 device ran; no workflow, spec package or guardrail file was committed by this
@@ -32,7 +34,7 @@ Concretely, in this drop:
    `.github/workflows/*.yml` and `scripts/*.sh` and fails on a driver
    install/load step. This is not belt-and-braces: the pattern scanner only
    walks the extensions in `guardrails-scan.mjs:77`, which excludes `.sh`,
-   `.yml` and `.md`, so a rule alone would be dead (measured — see §5.3).
+   `.yml` and `.md`, so a rule alone would be dead (measured — see Sec.5.3).
 4. Evidence labels and an owner for the hardware row. Hardware parity is
    **BEHAVIOR-PENDING** → **NOT_RUN**, never EXERCISED. The acceptance claim
    binds artifacts, not behavior.
@@ -41,11 +43,11 @@ Deliberately **not** in this drop, each for a stated reason:
 
 | Deferred | Why |
 | --- | --- |
-| `<!-- id: -->` requirement markers | Adds an ID universe to a tree that has none; flips `spec_traceability.py` from an honest exit-2 config error to a 0/12 advisory that reads like coverage. Phase it (§4.3). |
-| `"blocking"` in `gate-config.json` | The file the gate actually reads (`<root>/openspec/gate-config.json`) does not exist, so the existing `.guardrails/openspec/gate-config.json` is **inert** (§4.5). Blocking before markers would fail on 12 uncovered IDs by construction. |
+| `<!-- id: -->` requirement markers | Adds an ID universe to a tree that has none; flips `spec_traceability.py` from an honest exit-2 config error to a 0/12 advisory that reads like coverage. Phase it (Sec.4.3). |
+| `"blocking"` in `gate-config.json` | The file the gate actually reads (`<root>/openspec/gate-config.json`) does not exist, so the existing `.guardrails/openspec/gate-config.json` is **inert** (Sec.4.5). Blocking before markers would fail on 12 uncovered IDs by construction. |
 | `package.json` package identity / digests | The repo has zero identity files and the framework's reference verifier (`verify-package.py`, `verify-all-packages.sh`) is **not shipped** in `.devgate/scripts/` — the onboarding doc says so itself ("not yet shipped in any published tree"). A placeholder digest would be reported UNRESOLVED, which is worse than absent. |
-| Workflow edits | The four existing workflows already cover the new package. Strict validation auto-discovers `openspec/changes/*/specs/**/*.md`; the scanners auto-discover the overlay. No change needed (§10). |
-| Archiving the change | `openspec/specs/` does not exist; archiving would publish unimplemented requirements as the source of truth and re-base path-pinned records. Keep it active (§12.3). |
+| Workflow edits | The four existing workflows already cover the new package. Strict validation auto-discovers `openspec/changes/*/specs/**/*.md`; the scanners auto-discover the overlay. No change needed (Sec.10). |
+| Archiving the change | `openspec/specs/` does not exist; archiving would publish unimplemented requirements as the source of truth and re-base path-pinned records. Keep it active (Sec.12.3). |
 | Any "supported"/"verified" wording | No device run exists for this path. The only honest label is NOT_RUN with an owner. |
 
 **The one-sentence version:** add the contract, add the local guardrails that
@@ -63,7 +65,7 @@ and leave every gate at the severity it can honestly hold today.
 
 > **Base note (2026-12-23):** every measurement, exit code and file count in
 > this document was taken on the **CI-wiring branch**
-> (`work/native-gates-and-bench`), which is where the CI03 lane, the DevGate
+> (`work/native-gates-and-bench`), which is where the [ci-node] lane, the DevGate
 > scripts and `specs.yml` live. On **this** main-based tree (`origin/main`,
 > `244db17`) the wiring is absent: `.devgate` is not a tracked submodule (only
 > an untracked local checkout), `.github/workflows/specs.yml` and `docs/ci.md`
@@ -84,22 +86,22 @@ nothing reads.
 
 | Area | Framework says | This repo actually does | Consequence for this change |
 | --- | --- | --- | --- |
-| Tooling location | `.devgate/`, local and **untracked**; `PREVENT-SUB-001` blocks a `.gitmodules` naming it (`SUBMODULE_WIRING.md`, `NEW_REPO_ONBOARDING.md` §"The one rule") | `.gitmodules:1-3` names `DevGate-Agentic-Framework` and `.devgate` is a tracked gitlink (`git ls-files -s .devgate` → mode `160000`). Every workflow runs `git submodule update --init .devgate` (`specs.yml:71`, `drift-scan.yml:38`, `secret-validation.yml:67`). `docs/ci.md:56` states the submodule wiring as intended. | Inherited condition, out of scope. Do not "fix" it here; it would break all four workflows in the same push. Owner decision D-3. |
-| Requirement IDs | Every requirement carries `<!-- id: … -->` (`.devgate/AGENTS.md` "OpenSpec Conventions"; `NEW_REPO_ONBOARDING.md` §Step 3) | **0** `<!-- id:` markers in `openspec/` (`grep -rn '<!-- id:' openspec/` → 0). All 39 packages are heading-only. | The new package stays heading-only in Phase 0. §4. |
-| Source markers | `// spec: <id>` / `# spec: <id>`, both comment styles (`spec_discovery.py:38`) | 8 marker-shaped lines, all **indented job comments** in `.github/workflows/` (e.g. `specs.yml:56`, `guardrails-compliance.yml:32,75,135,194,239`, `secret-validation.yml:58,148`). `collect_markers(root)` returns `set()` — an indented YAML comment is explicitly not coverage (`spec_discovery.py:149-168`). | A workflow marker must be an **unindented** `# spec: <id>` line in the file preamble. The current ones bind nothing. §4.2. |
-| Marker file types | Source files, `.sh`/`.sql`/`.lua`/`.go`, plus YAML under `.github/workflows` (`spec_discovery.py:48,57`) | `.md` is **not** in `SCAN_EXTS`. A research doc cannot carry a covering marker. | A documentation deliverable must be dispositioned as NOT_RUN/ABSENT, not "bound". §8. |
-| Change package identity | `package.json` with raw-byte SHA-256 per file; seal before implementation (`NEW_REPO_ONBOARDING.md` §Step 3/4b) | **0** `package.json` in `openspec/changes/`; `verify-package.py` and `verify-all-packages.sh` absent from `.devgate/scripts/`. | Not adopted. Do not hand-roll a digest format. §2.4. |
-| Traceability mode | Advisory during adoption, `blocking` per owned capability (`gate-config.json`) | `spec_traceability.py --root .` exits **2**: "found 39 spec file(s) … but 0 requirement IDs" (measured). CI runs it with `--report` and swallows the failure into a `::warning::` (`specs.yml:118-130`). The workflow comment says it "flips to `--ratchet`", but the step as written never does; `--ratchet` is also exit 2 at 0 IDs. | The gate is honest about having no universe. Adding IDs is the only thing that changes that. §4. |
-| Ratchet | `.guardrails/traceability-ratchet.json` `{"min_covered": N}` | File absent. `--ratchet` **writes** it at the current count when missing (`spec_traceability.py:229-240`). | Enable only after markers exist, or the floor initialises at 0 and proves nothing. §4.6. |
-| Dispositions | `.guardrails/spec-dispositions.json`, states WIRED/ABSENT/NOT_RUN/DIFFERS (`spec_traceability.py:10-18`) | File absent. Mechanism verified working (§4.7). | This is the correct home for BEHAVIOR-PENDING requirements — in Phase 1. |
-| Gate config path | `.guardrails/openspec/gate-config.json` (`NEW_REPO_ONBOARDING.md` §Step 4), with `openspec` symlinked to `.guardrails/openspec` | `.guardrails/openspec/gate-config.json` = `{"specs": {}}`; `openspec/` is a **real directory** (39 change packages) and `openspec/gate-config.json` does **not** exist. `load_config` reads `root/"openspec"/"gate-config.json"` (`spec_traceability.py:41-45`). | The overlay file is inert. Use the path the tool reads, or the promotion never happens. §4.5. |
-| Overlay rules | `.guardrails/prevention-rules/pattern-rules.json`, merged over the baseline by `rule_id` (`gate_overlay.py:1-25`) | `.guardrails/prevention-rules/` is **empty**. Zero overlay rules exist. | This change adds the first file. Merge and zero-hit behaviour measured. §5. |
-| Scope | `.guardrails/scope.json` with `skip_dirs` (`fw-scope-01`) | Present, 9 entries, `.devgate` included (`scope.json:4-14`). | No change; `docs/research/` needs no entry (not a source dir, not walked). §6. |
-| File-size limits | 300 soft / 500 hard source; 600 test (`regression_sizes.py:48-50`) | `.md` is **not** in `SOURCE_EXTENSIONS` (`regression_sizes.py:63-65`); `.sh` **is**. | The research series is not size-gated. A new `scripts/*.sh` would be. §6. |
-| Failure registry | Append-only JSONL; a bug fix includes its row (`AGENTS.md` "When You Fix a Bug") | `.guardrails/failure-registry.jsonl` is 0 bytes. | Nothing to log yet; policy in §7. |
-| NOT_RUN | Must name a blocker; `--require-owner`/`--require-expiry` (`NOT-RUN.md`) | `not_run_monitor.py` is in the fleet suite (`openspec-gate-suite.json`) but **not wired** into any workflow here. | Our NOT_RUN rows name an owner anyway; the monitor is unwired, so say so rather than imply it gates. §10. |
-| Gap scan | Advisory; needs declared `inventory_dirs` for non-Godot repos (`spec_gap_scan.py:49-76`) | `scope.json` has no `inventory_dirs`; `spec_gap_scan.py --root .` exits 2 "unknown scope (no anchors found)" (measured). CI swallows it (`specs.yml:141-142`). | Advisory and honestly blind. Do not add `inventory_dirs` just to make it speak. §10.3. |
-| Acceptance claim | Audit role runs `seal-gap-acceptance.py`; claim binds entries (`OPEN-SPEC-WORK-PROCEDURE.md` §5) | No gap manifest exists for this repo. | Write the claim as bindings only, in the audit report. §8.4. |
+| Tooling location | `.devgate/`, local and **untracked**; `PREVENT-SUB-001` blocks a `.gitmodules` naming it (`SUBMODULE_WIRING.md`, `NEW_REPO_ONBOARDING.md` Sec."The one rule") | `.gitmodules:1-3` names `DevGate-Agentic-Framework` and `.devgate` is a tracked gitlink (`git ls-files -s .devgate` → mode `160000`). Every workflow runs `git submodule update --init .devgate` (`specs.yml:71`, `drift-scan.yml:38`, `secret-validation.yml:67`). `docs/ci.md:56` states the submodule wiring as intended. | Inherited condition, out of scope. Do not "fix" it here; it would break all four workflows in the same push. Owner decision D-3. |
+| Requirement IDs | Every requirement carries `<!-- id: … -->` (`.devgate/AGENTS.md` "OpenSpec Conventions"; `NEW_REPO_ONBOARDING.md` Sec.Step 3) | **0** `<!-- id:` markers in `openspec/` (`grep -rn '<!-- id:' openspec/` → 0). All 39 packages are heading-only. | The new package stays heading-only in Phase 0. Sec.4. |
+| Source markers | `// spec: <id>` / `# spec: <id>`, both comment styles (`spec_discovery.py:38`) | 8 marker-shaped lines, all **indented job comments** in `.github/workflows/` (e.g. `specs.yml:56`, `guardrails-compliance.yml:32,75,135,194,239`, `secret-validation.yml:58,148`). `collect_markers(root)` returns `set()` — an indented YAML comment is explicitly not coverage (`spec_discovery.py:149-168`). | A workflow marker must be an **unindented** `# spec: <id>` line in the file preamble. The current ones bind nothing. Sec.4.2. |
+| Marker file types | Source files, `.sh`/`.sql`/`.lua`/`.go`, plus YAML under `.github/workflows` (`spec_discovery.py:48,57`) | `.md` is **not** in `SCAN_EXTS`. A research doc cannot carry a covering marker. | A documentation deliverable must be dispositioned as NOT_RUN/ABSENT, not "bound". Sec.8. |
+| Change package identity | `package.json` with raw-byte SHA-256 per file; seal before implementation (`NEW_REPO_ONBOARDING.md` Sec.Step 3/4b) | **0** `package.json` in `openspec/changes/`; `verify-package.py` and `verify-all-packages.sh` absent from `.devgate/scripts/`. | Not adopted. Do not hand-roll a digest format. Sec.2.4. |
+| Traceability mode | Advisory during adoption, `blocking` per owned capability (`gate-config.json`) | `spec_traceability.py --root .` exits **2**: "found 39 spec file(s) … but 0 requirement IDs" (measured). CI runs it with `--report` and swallows the failure into a `::warning::` (`specs.yml:118-130`). The workflow comment says it "flips to `--ratchet`", but the step as written never does; `--ratchet` is also exit 2 at 0 IDs. | The gate is honest about having no universe. Adding IDs is the only thing that changes that. Sec.4. |
+| Ratchet | `.guardrails/traceability-ratchet.json` `{"min_covered": N}` | File absent. `--ratchet` **writes** it at the current count when missing (`spec_traceability.py:229-240`). | Enable only after markers exist, or the floor initialises at 0 and proves nothing. Sec.4.6. |
+| Dispositions | `.guardrails/spec-dispositions.json`, states WIRED/ABSENT/NOT_RUN/DIFFERS (`spec_traceability.py:10-18`) | File absent. Mechanism verified working (Sec.4.7). | This is the correct home for BEHAVIOR-PENDING requirements — in Phase 1. |
+| Gate config path | `.guardrails/openspec/gate-config.json` (`NEW_REPO_ONBOARDING.md` Sec.Step 4), with `openspec` symlinked to `.guardrails/openspec` | `.guardrails/openspec/gate-config.json` = `{"specs": {}}`; `openspec/` is a **real directory** (39 change packages) and `openspec/gate-config.json` does **not** exist. `load_config` reads `root/"openspec"/"gate-config.json"` (`spec_traceability.py:41-45`). | The overlay file is inert. Use the path the tool reads, or the promotion never happens. Sec.4.5. |
+| Overlay rules | `.guardrails/prevention-rules/pattern-rules.json`, merged over the baseline by `rule_id` (`gate_overlay.py:1-25`) | `.guardrails/prevention-rules/` is **empty**. Zero overlay rules exist. | This change adds the first file. Merge and zero-hit behaviour measured. Sec.5. |
+| Scope | `.guardrails/scope.json` with `skip_dirs` (`fw-scope-01`) | Present, 9 entries, `.devgate` included (`scope.json:4-14`). | No change; `docs/research/` needs no entry (not a source dir, not walked). Sec.6. |
+| File-size limits | 300 soft / 500 hard source; 600 test (`regression_sizes.py:48-50`) | `.md` is **not** in `SOURCE_EXTENSIONS` (`regression_sizes.py:63-65`); `.sh` **is**. | The research series is not size-gated. A new `scripts/*.sh` would be. Sec.6. |
+| Failure registry | Append-only JSONL; a bug fix includes its row (`AGENTS.md` "When You Fix a Bug") | `.guardrails/failure-registry.jsonl` is 0 bytes. | Nothing to log yet; policy in Sec.7. |
+| NOT_RUN | Must name a blocker; `--require-owner`/`--require-expiry` (`NOT-RUN.md`) | `not_run_monitor.py` is in the fleet suite (`openspec-gate-suite.json`) but **not wired** into any workflow here. | Our NOT_RUN rows name an owner anyway; the monitor is unwired, so say so rather than imply it gates. Sec.10. |
+| Gap scan | Advisory; needs declared `inventory_dirs` for non-Godot repos (`spec_gap_scan.py:49-76`) | `scope.json` has no `inventory_dirs`; `spec_gap_scan.py --root .` exits 2 "unknown scope (no anchors found)" (measured). CI swallows it (`specs.yml:141-142`). | Advisory and honestly blind. Do not add `inventory_dirs` just to make it speak. Sec.10.3. |
+| Acceptance claim | Audit role runs `seal-gap-acceptance.py`; claim binds entries (`OPEN-SPEC-WORK-PROCEDURE.md` Sec.5) | No gap manifest exists for this repo. | Write the claim as bindings only, in the audit report. Sec.8.4. |
 
 The pattern in that table is the finding: **this repository has adopted
 OpenSpec format validation and the scanner overlay, and has not adopted marker
@@ -162,7 +164,7 @@ The names follow the repo's existing `kebab-case` capability convention
 (`qwen36-generation`, `local-chat-api`, `parity-evidence`). Capability
 directory names are how `spec_traceability.py` keys per-spec mode
 (`per_spec.get(capability, default_mode)`, `spec_traceability.py:154`), so the
-name is load-bearing for §4.5 — do not rename it later without editing
+name is load-bearing for Sec.4.5 — do not rename it later without editing
 `gate-config.json`.
 
 ### 2.3 Requirement ID namespace
@@ -203,7 +205,7 @@ Two format facts, both measured rather than assumed:
   least one scenario`.
 - `<!-- id: … -->` markers are accepted by strict validation and may sit
   directly under the heading; adding six to one delta kept the package valid
-  (tested in a copy, §4.3).
+  (tested in a copy, Sec.4.3).
 
 ---
 
@@ -212,7 +214,7 @@ Two format facts, both measured rather than assumed:
 The text below is the exact content of the two delta files. It was validated in
 a throwaway copy of the tree (`cp -a openspec /tmp/opstest`, package added,
 `openspec validate --all --strict` → **40 passed, 0 failed (40 items)**). It is
-heading-only: no ID markers, matching the 39 existing packages (§4.3 explains
+heading-only: no ID markers, matching the 39 existing packages (Sec.4.3 explains
 the one-line-per-requirement Phase-1 diff that adds them).
 
 ### 3.1 `specs/cuda-driver-selection/spec.md`
@@ -337,7 +339,7 @@ The change SHALL NOT add credentials, private keys, firmware blobs or tokens to 
 | nvdriver lane gating | `drv-lane-01` | Run the lane precondition step with a wrong `DRIVER_PIN`; expect fail-closed before any GPU step |
 | Evidence honesty | `drv-lane-03`, `drv-lane-04` | Read a produced lane record and check the six required fields and the NOT_RUN label |
 | No driver install in CI | `drv-lane-02` | `tests/driver_lane_policy.rs` greps workflows and scripts; an added `modprobe nvidia` fails it | <!-- guardrails-allow PREVENT-DRV-003: research prose naming the forbidden commands in a never-do-this / evidence context -->
-| No unverified support claims | `drv-lane-04` | A docs review that asks for the tested cell on every claim; the guardrail rule is advisory (§5) |
+| No unverified support claims | `drv-lane-04` | A docs review that asks for the tested cell on every claim; the guardrail rule is advisory (Sec.5) |
 
 `drv-sel-05` and `drv-sel-06` carry the build-feature and no-mutation cases that
 the other six depend on: a run that fails closed but leaves a module loaded, or
@@ -388,7 +390,7 @@ inside a job block. Two conclusions follow:
 is absent. A research document is therefore **structurally incapable** of
 carrying a covering marker. If this change added `<!-- id: -->` markers and no
 code, every ID would be reported UNCOVERED — correctly, because nothing
-enforces it. The disposition ledger (§4.7) is the mechanism designed for that
+enforces it. The disposition ledger (Sec.4.7) is the mechanism designed for that
 case, and it exists precisely because a doc is not a marker site.
 
 ### 4.3 Phased adoption that never breaks strict validation or the ratchet
@@ -660,7 +662,7 @@ Consequences, stated rather than papered over:
 2. **DRV-002 cannot see documentation.** `.md` is not scanned, and
    `scan_comments` only affects comment-only lines inside walked files. The
    rule catches an unqualified claim in a Rust diagnostic string; the control
-   for prose is the docs review in §12.
+   for prose is the docs review in Sec.12.
 3. **A rule that cannot fire is not a gate.** The live example is already in
    the tree: `PREVENT-SUB-001` exists, has `file_glob: [".gitmodules"]`,
    `severity: critical`, and a pattern matching this repo's own `.gitmodules`.
@@ -742,7 +744,7 @@ failure in `SUBMODULE_WIRING.md`.
 research drop qualifies, and adding a row anyway would be a false record: the
 registry's contract is that a row describes a bug that was **fixed**, in
 **this** repo, with a regression pattern that catches its return
-(`OPEN-SPEC-WORK-PROCEDURE.md` §8; `AGENTS.md` "When You Fix a Bug").
+(`OPEN-SPEC-WORK-PROCEDURE.md` Sec.8; `AGENTS.md` "When You Fix a Bug").
 
 What would qualify later:
 
@@ -779,7 +781,7 @@ a new row, not rewritten. The overlay file is the destination — not
 
 ### 8.1 Classification
 
-`OPEN-SPEC-WORK-PROCEDURE.md` §4 requires every implementation claim to carry
+`OPEN-SPEC-WORK-PROCEDURE.md` Sec.4 requires every implementation claim to carry
 one of three classes. Applied to this change:
 
 | Artifact | Class | What that permits |
@@ -822,7 +824,7 @@ enforcement that does not run.
 
 ### 8.3 What an acceptance claim may say
 
-`OPEN-SPEC-WORK-PROCEDURE.md` §5 is unambiguous: the claim verifies the
+`OPEN-SPEC-WORK-PROCEDURE.md` Sec.5 is unambiguous: the claim verifies the
 **bindings** (the artifact exists, the digest matches, the artifact names the
 id), never the behavior, and it must not claim a gate run the seal did not
 perform. For this change the claim is therefore:
@@ -840,7 +842,7 @@ green" unless the named command was executed and its exit code recorded.
 
 The acceptance claim is the audit role's (`seal-gap-acceptance.py` is absent
 from this tree, so the claim lives in the audit report). The writer's own
-report is a claim, not an acceptance. §9 makes that operational.
+report is a claim, not an acceptance. Sec.9 makes that operational.
 
 ---
 
@@ -873,7 +875,7 @@ Correctness:
 - [ ] The overlay rules produce zero findings on the current tree (run the
       scanner and quote the counts).
 - [ ] The claim that `.sh`/`.yml` are not scanned is verified by a probe, not
-      asserted (the probe is in this doc, §5.3).
+      asserted (the probe is in this doc, Sec.5.3).
 
 Consistency:
 
@@ -943,7 +945,7 @@ finding. Three write→audit cycles maximum before escalating.
   `check-local.sh:6`.
 
 The one thing CI does **not** do is enforce traceability, correctly, until
-markers exist (§4.4). If Phase 2 wants blocking, the diff is small but must be
+markers exist (Sec.4.4). If Phase 2 wants blocking, the diff is small but must be
 deliberate:
 
 ```diff
@@ -990,8 +992,8 @@ and what this change may touch:
 | Never edit inside `.devgate/` | `AGENTS.md` "Adding Custom Rules"; `SUBMODULE_WIRING.md` | Nothing under `.devgate/` changes. `git status --short .devgate` must stay empty. |
 | Overlay wins on `rule_id` collision | `gate_overlay.py:67-87` | Four new IDs, no collision. A future retune of a bundled rule belongs here, not upstream. |
 | No checksum regeneration unless framework files change | `AGENTS.md` "Before You Commit" | `CHECKSUMS.sha256` covers framework scripts. No framework file changes → no regeneration. Running `gen-checksums.py generate` here would rewrite an upstream inventory and is wrong. |
-| `PREVENT-SUB-001` | bundled rule | Inert (file type not walked, §5.3). The repo's tracked submodule is an inherited condition. Do not "fix" the `.gitmodules` in this change: all four workflows initialise the submodule (`specs.yml:71` and the others), so removing it breaks CI in the same push. Owner decision D-3. |
-| Do not run `regenerate_openspec.py` here | `OPEN-SPEC-WORK-PROCEDURE.md` §9b | It is DevGate's own ceremony (gap manifest, acceptance seal, proof ledger, checksums). None of those surfaces exist for this repo, so running it would either fail or create framework-shaped files that nothing reads. Do not run it. |
+| `PREVENT-SUB-001` | bundled rule | Inert (file type not walked, Sec.5.3). The repo's tracked submodule is an inherited condition. Do not "fix" the `.gitmodules` in this change: all four workflows initialise the submodule (`specs.yml:71` and the others), so removing it breaks CI in the same push. Owner decision D-3. |
+| Do not run `regenerate_openspec.py` here | `OPEN-SPEC-WORK-PROCEDURE.md` Sec.9b | It is DevGate's own ceremony (gap manifest, acceptance seal, proof ledger, checksums). None of those surfaces exist for this repo, so running it would either fail or create framework-shaped files that nothing reads. Do not run it. |
 | Two overlay files are additive, not id-keyed | `NEW_REPO_ONBOARDING.md` | `failure-registry.jsonl` (append-only) and `silent-success-allowlist.json` (coverage set). We touch neither. |
 
 The correct posture is overlay-only: rules, scope, secret dispositions, and
@@ -1012,7 +1014,7 @@ gate pass.
 | `docs/ci.md:48-60` ("Gates") | Add a paragraph: the nvdriver lane is advisory, gated on a pinned driver, and never installs one; hardware parity is NOT_RUN | `docs/ci.md` is the lane document |
 | `docs/parity/strata-v0.2.38.md` DEV-01 row | Append: driver-selection contract specified; alternate-driver lane pending; still hardware-open | Keeps the parity row's honest label current |
 | `docs/claude-code.md:5` | No change needed — it already forbids installing packages on a hardware host | Confirms the no-install rule is not new policy |
-| `openspec/changes/alternate-driver-support/tasks.md` | Implementation tasks unchecked until their gate exists | `OPEN-SPEC-WORK-PROCEDURE.md` §3: a state change and its row are one diff |
+| `openspec/changes/alternate-driver-support/tasks.md` | Implementation tasks unchecked until their gate exists | `OPEN-SPEC-WORK-PROCEDURE.md` Sec.3: a state change and its row are one diff |
 
 ### 12.2 What not to write
 
@@ -1093,7 +1095,7 @@ first lane run, green or NOT_RUN-with-owner, and in that push:
 | R-3 | "Blocking" is set but the workflow swallows the exit code | High (`specs.yml:128`) | Medium — a blocking label with no teeth | Change both in Phase 2; prove with the uncovered run |
 | R-4 | A guardrail rule is added but cannot fire (wrong extension) | High (DRV-003, and `PREVENT-SUB-001` live) | Medium — false assurance | Probe the scanner's file types; keep the integration test as the real enforcement |
 | R-5 | A docs claim drifts into "supported" and the scanner cannot see `.md` | Medium | High — the exact overclaim this research exists to prevent | Docs review item; DRV-002 as a backstop for code strings only |
-| R-6 | Requirements land in the spec and are later quoted as implemented | Medium | High — the platform reads spec text as fact | `tasks.md` unchecked; design.md non-claim; evidence classes §8 |
+| R-6 | Requirements land in the spec and are later quoted as implemented | Medium | High — the platform reads spec text as fact | `tasks.md` unchecked; design.md non-claim; evidence classes Sec.8 |
 | R-7 | The change is archived prematurely and publishes unimplemented specs | Medium | High | Keep active; archive only after a lane run; record owner decision |
 | R-8 | Someone "fixes" `.gitmodules` and breaks all four workflows | Low | Critical | Owner decision D-3; do not touch in this change |
 | R-9 | The ratchet is initialised at 0 before markers and proves nothing | Medium | Low | Enable only in Phase 2 |
@@ -1167,7 +1169,7 @@ failure means. Run them at the head you intend to push
 9. **The scanner cannot see shell or YAML.**
    `GUARDRAILS_RULES=/tmp/probe.json node .devgate/scripts/guardrails-scan.mjs`
    with `pattern: "set -euo pipefail"` → zero hits; with `pattern: "fn main"`
-   → one hit. If the first ever reports a hit, re-read §5.3 before trusting
+   → one hit. If the first ever reports a hit, re-read Sec.5.3 before trusting
    DRV-003 again.
 
 10. **The integration test is the real enforcement.**
@@ -1211,12 +1213,12 @@ disposable.
 
 | Command | Observed |
 | --- | --- |
-| `/home/user001/.npm-global/bin/openspec validate --all --strict` | `Totals: 39 passed, 0 failed (39 items)`, exit 0 |
+| `<home>/.npm-global/bin/openspec validate --all --strict` | `Totals: 39 passed, 0 failed (39 items)`, exit 0 |
 | same, in `/tmp/opstest` with the drafted package | `Totals: 40 passed, 0 failed (40 items)` |
 | same, `alternate-driver-support` with one scenario deleted | `✗ [ERROR] nvdriver-ci-lane/spec.md: ADDED "Lane runs only on a pre-provisioned host" must include at least one scenario` |
 | same, with six `<!-- id: drv-sel-0N -->` markers added | `Change 'alternate-driver-support' is valid` |
 | `grep -rn '<!-- id:' openspec/ \| wc -l` | `0` |
-| `collect_markers(Path('/mnt/data/git/rustilio-engine'))` via `spec_discovery` | `set()` |
+| `collect_markers(Path('<engine-checkout>'))` via `spec_discovery` | `set()` |
 | `grep -rn 'spec: rustilio-harness-01' .github/workflows/ \| wc -l` | `8`, all indented four spaces |
 | `python3 .devgate/scripts/spec_traceability.py --root . --report` | exit 2, "39 spec file(s) … 0 requirement IDs" |
 | same with `--ratchet` | exit 2 (0 IDs; ratchet not reached) |
@@ -1236,4 +1238,4 @@ disposable.
 | `docs/CHANGELOG.md`, `VERSION`, `openspec/INDEX.md`, `openspec/specs/` | absent |
 
 Regex behaviour (positive and negative samples) was checked with Python `re`
-using the exact patterns in §5.1; results are in §5.2.
+using the exact patterns in Sec.5.1; results are in Sec.5.2.

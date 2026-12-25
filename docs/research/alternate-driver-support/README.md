@@ -20,7 +20,7 @@
 > **Base note (2026-12-23):** this branch is based on `origin/main` (`244db17`),
 > not on the CI-wiring branch. This tree therefore has **no tracked `.devgate`
 > submodule**, **no `.github/workflows/specs.yml`**, **no `docs/ci.md`** and
-> **no `.guardrails/scope.json`**; the CI03 lane, the DevGate scripts and the
+> **no `.guardrails/scope.json`**; the [ci-node] lane, the DevGate scripts and the
 > specs workflow live on `work/native-gates-and-bench`. What is here is
 > additive: the overlay rules (`.guardrails/prevention-rules/pattern-rules.json`),
 > the disposition ledger (`.guardrails/spec-dispositions.json`),
@@ -47,8 +47,8 @@ must be true before that claim may be made?
    trial cheap — but `cuDevicePrimaryCtxRetain` is exactly the step that fails
    on GP106 under nvdriver master (`cuInit`/context error 999).
 3. **This host is the hard case, not the easy one.** Both cards are Pascal:
-   GP102 GTX 1080 Ti and GP104 GTX 1080, sm_61. nvdriver marks Pascal "partial
-   hardware coverage"; on master it refuses every GP102 and the GTX 1080
+   the GP102 cell and the GP104 cell, sm_61. nvdriver marks Pascal "partial
+   hardware coverage"; on master it refuses every GP102 and every GP104 cell
    (`0x1b80`) on its cold-POST path, and the one GP104 CUDA report is a
    branch build with a stock warm handoff and parameters absent from master.
 4. **The engine has never executed its own Pascal path on any driver.** All
@@ -56,7 +56,7 @@ must be true before that claim may be made?
    swap now would confound two unknowns; the proprietary baseline must be
    captured first.
 5. **Verdict: research-only, VFIO-only, one card at a time.** Do not install
-   nvdriver on the desktop workstation, on `ucs-ci03`, or on any shared runner.
+   nvdriver on the desktop workstation, on `[ci-node]`, or on any shared runner.
    A kernel module is host-global and cannot be namespaced; a failed bring-up
    can hang the host or leave the GPU unusable until a power cycle.
 6. **What landed in this branch is the safe 20%:** a fail-closed identity probe,
@@ -82,15 +82,19 @@ total.
 
 | Fact | Value | How |
 | --- | --- | --- |
-| Kernel | `7.3.9-1-cachyos` | `uname -r` |
-| GPUs | GP102 `10de:1b06` GTX 1080 Ti; GP104 `10de:1b80` GTX 1080; both sm_61 | `lspci -nn`, `nvidia-smi` |
+| Kernel | `[host-kernel]` | `uname -r` |
+| GPUs | GP102 `[pci-id-0]` (the GP102 cell); GP104 `[pci-id-1]` (the GP104 cell); both sm_61 | `lspci -nn`, `nvidia-smi` |
 | Proprietary driver | `580.196.11` | `/proc/driver/nvidia/version` |
 | `nvidia-smi` CUDA maximum | `13.0` (not the toolkit version) | `nvidia-smi` |
 | CUDA toolkit | `12.9.2`; NVRTC `12.9.86` | toolkit metadata; `libnvrtc.so.12` |
 | Engine evidence | offline Ada `compute_89` only; runtime builds `compute_61` | `README.md`, `src/cuda.rs` |
 | Secure Boot | off; `mokutil` absent | `mokutil --sb-state` (absent), kernel config |
 | `CONFIG_MODVERSIONS` | unset, so nvdriver's stock-module bridges cannot build; `BUILD_BRIDGES=0` is mandatory | `/proc/config.gz` |
-| nvdriver reference | `1980a84` (shallow clone) | `/tmp/nvdriver-src` |
+| nvdriver reference | `1980a84` (historical, shallow clone) | external checkout (not tracked) |
+
+Operational detail beyond this table — addresses, machine topology, serials,
+host identity and absolute paths — is kept in the external infra-info checkout or
+a gitignored local `infra-info/` drop, not in this tree (D-REV-1, 2026-12-25).
 
 The README's CUDA acceptance requires a 12.8 Update 1 NVRTC. The host's 12.9
 toolkit is newer and not the documented pin; that is a separate drift to resolve
@@ -162,12 +166,12 @@ sprint whose entry criteria are unmet; report `BLOCKED` with the named blocker.
 - No nvdriver + Pascal run exists. Hardware parity is `NOT_RUN` /
   `BEHAVIOR-PENDING`, owner **TBD (D-4)**.
 - The lane is not provisioned; its inventory entry is gated and disabled on
-  CI03 (which has no GPU).
+  [ci-node] (which has no GPU).
 - nvdriver's feature unlocks (P2P, BAR1, NVENC, ECC, tuning) do not help an
   FP32 inference engine. The measured Pascal effects are negative or neutral:
   fixed ~1733 MHz versus stock Boost, GP106 FMA −8.8%, usable VRAM 427–436 MiB
   lower.
-- The current rustilio lane cannot host the gate: CI03 has no GPU, and the
+- The current rustilio lane cannot host the gate: [ci-node] has no GPU, and the
   runner image has no NVIDIA userspace, NVRTC or kernel headers.
 
 ## Guardrail findings that changed the wiring
@@ -186,17 +190,21 @@ sprint whose entry criteria are unmet; report `BLOCKED` with the named blocker.
 
 ## Falsifiable next experiment
 
-**H1:** on a disposable VFIO guest on `0000:01:00.0` (GP102), nvdriver
-`1980a84` built for this kernel, loaded with `runtime_engines=1`,
-`pci_target`, and `driver_version=580.196.11`, after a stock 580.196.11 warm
-handoff, runs `check-cuda 0` to `CUDA parity PASS` with exit 0.
+**H1 (historical procedure, 2026-12-23).** On a disposable VFIO guest with
+exactly one assigned GP102, nvdriver built for this kernel, loaded with
+`runtime_engines=1`, `pci_target` and `driver_version=580.196.11`, after a stock
+580.196.11 warm handoff, runs `check-cuda 0` to `CUDA parity PASS` with exit 0.
+The write-up was derived at historical snapshot `1980a84`; that SHA is history,
+not a pin and not a current identity. At execution time the live contract
+applies: the identity is whatever `python3 -B scripts/check-nvdriver.py` prints
+at run start, and the run is held with `--expect <run-start-sha>` at handoff.
 
 Falsified by any of: context creation 999, a non-zero RM status on the
 context/alloc/module paths, a launch or sync error, a delta outside
 `1e-5 + 1e-5·|cpu|`, or a hang/timeout. Run stock first in the same guest; stop
 at the first hang and power-cycle the guest, not the host. Full procedure and
-evidence list: [`01-nvdriver-platform.md`](01-nvdriver-platform.md) §15 and
-[`04-ci-runner-infra.md`](04-ci-runner-infra.md) §12.
+evidence list: [`01-nvdriver-platform.md`](01-nvdriver-platform.md) Sec.15 and
+[`04-ci-runner-infra.md`](04-ci-runner-infra.md) Sec.12.
 
 ## Owner decisions
 
@@ -211,8 +219,14 @@ evidence list: [`01-nvdriver-platform.md`](01-nvdriver-platform.md) §15 and
 
 ## Recommendation
 
-Keep this as a research track. If a clean H1 pass appears on master, build the
-lane on a dedicated GPU host or VFIO guest and only then consider a model-level
-comparison. Until then, the engine's honest position is: it can tell you which
-kernel driver it is on, it will fail closed if you assert the wrong one, and it
-has no evidence that either driver runs its Pascal path.
+**Superseded 2026-12-25.** [`docs/GPU-PLAN.md`](../../GPU-PLAN.md) designates
+nvdriver the lead GPU engineering path as of 2026-12-25. The research track in
+this directory remains the historical record of the design, the wiring and the
+open questions; it no longer states current priority.
+
+The dated recommendation (2026-12-23) was to keep this as a research track: if a
+clean H1 pass appeared on master, build the lane on a dedicated GPU host or VFIO
+guest and only then consider a model-level comparison. Until then, the engine's
+honest position was: it can tell you which kernel driver it is on, it will fail
+closed if you assert the wrong one, and it has no evidence that either driver
+runs its Pascal path.

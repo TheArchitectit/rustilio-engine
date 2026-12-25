@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Device qualification follows recorded safety approval on a stock driver
-A qualification run SHALL begin only after a recorded safety approval names the approved host, work window, power-cycle authority, watchdog and restart alert; it SHALL use the pre-provisioned stock vendor driver and SHALL NOT install, load, unload or reset a driver or device. It SHALL execute the stock fixture gate before any model or performance step. The stock fixture gate SHALL PASS; a missing or nonpassing fixture always stops and no model step follows. The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry.
+A qualification run SHALL begin only after a recorded safety approval names the approved host, work window, power-cycle authority, watchdog and restart alert; it SHALL use the pre-provisioned stock vendor driver and SHALL NOT install, load, unload or reset a driver or device. Device execution SHALL be single-GPU only, inside a VFIO-only disposable guest on approved dedicated hardware, and bare-metal device work SHALL be forbidden. It SHALL execute the stock fixture gate before any model or performance step. The stock fixture gate SHALL PASS; a missing or nonpassing fixture always stops and no model step follows. The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry.
 
 #### Scenario: Normal — approval recorded
 - **WHEN** host, window and power-cycle authority are recorded for the cell
@@ -26,13 +26,28 @@ A result SHALL record ordinal, name, compute capability, UUID or PCI address, dr
 - **WHEN** one identity field cannot be read
 - **THEN** it is reported NOT_RUN with its blocker and the result is not a qualified cell
 
-### Requirement: The alternate kernel driver is an independent hold, not a prerequisite
-Qualification SHALL qualify the stock path without the alternate kernel driver, which SHALL remain an independently blocked hold, SHALL NOT be implemented here and SHALL NOT be cited as qualification evidence.
+### Requirement: The alternate kernel driver requires its own approval and cell
+The alternate kernel driver SHALL remain a separately approved track with its own contract, hardware and qualification cell; it SHALL NOT be installed, built or loaded by this package, and a stock PASS SHALL NOT be read as approval for it. Its approval SHALL NOT be inferred from, and its evidence SHALL NOT replace, the stock P5.1a and P5.1b controls.
 
-#### Scenario: Normal — stock cell qualifies
-- **WHEN** the stock-driver cell meets its gates
-- **THEN** it is recorded as a stock-driver cell while the alternate driver stays HOLD and unclaimed
+#### Scenario: Normal — separate approval recorded
+- **WHEN** the alternate-driver contract and its hardware are separately approved
+- **THEN** the arm may run on its own approved cell; until then it stays blocked and unclaimed
 
-#### Scenario: Failure — alternate driver demanded
-- **WHEN** a step or document requires the alternate driver to pass qualification
-- **THEN** it is rejected as out of scope and the stock result is not withheld
+#### Scenario: Failure — approval inferred or stock substituted
+- **WHEN** a document treats a stock PASS as approval for the alternate arm, or drops the stock controls because the arm is approved
+- **THEN** the claim is rejected and the affected row returns to NOT_RUN with the blocker named
+
+### Requirement: Every P5 qualification requires a same-cell alternate-driver pass alongside stock controls
+Every P5 qualification SHALL require a current same-cell nvdriver PASS in addition to the stock P5.1a and P5.1b controls, which SHALL never be replaced (D-REV-4; p5-nv-01, p5-nv-02). "Current" means the run-start identity was verified at the evidence write and the handoff; a frozen SHA or an earlier run is not current. The two arms SHALL NOT cross-credit, and failure of the alternate-driver arm SHALL stop the row (p5-nv-05). The alternate arm SHALL run only on its separately approved pre-provisioned cell and SHALL NOT install, build or load a driver. Execution SHALL stay blocked until that contract and hardware are separately approved. The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, and owner and expiry SHALL never be invented — where a required value is unset, record `BLOCKED: architect input (see evidence-governance-addenda)`.
+
+#### Scenario: Normal — both arms pass on one cell
+- **WHEN** the stock control and the same-cell nvdriver fixture both PASS on the same cell
+- **THEN** the row may pass on that cell only, with no cross-credit between arms
+
+#### Scenario: Failure — alternate arm fails or is absent
+- **WHEN** the alternate arm fails, is missing, or is taken from another cell
+- **THEN** the row stops as FAIL or NOT_RUN with the blocker named, and the stock result is neither withheld nor cross-credited
+
+#### Scenario: Blocked — contract or hardware unapproved
+- **WHEN** the alternate-driver contract or its hardware is not separately approved
+- **THEN** the row is NOT_RUN with the named blocker and no device step runs

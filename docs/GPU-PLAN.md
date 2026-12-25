@@ -6,6 +6,13 @@ step, driver install or load, build, model run, download, CI dispatch or commit,
 and it changes no OpenSpec gate or requirement. Everything not already measured
 elsewhere stays a hypothesis.
 
+Evidence-class labels in this plan are exactly four — measured, inspected,
+inferred and unverified. `NOT_RUN` is a gate disposition, never an evidence class
+(O-REV-4, owner ruling 2026-12-25). Tracked text here is sanitized: host
+identity, addresses, machine topology, serials and absolute paths stay in the
+external infra-info checkout or a gitignored local `infra-info/` drop, never in
+this tree (D-REV-1, 2026-12-25).
+
 ## The decision this records
 
 Rust `nvdriver`, the clean-room `#![no_std]` kernel driver, is the current lead
@@ -17,6 +24,12 @@ The stock vendor driver stays the scientific control. The existing P5.1a/b
 qualification is not replaced, relaxed or merged with the alternate driver. The
 alternate lane requires its own separately approved contract and cell; that
 contract has **not** been approved, and this plan confers no approval.
+
+Two cells carry this work and they are never mixed (D-REV-3, 2026-12-25). The
+Pascal GP102 card is the research-control cell for the G2/G3 ladder; the 16 GiB
+Ada card is the product-qualification cell for P5. They are separate gates: a
+result observed in one cell is never credited to the other, and every claim
+names the cell it came from.
 
 What nvdriver does and does not touch (inspected,
 `docs/research/alternate-driver-support/`):
@@ -85,7 +98,10 @@ citations remain historical records only.
 
 Upstream facts here are cited at the exact snapshot
 `4df468f70b5034b6bde81078aa619768e1904b9b`; they are history, not a pin and not a
-claim about the current tip.
+claim about the current tip. This document set was reviewed at run-start
+`526f1d916d6c9eb6f981f4cbe8e168ec9f361e10` on 2026-12-25; that SHA labels the
+review, never a pin, and each execution discovers its own live identity with
+`scripts/check-nvdriver.py` and holds it with `--expect` at handoff.
 
 - At that snapshot, `cold_post_admitted` in
   [`src/nvidia/src/gpu/vbios_devinit.rs`](https://github.com/nvdriver/nvdriver/blob/4df468f70b5034b6bde81078aa619768e1904b9b/src/nvidia/src/gpu/vbios_devinit.rs)
@@ -117,8 +133,21 @@ says so, not a single chain:
   D-LI-05 (GPU host) and D-LI-06 (GPU release envelope) keep their defaults until
   decided; D-LI-07 keeps the alternate driver an independent HOLD.
 
-The alternate driver is never a dependency of P5.1a/b. Its A/B consumes those
-results as controls, not the other way round.
+The stock P5.1a/b controls remain mandatory and are never replaced by any
+alternate result. Every P5 qualification additionally requires a current
+same-cell nvdriver PASS (D-REV-4, ratified 2026-12-25 and recorded in the
+evidence-governance-addenda change package); the alternate path itself stays
+execution-blocked until its contract and hardware are separately approved, so a
+P5 qualification cannot complete while that remains so. The
+dependency never reverses: a stock P5 control never depends on any nvdriver
+result, a stock P5 row is never supported by alternate-driver evidence, and
+neither result is cross-credited to the other.
+
+The second graph is split between two gates under O-REV-1 (owner ruling
+2026-12-25): P5.2 owns device-path second-graph qualification and P6.2a owns the
+release-envelope second-graph qualification (CPU/runtime contract). Each records
+its own evidence, neither cross-credits the other, and with no device claim the
+P5.2 row stays `NOT_RUN`.
 
 ## Prioritized plan
 
@@ -126,7 +155,7 @@ Each step's detail is in the prose below the table; keep the table cells short.
 
 | Step | Depends on | Deliverable | Gate |
 | --- | --- | --- | --- |
-| G0 Offline preflight | nothing; no device | one dispatch-free preflight over offline fakes | refusals name the failing stage, no dispatch |
+| G0 Offline preflight | nothing; no device | one dispatch-free preflight proving refusals and fail-closed behavior | refusals name the failing stage, no dispatch |
 | G1 Platform review | G0 | current-upstream compatibility review | review only; no transfer claim |
 | G2 Stock Pascal baseline | G0, D-4, approved host | shipped `check-cuda` on the stock driver | exit 0, exact parity line |
 | G3 nvdriver same cell | G1 PASS, G2 PASS, separate contract approval, approved host | `check-cuda` in an isolated guest | parity line, clean unload |
@@ -136,14 +165,19 @@ Each step's detail is in the prose below the table; keep the table cells short.
 
 **G0 — offline preflight (first task).** Extend the existing driver probing
 (`src/driver.rs` classify/enforce, `src/driver/probe.rs`, `src/cuda_soname.rs`,
-`src/nvrtc_compat`) into one dispatch-free preflight with offline fakes for:
-kernel-driver identity; selected versus loaded NVRTC generation; an explicit
-NVRTC pin and its fallback decision; unknown or mismatched identity. Refuse
-before CUDA initialization, with no CPU fallback. Pass: each refusal names the
-failing stage, emits no parity line, performs no device dispatch, and never
-accepts a stale pinned fixture. Every forced-negative path — forced identity
-mismatch, stale fixture, no-dispatch-before-identity — runs against fakes here
-only, never on a device or runner.
+`src/nvrtc_compat`) into one dispatch-free preflight that proves the refusal and
+fail-closed paths for: kernel-driver identity; selected versus loaded NVRTC
+generation; an explicit NVRTC pin and its fallback decision; unknown or mismatched
+identity. Refuse before CUDA initialization, with no CPU fallback. Pass: each
+refusal names the failing stage, emits no parity line, performs no device
+dispatch, and never accepts a stale pinned fixture. Every forced-negative path —
+forced identity mismatch, stale fixture, no-dispatch-before-identity — is
+exercised behind the real injected probe seam under `tests/`, with test doubles
+used solely to prove fail-closed and error-boundary behavior (D-REV-2,
+2026-12-25). No success, parity, throughput, quality or acceptance claim may rest
+on a double, and no double runs on a device or runner. Any stub or fixture on
+that path that is not a fail-closed proof is removed or replaced before G0 can
+PASS.
 
 **G1 — platform compatibility on paper.** Review the current upstream at the
 run's identity (not a pinned commit) for kernel/module parameters, plus the
@@ -152,11 +186,12 @@ does and does not cover and states that neither the matrix nor the historical
 function qualifies the 16 GiB Ada target.
 
 **G2 — stock Pascal baseline (alternate-driver-support sprint 02).** This is the
-research baseline on the proprietary Pascal path, after D-4 names the hardware
-`NOT_RUN` owner and expiry. It is **not** P5.1a: P5.1a is the product stock
-fixture, independent after all P0 and D-LI-05 on a separately approved host. A G2
-pass does not discharge P5.1a and a P5.1a pass does not discharge G2; they are
-different cells and gates. Pass: exit 0 and the exact parity line.
+research-control cell (D-REV-3): the research baseline on the proprietary Pascal
+path, after D-4 names the hardware `NOT_RUN` owner and expiry. It is **not**
+P5.1a: P5.1a is the product stock fixture, independent after all P0 and D-LI-05
+on a separately approved host. A G2 pass does not discharge P5.1a and a P5.1a
+pass does not discharge G2; they are different cells and gates. Pass: exit 0 and
+the exact parity line.
 
 **G3 — nvdriver same cell (alternate-driver-support sprint 03, H1).** Depends on
 G1 PASS and G2 PASS, a separately approved alternate-driver contract (required
@@ -228,9 +263,11 @@ isolated disposable guest on approved dedicated hardware, with exactly one
 assigned GPU. Bare-metal device work is forbidden; never use a desktop or shared
 system. Required before a window opens: verified watchdog, switched PDU, restart
 alerts, and a named owner with window and recovery authority. No driver install
-or module load occurs outside that guest. Absent these, G2, G3, G5 and device
-execution under G6 are `NOT_RUN`; G4 and other CPU, documentation and offline
-work continue.
+or module load occurs outside that guest. Window detail — host identity,
+addresses, PCI topology, serials and absolute paths — is recorded in the external
+infra-info checkout or a gitignored local `infra-info/` drop, never in this tree
+(D-REV-1). Absent these, G2, G3, G5 and device execution under G6 are `NOT_RUN`;
+G4 and other CPU, documentation and offline work continue.
 
 ## From fixture-only CUDA to a model on the device
 
@@ -278,18 +315,24 @@ on that contract. A G3 pass does not lift the D-LI-07 HOLD; only a separate owne
 decision does. Enabling the inert workflow and any safety or provisioning change
 are separate reviewed steps.
 
-## Plan amendments needed before executing the alternate driver path
+## Plan amendments and ratified requirements
 
-1. Ratify G0's preflight as the gate every later step depends on.
-2. Name the owner and expiry for the hardware `NOT_RUN` row (D-4); keep D-LI-07 an
-   independent HOLD, unchanged by any G3 result.
-3. Add a same-cell nvdriver PASS requirement to the P5 qualification spec, in
-   addition to — never replacing — the stock P5.1a/b controls, and approve the
-   alternate-driver contract separately.
+1. Ratify G0's preflight as the gate every later step depends on. Its negative
+   proofs run behind the real injected probe seam under `tests/`, with test
+   doubles confined to fail-closed and error-boundary behavior; no success,
+   parity or acceptance claim may rest on a double (D-REV-2, 2026-12-25).
+2. Name the owner and expiry for the hardware `NOT_RUN` row (D-4).
+   BLOCKED: architect input (see evidence-governance-addenda). Keep D-LI-07 an
+   independent HOLD, unchanged by any G3 result; no owner or expiry is asserted
+   here.
+3. Ratified 2026-12-25 (D-REV-4): every P5 qualification requires a current
+   same-cell nvdriver PASS, in addition to — never replacing — the stock P5.1a/b
+   controls. The alternate-driver contract and hardware are still approved
+   separately, and alternate-path execution stays blocked until they are.
 4. Record the performance margin, the equal-or-slower decision and the per-GPU
    A/B preconditions in the P3 methodology before any paired run.
 5. Keep every revision reference live: the run-start `--expect` at handoff, with no
-   fixed pin.
+   fixed pin, and historical snapshots labelled historical.
 
 ## Non-claims
 

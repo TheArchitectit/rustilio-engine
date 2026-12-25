@@ -1,5 +1,7 @@
 # Partition logs3 — Wave 4/5 run logs (items 33d–39)
 
+Sanitized 2026-12-25 (D-REV-1): host identity and absolute paths removed; unredacted copy in the local infra-info drop.
+
 Scope: 14 unique docs, all on `gh/queue-wave2` (tip `b0d89fc`), none present on
 `HEAD` (`188dfde`). Read in full except where marked sampled. Ref only; no gate
 was re-run (read-only audit).
@@ -98,7 +100,7 @@ was re-run (read-only audit).
 - Item 37's manifest field layout (8 tab-separated lines, per-range SHA-256) and
   the fail-closed exit codes (2 = NOT_RUN, 1 = refused, 0 preflight).
 - Gate totals at item 39: 193 passed default / 305 all-features / 106 ignored;
-  openspec 41/41. DevGate reds: `FAIL-b6334b72` empty fix_commit (open dell-u2
+  openspec 41/41. DevGate reds: `FAIL-b6334b72` empty fix_commit (open [workstation]
   freeze), `ops/` not in size-gate scope, semantic-scan tooling failure.
 
 ## Stale / over-readable claims

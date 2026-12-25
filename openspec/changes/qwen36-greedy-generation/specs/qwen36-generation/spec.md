@@ -3,6 +3,12 @@
 ### Requirement: Real raw-text Qwen3.6 shared generation
 The CPU Qwen3.6 adapter SHALL implement the existing prepared model/session interface and use its shared greedy generation loop to feed emitted IDs back into the checked base decoder and packed output head.
 
+**Tolerance reference.** Acceptance is falsifiable only against the tracked table `openspec/changes/qwen36-gguf-foundation/tolerances.md` revision `2026-12-25a`; with no approved value there this requirement is NOT_RUN (`BLOCKED: architect input (see evidence-governance-addenda)`).
+
+**Tokenizer evidence.** Rust and the Python reference both invoke the same upstream Tokenizers implementation, so their agreement on the encoded prompt is wired evidence only. This requirement needs an independent tokenizer oracle before any PASS, and it is NOT_RUN until one exists.
+
+**EOS acceptance.** No accepted run has emitted a real Qwen end token; every stop path so far has ended on a token or context limit or on a controlled shared-runtime fixture. The stop-reason part of this requirement requires one real run that emits a Qwen EOS ID (`248046` or `248044`) and is NOT_RUN until that run exists; a fixture-built stop is fail-closed evidence only and SHALL NOT be recorded as a pass.
+
 #### Scenario: Independently driven raw prompt
 - **WHEN** the verified tokenizer encodes the pinned raw text prompt and the bounded CPU generates at least three raw new tokens
 - **THEN** emitted IDs, decoded continuation text, and applicable stop reasons match the independent range-backed reference

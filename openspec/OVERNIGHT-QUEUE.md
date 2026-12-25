@@ -18,12 +18,14 @@ Hard rules for every run:
 
 - No driver install, module load, service restart, or device reset.
 - No spec-text mutation of existing packages (no `<!-- id: -->` markers added to
-  the 39 pre-existing packages, no `// spec:` bindings). ID adoption there is a
-  separate owner decision.
+  pre-existing packages, no `// spec:` bindings). ID adoption there is a separate
+  owner decision.
 - One item per run. Write a run log. Commit. Push. Stop.
 - A red gate is recorded as a result, never retried into green.
 - DevGate-only gates are `NOT_RUN` here (`.devgate/` is not on this branch);
   Rust and OpenSpec gates must run and pass.
+- Gate counts are produced by the gate run at the head you execute, never
+  hardcoded.
 
 ## Queue
 
@@ -31,7 +33,7 @@ Each item names its output path, so two runs never collide.
 
 | # | Item | Output | Gate |
 | --- | --- | --- | --- |
-| 1 | Inventory `inkling2-*` packages: requirements, scenarios, current evidence | `openspec/proposals/tree-inventory/inkling2.md` | openspec strict still 40/40 |
+| 1 | Inventory `inkling2-*` packages: requirements, scenarios, current evidence | `openspec/proposals/tree-inventory/inkling2.md` | openspec strict passes |
 | 2 | Inventory `qwen36-*` packages | `openspec/proposals/tree-inventory/qwen36.md` | same |
 | 3 | Inventory remaining packages (parity, smollm2, sessions, chat API) | `openspec/proposals/tree-inventory/misc.md` | same |
 | 4 | Proposed ID/disposition map for the whole tree (proposal only) | `openspec/proposals/tree-inventory/id-map.md` | same |
@@ -45,7 +47,7 @@ Each item names its output path, so two runs never collide.
 ## Run recipe
 
 ```sh
-cd /mnt/data/git/rustilio-engine
+cd <checkout>
 git switch work/openspec-overnight 2>/dev/null || git switch -c work/openspec-overnight
 
 # 1. claim the next unchecked item
@@ -61,7 +63,7 @@ cargo test --locked
 cargo test --locked --all-features
 cargo clippy --locked --all-targets --all-features -- -D warnings -A clippy::needless_range_loop
 cargo build --locked --release --all-features
-/home/user001/.npm-global/bin/openspec validate --all --strict
+openspec validate --all --strict
 
 # 4. commit one item, push
 git add -A -- openspec docs scripts ops

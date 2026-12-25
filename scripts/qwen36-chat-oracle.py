@@ -56,7 +56,7 @@ def build(root):
 
     history = [msg('developer', ' Use text only.\n'), msg('system', '\u2003Be concise.\t'),
                msg('user', ' Hi! '), msg('assistant', ' Hello. ', '\u001c Earlier thought. \u001f'),
-               msg('user', '\u0085Say “ok” in 日本語. \n')]
+               msg('user', '\u0085Say “ok” in \u65E5\u672C\u8A9E. \n')]
     cases = [case('first-thinking', [msg('user','Hi')], True, False),
              case('first-no-thinking', [msg('user','Hi')], False, False),
              case('merged-instructions-history-retained', history, True, True),

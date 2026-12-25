@@ -14,9 +14,11 @@ The engine SHALL inspect a local little-endian GGUF v3 index within declared hea
 ### Requirement: Checked common-backend projection
 The engine SHALL dequantize only bounded rows of supported tensor types and prepare an FP32 projection with the existing backend contract.
 
+**Tolerance reference.** Acceptance is falsifiable only against the tracked table `openspec/changes/qwen36-gguf-foundation/tolerances.md` revision `2026-12-25a`; with no approved value there this requirement is NOT_RUN (`BLOCKED: architect input (see evidence-governance-addenda)`).
+
 #### Scenario: Mixed-precision rows agree with reference
 - **WHEN** verified rows from the actual published model are decoded and projected
-- **THEN** the decoded values and CPU outputs match independent GGUF and numerical references within declared bounds
+- **THEN** the decoded values and CPU outputs match independent GGUF and numerical references within the tracked table's approved bounds
 
 #### Scenario: Requested rows exceed a tensor or exceed the read budget
 - **WHEN** the span is outside the known checked layout or decode limit
@@ -25,10 +27,19 @@ The engine SHALL dequantize only bounded rows of supported tensor types and prep
 ### Requirement: Exact routed and shared FFN behavior
 The Qwen3.6 feed-forward slice SHALL compute a top-k normalized route, selected expert SwiGLU products and the sigmoid-gated shared expert using the same projection contract and a caller-supplied checked hidden state.
 
+**Tolerance reference.** Acceptance is falsifiable only against the tracked table `openspec/changes/qwen36-gguf-foundation/tolerances.md` revision `2026-12-25a`; with no approved value there this requirement is NOT_RUN (`BLOCKED: architect input (see evidence-governance-addenda)`).
+
 #### Scenario: Actual block-0 output matches independent calculation
 - **WHEN** a fixed hidden vector is evaluated using the verified genuine Qwen3.6 tensor ranges
-- **THEN** expert IDs match exactly and router logits, gate weights and the combined vector satisfy the declared independent-oracle tolerances
+- **THEN** expert IDs match exactly and router logits, gate weights and the combined vector satisfy the tracked table's approved tolerances
 
 #### Scenario: Selected ranges are unavailable
 - **WHEN** verification would read an unfetched span in the range-backed test corpus
 - **THEN** the test fails rather than using the carrier's sparse zeroes as weights
+
+### Requirement: Tracked numerical tolerances
+Every numerical match against an oracle in the Qwen3.6 packages SHALL cite the tracked tolerance table at `openspec/changes/qwen36-gguf-foundation/tolerances.md` by revision. A gate without an approved value in that table SHALL be reported NOT_RUN with `BLOCKED: architect input (see evidence-governance-addenda)` rather than pass on an embedded, observed or test-local threshold.
+
+#### Scenario: An unapproved numeric gate stays open
+- **WHEN** a numerical requirement's gate is absent from the current table revision
+- **THEN** the gate is recorded NOT_RUN and no test constant or measured error is treated as its tolerance
