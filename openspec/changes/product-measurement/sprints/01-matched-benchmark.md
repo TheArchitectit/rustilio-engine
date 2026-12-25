@@ -1,0 +1,17 @@
+# Sprint P3.1 — matched benchmark
+
+**Entry/dependencies:** P0 accepted. P3.1a needs no path or model run; P3.1b needs accepted P3.1a and P3.2a, P1.2 graph state and an available qualified path.
+**Owner role:** benchmark writer (role, not an assignment). **Reviewer role:** independent benchmark auditor, a separate session, never the writer.
+**Effort:** P3.1a 2 days; P3.1b 1–2 days per path.
+**Pass:** P3.1a's review maps every cell field to an observation; P3.1b recomputes each percentile from raw samples, and every available cell is recorded or explicitly NOT_RUN.
+**Stop:** a cell cannot name model/quant/feature/page state or quality gate, or a baseline or target is chosen after results; stop and return to P3.1a.
+**Rollback:** remove these planning artifacts; no product or allocation state exists.
+**Evidence:** manifest template, cell matrix, per-cell raw record and an audit note.
+
+## P3.1a — declare baseline and cells
+Deliverables: P0 baseline pin; cell-key schema; manifest template; metric definitions; minimum samples and percentiles; cold/warm rule; per-model quality gate; non-comparable rule.
+Tests: review every field as observable; reject a manifest missing a gate; confirm no target is set after data.
+
+## P3.1b — record comparable cells
+Deliverables: one record per available path and cell (Qwen4 primary, second graph, small hybrid or calibration), a separate beyond-memory or partial 2/5 reject, raw samples and a NOT_RUN list.
+Tests: recompute each percentile from raw; reject a drifted manifest; verify quality stays separate from speed and draft acceptance.

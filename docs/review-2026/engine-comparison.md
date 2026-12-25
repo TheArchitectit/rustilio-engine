@@ -115,22 +115,24 @@ family/pack list is inventory, not support.
 
 ## 3. The portfolio the design must serve
 
-Only complete owned sets appear below. Sizes are apparent bytes (10^9) from the ownership inventory;
+These are owned candidates, not verified executable sets. Sizes are apparent bytes (10^9) from the inventory;
 architecture facts are bounded-header measurements. The inventory's own limitations apply: declared
 context is not usable context, and active-set bytes are inferred, not measured
 (`docs/review-2026/local-models.md` §4).
 
-| Workload class | Complete owned asset | Apparent size | Header facts | Design pressure |
+| Workload class | Owned candidate | Apparent size | Header facts | Design pressure |
 | --- | --- | ---: | --- | --- |
-| Qwen4 35B-A3B daily driver | Q4_K_M base, one file (dense-trunk pack is derived, not a base) | 38.58 GB (38,576,714,016 B) | 41 blocks, 256 experts / 8 active, 30 SSM blocks, ssm inner 4096, embedded nextn, 1,048,576 declared context; `_exps` 21,344,813,056 B across all layers incl nextn; `per_layer_token_embd` 14,080,315,392 B; root `token_embd`+other 3,140,578,816 B (~2.925 GiB); data offset 11,006,752 B | Hybrid recurrent + attention MoE; dense spine vs expert banks as separate placement units; the daily workload. |
+| Qwen4 35B-A3B daily driver | Q4_K_M is a file-level label only (tensors are mixed); one file (dense-trunk pack is derived, not a base) | 38.58 GB (38,576,714,016 B) | 41 blocks, 256 experts / 8 active, 30 SSM blocks, ssm inner 4096, embedded nextn, 1,048,576 declared context; `_exps` 21,344,813,056 B across all layers incl nextn; `per_layer_token_embd` 14,080,315,392 B; root `token_embd`+other 3,140,578,816 B (~2.925 GiB); data offset 11,006,752 B | Hybrid recurrent + attention MoE; dense spine vs expert banks as separate placement units; the daily workload. |
 | Flash-Next class | Two 3-shard mixed-type sets (conversion carriers are not bases) | 94.53 / 93.94 GB | 48 blocks, 512 experts / 10 active, ssm inner 6144, 262,144 declared context; each final shard is one 38.40 / 32.00 GB lookup table | GPU+RAM split; a 10/512 active set; the intermediate tiering stress. |
-| Muse Glimmer 1.5 30B | IQ2_XS base + dflash drafter + Q8_0 projector | 8.71 + 2.96 + 2.06 GB | 52 blocks, sliding-window attention (window 2048), 32 Q / 2 KV, 1,048,576 declared context | Long-context windowed KV plus target+draft+projector co-residency at fit size. |
+| Muse Glimmer 1.5 30B | IQ2_XS base; dflash drafter and Q8_0 projector are candidate sidecars | 8.71 + 2.96 + 2.06 GB | 52 blocks, sliding-window attention (window 2048), 32 Q / 2 KV, 1,048,576 declared context | Long-context windowed KV; target+draft+projector co-residency only where a manifest proves the pairing and fit is measured, never assumed. |
 | Inkling-2-Mini | GGUF base and native STRATA SQv2-20 pack — different artifacts, not twins | 16.53 / 19.37 GB | 24 blocks, 128 experts / 8 active, sliding-window attention (window 1024) with loop/repeat controllers, 1,048,576 declared context | Native container and loop+SWA graph state; the only owned non-GGUF pack. |
-| DeepSeek-V4.1 748B-A16B | Complete 3-shard IQ1_S set (1042 tensors) | 116.84 GB (116,838,698,912 B) | 40 blocks, 384 experts / 6 active, YaRN ×16, engram vocab 16,000,000, `engram_gate`+kv present, `engram_embd` absent | >RAM SSD streaming; the most extreme active/resident ratio and sub-2-bit layout. |
+| DeepSeek-V4.1-Flash class | Three IQ1_S-labelled shard headers (1042 tensors); component manifest required | 116.84 GB (116,838,698,912 B) | 40 blocks, 384 experts / 6 active, YaRN ×16, engram vocab 16,000,000, `engram_gate`+kv present, `engram_embd` absent | >RAM SSD streaming; the most extreme active/resident ratio and sub-2-bit layout. |
 | Qwen3.6 27B | Q4_K_M set (header mixed Q4_K/Q6_K) | 18.50 GB | 65 blocks, hybrid SSM+attention with dense FFN, ssm inner 6144, 24 Q / 4 KV, 262,144 declared context | Hybrid state/quality baseline; not a dense isolator and not a required first device target. |
 
-**Calibration only, not an end goal or a gate.** The compact `qwen3` decoders and Qwen3.8 2B (hybrid,
-25 blocks) supply early token/logit/EOS feedback before any tiering work.
+**Calibration only.** Qwen3.8 2B is the proposed stock-device calibration gate, not the daily target. The compact `qwen3`
+decoders (dense) and Qwen3.8 2B (hybrid, 25 blocks) are distinct calibration graphs: a
+result on one does not transfer to the other, and neither is a daily release target. They
+supply early token/logit/EOS feedback before any tiering work.
 
 **Excluded from workload selection and from every gate.** The Qwen3.6-35B-A3B prototype object
 (22.85 GB) is not resident in the owned store; it stays a bounded CPU oracle. SmolLM2 is a bring-up
@@ -262,11 +264,11 @@ RUSTILIO cannot yet occupy a row (`docs/review-2026/gaps.md` GAP-001/GAP-003).
 
 | # | Owned workload | Design question | Same-artifact engines (from docs reached) | Match state |
 | --- | --- | --- | --- | --- |
-| B1 | Qwen4 35B-A3B daily (Q4_K_M, 38.58 GB one file) | Hybrid recurrence + attention, 8/256 routing, 1M declared context at the RAM/GPU boundary | llama.cpp (GGUF), Ollama (wrapped GGUF runtime), mistral.rs (GGUF) | Peer-only GGUF row. Load/parity of this exact artifact is unverified for every peer. RUSTILIO blocked until an owned GGUF full-generation path exists. vLLM/SGLang/TensorRT-LLM need their own checkpoint formats; MLX is Apple/HF; ExLlamaV3 is EXL3 — none is a same-artifact path. |
+| B1 | Qwen4 35B-A3B daily (file-level Q4_K_M label, mixed tensors; 38.58 GB one file) | Hybrid recurrence + attention, 8/256 routing, 1M declared context at the RAM/GPU boundary | llama.cpp (GGUF), Ollama (wrapped GGUF runtime), mistral.rs (GGUF) | Peer-only GGUF row. Load/parity of this exact artifact is unverified for every peer. RUSTILIO blocked until an owned GGUF full-generation path exists. vLLM/SGLang/TensorRT-LLM document their own checkpoint formats (any GGUF support is not established here); MLX is Apple/HF; ExLlamaV3 is EXL3 — none is a verified same-artifact path. |
 | B2 | Flash-Next class (mixed-type 3-shard set, 94.53 GB) | 10/512 active set and GPU+RAM split at 262k declared context | llama.cpp, Ollama, mistral.rs | Peer-only; no peer is verified to load this exact mixed-type pack, and the set is not one quant label. No consumer-class match with the datacenter engines. |
-| B3 | Muse Glimmer 1.5 30B (IQ2_XS 8.71 GB + drafter 2.96 GB + projector 2.06 GB) | Long-context windowed KV, draft invariance, projector placement without footprint pressure | llama.cpp, Ollama, mistral.rs (IQ2_XS support [unknown]) | Peer-only; this exact sidecar set is unverified for every peer. Draft invariance and projector-offload parity are RUSTILIO-side measurements first; acceptance is not quality. |
+| B3 | Muse Glimmer 1.5 30B (IQ2_XS 8.71 GB; drafter 2.96 GB and projector 2.06 GB are candidate sidecars, pairing and fit unproven) | Long-context windowed KV and draft invariance; projector placement is conditional on a manifest proving the pairing and on measured fit, never assumed | llama.cpp, Ollama, mistral.rs (IQ2_XS support [unknown]) | Peer-only; this exact sidecar set is unverified for every peer, and pairing or co-residency is not assumed. Draft invariance and projector-offload parity are RUSTILIO-side measurements first; acceptance is not quality. |
 | B4 | Inkling-2-Mini (GGUF 16.53 GB and native SQv2-20 19.37 GB) | Loop+SWA graph state and a native container | GGUF pack: llama.cpp, Ollama, mistral.rs. Native pack: no peer | Native row is RUSTILIO-only; the GGUF row is peer-only. The GGUF pack and the native pack are different artifacts, not identical twins, so the native container has no same-artifact peer and no equivalence is assumed. |
-| B5 | DeepSeek-V4.1 748B-A16B (IQ1_S, 116.84 GB / 116,838,698,912 B) | >RAM SSD streaming, 6/384 routing, sub-2-bit dequant policy | llama.cpp (IQ1_S quant set), Ollama (architecture/quant support [unknown]), mistral.rs no (2–8 bit), ExLlamaV3 no (EXL3) | Tiering stress row; no peer is verified to load this exact set. This is an admission/read-ahead row, not a speed row. |
+| B5 | DeepSeek-V4.1-Flash class (IQ1_S, 116.84 GB / 116,838,698,912 B) | >RAM SSD streaming, 6/384 routing, sub-2-bit dequant policy | llama.cpp (IQ1_S quant set), Ollama (architecture/quant support [unknown]), mistral.rs no (2–8 bit), ExLlamaV3 no (EXL3) | Tiering stress row; no peer is verified to load this exact set. This is an admission/read-ahead row, not a speed row. |
 | B6 | Qwen3.6 27B (Q4_K_M, 18.50 GB) | Hybrid SSM+attention with dense FFN; state correctness | llama.cpp, Ollama, mistral.rs; ExLlamaV3 only after conversion (different bytes) | Peer GGUF row. Hybrid, not a dense isolator; not a required first device target. |
 
 Row dependencies: B1 and B2 exercise active-versus-resident accounting; B3 isolates KV and sidecar

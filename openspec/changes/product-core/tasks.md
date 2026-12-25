@@ -1,0 +1,21 @@
+# Tasks — product-core (P1)
+## P1.1a — checked ingest and identity
+- [ ] 1.1a.1 Adopt the identity tuple and held-descriptor rule; add a fixture proving a same-size, same-time different inode is rejected.
+- [ ] 1.1a.2 Implement shard-count/index/tensor-table joins with typed failures for missing, duplicate or conflicting shards.
+- [ ] 1.1a.3 Label every owned candidate complete or partial and record whole-file versus sparse evidence state without reading weight bodies.
+
+## P1.1b — tensor truth, adapters, transaction
+- [ ] 1.1b.1 Parse per-tensor dtype, shape, offset and span; report misleading file labels and reject contradictory binding tensor declarations without reinterpretation.
+- [ ] 1.1b.2 Produce the same checked artifact view from the GGUF and native adapters, keeping container logic out of the runtime.
+- [ ] 1.1b.3 Implement staged load with publish-on-pass and drop-on-fail; inject a failure after staging and prove no artifact remains.
+- [ ] 1.1b.4 Treat an absent component table as a declared dependency: fail closed when a required companion is missing or unproven, reject the 2/5 `engram_embd` set as a base, bind it only by a proving manifest, and never discard it as scrap.
+
+## P1.2a — immutable model state and operator matching
+- [ ] 1.2a.1 Split the prepared graph (immutable) from request-owned KV, recurrent/repeat, scratch and sampler state; prove two interleaved sessions stay independent and an errored session leaves no state.
+- [ ] 1.2a.2 Declare operator dtype/layout/shape/backend capabilities and match each tensor before execution with a typed refusal for unsupported combinations.
+- [ ] 1.2a.3 Apply the P3.2a resource contract at admission and reject an over-budget load before allocation.
+
+## P1.2b — independent oracle and two graphs
+- [ ] 1.2b.1 Build a CPU oracle on a separate path that runs the same artifact with pinned inputs, exact expected token streams, stops and EOS, and a logit tolerance recorded before the run.
+- [ ] 1.2b.2 Qualify the primary hybrid SSM + attention + sparse FFN graph state against the oracle when authorized.
+- [ ] 1.2b.3 Qualify the contrast dense-windowed or loop/SWA graph through the same contracts; record any family branch, token/stop/EOS mismatch or logit-tolerance change as a failed qualification.
