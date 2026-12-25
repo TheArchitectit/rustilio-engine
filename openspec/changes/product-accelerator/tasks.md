@@ -1,0 +1,35 @@
+# Tasks — product accelerator
+
+All tasks are proposed and unchecked; none has executed.
+
+## P5.1a — qualification cell on an approved stock host
+
+- [ ] 1.1 Record the approved host, window, power-cycle authority, watchdog and restart alert as the safety approval.
+- [ ] 1.2 Record ordinal, name, compute capability, UUID/PCI, driver version and kind, runtime and toolkit/NVRTC.
+- [ ] 1.3 Pin the revision, exact commands, exit statuses and whether device execution occurred.
+- [ ] 1.4 Reproduce the stock fixture gate and record PASS; a missing or nonpassing fixture is FAIL or NOT_RUN with a named blocker, owner and expiry and always stops — no model step follows.
+- [ ] 1.5 Write the cell note under `docs/qa/` with inspected/measured/inferred/NOT_RUN labels.
+
+## P5.1b — real-model stock-device qualification
+
+- [ ] 2.1 Declare the primary metadata candidate (Qwen4 35B-A3B, 38.58 GB, three hardlinks, 8/256 experts, SSM+attention, embedded nextn) as a candidate only.
+- [ ] 2.2 Declare the exact Qwen3.8 2B Q6_K calibration artifact (not a generic small Qwen3); the second graph is not declared here.
+- [ ] 2.3 Confirm prerequisites: current same-cell P5.1a PASS, P1.1 verified artifact identity, P3.2a admission, and P4.1 packed operators with the calibration backend brought up in P5.1b (not depending on P5.2).
+- [ ] 2.4 Record the P1.2 CPU-reference tokens and logits for the calibration graph on a pinned input.
+- [ ] 2.5 Reproduce the calibration model on the stock device and require exact deterministic same-artifact token streams, stops, EOS and finite teacher-forced logits inside the tolerance declared before the run; any mismatch is FAIL.
+- [ ] 2.6 Record fit and usable context from measured allocation; keep the primary model BEHAVIOR-PENDING until a whole-file device run exists.
+
+## P5.2a — interchangeable backend, parity and transfer
+
+- [ ] 3.1 Specify the backend contract, explicit selection and identity report.
+- [ ] 3.2 Prove a CPU-only build rejects an accelerator request without substitution (off-device).
+- [ ] 3.3 Prove failure paths with injected seams; never trigger a negative test on a device.
+- [ ] 3.4 Gate real-model parity for the primary model (the calibration model was gated in P5.1b); the second graph is gated separately in 3.5.
+- [ ] 3.5 Gate the second graph on the same runtime and record it separately.
+- [ ] 3.6 Measure host-to-device and device-to-host transfer per cell: bytes, counts, bandwidth, variance.
+
+## P5.2b — split plan and rollback
+
+- [ ] 4.1 Write the split plan: placement, peer-access assumptions, failure handling and single-device/CPU rollback.
+- [ ] 4.2 Record the split NOT_RUN or BEHAVIOR-PENDING with an owner until single-device evidence exists.
+- [ ] 4.3 Keep the alternate kernel driver an independent HOLD and the ~94 GB / 116.84 GB packs separate 2/5 admission rejects, not cells or P5 tasks; DeepSeek 116.84 GB requires an engram manifest and Ling 8.41 GB is a MoE isolation test, not beyond memory.

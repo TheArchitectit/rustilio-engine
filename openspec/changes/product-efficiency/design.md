@@ -1,0 +1,29 @@
+# Design — product efficiency (P4)
+
+## Decision
+
+Two seams, judged by P3 measurement: operators consume packed per-tensor buffers with checked descriptors, and placement comes from a policy that emits a plan before allocation and records its own reads. Requirements live in [packed-operators](specs/packed-operators/spec.md) and [residency-policy](specs/residency-policy/spec.md); no implementation is implied.
+
+## Packed layout
+
+A descriptor carries quant/dtype, block size, shape, byte offset and length, row alignment and hash. Ingest checks ranges against the inspected file, rejects overlap and truncation, and treats a header label as a claim, never as decoded bytes. The descriptor set is immutable model identity for a run; request state never mutates it.
+
+One operator contract per quant family. Each kernel decodes its own block layout and is compared with an independent CPU oracle on pinned ranges before graph use. Per-tensor heterogeneous quants select by declared capability; there is no global "model quant" shortcut and no silent conversion. Scratch is declared per call and shape, and allocated inside the P3.2 tier budget.
+
+## Residency
+
+The policy assigns each tensor or segment to GPU memory, RAM or SSD and emits a per-tier byte plan with a declared fallback and reject threshold before allocation. Routes define read order; read-ahead is a bounded window per route, not automatic prefetch. Segment hits, misses, bytes read and spilled or re-read bytes are counters, so a locality claim is reconcilable with its trace.
+
+Cancellation is checked at declared segment boundaries. If the plan does not fit, the engine takes the declared visible fallback or rejects with a budget error; an unapproved precision, layout or context reduction is not a fallback. The 2/5 engram-table partial set is a reject case, not a usable fit.
+
+## Row gathers and expert banks
+
+A gather is a fetch of rows, not a table: each row resolves to `(table identity, row id, checked byte range)` and is read through a bounded page window or an ingest-verified mapping; a tall per-layer table is never promoted whole by default. Gather values are checked against an independent row reference with repeated and out-of-range ids. Expert banks are placed and read under a separate policy whose unit is the per-expert packed sub-tensor, so a gather coalescing change cannot silently retune expert read-ahead. Qwen4's 14,080,315,392 B per-layer table at 88 B per row and Flash-Next's 38,400,184,320 B / 32,000,153,600 B lookup shards at 120 / 100 B per row are the tall-table cases; the Flash shards are 1.9–2.2× a 16 GiB envelope and the Qwen4 table is about 13.11 GiB, so promotion is not a legal default for any of them.
+
+## Interfaces and tradeoffs
+
+Proposed seam names only: `TensorDescriptor`, `OperatorCapability`, `ScratchBudget`, `TierPlan`, `RouteTrace`, `BudgetDecision`. Byte offsets permit mmap and SSD read-ahead but demand strict validation; per-tensor dispatch caps fusion; a visible reject is less convenient than a silent small fallback but keeps cells comparable; read-ahead trades RAM for latency and is therefore budgeted.
+
+## Boundaries
+
+P4.1a descriptor/layout, P4.1b quant/scratch, P4.2a plan/routes/row gathers/read-ahead, P4.2b cancellation/spill/fallback. Local serving stays in scope; cross-model routing, cascades and agent orchestration do not. P5 owns device qualification, including any stock-GPU run after safety approval; the alternate kernel driver remains an independent HOLD, not required and not implemented here.

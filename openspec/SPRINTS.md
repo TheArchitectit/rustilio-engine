@@ -11,6 +11,16 @@ queue and the truth live in each change's `tasks.md`; the route lives in its
 | --- | --- | --- |
 | `alternate-driver-support` | [`changes/alternate-driver-support/sprint-plan.md`](changes/alternate-driver-support/sprint-plan.md) | active; Sprint 01 done, 02–06 blocked |
 
+## Proposed planning-only changes
+
+The entry below is a proposal. It is not in the active queue, authorizes no
+implementation, hardware, model run, download, CI dispatch or commit, and must
+not be claimed or executed.
+
+| Change | Plan | State |
+| --- | --- | --- |
+| `local-inference-2026` | [`changes/local-inference-2026/sprint-plan.md`](changes/local-inference-2026/sprint-plan.md) | proposed; planning only; not started |
+
 ## Roles
 
 - **Writer agent** — executes one sprint, runs the gates at the head it will

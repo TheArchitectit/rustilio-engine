@@ -184,7 +184,7 @@ the headers, but no shard was read whole and no model was run. "Header coverage"
 | Header-coverage candidate | Qwen4-35B-A3B base; Flash-Next 3-shard sets; Muse quants; Inkling GGUF + native pack; DeepSeek full 3-shard set (`engram_embd` tables absent); Qwen3.6 27B; Ling-tiny; the small decoders and listed drafters/projectors | May be cited as owned workloads or sidecars |
 | Partial | DeepSeek 5-shard set (2 of 5, shards 1–3 absent; the two present shards are `blk.1`/`blk.14` `engram_embd` tables that may be an external companion — pairing unproven, manifest required); DeepSeek vision (1 of 48); aborted 27B `.incomplete` fragments; conversion carriers | Not runnable as-is; oracle or research only |
 | Absent | Qwen3.6-35B prototype object; a weightless family directory; `qwen35moe` and GLM bases; SmolLM2 weights | Cannot anchor a gate; no acquisition assumed |
-| Duplicate / alias | Muse IQ4_XS twice (distinct inodes, ~15.2 GB); a projector `.bak` copy; three EmbeddingGemma inodes plus backups; Qwen4 base and DeepSeek engram hardlinked | One residency budget per inode; GC and planner must key on identity |
+| Duplicate / alias | Muse IQ4_XS twice (distinct inodes, ~15.2 GB); a projector `.bak` copy; three EmbeddingGemma inodes plus backups; Qwen4 base and DeepSeek engram hardlinked | Deduplicate backing files by device/inode, not path; account for every separate runtime allocation and replica |
 
 **Identity rule:** an owned asset is `(dev, ino, len, mtime/ctime, whole-file SHA-256,
 header-coverage state)`. Duplicates and aliases are normal here, so a same-size different-inode

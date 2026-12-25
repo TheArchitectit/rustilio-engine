@@ -1,0 +1,100 @@
+## ADDED Requirements
+
+### Requirement: Release evidence names the tested cell
+
+Every accepted release cell SHALL record the exact engine revision, artifact identity and whole-file digest when measured, input digests, model, quantisation, configuration, backend, operating system, driver, exact command, exit status and the independent result. A cell with a missing or mismatched field SHALL be recorded NOT_RUN with the field and owner named. A gate result SHALL be PASS, FAIL or NOT_RUN. A workflow BLOCKED SHALL map to NOT_RUN with the blocker, owner and expiry named; a gate result SHALL never be BLOCKED, and an owner, reason or expiry SHALL never be invented.
+
+#### Scenario: Complete cell evidence
+
+- **WHEN** a release cell is proposed for acceptance
+- **THEN** its evidence bundle contains every identity, command, exit and result field above, and the artifact digest matches the object the run read
+
+#### Scenario: Missing or mismatched identity
+
+- **WHEN** any required field is absent, or the artifact digest does not match the object used in the run
+- **THEN** the cell is recorded NOT_RUN with the field and owner named, and no release claim cites the cell
+
+### Requirement: Evidence classes are explicit and never conflated
+
+Every release claim SHALL carry one evidence class: measured, inspected, inferred or unverified. A claim SHALL NOT move from one class to another without a new recorded result.
+
+#### Scenario: Mixed evidence bundle
+
+- **WHEN** a bundle combines a measured performance result with an inspected code path or an inferred capacity estimate
+- **THEN** each claim carries its own class and the inspected or inferred items are not presented as measured
+
+#### Scenario: Unlabelled or upgraded claim
+
+- **WHEN** a release claim lacks an evidence class, or cites an earlier inference as a measurement
+- **THEN** the release gate fails and the claim is removed or re-measured before the bundle proceeds
+
+### Requirement: Deterministic parity and no retry-to-pass
+
+A release candidate SHALL match an independent same-artifact reference at 100% exact deterministic token streams, stops and EOS on a fixed corpus. No tolerance SHALL apply to a token stream, stop or EOS. Task and tool quality and finite logits on matched teacher-forced positions SHALL be scored separately under tolerances predeclared before the run. A single deterministic mismatch SHALL be FAIL. A changed experiment SHALL be recorded as a new cell, never as a retry-to-pass, and no threshold, corpus or tolerance SHALL change after the result.
+
+#### Scenario: One deterministic mismatch
+
+- **WHEN** any token, stop or EOS decision differs from the independent same-artifact reference on the fixed corpus
+- **THEN** the cell is recorded FAIL and no retry of the same cell is accepted as a pass
+
+#### Scenario: Quality and logits scored separately
+
+- **WHEN** deterministic parity passes but task/tool quality or matched-position logits are evaluated
+- **THEN** they carry their own predeclared tolerances and a failure in either is recorded separately, never averaged into parity
+
+#### Scenario: Changed experiment
+
+- **WHEN** a threshold, corpus, tolerance or configuration changes after a result
+- **THEN** it is a new cell with the old and new values recorded, and the earlier FAIL remains on record
+
+### Requirement: Daily-driver acceptance is measured on an owned complete artifact
+
+A daily-driver release SHALL be accepted only from a complete owned artifact that has been ingested and identity-checked, and SHALL require measured quality, tool and error behaviour, resource accounting and sustained performance at the ratified context and hardware envelope. P6.1 SHALL be a one-model milestone. Daily decode SHALL be compared with a matched owned Qwen4 reference on the same host, settings and quantisation: median decode not below the baseline median at both 8k and 32k, p10 not below 90% of the baseline p10, and no TTFT regression, with an absolute floor and representative deep-context and tool runs predeclared.
+
+#### Scenario: Ratified daily-driver cell passes
+
+- **WHEN** the ratified daily-driver cell meets every declared quality, tool, error, resource and sustained-performance threshold in repeated runs with raw samples retained
+- **THEN** the cell may be recorded PASS with its artifact identity and the exact commands used
+
+#### Scenario: Prototype, sparse or unrun evidence
+
+- **WHEN** the only evidence is a bounded sparse carrier, a prototype slice, a fixture, a header inspection or an unrun plan
+- **THEN** the daily-driver gate records NOT_RUN or FAIL and no daily-driver release is claimed
+
+#### Scenario: Missing matched reference
+
+- **WHEN** the matched owned Qwen4 reference cell, absolute floor or representative deep-context and tool runs are absent or not predeclared
+- **THEN** the daily-driver decode gate records NOT_RUN with the missing field, blocker, owner and expiry (a workflow BLOCKED maps to NOT_RUN), and never PASS
+
+### Requirement: Expansion qualifications are independently gated
+
+Native containers, vision embedding parity, speculative verifier-only differential, additional product surfaces and multi-device placement SHALL each be qualified by their own gate. A distinct second graph under P6.2a SHALL be mandatory for any platform claim and SHALL NOT be optional, substituted by another expansion, or required for the P6.1 one-model release. One expansion result SHALL NOT promote or demote another, and no P6.2 expansion SHALL feed the core daily-driver gate.
+
+#### Scenario: One expansion qualifies
+
+- **WHEN** an expansion gate passes on its own tested cell
+- **THEN** only that expansion is recorded PASS and the core daily-driver evidence is unchanged
+
+#### Scenario: One expansion fails or is not run
+
+- **WHEN** an expansion gate fails or remains NOT_RUN
+- **THEN** the result is recorded against that expansion only, and the core release claim neither absorbs the failure nor drops the row
+
+#### Scenario: Platform claim without the second graph
+
+- **WHEN** a platform claim is proposed while P6.2a's second graph is absent, NOT_RUN or substituted by a P6.2b expansion
+- **THEN** the platform claim is refused and the P6.1 one-model release remains unchanged
+
+### Requirement: Release evidence contains no private or secret material
+
+A release-evidence bundle SHALL exclude private filesystem paths, host and user identifiers, fine-tune details, credentials, tokens, and third-party weights or benchmark data that cannot be redistributed.
+
+#### Scenario: Shareable bundle
+
+- **WHEN** a bundle is prepared for review or publication
+- **THEN** host identity is reduced to a generic hardware class, paths are repository-relative, and secrets and non-redistributable payloads are absent
+
+#### Scenario: Private or secret content found
+
+- **WHEN** a bundle contains a private path, host or user name, credential, token, or a redistribution-rights question
+- **THEN** the bundle is rejected before review and the item is resolved or removed, not redacted into a pass

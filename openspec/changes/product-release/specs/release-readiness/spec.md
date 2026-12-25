@@ -1,0 +1,36 @@
+## ADDED Requirements
+### Requirement: Daily-use release requires a complete owned model and measured envelope
+The release gate SHALL name one complete owned candidate with device, inode, length, whole-file hash and header-coverage state, and SHALL require actual P0-P4 measurements for its declared context and envelope. Header metadata alone SHALL NOT satisfy fit, completeness, sidecar pairing or usable-context requirements.
+#### Scenario: Complete candidate and measurements
+- **WHEN** the Qwen4 35B-A3B candidate identity, complete header coverage, declared context and actual P0-P4 measurements are present
+- **THEN** the candidate may enter the daily-use quality, tool, error and performance gates
+#### Scenario: Header-only or missing evidence
+- **WHEN** any identity field, completeness state, context measurement or envelope measurement is absent
+- **THEN** the gate records `NOT_RUN` with the missing cell, blocker, owner and expiry (a `BLOCKED` workflow status maps to `NOT_RUN`), and the candidate is not described as daily usable
+
+### Requirement: Quality, tool and error gates are observed, not inferred
+The release gate SHALL compare tokens and logits against an independent oracle at fixed prompts and seeds, SHALL observe a structured tool call and its stop token, and SHALL exercise malformed input, context overflow, missing sidecar and backend failure. A template or header SHALL NOT count as tool compliance.
+#### Scenario: Gate outputs observed
+- **WHEN** quality, tool and error cases produce recorded outputs within a stated tolerance
+- **THEN** those cells may pass, subject to the remaining release gates
+#### Scenario: Unobserved or failed case
+- **WHEN** a quality, tool or error case is skipped, inferred, or outside its stated tolerance
+- **THEN** the release gate fails or stays NOT_RUN and no daily-use claim is made
+
+### Requirement: Sustained performance is measured against declared baselines
+The release gate SHALL declare baselines, methodology, cold/warm state and percentile set before measurement, and SHALL report prefill, time to first token and actual decoded-token rate over a sustained run at the declared context. Requested maximum tokens SHALL NOT be used as the decode count.
+#### Scenario: Measured sustained run
+- **WHEN** a sustained run reports declared percentiles and actual predicted tokens for the pinned candidate and configuration
+- **THEN** the performance cell is eligible to pass on that exact cell
+#### Scenario: Projected or non-comparable result
+- **WHEN** a performance result is projected from headers, a sparse carrier, a different configuration or a single warm sample
+- **THEN** it is non-comparative and the performance gate stays open
+
+### Requirement: Packaging and operator controls are tested as shipped
+The release package SHALL pin the runtime and model identity, run offline without download, and exercise model selection, start/stop, status, fit/reject and logs. Restart and rollback SHALL preserve the prior package and SHALL NOT silently substitute another model or backend.
+#### Scenario: Packaged controls work and roll back
+- **WHEN** the packaged build is installed, exercised through each operator control, restarted and rolled back
+- **THEN** status and logs match observed state and the prior package remains usable
+#### Scenario: Control or rollback failure
+- **WHEN** a control is untested, a restart loses state, or rollback selects a different model or backend
+- **THEN** the release gate fails and the package is not released

@@ -1,0 +1,34 @@
+## ADDED Requirements
+
+### Requirement: Immutable prepared graph and request-owned state
+A prepared graph SHALL expose weights, tables and shared constants as immutable state, and every request SHALL own all mutable state it can touch, including KV, recurrent or repeat state, activation scratch and sampler state; interleaved sessions SHALL share only immutable data, and session state SHALL drop on success or error without altering the prepared graph.
+
+#### Scenario: Two interleaved requests
+- **WHEN** two sessions with different prompts alternate predictions on one prepared graph
+- **THEN** each session sees only its own state and produces the tokens it would produce alone
+
+#### Scenario: Shared mutable state or a failed request
+- **WHEN** a path attempts to mutate prepared state or share a mutable buffer, or a request ends in error
+- **THEN** the attempt is rejected before execution and the failed session's state is discarded without affecting the prepared graph or another session
+
+### Requirement: Explicit operator capability matching
+Every operator SHALL declare the dtype or quant layout, shape constraints and backend it supports, and the engine SHALL match each tensor's requirement against a declaration before execution; an unmatched tensor or device SHALL return a typed error naming the operator and tensor, and SHALL NOT dequantize, change precision, switch backend or otherwise substitute silently.
+
+#### Scenario: Mixed-quant graph
+- **WHEN** a prepared graph contains tensors of several declared dtypes
+- **THEN** each tensor is dispatched only to an operator whose declaration covers its actual dtype and layout
+
+#### Scenario: Unsupported tensor or device
+- **WHEN** no declared operator covers a tensor's dtype, layout or backend
+- **THEN** the run stops before that tensor executes with a diagnostic naming the tensor, the operator set and the unsupported fact
+
+### Requirement: Independent CPU oracle over two owned graphs
+Each owned graph SHALL be qualified against a CPU oracle implemented on a separate path from the operator under test and run on the same artifact, with pinned inputs; token streams, stops and EOS SHALL match exactly and deterministically, and finite teacher-forced logits SHALL agree within a tolerance declared before the run. One runtime and session contract SHALL execute two materially different owned graphs, and neither a mismatch nor a family-specific branch in the shared runtime SHALL be hidden by retrying, widening the logit tolerance or relabelling the result.
+
+#### Scenario: Oracle agreement on both graphs
+- **WHEN** the primary hybrid recurrent-plus-attention graph and the contrast dense-windowed or loop/SWA graph run the pinned inputs on the same artifact
+- **THEN** token streams, stops and EOS match their independent same-artifact CPU oracles exactly, and teacher-forced logits are finite and agree within the declared tolerance
+
+#### Scenario: Divergence or shared-runtime family branch
+- **WHEN** a token stream, stop or EOS differs, a teacher-forced logit is non-finite or exceeds tolerance, or the runtime needs a family-specific state path
+- **THEN** qualification fails, the result is recorded as a failure, and no capability or support claim is made for that graph
