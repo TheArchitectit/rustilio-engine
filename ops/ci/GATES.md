@@ -278,6 +278,17 @@ Seven full-suite runs, all against this work checkout:
   GitHub Release object was created. No candidate-mode line is recorded for this
   window.
 
+- **Release gate record (window #4).** The window held 6 counted first-parent
+  changes against limit=5 (`9d786a3`, `22c34bc` in the GAP-DRV-07 exit wave, on
+  top of the four window-#4 changes already counted), a two-commit overrun
+  recovered at the gate rather than rewritten. Postcheck at the tag: `PASS
+  count=0 limit=5 remaining=5 latest=v0.1.0-alpha.4 head=af8bc72c… next=v0.1.0-alpha.5`
+  with `WARNING: release v0.1.0-alpha.4 recovered an overrun: window count=6
+  reached limit=5` and `total=24 excluded=3`. Tag `v0.1.0-alpha.4` is cut on the
+  README-note commit `af8bc72c5064e5867a8ef754a4e1a038bf64e815` and pushed; no
+  GitHub Release object was created. No candidate-mode line is recorded for this
+  window.
+
 The run 1 defect fixes are part of this change and are subject to the same
 post-commit independent audit as every other task checkbox: a task is never
 complete merely because a script exists.
