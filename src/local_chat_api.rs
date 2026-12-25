@@ -866,6 +866,8 @@ fn open_verified_pack(
         ));
     }
     let recorded = (
+        info.dev(),
+        info.ino(),
         info.len(),
         info.modified().map_err(input)?,
         info.ctime(),
@@ -883,6 +885,8 @@ fn open_verified_pack(
         let f = File::open(&pack).map_err(input)?;
         let info = f.metadata().map_err(input)?;
         let now = (
+            info.dev(),
+            info.ino(),
             info.len(),
             info.modified().map_err(input)?,
             info.ctime(),
@@ -992,8 +996,8 @@ mod tests {
         ];
         for (text, expect_reject) in table {
             // JSON surface: whole-text policy.
-            let json_rejects = contains_marker(text, &markers)
-                || marker_prefix_hold(text, &markers, longest) != 0;
+            let json_rejects =
+                contains_marker(text, &markers) || marker_prefix_hold(text, &markers, longest) != 0;
             // Stream surface: SafeText at terminal.
             let mut gate = SafeText::from_markers(markers.clone());
             let mut emit = |_: &str| Ok(());
@@ -1028,10 +1032,8 @@ mod tests {
                 Ok(_) => panic!("{what}: must fail closed"),
             }
         }
-        let dir = std::env::temp_dir().join(format!(
-            "rustilio-verified-pack-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("rustilio-verified-pack-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("pack.bin");
         std::fs::write(&path, b"verified bytes").unwrap();
@@ -1057,8 +1059,9 @@ mod tests {
         assert_eq!(got, "verified bytes");
 
         // In-place rewrite with mtime restored still fails closed: ctime moves
-        // and cannot be forged back.
+        // once the kernel coarse filesystem clock ticks and cannot be forged back.
         let before = std::fs::metadata(&path).unwrap().modified().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
         {
             let mut w = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
             w.write_all(b"tampered bytes").unwrap();
@@ -1088,7 +1091,11 @@ mod tests {
         let path = std::env::var("RUSTILIO_QWEN36_TOKENIZER").unwrap();
         let tokenizer = Qwen36Tokenizer::load(std::path::Path::new(&path)).unwrap();
         for (id, marker) in crate::qwen36_tokenizer::CONTROL_IDS.zip(tokenizer.control_tokens()) {
-            assert_eq!(tokenizer.encode(&marker).unwrap(), [id], "marker {marker:?}");
+            assert_eq!(
+                tokenizer.encode(&marker).unwrap(),
+                [id],
+                "marker {marker:?}"
+            );
         }
     }
 }

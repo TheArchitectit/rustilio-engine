@@ -34,6 +34,7 @@ pub enum Metadata {
 #[repr(u32)]
 pub enum Kind {
     F32 = 0,
+    Q5_0 = 6,
     Q8_0 = 8,
     Q4K = 12,
     Q5K = 13,
@@ -45,6 +46,7 @@ impl Kind {
     fn from_tag(tag: u32) -> Result<Self> {
         Ok(match tag {
             0 => Self::F32,
+            6 => Self::Q5_0,
             8 => Self::Q8_0,
             12 => Self::Q4K,
             13 => Self::Q5K,
@@ -64,6 +66,7 @@ impl Kind {
     pub(crate) fn dtype(self) -> Option<GgmlDType> {
         Some(match self {
             Self::F32 => GgmlDType::F32,
+            Self::Q5_0 => GgmlDType::Q5_0,
             Self::Q8_0 => GgmlDType::Q8_0,
             Self::Q4K => GgmlDType::Q4K,
             Self::Q5K => GgmlDType::Q5K,

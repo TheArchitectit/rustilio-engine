@@ -72,12 +72,11 @@ pub fn candidates() -> Vec<PathBuf> {
 /// Pin the override ahead of the sorted discoveries. Pure apart from the
 /// canonicalization inside [`dedup_canonical`]; unknown files keep their
 /// spelling as the dedup key.
-pub(crate) fn order_candidates(pinned: Option<PathBuf>, mut discovered: Vec<PathBuf>) -> Vec<PathBuf> {
-    discovered.sort_by(|a, b| {
-        versioned(b)
-            .cmp(&versioned(a))
-            .then_with(|| a.cmp(b))
-    });
+pub(crate) fn order_candidates(
+    pinned: Option<PathBuf>,
+    mut discovered: Vec<PathBuf>,
+) -> Vec<PathBuf> {
+    discovered.sort_by(|a, b| versioned(b).cmp(&versioned(a)).then_with(|| a.cmp(b)));
     discovered.dedup();
     let mut out = Vec::new();
     out.extend(pinned);
@@ -186,8 +185,7 @@ fn loader_visible() -> Vec<PathBuf> {
 /// Ask the loader which file a soname resolves to, via `dlopen` + `dladdr`.
 fn loader_probe(name: &str) -> Option<PathBuf> {
     let lib = unsafe { Library::new(name) }.ok()?;
-    let symbol: libloading::Symbol<*mut c_void> =
-        unsafe { lib.get(b"nvrtcVersion\0") }.ok()?;
+    let symbol: libloading::Symbol<*mut c_void> = unsafe { lib.get(b"nvrtcVersion\0") }.ok()?;
     let address = *symbol;
     if address.is_null() {
         return None;
