@@ -57,7 +57,11 @@ pub use lag_stage::NativeScalarLagStage;
 mod loop_controller;
 pub use loop_controller::{NativeScalarControllerKind, NativeScalarLoopController};
 mod mlp_boundary;
+#[cfg(unix)]
+mod positioned_file;
 pub use mlp_boundary::{NativeScalarMlpSession, NativeScalarMlpStep};
+#[cfg(unix)]
+pub use positioned_file::NativePositionedFile;
 mod routed_experts;
 mod sk_experts;
 mod static_read_cache;
@@ -611,11 +615,7 @@ impl NativeTensorReader<std::fs::File> {
     /// Open a new reader if the file changes; a cache hit does not re-read
     /// the original bytes or advance the underlying file cursor.
     pub fn with_native_static_cache(mut self, max_payload_bytes: usize) -> Result<Self> {
-        self.static_read_cache = if max_payload_bytes == 0 {
-            None
-        } else {
-            Some(StaticReadCache::from_index(&self.index, max_payload_bytes)?)
-        };
+        self.set_static_cache_limit(max_payload_bytes)?;
         Ok(self)
     }
 
@@ -633,6 +633,15 @@ impl<R: Read + Seek> NativeTensorReader<R> {
             index,
             static_read_cache: None,
         })
+    }
+
+    fn set_static_cache_limit(&mut self, max_payload_bytes: usize) -> Result<()> {
+        self.static_read_cache = if max_payload_bytes == 0 {
+            None
+        } else {
+            Some(StaticReadCache::from_index(&self.index, max_payload_bytes)?)
+        };
+        Ok(())
     }
 
     pub fn index(&self) -> &NativeIndex {

@@ -88,3 +88,48 @@ fn native_static_retention_preserves_stream_output_and_request_isolation() {
         None
     );
 }
+
+#[cfg(unix)]
+#[test]
+#[ignore = "requires the pinned controlled SQ10 file and raw tokenizer"]
+fn positioned_native_file_combines_with_static_retention() {
+    check_positioned_native_file(
+        256 * 1024 * 1024,
+        Some(NativeStaticCacheStats {
+            hits: 711,
+            hit_bytes: 882_146_816,
+            entries: 315,
+            payload_bytes: 268_430_848,
+        }),
+    );
+}
+
+#[cfg(unix)]
+#[test]
+#[ignore = "requires the pinned controlled SQ10 file and raw tokenizer"]
+fn positioned_native_file_without_retention_preserves_output() {
+    check_positioned_native_file(0, None);
+}
+
+#[cfg(unix)]
+fn check_positioned_native_file(cap: usize, stats: Option<NativeStaticCacheStats>) {
+    let pack = std::env::var("INKLING_NATIVE_CLI_PACK").unwrap();
+    let tokenizer = std::env::var("INKLING_NATIVE_RAW_TOKENIZER").unwrap();
+    let codec = Inkling2Tokenizer::load(Path::new(&tokenizer)).unwrap();
+    let mut reader = NativeTensorReader::open_positioned(File::open(&pack).unwrap())
+        .unwrap()
+        .with_native_static_cache(cap)
+        .unwrap();
+    let mut deltas = Vec::new();
+    let out = reader
+        .observe_native_scalar_text(&codec, "!", 2, 3, 12_582_912, |delta| {
+            deltas.push(delta.to_owned());
+            Ok::<_, Error>(())
+        })
+        .unwrap();
+    assert_eq!(out.generation.tokens, [31274, 151056]);
+    assert_eq!(out.generation.stop, Stop::TokenLimit);
+    assert_eq!(out.text, "pip install");
+    assert_eq!(deltas, ["pip", " install"]);
+    assert_eq!(reader.native_static_cache_stats(), stats);
+}

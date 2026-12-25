@@ -2950,3 +2950,33 @@ fn exact_native_bank_messages_and_pre_head_depth_match_tagged() {
     assert_eq!(checked, 124_416);
     eprintln!("exact native bank and pre-head depth: {checked} F32 bits");
 }
+
+#[cfg(unix)]
+#[test]
+fn positioned_index_and_tensor_preserve_shared_file_cursor() {
+    use std::os::unix::fs::FileExt;
+    let source = vision(vision_manifest("inkling2_vision"));
+    let mut file = tempfile::tempfile().unwrap();
+    file.set_len(source.extent).unwrap();
+    for (at, bytes) in source.pieces {
+        file.write_all_at(&bytes, at).unwrap();
+    }
+    let encoded = [0x3fc0_u16, 0x4000]
+        .into_iter()
+        .flat_map(u16::to_le_bytes)
+        .collect::<Vec<_>>();
+    file.write_all_at(&encoded, 16384).unwrap();
+    file.seek(SeekFrom::Start(17)).unwrap();
+    let mut observer = file.try_clone().unwrap();
+    let mut reader = NativeTensorReader::open_positioned(file).unwrap();
+    assert_eq!(reader.index().kind, Kind::Vision);
+    assert_eq!(observer.stream_position().unwrap(), 17);
+    observer.seek(SeekFrom::Start(23)).unwrap();
+    assert_eq!(reader.read_fp32("a", 0, 2).unwrap(), [1.5, 2.0]);
+    assert!(reader.read_fp32("a", 2, 1).is_err());
+    assert_eq!(observer.stream_position().unwrap(), 23);
+    assert_eq!(
+        reader.into_inner().into_file().stream_position().unwrap(),
+        23
+    );
+}
