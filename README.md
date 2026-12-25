@@ -59,11 +59,11 @@ The user-level outcome we are aiming at: point the engine at a file you already 
 
 Aim for **one to three changes per alpha**. At five, the local check fails until a valid release tag closes that batch. Each `v0.1.0-alpha.N` tag needs a fresh note here explaining what changed and how to verify it. See [the release guide](docs/RELEASING.md) for what counts and how to check a candidate without publishing it.
 
-## Latest alpha: v0.1.0-alpha.3
+## Latest alpha: v0.1.0-alpha.4
 
-Changed: Close release window #3 — the G1 platform review (the Ada non-claim, labelled identity, question rows open for the architect) and the G0 dispatch-free preflight implemented: one stage-named refusal before any device context, the NVRTC candidate seam closed behind `NvrtcSources` with fail-closed doubles proving every refusal and compile-success gated on a real toolkit, plus the package addendum re-documenting the implemented shape and the rebuilt proof ledger (23/58 proven, honestly red on the rest). Cargo rows stay `NOT_RUN` while builds are paused under the page-cache investigation; the package makes no current nvdriver behaviour claims.
+Changed: Close release window #4 — the GAP-DRV-07 exit: one first-only `RUSTILIO_NVRTC` pin policy in both NVRTC selection paths. Runtime `select` now treats a set pin as the sole attempt (no discovery scan, no loader probes) and refuses a failing pin naming the path and blocker instead of advancing to a discovered candidate, matching the offline `compile_ada_ptx`. The loop sits behind a `select_from` seam that takes its attempt list from the pinned argument, with always-run seam tests proving first-only and unpinned iteration. Re-documented by the `nvrtc-pin-first-only` package (MODIFIED `nvrtc-sel-01`/`02` deltas under the owning capability), the driver-offline-preflight addendum #3 and the dated GAP-DRV-07 status line. Cargo rows stay `NOT_RUN` while builds are paused under the page-cache investigation, and this window carries a recovered two-commit overrun of the cadence counter, disclosed rather than rewritten.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.3`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.4`.
 
 ## How the work is run
 
