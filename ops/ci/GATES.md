@@ -288,6 +288,10 @@ Seven full-suite runs, all against this work checkout:
   README-note commit `af8bc72c5064e5867a8ef754a4e1a038bf64e815` and pushed; no
   GitHub Release object was created. No candidate-mode line is recorded for this
   window.
+  Correction note on the alpha.4 README sentence: the seam tests are always-run
+  by construction (`#[cfg(test)]`, no `#[ignore]`) but were not executed under
+  builds-paused, so the note's "proving" describes their designed property; the
+  exit's measured proof row is `NOT_RUN(builds paused)` in the package tasks.
 
 The run 1 defect fixes are part of this change and are subject to the same
 post-commit independent audit as every other task checkbox: a task is never
@@ -295,10 +299,11 @@ complete merely because a script exists.
 
 ## Proof-gate disposition (tracked debt, never a green)
 
-The proof ledger was built at close-out: **14/46 requirements PROVEN** from
-source markers; **32 UNPROVEN** (tracked debt — Waves 2-3/5.9 work and the
-hardware-blocked rows), plus the gap manifest itself unaccepted. The gate FAILS
-on exactly those, and it must:
+Current ledger state: **26/58 requirements PROVEN** from source markers;
+**32 UNPROVEN** (tracked debt — Waves 2-3/5.9 work and the hardware-blocked
+rows), plus the gap manifest itself unaccepted. (The close-out snapshot was
+14/46; the later waves raised the totals and the proven count without changing
+the 32 unproven.) The gate FAILS on exactly those, and it must:
 
 - `seal-gap-acceptance.py` REFUSES to seal a manifest whose entries are absences
   ("a recorded absence is a gap record, not a proof"). An absence-only manifest

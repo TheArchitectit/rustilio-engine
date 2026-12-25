@@ -2,7 +2,7 @@
 
 This is the reviewed shape for `G0` offline preflight. It specifies an entry
 point and its invariants; the 2026-12-25 addendum below records the NVRTC
-candidate seam the implementation added. Every implementation row is unchecked
+candidate seam the implementation added. Every cargo-driven implementation row is unchecked; the three inspected rows a post-commit audit ticked are named in `tasks.md`
 in [`tasks.md`](tasks.md).
 
 ## Entry point
@@ -97,7 +97,7 @@ never a value that a caller can mistake for a resolved preflight.
    (`docs/review-2026/gaps.md:167`), whose exit gate is one policy enforced in
    both paths. The 2026-12-25 addendum #3 below records that the runtime path
    now enforces the same first-only policy (`select`,
-   `src/nvrtc_compat/mod.rs:241-262`); the exit is on code with proof
+   `src/nvrtc_compat/mod.rs:241-270`); the exit is on code with proof
    `NOT_RUN(builds paused)` and is tracked by the companion package
    [`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md).
 4. **Unknown or mismatched identity.** `classify` returns `Unknown` for no
@@ -347,21 +347,21 @@ the pin's PTX was rejected. The exit gate is one stated policy enforced in both
 paths with a test.
 
 The implemented contract: when `RUSTILIO_NVRTC` is set it is the whole
-candidate set. `select` (`src/nvrtc_compat/mod.rs:241-262`) branches on
+candidate set. `select` (`src/nvrtc_compat/mod.rs:241-270`) branches on
 `override_path()` (`src/nvrtc_compat/discovery.rs:60`) before any discovery
 call and delegates with `std::slice::from_ref(&pin)`; when pinned it never
 calls `candidates()`/`discover()` or a loader probe. The first-only invariant
 is enforced again at the private seam `select_from`
-(`src/nvrtc_compat/mod.rs:276-311`), which takes its attempt list from the
+(`src/nvrtc_compat/mod.rs:279-314`), which takes its attempt list from the
 `pinned` argument whenever it is `Some`, never from the caller's slice, so
 no caller ordering can attempt a discovered candidate in place of the pin or
 advance past a rejected pin. A pinned compile failure or device PTX rejection returns
-`pinned_refusal` (`:316-322`), naming the pin, the retained blocker and the
+`pinned_refusal` (`:319-324`), naming the pin, the retained blocker and the
 fact that discovery was not tried. Unpinned order, the `no_usable_ptx` wording
 and the empty-candidate refusal text are byte-identical to before. Module doc
 (`:11-14`), `select` doc (`:228-240`) and the runtime call-site comment
 (`src/cuda.rs:106-112`) state the single policy. An always-run `#[cfg(test)]`
-seam test (`src/nvrtc_compat/pin_policy_tests.rs`, declared at `:334-335`)
+seam test (`src/nvrtc_compat/pin_policy_tests.rs`, declared at `:336-337`)
 proves first-only and unpinned iteration with fake closures, no real NVRTC and
 no device.
 

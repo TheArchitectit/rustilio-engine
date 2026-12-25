@@ -7,13 +7,13 @@ cargo-driven proof was executed and no row may be closed by plan text.
 
 ## One first-only pin policy
 
-- [ ] Implement the first-only pin policy in the runtime `select()`: branch on `override_path()` first, delegate with `std::slice::from_ref(&pin)`, and never call `candidates()`/`discover()` or a loader probe when pinned. Implemented on code at this commit in `src/nvrtc_compat/mod.rs:241-262`; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
-- [ ] Enforce first-only at the seam: private `select_from` (`src/nvrtc_compat/mod.rs:276-311`) takes its attempt list from the `pinned` argument whenever `pinned` is `Some`, never from the caller's slice, so no caller ordering can bypass or advance past the pin; the always-run seam test passes the pin second in the slice to prove it. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
-- [ ] Refuse a pinned failure naming the pin, its retained blocker and the skipped-discovery fact (`pinned_refusal`, `src/nvrtc_compat/mod.rs:316-322`). Error text: `CUDA NVRTC: pinned RUSTILIO_NVRTC library {} produced no usable PTX\n{blocker}\ndiscovered candidates were not tried (first-only pin policy, GAP-DRV-07)`. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
+- [ ] Implement the first-only pin policy in the runtime `select()`: branch on `override_path()` first, delegate with `std::slice::from_ref(&pin)`, and never call `candidates()`/`discover()` or a loader probe when pinned. Implemented on code at this commit in `src/nvrtc_compat/mod.rs:241-270`; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
+- [ ] Enforce first-only at the seam: private `select_from` (`src/nvrtc_compat/mod.rs:279-314`) takes its attempt list from the `pinned` argument whenever `pinned` is `Some`, never from the caller's slice, so no caller ordering can bypass or advance past the pin; the always-run seam test passes the pin second in the slice to prove it. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
+- [ ] Refuse a pinned failure naming the pin, its retained blocker and the skipped-discovery fact (`pinned_refusal`, `src/nvrtc_compat/mod.rs:319-324`). Error text: `CUDA NVRTC: pinned RUSTILIO_NVRTC library {} produced no usable PTX\n{blocker}\ndiscovered candidates were not tried (first-only pin policy, GAP-DRV-07)`. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
 
 ## Always-run seam test
 
-- [ ] Add `src/nvrtc_compat/pin_policy_tests.rs` (84 lines) with `pinned_select_attempts_only_the_pin` and the companion `unpinned_select_starts_at_first_and_stops_on_accept`, declared `#[cfg(test)] mod pin_policy_tests` in `src/nvrtc_compat/mod.rs:334-335`, no `#[ignore]`, no real library and no device. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
+- [ ] Add `src/nvrtc_compat/pin_policy_tests.rs` (86 lines) with `pinned_select_attempts_only_the_pin` and the companion `unpinned_select_starts_at_first_and_stops_on_accept`, declared `#[cfg(test)] mod pin_policy_tests` in `src/nvrtc_compat/mod.rs:336-337`, no `#[ignore]`, no real library and no device. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
 
 ## Addendum and gap record
 
@@ -23,7 +23,7 @@ cargo-driven proof was executed and no row may be closed by plan text.
 
 ## Ledger rebuild
 
-- [ ] Rebuild the proof ledger (`python3 .devgate/scripts/openspec_proof_gate.py --root . --build`) after the openspec content changes. Rebuilt on this pass (Python, not a Rust build). Evidence: inspected -- the ledger binds the current source hashes; the post-commit audit re-runs it.
+- [x] Rebuild the proof ledger (`python3 .devgate/scripts/openspec_proof_gate.py --root . --build`) after the openspec content changes. Rebuilt on this pass (Python, not a Rust build). Evidence: inspected -- the ledger binds the current source hashes; the post-commit audit re-runs it.
 
 ## Validation
 
@@ -36,3 +36,5 @@ The post-commit independent audit owns every tick; the author checks nothing.
 No device, driver or transfer runs in this change: the seam test uses fake
 closures only and every real-library or device-acceptance result stays
 `NOT_RUN`.
+
+2026-12-25 post-commit audit at HEAD 6506d15 (branch work/review-addenda-2026-12-25): re-ran the allowed Python gates (gen-checksums verify, spec-index, version-truth, check-release, proof ledger build/check). Ticked only the ledger-rebuild row; every cargo-driven and process-level row remains `NOT_RUN(builds paused)`. All other inspected rows stay open for the prose/anchor corrections listed in the audit report.

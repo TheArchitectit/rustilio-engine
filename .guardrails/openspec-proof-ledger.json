@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-25T19:59:29Z",
+ "generated": "2026-12-25T20:06:50Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -447,7 +447,7 @@
      },
      {
       "path": "src/nvrtc_compat/mod.rs",
-      "sha256": "a22c87c97573b8914d61513ede99ea161c2b71a6621db3934afcc472a77b4f15",
+      "sha256": "8007d2029c05bc4675024908cd7eea8697490c6aee23ab2d1c791098c6c7c144",
       "lines": [
        17
       ]
@@ -473,7 +473,7 @@
      },
      {
       "path": "src/nvrtc_compat/mod.rs",
-      "sha256": "a22c87c97573b8914d61513ede99ea161c2b71a6621db3934afcc472a77b4f15",
+      "sha256": "8007d2029c05bc4675024908cd7eea8697490c6aee23ab2d1c791098c6c7c144",
       "lines": [
        17
       ]
@@ -511,7 +511,7 @@
      },
      {
       "path": "src/nvrtc_compat/mod.rs",
-      "sha256": "a22c87c97573b8914d61513ede99ea161c2b71a6621db3934afcc472a77b4f15",
+      "sha256": "8007d2029c05bc4675024908cd7eea8697490c6aee23ab2d1c791098c6c7c144",
       "lines": [
        17
       ]

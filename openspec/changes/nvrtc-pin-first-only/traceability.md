@@ -21,20 +21,20 @@ cargo-driven proof `NOT_RUN`.
 
 ## Source map
 
-- **Runtime branch:** `select` (`src/nvrtc_compat/mod.rs:241-262`) tests
+- **Runtime branch:** `select` (`src/nvrtc_compat/mod.rs:241-270`) tests
   `override_path()` (`src/nvrtc_compat/discovery.rs:60`) before any discovery
   call and passes `std::slice::from_ref(&pin)` with `pinned: Some(&pin)`.
-- **Seam:** `select_from` (`src/nvrtc_compat/mod.rs:276-311`) takes the attempt
+- **Seam:** `select_from` (`src/nvrtc_compat/mod.rs:279-314`) takes the attempt
   list from the `pinned` argument under `pinned: Some`, never from the caller's
   slice, so no caller ordering can bypass or advance past the pin.
-- **Refusal:** `pinned_refusal` (`src/nvrtc_compat/mod.rs:316-322`) names the
+- **Refusal:** `pinned_refusal` (`src/nvrtc_compat/mod.rs:319-324`) names the
   pin, the retained blocker and the skipped discovery. Unpinned
-  `no_usable_ptx` (`:326`) and the empty-candidate refusal (`:288-292`) are
+  `no_usable_ptx` (`:329`) and the empty-attempt refusal (`:291-295`) are
   byte-identical to before.
 - **Doc alignment:** module doc (`src/nvrtc_compat/mod.rs:11-14`), `select` doc
   (`:228-240`), runtime call-site comment (`src/cuda.rs:106-112`).
-- **Tests:** `src/nvrtc_compat/pin_policy_tests.rs` (84 lines), declared at
-  `src/nvrtc_compat/mod.rs:334-335`.
+- **Tests:** `src/nvrtc_compat/pin_policy_tests.rs` (86 lines), declared at
+  `src/nvrtc_compat/mod.rs:336-337`.
 
 ## Named gaps
 
@@ -49,10 +49,18 @@ cargo-driven proof `NOT_RUN`.
 - **not-a-tick.** This package records the GAP-DRV-07 exit on code. The
   checkbox in `docs/review-2026/gaps.md` and every task box stay with the
   post-commit audit.
+- **delta-shadows-owning-spec.** The proof gate keeps the last spec file per
+  requirement id, so this delta deliberately carries the post-exit text for
+  `nvrtc-sel-01`/`02` and shadows the owning package's copies in the ledger
+  binding. One id still has one home directory; if either file is reordered or
+  removed the ledger repoints, which is why the delta and the owning package
+  must move together.
 
 ## Paths that stayed the same
 
 - **Offline path:** `compile_ada_ptx` (`src/cuda.rs:31-70`) already compiled a
   pin alone (`:42-44`); it keeps that shape.
-- **Unpinned runtime path:** `select` with no pin still builds `candidates()`
-  and iterates newest-first, lazily, exactly as before.
+- **Unpinned runtime path:** `select` with no pin still iterates the
+  discovered candidates newest-first, lazily, exactly as before; the list is
+  now built as `order_candidates(None, discover())` so one `RUSTILIO_NVRTC`
+  read decides the policy for the whole selection.

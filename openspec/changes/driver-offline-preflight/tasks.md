@@ -1,7 +1,8 @@
 # Tasks
 
-No box is checked. This package is the reviewed shape only; the post-commit
-independent audit owns every tick. Every implementation row below is gated on
+The post-commit independent audit owns every tick. The three checked rows
+(static inventory, stub removal, ledger rebuild) were ticked by the independent
+audit as inspected evidence; every cargo-driven row stays open. Every implementation row below is gated on
 cargo evidence that is `NOT_RUN` while heavy Rust builds are paused on this host
 (page-cache investigation), so no row may be completed because a plan exists.
 

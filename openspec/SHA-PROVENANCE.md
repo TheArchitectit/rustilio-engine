@@ -11,8 +11,9 @@ exists, never invented (tasks 2.8/5.1). One package was authored after that
 commit: `driver-offline-preflight` was re-derived by the 2026-12-25 post-commit
 audit to its last authoring commit
 `7eeb14d4101a74a3ce888921788b8681cd29dbb1`, which is that row's pinned state.
-`nvrtc-pin-first-only` is newer still: it is authored in the current uncommitted
-wave, so its row is `new-this-wave` with an `UNSET` last-commit SHA.
+`nvrtc-pin-first-only` is newer still: it landed at
+`22c34bccff7bda05936388c050b73b2f553c409a`, and the release commit contains that
+pin.
 
 A later commit that touches a package moves that package's last-commit SHA past
 its row here; the next regeneration (task 5.11 discipline) records the movement.
@@ -57,16 +58,16 @@ records provenance, not proof.
 
 ## Summary
 
-55 packages: **9 pinned**, **45 recorded-no-citations**, **1 new-this-wave**.
+55 packages: **10 pinned**, **45 recorded-no-citations**, **0 new-this-wave**.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
   `driver-offline-preflight`, `evidence-governance-addenda`,
+  `nvrtc-pin-first-only`,
   `inkling2-raw-tokenizer`, `product-evidence`, `product-measurement`,
   `recover-cpu-verification`, `recover-packed-dense`.
-- new-this-wave: `nvrtc-pin-first-only` -- authored after the release commit
-  and still uncommitted; its row names the tree it was cut from
-  (HEAD `80e3fe59271c5650111e9a72659288ab3fead2d5`) and its last-commit SHA is
-  `UNSET`. The post-commit audit pins it at the landed SHA.
+- `nvrtc-pin-first-only` is pinned at its landed commit
+  `22c34bccff7bda05936388c050b73b2f553c409a`; the wave it was cut from is
+  `80e3fe59271c5650111e9a72659288ab3fead2d5`.
 - driver-offline-preflight advances to `pinned` at its last authoring commit
   `7eeb14d4101a74a3ce888921788b8681cd29dbb1`; the four full-SHA identity-chain
   citations were already present. The post-commit audit corrected the stale
@@ -85,7 +86,7 @@ records provenance, not proof.
 | --- | --- | --- | --- | --- |
 | alpha-release-discipline | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | c14714639a3c10e298026248d7d398d03fc423d7 | pinned |
 | alternate-driver-support | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 6c90caa1d2140725a9cfecef1ae25d03c288249f | pinned |
-| driver-offline-preflight | 7eeb14d4101a74a3ce888921788b8681cd29dbb1 | 2026-12-25 | 526f1d916d6c9eb6f981f4cbe8e168ec9f361e10, e7edb3195ac005f44141638325e726735cdc3973, a03e4123f42357c3dded2f2abe719704ac4284ce, 107c1110a4d2defad8a6c8e91f38e81ead25d367 | pinned |
+| driver-offline-preflight | 22c34bccff7bda05936388c050b73b2f553c409a | 2026-12-25 | 526f1d916d6c9eb6f981f4cbe8e168ec9f361e10, e7edb3195ac005f44141638325e726735cdc3973, a03e4123f42357c3dded2f2abe719704ac4284ce, 107c1110a4d2defad8a6c8e91f38e81ead25d367 | pinned |
 | evidence-governance-addenda | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e, 36ebf8bc7cf4b7b66dea07dd5737239dea830369, 526f1d916d6c9eb6f981f4cbe8e168ec9f361e10, 83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8 | pinned |
 | inkling2-coda-continuation | 4ca27d0816dfddf81c70ebdc2612c471d5b3f696 | 2026-12-22 | none | recorded-no-citations |
 | inkling2-coda-entry | c6f2d5ff24f1ce4c8337e2855c4ae6feb4e3d66f | 2026-12-22 | none | recorded-no-citations |
@@ -110,8 +111,8 @@ records provenance, not proof.
 | inkling2-text-chat-prompt | ad52f0694753b4ceab60a90348e14abd22ceab7d | 2026-12-22 | none | recorded-no-citations |
 | inkling2-text-output-dialect | 278c5e16e5c6e2c3ea3483480ac382f977baf09d | 2026-12-22 | none | recorded-no-citations |
 | local-inference-2026 | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
-| nvrtc-generation-selection | 36ebf8bc7cf4b7b66dea07dd5737239dea830369 | 2026-12-25 | none | recorded-no-citations |
-| nvrtc-pin-first-only | UNSET (cut from 80e3fe59271c5650111e9a72659288ab3fead2d5; uncommitted) | 2026-12-25 | none | new-this-wave |
+| nvrtc-generation-selection | 22c34bccff7bda05936388c050b73b2f553c409a | 2026-12-25 | none | recorded-no-citations |
+| nvrtc-pin-first-only | 22c34bccff7bda05936388c050b73b2f553c409a | 2026-12-25 | none | pinned |
 | product-accelerator | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-core | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-efficiency | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
@@ -152,7 +153,7 @@ records provenance, not proof.
   authored at and which full SHAs it cites; it binds no requirement to its coded
   work and proves no requirement.
 - It does **not** replace `CHECKSUMS.sha256`. That inventory hashes the shipped
-  tree for the framework CI (77 digests over `git ls-files scripts/ hub/`); its
+  tree for the framework CI (77 digests over `git ls-files scripts/`); its
   checksums gate is OK. It is generated at end-of-diff, not by this manifest.
 - The **AIGGP gate that enforces this tracking is not yet wired**. The 30-gate
   suite carries no provenance gate; the requirement that every change package

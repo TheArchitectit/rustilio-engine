@@ -2,8 +2,11 @@
 
 ### Requirement: Multi-generation compilation
 
-The CUDA backend SHALL compile the kernel with every discoverable NVRTC
-generation and load the first PTX the device accepts.
+With no explicit pin set, the CUDA backend SHALL attempt each discoverable
+NVRTC generation newest-first, compiling the next only after the previous PTX
+is rejected, and load the first PTX the device accepts. With `RUSTILIO_NVRTC`
+set the pin is the whole candidate set (`nvrtc-sel-02`, first-only per the
+companion `nvrtc-pin-first-only` package).
 <!-- id: nvrtc-sel-01 -->
 
 #### Scenario: newer toolkit rejected

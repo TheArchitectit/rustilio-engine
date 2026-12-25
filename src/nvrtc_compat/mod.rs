@@ -255,7 +255,10 @@ pub fn select<T>(
             Some(&pin),
         );
     }
-    let candidates = candidates();
+    // One env read decides the policy (GAP-DRV-07): the unpinned list is built
+    // from discovery only, never from `candidates()`, which re-reads
+    // `RUSTILIO_NVRTC` and could re-insert a pin this branch already saw absent.
+    let candidates = order_candidates(None, discover());
     select_from(
         &candidates,
         source,

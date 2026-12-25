@@ -3,7 +3,9 @@
 Requirement IDs `drv-pf-01..12` live in
 [`specs/driver-offline-preflight/spec.md`](specs/driver-offline-preflight/spec.md).
 This package records the reviewed shape plus the 2026-12-25 NVRTC seam
-addendum: every implementation row in [`tasks.md`](tasks.md) is unchecked and
+addendum: every cargo-driven implementation row in [`tasks.md`](tasks.md) is
+unchecked (the three inspected rows a post-commit audit ticked are named
+there) and
 no requirement is verified. The disposition column records the current state; the evidence class
 is the class each row would need to close, and no row is closed by plan text.
 
@@ -55,8 +57,8 @@ evidence, and builds-paused leaves every cargo-driven proof `NOT_RUN`.
 - **pin-policy-split (GAP-DRV-07)** -- exit implemented on code at this commit;
   proof NOT_RUN(builds paused). The preflight states and enforces the offline
   first-only pin policy, and the runtime `select` now enforces the same policy
-  (`src/nvrtc_compat/mod.rs:241-262`, with the first-only attempt list taken from the `pinned` argument at the
-  `select_from` seam `:276-311` and the pinned refusal `:316-322`). Its
+  (`src/nvrtc_compat/mod.rs:241-270`, with the first-only attempt list taken from the `pinned` argument at the
+  `select_from` seam `:279-314` and the pinned refusal `:319-324`). Its
   companion package [`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md)
   carries the modified `nvrtc-sel-02` delta and the seam test; the design
   addendum #3 records the exit. The exit is on code only: the cargo row stays

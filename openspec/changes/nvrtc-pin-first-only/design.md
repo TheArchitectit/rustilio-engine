@@ -29,7 +29,8 @@ rejected, and the first PTX the device accepts is kept (nvrtc-sel-01).
 
 `select` (`src/nvrtc_compat/mod.rs:241`) branches on `override_path()`
 (`:246`) before touching discovery. When pinned it delegates with the attempt
-list `std::slice::from_ref(&pin)`; when unpinned it builds `candidates()` and
+list `std::slice::from_ref(&pin)`; when unpinned it builds the ordered list
+from `discover()` alone (`order_candidates(None, discover())`, one env read) and
 delegates with that list. The loop lives in the private seam
 
 ```
@@ -48,7 +49,7 @@ the pin or advance past a rejected pin.
 ## Refusal
 
 A pinned failure returns `Error::Backend` from `pinned_refusal`
-(`src/nvrtc_compat/mod.rs:319`):
+(`src/nvrtc_compat/mod.rs:319-324`):
 
 ```
 CUDA NVRTC: pinned RUSTILIO_NVRTC library {pin} produced no usable PTX
@@ -57,9 +58,10 @@ discovered candidates were not tried (first-only pin policy, GAP-DRV-07)
 ```
 
 The blocker is the retained compile error (which keeps the nvrtc-sel-04
-wording) or the device rejection reason. An empty pinned attempt list cannot
-occur through `select`, which always passes the pin; the seam refuses it with
-the same pinned error so the invariant holds on its own.
+wording) or the device rejection reason. When `pinned` is `Some`, `select_from`
+derives the attempt list from the pin itself, so an empty pinned list is
+structurally impossible; the empty-attempt refusal (`:291-295`) applies only to
+the unpinned path and keeps the existing no-candidate wording.
 
 Unpinned refusals are unchanged: `no_usable_ptx`
 (`src/nvrtc_compat/mod.rs:329`) keeps its byte-identical wording, and the empty
@@ -68,7 +70,7 @@ RUSTILIO_NVRTC" refusal.
 
 ## The seam test
 
-`pin_policy_tests` (`src/nvrtc_compat/mod.rs:334-335`, declared `#[cfg(test)]`)
+`pin_policy_tests` (`src/nvrtc_compat/mod.rs:336-337`, declared `#[cfg(test)]`)
 carries two always-run unit tests in `src/nvrtc_compat/pin_policy_tests.rs`, no
 `#[ignore]`, no real library and no device:
 

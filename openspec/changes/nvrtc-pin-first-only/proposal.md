@@ -58,7 +58,7 @@ one stated policy enforced in both paths with a test.
 
 ### Modified Capabilities
 
-- `nvrtc-pin-first-only`: the modified `nvrtc-sel-01` (no-pin scope) and
+- `nvrtc-generation-selection` (package `nvrtc-pin-first-only`): the modified `nvrtc-sel-01` (no-pin scope) and
   `nvrtc-sel-02` (first-only) explicit-override contract, pinned to first-only
   in both the offline and runtime paths.
 
