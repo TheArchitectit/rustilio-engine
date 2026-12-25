@@ -63,6 +63,28 @@ Rust test stays `NOT_RUN` until the paused builds resume.
 
 Already corrected before this record landed (`d76f2f7`).
 
+## Release v0.1.0-alpha.7 and its note (post-release audit)
+
+The note is tagged and is not rewritten; this record carries its four
+audit faults.
+
+- The note does not say that window #7 is itself over the limit. The note
+  commit counts as a tracked change here — it demotes the old
+  `## Latest alpha: v0.1.0-alpha.6` heading, so the note block is no longer
+  stripped and the commit is not excluded as every earlier note commit was —
+  and window #7 closes with six counted changes against `max_changes: 5`. The
+  gate therefore prints `WARNING: release v0.1.0-alpha.7 recovered an
+  overrun: window count=6 reached limit=5` beside the PASS. A purely
+  appending note stays free; renaming the previous heading does not.
+- "Close release windows #6 and #7" overstates: window #6 was already closed
+  by the `v0.1.0-alpha.6` tag; alpha.7 records its dated correction.
+- Only the alpha.3 phantom notice is recorded verbatim in `ops/ci/GATES.md`;
+  the alpha.5 and alpha.6 phantom notices are confirmed by the window counts
+  and by replaying the pre-fix `>=` comparison at those tags, not by a
+  recorded transcript.
+- The window-#6 sentence is not exhaustive: `9b8ca24` and `cce13f5` are two
+  further counted window-#6 changes this record itself lists.
+
 ## Known remainders from the same review
 
 - `03-engine-integration-design.md:185` cites `src/main.rs:92` for the
