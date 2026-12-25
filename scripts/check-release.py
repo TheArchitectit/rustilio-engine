@@ -339,8 +339,8 @@ def candidate_mode(ctx, releases, count, total, excluded, limit, candidate):
         raise Gate("candidate README: Changed reuses an earlier release's text", 1)
     warnings = recovered(releases, limit)
     if count >= limit:
-        warnings.append(overrun(count, limit, releases[-1].tag if releases else None)
-                        .replace("create ", "recover with "))
+        raise Gate(overrun(count, limit, releases[-1].tag if releases else None)
+                   .replace("create ", "recover with "), 1)
     return finish(count, total, excluded, limit,
                   releases[-1].tag if releases else None, ctx.head, expected, candidate, warnings)
 

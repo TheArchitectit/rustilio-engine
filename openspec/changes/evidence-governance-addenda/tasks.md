@@ -93,9 +93,10 @@ section at the end of this file). This is a record, not a new task row.
 - [ ] 2.7 Cut the release required by this window before any further change
   package. The over-limit state is refused in every mode, candidate included
   (`O-REV-5`). Cut 2026-12-25 at `0feaba0753ccb52d0b001f899c73848c39e49f7a`
-  (tags `v0.1.0-alpha.1` + `v0.1.0` pushed). The O-REV-5 refusal clause is still
-  open implementation debt (LI-04/LI-05: candidate mode warns and exits 0 at
-  count > limit in `scripts/check-release.py`); the audit decides this tick.
+  (tags `v0.1.0-alpha.1` + `v0.1.0` pushed). The O-REV-5 refusal clause is now
+  implemented: `scripts/check-release.py` candidate mode refuses at count >=
+  limit (LI-04 closed; `python3 -B tests/test_release.py` measured 33 tests OK
+  at the fix commit); the audit decides this tick.
 - [x] 2.8 Create `openspec/SHA-PROVENANCE.md` with one entry per active change
   package (`ops-sha-01`). Each entry's authored-at tree SHA is `UNSET` until the
   release commit exists; existing citations are pinned to full 40-hex SHAs and
@@ -405,10 +406,10 @@ box open.
   schema now documents `file_glob` (`docs/RELEASING.md:84`). Tick by the
   post-commit audit.
 - **2.7 / 5.7** — the release cut is DONE: tags `v0.1.0-alpha.1` and `v0.1.0`
-  are cut and pushed at `0feaba0753ccb52d0b001f899c73848c39e49f7a`. 2.7 keeps
-  its O-REV-5 clause open (candidate mode still warns instead of refusing at
-  count > limit — LI-04/LI-05); 5.7's version-truth condition holds and the
-  gate reports OK. Tick only by the post-commit audit.
+  are cut and pushed at `0feaba0753ccb52d0b001f899c73848c39e49f7a`. 2.7's
+  O-REV-5 clause is implemented at the LI-04 fix commit (candidate mode now
+  refuses at count >= limit — LI-04/LI-05 closed); 5.7's version-truth
+  condition holds and the gate reports OK. Tick only by the post-commit audit.
 - **3.1-3.6** — still design-open: Wave 3 (test doubles, negative controls,
   marker binding) is implementation work not done by this pass.
 - **4.1-4.4** — still `NOT_RUN` by design until builds resume.

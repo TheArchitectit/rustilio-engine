@@ -269,13 +269,41 @@ class TestCountingAndLimits(GateCase):
         self.fx.commit("mixed", "src/mixed.txt", "docs/qa/automated-runs/run2.log")
         self.assertFail(self.fx.run(), "count=1", "limit=1")
 
-    def test_threshold_fails_and_early_release_passes(self) -> None:
+    def test_threshold_refused_in_default_and_candidate_modes(self) -> None:
         self.fx.install(policy='{"max_changes": 2}')
         self.fx.change("src/one.txt")
         self.fx.change("src/two.txt")
-        self.assertFail(self.fx.run(), "count=2", "limit=2", "cadence overrun")
+        self.assertFail(self.fx.run(), "count=2", "limit=2", "cadence overrun",
+                        "create v0.1.0-alpha.1")
         self.fx.note(1, "Ship the first two substantive fixture changes together.")
-        self.assertPass(self.fx.run("--candidate", "v0.1.0-alpha.1"))
+        candidate = self.fx.run("--candidate", "v0.1.0-alpha.1")
+        self.assertFail(candidate, "count=2", "limit=2", "cadence overrun",
+                        "recover with v0.1.0-alpha.1")
+        self.assertNotIn("WARNING", candidate.stdout + candidate.stderr)
+
+    def test_release_below_limit_passes_and_reports_remaining_budget(self) -> None:
+        self.fx.install(policy='{"max_changes": 3}')
+        self.fx.change("src/one.txt")
+        proc = self.fx.run()
+        self.assertPass(proc)
+        self.assertIn("remaining=2", proc.stdout)
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        candidate = self.fx.run("--candidate", "v0.1.0-alpha.1")
+        self.assertPass(candidate)
+        self.assertIn("remaining=2", candidate.stdout)
+        # The spec scenario requires at least one validated release to exist.
+        self.fx.tag("v0.1.0-alpha.1")
+        self.fx.change("src/two.txt")
+        self.fx.change("src/three.txt")
+        tagged = self.fx.run()
+        self.assertPass(tagged)
+        self.assertIn("latest=v0.1.0-alpha.1", tagged.stdout)
+        self.assertIn("remaining=1", tagged.stdout)
+        self.fx.note(2, "Add two more substantive fixture changes and their release note.")
+        candidate2 = self.fx.run("--candidate", "v0.1.0-alpha.2")
+        self.assertPass(candidate2)
+        self.assertIn("latest=v0.1.0-alpha.1", candidate2.stdout)
+        self.assertIn("remaining=1", candidate2.stdout)
 
     def test_after_tag_window_limit_fails(self) -> None:
         self.fx.install(policy='{"max_changes": 2}')
@@ -297,14 +325,30 @@ class TestCountingAndLimits(GateCase):
             self.fx.run("--candidate", "v0.1.0-alpha.2"), "v0.1.0-alpha.1"
         )
 
-    def test_overdue_recovery_warns(self) -> None:
+    def test_over_limit_candidate_is_refused(self) -> None:
         self.fx.install(policy='{"max_changes": 2}')
         for name in ("one", "two", "three"):
             self.fx.change(f"src/{name}.txt")
         self.fx.note(1, "Recover the delayed first alpha release after three changes.")
         proc = self.fx.run("--candidate", "v0.1.0-alpha.1")
+        self.assertFail(proc, "count=3", "limit=2", "cadence overrun",
+                        "recover with v0.1.0-alpha.1")
+        self.assertNotIn("WARNING", proc.stdout + proc.stderr)
+
+    def test_closed_window_over_limit_is_recorded_not_passed(self) -> None:
+        self.fx.install(policy='{"max_changes": 2}')
+        for name in ("one", "two", "three"):
+            self.fx.change(f"src/{name}.txt")
+        self.fx.note(1, "Recover the delayed first alpha release after three changes.")
+        self.fx.tag("v0.1.0-alpha.1")
+        proc = self.fx.run()
         self.assertPass(proc)
-        self.assertIn("overrun", proc.stdout)
+        self.assertIn("recovered an overrun", proc.stdout)
+        self.assertIn("window count=3", proc.stdout)
+        self.assertIn("limit=2", proc.stdout)
+        self.fx.change("src/four.txt")
+        self.fx.change("src/five.txt")
+        self.assertFail(self.fx.run(), "count=2", "limit=2", "cadence overrun")
 
     def test_trailing_blank_readme_edit_counts(self) -> None:
         self.fx.change("src/one.txt")

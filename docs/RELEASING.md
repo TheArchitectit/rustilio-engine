@@ -77,7 +77,7 @@ Expect a pass with `count=0` and `latest=v0.1.0-alpha.N`. Confirm the tag is in 
 - **README failure.** Fix the heading or the two plain lines. Do not add a second heading or decorative fields.
 - **Prevention failure.** Fix the named local regression test or its registry evidence in a reviewed change. Never delete, skip or weaken a named test to get green. The static workflow regression blocks any `.yml` or `.yaml` under `.github/workflows/` that carries the `cuda-nvdriver` basename or an `nvdriver` / `nvidia_rs` / GPU-lane marker, whatever its trigger; a relocated `.yml.disabled` template and unrelated CI are allowed.
 
-The gate never rewrites history to hide an overrun. A release that reaches or exceeds the limit is allowed only with the visible overdue warning.
+The gate never rewrites history to hide an overrun. An open window or a candidate at or above the limit is refused, not warned; only a window already closed by a validated tag, which cannot be rewritten, is recorded as a labelled overdue-recovery notice.
 
 ## Record a failure
 
