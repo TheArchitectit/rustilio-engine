@@ -1,0 +1,523 @@
+#!/usr/bin/env python3
+"""Black-box tests for scripts/check-release.py on temporary Git repositories."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+AUDIT = Path(__file__).resolve().parent.parent
+SOURCE_SCRIPT = AUDIT / "scripts" / "check-release.py"
+BASE_LITERAL = "c14714639a3c10e298026248d7d398d03fc423d7"
+VERIFY = "python3 -B tests/test_release.py passes on the fixture repository."
+NOTE = (
+    "# Fixture\n\nNo release yet.\n\n## Latest alpha: {tag}\n"
+    "Changed: {changed}\n\nVerify: {verify}\n"
+)
+STUB_OK = (
+    "import sys\n"
+    "print('PASS prevention gate: rows=1 named_tests=1 registry=AIGGP append_only=clean')\n"
+    "sys.exit(0)\n"
+)
+
+
+def install_files(root: Path, base: str, policy: str, prevention: str | None) -> None:
+    scripts = root / "scripts"
+    scripts.mkdir(parents=True, exist_ok=True)
+    text = SOURCE_SCRIPT.read_text(encoding="utf-8")
+    if BASE_LITERAL not in text:
+        raise AssertionError("check-release.py lost its BASE literal")
+    (scripts / "check-release.py").write_text(
+        text.replace(BASE_LITERAL, base), encoding="utf-8"
+    )
+    helper = SOURCE_SCRIPT.parent / "release_notes.py"
+    if helper.is_file():
+        shutil.copy(helper, scripts / "release_notes.py")
+    (scripts / "release-policy.json").write_text(policy, encoding="utf-8")
+    path = root / "tests" / "test_prevention.py"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if prevention is None:
+        path.unlink(missing_ok=True)
+    else:
+        path.write_text(prevention, encoding="utf-8")
+
+
+class Fixture:
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        root.mkdir(parents=True, exist_ok=True)
+        self.env = os.environ.copy()
+        self.env.update(
+            GIT_CONFIG_NOSYSTEM="1",
+            GIT_CONFIG_GLOBAL=str(root.parent / "gitconfig"),
+            GIT_AUTHOR_NAME="Fixture",
+            GIT_AUTHOR_EMAIL="fixture@example.invalid",
+            GIT_COMMITTER_NAME="Fixture",
+            GIT_COMMITTER_EMAIL="fixture@example.invalid",
+            GIT_TERMINAL_PROMPT="0",
+        )
+        self.env.pop("GIT_DIR", None)
+        self.env.pop("GIT_WORK_TREE", None)
+        (root.parent / "gitconfig").write_text("", encoding="utf-8")
+        self.git("init", "-q", "-b", "main")
+        self.write("Cargo.toml", '[package]\nname = "fixture"\nversion = "0.1.0"\n')
+        self.write("README.md", "# Fixture\n\nNo release yet.\n")
+        self.commit("root", "Cargo.toml", "README.md")
+        self.write("src/base.txt", "base\n")
+        self.commit("base", "src/base.txt")
+        self.base = self.rev()
+        self.install()
+
+    def git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+        proc = subprocess.run(
+            ["git", "-C", str(self.root), *args],
+            env=self.env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        if check and proc.returncode != 0:
+            raise AssertionError(proc.stderr.decode("utf-8", "replace"))
+        return proc
+
+    def rev(self, ref: str = "HEAD") -> str:
+        return self.git("rev-parse", ref).stdout.decode().strip()
+
+    def write(self, rel: str, text: str) -> None:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def commit(self, message: str, *paths: str) -> None:
+        if paths:
+            self.git("add", "--", *paths)
+        self.git("commit", "-qm", message)
+
+    def empty(self, message: str) -> None:
+        self.git("commit", "--allow-empty", "-qm", message)
+
+    def change(self, rel: str, message: str | None = None) -> None:
+        self.write(rel, "change\n")
+        self.commit(message or rel, rel)
+
+    def note(self, number: int, changed: str, verify: str = VERIFY) -> None:
+        self.write(
+            "README.md",
+            NOTE.format(tag=f"v0.1.0-alpha.{number}", changed=changed, verify=verify),
+        )
+        self.commit(f"note {number}", "README.md")
+
+    def tag(self, name: str, annotated: bool = False, rev: str = "HEAD") -> None:
+        if annotated:
+            self.git("tag", "-a", name, "-m", name, rev)
+        else:
+            self.git("tag", name, rev)
+
+    def install(
+        self,
+        base: str | None = None,
+        policy: str = '{"max_changes": 5}',
+        prevention: str | None = STUB_OK,
+    ) -> None:
+        install_files(self.root, base or self.base, policy, prevention)
+
+    def run(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, "-B", "scripts/check-release.py", *args],
+            cwd=str(self.root),
+            env=self.env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+
+class GateCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="release-gate-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.fx = Fixture(self.tmp / "repo")
+
+    def fresh(self) -> Fixture:
+        path = Path(tempfile.mkdtemp(prefix="repo-", dir=self.tmp)) / "repo"
+        return Fixture(path)
+
+    def assertPass(self, proc: subprocess.CompletedProcess) -> None:
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("PASS", proc.stdout)
+
+    def assertFail(self, proc: subprocess.CompletedProcess, *words: str) -> None:
+        output = proc.stdout + proc.stderr
+        self.assertNotEqual(proc.returncode, 0, output)
+        self.assertIn("FAIL", output)
+        for word in words:
+            self.assertIn(word, output)
+
+
+class TestBootstrapAndCandidate(GateCase):
+    def test_bootstrap_count_and_candidate(self) -> None:
+        self.fx.change("src/one.txt")
+        proc = self.fx.run()
+        self.assertPass(proc)
+        self.assertIn("count=1", proc.stdout)
+        self.assertIn("latest=none", proc.stdout)
+        self.assertIn("next=v0.1.0-alpha.1", proc.stdout)
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        self.assertFail(self.fx.run(), "before any alpha tag")
+        candidate = self.fx.run("--candidate", "v0.1.0-alpha.1")
+        self.assertPass(candidate)
+        self.assertIn("candidate=v0.1.0-alpha.1", candidate.stdout)
+
+    def test_candidate_needs_substantive_change(self) -> None:
+        self.fx.note(1, "Only a release note exists in this window.")
+        self.assertFail(self.fx.run("--candidate", "v0.1.0-alpha.1"), "substantive")
+
+    def test_default_rejects_stray_heading_before_first_tag(self) -> None:
+        self.fx.note(1, "Add a release note before any tag exists.")
+        self.assertFail(self.fx.run(), "before any alpha tag")
+
+    def test_candidate_is_read_only(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        before = {
+            "refs": self.fx.git("for-each-ref").stdout,
+            "status": self.fx.git("status", "--porcelain").stdout,
+            "head": self.fx.rev(),
+        }
+        hashes = {
+            name: hashlib.sha256((self.fx.root / name).read_bytes()).hexdigest()
+            for name in ("README.md", "Cargo.toml")
+        }
+        self.assertPass(self.fx.run("--candidate", "v0.1.0-alpha.1"))
+        self.assertEqual(self.fx.git("for-each-ref").stdout, before["refs"])
+        self.assertEqual(self.fx.git("status", "--porcelain").stdout, before["status"])
+        self.assertEqual(self.fx.rev(), before["head"])
+        for name, digest in hashes.items():
+            self.assertEqual(
+                hashlib.sha256((self.fx.root / name).read_bytes()).hexdigest(), digest
+            )
+
+
+class TestHistoryPreconditions(GateCase):
+    def test_dirty_worktree_and_index(self) -> None:
+        self.fx.change("src/one.txt")
+        (self.fx.root / "README.md").write_text("# changed\n", encoding="utf-8")
+        self.assertFail(self.fx.run(), "tracked files are modified", "README.md")
+        self.fx.git("checkout", "--", "README.md")
+        self.assertPass(self.fx.run())
+        self.fx.write("src/one.txt", "staged\n")
+        self.fx.git("add", "src/one.txt")
+        self.assertFail(self.fx.run(), "tracked files are modified", "src/one.txt")
+
+    def test_shallow_repository(self) -> None:
+        self.fx.change("src/one.txt")
+        clone = self.tmp / "shallow"
+        subprocess.run(
+            ["git", "clone", "-q", "--depth", "1", f"file://{self.fx.root}", str(clone)],
+            env=self.fx.env,
+            check=True,
+        )
+        install_files(clone, self.fx.base, '{"max_changes": 5}', STUB_OK)
+        proc = subprocess.run(
+            [sys.executable, "-B", "scripts/check-release.py"],
+            cwd=str(clone),
+            env=self.fx.env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("shallow", proc.stdout + proc.stderr)
+
+    def test_missing_base(self) -> None:
+        self.fx.install(base="0" * 40)
+        self.assertFail(self.fx.run(), "is missing")
+
+    def test_merge_counts_once(self) -> None:
+        self.fx.git("checkout", "-q", "-b", "side")
+        self.fx.change("src/side.txt")
+        self.fx.git("checkout", "-q", "main")
+        self.fx.git("merge", "-q", "--no-ff", "side", "-m", "merge side")
+        proc = self.fx.run()
+        self.assertPass(proc)
+        self.assertIn("count=1", proc.stdout)
+
+    def test_cargo_version_stays(self) -> None:
+        self.fx.write("Cargo.toml", '[package]\nname = "fixture"\nversion = "0.2.0"\n')
+        self.fx.commit("bump", "Cargo.toml")
+        self.assertFail(self.fx.run(), "must stay 0.1.0")
+
+
+class TestCountingAndLimits(GateCase):
+    def test_log_only_and_empty_exclusions(self) -> None:
+        self.fx.install(policy='{"max_changes": 1}')
+        self.fx.write("docs/qa/automated-runs/run.log", "log\n")
+        self.fx.commit("log", "docs/qa/automated-runs/run.log")
+        proc = self.fx.run()
+        self.assertPass(proc)
+        self.assertIn("count=0", proc.stdout)
+        self.fx.empty("empty")
+        self.assertIn("count=0", self.fx.run().stdout)
+        self.fx.write("src/mixed.txt", "code\n")
+        self.fx.write("docs/qa/automated-runs/run2.log", "log\n")
+        self.fx.commit("mixed", "src/mixed.txt", "docs/qa/automated-runs/run2.log")
+        self.assertFail(self.fx.run(), "count=1", "limit=1")
+
+    def test_threshold_fails_and_early_release_passes(self) -> None:
+        self.fx.install(policy='{"max_changes": 2}')
+        self.fx.change("src/one.txt")
+        self.fx.change("src/two.txt")
+        self.assertFail(self.fx.run(), "count=2", "limit=2", "cadence overrun")
+        self.fx.note(1, "Ship the first two substantive fixture changes together.")
+        self.assertPass(self.fx.run("--candidate", "v0.1.0-alpha.1"))
+
+    def test_after_tag_window_limit_fails(self) -> None:
+        self.fx.install(policy='{"max_changes": 2}')
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.assertPass(self.fx.run())
+        self.fx.change("src/two.txt")
+        self.fx.change("src/three.txt")
+        self.assertFail(self.fx.run(), "count=2", "limit=2", "cadence overrun")
+
+    def test_candidate_audits_prior_releases(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "v0.1.0-alpha.1")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.fx.change("src/two.txt")
+        self.fx.note(2, "Add the second substantive fixture change for a new window.")
+        self.assertFail(
+            self.fx.run("--candidate", "v0.1.0-alpha.2"), "v0.1.0-alpha.1"
+        )
+
+    def test_overdue_recovery_warns(self) -> None:
+        self.fx.install(policy='{"max_changes": 2}')
+        for name in ("one", "two", "three"):
+            self.fx.change(f"src/{name}.txt")
+        self.fx.note(1, "Recover the delayed first alpha release after three changes.")
+        proc = self.fx.run("--candidate", "v0.1.0-alpha.1")
+        self.assertPass(proc)
+        self.assertIn("overrun", proc.stdout)
+
+    def test_trailing_blank_readme_edit_counts(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.write("README.md", "# Fixture\n\nNo release yet.\n\n\n")
+        self.fx.commit("trailing blanks", "README.md")
+        proc = self.fx.run()
+        self.assertPass(proc)
+        self.assertIn("count=2", proc.stdout)
+
+    def test_appended_note_with_blank_separator_is_free(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.write("README.md", NOTE.format(
+            tag="v0.1.0-alpha.1",
+            changed="Add the first substantive fixture change and its release note.",
+            verify=VERIFY))
+        self.fx.commit("note 1", "README.md")
+        proc = self.fx.run("--candidate", "v0.1.0-alpha.1")
+        self.assertPass(proc)
+        self.assertIn("count=1", proc.stdout)
+
+    def test_repeated_cycles_and_note_mismatch(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.assertPass(self.fx.run())
+        self.fx.write("README.md", NOTE.format(
+            tag="v0.1.0-alpha.1", changed="A rewritten note that drifts from the tag.",
+            verify=VERIFY))
+        self.fx.commit("drift", "README.md")
+        self.assertFail(self.fx.run(), "no longer matches")
+        self.fx.change("src/two.txt")
+        self.fx.note(2, "Add the second substantive fixture change for a new window.")
+        self.assertPass(self.fx.run("--candidate", "v0.1.0-alpha.2"))
+        self.fx.tag("v0.1.0-alpha.2", annotated=True)
+        proc = self.fx.run()
+        self.assertPass(proc)
+        self.assertIn("latest=v0.1.0-alpha.2", proc.stdout)
+        self.assertIn("count=0", proc.stdout)
+
+
+class TestReadmeValidation(GateCase):
+    def test_version_only_placeholder_and_hidden_fields(self) -> None:
+        cases = {
+            "version": ("v0.1.0-alpha.1", "version"),
+            "backtick": ("`TODO`", "trivial"),
+            "comment": ("<!-- placeholder -->", "hidden"),
+            "comment_words": ("<!-- updated the hidden loader -->", "hidden"),
+            "bump_template": ("Bump version 0.1.0-alpha.12", "version"),
+            "punct_version": ("...v0.1.0-alpha.1...", "version"),
+        }
+        for name, (changed, expected) in cases.items():
+            with self.subTest(name=name):
+                fx = self.fresh()
+                fx.change("src/one.txt")
+                fx.note(1, changed)
+                self.assertFail(
+                    fx.run("--candidate", "v0.1.0-alpha.1"), expected
+                )
+
+    def test_missing_blank_between_note_fields_fails(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.write("README.md", "# Fixture\n\nNo release yet.\n\n"
+                      "## Latest alpha: v0.1.0-alpha.1\n"
+                      "Changed: Add the first substantive fixture change.\n"
+                      "Verify: python3 -B tests/test_release.py passes.\n")
+        self.fx.commit("note without blank line", "README.md")
+        self.assertFail(self.fx.run("--candidate", "v0.1.0-alpha.1"), "blank line between them")
+
+    def test_fake_heading_in_code_fence_is_ignored(self) -> None:
+        fx = self.fresh()
+        fx.change("src/one.txt")
+        fx.write("README.md", "# Fixture\n\n```\n## Latest alpha: v0.1.0-alpha.1\n"
+                 "Changed: Fake release note hidden in code.\nVerify: none.\n```\n")
+        fx.commit("fake", "README.md")
+        self.assertFail(fx.run("--candidate", "v0.1.0-alpha.1"), "missing")
+
+    def test_unchanged_note_and_tag_only_release(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.fx.change("src/two.txt")
+        self.fx.note(2, "Add the second substantive fixture change for a new window.")
+        self.fx.empty("tag holder")
+        self.fx.tag("v0.1.0-alpha.2")
+        self.assertFail(self.fx.run(), "unchanged")
+
+    def test_note_only_tag_is_not_a_release(self) -> None:
+        self.fx.note(1, "Only a release note exists in this window.")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.assertFail(self.fx.run(), "no substantive change")
+
+    def test_cosmetic_variant_counts_as_reuse(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Update the loader cache path.")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.fx.change("src/two.txt")
+        self.fx.note(2, "Update the loader cache path!")
+        self.assertFail(self.fx.run("--candidate", "v0.1.0-alpha.2"),
+                        "reuses an earlier release")
+
+    def test_missing_head_readme_fails(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.git("rm", "-q", "README.md")
+        self.fx.commit("drop readme")
+        self.assertFail(self.fx.run("--candidate", "v0.1.0-alpha.1"),
+                        "README.md is missing")
+
+
+class TestTagsAndCandidates(GateCase):
+    def test_annotated_tag_passes(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        self.fx.tag("v0.1.0-alpha.1", annotated=True)
+        self.assertPass(self.fx.run())
+
+    def test_bad_tag_names_rejected(self) -> None:
+        for name in (
+            "v0.1.0-alpha",
+            "v0.1.0-alpha.0",
+            "v0.1.0-alpha.01",
+            "v0.1.0-alpha.x",
+                    ):
+            with self.subTest(name=name):
+                fx = self.fresh()
+                fx.change("src/one.txt")
+                fx.tag(name)
+                self.assertFail(fx.run(), "tag")
+
+    def test_gap_out_of_order_off_line_and_pre_base_tags(self) -> None:
+        fx = self.fresh()
+        fx.change("src/one.txt")
+        fx.tag("v0.1.0-alpha.2")
+        self.assertFail(fx.run(), "gap")
+        fx = self.fresh()
+        fx.change("src/one.txt")
+        fx.note(1, "Add the first substantive fixture change and its release note.")
+        fx.tag("v0.1.0-alpha.1")
+        fx.tag("v0.1.0-alpha.2", annotated=True)
+        self.assertFail(fx.run(), "out of order")
+        fx = self.fresh()
+        fx.git("checkout", "-q", "-b", "side")
+        fx.change("src/side.txt")
+        fx.tag("v0.1.0-alpha.1")
+        fx.git("checkout", "-q", "main")
+        self.assertFail(fx.run(), "first-parent line")
+        fx = self.fresh()
+        fx.tag("v0.1.0-alpha.1", annotated=True, rev="HEAD^")
+        self.assertFail(fx.run(), "first-parent line")
+
+    def test_candidate_sequence_rules(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.assertFail(
+            self.fx.run("--candidate", "v0.1.0-alpha.1"), "out of sequence"
+        )
+        self.assertFail(
+            self.fx.run("--candidate", "v0.1.0-alpha.3"), "out of sequence"
+        )
+        self.assertFail(
+            self.fx.run("--candidate", "v0.1.0-alpha.2"), "no substantive"
+        )
+        self.assertFail(self.fx.run("--candidate", "0.1.0-alpha.2"), "malformed candidate")
+
+
+class TestPreventionAndConfig(GateCase):
+    def test_prevention_missing_and_nonzero(self) -> None:
+        self.fx.install(prevention=None)
+        self.assertFail(self.fx.run(), "test_prevention.py is missing")
+        self.fx.install(prevention="import sys\nsys.exit(1)\n")
+        self.assertFail(self.fx.run(), "prevention test failed")
+        self.fx.install(prevention="import sys\nprint('skipped')\nsys.exit(1)\n")
+        self.assertFail(self.fx.run(), "prevention test failed")
+        self.fx.install(prevention="import sys\nsys.exit(0)\n")
+        self.assertFail(self.fx.run(), "without a positive")
+
+    def test_refuses_cross_repo_script(self) -> None:
+        other = self.fresh()
+        self.fx.change("src/one.txt")
+        proc = subprocess.run(
+            [sys.executable, "-B", str(self.fx.root / "scripts" / "check-release.py")],
+            cwd=str(other.root),
+            env=self.fx.env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("another checkout", proc.stdout + proc.stderr)
+
+    def test_policy_validation_and_no_cli_override(self) -> None:
+        variants = (
+            '{"max_changes": 0}',
+            '{"max_changes": -1}',
+            '{"max_changes": true}',
+            '{"max_changes": 2.5}',
+            '{"max_changes": "5"}',
+            '{"other": 5}',
+            "not json",
+        )
+        for policy in variants:
+            with self.subTest(policy=policy):
+                fx = self.fresh()
+                fx.install(policy=policy)
+                proc = fx.run()
+                self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                self.assertIn("FAIL", proc.stdout + proc.stderr)
+        self.fx.install()
+        (self.fx.root / "scripts" / "release-policy.json").unlink()
+        self.assertEqual(self.fx.run().returncode, 2)
+        self.fx.install()
+        self.assertEqual(self.fx.run("--limit", "99").returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

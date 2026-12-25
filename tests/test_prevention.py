@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Prevention gate for the RUSTILIO alpha tree.
+
+Gate:       python3 -B tests/test_prevention.py
+Named test: python3 -B -m unittest tests.test_prevention.PreventionRegressionTests.test_no_driver_marked_workflow_under_actions
+
+Enforces the append-only AIGGP failure registry and genuinely executes every
+named regression_test; a name resolves only against unittest classes DEFINED IN
+THIS MODULE. Exit codes: 0 pass, 1 failure, 2 usage. The static regression
+blocks ANY .yml/.yaml under .github/workflows/ whose filename or text carries the
+cuda-nvdriver basename or an nvdriver / nvidia_rs / GPU-lane marker, regardless
+of trigger; a .yml.disabled template and unrelated CI are allowed. It never
+dispatches or touches the network, and leaves the underlying safety defects open.
+"""
+from __future__ import annotations
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+REGISTRY_REL = ".guardrails/failure-registry.jsonl"
+WORKFLOWS_REL = ".github/workflows"
+BASE = "c14714639a3c10e298026248d7d398d03fc423d7"  # fixed alpha base
+CORE_FIELDS = ("failure_id", "timestamp", "category", "severity", "error_message",
+               "root_cause", "affected_files", "fix_commit", "regression_pattern",
+               "prevention_rule", "status")
+EXTRA_FIELDS = ("evidence", "spec_path", "regression_test")
+STRING_FIELDS = ("timestamp", "error_message", "root_cause", "fix_commit",
+                 "prevention_rule", "evidence", "regression_pattern")
+CATEGORIES = {"build", "runtime", "test", "type", "lint", "deploy", "config", "regression"}
+SEVERITIES = {"low", "medium", "high", "critical"}
+STATUSES = {"active", "resolved", "deprecated"}
+FAILURE_ID_RE = re.compile(r"^FAIL-[A-Za-z0-9-]+$")
+TEST_NAME_RE = re.compile(r"^[A-Za-z_]\w*\.[A-Za-z_]\w*$")
+SHA_RE = re.compile(r"^[0-9a-fA-F]{7,64}$")
+NAME_MARKER_RE = re.compile(r"(?i)cuda[-_]?nvdriver|nvdriver|nvidia_rs|gpu[-_]?lane")
+TEXT_MARKER_RE = re.compile(r"(?i)nvdriver|nvidia_rs|gpu[-_ ]?lane")
+def has_driver_marker(name: str, text: str) -> bool:
+    return bool(NAME_MARKER_RE.search(name) or TEXT_MARKER_RE.search(text))
+def scan_driver_workflows(root) -> list[str]:
+    """Return one line per alternate-driver/GPU-lane workflow under Actions."""
+    workflows = Path(root) / WORKFLOWS_REL
+    if not workflows.is_dir():
+        return []
+    violations: list[str] = []
+    for path in sorted(workflows.iterdir()):
+        if not path.is_file() or path.suffix.lower() not in (".yml", ".yaml"):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            violations.append(f"{path.name}: unreadable workflow (fail closed)")
+            continue
+        if has_driver_marker(path.name, text):
+            violations.append(f"{path.name}: alternate-driver/GPU-lane marker under .github/workflows/")
+    return violations
+def parse_registry(text: str):
+    rows, errors = [], []
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            errors.append(f"line {lineno}: blank line in strict JSONL")
+        elif line.startswith("#"):
+            errors.append(f"line {lineno}: comments are not allowed in strict JSONL")
+        else:
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError as exc:
+                errors.append(f"line {lineno}: invalid JSON ({exc.msg})")
+                continue
+            if isinstance(obj, dict):
+                rows.append((lineno, obj))
+            else:
+                errors.append(f"line {lineno}: row is not a JSON object")
+    if not rows and not errors:
+        errors.append("registry is empty: at least one failure row is required")
+    return rows, errors
+def pattern_errors(pattern, where: str) -> list[str]:
+    if not isinstance(pattern, str) or not pattern.strip():
+        return []  # reported by the nonempty-string check
+    try:
+        compiled = re.compile(pattern)
+    except re.error as exc:
+        return [f"{where}: regression_pattern is not a valid regex ({exc})"]
+    if compiled.search("") is not None:
+        return [f"{where}: regression_pattern is vacuous (matches an empty line)"]
+    return []
+def validate_rows(rows) -> list[str]:
+    errors, seen = [], set()
+    for lineno, row in rows:
+        where = f"line {lineno} ({row.get('failure_id', 'no-id')})"
+        for legacy in ("cause", "prevention"):
+            if legacy in row:
+                errors.append(f"{where}: legacy field {legacy!r}; use root_cause/prevention_rule")
+        for field in CORE_FIELDS + EXTRA_FIELDS:
+            if field not in row:
+                errors.append(f"{where}: missing required field {field!r}")
+        fid = row.get("failure_id")
+        if not isinstance(fid, str) or not FAILURE_ID_RE.match(fid):
+            errors.append(f"{where}: failure_id must match FAIL-<id>")
+        elif fid in seen:
+            errors.append(f"{where}: duplicate failure_id {fid}")
+        else:
+            seen.add(fid)
+        for field, allowed in (("category", CATEGORIES), ("severity", SEVERITIES), ("status", STATUSES)):
+            value = row.get(field)
+            if not isinstance(value, str) or value not in allowed:
+                errors.append(f"{where}: {field} not one of {sorted(allowed)}: {value!r}")
+        for field in STRING_FIELDS:
+            value = row.get(field)
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"{where}: {field} must be a nonempty string")
+        files = row.get("affected_files")
+        if not isinstance(files, list) or not files or any(
+                not isinstance(item, str) or not item.strip() for item in files):
+            errors.append(f"{where}: affected_files must be a nonempty list of paths")
+        name = row.get("regression_test")
+        if not isinstance(name, str) or not TEST_NAME_RE.match(name):
+            errors.append(f"{where}: regression_test must be an exact Class.method name")
+        spec = row.get("spec_path")
+        if not isinstance(spec, str) or not spec.strip():
+            errors.append(f"{where}: spec_path must be a nonempty repo-relative path")
+        elif spec.startswith("/") or ".." in Path(spec).parts:
+            errors.append(f"{where}: spec_path must be a repo-relative path: {spec!r}")
+        errors.extend(pattern_errors(row.get("regression_pattern"), where))
+    return errors
+def local_test_cases(module) -> list:
+    return [obj for obj in vars(module).values()
+            if isinstance(obj, type) and issubclass(obj, unittest.TestCase)
+            and obj is not unittest.TestCase and getattr(obj, "__module__", None) == module.__name__]
+def test_map(cases) -> dict:
+    loader, mapping = unittest.TestLoader(), {}
+    for case in cases:
+        for method in loader.getTestCaseNames(case):
+            mapping[f"{case.__name__}.{method}"] = (case, method)
+    return mapping
+def evaluate_result(result) -> list[str]:
+    """Reject anything that is not exactly one ordinary passing test."""
+    errors = []
+    if result.testsRun == 0:
+        errors.append("zero tests executed")
+    errors += [f"failure: {test.id()}" for test, _ in result.failures]
+    errors += [f"error: {test.id()}" for test, _ in result.errors]
+    errors += [f"skipped: {test.id()}" for test, _ in result.skipped]
+    errors += [f"expected failure is not a pass: {test.id()}" for test, _ in result.expectedFailures]
+    errors += [f"unexpected success: {test.id()}" for test in result.unexpectedSuccesses]
+    return errors
+def execute_named(name: str, mapping: dict) -> list[str]:
+    if name not in mapping:
+        return [f"unknown regression_test {name!r}: not defined in this module"]
+    case, method = mapping[name]
+    result = unittest.TestResult()
+    unittest.TestSuite([case(method)]).run(result)
+    return evaluate_result(result)
+def _git(root, *args):
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, env=env)
+def _blob(root, rev: str, path: str):
+    result = _git(root, "show", f"{rev}:{path}")
+    return result.stdout if result.returncode == 0 else None
+def resolved_commit_errors(root, rows) -> list[str]:
+    """A resolved row's fix_commit must be a real ancestor of HEAD."""
+    errors = []
+    for lineno, row in rows:
+        if row.get("status") != "resolved":
+            continue
+        commit = row.get("fix_commit")
+        if not isinstance(commit, str) or not commit.strip():
+            continue  # reported by validate_rows
+        where = f"line {lineno} ({row.get('failure_id', 'no-id')})"
+        if not SHA_RE.match(commit.strip()):
+            errors.append(f"{where}: fix_commit is not a commit SHA")
+            continue
+        if _git(root, "merge-base", "--is-ancestor", commit.strip(), "HEAD").returncode != 0:
+            errors.append(f"{where}: fix_commit {commit[:12]} is not an ancestor of HEAD")
+    return errors
+def registry_history_errors(root, base: str) -> list[str]:
+    """Earlier registry bytes must be an exact prefix of every later commit."""
+    root = Path(root)
+    if _git(root, "rev-parse", "--is-shallow-repository").stdout.strip() == b"true":
+        return ["repository is shallow: registry history is incomplete"]
+    if _git(root, "cat-file", "-e", f"{base}^{{commit}}").returncode != 0:
+        return [f"base {base[:9]} is absent: registry history cannot be audited"]
+    rev = _git(root, "rev-list", "--first-parent", "--reverse", f"{base}..HEAD")
+    if rev.returncode != 0:
+        return ["git rev-list failed: registry history cannot be audited"]
+    commits = [base] + rev.stdout.decode("utf-8", "replace").split()
+    previous = _blob(root, commits[0], REGISTRY_REL) or b""
+    errors = []
+    for commit in commits[1:]:
+        current = _blob(root, commit, REGISTRY_REL) or b""
+        if not current.startswith(previous):
+            errors.append(f"registry history rewritten at {commit[:9]}: earlier bytes edited or deleted")
+        previous = current
+    return errors
+def disk_extends_head(root, disk: bytes) -> list[str]:
+    head = _blob(root, "HEAD", REGISTRY_REL) or b""
+    return [] if disk.startswith(head) else [
+        "on-disk registry rewrites committed rows: it is not an append of HEAD's registry"]
+def run_gate(root, *, base: str = BASE, registry_path=None, test_cases=None):
+    """Validate the registry, run each named regression, audit append-only history.
+    ``base`` and ``test_cases`` are injection seams for isolated synthetic-repo tests.
+    """
+    root = Path(root)
+    registry_path = Path(registry_path) if registry_path else root / REGISTRY_REL
+    try:
+        disk = registry_path.read_bytes()
+    except OSError as exc:
+        return 1, [f"FAIL prevention gate: cannot read {REGISTRY_REL}: {exc}"]
+    if not disk.strip():
+        return 1, ["FAIL prevention gate: registry is empty; at least one failure row is required"]
+    errors = []
+    if not disk.endswith(b"\n"):
+        errors.append("registry must end with a newline after its last row")
+    try:
+        text = disk.decode("utf-8")
+    except UnicodeDecodeError:
+        return 1, ["FAIL prevention gate: registry is not valid UTF-8"]
+    rows, parse_errors = parse_registry(text)
+    errors.extend(parse_errors)
+    errors.extend(validate_rows(rows))
+    for lineno, row in rows:
+        spec = row.get("spec_path")
+        if not isinstance(spec, str) or not spec.strip():
+            continue  # reported by validate_rows
+        try:
+            exists = (root / spec).is_file()
+        except (OSError, ValueError):
+            exists = False
+        if not exists:
+            errors.append(f"line {lineno}: spec_path does not exist: {spec}")
+    errors.extend(resolved_commit_errors(root, rows))
+    mapping = test_map(local_test_cases(sys.modules[__name__]) if test_cases is None else test_cases)
+    if not mapping:
+        errors.append("no unittest test cases are defined in this module")
+    executed = 0
+    for lineno, row in rows:
+        name = row.get("regression_test")
+        if not isinstance(name, str) or not name:
+            continue
+        problems = execute_named(name, mapping)
+        if problems:
+            errors.extend(f"line {lineno} regression_test {name}: {problem}" for problem in problems)
+        else:
+            executed += 1
+    errors.extend(registry_history_errors(root, base))
+    errors.extend(disk_extends_head(root, disk))
+    if errors:
+        return 1, ["FAIL prevention gate: " + "; ".join(errors)]
+    return 0, [
+        f"PASS prevention gate: rows={len(rows)} named_tests={executed} registry=AIGGP append_only=clean",
+        "  scope: blocks reactivation of an alternate-driver/GPU-lane workflow only;"
+        " underlying safety defects remain open"]
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    if argv:
+        print(f"usage error: no arguments accepted (got {argv})", file=sys.stderr)
+        return 2
+    code, lines = run_gate(ROOT)
+    print("\n".join(lines))
+    return code
+class PreventionRegressionTests(unittest.TestCase):
+    def test_no_driver_marked_workflow_under_actions(self):
+        violations = scan_driver_workflows(ROOT)
+        self.assertEqual([], violations,
+                         "alternate-driver/GPU-lane workflow under .github/workflows/: "
+                         + "; ".join(violations))
+    def _scan(self, name, body):
+        with tempfile.TemporaryDirectory() as tmp:
+            workflows = Path(tmp) / WORKFLOWS_REL
+            workflows.mkdir(parents=True)
+            (workflows / name).write_text(body, encoding="utf-8")
+            return scan_driver_workflows(tmp)
+    def test_push_triggered_workflow_is_blocked(self):
+        body = "name: CUDA nvdriver acceptance\non:\n  push:\njobs: {}\n"
+        self.assertTrue(self._scan("acceptance.yml", body), "push trigger must not bypass the scan")
+    def test_renamed_workflow_filename_is_blocked(self):
+        body = "name: ci\non:\n  push:\njobs: {}\n"
+        self.assertTrue(self._scan("gpu-lane.yml", body), "a lane marker in the filename must be caught")
+    def test_marker_without_any_trigger_is_blocked(self):
+        body = "name: notes\n# nvdriver build notes\njobs: {}\n"
+        self.assertTrue(self._scan("notes.yaml", body), "a body marker with no trigger must be caught")
+    def test_unrelated_workflow_is_allowed(self):
+        body = "name: ci\non:\n  push:\njobs: {}\n"
+        self.assertEqual([], self._scan("ci.yml", body))
+    def test_disabled_template_is_allowed(self):
+        body = "name: CUDA nvdriver acceptance\non:\n  push:\njobs: {}\n"
+        self.assertEqual([], self._scan("cuda-nvdriver.yml.disabled", body))
+
+if __name__ == "__main__":
+    sys.exit(main())

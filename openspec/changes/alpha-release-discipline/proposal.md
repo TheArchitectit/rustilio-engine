@@ -16,7 +16,7 @@ This change defines one offline check, `scripts/check-release.py`, that measures
 - Require the HEAD README block to equal the latest tag's section, or to be absent before the first tag, except in candidate preview.
 - Add candidate mode `--candidate v0.1.0-alpha.N`: validate committed HEAD read-only, write nothing, and state that tagging needs separate authorization.
 - Record failures in a reviewed change by a maintainer, never by the gate: append-only, committed `.guardrails/failure-registry.jsonl` rows in the AIGGP shape (a unique `FAIL-<id>` `failure_id`, `timestamp`, `category`, `severity`, `error_message`, `root_cause`, `affected_files`, `fix_commit`, `regression_pattern`, `prevention_rule`, `status`, `evidence` and `spec_path`) with a local `regression_test` named `Class.method`. `tests/test_prevention.py` runs the named tests and blocks when one is missing, skipped or discovers no tests.
-- Record the first observation: a dispatchable unsafe alternate-driver workflow draft was moved outside active workflows at `461c9ca`; the static regression prevents reactivation by lane marker only and does not fix the safety defects.
+- Record the first observation: an unsafe alternate-driver workflow draft was moved outside active workflows at `461c9ca`; the recorded evidence proves only the workflow's location history, and the static regression prevents reactivation by lane marker regardless of trigger without fixing the safety defects.
 - Add `docs/RELEASING.md` and call the gate first in `scripts/check-local.sh`, forwarding only an optional `--candidate VERSION`; the cargo checks stay unchanged.
 
 ## Impact
