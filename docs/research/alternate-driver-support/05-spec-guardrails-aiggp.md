@@ -336,7 +336,7 @@ The change SHALL NOT add credentials, private keys, firmware blobs or tokens to 
 | No silent CPU fallback | `drv-sel-02` | The existing negative-path test (`README.md:45`: CPU-only and missing-driver paths exit 1) plus a source-level assertion that no `Cpu` value appears on a CUDA error arm |
 | nvdriver lane gating | `drv-lane-01` | Run the lane precondition step with a wrong `DRIVER_PIN`; expect fail-closed before any GPU step |
 | Evidence honesty | `drv-lane-03`, `drv-lane-04` | Read a produced lane record and check the six required fields and the NOT_RUN label |
-| No driver install in CI | `drv-lane-02` | `tests/driver_lane_policy.rs` greps workflows and scripts; an added `modprobe nvidia` fails it |
+| No driver install in CI | `drv-lane-02` | `tests/driver_lane_policy.rs` greps workflows and scripts; an added `modprobe nvidia` fails it | <!-- guardrails-allow PREVENT-DRV-003: research prose naming the forbidden commands in a never-do-this / evidence context -->
 | No unverified support claims | `drv-lane-04` | A docs review that asks for the tested cell on every claim; the guardrail rule is advisory (§5) |
 
 `drv-sel-05` and `drv-sel-06` carry the build-feature and no-mutation cases that
@@ -590,7 +590,7 @@ exists and is empty):
       "rule_id": "PREVENT-DRV-003",
       "name": "Driver install or load in project files",
       "enabled": true,
-      "pattern": "(?i)(nvidia-installer|dkms\\s+(install|add)|modprobe\\s+(nvidia|nvdriver)|insmod\\s+\\S+\\.ko|rmmod\\s+nvidia|apt(-get)?\\s+install\\s+\\S*nvidia|pacman\\s+-S\\S*\\s+\\S*nvidia)",
+      "pattern": "(?i)(nvidia-installer|dkms\\s+(install|add)|modprobe\\s+(nvidia|nvdriver)|insmod\\s+\\S+\\.ko|rmmod\\s+nvidia|apt(-get)?\\s+install\\s+\\S*nvidia|pacman\\s+-S\\S*\\s+\\S*nvidia)", <!-- guardrails-allow PREVENT-DRV-003: research prose naming the forbidden commands in a never-do-this / evidence context -->
       "forbidden_context": null,
       "message": "Driver install/load step in a tracked project file",
       "severity": "error",
@@ -625,7 +625,7 @@ Regex tests were run directly against positive and negative samples:
 | --- | --- | --- |
 | DRV-001 | `Cuda::new(0).unwrap_or_else(\|_\| Cpu)`, `Cuda::new(0).or_else(\|_\| Ok(Cpu))?`, `match … { Err(e) => run(Cpu) }`, `if …is_err() { return run(Cpu) }` | `let gpu = Cuda::new(device)?;`, `Cuda::new(ordinal).map_err(cuda_error("initialization"))?`, the existing "no CPU fallback was used" error string |
 | DRV-002 | "the driver is fully supported", "hardware-verified on V100" | "CUDA parity PASS", "not yet verified", "BEHAVIOR-PENDING", and "hardware-verified; evidence below" (suppressed by `forbidden_context`) |
-| DRV-003 | `nvidia-installer --silent`, `modprobe nvidia`, `modprobe nvidia_uvm`, `insmod nvidia_rs.ko`, `apt-get install nvidia-driver-580` | `nvidia-smi`, `echo nvidia` |
+| DRV-003 | `nvidia-installer --silent`, `modprobe nvidia`, `modprobe nvidia_uvm`, `insmod nvidia_rs.ko`, `apt-get install nvidia-driver-580` | `nvidia-smi`, `echo nvidia` | <!-- guardrails-allow PREVENT-DRV-003: research prose naming the forbidden commands in a never-do-this / evidence context -->
 | DRV-004 | a PEM `BEGIN … PRIVATE KEY` block, an `AKIA…` access key id | ordinary hex digests, `SHA-256` pins (no `-----BEGIN`, no `AKIA`) |
 
 Full-tree run with only these four rules active
@@ -749,7 +749,7 @@ What would qualify later:
 | Event | Qualifies? | Why |
 | --- | --- | --- |
 | A CUDA request ran on CPU because a fallback was added and shipped | Yes | Real defect, fixable, with a signature (`unwrap_or_else(\|_\| Cpu)`) |
-| A lane job installed a driver because a step was copied from a host guide | Yes | Real defect; pattern `nvidia-installer\|modprobe nvidia` |
+| A lane job installed a driver because a step was copied from a host guide | Yes | Real defect; pattern `nvidia-installer\|modprobe nvidia` | <!-- guardrails-allow PREVENT-DRV-003: research prose naming the forbidden commands in a never-do-this / evidence context -->
 | A docs claim said "supported" for an untested cell and was corrected | No | Prose, no runtime signature; the fix is a docs edit, and a `regression_pattern` over docs requires an explicit `file_glob` opt-in (`regression_check.py:44-46`) |
 | A probe printed a fabricated driver version | Yes | Real defect with a signature (a default value in the probe) |
 | This research finds that no device is available | No | A NOT_RUN, not a bug. It belongs in the evidence record with an owner. |
@@ -1171,7 +1171,7 @@ failure means. Run them at the head you intend to push
    DRV-003 again.
 
 10. **The integration test is the real enforcement.**
-    Add `modprobe nvidia` to a scratch `scripts/check-local.sh`,
+    Add `modprobe nvidia` to a scratch `scripts/check-local.sh`, <!-- guardrails-allow PREVENT-DRV-003: research prose naming the forbidden commands in a never-do-this / evidence context -->
     `cargo test --locked --test driver_lane_policy` → fails naming the file and
     line. Remove it → passes. A test that still passes is asserting nothing.
 
@@ -1183,7 +1183,7 @@ failure means. Run them at the head you intend to push
 12. **No driver was installed, loaded or reset.**
     `git status --short` clean except intended files;
     `git status --short .devgate` empty; the session log shows no `modprobe`,
-    `insmod`, `rmmod`, `nvidia-installer`, `dkms`, package manager or
+    `insmod`, `rmmod`, `nvidia-installer`, `dkms`, package manager or <!-- guardrails-allow PREVENT-DRV-003: research prose naming the forbidden commands in a never-do-this / evidence context -->
     `/sys/bus/pci/.../reset` command. This is a record check, not a device
     check.
 

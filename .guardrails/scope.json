@@ -1,0 +1,91 @@
+{
+  "api_version": "devgate.scope/v1",
+  "note": [
+    "Overlay scope for rustilio-engine (AIGGP/DevGate checkout is local-only at .devgate/, PREVENT-SUB-001).",
+    "size_overrides record pre-existing line-count debt that predates the",
+    "2026-12-25 gate wiring; every entry names the split follow-up. The",
+    "finding stays visible as an 'overridden' warning — never a silent skip.",
+    "skip_dirs mirrors the .devgate baseline (the overlay replaces the list,",
+    "so the baseline names must be repeated here or target/node_modules get",
+    "scanned as first-party)."
+  ],
+  "skip_dirs": [
+    ".claude",
+    ".crew",
+    ".devgate",
+    ".git",
+    ".next",
+    ".nuxt",
+    ".sandbox-home",
+    ".venv",
+    "__pycache__",
+    "build",
+    "dist",
+    "egg-info",
+    "node_modules",
+    "out",
+    "target",
+    "vendor",
+    "venv",
+    "worktrees",
+    ".pytest_cache"
+  ],
+  "size_overrides": {
+    "src/strata_native_index/first_local_visit.rs": {
+      "hard": 6200,
+      "reason": "Pre-existing debt predating gate wiring (2026-12-25); split into per-phase visit modules is the named follow-up review."
+    },
+    "src/local_chat_api.rs": {
+      "hard": 1150,
+      "reason": "Pre-existing debt (907 lines before the 2026-12-25 transport-gate fixes); split into http/sse/pack-auth modules is the named follow-up review."
+    },
+    "src/inkling2/swa.rs": {
+      "hard": 750,
+      "reason": "Pre-existing debt predating gate wiring (2026-12-25); split into attention/window helpers is the named follow-up review."
+    },
+    "tests/strata_native_index.rs": {
+      "hard": 3000,
+      "reason": "Pre-existing oracle-corpus test debt predating gate wiring (2026-12-25); split by capability (index parse / visits / expert rows) is the named follow-up review."
+    },
+    "tests/gguf.rs": {
+      "hard": 2500,
+      "reason": "Pre-existing oracle-corpus test debt predating gate wiring (2026-12-25); split by parser surface is the named follow-up review."
+    },
+    "src/strata_native_index/attention_projection.rs": {
+      "hard": 1200,
+      "reason": "Pre-existing debt predating gate wiring (2026-12-25); split projection phases is the named follow-up review."
+    },
+    "tests/local_chat_api.rs": {
+      "hard": 1050,
+      "reason": "Pre-existing test debt predating gate wiring (2026-12-25); split by route (json / stream / anthropic) is the named follow-up review."
+    },
+    "src/strata_native_index.rs": {
+      "hard": 900,
+      "reason": "Pre-existing debt predating gate wiring (2026-12-25); split index parse from validation is the named follow-up review."
+    },
+    "src/inkling2/layer_zero.rs": {
+      "hard": 700,
+      "reason": "Pre-existing debt predating gate wiring (2026-12-25); split prelude stages is the named follow-up review."
+    },
+    "src/qwen36_operators.rs": {
+      "hard": 650,
+      "reason": "Pre-existing debt predating gate wiring (2026-12-25); split operators by family is the named follow-up review."
+    },
+    "src/inkling2/coda_entry.rs": {
+      "hard": 650,
+      "reason": "Pre-existing debt predating gate wiring (2026-12-25); split entry stages is the named follow-up review."
+    },
+    "src/strata_native_index/kv_fp16.rs": {
+      "hard": 600,
+      "reason": "Pre-existing debt predating gate wiring (2026-12-25); split page-table from conversion is the named follow-up review."
+    },
+    "src/strata_native_index/expert_rows.rs": {
+      "hard": 550,
+      "reason": "Pre-existing debt predating gate wiring (2026-12-25); split row readers by dtype is the named follow-up review."
+    },
+    "src/qwen36_block.rs": {
+      "hard": 520,
+      "reason": "Pre-existing debt predating gate wiring (2026-12-25); split block stages is the named follow-up review."
+    }
+  }
+}
