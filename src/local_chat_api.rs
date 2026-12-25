@@ -3,7 +3,7 @@ use crate::{
     Error, PreparedModel, Stop, Token,
     qwen36_chat::{ChatMessage, ChatOptions, ChatPrompt},
     qwen36_generate::FileBackedQwen36,
-    qwen36_tokenizer::Qwen36Tokenizer,
+    qwen36_tokenizer::{Qwen36Tokenizer, TEXT_IDS},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -141,6 +141,8 @@ where
             .map_err(|_| Failure::Backend)?;
         // Do not represent protocol or reasoning control as assistant content,
         // including markers assembled from several ordinary generated pieces.
+        // Same verdicts as the stream surface: any non-text row ID (control or
+        // reserved) and any text-level marker/marker-prefix is unsupported.
         let marked = self
             .tokenizer
             .encode(&output.text)
@@ -150,7 +152,13 @@ where
             .tokens
             .iter()
             .chain(&marked)
-            .any(|&id| (248044..=248069).contains(&id))
+            .any(|&id| !TEXT_IDS.contains(&id))
+        {
+            return Err(Failure::UnsupportedOutput);
+        }
+        let markers: Vec<String> = self.tokenizer.control_tokens().collect();
+        if contains_marker(&output.text, &markers)
+            || marker_prefix_hold(&output.text, &markers, longest_marker(&markers)) != 0
         {
             return Err(Failure::UnsupportedOutput);
         }
@@ -174,7 +182,7 @@ where
         let generation =
             self.model
                 .observe_chat_prompt(self.tokenizer, &prompt, max_new, |id: Token| {
-                    if (248044..=248069).contains(&id) {
+                    if !TEXT_IDS.contains(&id) {
                         return Err(StreamFailure::from(Failure::UnsupportedOutput));
                     }
                     tokens.push(id);
@@ -187,6 +195,33 @@ where
             stop: generation.stop,
         })
     }
+}
+
+fn longest_marker(markers: &[String]) -> usize {
+    markers.iter().map(String::len).max().unwrap_or(0)
+}
+
+/// True when `text` contains a whole control marker.
+fn contains_marker(text: &str, markers: &[String]) -> bool {
+    markers.iter().any(|marker| text.contains(marker))
+}
+
+/// Length of the trailing suffix of `text` that is a proper prefix of some
+/// control marker — text that cannot be emitted until the marker either
+/// completes (rejected) or becomes impossible (emitted).
+fn marker_prefix_hold(text: &str, markers: &[String], longest_marker: usize) -> usize {
+    text.char_indices()
+        .rev()
+        .take_while(|(i, _)| text.len() - i < longest_marker)
+        .filter_map(|(i, _)| {
+            let suffix = &text[i..];
+            markers
+                .iter()
+                .any(|marker| marker.starts_with(suffix))
+                .then_some(suffix.len())
+        })
+        .max()
+        .unwrap_or(0)
 }
 
 // Re-decode at most 32 accepted IDs with the pinned ByteLevel decoder. A
@@ -203,7 +238,7 @@ impl SafeText {
         Self::from_markers(tokenizer.control_tokens().collect())
     }
     fn from_markers(markers: Vec<String>) -> Self {
-        let longest_marker = markers.iter().map(String::len).max().unwrap_or(0);
+        let longest_marker = longest_marker(&markers);
         Self {
             emitted: String::new(),
             markers,
@@ -217,28 +252,14 @@ impl SafeText {
         terminal: bool,
         emit: &mut dyn FnMut(&str) -> io::Result<()>,
     ) -> Result<(), StreamFailure> {
-        if self.markers.iter().any(|marker| text.contains(marker))
-            || !text.starts_with(&self.emitted)
-        {
+        if contains_marker(text, &self.markers) || !text.starts_with(&self.emitted) {
             return Err(Failure::UnsupportedOutput.into());
         }
         let mut stable = text;
         if !terminal {
             stable = stable.trim_end_matches('�');
         }
-        let hold = stable
-            .char_indices()
-            .rev()
-            .take_while(|(i, _)| stable.len() - i < self.longest_marker)
-            .filter_map(|(i, _)| {
-                let suffix = &stable[i..];
-                self.markers
-                    .iter()
-                    .any(|marker| marker.starts_with(suffix))
-                    .then_some(suffix.len())
-            })
-            .max()
-            .unwrap_or(0);
+        let hold = marker_prefix_hold(stable, &self.markers, self.longest_marker);
         stable = &stable[..stable.len() - hold];
         if !stable.starts_with(&self.emitted) {
             return Err(Failure::UnsupportedOutput.into());
@@ -528,6 +549,18 @@ impl LoopbackChat {
                 "Set a positive token budget no greater than 32.",
             ));
         }
+        // Both spellings are accepted only when they agree; one must not
+        // silently win over the other.
+        if let (Some(completion), Some(tokens)) = (input.max_completion_tokens, input.max_tokens)
+            && completion != tokens
+        {
+            return Err(error(
+                400,
+                "invalid_request_error",
+                "invalid_token_budget",
+                "Conflicting token budgets: max_completion_tokens and max_tokens must match when both are set.",
+            ));
+        }
         let Some(max_new) = input.max_completion_tokens.or(input.max_tokens) else {
             return Err(error(
                 400,
@@ -692,12 +725,22 @@ impl EventWriter {
         } else {
             format!("data: {data}\n\n")
         };
-        let out = self.out.as_mut().expect("stream writer after start");
+        let Some(out) = self.out.as_mut() else {
+            return Err(io::Error::new(
+                io::ErrorKind::BrokenPipe,
+                "stream writer after start",
+            ));
+        };
         write!(out, "{:x}\r\n{frame}\r\n", frame.len())?;
         out.flush()
     }
     fn end_http(&mut self) -> io::Result<()> {
-        let out = self.out.as_mut().expect("stream writer after start");
+        let Some(out) = self.out.as_mut() else {
+            return Err(io::Error::new(
+                io::ErrorKind::BrokenPipe,
+                "stream writer after start",
+            ));
+        };
         out.write_all(b"0\r\n\r\n")?;
         out.flush()
     }
@@ -799,6 +842,59 @@ fn one_header<'a>(req: &'a Request, name: &'static str) -> Option<&'a str> {
     matches.next().is_none().then(|| found.value.as_str())
 }
 
+/// Open a whole packed artifact and authorize every later read of it. The
+/// file is hashed once; every later open re-checks size, mtime and ctime
+/// against the verified values — ctime moves on any in-place rewrite and
+/// cannot be forged back, so a rewrite fails closed even if it restores
+/// mtime, and a path swap cannot present a different inode as verified.
+fn open_verified_pack(
+    pack: &std::path::Path,
+    pack_size: u64,
+    pack_sha: &str,
+) -> crate::Result<impl Fn() -> crate::Result<std::fs::File> + use<>> {
+    use sha2::{Digest, Sha256};
+    use std::fs::File;
+    use std::os::unix::fs::MetadataExt;
+    fn input(error: io::Error) -> Error {
+        Error::Backend(format!("local chat setup: {error}"))
+    }
+    let mut packed = File::open(pack).map_err(input)?;
+    let info = packed.metadata().map_err(input)?;
+    if !info.is_file() || info.len() != pack_size {
+        return Err(Error::Request(
+            "local chat requires the exact complete Qwen3.6 GGUF (only the pinned artifact is servable)",
+        ));
+    }
+    let recorded = (
+        info.len(),
+        info.modified().map_err(input)?,
+        info.ctime(),
+        info.ctime_nsec(),
+    );
+    let mut sha = Sha256::new();
+    io::copy(&mut packed, &mut sha).map_err(input)?;
+    if format!("{:x}", sha.finalize()) != pack_sha {
+        return Err(Error::Request(
+            "Qwen3.6 GGUF whole-file SHA-256 does not match the pinned artifact",
+        ));
+    }
+    let pack = pack.to_path_buf();
+    Ok(move || {
+        let f = File::open(&pack).map_err(input)?;
+        let info = f.metadata().map_err(input)?;
+        let now = (
+            info.len(),
+            info.modified().map_err(input)?,
+            info.ctime(),
+            info.ctime_nsec(),
+        );
+        if now != recorded {
+            return Err(Error::Request("the verified artifact file changed"));
+        }
+        Ok(f)
+    })
+}
+
 /// Authorize only the exact whole packed artifact for the CLI. The in-process
 /// adapter can also be constructed from an independently checked range source.
 pub fn serve_verified_model(
@@ -808,8 +904,6 @@ pub fn serve_verified_model(
     max_context: usize,
 ) -> crate::Result<()> {
     use crate::{gguf::Index, qwen36_chat::Qwen36Chat};
-    use sha2::{Digest, Sha256};
-    use std::fs::File;
     const PACK_SIZE: u64 = 22_853_663_008;
     const PACK_SHA: &str = "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1";
     fn input(error: io::Error) -> Error {
@@ -818,33 +912,9 @@ pub fn serve_verified_model(
     if !(1..=1024).contains(&max_context) {
         return Err(Error::Request("Qwen3.6 CPU context must be 1 to 1024"));
     }
-    let pack = pack.canonicalize().map_err(input)?;
-    let mut packed = File::open(&pack).map_err(input)?;
-    let info = packed.metadata().map_err(input)?;
-    if !info.is_file() || info.len() != PACK_SIZE {
-        return Err(Error::Request(
-            "local chat requires the exact complete Qwen3.6 GGUF",
-        ));
-    }
-    let modified = info.modified().map_err(input)?;
+    let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
     let tokenizer = Qwen36Tokenizer::load(tokenizer)?;
-    let mut sha = Sha256::new();
-    io::copy(&mut packed, &mut sha).map_err(input)?;
-    if format!("{:x}", sha.finalize()) != PACK_SHA {
-        return Err(Error::Request(
-            "Qwen3.6 GGUF whole-file SHA-256 does not match",
-        ));
-    }
-    let open = || {
-        let f = File::open(&pack).map_err(input)?;
-        let info = f.metadata().map_err(input)?;
-        if info.len() != PACK_SIZE || info.modified().map_err(input)? != modified {
-            return Err(Error::Request("the verified Qwen3.6 file changed"));
-        }
-        Ok(f)
-    };
-    open()?;
-    let index = Index::inspect(&pack)?;
+    let index = Index::inspect_open(&open()?)?;
     Qwen36Chat::bind(&index)?;
     let model = FileBackedQwen36::prepare(&index, open, max_context)?;
     let backend = QwenAnswer {
@@ -903,5 +973,122 @@ mod tests {
             gate.send("</thi", true, &mut emit),
             Err(StreamFailure::Inference(Failure::UnsupportedOutput))
         ));
+    }
+
+    #[test]
+    fn json_and_stream_share_the_terminal_answer_only_verdict() {
+        let markers = vec!["<think>".to_string(), "</think>".to_string()];
+        let longest = longest_marker(&markers);
+        let table = [
+            ("hello", false),
+            ("hello <think>", true),
+            ("hello <think", true),
+            ("x</think", true),
+            ("ends with <", true),
+            ("<", true),
+            ("a < b", false),
+            ("<think>ok</think>", true),
+            ("price <10 and <20", false),
+        ];
+        for (text, expect_reject) in table {
+            // JSON surface: whole-text policy.
+            let json_rejects = contains_marker(text, &markers)
+                || marker_prefix_hold(text, &markers, longest) != 0;
+            // Stream surface: SafeText at terminal.
+            let mut gate = SafeText::from_markers(markers.clone());
+            let mut emit = |_: &str| Ok(());
+            let stream_rejects = matches!(
+                gate.send(text, true, &mut emit),
+                Err(StreamFailure::Inference(Failure::UnsupportedOutput))
+            );
+            assert_eq!(json_rejects, stream_rejects, "verdict split for {text:?}");
+            assert_eq!(json_rejects, expect_reject, "policy drift for {text:?}");
+        }
+    }
+
+    #[test]
+    fn answer_only_rejects_control_and_reserved_rows() {
+        assert!(TEXT_IDS.contains(&0));
+        assert!(TEXT_IDS.contains(&248043));
+        // Control rows, never content.
+        assert!(!TEXT_IDS.contains(&248044));
+        assert!(!TEXT_IDS.contains(&248069));
+        // Reserved output rows without raw-tokenizer entries.
+        assert!(!TEXT_IDS.contains(&248070));
+        assert!(!TEXT_IDS.contains(&248319));
+        assert!(!TEXT_IDS.contains(&248320));
+    }
+
+    #[test]
+    fn verified_pack_rejects_wrong_digest_and_later_rewrites() {
+        use sha2::{Digest, Sha256};
+        fn must_fail<T>(result: Result<T, Error>, what: &str) -> Error {
+            match result {
+                Err(e) => e,
+                Ok(_) => panic!("{what}: must fail closed"),
+            }
+        }
+        let dir = std::env::temp_dir().join(format!(
+            "rustilio-verified-pack-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("pack.bin");
+        std::fs::write(&path, b"verified bytes").unwrap();
+        let good_sha = format!("{:x}", Sha256::digest(b"verified bytes"));
+
+        // Wrong digest and wrong size fail closed before any handle is issued.
+        let err = must_fail(open_verified_pack(&path, 14, "00"), "wrong digest");
+        assert!(matches!(err, Error::Request(_)), "{err:?}");
+        let err = must_fail(open_verified_pack(&path, 15, &good_sha), "wrong size");
+        assert!(matches!(err, Error::Request(_)), "{err:?}");
+
+        let open = match open_verified_pack(&path, 14, &good_sha) {
+            Ok(open) => open,
+            Err(e) => panic!("right digest must verify: {e:?}"),
+        };
+        let mut got = String::new();
+        match open() {
+            Ok(mut f) => {
+                f.read_to_string(&mut got).unwrap();
+            }
+            Err(e) => panic!("fresh open must succeed: {e:?}"),
+        }
+        assert_eq!(got, "verified bytes");
+
+        // In-place rewrite with mtime restored still fails closed: ctime moves
+        // and cannot be forged back.
+        let before = std::fs::metadata(&path).unwrap().modified().unwrap();
+        {
+            let mut w = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
+            w.write_all(b"tampered bytes").unwrap();
+            w.set_modified(before).unwrap();
+        }
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().modified().unwrap(),
+            before,
+            "mtime was restored; rejection must come from ctime"
+        );
+        let err = must_fail(open(), "in-place rewrite");
+        assert!(matches!(err, Error::Request(_)), "{err:?}");
+
+        // Path swap onto a different inode (same size) also fails closed.
+        let swap = dir.join("other.bin");
+        std::fs::write(&swap, b"tampered bytes").unwrap();
+        std::fs::rename(&swap, &path).unwrap();
+        let err = must_fail(open(), "path swap");
+        assert!(matches!(err, Error::Request(_)), "{err:?}");
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    #[ignore = "requires the pinned official Qwen3.6 tokenizer.json (RUSTILIO_QWEN36_TOKENIZER)"]
+    fn every_control_marker_reencodes_to_its_own_id() {
+        let path = std::env::var("RUSTILIO_QWEN36_TOKENIZER").unwrap();
+        let tokenizer = Qwen36Tokenizer::load(std::path::Path::new(&path)).unwrap();
+        for (id, marker) in crate::qwen36_tokenizer::CONTROL_IDS.zip(tokenizer.control_tokens()) {
+            assert_eq!(tokenizer.encode(&marker).unwrap(), [id], "marker {marker:?}");
+        }
     }
 }
