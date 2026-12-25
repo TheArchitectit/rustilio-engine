@@ -125,8 +125,8 @@ impl<'a> PackedMoe<'a> {
             Some([gate_up, down]) => {
                 let gu = gate_up.read_rows(file, 0, 1)?.into_weights();
                 let dn = down.read_rows(file, 0, 1)?.into_weights();
-                if gu.iter().chain(&dn).any(|&s| s.is_nan() || s <= 0.0) {
-                    return Err(bad("required expert scales must be positive"));
+                if gu.iter().chain(&dn).any(|&s| !s.is_finite() || s <= 0.0) {
+                    return Err(bad("required expert scales must be positive and finite"));
                 }
                 Some([gu, dn])
             }
