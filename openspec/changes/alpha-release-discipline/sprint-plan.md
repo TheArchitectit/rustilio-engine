@@ -17,7 +17,7 @@ Order: A1 → A2 → A3. A1 establishes the committed-HEAD gate, the tracked pol
 - Owner and reviewer are roles, not assignments. The reviewer is a different session and never the writer.
 - Every result names the committed HEAD it ran at. A pass at another head or on uncommitted work is stale and non-comparative.
 - Default mode is committed HEAD. Dirty tracked work, shallow history or a missing base is a failure, never an implicit skip.
-- The limit is `max_changes` in the tracked `scripts/release-policy.json`, a positive integer defaulting to 5. No CLI switch overrides it.
+- The limit is `max_changes` in the tracked `scripts/release-policy.json`, a positive integer with no default; an absent, malformed or non-positive value blocks. No CLI switch overrides it.
 - The count is first-parent only, the base is zero, a merge counts once, and the only exclusions are automated log-only commits under `docs/qa/automated-runs/` and README changes confined to the dedicated release-note section. Every release window, including the first, needs at least one counted change; a candidate needs a substantive change since the last release.
 - Every window is checked against the limit, and the limit blocks in every mode including candidate mode. An open window at or above it with no validated tag, or a candidate at or above it, is refused, not warned; a window already closed by a validated tag records any over-limit release as a labelled overdue-recovery notice; nothing is rebased, reset, amended or rewritten.
 - Tags are local `v0.1.0-alpha.N`, contiguous on the first-parent line from 1, and every tag after the base is validated. The crate stays `0.1.0`; P6 is untouched; this is not GitHub publication, and the gate cannot prove a remote tag set.

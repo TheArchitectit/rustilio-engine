@@ -18,7 +18,11 @@ this tree (D-REV-1, 2026-12-25).
 Rust `nvdriver`, the clean-room `#![no_std]` kernel driver, is the current lead
 GPU engineering target. It is not a secondary research track and it is not yet a
 supported backend or a default; it must earn every claim on hardware the same way
-the stock driver does.
+the stock driver does. The research index
+[`docs/research/alternate-driver-support/README.md`](research/alternate-driver-support/README.md)
+records the same statement: nvdriver is the lead engineering target by priority,
+and execution stays HOLD/BLOCKED on approved hardware and approvals. Lead-target
+status is priority, not execution approval, and both documents say so.
 
 The stock vendor driver stays the scientific control. The existing P5.1a/b
 qualification is not replaced, relaxed or merged with the alternate driver. The
@@ -162,6 +166,26 @@ Each step's detail is in the prose below the table; keep the table cells short.
 | G4 CPU oracle and packed design | P0, P1.1, P3.1a, P3.2a, P4.1; no hardware | real-model CPU oracle plus packed-operator design | exact tokens/stop, design reviewed |
 | G5 Driver A/B performance | G3 PASS, G4, approved host, preconditions | matched measurement harness | full metric set, honest tie |
 | G6 P5.2 MoE then Qwen4 | P5.1b PASS, P4, P1.2 | tier placement and admission | budget, logged rungs, exact stop |
+
+**Ladder labels.** `G0`–`G6` above are the **plan ladder** and belong to this
+document only. The research lane in
+[`docs/research/alternate-driver-support/04-ci-runner-infra.md`](research/alternate-driver-support/04-ci-runner-infra.md)
+defines a separate **lane ladder** of CI acceptance gates, namespaced there as
+`LANE-G0`–`LANE-G7`; the plan ladder stops at `G6`. No label is shared, and the
+two ladders are not step-for-step equivalents. The whole mapping:
+
+| Plan ladder (this document) | Lane ladder (`04-ci-runner-infra.md` Sec.7.1) |
+| --- | --- |
+| G0 Offline preflight | `LANE-G5` Negative, CPU-lane arm only; the other refusal proofs in G0 are not lane gates |
+| G1 Platform review | none — paper review has no lane gate |
+| G2 Stock Pascal baseline | `LANE-G0`, `LANE-G1`, `LANE-G2`, `LANE-G3`, `LANE-G4`, `LANE-G6`, `LANE-G7` on the stock arm of the same cell (the P5.1a/b control shape) |
+| G3 nvdriver same cell | `LANE-G0`–`LANE-G7` inside the disposable VFIO guest, plus G3's own contract approval, clean unload and no-transfer rules |
+| G4 CPU oracle and packed design | none — off-device |
+| G5 Driver A/B performance | none — the lane ladder is acceptance, not A/B |
+| G6 P5.2 MoE then Qwen4 | none |
+
+A lane-ladder green row is not a plan-ladder PASS and never substitutes for one;
+each gate records its own evidence.
 
 **G0 — offline preflight (first task).** Extend the existing driver probing
 (`src/driver.rs` classify/enforce, `src/driver/probe.rs`, `src/cuda_soname.rs`,
@@ -314,6 +338,24 @@ HOLD". It does not approve the alternate-driver contract and confers no authorit
 on that contract. A G3 pass does not lift the D-LI-07 HOLD; only a separate owner
 decision does. Enabling the inert workflow and any safety or provisioning change
 are separate reviewed steps.
+
+### Decision-ID crosswalk
+
+Four identifier families appear across this plan and the documents it depends
+on. None is renamed or renumbered here; each ID keeps its defining document as
+the authority.
+
+| Namespace | What it identifies | Where it is defined |
+| --- | --- | --- |
+| `D-REV-1`–`D-REV-7` | Architect decisions of the 2026-12-25 evidence-governance pass: sensitive-data placement, fail-closed-only doubles, the two GPU cells, the P5 nvdriver requirement, SHA provenance, gate wiring, and the BSD-3-Clause / product-tiers boundary | `openspec/changes/evidence-governance-addenda/design.md` (the `D-REV` ruling list) |
+| `O-REV-1`–`O-REV-6` | Engineering-owner rulings of the same pass: second-graph split, tracked-only definition of done, docs-only nameplate, evidence vocabulary, cadence blocks, token-budget truth | `openspec/changes/evidence-governance-addenda/design.md` (the `O-REV` ruling list) |
+| `D-LI-01`–`D-LI-09` | The local-inference decision register that gates the P-sprints: hypothesis ratification, primary and second graph, ingest authorization, admission tier, GPU host, release envelope, alternate-driver HOLD, expansion order, packaging | `openspec/changes/local-inference-2026/sprint-plan.md` (decision register) |
+| `D-4`–`D-7` | Owner decisions of the alternate-driver lane: hardware `NOT_RUN` owner and expiry, lane promotion, archive, optional gap inventory | `openspec/changes/alternate-driver-support/sprint-plan.md` (owner-decision table) |
+
+A `D-REV` ruling constrains the whole tree; an `O-REV` ruling answers a review
+question; a `D-LI` decision opens or holds a sprint gate; a `D-4`–`D-7` decision
+belongs to the alternate-driver lane only. This plan cites all four families and
+confers no decision from any of them.
 
 ## Plan amendments and ratified requirements
 

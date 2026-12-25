@@ -37,16 +37,18 @@ CUDA parity PASS (atol=0.00001, rtol=0.00001)
 - every matvec/workspace/fixture delta exactly `0.00000000e0`
 - forced assertion `RUSTILIO_CUDA_DRIVER=nvdriver` exits 1 before device init,
   naming the mismatch, with no parity line — recorded on the bare-metal desktop;
-  out-of-envelope history, see the header; supports no envelope-gated claim
+  out-of-envelope history, see the header; it supports no envelope-gated claim,
+  is not a fail-closed proof, and is not a result the track relies on
 - `RUSTILIO_NVRTC` is the explicit first candidate; discovery is versioned
   newest-first with unit tests for parsing, ordering and dedup
 
-## What this proves
+## What this records
 
-The engine selects an NVRTC generation the installed driver accepts on a host
-with two toolkits, and reports which one produced the loaded PTX. This is the
-first real multi-generation CUDA cell, subject to the out-of-envelope label
-above.
+As an inspected software behavior, the engine selects an NVRTC generation
+newest-first and reports which one produced the loaded PTX; parsing, ordering
+and dedup are unit-tested. The device run that first exercised selection on a
+host with two toolkits is out-of-envelope history, subject to the label above,
+and supports no acceptance claim.
 
 ## What it does not prove
 

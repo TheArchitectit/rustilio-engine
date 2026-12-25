@@ -30,13 +30,14 @@ Every reported delta was exactly `0.00000000e0`:
 - all prepared fixtures: logits and generation
 - contextual prompts `[1,0]` -> `[2]` and `[2,0]` -> `[1]`
 
-## What this proves
+## What this records
 
-Real driver JIT, device launch, numerical parity and fixture token/stop parity
-on a single Ada-generation 16 GiB card. As history this documents the first
-execution of the CUDA fixture path; as an out-of-envelope record it closes
-nothing acceptance-gated, and the "no device execution" gap for accepted
-evidence stands until an approved in-envelope cell runs.
+A real driver JIT, device launch, and fixture numeric/token/stop comparison were
+observed on a single Ada-generation 16 GiB card. As history this documents the
+first execution of the CUDA fixture path; as an out-of-envelope record it closes
+nothing acceptance-gated, is cited as neither parity nor acceptance evidence, and
+the "no device execution" gap for accepted evidence stands until an approved
+in-envelope cell runs.
 
 ## What it does not prove
 

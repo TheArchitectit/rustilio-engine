@@ -10,7 +10,7 @@ Each row is a workstream, not a checked box. Before closing a row, break it into
 
 | ID | Product behavior to match | Observed upstream evidence | RUSTILIO state and acceptance |
 | --- | --- | --- | --- |
-| INF-01 | Prepared local model, prefill/decode, EOS, stop reason, deterministic outputs | S1 README, S4 engine details | **Foundation only**: three fixtures, real CPU Llama-layout SmolLM2 on same loop; [40-layer Qwen3.6 CPU raw greedy continuation](../qwen36-greedy.md) on the same loop, three emitted IDs with independent full scores and exact short stops; sustained Qwen generation and real Qwen EOS remain open. Gate each Strata model with pinned artifacts, tokenizer/template, full logits on feasible reference inputs, exact deterministic tokens, context boundaries and lifecycle. |
+| INF-01 | Prepared local model, prefill/decode, EOS, stop reason, deterministic outputs | S1 README, S4 engine details | **Foundation only**: three fixtures, real CPU Llama-layout SmolLM2 on same loop; [40-layer Qwen3.6 CPU raw greedy continuation](../qwen36-greedy.md) on the same loop, three emitted IDs with independent full scores and exact short stops; sustained Qwen generation and real Qwen EOS remain open. Gate each Strata model with pinned artifacts, tokenizer/template, full logits on feasible reference inputs, exact deterministic tokens, context boundaries and lifecycle. Inkling-2-Mini coda and head slices are documented controlled CPU operator proofs only (see [Inkling-2-Mini coda and head status](#inkling-2-mini-coda-and-head-status)); no device execution exists for them, so every device row stays `NOT_RUN`, and no generation is proven. |
 | INF-02 | Family-specific tokenizers, chat/reasoning and structured tool-call dialects | S4 usage/API sections; S6 `*_dialect.py` | **Foundation only**: [Qwen3.6 pinned text-chat template and two-ID chat stop contract](../qwen36-chat.md), with a [real three-token chat continuation and short context stop](../qwen36-chat-continuation.md). Raw SmolLM2 is preserved; [live answer-only text transport](../qwen36-local-stream.md) is separate from unproved reasoning output parsing and tool dialects. Test independent token IDs, renders, EOS families, reasoning boundaries and structured calls including split chunks/invalid input. |
 | INF-03 | Native and external packs, custom models, conversions and provider/quant selection | S1 README, S3 models/launch, S8 catalog | **Foundation only**: checked index and sampled rows from the actual Qwen3.6 GGUF plus local pinned Safetensors; an [actual indexed memory plan and bounded file-backed CPU prefix](../qwen36-memory.md), and an all-base-layer sparse proof, and a compact-range short generation proof, but no whole-checkpoint install. Verify each format/quant block and an end-to-end real pack, resource plan, and useful fail-closed mismatch behavior. |
 | INF-04 | Long context, rolling/prefix/disk reuse, quantized KV and cancellation-safe isolation | S4 memory modes, context and cache | **Foundation only**: isolated in-memory SmolLM2 KV, and verified independent Qwen3.6 CPU mixer sessions with a 1024-position policy cap. Gate actual context length, long-prefill, cached/uncached equivalence, eviction and no cross-request state leaks. |
@@ -32,7 +32,10 @@ Each row is a workstream, not a checked box. Before closing a row, break it into
 
 ## Family and pack requirements
 
-All target rows below are **open** in RUSTILIO. First inventory the exact GGUF, native, and sidecar identities, parser and reference runs for the chosen pack. Evidence that a family is selectable does not establish it on every device.
+All target rows below are **open** in RUSTILIO. A documented slice inside a row
+does not close that row: the Inkling-2-Mini coda and head slices are documented
+controlled CPU operator proofs, while the row stays open for text generation,
+actual repeated-pass integration and every device. First inventory the exact GGUF, native, and sidecar identities, parser and reference runs for the chosen pack. Evidence that a family is selectable does not establish it on every device.
 
 | Family | Release/README baseline | Dependency to prove |
 | --- | --- | --- |
@@ -43,9 +46,37 @@ All target rows below are **open** in RUSTILIO. First inventory the exact GGUF, 
 | NemoChonk-Nano-95B-A7B | Strata Ultra/Compact, DMTP-5 and vision sidecars | Large-pack memory tiers, text first, then independent sidecars. |
 | Tencent Hy4-Flash | SQ-64/96/128, documented narrower parallel policy | Resource planning and model/backend-specific restrictions; absence is not support. |
 | Ling-3.2-Air | SQ-96, MTP, vision, mixed placement | Measured tiered expert execution and sidecars. |
-| Inkling-2-Mini | SQ-20/15/10 and catalog GGUF choices | Exact external pack: [all 744 descriptors and a real NVFP4 routed transform](../inkling2-packed-moe.md), then [real embeddings and the first static sliding attention branch](../inkling2-first-swa.md), [one complete physical layer on five real token positions](../inkling2-layer-zero.md), [five consecutive static physical layers](../inkling2-static-prelude.md), and [the six-layer prelude including its first global layer](../inkling2-global-prelude.md). The two raw global K-convolution mismatches are recorded separately from verified final prelude values and the isolated operator. The first pass verifies the [initial loop visit at physical layer 6](../inkling2-first-core.md), the [later static visits through physical layer 10](../inkling2-core-static.md), and the [first global core visit at layer 11](../inkling2-core-global.md). The four new raw K-convolution deviations are separate from the layer-5 caveat and the verified layer-11 hidden output. The [next depth boundary and static visits through layer 16](../inkling2-second-core-static.md) are independently verified, including the four-entry bank. The [final global visit at layer 17](../inkling2-final-core-global.md) completes the bounded first core pass without new strict raw misses. The [first repeat-entry messages and rank-64 controllers](../inkling2-repeat-entry.md) are independently checked as operators, with a controlled MLP input. The six coda visits and the vocabulary head are checked as controlled CPU operators taking explicit predecessor banks: the [layer-18 coda entry](../inkling2-coda-entry.md), [layer 19](../inkling2-coda-continuation.md), the [first Q8_0 coda visit at layer 20](../inkling2-coda-q8.md), the [two sliding visits at layers 21 and 22](../inkling2-coda-tail-static.md), the [global coda exit at layer 23](../inkling2-coda-exit.md), and the [controlled coda-to-head vocabulary projection](../inkling2-coda-head-link.md). Complete repeated visits and their caches, actual repeated-pass coda integration, text generation, native packs, upstream launcher, parallel slots and device/mixed KV gates remain open. |
+| Inkling-2-Mini | SQ-20/15/10 and catalog GGUF choices | Exact external pack: [all 744 descriptors and a real NVFP4 routed transform](../inkling2-packed-moe.md), then [real embeddings and the first static sliding attention branch](../inkling2-first-swa.md), [one complete physical layer on five real token positions](../inkling2-layer-zero.md), [five consecutive static physical layers](../inkling2-static-prelude.md), and [the six-layer prelude including its first global layer](../inkling2-global-prelude.md). The two raw global K-convolution mismatches are recorded separately from verified final prelude values and the isolated operator. The first pass verifies the [initial loop visit at physical layer 6](../inkling2-first-core.md), the [later static visits through physical layer 10](../inkling2-core-static.md), and the [first global core visit at layer 11](../inkling2-core-global.md). The four new raw K-convolution deviations are separate from the layer-5 caveat and the verified layer-11 hidden output. The [next depth boundary and static visits through layer 16](../inkling2-second-core-static.md) are independently verified, including the four-entry bank. The [final global visit at layer 17](../inkling2-final-core-global.md) completes the bounded first core pass without new strict raw misses. The [first repeat-entry messages and rank-64 controllers](../inkling2-repeat-entry.md) are independently checked as operators, with a controlled MLP input. The six coda visits and the vocabulary head are checked as controlled CPU operators taking explicit predecessor banks: the [layer-18 coda entry](../inkling2-coda-entry.md), [layer 19](../inkling2-coda-continuation.md), the [first Q8_0 coda visit at layer 20](../inkling2-coda-q8.md), the [two sliding visits at layers 21 and 22](../inkling2-coda-tail-static.md), the [global coda exit at layer 23](../inkling2-coda-exit.md), and the [controlled coda-to-head vocabulary projection](../inkling2-coda-head-link.md). Per-slice status is in [Inkling-2-Mini coda and head status](#inkling-2-mini-coda-and-head-status): all six are documented controlled CPU operator proofs, none is device-proven, and every device row stays `NOT_RUN`. Complete repeated visits and their caches, actual repeated-pass coda integration, text generation, native packs, upstream launcher, parallel slots and device/mixed KV gates remain open. |
 
 The feeds list legacy `dsv41` packages, but the pinned setup code and retired-model tests exclude DeepSeek from current launch and preserve existing configurations. Treat that as a legacy recognition/non-destructive upgrade behavior (CTL-03), not a ninth current text-model target or permission to remove existing files. A small Llama-layout model is a bring-up and oracle target, not a replacement for any family above.
+
+## Inkling-2-Mini coda and head status
+
+The six coda documents exist at HEAD: [coda entry](../inkling2-coda-entry.md),
+[coda continuation](../inkling2-coda-continuation.md),
+[coda q8](../inkling2-coda-q8.md),
+[coda tail static](../inkling2-coda-tail-static.md),
+[coda exit](../inkling2-coda-exit.md) and
+[coda head link](../inkling2-coda-head-link.md). Each row is a workstream case,
+not a checked box. "Documented" means the document and its package carry a
+controlled CPU operator proof; none is device-proven, every proof begins from
+controlled predecessor states rather than an actual repeated-pass predecessor,
+and no slice produces a generated token. Device status is a gate disposition,
+`NOT_RUN`, not an evidence class.
+
+| Document and slice | Documented evidence class | Device |
+| --- | --- | --- |
+| [coda entry](../inkling2-coda-entry.md) — physical layer 18, virtual visit 42 | measured (controlled CPU operator, five positions) | `NOT_RUN` |
+| [coda continuation](../inkling2-coda-continuation.md) — physical layer 19, virtual visit 43 | measured (controlled CPU operator, isolated and linked) | `NOT_RUN` |
+| [coda q8](../inkling2-coda-q8.md) — physical layer 20, first Q8_0 coda visit | measured (controlled CPU operator, five positions) | `NOT_RUN` |
+| [coda tail static](../inkling2-coda-tail-static.md) — physical layers 21 and 22 | measured (controlled CPU operator, atomic two-visit) | `NOT_RUN` |
+| [coda exit](../inkling2-coda-exit.md) — physical layer 23, global coda exit | measured (controlled CPU operator, visits 18 through 23 linked) | `NOT_RUN` |
+| [coda head link](../inkling2-coda-head-link.md) — six coda visits plus unpadded vocabulary head | measured (controlled CPU operator, two scored positions) | `NOT_RUN` |
+
+Text generation remains open: the head produces logits, not a generated token,
+and no sampling, EOS or serving path is proven for Inkling-2-Mini. Actual
+repeated-pass coda integration remains open because every slice starts from
+controlled predecessor banks.
 
 ## Architecture, ordering and evidence rules
 

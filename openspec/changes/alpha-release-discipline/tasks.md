@@ -5,7 +5,7 @@ This queue defines `scripts/check-release.py`, `scripts/release-policy.json`, `t
 ## A — Committed-HEAD gate, policy and history safety
 
 - [ ] 1.1 Add `scripts/check-release.py` using only the Python 3.11+ standard library and the local Git executable; make default mode read the committed HEAD tree. Evidence: script path and `python3 -B scripts/check-release.py --help`.
-- [ ] 1.2 Track `scripts/release-policy.json` with `max_changes` as a positive integer defaulting to 5; block on a missing, malformed, zero or negative value. Evidence: policy file and a malformed-value block.
+- [ ] 1.2 Track `scripts/release-policy.json` with `max_changes` as a positive integer with no default; block on a missing, malformed, zero or negative value. Evidence: policy file and a malformed-value block.
 - [ ] 1.3 Reject a dirty tracked working tree or index before counting, naming the dirty paths; reject shallow history and a missing base object. Evidence: one dirty-tree case, one shallow case and one missing-base case, each blocked with its reason.
 - [ ] 1.4 Print a human-readable summary; use exit 0 for PASS and nonzero when blocked. Do not promise JSON or any other exit-code meaning. Evidence: captured output for one pass and one block.
 
@@ -22,7 +22,7 @@ This queue defines `scripts/check-release.py`, `scripts/release-policy.json`, `t
 - [ ] 3.1 Read the limit from the tracked policy file and keep the CLI to `--candidate` only; no argument overrides `max_changes`. Evidence: policy values of 1, 5 and an invalid value behave as defined; an added override switch is rejected by review.
 - [ ] 3.2 Block an open window at or above the limit when no validated tag closes it; name the count, limit and missing release. Evidence: fixture history at the threshold is blocked.
 - [ ] 3.3 Check every window, not only the first: a window already closed by a validated tag that reaches or exceeds the limit is recorded as a labelled overdue-recovery notice, and a release below the limit passes once at least one validated release exists. Evidence: a closed window at the threshold records the notice; a release below it passes.
-- [ ] 3.4 Refuse an over-limit batch in every mode, including candidate mode, with no rebase, reset, amend or rewrite; an over-limit batch is refused, not warned. Evidence: a default-mode open window and a candidate at or above the limit are both refused while every commit object is unchanged.
+- [ ] 3.4 Refuse an over-limit batch in every mode, including candidate mode, with no rebase, reset, amend or rewrite; an over-limit batch must be refused, not warned. Evidence: a default-mode open window and a candidate at or above the limit are both refused while every commit object is unchanged. Current state: the committed gate refuses a default-mode open window but only warns and exits 0 on an over-limit candidate, so the candidate half is not yet met.
 
 ## D — Contiguous first-parent alpha tags and the HEAD block
 
@@ -40,7 +40,7 @@ This queue defines `scripts/check-release.py`, `scripts/release-policy.json`, `t
 
 ## F — Candidate preview
 
-- [ ] 6.1 Add `--candidate v0.1.0-alpha.N` running the same count, limit, numbering and README checks against committed HEAD, including a prospective next section and a refusal at or above the limit. Evidence: valid candidate fixture prints ready; a candidate at or above the limit is refused.
+- [ ] 6.1 Add `--candidate v0.1.0-alpha.N` running the same count, limit, numbering and README checks against committed HEAD, including a prospective next section and a refusal at or above the limit. Evidence: valid candidate fixture prints ready; a candidate at or above the limit is refused. Current state: the committed gate still warns and exits 0 on an over-limit candidate, so the refusal is not yet implemented.
 - [ ] 6.2 Assert no writes in candidate mode: no file, tag, ref, index or reset change; capture `git for-each-ref`, `git status --porcelain` and file hashes before and after. Evidence: identical captures and no new ref.
 - [ ] 6.3 State in the candidate report that tagging needs separate authorization; block an out-of-sequence, already-tagged, over-limit or invalid-README candidate without writing. Evidence: one negative fixture per refusal.
 

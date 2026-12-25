@@ -1,6 +1,6 @@
-# Inkling-2 Mini packed routed experts (Drop 19)
+# Inkling-2 Mini packed routed experts
 
-Scope: the exact external Unsloth `Inkling-2-Mini-UD-Q4_K_XL.gguf` that Strata v0.2.38 lists, at provider revision `8078d149286eec7193795413b9e0643da6d11fa1` (17,629,760,736 bytes). This is the shared Rust engine's second real Strata family, not a first-party Strata run.
+Scope: the exact external Unsloth `Inkling-2-Mini-UD-Q4_K_XL.gguf` that Strata v0.2.38 lists, at provider revision `8078d149286eec7193795413b9e0643da6d11fa1` (17,629,760,736 bytes). This is the shared Rust engine's second real Strata family, not a first-party Strata run. The former title label "Drop 19" named the 2026-12-22 slice that introduced this GGUF binding and expert proof (commit `c6e44992c2b6aafbca5fbcc030eeb73390097993`); the repository keeps no numbered drop ledger, so this document uses no drop label.
 
 Observed (independent `gguf` reader, exact 32 MiB prefix, SHA `4aa211d1af0c29821511836e8216a6a73389276971bb4ce9dde361d11c856bad`): architecture `inkling2_loop`, 24 physical layers (loop 6 to 18 times three), 744 tensors, 518 F32, 154 Q8_0, 32 BF16 and 40 NVFP4. Despite the filename, routed experts are NVFP4 with per-expert F32 scales.
 

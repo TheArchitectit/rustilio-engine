@@ -8,7 +8,7 @@ Qwen4 35B-A3B is the primary daily candidate: a 38.58 GB single GGUF, three hard
 
 - Add two capability deltas: `release-readiness` and `expansion-qualification`.
 - Release readiness requires P0-P4 actual measurements, P5 only when a GPU envelope or claim depends on it, a pinned candidate identity, quality/tool/error gates, sustained performance against declared baselines, packaging and operator controls.
-- Expansion qualification proves a distinct second graph through the same runtime, then keeps native, vision embedding parity, speculative verifier-only differential, product surfaces, multi-device and beyond-memory tracks as independent gates.
+- Expansion qualification proves a distinct second graph through the same runtime as the release-envelope second-graph qualification, then keeps native, vision embedding parity, speculative verifier-only differential, product surfaces, multi-device and beyond-memory tracks as independent gates.
 - Record plan, tasks, traceability and sprint route only; no implementation, model run, hardware, driver or service action.
 
 ## Impact

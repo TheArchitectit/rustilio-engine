@@ -1,8 +1,8 @@
 # Sprint 02 — accelerated inference (P5.2)
 
-**Goal:** make the accelerator an interchangeable, parity-gated backend with measured transfer and a declared split plan. **State:** proposed; HOLD; no device step in this change. **Entry:** P5.1b PASS; P4 and P1.2 landed.
+**Goal:** make the accelerator an explicitly selected, parity-gated backend, qualified per cell, with measured transfer and a declared split plan. **State:** proposed; HOLD; no device step in this change. **Entry:** P5.1b PASS; P4 and P1.2 landed.
 
-## P5.2a — interchangeable backend, parity and transfer
+## P5.2a — explicitly selected backend, parity and transfer
 
 - **Entry / dependencies:** P5.1b PASS on the qualified cell; P4.1 packed operators; P4.2 residency; P1.2 CPU parity; P3.2 resource contract.
 - **Owner / reviewer / effort:** owner role backend writer; reviewer role a separate independent auditor plus parity-oracle reviewer; L, 5–8 writer-days plus a device window.

@@ -8,7 +8,7 @@ Proposed package; no task has run and every evidence cell is `planned` or `NOT_R
 | Every qualification cell records device and environment identity | P5.1a, P5.1b | 1.2, 1.3, 2.6 | identity table; measured fit and context | GAP-DRV-01; GAP-005 |
 | The alternate kernel driver requires its own approval and cell | P5.1a, P5.1b | 1.1, 2.3, 4.3 | separate approval record; no stock substitution | GAP-DRV-04; H1 blocked |
 | Every P5 qualification requires a same-cell alternate-driver pass alongside stock controls | P5.1a, P5.1b | 1.4, 2.5 | same-cell alternate and stock fixture PASS; no cross-credit | GAP-DRV-04; D-REV-4; p5-nv-01, p5-nv-02, p5-nv-05 |
-| Backends are interchangeable and explicitly selected | P5.2a | 3.1–3.3 | CPU-only rejection; injected-seam failure | GAP-011; GAP-DRV-07, -09 |
+| Backends are explicitly selected and each is qualified on its own cell | P5.2a | 3.1–3.3 | CPU-only rejection; injected-seam failure | GAP-011; GAP-DRV-07, -09 |
 | Real-model device parity precedes any acceleration claim | P5.1b, P5.2a | 2.4, 2.5, 3.4, 3.5 | same-artifact CPU oracle vs device tokens, stops, EOS and logits | GAP-003; GAP-011; GAP-DOC-03 |
 | Accelerator data transfer is measured for each cell | P5.2a | 3.6 | transfer table: bytes, counts, bandwidth, variance | GAP-006; GAP-005 |
 | Multi-device split requires an explicit plan and rollback | P5.2b | 4.1, 4.2 | plan and rollback; split NOT_RUN | GAP-009; INF-07 |

@@ -21,7 +21,8 @@ claim cannot be assembled from a prototype.
 ## What Changes
 
 - Add the planning-only parent change `local-inference-2026`, with 15
-  capabilities across phases P0–P6 and one child sprint brief per sub-sprint.
+  capabilities across phases P0–P6, grouped as 14 child sprints in 13 numbered
+  stages; every child brief defines two sub-sprints (28 total).
 - Record the owned portfolio that drives the design: Qwen4-35B-A3B as the
   primary daily target, a distinct second graph from Muse 1.5 30B or
   Inkling-2-Mini, Ling-3.0-tiny for MoE isolation, compact Qwen3 candidates and
@@ -34,9 +35,12 @@ claim cannot be assembled from a prototype.
   separately scored task/tool quality and logits, performance targets before
   results, reference provenance, resource algebra, admission/context policy,
   and safety.
-- Order phases by dependency, not numeric phase order: evidence first, then the
-  artifact and graph core with the resource contract and benchmark design in
-  parallel, then residency, serving, accelerator qualification, and release.
+- Order the child sprints and their sub-sprints by dependency, not numeric phase
+  order: evidence first, then the artifact core with the resource contract and
+  benchmark design in parallel, then graph state and packed operators in
+  parallel, then the P3 measurements, residency and serving. Device
+  qualification is independent after all P0 and runs alongside core work; then
+  calibration parity, accelerated inference and release.
 - Propose concrete daily-driver numeric thresholds as hypotheses for owner
   ratification; the 12 tok/s decode figure is an early feasibility hypothesis,
   not the daily target, and none is a measurement or a decision.

@@ -69,6 +69,8 @@ One concrete example of what that means in code. WHEN a build has no CUDA featur
 
 We do not claim complete enforcement. The overlay, the OpenSpec CLI and the Rust gates are wired in. A gate whose local tooling is missing reports `NOT_RUN` with a named blocker rather than passing.
 
+`openspec/gate-config.json` is an advisory DevGate overlay: its `specs` map is empty, so it sets no per-spec mode and grants no waiver. The enforceable suite is the 30 AIGGP gates described in [the gate wiring contract](ops/ci/GATES.md), and the overlay's advisory default relaxes none of them.
+
 ## Ways to help
 
 - **Reproduce a gate and report the exact output.** Run `bash scripts/check-local.sh` on your toolchain and open an issue with the versions and any diff. A clean pass on another CPU or toolchain is useful, and so is a clean failure.

@@ -18,9 +18,9 @@ A benchmark result SHALL be comparable only when its cell key and run manifest w
 
 ### Requirement: Reported performance and quality are distribution-aware and honest
 
-A report SHALL keep prefill rate, TTFT and decode rate distinct; SHALL derive decode from actual generated tokens rather than the requested maximum; SHALL record the observed stop reason per cell; and SHALL report percentiles with the sample count and the quality outcome in a separate field. A token-cap stop SHALL invalidate the quality claim and SHALL label the decode figure truncated. Acceptance or throughput SHALL NOT be presented as quality.
+A report SHALL keep prefill rate, TTFT and decode rate distinct; SHALL derive decode from actual generated tokens rather than the requested maximum; SHALL record the observed stop reason per cell; and SHALL report percentiles with the sample count and the quality outcome in a separate field. A token-cap stop SHALL invalidate the quality claim, SHALL disqualify the run from being posted as decode throughput, and SHALL report its generated-token figure only under a distinct labelled outcome (`truncated-token-cap`) that is excluded from every decode-throughput percentile, median, target and claim. Acceptance or throughput SHALL NOT be presented as quality.
 
-Cold and warm SHALL be operationally defined: cold is a page state produced by a documented page-cache drop method recorded in the cell, and warm is a repeated prompt after a first full run. If the drop method cannot be recorded, the page state SHALL be labelled `unknown` and excluded from cold/warm claims.
+Cold and warm SHALL be operationally defined against an observable page-cache condition that is checkable from the cell manifest alone. A cell SHALL record the page-cache drop method applied to the model's backing files, the output of a page-cache inspection of those same files taken immediately before the first sample, and the resident-page threshold it declares. Cold SHALL mean that pre-sample inspection reports the model's backing files evicted at or below the declared threshold. Warm SHALL mean the same prompt is repeated on the same cell with no intervening drop, and the inspection taken before the repeat reports the backing files resident above that threshold. The drop method, the inspection output and the threshold SHALL be recorded before the run. If any of them is missing, or the inspection output does not match the claimed state, the page state SHALL be labelled `unknown` and the cell SHALL be excluded from cold/warm claims.
 
 The minimum sample count SHALL be declared in the ledger before the run. A single sample SHALL be a smoke result and SHALL NOT be performance evidence; the numeric floor per cell class is BLOCKED: architect input (see evidence-governance-addenda).
 
@@ -43,13 +43,18 @@ A baseline reference SHALL be a reproduced same-cell measurement. A reproduced u
 
 #### Scenario: Page state cannot be documented
 
-- **WHEN** the page-cache drop method for a cold run is not recorded, or the warm run is not a repeated prompt after a first full run
+- **WHEN** the page-cache drop method for a cold run is not recorded, the pre-sample inspection output or the resident-page threshold is not recorded, the warm run is not a repeated prompt after a first full run, or the inspection output does not match the claimed state
 - **THEN** the page state is labelled `unknown` and the cell is excluded from cold/warm claims
+
+#### Scenario: Cold and warm are resolved from the recorded inspection
+
+- **WHEN** a manifest records the drop method, the pre-sample inspection output and the resident-page threshold for a cold cell and for its warm repeat
+- **THEN** the cold run is accepted only if the inspection shows the backing files evicted at or below the threshold, and the warm run only if the repeat's inspection shows them resident above it; otherwise the page state is `unknown`
 
 #### Scenario: A token cap truncates the run
 
 - **WHEN** the observed stop reason is a token cap rather than a natural stop or EOS
-- **THEN** the decode figure is labelled truncated and the quality claim is invalid
+- **THEN** the run is disqualified from decode-throughput posting, its generated-token figure is reported only under the distinct `truncated-token-cap` outcome and excluded from every decode percentile, median, target and throughput claim, and the quality claim is invalid
 
 #### Scenario: The baseline is an upstream reproduction
 

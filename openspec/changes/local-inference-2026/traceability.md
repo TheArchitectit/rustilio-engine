@@ -8,10 +8,10 @@ parity row IDs from
 [`strata-v0.2.38.md`](../../../docs/parity/strata-v0.2.38.md).
 
 Evidence classes used below: **measured** (a recorded run, quoted), **inspected**
-(static read), **inferred** (cross-document reasoning), **unverified** (claimed,
-not reproducible here), **NOT_RUN** (no run and no owner-authorized window).
-The parity baseline state is quoted from the pinned inventory, not re-executed
-in this package.
+(static read), **inferred** (cross-document reasoning) and **unverified**
+(claimed, not reproducible here). NOT_RUN is a gate disposition, never an
+evidence class. The parity baseline state is quoted from the pinned inventory,
+not re-executed in this package.
 
 ## Source basis
 
@@ -20,7 +20,7 @@ in this package.
 | [`README.md`](../../../README.md) | Product identity, current prototype extent, CUDA non-claims | inspected at `188dfde` |
 | [`docs/architecture.md`](../../../docs/architecture.md) | Runtime/adapter/backend boundary and roadmap | inspected at `188dfde` |
 | [`docs/parity/strata-v0.2.38.md`](../../../docs/parity/strata-v0.2.38.md) | Product parity target and row states | inspected at `188dfde` |
-| [`docs/review-2026/local-models.md`](../../../docs/review-2026/local-models.md) | Owned portfolio header facts | inspected; header-measured, not executed |
+| [`docs/review-2026/local-models.md`](../../../docs/review-2026/local-models.md) | Owned portfolio header facts | inspected; file headers read, not executed |
 | [`docs/review-2026/platform-charter.md`](../../../docs/review-2026/platform-charter.md) | Scope lens and workload-class gates | inspected proposal |
 | [`docs/review-2026/gaps.md`](../../../docs/review-2026/gaps.md) | Ranked blockers and snapshot notes | inspected |
 | [`openspec/SPRINTS.md`](../../SPRINTS.md) | Dispatch rules; proposed registry entry added | inspected |
@@ -64,11 +64,11 @@ fit, completeness, pairing or usable context.
 | Qwen3.8-Flash-Next | `residency-policy`, `expansion-qualification` | P4.2 beyond-memory; P6.2b | Mixed-type 3-shard sets; place the 32.0 / 38.4 GB per-layer token lookup separately from the routed experts |
 | Qwen3.6-35B-A3B / Ornith-1.5-35B-A3B | `expansion-qualification` | P6.2b | Prototype UD-Q4_K_XL pin is historical and absent; the owned 27B hybrid is a different asset and does not substitute |
 | Qwen4-35B-A3B | `graph-state`, `resource-accounting`, `release-readiness` | P1.2; P3.2a; P6.1 | Primary daily target; 38.58 GB base needs no extra trunk; hybrid SSM + attention, 256/8, embedded nextn; place the 14.08 GB per-layer token lookup and expert bank separately |
-| Meta Muse-Glimmer 1.5 30B | `graph-state`, `release-readiness` | P1.2; P6.2a | Preferred second graph; windowed attention, quant ladder; P6.2a is mandatory for a platform claim |
+| Meta Muse-Glimmer 1.5 30B | `graph-state`, `release-readiness` | P1.2; P6.2a | Second-graph candidate; windowed attention, quant ladder; P6.2a is mandatory for a platform claim |
 | NemoChonk-Nano-95B-A7B | `residency-policy`, `expansion-qualification` | P4.2; P6.2b | Large-pack tier test; no sidecar pairing assumed |
 | Tencent Hy4-Flash | `residency-policy`, `expansion-qualification` | P4.2; P6.2b | Resource planning; absence is not support |
 | Ling-3.2-Air | `expansion-qualification` | P6.2b | The owned Ling-3.0-tiny is a different, smaller asset used for MoE isolation |
-| Inkling-2-Mini | `graph-state`, `expansion-qualification` | P1.2; P6.2a | Alternative second graph; native plus GGUF twin; loop/SWA; P6.2a is mandatory for a platform claim |
+| Inkling-2-Mini | `graph-state`, `expansion-qualification` | P1.2; P6.2a | Second-graph candidate (alternative); native plus GGUF twin; loop/SWA; P6.2a is mandatory for a platform claim |
 | Compact Qwen3 candidates | `expansion-qualification` | P6.2b | 0.64 / 1.36 / 2.50 GB dense decoders; calibration only, not Qwen3.8 2B |
 | Qwen3.8 2B | `device-qualification`, `expansion-qualification` | P5.1b calibration parity; P6.2b | 1.61 GB Q6_K compact hybrid isolator used as the P5.1b real calibration graph; a different asset from the compact Qwen3 candidates |
 | DeepSeek-V4.1-Flash | `residency-policy`, `expansion-qualification` | P4.2 beyond-memory; P6.2b | 116.84 GB set has engram gate/kv but no `engram_embd`; the 2-of-5 fragment may be an external table companion pending a proven manifest and is not a base |

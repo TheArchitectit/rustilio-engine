@@ -14,8 +14,13 @@
 > material only as background for driver work; it is not a mandate to build,
 > load or run anything.
 
-**Date:** 2026-12-23
-**Status:** research only. No driver installed, no module loaded, no GPU state touched.
+**Date:** 2026-12-23 (research record)
+**Status:** nvdriver is the **lead GPU engineering target** as of 2026-12-25 — the
+current direction, recorded in [`docs/GPU-PLAN.md`](../../GPU-PLAN.md). That is
+priority only, not execution approval: execution stays HOLD/BLOCKED on approved
+hardware and approvals, and `D-LI-07` keeps the alternate driver an independent
+HOLD. This index is the dated research record; it installs nothing, loads no
+module and touches no GPU state.
 
 > **Base note (2026-12-23):** this branch is based on `origin/main` (`244db17`),
 > not on the CI-wiring branch. This tree therefore has **no tracked `.devgate`
@@ -55,8 +60,10 @@ must be true before that claim may be made?
    recorded CUDA evidence is offline Ada (`compute_89`) compilation. A driver
    swap now would confound two unknowns; the proprietary baseline must be
    captured first.
-5. **Verdict: research-only, VFIO-only, one card at a time.** Do not install
-   nvdriver on the desktop workstation, on `[ci-node]`, or on any shared runner.
+5. **Execution verdict (2026-12-23, unchanged): VFIO-only, one card at a time,
+   on approved dedicated hardware.** nvdriver is the lead engineering target by
+   priority, never an approved execution path. Do not install
+   nvdriver on the `[workstation]` desktop, on `[ci-node]`, or on any shared runner.
    A kernel module is host-global and cannot be namespaced; a failed bring-up
    can hang the host or leave the GPU unusable until a power cycle.
 6. **What landed in this branch is the safe 20%:** a fail-closed identity probe,
@@ -191,13 +198,16 @@ sprint whose entry criteria are unmet; report `BLOCKED` with the named blocker.
 ## Falsifiable next experiment
 
 **H1 (historical procedure, 2026-12-23).** On a disposable VFIO guest with
-exactly one assigned GP102, nvdriver built for this kernel, loaded with
+exactly one assigned GP102, nvdriver built for the guest kernel, loaded with
 `runtime_engines=1`, `pci_target` and `driver_version=580.196.11`, after a stock
 580.196.11 warm handoff, runs `check-cuda 0` to `CUDA parity PASS` with exit 0.
-The write-up was derived at historical snapshot `1980a84`; that SHA is history,
-not a pin and not a current identity. At execution time the live contract
-applies: the identity is whatever `python3 -B scripts/check-nvdriver.py` prints
-at run start, and the run is held with `--expect <run-start-sha>` at handoff.
+Nothing here pins nvdriver: the live-source contract is that the driver is never
+pinned, and the run-start SHA is recorded as run evidence, not as a static
+version. The write-up was derived at historical snapshot `1980a84`; that SHA is
+history, not a pin and not a current identity. At execution time the live
+contract applies: the identity is whatever `python3 -B scripts/check-nvdriver.py`
+prints at run start, and the run is held with `--expect <run-start-sha>` at
+handoff.
 
 Falsified by any of: context creation 999, a non-zero RM status on the
 context/alloc/module paths, a launch or sync error, a delta outside
@@ -222,7 +232,9 @@ evidence list: [`01-nvdriver-platform.md`](01-nvdriver-platform.md) Sec.15 and
 **Superseded 2026-12-25.** [`docs/GPU-PLAN.md`](../../GPU-PLAN.md) designates
 nvdriver the lead GPU engineering path as of 2026-12-25. The research track in
 this directory remains the historical record of the design, the wiring and the
-open questions; it no longer states current priority.
+open questions; it no longer states current priority. Lead-target status is
+priority only, not execution approval: execution stays HOLD/BLOCKED on approved
+hardware and approvals, and `D-LI-07` stays an independent HOLD.
 
 The dated recommendation (2026-12-23) was to keep this as a research track: if a
 clean H1 pass appeared on master, build the lane on a dedicated GPU host or VFIO

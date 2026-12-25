@@ -16,12 +16,17 @@ Every accepted release cell SHALL record the exact engine revision, artifact ide
 
 ### Requirement: Evidence classes are explicit and never conflated
 
-Every release claim SHALL carry one evidence class: measured, inspected, inferred or unverified. A claim SHALL NOT move from one class to another without a new recorded result.
+Every release claim SHALL carry one evidence class: measured, inspected, inferred or unverified. NOT_RUN SHALL be a gate disposition and SHALL never be recorded as an evidence class. A claim SHALL NOT move from one class to another without a new recorded result.
 
 #### Scenario: Mixed evidence bundle
 
 - **WHEN** a bundle combines a measured performance result with an inspected code path or an inferred capacity estimate
 - **THEN** each claim carries its own class and the inspected or inferred items are not presented as measured
+
+#### Scenario: Gate disposition used as an evidence class
+
+- **WHEN** a record uses NOT_RUN as an evidence class, or presents a gate disposition as a measured, inspected, inferred or unverified claim
+- **THEN** the record is rejected and relabelled with one of the four permitted evidence classes
 
 #### Scenario: Unlabelled or upgraded claim
 

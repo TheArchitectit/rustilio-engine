@@ -45,7 +45,7 @@ a merge candidate. P0.1 records the per-file disposition for every overlap.
 
 ## Owned workload portfolio
 
-All facts below are header-measured or metadata-measured from the local
+All facts below are inspected from file headers and metadata in the local
 portfolio review; no weight body was read and no model ran. Header coverage is
 a candidate state, not proof of completeness, fit, sidecar pairing or usable
 context. Quantisation is a declared file type plus filename, not a tensor-level
@@ -55,8 +55,8 @@ verification. See
 | Role | Candidate | Header facts | Work it earns | Not proven |
 | --- | --- | --- | --- | --- |
 | Daily primary | Qwen4-35B-A3B | 38.58 GB single GGUF, three hardlink aliases of one inode, no mandatory extra trunk; 41 blocks; ctx 1,048,576; 256 experts / 8 active; emb 2048; SSM inner 4096; 30 SSM blocks; embedded nextn layer 1; 14.08 GB per-layer token lookup; 21.34 GB expert span | Hybrid recurrent + attention + sparse FFN in one session; per-block visit schedule; separate placement for the 2.925 GiB remaining packed spans, the 14.08 GB lookup and the expert banks. Measure hot rows and banks rather than assuming streaming | Usable context, tensor-level quant layout, real EOS, fit |
-| Second graph | Muse 1.5 30B | 52 blocks; ctx 1,048,576; 32 Q / 2 KV; sliding window 2048; four single-file variants 16.94 / 15.22 / 11.51 / 8.71 GB | Dense-ish long context with windowed attention; quant ladder; projector co-residency | Full attention assumption, usable window, quality |
-| Second graph (alternative) | Inkling-2-Mini | GGUF 16.53 GB plus native pack 19.37 GB; 24 blocks; ctx 1,048,576; 128 experts / 8 active; vocab 201,024; sliding window 1024; loop/repeat entries | Opaque native container, loop + SWA graph, repeat-entry controllers as state, separate vision pack | Coda/text generation, native pack install, pairing |
+| Second-graph candidate | Muse 1.5 30B | 52 blocks; ctx 1,048,576; 32 Q / 2 KV; sliding window 2048; four single-file variants 16.94 / 15.22 / 11.51 / 8.71 GB | Dense-ish long context with windowed attention; quant ladder; projector co-residency | Full attention assumption, usable window, quality |
+| Second-graph candidate (alternative) | Inkling-2-Mini | GGUF 16.53 GB plus native pack 19.37 GB; 24 blocks; ctx 1,048,576; 128 experts / 8 active; vocab 201,024; sliding window 1024; loop/repeat entries | Opaque native container, loop + SWA graph, repeat-entry controllers as state, separate vision pack | Coda/text generation, native pack install, pairing |
 | MoE isolation | Ling-3.0-tiny | 8.41 GB Q8_0; 24 blocks; ctx 131,072; 128 experts / 8 active; 24 KV heads; SSM roles present | Routing and expert placement at one-tier footprint; separates MoE defects from capacity defects | Hybrid roles, usable context |
 | Calibration | Compact Qwen3 candidates | 0.64 / 1.36 / 2.50 GB; 28 blocks / 32k, 28 blocks / 40k, 36 blocks / 262k | Fast dense token/logit/EOS feedback | Not Qwen3.8 2B; no hybrid SSM |
 | Calibration | Qwen3.8 2B | 1.61 GB Q6_K; 25 blocks; ctx 262,144; SSM inner 2048; 8 Q / 2 KV; nextn 1 | Compact hybrid isolator | Nothing beyond a small hybrid decoder |
@@ -193,8 +193,12 @@ the named tile or block count, never extrapolated from a sparse carrier.
 
 ## Benchmark methodology outline
 
-P3.1a fixes the method before P3.2a, P3.2b and P4 consume it; P3.1b executes it
-only after P1.2 produces a real graph:
+P3.1a fixes the method before any result is taken, and it runs in parallel with
+the P3.2a contract after all P0; neither gates the other. P4.1 and P4.2 consume
+both, P3.1b executes the method only after P1.2 produces a real graph, and
+P3.2b measures after P1.2 and P4.1. The execution-order table in
+[`sprint-plan.md`](sprint-plan.md) is the schedule authority: it places P3.1a
+and P3.2a in parallel after all P0, and this outline follows it.
 
 - Declare the comparable cells and thresholds before the first run; a
   post-result target is not a target.
@@ -234,7 +238,7 @@ thresholds are re-derived, not stretched.
 | H-DD-08 | Sustained | 60 min, 200 sequential requests, zero failed requests, RSS growth ≤ 2%, no undeclared fd or thread growth | Qwen4-35B-A3B |
 | H-DD-09 | Cancellation and isolation | p95 cancel-to-stop ≤ 1 s; no cross-session state or output leak in an interleaved pair | Qwen4-35B-A3B |
 | H-DD-10 | Tiering (P6.2b expansion, not a P6.1 cell) | A beyond-memory 4k cell completes under a declared plan; read-ahead on/off paired samples exist; no silent precision change; an over-budget request fails before allocation | Flash-Next or DeepSeek |
-| H-DD-11 | Second graph (P6.2a, mandatory for a platform claim, not a P6.1 cell) | 100% exact deterministic token streams, stops and EOS at 4k on a fixed corpus against an independent same-artifact reference; any mismatch is FAIL. Task/tool quality and finite logits on matched teacher-forced positions are scored separately under tolerances predeclared before the run; real EOS, 30 min sustaining, zero cross-session leak | Muse 1.5 30B or Inkling-2-Mini |
+| H-DD-11 | Second-graph candidate (P6.2a, mandatory for a platform claim, not a P6.1 cell) | 100% exact deterministic token streams, stops and EOS at 4k on a fixed corpus against an independent same-artifact reference; any mismatch is FAIL. Task/tool quality and finite logits on matched teacher-forced positions are scored separately under tolerances predeclared before the run; real EOS, 30 min sustaining, zero cross-session leak | Muse 1.5 30B or Inkling-2-Mini |
 | H-DD-12 | Packaging and controls | Fresh install from a versioned artifact; start, status, stop and restart without manual file edits; no weights shipped | Release package |
 
 H-DD-01..03, H-DD-05..09 and H-DD-12 are the P6.1 daily-driver hypotheses. H-DD-04 is an

@@ -1,23 +1,23 @@
 ## ADDED Requirements
 
 ### Requirement: Every gate is PASS, FAIL or NOT_RUN with scoped ownership and captured evidence
-A gate record SHALL use a tri-state result and contain a gate id, head, command or check, environment, result in `{PASS, FAIL, NOT_RUN}` and evidence path. A blocker, owner role and expiry of the blocker SHALL be required on a `NOT_RUN` row and on no other row; a `PASS` or `FAIL` row SHALL NOT require them, and no row SHALL carry an invented owner, blocker or expiry. `BLOCKED` SHALL NOT be a gate value: a gate with a blocking workflow status SHALL be recorded `NOT_RUN` with its blocker, owner role and expiry. `NOT_RUN` SHALL NOT count as a pass. `PASS` SHALL require captured output from the recorded head: command output for a command gate, and a reviewer attestation naming the reviewer session, the pinned head and the reviewed artifacts for a document-review gate. `FAIL` SHALL retain the captured output and a written diagnosis.
+A gate record SHALL use a tri-state result and contain a gate id, head, command or check, environment, result in `{PASS, FAIL, NOT_RUN}` and evidence path. Every `NOT_RUN` row SHALL name an owner role and a reason (its blocker) and SHALL record an expiry, all on `NOT_RUN` rows and on no other row; a `PASS` or `FAIL` row SHALL carry no owner, blocker or expiry, and no row SHALL carry an invented owner, blocker or expiry. Where a required owner role or expiry is not yet supplied, the `NOT_RUN` row SHALL state `BLOCKED: architect input (see evidence-governance-addenda)` rather than invent one. `BLOCKED` SHALL NOT be a gate value: a gate with a blocking workflow status SHALL be recorded `NOT_RUN` with its blocker, owner role and expiry. `NOT_RUN` SHALL NOT count as a pass. `PASS` SHALL record the evidence its gate type produces at the recorded head: captured command output for a runtime gate, and inspected evidence for a documentation-review gate — a reviewer attestation naming the reviewer session, the pinned head and the reviewed artifacts — which SHALL NOT be recorded as captured runtime output. `FAIL` SHALL retain its evidence (captured output for a runtime gate, the reviewer attestation for a documentation-review gate) and a written diagnosis.
 
 #### Scenario: A prerequisite is missing
 - **WHEN** a gate cannot execute because hardware, authority, artifact or dependency is absent
-- **THEN** it is recorded `NOT_RUN` with the named blocker, owner role and expiry, and the package cannot claim green
+- **THEN** it is recorded `NOT_RUN` with the named blocker, owner role and expiry (or the `BLOCKED: architect input (see evidence-governance-addenda)` placeholder where the owner role or expiry is not yet supplied), and the package cannot claim green
 
-#### Scenario: A pass is claimed without output or with a skip
-- **WHEN** a result is blank, marked `SKIP`, or marked `PASS` without captured output at the recorded head
+#### Scenario: A pass is claimed without evidence or with a skip
+- **WHEN** a result is blank, marked `SKIP`, or marked `PASS` without the evidence its gate type requires at the recorded head (captured command output for a runtime gate, a reviewer attestation for a documentation-review gate)
 - **THEN** the gate record is invalid and the package result is `FAIL` or `NOT_RUN`, never `PASS`
 
 #### Scenario: A pass or fail row carries invented ownership
-- **WHEN** a `PASS` or `FAIL` row carries an owner role or expiry, or any row carries a value that was not supplied by the owner named
-- **THEN** the record is invalid; ownership fields belong only to `NOT_RUN` rows and are never invented
+- **WHEN** a `PASS` or `FAIL` row carries an owner role, blocker or expiry, or any row carries a value that was not supplied by the owner named
+- **THEN** the record is invalid; owner, blocker and expiry belong only to `NOT_RUN` rows and are never invented
 
-#### Scenario: A document-review gate passes or fails
+#### Scenario: A documentation-review gate passes or fails
 - **WHEN** the gate is a documentation review with no executable command
-- **THEN** its output is a reviewer attestation naming the reviewer session, the pinned head and the reviewed artifacts; a `FAIL` adds a written diagnosis, and a missing attestation or diagnosis makes the record invalid
+- **THEN** its `PASS` evidence is inspected evidence — a reviewer attestation naming the reviewer session, the pinned head and the reviewed artifacts — and SHALL NOT be recorded as captured runtime output; a `FAIL` adds a written diagnosis, and a missing attestation or diagnosis makes the record invalid
 
 ### Requirement: Gate evidence is reproducible at the handed-off head and never weakened
 A gate record SHALL bind its command or check, head and environment, and a result from another head or environment SHALL be stale. After a `FAIL`, an agent SHALL NOT retry until green, skip, weaken or edit the gate without a recorded disposition; a changed gate SHALL be a new record with a stated reason.

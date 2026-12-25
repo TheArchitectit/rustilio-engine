@@ -221,3 +221,39 @@ handle. The existing index validation, exact-read and range rules still
 apply. There is no prefetch, background I/O, or new default, and the optional
 static retention works with either file mode. This does not by itself
 establish a speed or physical I/O improvement.
+
+## Package reconciliation (2026-12-25)
+
+This document predates, and is not described by, any OpenSpec change package.
+It was checked against all 53 change directories under `openspec/changes/`; only
+`openspec/changes/evidence-governance-addenda/findings-ledger.md` names it
+(INK2-DOC-04). The nearest normative scopes do not own it: `product-core`
+`artifact-lifecycle` binds checked ingest, one GGUF/native adapter contract and
+transactional load, and `product-release` `expansion-qualification` requires a
+separate native-container gate (index/shard identity and parity) in P6.2b. Both
+are release-envelope obligations about a whole artifact; neither states the
+index, reader, expert, cache or session requirements evidenced below. There is
+no `inkling2-native-index` proposal, design, spec, tasks or traceability in the
+package set, no requirement id for any claim here, and no disposition ledger
+row for them. That absence is a GAP, not a proof.
+
+| Claim area (sections above) | Evidence class | Basis |
+| --- | --- | --- |
+| Index frame, Sections 0 and 3 parsing, manifest and descriptor validation | measured | Tagged C++ reader against independently acquired exact ranges; the opt-in gate compares every directory and priority row (`INKLING_NATIVE_METADATA`). |
+| Whole-file identity, publisher authentication and unread bytes | unverified | Digest checks cover the two copied metadata sections only; the reader does not hash Section 1 or Section 4 and authenticates no publisher. |
+| Fixed-width Section 1 value windows | measured | Nine windows over four packs, 26,148 provider bytes and 8,373 decoded values against tagged C++ FP32 bits (`INKLING_NATIVE_VALUES`). |
+| Q8_ROW text windows | measured | Six SQ-10/SQ-15 windows from twelve provider ranges, 3,806 products against tagged C++ bits (`INKLING_NATIVE_Q8_VALUES`). |
+| Scalar SF4/MX8 and S2_K-S5_K expert rows and bodies | measured | Sampled accepted finite inputs and controlled vectors against the tagged scalar codecs; not SIMD dots and not devices. |
+| Single expert, routed experts, MLP boundary, attention projections and pre-cache, GQA, attention tail, depth, loop controller, cross-pass messages | measured | Controlled caller vectors against the tagged scalar CPU paths; not live hidden states. |
+| Paged FP16 K/V, staged rows, reserved local pages, staged global pages | measured | Stored and widened bits against the tagged `SlotKvPages` class; no graph connection. |
+| Fixed local, mixed and core prefixes, first core pass and repeat prefixes (SQ10 controlled replay) | measured | Operator-level compositions over controlled inputs; no full-model, schedule or token proof. |
+| Composed wrappers without their own replay | inspected | Operator-level compositions over controlled inputs; no full-model, schedule or token proof. |
+| Token embedding, native head, text requests and `native-text` (two short pinned SQ10 requests) | measured | Short CPU samples, not EOS, long-context, chat, throughput or device proof. |
+| CLI, streaming and file-backed cache controls | inspected | Short CPU samples, not EOS, long-context, chat, throughput or device proof. |
+| Full native loading, weight integrity, vision inference, DFlash, device acceptance and the linked GGUF repeated-visit gate | unverified | Named open at the end of this document; no device run exists, so device rows are `NOT_RUN`. |
+
+The reconciliation still owed is a package that adopts this document — proposal,
+design, delta with requirement ids, tasks and traceability — plus dispositions
+for its requirements. Until that exists, the measured claims here are evidence
+for the native scalar operator slices only, and its whole-model, device and
+generation boundaries stay unverified.

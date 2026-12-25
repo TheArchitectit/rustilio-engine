@@ -12,7 +12,9 @@ and [`design.md`](design.md) Sec.workload contracts.
 ## Route
 
 The umbrella groups 14 child sprints into 13 numbered stages. Stage 01 covers
-both P0 briefs. Every child brief defines two sub-sprints (28 total). The table
+both P0 briefs. Every child brief defines two sub-sprints (28 total). These child
+sprints and their sub-sprints are the dependency nodes, never whole phases; the
+stage numbers order the table, not the schedule. The table
 separates design from execution in P3 and stock fixture from calibration in P5.1
 because those sub-sprints have different prerequisites.
 Links to child briefs and capability specs resolve at the final tree; a missing
@@ -24,8 +26,8 @@ child file is a planning gap, not permission to collapse the capability.
 | 01 | P0.2 | `gate-integrity` | [`../product-evidence/sprint-plan.md`](../product-evidence/sprint-plan.md) | [`sprints/01-portfolio-review.md`](sprints/01-portfolio-review.md), [`../product-evidence/sprints/02-gate-integrity.md`](../product-evidence/sprints/02-gate-integrity.md) | [`../product-evidence/specs/gate-integrity/spec.md`](../product-evidence/specs/gate-integrity/spec.md) | P0.1 schema | Tri-state gates and safety envelope reviewed |
 | 02 | P1.1 | `artifact-lifecycle` | [`../product-core/sprint-plan.md`](../product-core/sprint-plan.md) | [`../product-core/sprints/01-artifact-lifecycle.md`](../product-core/sprints/01-artifact-lifecycle.md) | [`../product-core/specs/artifact-lifecycle/spec.md`](../product-core/specs/artifact-lifecycle/spec.md) | all P0 (P0.1, P0.2), D-LI-03 | Whole-file identity and adapter contract |
 | 03 | P1.2 | `graph-state` | [`../product-core/sprint-plan.md`](../product-core/sprint-plan.md) | [`../product-core/sprints/02-graph-state.md`](../product-core/sprints/02-graph-state.md) | [`../product-core/specs/graph-state/spec.md`](../product-core/specs/graph-state/spec.md) | P1.1, P3.2a contract, D-LI-02 | Two graph contracts on one runtime |
-| 04 | P2.1 | `text-contract` | [`../product-loopback/sprint-plan.md`](../product-loopback/sprint-plan.md) | [`../product-loopback/sprints/01-text-contract.md`](../product-loopback/sprints/01-text-contract.md) | [`../product-loopback/specs/text-contract/spec.md`](../product-loopback/specs/text-contract/spec.md) | P1.2, P3.2a admission | Golden text, reasoning and tool traces |
-| 05 | P2.2 | `request-lifecycle` | [`../product-loopback/sprint-plan.md`](../product-loopback/sprint-plan.md) | [`../product-loopback/sprints/02-request-lifecycle.md`](../product-loopback/sprints/02-request-lifecycle.md) | [`../product-loopback/specs/request-lifecycle/spec.md`](../product-loopback/specs/request-lifecycle/spec.md) | P1.2, P3.2a, P2.1 | Overlap, cancel, isolation and bounds |
+| 04 | P2.1 | `text-contract` | [`../product-loopback/sprint-plan.md`](../product-loopback/sprint-plan.md) | [`../product-loopback/sprints/01-text-contract.md`](../product-loopback/sprints/01-text-contract.md) | [`../product-loopback/specs/text-contract/spec.md`](../product-loopback/specs/text-contract/spec.md) | P1.2, P3.2a admission, D-LI-04 | Golden text, reasoning and tool traces |
+| 05 | P2.2 | `request-lifecycle` | [`../product-loopback/sprint-plan.md`](../product-loopback/sprint-plan.md) | [`../product-loopback/sprints/02-request-lifecycle.md`](../product-loopback/sprints/02-request-lifecycle.md) | [`../product-loopback/specs/request-lifecycle/spec.md`](../product-loopback/specs/request-lifecycle/spec.md) | P1.2, P3.2a, P2.1, D-LI-04 | Overlap, cancel, isolation and bounds |
 | 06 | P3.1a | `matched-benchmark` (method) | [`../product-measurement/sprint-plan.md`](../product-measurement/sprint-plan.md) | [`../product-measurement/sprints/01-matched-benchmark.md`](../product-measurement/sprints/01-matched-benchmark.md) | [`../product-measurement/specs/matched-benchmark/spec.md`](../product-measurement/specs/matched-benchmark/spec.md) | all P0 | Methodology fixed before results |
 | 06 | P3.1b | `matched-benchmark` (execution) | [`../product-measurement/sprint-plan.md`](../product-measurement/sprint-plan.md) | [`../product-measurement/sprints/01-matched-benchmark.md`](../product-measurement/sprints/01-matched-benchmark.md) | [`../product-measurement/specs/matched-benchmark/spec.md`](../product-measurement/specs/matched-benchmark/spec.md) | P1.2, P3.1a | Raw paired samples per path |
 | 07 | P3.2a | `resource-accounting` (contract) | [`../product-measurement/sprint-plan.md`](../product-measurement/sprint-plan.md) | [`../product-measurement/sprints/02-resource-accounting.md`](../product-measurement/sprints/02-resource-accounting.md) | [`../product-measurement/specs/resource-accounting/spec.md`](../product-measurement/specs/resource-accounting/spec.md) | all P0 | Written algebra, admission contract and fail-before-allocation |
@@ -34,7 +36,7 @@ child file is a planning gap, not permission to collapse the capability.
 | 09 | P4.2 | `residency-policy` | [`../product-efficiency/sprint-plan.md`](../product-efficiency/sprint-plan.md) | [`../product-efficiency/sprints/02-residency-policy.md`](../product-efficiency/sprints/02-residency-policy.md) | [`../product-efficiency/specs/residency-policy/spec.md`](../product-efficiency/specs/residency-policy/spec.md) | P1.2, P4.1, P3.2a | Exercised tier plan and read-ahead |
 | 10 | P5.1a | `device-qualification` (stock fixture) | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/01-device-qualification.md`](../product-accelerator/sprints/01-device-qualification.md) | [`../product-accelerator/specs/device-qualification/spec.md`](../product-accelerator/specs/device-qualification/spec.md) | all P0, D-LI-05 | Stock fixture matches CPU on a qualified device |
 | 10 | P5.1b | `device-qualification` (calibration parity) | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/01-device-qualification.md`](../product-accelerator/sprints/01-device-qualification.md) | [`../product-accelerator/specs/device-qualification/spec.md`](../product-accelerator/specs/device-qualification/spec.md) | P5.1a PASS, P1.1, P1.2 CPU reference, P3.2a, P4.1 plus calibration backend | Real calibration path matches its CPU reference |
-| 11 | P5.2 | `accelerated-inference` | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/02-accelerated-inference.md`](../product-accelerator/sprints/02-accelerated-inference.md) | [`../product-accelerator/specs/accelerated-inference/spec.md`](../product-accelerator/specs/accelerated-inference/spec.md) | P5.1b PASS, P4, P1.2 | Interchangeable backend; rollback, transfer, split plan and primary |
+| 11 | P5.2 | `accelerated-inference` | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/02-accelerated-inference.md`](../product-accelerator/sprints/02-accelerated-inference.md) | [`../product-accelerator/specs/accelerated-inference/spec.md`](../product-accelerator/specs/accelerated-inference/spec.md) | P5.1b PASS, P4, P1.2 | General backend coverage (not interchangeable; no second userspace backend to select); rollback, transfer, split plan and primary |
 | 12 | P6.1 | `release-readiness` | [`../product-release/sprint-plan.md`](../product-release/sprint-plan.md) | [`../product-release/sprints/01-release-readiness.md`](../product-release/sprints/01-release-readiness.md) | [`../product-release/specs/release-readiness/spec.md`](../product-release/specs/release-readiness/spec.md) | P0–P4 measurements, P5 if claimed | PASS on every ratified threshold; otherwise FAIL/NOT_RUN |
 | 13 | P6.2 | `expansion-qualification` | [`../product-release/sprint-plan.md`](../product-release/sprint-plan.md) | [`../product-release/sprints/02-expansion-qualification.md`](../product-release/sprints/02-expansion-qualification.md) | [`../product-release/specs/expansion-qualification/spec.md`](../product-release/specs/expansion-qualification/spec.md) | P6.1 PASS, separate gates | P6.2a second graph mandatory for a platform claim; P6.2b each expansion separate |
 
@@ -56,7 +58,7 @@ This is dependency order, not numeric phase order.
 | 7 | P3.1b benchmark execution | P3.2b once P4.1 exists | P1.2, P3.1a |
 | 8 | P3.2b resource measurement | P3.1b | P1.2, P3.2a, P4.1 |
 | 9 | P4.2 residency policy | — | P1.2, P4.1, P3.2a |
-| 10 | P2 text and request lifecycle | P5.1a if a host is approved | P1.2, P3.2a |
+| 10 | P2 text and request lifecycle | P5.1a if a host is approved | P1.2, P3.2a admission, D-LI-04 |
 | 11 | P5.1a stock fixture | P1.2, P4.x, P2 | all P0 and a separately approved host |
 | 12 | P5.1b calibration parity | — | P5.1a PASS, P1.1, P1.2 CPU reference, P3.2a, P4.1 plus calibration backend |
 | 13 | P5.2 accelerated inference | P6.1 preparation | P5.1b PASS, P4, P1.2 |
@@ -101,13 +103,18 @@ P1.2.
 | D-LI-01 | Ratify or replace H-DD-01..12 and the hardware envelope | Hypotheses remain unratified; no release claim | Feasibility only (H-DD-04); P6.1 (H-DD-01..03, 05..09, 12); P6.2a (H-DD-11); P6.2b (H-DD-10) |
 | D-LI-02 | Ratify Qwen4 as primary daily target and Muse or Inkling as second graph | Qwen4 primary, Muse preferred second; no substitution without record | P1.2, P4.2, P6.1, P6.2a |
 | D-LI-03 | Authorize whole-artifact ingest and digest for a named owned object | Header-coverage only; stop at sparse evidence | P1.1 full gate |
-| D-LI-04 | Ratify admission and context tier (8k primary / 32k stress hypothesis) | No admission contract; P2 stays not run | P2, P3.2a |
+| D-LI-04 | Ratify admission and context tier (8k primary / 32k stress hypothesis) | No admission contract; P2 stays not run | P2 (P2.1, P2.2) |
 | D-LI-05 | Approve GPU host, window and safety prerequisites | No device run; the P5.1a and P5.1b rows stay NOT_RUN | P5.1a, P5.1b |
 | D-LI-06 | Decide whether a release claim includes a GPU envelope | No GPU envelope claim; a CPU/tiered claim still needs its own explicit decision and evidence | P6.1 scope |
 | D-LI-07 | Confirm the alternate kernel driver stays an independent HOLD | HOLD, not required, no driver work | Nothing |
 | D-LI-08 | Ratify which expansions are claimed and in what order | None claimed; all NOT_RUN | P6.2 |
 | D-LI-09 | Ratify packaging, versioning and redistribution terms | No package, no shipped weights | P6.1 packaging |
 | D-LI-10 | Keep the parent active after P6.1 or archive | Keep active for P6.2 | Archive |
+
+D-LI-04 is recorded inside P3.2a (task 7.6, the admission and context-tier
+unit), so it blocks the P2 rows that consume that contract and does not block
+P3.2a from starting; the sprint and execution-order tables here name it on P2.1
+and P2.2 only.
 
 An undecided gate is not a yes. Its default is the conservative outcome, and a
 blocked row stays NOT_RUN with an owner. BLOCKED is workflow status only: a gate

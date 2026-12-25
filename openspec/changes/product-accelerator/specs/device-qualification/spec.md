@@ -1,15 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Device qualification follows recorded safety approval on a stock driver
-A qualification run SHALL begin only after a recorded safety approval names the approved host, work window, power-cycle authority, watchdog and restart alert; it SHALL use the pre-provisioned stock vendor driver and SHALL NOT install, load, unload or reset a driver or device. Device execution SHALL be single-GPU only, inside a VFIO-only disposable guest on approved dedicated hardware, and bare-metal device work SHALL be forbidden. It SHALL execute the stock fixture gate before any model or performance step. The stock fixture gate SHALL PASS; a missing or nonpassing fixture always stops and no model step follows. The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry.
+A qualification run SHALL begin only after a recorded safety approval names the approved host, work window, power-cycle authority, watchdog, restart alert and the single-GPU VFIO-only disposable-guest envelope; it SHALL use the pre-provisioned stock vendor driver and SHALL NOT install, load, unload or reset a driver or device. Device execution SHALL be single-GPU only, inside a VFIO-only disposable guest on approved dedicated hardware, and bare-metal device work SHALL be forbidden. It SHALL execute the stock fixture gate before any model or performance step. The stock fixture gate SHALL PASS; a missing or nonpassing fixture always stops and no model step follows. The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry.
 
 #### Scenario: Normal — approval recorded
 - **WHEN** host, window and power-cycle authority are recorded for the cell
 - **THEN** the run records identity and executes the stock fixture gate before any model or performance step
 
-#### Scenario: Failure — approval absent
-- **WHEN** the approval, window or power-cycle authority is missing
-- **THEN** the run stops before any GPU step, records NOT_RUN with the blocker, and leaves the host unchanged
+#### Scenario: Failure — approval absent or envelope outside the safety approval
+- **WHEN** the approval, window or power-cycle authority is missing, or the run is not inside the approved single-GPU VFIO-only disposable guest
+- **THEN** the run stops before any GPU step, records NOT_RUN with the blocker, refuses bare-metal or multi-GPU execution, and leaves the host unchanged
 
 #### Scenario: Missing or nonpassing fixture
 - **WHEN** an off-device test supplies a missing, stale, failed or NOT_RUN stock fixture record

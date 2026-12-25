@@ -7,7 +7,7 @@
 | --- | --- | --- | --- | --- |
 | P5.1a | Qualification cell on an approved stock host | P0, D-LI-05 | cell note: approval, identity, revision, commands; stock fixture PASS; same-cell nvdriver PASS | [01](sprints/01-device-qualification.md) |
 | P5.1b | Real-model stock-device qualification | P5.1a current PASS; P1.1; P1.2 CPU reference; P3.2a; P4.1 + calibration backend | calibration parity plus measured fit; same-cell nvdriver PASS | [01](sprints/01-device-qualification.md) |
-| P5.2a | Interchangeable backend, parity, transfer | P5.1b PASS; P4; P1.2 | off-device no-fallback, parity, transfer | [02](sprints/02-accelerated-inference.md) |
+| P5.2a | Explicitly selected backend, per-backend coverage and calibration, parity, transfer | P5.1b PASS; P4; P1.2 | explicit selection; backend coverage and calibration per cell with no cross-credit; off-device no-fallback, parity, transfer | [02](sprints/02-accelerated-inference.md) |
 | P5.2b | Split plan and rollback | P5.2a; P4.2 | plan and rollback recorded; split NOT_RUN | [02](sprints/02-accelerated-inference.md) |
 
 ## Order
@@ -16,7 +16,7 @@
 - P5.1b has no NOT_RUN shortcut: it requires a current same-cell P5.1a PASS, P1.1 verified artifact identity, a P1.2 CPU reference for that calibration graph, P3.2a admission, and a minimal packed device operator path (P4.1 plus the calibration backend brought up in P5.1b, not depending on P5.2). The second graph is not part of calibration; its device-path qualification is P5.2 (task 3.5), while release-envelope second-graph qualification is product-release P6.2a. Neither cross-credits, and with no device claim the P5.2 row stays NOT_RUN (O-REV-1).
 - P5.2 adds general backend coverage, transfer, split plan and the primary model and needs P5.1b PASS, P4 and P1.2. P4.2 needs the P3.2 resource contract; P3.1 measurements repeat on each qualified path when available.
 - P6.1 consumes a P5 result only for an accelerator envelope or claim it actually needs; an unqualified P5 leaves a CPU-only P6 claim intact.
-- The alternate driver H1 remains an independently approved hold with no driver implementation in this package; a current same-cell H1 PASS is a hard requirement of every P5 qualification, in addition to the stock P5.1a/b controls which it never replaces (D-REV-4), and execution stays blocked until the alternate-driver contract and hardware are separately approved. GAP-DRV links are references only, not dependencies.
+- The alternate driver H1 remains a separately approved track with no driver implementation in this package; a current same-cell H1 PASS is a hard requirement of every P5 qualification, in addition to the stock P5.1a/b controls which it never replaces (D-REV-4), and execution stays blocked until the alternate-driver contract and hardware are separately approved. GAP-DRV links are references only, not dependencies.
 
 **Current priority note (2026-12-25).** The [GPU plan](../../../docs/GPU-PLAN.md)
 names Rust `nvdriver` as the current lead GPU engineering target. This priority

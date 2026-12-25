@@ -9,7 +9,12 @@ happens at archive time, if the change is archived.
 | Capability | Requirements | Current evidence |
 | --- | --- | --- |
 | `cuda-driver-selection` | `drv-sel-01..06` | 6/6 marker-covered; unit and CLI tests; no hardware run |
-| `nvdriver-ci-lane` | `drv-lane-01..06` | 3/6 marker-covered; `-01`, `-03`, `-05` dispositioned `NOT_RUN` |
+| `nvdriver-ci-lane` | `drv-lane-01..07` | 4/7 marker-covered (`-02`, `-04`, `-06`, `-07`); `-01`, `-03`, `-05` dispositioned `NOT_RUN` |
+
+Requirement sets are read from
+`openspec/changes/alternate-driver-support/specs/` (`nvdriver-ci-lane` defines
+`drv-lane-01..07`, seven requirements); coverage counts `// spec:` and `# spec:`
+markers over the current tree, not a fixed suite size.
 
 ## Route
 
@@ -26,7 +31,9 @@ Full briefs: [`../../changes/alternate-driver-support/sprints/`](../../changes/a
 
 ## Promotion criteria
 
-- Three consecutive green runs on the pinned driver, device and image.
+- Three consecutive green runs on the run-start driver identity and the recorded
+  device and image (nvdriver is never pinned; the run-start SHA is run evidence,
+  `drv-lane-07`).
 - A complete evidence bundle naming the tested cell.
 - No requirement left `NOT_RUN` without an owner and reason.
 - A recorded D-5 decision before the lane becomes blocking.

@@ -4,6 +4,12 @@ Pinned SmolLM2-135M-Instruct, CPU, greedy only, on the
 `PreparedModel`/`ModelSession` boundary. Recovered from PR2 sources; this
 package adds no code.
 
+The PR2 source tree is not present in this checkout at HEAD
+`3d0d44fbf1f2759b8c5a9bc2e020f9549640d8b9`: its pins do not resolve here, and
+every file cited below that exists only in that tree is absent at this head. An
+absence is recorded inline as a GAP with a named reason; it is a gap record, not
+a proof, and no claim resting on an absent file is a pass.
+
 ## Verify and rollback
 One causal forward over `[anchor, drafts..]` per round. Compare each draft in
 order with the verifier argmax using the lowest-ID tie-break; emit through the
@@ -74,16 +80,19 @@ duration.
 ## Bank ceiling: drop banks and quantize banks are different
 Keep two experiments apart:
 
-- PR1-era drop-bank oracle (`docs/qa/2026-12-24-smollm2-bank-ceiling.md`)
-  selects the top-R whole 256-value banks by output norm and measures lost FFN
-  norm; it reports mean residual ratios 0.545, 0.667 and 0.803 when keeping
-  3, 2 and 1 of 6 banks respectively. This argues against that routing on
-  SmolLM2, not a packed-width ceiling.
-- PR2 quantize-bank harness (`src/bank_ceiling.rs`) probes per-bank symmetric
-  absmax widths `{2,3,4,5,6,8}` and reports
-  `||ffn_down * (bank_q - bank)|| / ||residual||` against the exact FP32 ratio.
-  Every candidate is kept because the signed sum is not monotone; unobserved or
-  unbalanced layers fail closed.
+- PR1-era drop-bank oracle (`docs/qa/2026-12-24-smollm2-bank-ceiling.md`),
+  GAP: absent at HEAD `3d0d44f`, so the result is unverified here. As recorded
+  in PR1 review, it selects the top-R whole 256-value banks by output norm and
+  measures lost FFN norm; it reports mean residual ratios 0.545, 0.667 and 0.803
+  when keeping 3, 2 and 1 of 6 banks respectively. With the source absent, this
+  argues only that such routing was not adopted on PR1 review, not a packed-width
+  ceiling and not a result at this head.
+- PR2 quantize-bank harness (`src/bank_ceiling.rs`), GAP: absent at HEAD
+  `3d0d44f`, so its described behavior is unverified here. As recorded in PR2
+  review, it probes per-bank symmetric absmax widths `{2,3,4,5,6,8}` and reports
+  `||ffn_down * (bank_q - bank)|| / ||residual||` against the exact FP32 ratio;
+  every candidate is kept because the signed sum is not monotone, and unobserved
+  or unbalanced layers fail closed.
 
 Neither result transfers to the target 27B/30B packs; those remain `NOT_RUN`
 with the missing pack named.
