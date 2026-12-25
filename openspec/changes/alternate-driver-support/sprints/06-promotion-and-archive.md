@@ -4,10 +4,13 @@
 **Owner:** lead + named owners (D-5, D-6).
 **Depends on:** Sprint 05 (3/3 green) and D-5.
 **State:** BLOCKED.
-**Branch scope:** `.github/workflows/cuda-nvdriver.yml`,
-`openspec/gate-config.json` and `.guardrails/spec-dispositions.json` are present
-on this branch. `.github/workflows/specs.yml` and `.devgate/` are not; they live
-on the CI-wiring branch (see step 2).
+**Branch scope:** `openspec/gate-config.json` and
+`.guardrails/spec-dispositions.json` are tracked. The lane workflow is inert at
+`ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled`; it is not present at
+`.github/workflows/` until a separate reviewed enablement lands. Do not assume a
+separate CI-wiring branch: wherever this brief names a file that may not be on
+the current branch, confirm it on the target branch first, or record the step as
+`NOT_RUN` with that blocker.
 
 ## Steps
 
@@ -15,18 +18,19 @@ on the CI-wiring branch (see step 2).
    run that justifies promotion and the owner who accepted it.
 
 2. If promoted:
-   - add the nightly schedule to `.github/workflows/cuda-nvdriver.yml` (present
-     here);
+   - add the nightly schedule to the workflow at its enabled location (the kit
+     ships inert at `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled`; enable it
+     in a separate reviewed step);
    - make the workflow a required check for `main` only (not PRs, where a GPU
      outage would block unrelated work);
    - change `openspec/gate-config.json` (present here) to
      `{"default_mode":"advisory","specs":{"nvdriver-ci-lane":"blocking"}}`;
    - change the traceability step in `.github/workflows/specs.yml` to fail on
      a non-zero traceability exit and to run `--require-dispositions` as a hard
-     gate. Without both, "blocking" is a label with no consequence. **That file
-     and `.devgate/` exist only on the CI-wiring branch**, so do this bullet
-     there after the branch lands (or create the file there); it cannot run on a
-     clean clone of `main`.
+     gate. Without both, "blocking" is a label with no consequence. If that file
+     or `.devgate/` is not on the target branch, record this bullet as `NOT_RUN`
+     with that blocker; do not assume a separate CI-wiring branch and do not
+     block the rest of the change on a file that is absent.
 
 3. Update every support claim to name the tested cell (driver version, device,
    model path). Remove or re-label any `BEHAVIOR-PENDING` row that is now
@@ -44,7 +48,8 @@ on the CI-wiring branch (see step 2).
      record that decision, because it means the capability has no main spec);
    - `openspec validate --all --strict`;
    - `python3 .devgate/scripts/spec_traceability.py --root . --require-dispositions`
-     (the `.devgate/` script comes with the CI-wiring branch; run this there);
+     (run it with a physical `.devgate/` at the repository root; if absent,
+     record `NOT_RUN` with that blocker);
    - update `CHANGELOG.md` if the repository adopts one; re-base path-pinned
      records if the archive move changes paths.
 

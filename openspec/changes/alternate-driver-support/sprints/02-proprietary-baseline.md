@@ -8,11 +8,14 @@ so a later nvdriver result is attributable.
 
 ## Preconditions
 
-- An approved host with a Pascal GPU (sm_61) and the pinned CUDA 12.8 Update 1
-  NVRTC visible to the loader. A newer toolkit (this host has 12.9.86) is
-  recorded as drift: its run is a baseline observation, not acceptance, and the
-  pin stays unresolved until 12.8 Update 1 is available. This repository has no
-  hosted minutes; do not touch a shared production host.
+- An isolated disposable VFIO guest with exactly one Pascal GPU (sm_61) assigned,
+  on approved dedicated hardware, and the pinned CUDA 12.8 Update 1 NVRTC visible
+  to the loader. Bare-metal device work is forbidden. Require the GPU plan's
+  verified watchdog, switched PDU, restart alerts, and a named owner with window
+  and recovery authority before the window opens. A newer toolkit is recorded as
+  drift: its run is a baseline observation, not acceptance, and the pin stays
+  unresolved until 12.8 Update 1 is available.
+  This repository has no hosted minutes; do not touch a shared production host.
 - No package install, driver update, service restart, or workload interruption.
 - No `.devgate/` or CI-wiring file is needed: every command here runs from the
   branch tree with the Rust toolchain alone.
@@ -47,27 +50,32 @@ so a later nvdriver result is attributable.
    Every `rc` must be `0` and each log must contain the exact line
    `CUDA parity PASS (atol=1e-5, rtol=1e-5)`.
 
-3. Prove the enforcement path on the same host:
+3. Prove the fail-closed probe path offline only, never on the host. The forced
+   driver-kind mismatch is covered by injected sources in `tests/driver.rs`
+   (`resolve_from_rejects_a_forced_mismatch`,
+   `enforce_fails_closed_only_when_an_assertion_was_made`). Run:
 
    ```sh
-   RUSTILIO_CUDA_DRIVER=nvdriver cargo run --locked --release --features cuda -- check-cuda 0 \
-     2>&1 | tee /tmp/forced-mismatch.log
-   echo "rc=${PIPESTATUS[0]}" | tee -a /tmp/forced-mismatch.log
+   cargo test --locked --test driver
    ```
 
-   It must exit non-zero, must name the forced kind, and must not contain the
-   parity line. This proves the probe fails closed rather than falling back.
+   The forced kind must be rejected with no parity line. Do not run
+   `RUSTILIO_CUDA_DRIVER=nvdriver` on a device or the host. A dispatch-free G0
+   preflight over fakes is planned in `docs/GPU-PLAN.md` G0 but does not exist
+   yet, so do not record it as passing.
 
 4. Write `docs/qa/<YYYY-MM-DD>-pascal-proprietary-baseline.md` with:
    - the exact source hash, host, GPU, driver, NVRTC and kernel;
    - the command line and exit status of each run;
    - the parity delta lines;
-   - the forced-mismatch result;
+   - the offline probe reference above (the injected-source tests), not a host
+     negative case;
    - evidence labels (measured / inspected / inferred / unverified).
 
 ## Acceptance
 
-- Steps 2 and 3 both behave as specified; logs retained.
+- Step 2 behaves as specified and logs are retained; the offline probe tests
+  above stay green.
 - The QA note names the tested cell (driver version, device, model path) and
   does not generalise beyond it.
 

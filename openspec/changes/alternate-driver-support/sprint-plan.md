@@ -1,7 +1,8 @@
 # Sprint plan — alternate-driver-support
 
-**State:** active. Sprint 01 is done; 02–06 are blocked on hardware, infra, or
-an owner decision.
+**State:** active. Sprint 00 is wired (no live PASS recorded in this change's
+committed evidence); 01 is done; 02–06
+are blocked on hardware, infra, or an owner decision.
 **Work queue:** [`tasks.md`](tasks.md). A checked box there is the only
 completion truth. This file is the route and the handoff map.
 **Briefs:** [`sprints/`](sprints/). Each brief is a self-contained runbook.
@@ -10,10 +11,11 @@ completion truth. This file is the route and the handoff map.
 
 | Sprint | Goal | Depends on | Owner role | Exit gate | Artifact |
 | --- | --- | --- | --- | --- | --- |
-| 01 Research and wiring | Make the track reviewable and fail-closed | — | engine writer + auditor | all local gates green; OpenSpec 40/40 | this branch |
-| 02 Proprietary Pascal baseline | Prove the engine's own sm_61 path before any swap | approved hardware | hardware operator | `CUDA parity PASS`, exit 0 | `docs/qa/<date>-pascal-proprietary-baseline.md` |
-| 03 VFIO nvdriver experiment | Test H1 on a disposable guest | 02 | hardware operator + reviewer | pass or documented boundary | `docs/qa/<date>-nvdriver-vfio-<gpu>.md` |
-| 04 Lane provisioning | Stand up `gpu-nvdriver` on dedicated hardware | 03 + infra owner | infra operator | preflight passes; no install/load in CI | infra commit + image digest |
+| 00 Provenance gate | Keep every claim on the live upstream tip | — | software provenance maintainer | live `PASS` refresh and an `--expect` handoff | nvdriver run-start SHA in evidence, separate from the static engine base |
+| 01 Research and wiring | Make the track reviewable and fail-closed | — | engine writer + auditor | historical Sprint 01 gates green at their recorded head; OpenSpec 52/52 | this change |
+| 02 Proprietary Pascal baseline | Prove the engine's own sm_61 path before any swap | approved single-GPU VFIO cell | hardware operator | `CUDA parity PASS`, exit 0 | `docs/qa/<date>-pascal-proprietary-baseline.md` |
+| 03 VFIO nvdriver experiment | Test H1 on the same disposable guest | G1 PASS + 02 PASS + alternate contract approval (currently absent) | hardware operator + reviewer | PASS, or FAIL at a documented boundary; never boundary-green | `docs/qa/<date>-nvdriver-vfio-<gpu>.md` |
+| 04 Lane provisioning | Stand up `gpu-nvdriver` in the approved VFIO guest | 03 PASS + infra owner | infra operator | preflight passes; no install/load outside guest | infra commit + image digest |
 | 05 First green run and evidence | Produce acceptance evidence | 04 | CI operator + auditor | 3/3 green; bundle complete | evidence bundle + QA note |
 | 06 Promotion and archive | Decide blocking; close the change | 05 + D-5 | lead + owners | recorded decision; archive ceremony | decision record + archive |
 
@@ -33,19 +35,39 @@ completion truth. This file is the route and the handoff map.
 ## Parallel work that is safe
 
 - 04's *image build* and *patch review* can proceed while 02/03 run, provided an
-  infra owner and a dedicated host exist. The first lane run still depends on
-  03.
+  infra owner and approved dedicated virtualization host exist. No device work
+  occurs on that host: the lane runs only in a disposable VFIO guest with exactly
+  one assigned GPU, under the GPU plan's watchdog, PDU, alert, owner and recovery
+  authority requirements. The first lane run still depends on 03 PASS.
 - Documentation updates for a sprint land with that sprint, not ahead of it.
 
 ## Branch and audit policy
 
-- One branch per sprint: `work/nvdriver-sprint-<NN>` off the current
-  `research/alternate-driver-support`, unless the lead says otherwise.
-- This branch is main-based (off `origin/main` `244db17`) and carries no
-  `.devgate/`; the DevGate-only gates in the sprint exit criteria (guardrails
-  scan, regression, secret scan, `spec_traceability.py --require-dispositions`)
-  run on the wiring branch `work/native-gates-and-bench`, and are otherwise
-  `NOT_RUN` with a named blocker.
+- Every nvdriver task, including review or audit, refreshes the dedicated clone
+  at start and records its SHA. Before relying on a prior claim, run
+  `python3 -B scripts/check-nvdriver.py --expect <prior-claim-sha>`. Before every
+  qualification, evidence write or handoff, run
+  `python3 -B scripts/check-nvdriver.py --verify-only --expect <run-start-sha>`.
+  There is no once-only review exception. Drift invalidates the current claim:
+  refresh, record a new run-start identity, and repeat the affected review or
+  qualification. Exact-SHA historical citations remain valid only as history.
+  Fixed SHAs quoted in this package are records, not pins.
+- One branch per sprint off the lead-verified integrated engine revision
+  `6c90caa1d2140725a9cfecef1ae25d03c288249f`, labeled at the lead's choice; the
+  lead may say otherwise. That is the static engine base (diff base
+  `6c90caa`). It is not the nvdriver identity: the nvdriver run-start SHA is
+  refreshed per task and recorded separately in evidence. Do not assume a
+  separate CI-wiring branch.
+- The integrated gate overlay at that revision tracks the gate inputs
+  (`.guardrails/scope.json`, `openspec/gate-config.json`,
+  `.guardrails/spec-dispositions.json`); a physical `.devgate/` at the
+  repository root is the optional untracked tool that runs the DevGate exit
+  gates (guardrails scan, regression, secret scan,
+  `spec_traceability.py --require-dispositions`). The diff base is `6c90caa`;
+  `--all` differs in semantics from the diff gate (old `915/900` pre-existing),
+  and this head has 8 unresolved scanner findings, so those gates are not
+  green. Rust gates are `NOT_RUN` on this host (toolchain/compiler risk); run
+  them on a trusted-toolchain host.
 - The writer of a sprint is not its only validator. At sprint end, run the
   independent audit role (fresh session) against the produced artifacts and the
   gate commands. The audit reports `PASS`, `PASS WITH FINDINGS`, or `FAIL`.
@@ -64,7 +86,9 @@ completion truth. This file is the route and the handoff map.
 
 D-1 (requirement IDs) is now adopted for this capability. D-2 (gate-config
 path) is now `openspec/gate-config.json` and stays advisory. D-3 (`.devgate`
-submodule) is out of scope; do not touch `.gitmodules`.
+submodule) is out of scope; do not touch `.gitmodules`. D-4 covers hardware
+only; the software provenance gate (Sprint 00 / `drv-lane-07`) is owned by that
+sprint's software provenance maintainer role, not D-4.
 
 ## Definition of done for the change
 

@@ -23,6 +23,17 @@ dispatch, and not a product dependency. Sprint 04 and 05 describe a historical
 provisioning outline; treat it as blocked work, not an active dispatch
 instruction. Enabling or scheduling the workflow is a separate reviewed step.
 
+Decided GPU priority, not execution approval: the [GPU plan](../docs/GPU-PLAN.md)
+makes Rust `nvdriver` the lead engineering target under the unchanged userspace,
+with the stock driver kept as the control. No D-4/D-5 or D-LI-05/07 decision
+changes and no hardware step is approved. The alternate driver requires a
+separate contract approval it does not have and stays an independent HOLD for
+official qualification gates.
+
+Driver source tracks the live upstream tip, not a frozen commit. The only pinned
+value is the canonical URL `https://github.com/nvdriver/nvdriver.git`; upstream
+HEAD is discovered symbolically on every run and there is no pin JSON.
+
 ## Active changes
 
 | Change | Plan | State |
@@ -59,10 +70,13 @@ not done.
 
 1. **One branch per sprint**, `work/<change>-sprint-<NN>`, off the change
    branch unless the lead says otherwise.
-2. **No driver install, module load, service restart or device reset** outside a
-   disposable VFIO guest explicitly authorized for Sprint 03. Never on the
-   development workstation (whether or not it is shared), a CI host, a shared
-   development host, or any other shared host.
+2. **All device work is VFIO-only.** Stock baselines, experiments and lane runs
+   require an isolated disposable guest on approved dedicated hardware with
+   exactly one assigned GPU; bare-metal device work is forbidden. Before a
+   window, require a verified watchdog, switched PDU, restart alerts, and a named
+   owner with window and recovery authority. **No driver install, module load,
+   service restart or device reset** occurs outside that guest — never on a
+   development workstation, CI host or shared host.
 3. **Fail closed.** An explicit CUDA request never falls back to CPU. Never
    weaken, retry or skip a gate to get green.
 4. **Evidence labels.** Every nontrivial claim is inspected / measured /
@@ -73,7 +87,22 @@ not done.
 6. **One diff per state change.** Marking a task and its evidence land together.
 7. **Stop conditions are mandatory.** Hitting one is a recorded outcome, not a
    reason to improvise.
-8. **Tracked gate inputs, no waivers.** The gate inputs are tracked in this
+8. **Driver source is live.** Every nvdriver task, including review or audit,
+   starts with `python3 -B scripts/check-nvdriver.py`, which fast-forwards a
+   dedicated clone to the canonical tip, validates it, and prints
+   `PASS nvdriver <branch> <sha> up to date` or
+   `PASS nvdriver <branch> <sha> advanced from <previous-sha>`; neither line
+   contains a source path. Before relying on a prior claim, run
+   `python3 -B scripts/check-nvdriver.py --expect <prior-claim-sha>`. Before
+   every qualification, evidence write or handoff, run the same command with
+   `--expect <run-start-sha>` (it implies `--verify-only`). There is no
+   once-only review exception. Drift invalidates the current claim: refresh,
+   record a new run-start SHA, and repeat the affected review or qualification;
+   cite old results only as exact-SHA history. The source is `--source PATH`,
+   otherwise `$NVDRIVER_SOURCE`, then `~/nvdriver`. Exit 0 is the only green
+   result; 1 is FAIL and 2 is NOT_RUN. There is no force or bypass flag; do not
+   reintroduce a fixed pin file.
+9. **Tracked gate inputs, no waivers.** The gate inputs are tracked in this
    repository: `.guardrails/scope.json`, `openspec/gate-config.json` and
    `.guardrails/spec-dispositions.json`. `.devgate/` holds only untracked
    optional local tools, never a required gate input. A missing

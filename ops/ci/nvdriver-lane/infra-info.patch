@@ -86,10 +86,10 @@ index 48a28b3..ee8db5e 100644
        -e DOCKER_HOST=unix:///var/run/docker.sock \
        -e XDG_RUNTIME_DIR=/home/runner ;;
 +  nvdriver)
-+    # The kernel module belongs to the host; the container only consumes the
-+    # three stock-named nodes and the /dev/char lookups libcuda needs. The
-+    # device check fails closed so a runner never starts on a host whose
-+    # nvdriver module or devnodes unit is missing.
++    # The kernel module belongs to the pre-provisioned approved disposable
++    # VFIO guest, not the physical host; the container only consumes the stock
++    # nodes and /dev/char libcuda needs. The device check fails closed so a
++    # runner never starts on a guest whose nvdriver module or devnodes unit is missing.
 +    GPU_DEV_ROOT="${DEVGATE_GPU_DEVICE_ROOT:-/dev}"
 +    if [ "${DEVGATE_GPU_DEVICE_CHECK:-1}" = "1" ]; then
 +      for n in nvidiactl nvidia0 nvidia-uvm; do
