@@ -24,8 +24,8 @@ written, so no requirement or scenario word changes.
 
 ## The addenda table is stale for these three
 
-`openspec/changes/evidence-governance-addenda/design.md` records O-REV-2,
-O-REV-5 and O-REV-6 in its `Requirement-delta bindings` table as
+`openspec/changes/evidence-governance-addenda/design.md` previously recorded
+O-REV-2, O-REV-5 and O-REV-6 in its `Requirement-delta bindings` table as
 **none — named gap**, each owed a delta. That row is stale: the enforcing
 requirement exists in the tree in every case; it carries no id, so the proof
 ledger and the traceability gate could not see it. The package corrects the

@@ -21,7 +21,7 @@ row would need to close, and no row is closed by plan text.
 | Requirement | Task rows | Evidence class needed | Disposition |
 | --- | --- | --- | --- |
 | gate-int-05 the definition of done counts tracked inputs only | restate verbatim with id; named gap "no executable surface" | inspected (documentation review) | unproven — no executable surface |
-| alpha-rel-03 the cadence limit fails closed at the threshold | restate verbatim with id; `# spec: alpha-rel-03`; default-and-candidate refusal test | measured (`python3 -m pytest tests/test_release.py`) | open |
+| alpha-rel-03 the cadence limit fails closed at the threshold | restate verbatim with id; `# spec: alpha-rel-03`; default-and-candidate refusal test | measured (`python3 -B tests/test_release.py`) | open |
 | chat-api-02 token budget precedence is rejection, not override | restate verbatim with id; `// spec: chat-api-02`; conflicting-pair test | measured (`cargo test --locked --features cuda`) | open |
 
 The ids are assigned and the two source bindings exist at this commit, but no
@@ -45,8 +45,8 @@ disposition changes: a row closes only on its measured evidence, and
 
 ## The three requirements already existed
 
-`openspec/changes/evidence-governance-addenda/design.md` recorded O-REV-2,
-O-REV-5 and O-REV-6 as **none — named gap**, owed a delta. The enforcing
+`openspec/changes/evidence-governance-addenda/design.md` previously recorded
+O-REV-2, O-REV-5 and O-REV-6 as **none — named gap**, owed a delta. The enforcing
 requirement already existed; it carried no id, so no marker could bind it and
 the ledger could not count it. This package assigns the ids, restates each
 requirement verbatim, and binds the two that have a test. The addenda design

@@ -3,8 +3,8 @@
 ## Why
 
 The `Requirement-delta bindings` table in
-`evidence-governance-addenda/design.md` records the engineering-owner rulings
-O-REV-2, O-REV-5 and O-REV-6 as **none — named gap**, each owed a delta. The
+`evidence-governance-addenda/design.md` previously recorded the engineering-owner
+rulings O-REV-2, O-REV-5 and O-REV-6 as **none — named gap**, each owed a delta. The
 substance is already in the tree; what the addenda under-report is the
 requirement id and the proof binding:
 

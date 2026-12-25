@@ -415,8 +415,8 @@ box open.
   product-core/product-release requirement deltas
   (`product-core/specs/graph-state/spec.md:26,36-39`;
   `product-release/specs/expansion-qualification/spec.md:3`), and the
-  `ev-env-03`/`ev-env-04` bindings were restated (`design.md:7,360`;
-  `traceability.md:68,83,90`). O-REV-2/5/6 were bound by the
+  `ev-env-03`/`ev-env-04` bindings were restated (`design.md:354,356-357`;
+  `traceability.md:76,78-79`). O-REV-2/5/6 were bound by the
   `orev-ruling-bindings` package (2026-12-25) to ids `gate-int-05`,
   `alpha-rel-03` and `chat-api-02`, two of them with source markers; the box
   stays open only until the post-commit audit re-run ticks task 1.8.
