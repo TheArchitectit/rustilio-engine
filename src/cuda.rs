@@ -17,9 +17,46 @@ fn cuda_error(stage: &'static str) -> impl FnOnce(cudarc::driver::DriverError) -
     move |err| Error::Backend(format!("CUDA {stage}: {err:?}"))
 }
 
-/// Compile the exact launch kernels for the Ada parity target without needing a device.
+/// Compile the exact launch kernels for the Ada parity target.
+///
+/// This emits the candidate the runtime selection policy would use first
+/// (nvrtc-sel-02): the pinned `RUSTILIO_NVRTC` library when set — compiled
+/// alone, an explicit pin never silently falls back — otherwise the sole
+/// candidate on a single-toolkit install, otherwise the candidate the local
+/// driver accepts, exactly as `Cuda::new` selects. With several toolkits and
+/// no device to ask this fails closed naming the blocker instead of guessing
+/// a PTX ISA. A single candidate still compiles without any GPU.
 pub fn compile_ada_ptx() -> Result<String> {
-    nvrtc_compat::compile_first(KERNEL, "compute_89")
+    crate::cuda_soname::anchor();
+    const ADA: &str = "compute_89";
+    if let Some(pinned) = nvrtc_compat::override_path() {
+        return Ok(nvrtc_compat::compile_with(&pinned, KERNEL, ADA)?.ptx);
+    }
+    let candidates = nvrtc_compat::candidates();
+    match candidates.as_slice() {
+        [] => Err(Error::Backend(
+            "CUDA NVRTC: no libnvrtc candidate found; set RUSTILIO_NVRTC".into(),
+        )),
+        [sole] => Ok(nvrtc_compat::compile_with(sole, KERNEL, ADA)?.ptx),
+        _ => {
+            let ctx = CudaContext::new(0).map_err(|err| {
+                Error::Backend(format!(
+                    "CUDA NVRTC: {} toolkits found and no CUDA device to select against ({err:?}); set RUSTILIO_NVRTC to pin one",
+                    candidates.len()
+                ))
+            })?;
+            let (major, minor) = ctx
+                .compute_capability()
+                .map_err(cuda_error("device capability"))?;
+            let arch = format!("compute_{major}{minor}");
+            let (winner, ()) = nvrtc_compat::select(KERNEL, &arch, &mut |compiled| {
+                ctx.load_module(Ptx::from_src(compiled.ptx.clone()))
+                    .map(|_| ())
+                    .map_err(|err| format!("driver rejected PTX: {err:?}"))
+            })?;
+            Ok(nvrtc_compat::compile_with(&winner.path, KERNEL, ADA)?.ptx)
+        }
+    }
 }
 
 pub struct Cuda {
@@ -32,6 +69,7 @@ pub struct Cuda {
 
 impl Cuda {
     pub fn new(device: usize) -> Result<Self> {
+        crate::cuda_soname::anchor();
         if device > i32::MAX as usize {
             return Err(Error::Request("CUDA device index is out of range"));
         }
@@ -51,29 +89,16 @@ impl Cuda {
             .compute_capability()
             .map_err(cuda_error("device capability"))?;
         let arch = format!("compute_{major}{minor}");
-        let mut module = None;
-        let mut toolkit = None;
-        let mut load_error = None;
-        // spec: nvrtc-sel-01, nvrtc-sel-03
-        // Newest NVRTC first. A newer toolkit can emit a PTX ISA this driver
-        // rejects; older installed toolkits remain valid candidates.
-        for compiled in nvrtc_compat::compile_all(KERNEL, &arch)? {
-            let ptx = Ptx::from_src(compiled.ptx);
-            match ctx.load_module(ptx) {
-                Ok(loaded) => {
-                    module = Some(loaded);
-                    toolkit = Some(compiled.version);
-                    break;
-                }
-                Err(err) => load_error = Some(err),
-            }
-        }
-        let module = module.ok_or_else(|| {
-            cuda_error("PTX loading")(
-                load_error.expect("a compilation exists before any load error"),
-            )
+        // spec: nvrtc-sel-01, nvrtc-sel-02, nvrtc-sel-03, nvrtc-sel-04
+        // Override first, then newest generation first, each compiled only
+        // after the previous PTX is rejected. A newer toolkit can emit a PTX
+        // ISA this driver rejects; older installed toolkits remain valid
+        // candidates, and every rejection is retained for the failure report.
+        let (compiled, module) = nvrtc_compat::select(KERNEL, &arch, &mut |compiled| {
+            ctx.load_module(Ptx::from_src(compiled.ptx.clone()))
+                .map_err(|err| format!("driver rejected PTX: {err:?}"))
         })?;
-        let (nvrtc_major, nvrtc_minor) = toolkit.expect("toolkit accompanies a loaded module");
+        let (nvrtc_major, nvrtc_minor) = compiled.version;
         let load = |symbol| {
             module
                 .load_function(symbol)
@@ -373,5 +398,35 @@ impl PipelineWorkspace for CudaWorkspace<'_> {
         let result = enqueue.and(sync);
         self.failed = result.is_err();
         result.map(|()| output)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cuda_soname::driver_soname_alias;
+
+    #[test]
+    fn driver_alias_prefers_the_versioned_driver_soname() {
+        assert_eq!(
+            driver_soname_alias(b"libcuda.so"),
+            Some(b"libcuda.so.1".to_vec())
+        );
+        // Path forms keep their directory.
+        assert_eq!(
+            driver_soname_alias(b"/usr/local/cuda-12.4/lib64/libcuda.so"),
+            Some(b"/usr/local/cuda-12.4/lib64/libcuda.so.1".to_vec())
+        );
+    }
+
+    #[test]
+    fn driver_alias_leaves_every_other_name_alone() {
+        assert_eq!(driver_soname_alias(b"libcuda.so.1"), None);
+        assert_eq!(driver_soname_alias(b"libcuda.so.12"), None);
+        assert_eq!(driver_soname_alias(b"libcuda.so64"), None);
+        assert_eq!(driver_soname_alias(b"libcuda.so64_12"), None);
+        assert_eq!(driver_soname_alias(b"libcudart.so"), None);
+        assert_eq!(driver_soname_alias(b"libnvrtc.so.12"), None);
+        assert_eq!(driver_soname_alias(b"libcuda.so.stub"), None);
+        assert_eq!(driver_soname_alias(b""), None);
     }
 }
