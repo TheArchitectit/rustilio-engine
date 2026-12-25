@@ -52,12 +52,17 @@ evidence, and builds-paused leaves every cargo-driven proof `NOT_RUN`.
   OS-touching implementation; the NVRTC-pin and NVRTC-generation
   forced-negative rows sit behind it. The rows stay open because builds are
   paused, not because the seam is missing.
-- **pin-policy-split (GAP-DRV-07).** The preflight states and enforces the
-  offline first-only pin policy; runtime `select` still advances past a rejected
-  candidate (`src/nvrtc_compat/mod.rs:246-252`). GAP-DRV-07's exit gate (one
-  policy enforced in both paths with a test) is companion work tracked at
-  `docs/review-2026/gaps.md:167` and is not closed here; until it closes, the
-  two paths diverge and this package records that rather than papering over it.
+- **pin-policy-split (GAP-DRV-07)** -- exit implemented on code at this commit;
+  proof NOT_RUN(builds paused). The preflight states and enforces the offline
+  first-only pin policy, and the runtime `select` now enforces the same policy
+  (`src/nvrtc_compat/mod.rs:241-262`, with the first-only attempt list taken from the `pinned` argument at the
+  `select_from` seam `:276-311` and the pinned refusal `:316-322`). Its
+  companion package [`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md)
+  carries the modified `nvrtc-sel-02` delta and the seam test; the design
+  addendum #3 records the exit. The exit is on code only: the cargo row stays
+  `NOT_RUN(builds paused)`, so this package ticks nothing and the gap record at
+  `docs/review-2026/gaps.md:167` now carries a dated status line rather than
+  being closed.
 - **not-a-device-qualification.** G0 is review-only and offline. It is not G1,
   G2 or G3, satisfies none of D-REV-4's current same-cell nvdriver requirement,
   and a lane-ladder green row is not a plan-ladder PASS.

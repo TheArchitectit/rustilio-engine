@@ -47,7 +47,7 @@ The preflight SHALL refuse, with no device dispatch, when no ordered NVRTC candi
 
 ### Requirement: Explicit pin ordering and fallback decision
 
-The preflight SHALL order an explicit `RUSTILIO_NVRTC` pin as the first candidate and never re-sort it (`nvrtc-sel-02`), SHALL refuse at the NVRTC-pin stage when the pinned candidate fails to load or compile rather than advancing to a discovered candidate, exactly as the offline `compile_ada_ptx` (`src/cuda.rs:42-44`) does (the divergent runtime `select` fallthrough is the recorded gap `GAP-DRV-07`), and SHALL refuse rather than guess a PTX ISA when no pin is set and no generation is resolvable.
+The preflight SHALL order an explicit `RUSTILIO_NVRTC` pin as the first candidate and never re-sort it (`nvrtc-sel-02`), SHALL refuse at the NVRTC-pin stage when the pinned candidate fails to load or compile rather than advancing to a discovered candidate, exactly as the offline `compile_ada_ptx` (`src/cuda.rs:42-44`) does and as the runtime `select` now also does (the former divergent runtime fallthrough was the recorded gap `GAP-DRV-07`; its exit is implemented on code and recorded in the companion `nvrtc-pin-first-only` package), and SHALL refuse rather than guess a PTX ISA when no pin is set and no generation is resolvable.
 <!-- id: drv-pf-04 -->
 
 #### Scenario: Pinned candidate fails to compile

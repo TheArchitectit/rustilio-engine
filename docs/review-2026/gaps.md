@@ -165,13 +165,14 @@ claim (D-REV-2, 2026-12-25).
 - **Fix / exit gate:** pin `rust-version`, or apply the eight-site `as_chunks` rewrite. Exit: local clippy reproduces and passes the class.
 
 ### GAP-DRV-07 — F7 override fallthrough vs first-only (S2, inspected)
-- **Location:** `src/cuda.rs:20-27` (comment "compiled alone, an explicit pin never silently falls back"), `src/nvrtc_compat/mod.rs:233-260` (`select` falls through to discovered candidates after a rejected override), `openspec/changes/nvrtc-generation-selection/specs/nvrtc-generation-selection/spec.md` (nvrtc-sel-02 says only "before discovery").
-- **Observed impact:** two semantics coexist: the offline `compile_ada_ptx` treats `RUSTILIO_NVRTC` as absolute first-only; the runtime `select()` will try discovered toolkits after an explicit override PTX is rejected. The spec does not say which is intended, so an operator pin can silently be bypassed at runtime.
+- **Location (as found, pre-exit):** `src/cuda.rs:20-27` (comment "compiled alone, an explicit pin never silently falls back"), `src/nvrtc_compat/mod.rs` (`select` fell through to discovered candidates after a rejected override, then at `:233-260`), `openspec/changes/nvrtc-generation-selection/specs/nvrtc-generation-selection/spec.md` (nvrtc-sel-02 said only "before discovery").
+- **Observed impact (pre-exit):** two semantics coexisted: the offline `compile_ada_ptx` treated `RUSTILIO_NVRTC` as absolute first-only; the runtime `select()` would try discovered toolkits after an explicit override PTX was rejected. The spec did not say which was intended, so an operator pin could silently be bypassed at runtime.
 - **Owner / sprint:** CUDA backend → P5 `.2`.
 - **Fix / exit gate:** one stated policy (first-only vs first-then-fallthrough) enforced in both paths with a test. Exit: the override behaves identically in `compile-ptx` and `check-cuda`, matching the spec.
+- **Status 2026-12-25:** exit implemented on code at this commit -- first-only pin policy in runtime `select` (`src/nvrtc_compat/mod.rs:241-262`; pin branch before discovery), enforced again at the `select_from` seam (`:276-311`, attempt list taken from the `pinned` argument, never the caller's slice) with pinned refusal `:316-322`, plus always-run seam tests (`src/nvrtc_compat/pin_policy_tests.rs`, GAP-DRV-07/nvrtc-sel-01/nvrtc-sel-02). Re-documented by the dated addendum in `openspec/changes/driver-offline-preflight/design.md` (addendum #3), the drv-pf-04 parenthetical, and the companion package `openspec/changes/nvrtc-pin-first-only/`. Proof NOT_RUN(builds paused); the box stays unchecked -- the post-commit audit owns the tick.
 
 ### GAP-DRV-08 — F8 mixed compiler calls into device (S3, inspected)
-- **Location:** `src/nvrtc_compat/mod.rs:233-260` (`select` compiles each generation then `ctx.load_module` in `src/cuda.rs:52,97`).
+- **Location:** `src/nvrtc_compat/mod.rs:241-268` (`select` compiles each generation then `ctx.load_module` in `src/cuda.rs:63,114`).
 - **Observed impact:** acceptance testing loads PTX from successive NVRTC generations into one live device/module loader; alternating compilers on a single process is unproven for side effects or leaks. The design accepts the first load and drops the rest.
 - **Owner / sprint:** CUDA backend → P5 `.2`.
 - **Fix / exit gate:** a multi-toolkit run shows clean module lifecycle across rejected generations. Exit: repeated mixed-compiler selection leaves no loadable-module leak (or documented bound).

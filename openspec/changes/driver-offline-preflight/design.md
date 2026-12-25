@@ -72,13 +72,13 @@ never a value that a caller can mistake for a resolved preflight.
    (`src/driver.rs:23`) requires one kind and the probe finds another. Detail
    stays capped by `MAX_DETAIL` (`src/driver.rs:31`).
 2. **NVRTC generation selection.** `nvrtc_compat::select`
-   (`src/nvrtc_compat/mod.rs:233`) compiles candidates in order and, once a
+   (`src/nvrtc_compat/mod.rs:241`) compiles candidates in order and, once a
    CUDA context exists, keeps the first PTX the device accepts; the generation
    that produced the loaded module is reported in `Cuda::description`
-   (`src/cuda.rs:130`). The preflight proves only the dispatch-free half: it
+   (`src/cuda.rs:132`). The preflight proves only the dispatch-free half: it
    refuses when no ordered candidate compiles the kernel source. The
    device-acceptance half -- whether the driver accepts an emitted PTX through
-   `ctx.load_module` (`src/cuda.rs:112`) -- needs a device, stays in `Cuda::new`
+   `ctx.load_module` (`src/cuda.rs:114`) -- needs a device, stays in `Cuda::new`
    after `CudaContext::new` (`src/cuda.rs:100`), and is the named gap
    `device-acceptance-not-in-G0`; the preflight makes no claim about it.
 3. **Explicit pin and fallback decision.** A pinned `RUSTILIO_NVRTC`
@@ -89,13 +89,17 @@ never a value that a caller can mistake for a resolved preflight.
    naming the pin, with no advance to a discovered candidate, exactly as the
    offline `compile_ada_ptx` (`src/cuda.rs:42-44`) calls `compile_with(&pinned)?`.
    With no pin and no resolvable generation it refuses rather than guessing a
-   PTX ISA (`src/cuda.rs:45-47`, `no_usable_ptx`, `src/nvrtc_compat/mod.rs:264`).
-   The runtime `nvrtc_compat::select` (`src/nvrtc_compat/mod.rs:246-252`)
-   instead advances past a rejected candidate to the next ordered one, so the
-   override behaves differently in the offline and runtime paths. That split is
-   the recorded gap `GAP-DRV-07` (`docs/review-2026/gaps.md:167`), whose exit
-   gate is one policy enforced in both paths; this preflight states and enforces
-   the offline policy and records the gap rather than encoding a third hybrid.
+   PTX ISA (`src/cuda.rs:45-47`, `no_usable_ptx`,
+   `src/nvrtc_compat/mod.rs:329`). Historically the runtime
+   `nvrtc_compat::select` advanced past a rejected override to the next ordered
+   candidate, so the override behaved differently in the offline and runtime
+   paths. That split was the recorded gap `GAP-DRV-07`
+   (`docs/review-2026/gaps.md:167`), whose exit gate is one policy enforced in
+   both paths. The 2026-12-25 addendum #3 below records that the runtime path
+   now enforces the same first-only policy (`select`,
+   `src/nvrtc_compat/mod.rs:241-262`); the exit is on code with proof
+   `NOT_RUN(builds paused)` and is tracked by the companion package
+   [`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md).
 4. **Unknown or mismatched identity.** `classify` returns `Unknown` for no
    readable identity and for an unrecognised banner; `enforce` refuses a
    `Require` against `Unknown` and against a mismatched kind. An explicit
@@ -174,10 +178,11 @@ which is the `device-acceptance-not-in-G0` gap restated below.
 
 The pin policy is first-only, following the offline `compile_ada_ptx` code
 intent (`src/cuda.rs:42-44`, the pinned library compiled alone with no
-fallback). The runtime `select()` fallthrough past a rejected override remains;
-the GAP-DRV-07 exit gate (one policy enforced in both paths) stays open as
-`traceability.md:55-60` records, so that split is the recorded divergent
-companion gap, not something this addendum changes.
+fallback). At the time of this addendum the runtime `select()` still fell
+through past a rejected override; the 2026-12-25 addendum #3 below records that
+it now enforces the same first-only policy, with the GAP-DRV-07 exit on code
+and proof `NOT_RUN(builds paused)`, tracked by the companion package
+[`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md).
 
 The accepted cost is one extra small-kernel NVRTC compile per `Cuda::new`: the
 preflight compiles the pinned or first compiling candidate for `compute_89`,
@@ -187,8 +192,9 @@ device architecture.
 What stays open is unchanged by this addendum: builds-paused keeps every cargo
 row `NOT_RUN`; upstream-drift keeps the identity citations historical;
 `device-acceptance-not-in-G0` keeps the module-load claim out of G0; the
-GAP-DRV-07 runtime `select()` alignment is companion work; and G0 remains not a
-device qualification.
+GAP-DRV-07 runtime `select()` alignment was companion work at this addendum and
+is recorded as exited on code (proof `NOT_RUN(builds paused)`) in addendum #3
+below; and G0 remains not a device qualification.
 
 ## Invariants on every refusal
 
@@ -244,7 +250,7 @@ touches the `D-LI-07` HOLD.
   nvdriver behaviour claim.
 - **device-acceptance-not-in-G0.** Whether the driver accepts a compiled PTX is
   observable only after `CudaContext::new` (`src/cuda.rs:100`) and
-  `ctx.load_module` (`src/cuda.rs:112`), which is a device dispatch. G0 is
+  `ctx.load_module` (`src/cuda.rs:114`), which is a device dispatch. G0 is
   dispatch-free, so drv-pf-03 is scoped to the dispatch-free compile refusal and
   the device-acceptance half is deferred to the gate where a device exists. The
   preflight does not claim it.
@@ -327,6 +333,43 @@ the changed sources.
 
 What stays open is otherwise unchanged: builds-paused keeps every cargo-driven
 and process-level proof `NOT_RUN`, so no requirement row moves; and
-`device-acceptance-not-in-G0`, the GAP-DRV-07 runtime `select()` alignment,
-the identity-chain drift and the not-a-device-qualification boundary above
-still stand.
+`device-acceptance-not-in-G0`, the identity-chain drift and the
+not-a-device-qualification boundary above still stand. The GAP-DRV-07 runtime
+`select()` alignment is no longer open on code: the 2026-12-25 addendum #3
+below records its exit.
+
+## Addendum 2026-12-25 #3: the GAP-DRV-07 exit is implemented on code
+
+The gap was `GAP-DRV-07` (`docs/review-2026/gaps.md:167`): the offline
+`compile_ada_ptx` compiled a pinned `RUSTILIO_NVRTC` alone, while the runtime
+`select` pinned it first and then advanced through discovered generations after
+the pin's PTX was rejected. The exit gate is one stated policy enforced in both
+paths with a test.
+
+The implemented contract: when `RUSTILIO_NVRTC` is set it is the whole
+candidate set. `select` (`src/nvrtc_compat/mod.rs:241-262`) branches on
+`override_path()` (`src/nvrtc_compat/discovery.rs:60`) before any discovery
+call and delegates with `std::slice::from_ref(&pin)`; when pinned it never
+calls `candidates()`/`discover()` or a loader probe. The first-only invariant
+is enforced again at the private seam `select_from`
+(`src/nvrtc_compat/mod.rs:276-311`), which takes its attempt list from the
+`pinned` argument whenever it is `Some`, never from the caller's slice, so
+no caller ordering can attempt a discovered candidate in place of the pin or
+advance past a rejected pin. A pinned compile failure or device PTX rejection returns
+`pinned_refusal` (`:316-322`), naming the pin, the retained blocker and the
+fact that discovery was not tried. Unpinned order, the `no_usable_ptx` wording
+and the empty-candidate refusal text are byte-identical to before. Module doc
+(`:11-14`), `select` doc (`:228-240`) and the runtime call-site comment
+(`src/cuda.rs:106-112`) state the single policy. An always-run `#[cfg(test)]`
+seam test (`src/nvrtc_compat/pin_policy_tests.rs`, declared at `:334-335`)
+proves first-only and unpinned iteration with fake closures, no real NVRTC and
+no device.
+
+The companion package
+[`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md) carries the
+modified `nvrtc-sel-02` delta, the tasks and the traceability for this exit.
+This addendum records it and changes no row: the code and test are statically
+reviewed only, and the cargo evidence is `NOT_RUN(builds paused: page-cache
+investigation)`. The preflight's own first-only offline policy is unchanged, so
+the two paths now agree; drv-pf-04's parenthetical was reworded in this wave to
+describe the former divergence as pre-exit and point at this exit.

@@ -90,6 +90,11 @@ test). The design
 shape, requirement markers `drv-pf-01..12`, task rows and the traceability
 matrix record the contract. Every implementation task still stays open with its
 cargo evidence `NOT_RUN` while heavy Rust builds are paused on this host
-(page-cache investigation). What remains genuinely open: builds-paused, device
-acceptance (`device-acceptance-not-in-G0`) and the GAP-DRV-07 runtime `select()`
-alignment.
+(page-cache investigation). What remains genuinely open: builds-paused and
+device acceptance (`device-acceptance-not-in-G0`). The GAP-DRV-07 runtime
+`select()` alignment is no longer open on code: the 2026-12-25 addendum #3
+at the end of [`design.md`](design.md) records the first-only pin policy that
+now holds in both paths, implemented in `src/nvrtc_compat/mod.rs` and recorded
+by the companion package
+[`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md). Its proof is
+`NOT_RUN(builds paused)`, so nothing here is ticked.

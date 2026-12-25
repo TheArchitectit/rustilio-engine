@@ -1,0 +1,58 @@
+# Traceability
+
+The requirements of this delta are `nvrtc-sel-01` (modified, multi-generation
+compilation scoped to the no-pin case) and `nvrtc-sel-02` (modified, explicit
+override becomes first-only) in
+[`specs/nvrtc-generation-selection/spec.md`](specs/nvrtc-generation-selection/spec.md), placed under the owning capability so no id exists in two capability directories. This package adds no new id. Every
+row in [`tasks.md`](tasks.md) is unchecked and no requirement is verified. The
+disposition column is the current state; the evidence class is the class the
+row would need to close, and no row is closed by plan text.
+
+| Requirement | Task rows | Evidence class needed | Disposition |
+| --- | --- | --- | --- |
+| nvrtc-sel-01 multi-generation compilation, no-pin scope | `select` unpinned branch; `unpinned_select_starts_at_first_and_stops_on_accept` | measured (`cargo test --locked --features cuda`) | open |
+| nvrtc-sel-02 explicit override, first-only in both paths | runtime `select` branch; seam attempt list from `pinned`; pinned refusal | measured (`cargo test --locked --features cuda`) | open |
+| nvrtc-sel-02 pinned-failure scenario | pinned refusal row; `pinned_select_attempts_only_the_pin` | measured (offline seam test) | open |
+| nvrtc-sel-02 unpinned-iteration scenario | `unpinned_select_starts_at_first_and_stops_on_accept` | measured (offline seam test) | open |
+
+The exit is implemented on code at this commit, but no disposition changes: a
+row closes only on its measured evidence, and builds-paused leaves every
+cargo-driven proof `NOT_RUN`.
+
+## Source map
+
+- **Runtime branch:** `select` (`src/nvrtc_compat/mod.rs:241-262`) tests
+  `override_path()` (`src/nvrtc_compat/discovery.rs:60`) before any discovery
+  call and passes `std::slice::from_ref(&pin)` with `pinned: Some(&pin)`.
+- **Seam:** `select_from` (`src/nvrtc_compat/mod.rs:276-311`) takes the attempt
+  list from the `pinned` argument under `pinned: Some`, never from the caller's
+  slice, so no caller ordering can bypass or advance past the pin.
+- **Refusal:** `pinned_refusal` (`src/nvrtc_compat/mod.rs:316-322`) names the
+  pin, the retained blocker and the skipped discovery. Unpinned
+  `no_usable_ptx` (`:326`) and the empty-candidate refusal (`:288-292`) are
+  byte-identical to before.
+- **Doc alignment:** module doc (`src/nvrtc_compat/mod.rs:11-14`), `select` doc
+  (`:228-240`), runtime call-site comment (`src/cuda.rs:106-112`).
+- **Tests:** `src/nvrtc_compat/pin_policy_tests.rs` (84 lines), declared at
+  `src/nvrtc_compat/mod.rs:334-335`.
+
+## Named gaps
+
+- **builds-paused.** Heavy Rust builds are paused on this host (page-cache
+  investigation). The two seam tests and every cargo row are
+  `NOT_RUN(builds paused)`; they stay open and are never closed by the code
+  existing.
+- **device-acceptance-not-claimed.** The pinned-failure scenario's device half
+  (a PTX the device rejects) is exercised in the seam test only as a closure
+  result; no device ran. Device acceptance remains the companion gap recorded
+  in `driver-offline-preflight`.
+- **not-a-tick.** This package records the GAP-DRV-07 exit on code. The
+  checkbox in `docs/review-2026/gaps.md` and every task box stay with the
+  post-commit audit.
+
+## Paths that stayed the same
+
+- **Offline path:** `compile_ada_ptx` (`src/cuda.rs:31-70`) already compiled a
+  pin alone (`:42-44`); it keeps that shape.
+- **Unpinned runtime path:** `select` with no pin still builds `candidates()`
+  and iterates newest-first, lazily, exactly as before.

@@ -11,6 +11,8 @@ exists, never invented (tasks 2.8/5.1). One package was authored after that
 commit: `driver-offline-preflight` was re-derived by the 2026-12-25 post-commit
 audit to its last authoring commit
 `7eeb14d4101a74a3ce888921788b8681cd29dbb1`, which is that row's pinned state.
+`nvrtc-pin-first-only` is newer still: it is authored in the current uncommitted
+wave, so its row is `new-this-wave` with an `UNSET` last-commit SHA.
 
 A later commit that touches a package moves that package's last-commit SHA past
 its row here; the next regeneration (task 5.11 discipline) records the movement.
@@ -55,12 +57,16 @@ records provenance, not proof.
 
 ## Summary
 
-54 packages: **9 pinned**, **45 recorded-no-citations**, **0 new-this-wave**.
+55 packages: **9 pinned**, **45 recorded-no-citations**, **1 new-this-wave**.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
   `driver-offline-preflight`, `evidence-governance-addenda`,
   `inkling2-raw-tokenizer`, `product-evidence`, `product-measurement`,
   `recover-cpu-verification`, `recover-packed-dense`.
+- new-this-wave: `nvrtc-pin-first-only` -- authored after the release commit
+  and still uncommitted; its row names the tree it was cut from
+  (HEAD `80e3fe59271c5650111e9a72659288ab3fead2d5`) and its last-commit SHA is
+  `UNSET`. The post-commit audit pins it at the landed SHA.
 - driver-offline-preflight advances to `pinned` at its last authoring commit
   `7eeb14d4101a74a3ce888921788b8681cd29dbb1`; the four full-SHA identity-chain
   citations were already present. The post-commit audit corrected the stale
@@ -105,6 +111,7 @@ records provenance, not proof.
 | inkling2-text-output-dialect | 278c5e16e5c6e2c3ea3483480ac382f977baf09d | 2026-12-22 | none | recorded-no-citations |
 | local-inference-2026 | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | nvrtc-generation-selection | 36ebf8bc7cf4b7b66dea07dd5737239dea830369 | 2026-12-25 | none | recorded-no-citations |
+| nvrtc-pin-first-only | UNSET (cut from 80e3fe59271c5650111e9a72659288ab3fead2d5; uncommitted) | 2026-12-25 | none | new-this-wave |
 | product-accelerator | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-core | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-efficiency | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
@@ -137,8 +144,8 @@ records provenance, not proof.
 - It does **not** replace `.guardrails/openspec-proof-ledger.json`. That ledger
   exists and is the proof instrument: the enforced requirement -> source-file ->
   sha256 binding (schema `devgate.openspec-proof/v1`), verified entry-by-entry at
-  `--check`. It was built at the 2026-12-25 close-out: 46 requirements, 14 proven,
-  32 unproven. The proof gate is ledger-backed and honestly red on those 32
+  `--check`. It was rebuilt at the 2026-12-25 GAP-DRV-07 exit pass: 58
+  requirements, 26 proven, 32 unproven. The proof gate is ledger-backed and honestly red on those 32
   unproven requirements plus the unaccepted `__gap-manifest__` (33 proof
   failures): a recorded absence is a gap record, not a proof, so the seal
   instrument refuses to seal it. This file records which commit a package was
