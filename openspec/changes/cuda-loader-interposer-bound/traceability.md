@@ -50,7 +50,7 @@ cargo-driven proof `NOT_RUN`.
 ## Named gaps
 
 - **builds-paused.** Heavy Rust builds are paused on this host (page-cache
-  investigation). The four tests and every cargo row are
+  investigation). The five tests and every cargo row are
   `NOT_RUN(builds paused)`; they stay open and are never closed by the code
   existing.
 - **forward-double.** The forward test's loader is a recording double. It proves

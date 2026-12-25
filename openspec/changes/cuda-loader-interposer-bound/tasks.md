@@ -31,7 +31,7 @@ cargo-driven proof was executed and no row may be closed by plan text.
 
 ## Validation
 
-- [ ] `cargo test --locked --features cuda` for the four `cuda_soname::tests`. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
+- [ ] `cargo test --locked --features cuda` for the five `cuda_soname::tests`. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
 - [ ] `cargo clippy --locked --features cuda` clean. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
 
 ## Notes
@@ -47,8 +47,9 @@ the anchor call sites, and every real-library or device result stays
 The post-commit independent audit ticked the eleven code-and-record rows on the
 inspected evidence the adjudication accepted: the `# Bound` module doc, the
 alias-table removal with the two-line pointer at `src/cuda.rs:420-421`, the
-`interposed_open`/`dlopen` split, the four `cuda_soname` tests (decision table,
-prefix preservation, forwarded-alias-first, anchor call sites), addendum #4 in
+`interposed_open`/`dlopen` split, the five `cuda_soname` tests (decision table,
+prefix preservation, forwarded-alias-first, anchor call sites, single export),
+addendum #4 in
 `driver-offline-preflight`, the dated GAP-DRV-09 status line in
 `docs/review-2026/gaps.md`, the `SHA-PROVENANCE.md` row, and the proof-ledger
 rebuild (27/59, re-run with the gate). The two cargo rows stay unchecked as
