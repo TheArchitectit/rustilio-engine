@@ -7,7 +7,7 @@
 | device-qualification / "Device qualification follows recorded safety approval on a stock driver" | MODIFIED (three run classes; no new ids) | `specs/device-qualification/spec.md`; `docs/GPU-PLAN.md` | inspected (spec delta + plan amendment) — the delta is the proof of the rule change; the run evidence below is evidence, not a qualification |
 | gpu-cell-separation / gpu-cell-01..04 | unaffected, exercised | `openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md` | every row in `docs/BENCH.md` names cell A16 and its lane; no row is cross-credited between lanes (gpu-cell-04) |
 | p5-nvdriver-gate / p5-nv-01..05 | unaffected, NOT_RUN | `openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md` | this window's runs feed no P5 row; the supervised classes may not be cited as P5 controls |
-| alternate-driver-support / drv-lane-* | exercised | `openspec/changes/alternate-driver-support/` | the supervised bring-up window measured the nvdriver lane's fixture gate on this cell (`docs/BENCH.md`); the lane's own CI rows stay NOT_RUN |
+| alternate-driver-support / drv-lane-* | unaffected | `openspec/changes/alternate-driver-support/` | the supervised bring-up window measured the nvdriver fixture gate on this cell (`docs/BENCH.md`); it ran no lane job and installs nothing the lane contract may check — the lane's own rows stay NOT_RUN and are never credited from this window |
 
 ## Evidence index
 
@@ -20,7 +20,7 @@
 | Readiness record (watchdog, ports, cache mitigation, LLM OFF) | measured + inspected | gitignored `infra-info/qa/2026-12-26-cuda-parity-window.md` |
 | NVRTC compile-success paths (both tests, real toolkit) | measured | `cargo test --features cuda --test preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` |
 | Build-tree revision and binary equivalence | inspected | `git diff --name-only cb2b6738 3b52a0066da5b6c45f198852ec7055612ab8e2b0` = README + openspec only |
-| nvdriver lane NOT_RUN | inspected | `docs/BENCH.md` rows; no nvdriver cell exists yet |
+| nvdriver fixture gate measured in the supervised bring-up window; the lane's own rows NOT_RUN | measured + inspected | `docs/BENCH.md` (A16/nvdriver fixture gate PASS, 14 deltas at 0.0e0); the lane's CI rows stay NOT_RUN (`openspec/changes/nvdriver-cell-provisioning`) |
 
 ## Open items carried
 

@@ -76,7 +76,8 @@ blocked on hardware, infrastructure, or a recorded owner decision, not on code.
 No nvdriver + Pascal run exists. nvdriver's own matrix marks Pascal CUDA support
 as branch-scoped (GP106 context creation fails with 999 on master `2294243b`),
 and this engine has never executed its own Pascal path on any driver. Hardware
-parity is therefore `BEHAVIOR-PENDING` with owner **TBD (D-4)**; the research
+parity is therefore `BEHAVIOR-PENDING`, owner `rustilio maintainers`, expiry
+`2027-01-25` (D-4 settled 2026-12-26); the research
 index records the falsifiable experiment. The OpenSpec change stays active until
 a lane run exists; it is not archived here.
 

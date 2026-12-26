@@ -77,7 +77,7 @@ preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
 | A16 | stock | real_pin_compiles_to_pinned_selection | libnvrtc 13.1.115 | PASS | measured |
 | A16 | stock | real_discovery_compiles_to_discovered_selection | libnvrtc 13.1.115 | PASS | measured |
 | A16 | stock | real_discovery_compiles_to_discovered_selection | libnvrtc 12.4.127 | FAIL — discovery selects the 13.1 toolkit on this host, so the 12.4 fixture cannot satisfy it (the test's own fail-closed guard) | measured |
-| A16 | nvdriver | both | — | NOT_RUN — the NVRTC paths were not run in the bring-up window (the window exercised the fixture gate only); owner `rustilio maintainers`, expiry `2027-01-25` (D-4) — they need the lane's pre-provisioned host | — |
+| A16 | nvdriver | both | — | NOT_RUN — the NVRTC paths were not run in the bring-up window (the window exercised the fixture gate only); owner `rustilio maintainers`, expiry `2027-01-25` (D-4) — they need the lane's pre-provisioned host (`openspec/changes/nvdriver-cell-provisioning`) | — |
 
 ## Model parity and transfer — the next rows
 

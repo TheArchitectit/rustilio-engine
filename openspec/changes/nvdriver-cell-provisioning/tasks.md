@@ -7,16 +7,18 @@ an executed window produces measured evidence.
 
 ## Owner decisions (settled 2026-12-26)
 
-- [ ] Record D-4..D-7 in the owner-decision table
+- [ ] Record D-4..D-8 in the owner-decision table
   (`openspec/changes/alternate-driver-support/sprint-plan.md`): hardware
   `NOT_RUN` rows are owned by `rustilio maintainers` with expiry `2027-01-25`
   (re-review or the first nvdriver cell window, whichever comes first); D-5
   promotes the lane to blocking only on a recorded first green run; D-6 keeps
   the change active until a lane exists (nvdriver is the primary GPU path);
-  D-7 adds no gap inventory now. Implemented on this pass. Evidence needed:
+  D-7 adds no gap inventory now; D-8 settles the non-hardware gate-debt rows
+  under the named classes with the same owner/expiry. Implemented on this pass. Evidence needed:
   inspected.
 - [ ] Apply the settled owner/expiry to the hardware `NOT_RUN` dispositions in
-  `.guardrails/spec-dispositions.json` (`drv-lane-01`, `drv-lane-03`) and in the
+  `.guardrails/spec-dispositions.json` (all four D-4 rows: `drv-lane-01`,
+  `drv-lane-03`, `p5-nv-01`, `p5-nv-04`) and in the
   `alternate-driver-support` traceability and closure rows, replacing the
   `BLOCKED: architect input (see evidence-governance-addenda)` owner/expiry
   literals with `rustilio maintainers` / `2027-01-25` and rewriting the reason

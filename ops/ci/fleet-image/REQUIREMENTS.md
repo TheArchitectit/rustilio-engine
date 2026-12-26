@@ -38,7 +38,7 @@ to guess.
 | python3 + venv | distro `python3`, `python3-venv`; version UNSET-OPERATOR | The CPU oracle scripts run in a venv (`docs/qwen36-gguf.md:24-26`, `docs/smollm2.md:22-25`); the AIGGP suite calls python tools | `command -v python3`; `python3 -c 'import venv'` |
 | Node (LTS) | **20.20.2** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:126` | Runs the openspec CLI and the AIGGP `*.mjs` scanners | `node --version` equals `v20.20.2` |
 | gitleaks | **8.30.1** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:126`; `05-spec-guardrails-aiggp.md` (secret-validation, `gitleaks 8.30.1`) | The `secret-validation` gate scans the pushed range | `gitleaks version` equals `8.30.1` |
-| openspec CLI | **1.14.3** — `05-spec-guardrails-aiggp.md:933` (`@fission-ai/openspec@1.14.3`); `04-ci-runner-infra.md:126` | `openspec validate <change> --strict` / `openspec validate --all --strict` (`CONTRIBUTING.md:52,146`) | `openspec --version` contains `1.14.3` |
+| openspec CLI | **1.14.3** — `05-spec-guardrails-aiggp.md:933` (`@fission-ai/openspec@1.14.3`); `04-ci-runner-infra.md:126` | `openspec validate <change> --strict` / `openspec validate --all --strict` (`CONTRIBUTING.md`, sections "The method: OpenSpec first" and "A worked change: an 88-byte row across a page boundary") | `openspec --version` contains `1.14.3` |
 | AIGGP framework | commit **bf84edb05c5877e0add856210971ed1e63979251** — `CONTRIBUTING.md`, section "Optional: the guardrail tooling" | DevGate gate tooling (`guardrails-scan.mjs`, `regression_check.py`, `silent-success-scan.sh`) | `/opt/devgate` exists and is non-empty; `COPY aiggp/` from the context |
 | runner user / PATH | `runner` (uid/gid 1001), `CARGO_HOME`/`RUSTUP_HOME` under `/home/runner`, `.cargo/bin` first in `PATH` | Jobs run unprivileged; `cargo` must resolve for `runner` | `cargo`/`rustc` resolve on `PATH`; `settings.toml` and `cargo/bin` exist |
 | WORKDIR | `/work`, owned by `runner` | Matches the runner work-dir convention | `install -d` then `WORKDIR /work` |
@@ -81,7 +81,7 @@ Rust requirements. In full:
 - **Toolchain 1.101.0** (latest stable), installed through rustup with an
   explicit toolchain argument (not `stable`), and asserted in `rustc --version`
   at build time. It matches the gate-wiring requirement
-  (`specs/aiggp-gate-wiring/spec.md`) and `README.md:23`; it is a
+  (`specs/aiggp-gate-wiring/spec.md`) and `README.md`, section "Quickstart"; it is a
   working pin, not an enforced minimum.
 - **Components**: `rustfmt`, `clippy`, `rust-src`. `rustfmt` and `clippy` back
   the two lint-format gates; `rust-src` backs the all-features and no_std build

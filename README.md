@@ -47,7 +47,7 @@ These are fixture integers, not text. The contextual model is genuinely prefix-s
 
 Every result above is pinned to its own artifact and input. A passing case is evidence for that exact case; it is not model support, usable context or performance.
 
-**[Benchmarks](docs/BENCH.md)** records each measured device window per cell and driver lane — the stock nvidia lane and the nvdriver lane side by side, never cross-credited. It is the growing evidence that this project works on real hardware: today the 16 GiB Ada cell's stock fixture gate passes every parity delta at zero; the nvdriver lane is honestly `NOT_RUN` until its cell is provisioned.
+**[Benchmarks](docs/BENCH.md)** records each measured device window per cell and driver lane — the stock nvidia lane and the nvdriver lane side by side, never cross-credited. It is the growing evidence that this project works on real hardware: today the 16 GiB Ada cell's fixture gate passes every parity delta at zero on both lanes — the stock rows from the supervised fixture-parity window, the nvdriver rows from the supervised driver bring-up window. The rows the nvdriver lane itself must supply (its pre-provisioned host's CI runs, NVRTC on the lane, model parity) stay honestly `NOT_RUN` until that cell is provisioned.
 
 ## Where alpha goes next
 

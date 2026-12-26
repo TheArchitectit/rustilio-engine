@@ -9,6 +9,11 @@
 #
 # The lane never installs, loads or unloads a driver. It asserts a
 # pre-provisioned host and fails closed when that assertion does not hold.
+#
+# Every /tmp artifact this job reads or writes is scoped to
+# ${ART} = /tmp/rustilio-nv-<run id>-<attempt>, so a persistent runner can
+# never present an earlier run's evidence as this run's. The Clear step only
+# reclaims disk; nothing reads what it deletes.
 
 name: CUDA nvdriver acceptance
 
@@ -26,6 +31,7 @@ env:
   EXPECTED_RUST: "1.101.0"
   EXPECTED_COMPUTE_CAP: "6.1"
   DRIVER_PIN: "580."
+  ART: /tmp/rustilio-nv-${{ github.run_id }}-${{ github.run_attempt }}
 
 jobs:
   cuda-nvdriver:
@@ -34,6 +40,18 @@ jobs:
     timeout-minutes: 45
 
     steps:
+      - name: Clear stale run artifacts (persistent runner hygiene)
+        run: |
+          set -euo pipefail
+          # Nothing reads the legacy unscoped names, and every artifact this
+          # job reads is scoped to ART, so this step only reclaims disk. It
+          # must run first so an early failure of the steps below can never
+          # leave an earlier run's files next to this run's summary.
+          rm -f /tmp/gpu.txt /tmp/check-cuda.log /tmp/check-cuda.rc \
+            /tmp/negative.log /tmp/rustilio-ptx.txt
+          find /tmp -maxdepth 1 -name 'rustilio-nv-*' -mmin +120 -delete \
+            2>/dev/null || true
+
       - name: Refuse a public repository (self-hosted GPU safety)
         run: |
           set -euo pipefail
@@ -69,10 +87,6 @@ jobs:
           # show, before any GPU work, the watchdog, switched PDU, restart
           # alerts, owner, window and recovery authority. The record lives
           # outside the repository; its path comes in as an environment input.
-          # Nothing stale may leak into this run's summary (persistent runner):
-          # every /tmp artifact the later steps read is removed first.
-          rm -f /tmp/gpu.txt /tmp/check-cuda.log /tmp/check-cuda.rc \
-            /tmp/negative.log /tmp/rustilio-ptx.txt
           readiness="${RUSTILIO_READINESS_RECORD:-}"
           test -n "$readiness" \
             || not_run "no readiness record supplied (set RUSTILIO_READINESS_RECORD)"
@@ -88,24 +102,33 @@ jobs:
               }' "$readiness")" \
               || not_run "readiness record's $field field could not be read"
             # Normalize what YAML would read: lower-case, drop a trailing
-            # comment, drop quotes and punctuation, keep letters and digits.
-            # Match the whole normalized string AND its first word against the
-            # placeholder list, so "TODO (fill in)", "\"TBD\"", "tbd." and
-            # "pending owner" all reject.
+            # comment, drop quotes and punctuation-adjacent padding. Match the
+            # whole normalized string AND every whitespace-delimited word with
+            # its punctuation stripped against the placeholder list, so
+            # "TODO (fill in)", "(pending owner)", "- pending owner",
+            # "N/A owner", "rustilio TBD", "[TBD] maintainers" and a quoted
+            # "tbd." all reject, wherever the placeholder token sits.
             value_lc="$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]' | tr -d '\t\r')"
             value_lc="${value_lc%%#*}"
             value_lc="$(printf '%s' "$value_lc" | tr -d '"'"'"'`')"
             whole="$(printf '%s' "$value_lc" | tr -cd 'a-z0-9')"
-            first_word="$(printf '%s' "$value_lc" | tr -cs 'a-z0-9' '\n' | head -1)" \
-              || true
             case "$value_lc" in
               ""|"~"|"-")
                 not_run "readiness record's $field field reads '$value' (empty or YAML null)" ;;
             esac
             test -n "$whole" \
               || not_run "readiness record's $field field reads '$value' (empty or YAML null)"
+            words="$(printf '%s' "$value_lc" | tr -s ' \t' '\n')"
+            while IFS= read -r tok; do
+              tok_alnum="$(printf '%s' "$tok" | tr -cd 'a-z0-9')"
+              test -n "$tok_alnum" || continue
+              case "$placeholder_tokens" in
+                *"|$tok_alnum|"*)
+                  not_run "readiness record's $field field reads '$value' (placeholder token '$tok')" ;;
+              esac
+            done <<<"$words"
             case "$placeholder_tokens" in
-              *"|$whole|"*|*"|$first_word|"*)
+              *"|$whole|"*)
                 not_run "readiness record's $field field reads '$value' (empty or placeholder)" ;;
             esac
           done
@@ -144,9 +167,9 @@ jobs:
           gpu_row="$(nvidia-smi --query-gpu=name,driver_version,compute_cap \
             --format=csv,noheader 2>&1)" \
             || not_run "query-gpu failed: $gpu_row"
-          printf '%s\n' "$gpu_row" > /tmp/gpu.txt \
+          printf '%s\n' "$gpu_row" > "${ART}-gpu.txt" \
             || not_run "could not record the device row for the evidence step"
-          cat /tmp/gpu.txt
+          cat "${ART}-gpu.txt"
           gpu_cap="$(awk -F', *' '{print $3; exit}' <<<"$gpu_row" | tr -d ' ')" \
             || not_run "compute-capability field could not be read from '$gpu_row'"
           test -n "$gpu_cap" \
@@ -207,9 +230,9 @@ jobs:
             exit 1
           }
           cargo run --locked --release --features cuda -- compile-ptx \
-            > /tmp/rustilio-ptx.txt \
+            > "${ART}-ptx.txt" \
             || not_run "the NVRTC compile probe did not run (compile-ptx failed; see the step log)"
-          test -s /tmp/rustilio-ptx.txt \
+          test -s "${ART}-ptx.txt" \
             || not_run "the NVRTC compile probe produced no PTX"
 
       - name: CUDA parity (the gate; no retry)
@@ -217,23 +240,38 @@ jobs:
           set -o pipefail
           set +e
           cargo run --locked --release --features cuda -- check-cuda 0 \
-            2>&1 | tee /tmp/check-cuda.log
+            2>&1 | tee "${ART}-check-cuda.log"
           rc=${PIPESTATUS[0]}
           set -e
-          echo "$rc" > /tmp/check-cuda.rc
+          echo "$rc" > "${ART}-check-cuda.rc"
           test "$rc" -eq 0
-          grep -qE '^CUDA parity PASS ' /tmp/check-cuda.log
+          grep -qE '^CUDA parity PASS ' "${ART}-check-cuda.log"
 
       - name: Negative test (explicit CUDA does not fall back)
         run: |
+          set -euo pipefail
           set +e
           cargo run --locked --release --features cuda -- check-cuda 99 \
-            > /tmp/negative.log 2>&1
+            > "${ART}-negative.log" 2>&1
           rc=$?
           set -e
           test "$rc" -ne 0
-          ! grep -q 'CUDA parity PASS' /tmp/negative.log
-          ! grep -q 'generation=' /tmp/negative.log
+          test -r "${ART}-negative.log" \
+            || { echo "::error::negative test produced no log to scan"; exit 1; }
+          # Each scan is an explicit if/case: a bare `! grep` under set -e is
+          # exempt from errexit, and its negation would also swallow a grep
+          # error (exit 2) as a pass. exit 2 here is a failure, never a pass.
+          for pat in 'CUDA parity PASS' 'generation='; do
+            set +e
+            grep -q -- "$pat" "${ART}-negative.log"
+            g=$?
+            set -e
+            case "$g" in
+              0) echo "::error::negative test output contains '$pat'"; exit 1 ;;
+              1) ;;
+              *) echo "::error::could not scan the negative log for '$pat' (grep exit $g)"; exit 1 ;;
+            esac
+          done
 
       - name: Evidence summary (always)
         if: always()
@@ -243,32 +281,40 @@ jobs:
             echo "## CUDA nvdriver lane"
             echo ""
             echo "- commit: \`${GITHUB_SHA}\`"
-            echo "- run: ${GITHUB_RUN_ID}"
+            echo "- run: ${GITHUB_RUN_ID} (attempt ${GITHUB_RUN_ATTEMPT})"
             echo "- host: $(uname -a)"
             echo "- driver: $(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -1)"
             echo "- gpu: $(nvidia-smi -L 2>/dev/null | head -1)"
-            echo "- device execution: $(test -s /tmp/check-cuda.log && echo occurred || echo 'did not occur this run')"
-            if test -r /tmp/check-cuda.rc; then
-              echo "- check-cuda exit status: $(cat /tmp/check-cuda.rc)"
+            if test -r "${ART}-check-cuda.log"; then
+              if grep -q 'max_abs_delta' "${ART}-check-cuda.log"; then
+                echo "- device execution: occurred (fixture delta lines present in this run's check-cuda log)"
+              else
+                echo "- device execution: not evidenced by this run's log (output produced, no fixture delta lines)"
+              fi
+            else
+              echo "- device execution: did not occur this run"
+            fi
+            if test -r "${ART}-check-cuda.rc"; then
+              echo "- check-cuda exit status: $(cat "${ART}-check-cuda.rc")"
             else
               echo "- check-cuda exit status: not produced this run"
             fi
             echo ""
             echo '```'
-            if test -r /tmp/gpu.txt; then
-              cat /tmp/gpu.txt
+            if test -r "${ART}-gpu.txt"; then
+              cat "${ART}-gpu.txt"
             else
               echo '--- device row: not produced this run ---'
             fi
             echo '--- check-cuda ---'
-            if test -r /tmp/check-cuda.log; then
-              tail -n 40 /tmp/check-cuda.log
+            if test -r "${ART}-check-cuda.log"; then
+              tail -n 40 "${ART}-check-cuda.log"
             else
               echo 'not produced this run'
             fi
             echo '--- negative ---'
-            if test -r /tmp/negative.log; then
-              tail -n 20 /tmp/negative.log
+            if test -r "${ART}-negative.log"; then
+              tail -n 20 "${ART}-negative.log"
             else
               echo 'not produced this run'
             fi

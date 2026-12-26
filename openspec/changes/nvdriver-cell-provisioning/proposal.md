@@ -23,8 +23,9 @@ names are ambiguous shims under nvdriver
 and a missing device exits 1 without the `NOT_RUN` record `drv-lane-01`
 requires (driver audit item 9).
 
-Owner decision D-4 is open ("name the owner and expiry for the hardware
-`NOT_RUN` row", `docs/GPU-PLAN.md:389`): the hardware `NOT_RUN` dispositions
+Owner decision D-4 was open ("name the owner and expiry for the hardware
+`NOT_RUN` row", `docs/GPU-PLAN.md`, section "Plan amendments and ratified
+requirements", item 2): the hardware `NOT_RUN` dispositions
 carry the `BLOCKED: architect input (see evidence-governance-addenda)` marker
 with no owner or expiry. The owner settles it in this package (2026-12-26):
 owner `rustilio maintainers`, expiry `2027-01-25` (re-review or the first

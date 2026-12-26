@@ -87,15 +87,18 @@ cargo build --locked --release --all-features
 openspec validate --all --strict          # 63/63 at the current head (53/53 when recorded; corrected 2026-12-26)
 ```
 
-On this host the Rust commands above are `NOT_RUN`: toolchain/compiler risk on
-this machine is the blocker, not the historical lint alone. `openspec validate
+On this host the Rust commands above are `NOT_RUN` under the current toolchain
+(Rust 1.101.0): no measured 1.101.0 cell exists here. The recorded cargo cell
+(`docs/qa/2026-12-26-g0-cargo-cell.md`) ran the full matrix under the recorded
+1.100.1 toolchain; the 1.101.0 engine matrix is unmeasured. `openspec validate
 --all --strict` passed at the close-out (53/53 at that head; 52 packages
 at the original recorded run; corrected 2026-12-26 — "at the current head"
 was stale, the count is 63/63 at this head). Run the Rust gates on a host with a trusted
 toolchain; the `-A clippy::needless_range_loop` exception covers only the
-pre-existing `src/strata_native_index/gqa.rs:148` on rustc 1.97.1 (the CI
-toolchain is Rust 1.101.0, where it does not fire — run there without `-A` and
-require zero warnings). Do not edit pre-existing code to silence a local-only lint.
+pre-existing `src/strata_native_index/gqa.rs:148` on rustc 1.97.1. Whether that
+lint fires under the current toolchain is unmeasured: run there without `-A`
+and require zero warnings; if it fires, re-derive the exception on measured
+evidence rather than assuming. Do not edit pre-existing code to silence a local-only lint.
 
 (b) DevGate gates — run with a physical `.devgate/` at the repository root:
 

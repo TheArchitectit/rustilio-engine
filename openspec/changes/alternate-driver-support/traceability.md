@@ -60,7 +60,10 @@ whose evidence class is an observed fact stays `NOT_RUN` even when doubles and
 unit tests exist — they are named as the exercised surface, never as evidence.
 "Qualification run" below is the evidence-envelope class defined in
 `openspec/changes/device-parity-window-2026-12-26/specs/device-qualification/spec.md`:
-every device run other than a supervised fixture-parity device-lane check.
+one of the three run classes — a qualification run (recorded safety approval,
+VFIO-only disposable guest, stock driver); the supervised fixture-parity check
+and the supervised driver bring-up window are the other two, narrower, classes
+and neither may feed these rows.
 
 | Requirement | Reference | Evidence state |
 | --- | --- | --- |
@@ -74,7 +77,7 @@ every device run other than a supervised fixture-parity device-lane check.
 | `drv-lane-02` never install/load a driver | `tests/driver_lane_policy.rs`; `PREVENT-DRV-003` | WIRED (policy test over `.github/workflows/` and `scripts/` runs green; the lane-template surface and the missing-prerequisite `NOT_RUN` scenario are uncovered — closure `PARTIAL`) |
 | `drv-lane-03` evidence states what executed | `04-ci-runner-infra.md` Sec.7.6; `sprints/05-first-green-and-evidence.md` | NOT_RUN (disposition; owner `rustilio maintainers`, expiry `2027-01-25` (D-4, settled 2026-12-26); no lane run) |
 | `drv-lane-04` support claims name the cell | `tests/driver_lane_policy.rs` docs check; research index | WIRED (the top-level docs check — five claim phrases over `README.md` and `docs/architecture.md` (`docs/ci.md` skipped where absent), gated by a same-line `not_run`/`pending`/`unverified`/`not yet` qualifier — runs green in the offline matrix, but it never asserts the scenario: that a support statement names the tested driver version/device/model path, or carries a `BEHAVIOR-PENDING`/`NOT_RUN` label with an owner; prose review covers the rest — closure `PARTIAL`) |
-| `drv-lane-05` promotion is recorded | `tasks.md` 6.1; `sprints/06-promotion-and-archive.md` | NOT_RUN (disposition; owner `rustilio maintainers`, expiry `2027-01-25`; D-5 settled 2026-12-26 — promote to blocking only on a recorded first green run on the provisioned host) |
+| `drv-lane-05` promotion is recorded | `tasks.md` 6.1; `sprints/06-promotion-and-archive.md` | NOT_RUN (disposition; owner `rustilio maintainers`, expiry `2027-01-25`; D-8 settled 2026-12-26 as open-gate-debt, while D-5 settles the promotion rule itself — promote to blocking only on a recorded first green run on the provisioned host) |
 | `drv-lane-06` no credentials/keys/firmware | `PREVENT-DRV-004`; `tests/driver_lane_policy.rs` | WIRED (the test asserts only that the PREVENT-DRV-001..004 strings exist; no test exercises a scanner disposition — the rule, exact path and reason with no rule disabled — so the requirement's only scenario is unasserted — closure `PARTIAL`) |
 | `drv-lane-07` current upstream identity every task | `scripts/check-nvdriver.py`; `tests/test_nvdriver_sync.py` (changing suite, run with `python3 -B -m unittest discover -s tests -p 'test_nvdriver*.py'`); `CLAUDE.md`; `CONTRIBUTING.md`; `tasks.md` 0.1–0.3 | EXERCISED offline (code, docs and the discovered offline suite; no fixed count) — this change's committed evidence records no live PASS for the live refresh/`--expect` handoff (software provenance maintainer, Sprint 00) |
 | Hardware parity (both drivers) | Research index Sec.falsifiable experiment; Sprint 02/03 | NOT_RUN — owner `rustilio maintainers`, expiry `2027-01-25` (D-4, settled 2026-12-26); no two-driver parity qualification run exists (no pre-provisioned nvdriver cell; the alternate-driver contract approval for the module load is absent and is the one reservation the owner does not self-grant) |
@@ -85,7 +88,8 @@ device-parity record at `docs/qa/2026-12-24-cuda-device-parity.md` documents a
 real Ada device run, but it was performed on a bare-metal host outside the
 project's device envelope: it is out-of-envelope history, supports no claim, and
 is not evidence for any row above. No qualification run exists, so no cell
-above is hardware-verified; the supervised stock-lane fixture-parity window
-recorded in `docs/BENCH.md` is the other device class and is not evidence for
+above is hardware-verified; the supervised stock-lane fixture-parity window and
+the supervised nvdriver driver bring-up window recorded in `docs/BENCH.md` are
+the two narrower device classes and are not evidence for
 any row above. Sprints 02–06 exist to turn the `NOT_RUN` rows into
 evidence or a recorded boundary.
