@@ -71,9 +71,10 @@ so a later nvdriver result is attributable.
    ```
 
    The forced kind must be rejected with no parity line. Do not run
-   `RUSTILIO_CUDA_DRIVER=nvdriver` on a device or the host. A dispatch-free G0
-   preflight over fakes is planned in `docs/GPU-PLAN.md` G0 but does not exist
-   yet, so do not record it as passing.
+   `RUSTILIO_CUDA_DRIVER=nvdriver` on a device or the host. The dispatch-free G0
+   preflight over doubles has landed (`docs/GPU-PLAN.md` G0; offline matrix
+   measured in `docs/qa/2026-12-26-g0-cargo-cell.md`); its offline matrix
+   passing is not a device result and not a pass for this sprint's gate.
 
 4. Write `docs/qa/<YYYY-MM-DD>-pascal-proprietary-baseline.md` with:
    - the exact source hash, host, GPU, driver, NVRTC and kernel;

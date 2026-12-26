@@ -30,9 +30,10 @@ and refuses a false assertion; it does not invent a second execution path.
   `Auto` (edition 2024 also makes `set_var` unsafe, which keeps tests pure).
 - Detail is single-line and capped before it reaches a log or CLI line.
 - The forced-mismatch/negative path is proven offline with injected
-  `ProbeSources` in `tests/driver.rs`; a dispatch-free G0 preflight over fakes is
-  planned (`docs/GPU-PLAN.md` G0) but not yet passing. No negative case runs on a
-  device or the lane host.
+  `ProbeSources` in `tests/driver.rs`; the dispatch-free G0 preflight over
+  doubles has landed (`docs/GPU-PLAN.md` G0; offline matrix measured in
+  `docs/qa/2026-12-26-g0-cargo-cell.md`). No negative case runs on a device or
+  the lane host.
 
 ## Placement
 

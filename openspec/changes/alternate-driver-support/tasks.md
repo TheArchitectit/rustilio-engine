@@ -34,6 +34,18 @@ Rules:
   window. No driver install or module load occurs outside the guest. The
   alternate-driver contract requires separate user approval and does not have
   it.
+- **Two-class device envelope.** A *supervised fixture-parity device-lane check*
+  is the one device class the envelope permits beyond ordinary runbook terms;
+  the supervised stock-lane window recorded in `docs/BENCH.md` is that class and
+  is not evidence for any row of this package. Every other device run is a
+  *qualification run* — any run feeding a P5 gate row, a model-parity, quality or
+  performance claim, every model-workload run and every unattended run — and
+  begins only after a recorded safety approval names the approved host, work
+  window, power-cycle authority, watchdog, restart alert and the single-GPU
+  VFIO-only disposable-guest envelope
+  (`openspec/changes/device-parity-window-2026-12-26/specs/device-qualification/spec.md`).
+  Sprints 02–05 and the hardware-parity row need qualification runs; the offline
+  test rows need no device work at all.
 - **No support claim without a tested cell.** Hardware parity stays `NOT_RUN`
   until a run produces `CUDA parity PASS` with exit 0 and the evidence bundle
   in `04-ci-runner-infra.md` Sec.7.6.
@@ -181,9 +193,11 @@ run.
   evidence for any fail-closed claim. Under D-REV-2 the injected-source tests are
   permitted doubles for the fail-closed/negative behavior only; they cannot stand
   in for an observed probe fact, so `drv-sel-04`'s evidence state is `NOT_RUN`
-  until an in-envelope fail-closed proof exists. A dispatch-free G0 preflight over
-  doubles is planned in `docs/GPU-PLAN.md` G0 but does not exist yet, so do not
-  record it as passing.
+  until a qualification-run fail-closed proof exists. The dispatch-free G0
+  preflight over doubles has landed (`docs/GPU-PLAN.md` G0; the offline matrix is
+  measured in `docs/qa/2026-12-26-g0-cargo-cell.md`), but it proves only the
+  offline refusal path — it is not an observed probe fact and it is not a
+  qualification run, so do not record it as a `drv-sel-04` proof.
 - [ ] 2.5 Write `docs/qa/<date>-pascal-proprietary-baseline.md` with the evidence labels and the exact commands.
 - [ ] 2.6 If 2.2 fails, stop the track here: a later nvdriver failure cannot be attributed without a valid baseline.
 
@@ -276,3 +290,20 @@ Gate: 3/3 green; evidence bundle complete. Artifact: QA note + bundle.
   close-out, 52 packages at the original recorded run, the 58/4 pre-fix
   intermediate) stay as the record of those runs; every current-head claim is
   corrected inline to 62/62.
+- 2026-12-26 (nvdriver-lane package re-derivation) — drv-lane-02's closure state
+  dropped `DONE` → `PARTIAL` in `specs/nvdriver-ci-lane/spec.md`: the
+  verification cell already disclosed that `tests/driver_lane_policy.rs` never
+  scans the inert relocated template and that the missing-prerequisite `NOT_RUN`
+  half is neither asserted nor implemented, so `DONE` overclaimed. "no
+  in-envelope device run" became "no qualification run" in `traceability.md`
+  (per the two-class envelope in the rules above; the supervised stock-lane
+  window in `docs/BENCH.md` is the other class and not evidence here). The three
+  stale "dispatch-free G0 preflight … planned / does not exist yet" passages —
+  task 2.4 here, `design.md`, and `sprints/02-proprietary-baseline.md` — now
+  record the landed preflight and its measured offline matrix, while keeping
+  `drv-sel-04` `NOT_RUN` (offline doubles are not an observed probe fact). The
+  traceability evidence-state labels were re-aligned with the closure tables
+  (drv-sel-01/-02/-05/-06 `WIRED` with the unasserted-scenario remainder named;
+  drv-lane-04 `EXERCISED`; drv-lane-02 `EXERCISED` over its scanned surface
+  only, closure `PARTIAL`). No task box was ticked; the post-commit audit owns
+  every tick.
