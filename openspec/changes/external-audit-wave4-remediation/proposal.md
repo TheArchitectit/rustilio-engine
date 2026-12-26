@@ -32,3 +32,11 @@ investigation); PR #4 is not merged or touched. Containerfile download-hash
 pinning needs network access to the real artifacts and is left with a named
 blocker, never invented hashes. MSRV (`rust-version`) stays with GAP-DRV-06's
 owner question, and the `first_local_visit.rs` split stays its tracked debt.
+
+## Addendum
+
+The post-commit audit of 9423c4b confirmed the residual the adjudication
+recorded — an in-place rewrite with mtime restored inside one coarse-timestamp
+tick passes the open-time tuple. `addendum-verified-read.md` decides the fix
+(a per-chunk digest table and a `VerifiedPack` factory reader that re-hashes
+every served range) and carries its own task rows.

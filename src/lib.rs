@@ -46,6 +46,8 @@ pub mod qwen36_tokenizer;
 pub mod smollm2;
 #[cfg(feature = "strata-native-index")]
 pub mod strata_native_index;
+#[cfg(feature = "local-chat-api")]
+mod verified_pack;
 
 use pipeline::{Pipeline, PreparedPipeline};
 

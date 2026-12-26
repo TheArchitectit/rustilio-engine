@@ -16,13 +16,13 @@ audit of 9423c4b.
 
 ## Named gaps
 
-- `same-tick-inplace-rewrite-not-caught` (open): the identity check is
-  metadata at open time, so an in-place rewrite with mtime restored inside one
-  coarse-timestamp tick leaves the tuple equal and is not detected; only
-  ctime-advancing rewrites fail closed. Recorded in the adjudication before
-  this wave. The correct fix changes the read contract (a verified-read
-  wrapper or per-open content verification) and is an open question, not
-  implemented here.
+- `same-tick-inplace-rewrite-not-caught` (closing by addendum): the identity
+  check is metadata at open time, so an in-place rewrite with mtime restored
+  inside one coarse-timestamp tick left the tuple equal; only ctime-advancing
+  rewrites failed closed. `addendum-verified-read.md` decides the correct fix —
+  a per-chunk digest table from the startup pass and a `VerifiedPack` factory
+  reader whose every read re-hashes the covering chunks, refusing with
+  `InvalidData` — and its task rows carry the implementation.
 - `procfs-required-for-pack-reopen` (documented): the read reopen uses
   `/proc/self/fd`, so it needs procfs mounted; it fails closed with a
   `Backend` error elsewhere rather than falling back to a path open.

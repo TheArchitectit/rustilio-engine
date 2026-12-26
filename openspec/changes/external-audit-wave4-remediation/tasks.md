@@ -34,7 +34,14 @@ decision. No device, driver, model or download action.
   verification) for a rewrite with mtime restored inside one coarse-timestamp
   tick; the honest options change the factory's `File` contract or its cost
   profile, so the choice is recorded as an open question. Evidence needed:
-  design decision, then inspected + cargo when builds resume.
+  design decision, then inspected + cargo when builds resume. **Addendum
+  `addendum-verified-read.md` now records the decision: a per-chunk digest
+  table computed at startup, with the factory returning a `VerifiedPack`
+  reader that re-hashes the covering chunks of every served range.**
+- [ ] Implement the chunk-verified reader per the addendum: digest table in
+  the startup pass, `VerifiedPack` (`Read + Seek`, `pread`-based) as the
+  factory type, read-time `InvalidData` refusal, and direct read-time tests.
+  Evidence needed: inspected; cargo `NOT_RUN` (builds paused).
 - [ ] Document the `/proc/self/fd` procfs requirement wherever the pack
   factory is described for operators. Evidence needed: inspected.
 

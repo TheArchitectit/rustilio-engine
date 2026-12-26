@@ -842,22 +842,22 @@ fn one_header<'a>(req: &'a Request, name: &'static str) -> Option<&'a str> {
     matches.next().is_none().then(|| found.value.as_str())
 }
 
-/// Open a whole packed artifact and authorize every later read of it. The
-/// file is hashed once and its handle is retained; every later call re-checks
-/// dev, inode, size, mtime and ctime on that retained handle — ctime moves on
-/// any in-place rewrite and cannot be forged back — and confirms the pinned
-/// path still names the same dev/inode before returning a fresh open file
-/// description of that inode (`/proc/self/fd` of the retained handle), so each
-/// call gets an independent cursor and no read re-resolves the path. A swap or
-/// rewrite fails closed.
+/// Open a whole packed artifact and authorize every later read of it. The file
+/// is hashed once at startup into a per-chunk SHA-256 table plus the whole-file
+/// digest; its handle is retained. Each factory call re-checks dev, inode, size,
+/// mtime and ctime on that retained handle and the pinned path's dev/inode, then
+/// hands out a `VerifiedPack`. The pack re-hashes every covering chunk before
+/// copying requested bytes, so a rewrite the open-time metadata check cannot see
+/// still fails closed. A swap or rewrite fails closed.
 fn open_verified_pack(
     pack: &std::path::Path,
     pack_size: u64,
     pack_sha: &str,
-) -> crate::Result<impl Fn() -> crate::Result<std::fs::File> + use<>> {
-    use sha2::{Digest, Sha256};
+) -> crate::Result<impl Fn() -> crate::Result<crate::verified_pack::VerifiedPack> + use<>> {
+    use crate::verified_pack::{DigestTable, VerifiedPack};
     use std::fs::File;
     use std::os::unix::fs::MetadataExt;
+    use std::sync::Arc;
     fn input(error: io::Error) -> Error {
         Error::Backend(format!("local chat setup: {error}"))
     }
@@ -880,9 +880,8 @@ fn open_verified_pack(
         ));
     }
     let recorded = stamp(&info).map_err(input)?;
-    let mut sha = Sha256::new();
-    io::copy(&mut packed, &mut sha).map_err(input)?;
-    if format!("{:x}", sha.finalize()) != pack_sha {
+    let table = Arc::new(DigestTable::scan(&mut packed, info.len())?);
+    if table.whole_hex() != pack_sha {
         return Err(Error::Request(
             "Qwen3.6 GGUF whole-file SHA-256 does not match the pinned artifact",
         ));
@@ -897,19 +896,10 @@ fn open_verified_pack(
         if (at_path.dev(), at_path.ino()) != (recorded.0, recorded.1) {
             return Err(Error::Request("the verified artifact file changed"));
         }
-        // Reopen through /proc/self/fd of the retained handle: a new open file
-        // description of the verified inode (independent cursors, as the
-        // consumer factory contract requires) that cannot be redirected by the
-        // path. The artifact path is never resolved to open a read handle.
-        let via_fd = std::path::PathBuf::from(format!(
-            "/proc/self/fd/{}",
-            std::os::fd::AsRawFd::as_raw_fd(&packed)
-        ));
-        let fresh = File::open(&via_fd).map_err(input)?;
-        if stamp(&fresh.metadata().map_err(input)?).map_err(input)? != recorded {
-            return Err(Error::Request("the verified artifact file changed"));
-        }
-        Ok(fresh)
+        // Serve from a verified open file description of the artifact inode
+        // (`/proc/self/fd` of the retained handle): the path is never resolved to
+        // open a read handle, and each read re-hashes the chunks it serves from.
+        VerifiedPack::reopen(&packed, table.clone())
     })
 }
 
@@ -932,7 +922,7 @@ pub fn serve_verified_model(
     }
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
     let tokenizer = Qwen36Tokenizer::load(tokenizer)?;
-    let index = Index::inspect_open(&open()?)?;
+    let index = Index::inspect_open(open()?.file())?;
     Qwen36Chat::bind(&index)?;
     let model = FileBackedQwen36::prepare(&index, open, max_context)?;
     let backend = QwenAnswer {
@@ -1070,7 +1060,7 @@ mod tests {
         let mut got = String::new();
         match open() {
             Ok(mut f) => {
-                let seen = f.metadata().unwrap();
+                let seen = f.file().metadata().unwrap();
                 assert_eq!(
                     (seen.dev(), seen.ino()),
                     (original.dev(), original.ino()),
@@ -1082,8 +1072,10 @@ mod tests {
         }
         assert_eq!(got, "verified bytes");
 
-        // In-place rewrite with mtime restored still fails closed: ctime moves
-        // on the retained handle and cannot be forged back.
+        // In-place rewrite with mtime restored fails closed — at the open-time
+        // ctime check on the retained handle, or, if a coarse-timestamp tick
+        // hides that, at the read when the served chunk is re-hashed. Either is
+        // honest; at least one must fire.
         let before = original.modified().unwrap();
         {
             let mut w = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
@@ -1096,10 +1088,18 @@ mod tests {
         assert_eq!(
             rewritten.modified().unwrap(),
             before,
-            "mtime was restored; rejection must come from ctime"
+            "mtime was restored; rejection must come from ctime or the re-hashed read"
         );
-        let err = must_fail(open(), "in-place rewrite");
-        assert!(matches!(err, Error::Request(_)), "{err:?}");
+        match open() {
+            Err(err) => assert!(matches!(err, Error::Request(_)), "{err:?}"),
+            Ok(mut pack) => {
+                let mut sink = String::new();
+                let err = pack
+                    .read_to_string(&mut sink)
+                    .expect_err("in-place rewrite must fail closed at the factory or the read");
+                assert_eq!(err.kind(), std::io::ErrorKind::InvalidData, "{err:?}");
+            }
+        }
 
         // A pristine verified pack: same-size path swap onto a different inode
         // with mtime restored fails immediately on dev/ino identity alone.
