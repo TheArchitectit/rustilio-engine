@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-26T21:30:54Z
+# DevGate release checksums — generated 2026-12-26T22:43:00Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 0e89508dfa9957da4812d7621d4c7bdc07f94f2afca8a311c24d42bc78f2bd7e  scripts/check-inkling2-coda-head.sh
 e67da7844851836c0941a780b9c2b6ccda97701651ad61bf3223321958c38ac4  scripts/check-inkling2-coda-tail-static.sh
@@ -38,7 +38,7 @@ bfe1aff0d50d8ab6de8fe9c4e3758709f7095a22075964e1fa072f2870221be2  scripts/check-
 01da598fb04be8a3c3276d249296364c14df63a5c8e6f1ff0d63b4d395cf3aa3  scripts/check-qwen36-local-stream.sh
 5dc0f35db1c47621e82bc3b1235ed341c440a6eeee1ff85f92230b420dedf720  scripts/check-qwen36-operators.sh
 faa20c9fcf0f22d5cdea9507eceae75e0844dbf1bed0a3525d5054a10e308e98  scripts/check-qwen36-stack.sh
-834877680856a852df22c95457feb1cc01e4ac26b01aa972a3783448b68218f2  scripts/check-release.py
+97a036722672a15539c736e7e0342f063766ad16054a0338022cb7719bed1001  scripts/check-release.py
 28e8429763f27a738e76ed1309d6e401632da6156f6eaaa2126c49df1187917a  scripts/check-smollm2.sh
 53359d09677153f153e56e22b7c9b62dd9bf5e86d387871aea769f94c4ea789b  scripts/fetch-smollm2.py
 d41c120c910c0f887f16d7c67a39263a516e123ecb14ce807d52c30076bca07e  scripts/inkling2-coda-head-oracle.py
