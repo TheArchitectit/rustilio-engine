@@ -19,6 +19,7 @@ A gate result is PASS, FAIL or NOT_RUN only.
 | Field | Value | Evidence |
 | --- | --- | --- |
 | Source revision (build tree) | `cb2b673`; `252f036` and `3b52a00` changed no compiled source (`git diff --name-only cb2b673..3b52a00` = README + openspec only), so the binary is alpha.10-equivalent | inspected |
+| Re-measure revision (stock fixture row) | `8030352` — the stock `check-cuda 0` cell was re-run three times on the same cell and passed again with every delta `0.00000000e0` (0.19 s / 0.18 s / 0.19 s wall) | measured |
 | Build | `cargo build --features cuda --tests`, debug profile | measured (cargo) |
 | GPU | A16 cell, sm_89, 16 GiB | measured (`check-cuda`; exact board identity in the gitignored window record) |
 | Driver (stock lane) | 580.196.07, kind = proprietary | measured (`nvidia-smi` for the version; `check-cuda` reports the kind only, `driver=proprietary (proc_version)`) |
@@ -42,8 +43,8 @@ atol = rtol = 1e-5.
 
 | Cell | Lane | Result | deltas | wall | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| A16 | stock | **PASS** | 14 fixture results, all `max_abs_delta=0.00000000e0` | 0.18 s / 0.19 s / 0.18 s (3 runs) | measured |
-| A16 | nvdriver | **NOT_RUN** | — | — | blocker: no pre-provisioned nvdriver cell yet (`openspec/changes/nvdriver-cell-provisioning`; owner `rustilio maintainers`, expiry `2027-01-25` — D-4 settled 2026-12-26) |
+| A16 | stock | **PASS** | 14 fixture results, all `max_abs_delta=0.00000000e0` | 0.18 s / 0.19 s / 0.18 s (3 runs); re-measured at `8030352` 0.19 s / 0.18 s / 0.19 s, same PASS | measured |
+| A16 | nvdriver | **NOT_RUN** | — | — | blocker: no pre-provisioned nvdriver cell yet (`openspec/changes/nvdriver-cell-provisioning`; owner `rustilio maintainers`, expiry `2027-01-25` — D-4 settled 2026-12-26), and the 2026-12-26 provisioning attempt could not build the module: every build variant died with a compiler crash on this host's documented instability class (`docs/qa/2026-12-26-nvdriver-module-build-attempt.md`); no nvdriver module exists to load |
 
 ## Prepared-logit fixtures — inside `check-cuda 0`
 
