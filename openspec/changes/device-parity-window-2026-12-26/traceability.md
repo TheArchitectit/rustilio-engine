@@ -13,7 +13,7 @@
 
 | Claim | Class | Command / path |
 | --- | --- | --- |
-| Device identity and lane | measured | `./target/debug/rustilio-engine check-cuda 0` line 1; raw board identity in the gitignored window record (D-REV-1) |
+| Device identity and lane | measured | `./target/debug/rustilio-engine check-cuda 0` line 1 (name, compute capability, driver kind, NVRTC); driver version `580.196.07` from `nvidia-smi` (check-cuda prints no version); raw board identity in the gitignored window record (D-REV-1) |
 | 14 fixture deltas all zero; parity PASS | measured | `check-cuda 0` retained logs; `docs/BENCH.md` |
 | Repeat wall times 0.18/0.19/0.18 s | measured | three timed runs, `/usr/bin/time -f 'wall %e s'` |
 | Prepared-logit fixtures match reference | measured | `check-cuda 0` fixture loop parity lines (retained logs) |

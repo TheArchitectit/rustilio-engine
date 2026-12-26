@@ -55,6 +55,15 @@ response.
   `(?i:…)`); Python rejects a mid-pattern `(?i)`. The portable form uses no
   flags: `\b[Aa][Kk][Ii][Aa][0-9A-Z]{16}\b`. Recorded here because the
   document's proposed fix would still leave the rule dead in CI.
+- **2026-12-26, dated correction (all-OpenSpec review).** The AUD-06 bullet
+  above treats the landed `.gitleaks.toml` allowlist as sufficient. Its scope
+  is wrong: the allowlist matches `regexes` **or** `paths` because it sets no
+  `condition = "AND"`, so a 64-hex secret matches on the regex alone and is
+  allowlisted everywhere, not only in the three oracle scripts. See the
+  all-OpenSpec record's global issue 4 and resume-queue item 1
+  ([all-openspecs-review-2026-12-26.md](all-openspecs-review-2026-12-26.md));
+  gitleaks is still not installed, so the fix is recorded as NOT_RUN until it
+  can be verified.
 - **2026-12-26, dated correction (PR #4 landing).** The "Issue #3's
   reproduction" line above ("still live at HEAD") is stale: the clippy sites
   died with the AUD-12 rewrite (`9423c4b`), `src/gguf.rs` gained `Q5_0` with

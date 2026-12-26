@@ -13,7 +13,7 @@
 
 ## Readiness record for the 2026-12-26 window (measured)
 
-- GPU enumerated: 1 device on the A16 cell, sm_89, 16 GiB, driver 580.196.07, lane = proprietary (`driver=proprietary (proc_version)` from `check-cuda`); the exact board identity is in the gitignored window record only (D-REV-1).
+- GPU enumerated: 1 device on the A16 cell, sm_89, 16 GiB, driver 580.196.07 (`nvidia-smi` for the version), lane = proprietary (`driver=proprietary (proc_version)` from `check-cuda`, which reports the kind only); the exact board identity is in the gitignored window record only (D-REV-1).
 - Watchdog: `softdog` module loaded, `/dev/watchdog` node present.
 - No model-server ports bound; no LLM process running.
 - Page-cache mitigation: `drop_caches` applied before the build cycle (the known transient-corruption class: one rustc SIGSEGV cleared on rebuild).

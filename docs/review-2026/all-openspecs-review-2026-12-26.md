@@ -30,11 +30,13 @@ What is actually proven is narrow but real:
   compile-success matrix against real toolkits 12.4.127/13.1.115 (3 PASS,
   1 expected FAIL because discovery selects 13.1).
 - The nvdriver lane is NOT_RUN in every row: no pre-provisioned cell exists.
-  No qualification, model-parity, transfer or performance row exists anywhere.
+  No executed qualification, model-parity, transfer or performance result
+  exists; the NOT_RUN placeholder rows sit in `docs/BENCH.md`.
   P5.2 (second graph) is NOT_RUN.
 
 Gate state at the base commit: proof gate red with an honest baseline (62
-requirement rows over 13 capabilities, 29 proven, 33 unproven, 34 failures
+requirement rows over 67 capabilities — 13 of which carry ids — with 29
+proven, 33 unproven, 34 failures
 including the `__gap-manifest__` row); `openspec validate --all --strict` red
 (58 passed, 4 failed of 62 — all four "Change must have at least one delta");
 SHA-PROVENANCE manifest rows largely `recorded-no-citations` (now 14 pinned,
@@ -143,7 +145,7 @@ nvdriver cell.
 13. **product-accelerator / product-efficiency** — re-derive to the two-class
     envelope, add the owning task for the same-cell nvdriver PASS, remove
     NOT_RUN from the evidence-label lists, cite full SHAs.
-14. **qwen36 cluster (7 packages)** — replace success-path doubles with the
+14. **qwen36 cluster (14 packages)** — replace success-path doubles with the
     real packed route or mark NOT_RUN; mint ids + closure rows; add tolerance
     rows and route every tolerance through qwen36-gguf-foundation's
     tolerances.md (itself BLOCKED: architect — surface for decision); cite

@@ -40,13 +40,18 @@ their rows pin the values measured at `cb2b6738`, the same one-commit lag the
 paragraph below documents for regeneration commits.
 
 **Extended at the device-parity window (2026-12-26), after
-`3b52a0066da5b6c45f198852ec7055612ab8e2b0` (alpha.10).** One package is new in
-this uncommitted wave: `device-parity-window-2026-12-26` (proposal, design,
-tasks, traceability, the `device-qualification` MODIFIED delta, and
-`docs/BENCH.md` as a repo-level surface). It has no authored-at commit yet, so
-its row records `new-this-wave`, cut from the alpha.10 commit; the next
-regeneration records it at its landing commit under the header's state contract. No other row moved (`git log -1` per package
-directory is unchanged at `3b52a00`).
+`3b52a0066da5b6c45f198852ec7055612ab8e2b0` (alpha.10).** One package was new in
+that wave: `device-parity-window-2026-12-26` (proposal, design, tasks,
+traceability, the `device-qualification` MODIFIED delta, and `docs/BENCH.md` as
+a repo-level surface). Its registration row first recorded `new-this-wave`, cut
+from the alpha.10 commit. It now resolves at the post-commit audit of the
+correction-verification wave (2026-12-26): authored at
+`91d26f4ccbf1ca69f82acd76d74ed7a9124a01fd`, last commit
+`06ec583384b803b1e3cc9d9694eeab3d2d55f206`, citing the full cut-base SHA
+`3b52a0066da5b6c45f198852ec7055612ab8e2b0`, so the row records `pinned`. This
+correction wave advances the package's last commit one further, the same
+one-commit lag the PR #4 paragraph documents for regeneration commits. No
+other row moved.
 
 A later commit that touches a package moves that package's last-commit SHA past
 its row here; the next regeneration (task 5.11 discipline) records the movement.
@@ -91,10 +96,11 @@ records provenance, not proof.
 
 ## Summary
 
-62 packages: **14 pinned**, **47 recorded-no-citations**, **1 new-this-wave**.
+62 packages: **15 pinned**, **47 recorded-no-citations**, **0 new-this-wave**.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
-  `cuda-loader-interposer-bound`, `driver-offline-preflight`,
+  `cuda-loader-interposer-bound`, `device-parity-window-2026-12-26`,
+  `driver-offline-preflight`,
   `evidence-governance-addenda`, `external-audit-wave4-remediation`,
   `external-pr4-integration`, `inkling2-raw-tokenizer`, `product-evidence`,
   `product-measurement`,
@@ -170,7 +176,7 @@ records provenance, not proof.
 | alpha-release-discipline | 6b5c28034e5242d51f041f43294d3e4c60763a69 | 2026-12-25 | c14714639a3c10e298026248d7d398d03fc423d7 | pinned |
 | alternate-driver-support | 775561141eb10664e0c5de386cd1274a6d838039 | 2026-12-26 | 6c90caa1d2140725a9cfecef1ae25d03c288249f | pinned |
 | cuda-loader-interposer-bound | 6f0f06faf518668a6da25cc017de31c02ffcabfd | 2026-12-26 | d9d1c95074581678daee1ed767a4c76878703553 | pinned |
-| device-parity-window-2026-12-26 | UNSET (cut from 3b52a0066da5b6c45f198852ec7055612ab8e2b0) | 2026-12-26 | none | new-this-wave |
+| device-parity-window-2026-12-26 | 06ec583384b803b1e3cc9d9694eeab3d2d55f206 | 2026-12-26 | 3b52a0066da5b6c45f198852ec7055612ab8e2b0 | pinned |
 | driver-offline-preflight | 775561141eb10664e0c5de386cd1274a6d838039 | 2026-12-26 | 107c1110a4d2defad8a6c8e91f38e81ead25d367,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,a03e4123f42357c3dded2f2abe719704ac4284ce,e7edb3195ac005f44141638325e726735cdc3973 | pinned |
 | evidence-governance-addenda | 7894bef273ed07aa3077abba6cd4964d50e868ba | 2026-12-26 | 0feaba0753ccb52d0b001f899c73848c39e49f7a,188dfdea0f5a984d3d601fccac968eb017c4ef3e,36ebf8bc7cf4b7b66dea07dd5737239dea830369,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,6f0f06faf518668a6da25cc017de31c02ffcabfd,83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8,eede05f113235712688fa46277ad60c5e03406c9 | pinned |
 | inkling2-coda-continuation | 4ca27d0816dfddf81c70ebdc2612c471d5b3f696 | 2026-12-22 | none | recorded-no-citations |

@@ -13,7 +13,7 @@ Tick discipline: no row is ticked by this package's change commits. The independ
 - [x] Record the 2026-12-26 stock fixture-gate parity run verbatim (device identity, 14 deltas all 0.0e0, `CUDA parity PASS atol=1e-5 rtol=1e-5`) and the three repeat wall times, labelled measured, cell = 16 GiB Ada product-qualification, lane = proprietary. Evidence needed: measured (`./target/debug/rustilio-engine check-cuda 0`, retained logs).
 - [x] Record the prepared-logit fixtures (bigram/residual/contextual) from `check-cuda 0`'s own fixture loop with their parity lines and token streams (`run cuda <model>` prints only backend/model/tokens/stop and is not cited for parity). Evidence needed: measured.
 - [x] Keep the nvdriver lane NOT_RUN in every row of this window, with its blocker named (no pre-provisioned nvdriver cell yet) and no cross-credit. Evidence needed: inspected (`docs/BENCH.md`).
-- [ ] Record the NVRTC compile-success rows (real toolkit, both tests, pass/fail matrix per fixture library) and the `drv-sel-04` CUDA-runtime NOT_RUN identity row. Evidence needed: measured (retained test runs; gitignored window record).
+- [x] Record the NVRTC compile-success rows (real toolkit, both tests, pass/fail matrix per fixture library) and the `drv-sel-04` CUDA-runtime NOT_RUN identity row. Evidence needed: measured (retained test runs; gitignored window record).
 
 ## Bench documentation
 
@@ -42,7 +42,20 @@ Ran automatically after the landing push: 4 finder dimensions, 2 refuters per fi
 
 ## Correction verification — 2026-12-26 (independent check of the correction commit)
 
-Ran automatically after the correction push: 13 checks, 2 refuters each, 26 agents, 892 tool calls. Twelve checks refuted by neither reviewer. One check (`run-cuda-attribution-bench`) was refuted by both reviewers on the accuracy of the replacement sentence, and its correction landed in the following commit:
+Ran automatically after the correction push: 13 checks, 2 refuters each, 26 agents, 892 tool calls. Eleven checks were refuted by neither reviewer; one (`provenance-row`) was refuted by one of two; one (`run-cuda-attribution-bench`) was refuted by both. Both refuted outcomes are adjudicated in the commits that followed:
 
-- `run cuda <model>` prints four fields — `backend=… model=… tokens=… stop=…` (`src/main.rs:21-27`) — so BENCH.md and the prepared-logit task row now state that exact field list; the earlier abbreviations (`backend/tokens/stop`, `token/stop`) are gone and the three package files agree.
-- The stock-lane driver version 580.196.07 is cited to `nvidia-smi` (re-measured: `580.196.07`), not to `check-cuda`, which prints only the driver kind (`driver=proprietary (proc_version)`, no version).
+- `run-cuda-attribution-bench` (refuted by both): `run cuda <model>` prints four fields — `backend=… model=… tokens=… stop=…` (`src/main.rs:21-27`) — so BENCH.md and the prepared-logit task row now state that exact field list; the earlier abbreviations (`backend/tokens/stop`, `token/stop`) are gone and the three package files agree. The stock-lane driver version 580.196.07 is cited to `nvidia-smi` (re-measured: `580.196.07`), not to `check-cuda`, which prints only the driver kind (`driver=proprietary (proc_version)`, no version).
+- `provenance-row` (refuted by one): the `openspec/SHA-PROVENANCE.md` row's cited-evidence cell read `none` while this package cites the full cut-base SHA `3b52a0066da5b6c45f198852ec7055612ab8e2b0`; the row now lists that citation and is recomputed `pinned`.
+
+## Audit record — 2026-12-26 (post-commit audit of 06ec583 + 380e1d2)
+
+Ran automatically after the landing push: 4 finder dimensions, 2 independent refuters per finding, 10 findings raised, 1 refuted, 9 confirmed. The tick pass adjudicated every evidence row above (all ten, including the NVRTC record row), and this record's commit carries that tick. The nine confirmed findings and their corrections, all landed here:
+
+- Driver-version provenance was corrected only in `docs/BENCH.md`; `design.md`, `proposal.md` and `traceability.md` now cite `nvidia-smi` for 580.196.07 and `check-cuda` for the kind only (the D-REV-1 scrub had dropped the old nvidia-smi attributions as collateral).
+- `openspec/SHA-PROVENANCE.md`'s row cited evidence `none` while the package carries the full cut-base SHA; the row now lists `3b52a0066da5b6c45f198852ec7055612ab8e2b0` and resolves `new-this-wave` → `pinned`.
+- The correction-verification record's per-check tally is corrected (eleven clean, one single-refuted `provenance-row`, one double-refuted `run-cuda-attribution-bench`).
+- The all-OpenSpec review record: the qwen36 cluster is 14 packages, not 7; the proof-gate capability counts state both numbers (62 rows over 67 capabilities, 13 carrying ids); "no model-parity row exists anywhere" is reworded to "no executed result, NOT_RUN placeholders in BENCH.md".
+- `docs/review-2026/README.md`'s "Rust builds on hold" toolchain line is corrected with a dated note (builds resumed 2026-12-26; A16/stock supervised window recorded).
+- `docs/review-2026/external-audit-adjudication-2026-12-26.md` carries a dated correction on the gitleaks allowlist scope (`condition = "AND"`).
+
+One finding was refuted during verification and not acted on. No requirement changed; no tagged block was touched.
