@@ -2,8 +2,13 @@
 
 #[cfg(feature = "cuda")]
 pub mod cuda;
-#[cfg(feature = "cuda")]
+#[cfg(all(feature = "cuda", target_os = "linux"))]
 mod cuda_soname;
+#[cfg(all(feature = "cuda", not(target_os = "linux")))]
+compile_error!(
+    "unsupported pairing: the `cuda` feature is supported only on target_os = \"linux\"; \
+     `cuda_soname` and `nvrtc_compat` depend on glibc loader symbols (RTLD_NEXT, dlsym, dladdr)"
+);
 pub mod driver;
 pub mod fixtures;
 #[cfg(feature = "gguf")]
@@ -18,7 +23,7 @@ pub mod inkling2_text_output;
 pub mod inkling2_tokenizer;
 #[cfg(feature = "local-chat-api")]
 pub mod local_chat_api;
-#[cfg(feature = "cuda")]
+#[cfg(all(feature = "cuda", target_os = "linux"))]
 mod nvrtc_compat;
 pub mod pipeline;
 #[cfg(feature = "gguf")]

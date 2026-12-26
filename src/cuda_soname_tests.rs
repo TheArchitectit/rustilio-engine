@@ -3,7 +3,7 @@
 //! Kept in a sibling file so the source-text assertions read the module they
 //! bound, never the assertions themselves.
 
-use super::{anchor, driver_soname_alias, interposed_open};
+use super::{ALIAS_BUFFER_BYTES, DRIVER_ALIAS, anchor, driver_soname_alias, interposed_open};
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::sync::Mutex;
 
@@ -31,6 +31,20 @@ unsafe extern "C" fn accepting_loader(name: *const c_char, flags: c_int) -> *mut
     match record(name, flags) {
         Some(name) if name.as_bytes() == b"libcuda.so.1" => 1 as *mut c_void,
         _ => std::ptr::null_mut(),
+    }
+}
+
+/// Answers a final component `libcuda.so.1` under any directory prefix, so a
+/// match proves the prefix was copied into the stack buffer untouched.
+unsafe extern "C" fn accepting_path_alias_loader(name: *const c_char, flags: c_int) -> *mut c_void {
+    let answered = record(name, flags).is_some_and(|name| {
+        let bytes = name.as_bytes();
+        bytes == b"libcuda.so.1" || bytes.ends_with(b"/libcuda.so.1")
+    });
+    if answered {
+        1 as *mut c_void
+    } else {
+        std::ptr::null_mut()
     }
 }
 
@@ -77,12 +91,19 @@ fn driver_alias_decision_table_covers_exact_name_and_near_misses() {
         (b"/x/libcuda.so.bak", None),
         (b"libcuda.so.1/libcuda.so.bak", None),
     ];
+    let mut buffer = [0u8; ALIAS_BUFFER_BYTES];
     for &(requested, expected) in TABLE {
-        assert_eq!(
-            driver_soname_alias(requested).as_deref(),
-            expected,
-            "requested {requested:?}"
-        );
+        let aliased_len = {
+            let aliased = driver_soname_alias(requested, &mut buffer);
+            assert_eq!(aliased, expected, "requested {requested:?}");
+            aliased.map(<[u8]>::len)
+        };
+        if let Some(aliased_len) = aliased_len {
+            assert_eq!(
+                buffer[aliased_len], 0,
+                "alias carries its terminating NUL: {requested:?}"
+            );
+        }
     }
 }
 
@@ -90,10 +111,27 @@ fn driver_alias_decision_table_covers_exact_name_and_near_misses() {
 #[test]
 fn driver_alias_preserves_the_directory_prefix_and_other_bytes() {
     let requested: &[u8] = b"/opt/vendor/lib64/libcuda.so";
-    let aliased = driver_soname_alias(requested).expect("exact name aliases");
+    let mut buffer = [0u8; ALIAS_BUFFER_BYTES];
+    let aliased = driver_soname_alias(requested, &mut buffer).expect("exact name aliases");
     let prefix = &requested[..requested.len() - b"libcuda.so".len()];
     assert_eq!(aliased, [prefix, b"libcuda.so.1"].concat());
     assert_eq!(aliased.len(), requested.len() + 2);
+}
+
+/// The terminating NUL counts against the buffer: an output exactly as long
+/// as the alias is refused, one byte more fits.
+#[test]
+fn alias_rewrite_counts_the_terminator_against_the_buffer() {
+    let requested: &[u8] = b"/opt/vendor/lib64/libcuda.so";
+    let alias_len = requested.len() + 2;
+    let mut no_nul = vec![0u8; alias_len];
+    assert_eq!(driver_soname_alias(requested, &mut no_nul[..]), None);
+    let mut with_nul = vec![0u8; alias_len + 1];
+    assert_eq!(
+        driver_soname_alias(requested, &mut with_nul[..]),
+        Some(&b"/opt/vendor/lib64/libcuda.so.1"[..])
+    );
+    assert_eq!(with_nul[alias_len], 0);
 }
 
 /// The forward itself: a match opens the alias first with the caller's
@@ -129,6 +167,42 @@ fn interposer_forwards_the_alias_first_then_the_original_name() {
     // A null filename is forwarded unchanged.
     let _ = interposed_open(failing_loader, std::ptr::null(), 0x2);
     assert_eq!(take_calls(), vec![(None, 0x2)]);
+}
+
+/// A path match is rewritten through the stack buffer: every byte before the
+/// final component (including non-UTF-8 bytes) is copied untouched.
+#[test]
+fn interposer_preserves_the_directory_prefix_and_non_utf8_bytes() {
+    let name = CString::new(b"/x/\xff/libcuda.so".to_vec()).unwrap();
+    let handle = interposed_open(accepting_path_alias_loader, name.as_ptr(), 0x7);
+    assert_eq!(handle, 1 as *mut c_void);
+    assert_eq!(
+        take_calls(),
+        vec![(
+            Some(CString::new(b"/x/\xff/libcuda.so.1".to_vec()).unwrap()),
+            0x7
+        )]
+    );
+}
+
+/// The stack bound fails closed: the longest alias that fits is rewritten;
+/// one byte more forwards the original name and the alias is never tried.
+#[test]
+fn interposer_forwards_unchanged_when_the_alias_exceeds_the_stack_bound() {
+    let max_dir = ALIAS_BUFFER_BYTES - DRIVER_ALIAS.len() - 1;
+    let fits = CString::new(format!("{}/libcuda.so", "a".repeat(max_dir - 1))).unwrap();
+    let handle = interposed_open(accepting_path_alias_loader, fits.as_ptr(), 0x3);
+    assert_eq!(handle, 1 as *mut c_void);
+    let calls = take_calls();
+    assert_eq!(calls.len(), 1, "the alias is opened alone");
+    let called = calls[0].0.as_ref().expect("a name was passed");
+    assert!(called.as_bytes().ends_with(b"/libcuda.so.1"));
+    assert_eq!(called.as_bytes().len(), ALIAS_BUFFER_BYTES - 1);
+
+    let over = CString::new(format!("{}/libcuda.so", "a".repeat(max_dir))).unwrap();
+    let handle = interposed_open(accepting_path_alias_loader, over.as_ptr(), 0x3);
+    assert!(handle.is_null());
+    assert_eq!(take_calls(), vec![(Some(over), 0x3)]);
 }
 
 /// The anchor only works if the CUDA entry points reference it; this reads
@@ -174,6 +248,27 @@ fn exactly_one_symbol_is_interposed() {
             attribute_lines(needle),
             0,
             "no renamed export beside the interposed dlopen"
+        );
+    }
+}
+
+/// The module performs no heap allocation (AUD-12): the alias rewrite lives in
+/// a fixed stack buffer, so no heap container appears in the module source.
+#[test]
+fn interposer_module_uses_no_heap_containers() {
+    let source = include_str!("cuda_soname.rs");
+    for needle in [
+        concat!("Vec", "<"),
+        concat!("Vec", "::"),
+        concat!("CStr", "ing"),
+        concat!("Box", "<"),
+        concat!("to", "_vec"),
+        concat!("to", "_owned"),
+        concat!("format", "!"),
+    ] {
+        assert!(
+            !source.contains(needle),
+            "no heap container in the interposer module: {needle}"
         );
     }
 }

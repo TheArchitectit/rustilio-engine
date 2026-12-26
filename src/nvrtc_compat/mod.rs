@@ -14,6 +14,12 @@
 //! (dlopen, compile or rejection) is retained and named when nothing works.
 //!
 //! It does not change the generated kernel source or any numerical option.
+//!
+//! Linux only: `discovery` uses glibc loader symbols (`dladdr`) and
+//! `std::os::unix::ffi::OsStrExt`. `src/lib.rs` declares this module only
+//! under `feature = "cuda"` plus `target_os = "linux"` and emits a named
+//! `compile_error!` for the unsupported pairing, so `mod discovery` needs no
+//! item-level cfg of its own.
 // spec: nvrtc-sel-01, nvrtc-sel-02, nvrtc-sel-04
 
 use crate::{Error, Result};

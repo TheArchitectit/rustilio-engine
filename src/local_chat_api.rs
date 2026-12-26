@@ -843,10 +843,13 @@ fn one_header<'a>(req: &'a Request, name: &'static str) -> Option<&'a str> {
 }
 
 /// Open a whole packed artifact and authorize every later read of it. The
-/// file is hashed once; every later open re-checks size, mtime and ctime
-/// against the verified values — ctime moves on any in-place rewrite and
-/// cannot be forged back, so a rewrite fails closed even if it restores
-/// mtime, and a path swap cannot present a different inode as verified.
+/// file is hashed once and its handle is retained; every later call re-checks
+/// dev, inode, size, mtime and ctime on that retained handle — ctime moves on
+/// any in-place rewrite and cannot be forged back — and confirms the pinned
+/// path still names the same dev/inode before returning a fresh open file
+/// description of that inode (`/proc/self/fd` of the retained handle), so each
+/// call gets an independent cursor and no read re-resolves the path. A swap or
+/// rewrite fails closed.
 fn open_verified_pack(
     pack: &std::path::Path,
     pack_size: u64,
@@ -858,6 +861,17 @@ fn open_verified_pack(
     fn input(error: io::Error) -> Error {
         Error::Backend(format!("local chat setup: {error}"))
     }
+    type Stamp = (u64, u64, u64, SystemTime, i64, i64);
+    fn stamp(info: &std::fs::Metadata) -> io::Result<Stamp> {
+        Ok((
+            info.dev(),
+            info.ino(),
+            info.len(),
+            info.modified()?,
+            info.ctime(),
+            info.ctime_nsec(),
+        ))
+    }
     let mut packed = File::open(pack).map_err(input)?;
     let info = packed.metadata().map_err(input)?;
     if !info.is_file() || info.len() != pack_size {
@@ -865,12 +879,7 @@ fn open_verified_pack(
             "local chat requires the exact complete Qwen3.6 GGUF (only the pinned artifact is servable)",
         ));
     }
-    let recorded = (
-        info.len(),
-        info.modified().map_err(input)?,
-        info.ctime(),
-        info.ctime_nsec(),
-    );
+    let recorded = stamp(&info).map_err(input)?;
     let mut sha = Sha256::new();
     io::copy(&mut packed, &mut sha).map_err(input)?;
     if format!("{:x}", sha.finalize()) != pack_sha {
@@ -880,18 +889,27 @@ fn open_verified_pack(
     }
     let pack = pack.to_path_buf();
     Ok(move || {
-        let f = File::open(&pack).map_err(input)?;
-        let info = f.metadata().map_err(input)?;
-        let now = (
-            info.len(),
-            info.modified().map_err(input)?,
-            info.ctime(),
-            info.ctime_nsec(),
-        );
-        if now != recorded {
+        let info = packed.metadata().map_err(input)?;
+        if stamp(&info).map_err(input)? != recorded {
             return Err(Error::Request("the verified artifact file changed"));
         }
-        Ok(f)
+        let at_path = std::fs::metadata(&pack).map_err(input)?;
+        if (at_path.dev(), at_path.ino()) != (recorded.0, recorded.1) {
+            return Err(Error::Request("the verified artifact file changed"));
+        }
+        // Reopen through /proc/self/fd of the retained handle: a new open file
+        // description of the verified inode (independent cursors, as the
+        // consumer factory contract requires) that cannot be redirected by the
+        // path. The artifact path is never resolved to open a read handle.
+        let via_fd = std::path::PathBuf::from(format!(
+            "/proc/self/fd/{}",
+            std::os::fd::AsRawFd::as_raw_fd(&packed)
+        ));
+        let fresh = File::open(&via_fd).map_err(input)?;
+        if stamp(&fresh.metadata().map_err(input)?).map_err(input)? != recorded {
+            return Err(Error::Request("the verified artifact file changed"));
+        }
+        Ok(fresh)
     })
 }
 
@@ -1022,6 +1040,7 @@ mod tests {
     #[test]
     fn verified_pack_rejects_wrong_digest_and_later_rewrites() {
         use sha2::{Digest, Sha256};
+        use std::os::unix::fs::MetadataExt;
         fn must_fail<T>(result: Result<T, Error>, what: &str) -> Error {
             match result {
                 Err(e) => e,
@@ -1047,9 +1066,16 @@ mod tests {
             Ok(open) => open,
             Err(e) => panic!("right digest must verify: {e:?}"),
         };
+        let original = std::fs::metadata(&path).unwrap();
         let mut got = String::new();
         match open() {
             Ok(mut f) => {
+                let seen = f.metadata().unwrap();
+                assert_eq!(
+                    (seen.dev(), seen.ino()),
+                    (original.dev(), original.ino()),
+                    "the factory must hand out the verified inode, not a path reopen"
+                );
                 f.read_to_string(&mut got).unwrap();
             }
             Err(e) => panic!("fresh open must succeed: {e:?}"),
@@ -1057,26 +1083,56 @@ mod tests {
         assert_eq!(got, "verified bytes");
 
         // In-place rewrite with mtime restored still fails closed: ctime moves
-        // and cannot be forged back.
-        let before = std::fs::metadata(&path).unwrap().modified().unwrap();
+        // on the retained handle and cannot be forged back.
+        let before = original.modified().unwrap();
         {
             let mut w = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
             w.write_all(b"tampered bytes").unwrap();
             w.set_modified(before).unwrap();
         }
+        let rewritten = std::fs::metadata(&path).unwrap();
+        assert_eq!(rewritten.len(), original.len(), "same size, same inode");
+        assert_eq!(rewritten.ino(), original.ino(), "in-place rewrite keeps the inode");
         assert_eq!(
-            std::fs::metadata(&path).unwrap().modified().unwrap(),
+            rewritten.modified().unwrap(),
             before,
             "mtime was restored; rejection must come from ctime"
         );
         let err = must_fail(open(), "in-place rewrite");
         assert!(matches!(err, Error::Request(_)), "{err:?}");
 
-        // Path swap onto a different inode (same size) also fails closed.
-        let swap = dir.join("other.bin");
+        // A pristine verified pack: same-size path swap onto a different inode
+        // with mtime restored fails immediately on dev/ino identity alone.
+        let swap_dir = dir.join("swap");
+        std::fs::create_dir_all(&swap_dir).unwrap();
+        let swap_path = swap_dir.join("pack.bin");
+        std::fs::write(&swap_path, b"verified bytes").unwrap();
+        let swap_open = match open_verified_pack(&swap_path, 14, &good_sha) {
+            Ok(open) => open,
+            Err(e) => panic!("right digest must verify: {e:?}"),
+        };
+        let swap_original = std::fs::metadata(&swap_path).unwrap();
+        let before_swap = swap_original.modified().unwrap();
+        let swap = swap_dir.join("other.bin");
         std::fs::write(&swap, b"tampered bytes").unwrap();
-        std::fs::rename(&swap, &path).unwrap();
-        let err = must_fail(open(), "path swap");
+        {
+            let w = std::fs::OpenOptions::new().write(true).open(&swap).unwrap();
+            w.set_modified(before_swap).unwrap();
+        }
+        let replacement = std::fs::metadata(&swap).unwrap();
+        assert_eq!(replacement.len(), swap_original.len(), "replacement must be same size");
+        assert_eq!(
+            replacement.modified().unwrap(),
+            before_swap,
+            "replacement mtime was restored"
+        );
+        assert_ne!(
+            replacement.ino(),
+            swap_original.ino(),
+            "replacement must be a new inode"
+        );
+        std::fs::rename(&swap, &swap_path).unwrap();
+        let err = must_fail(swap_open(), "same-size path swap");
         assert!(matches!(err, Error::Request(_)), "{err:?}");
 
         std::fs::remove_dir_all(&dir).unwrap();

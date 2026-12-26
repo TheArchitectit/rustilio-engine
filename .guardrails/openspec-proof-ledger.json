@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-25T21:06:21Z",
+ "generated": "2026-12-26T05:27:12Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -164,7 +164,7 @@
     "sources": [
      {
       "path": "src/cuda_soname.rs",
-      "sha256": "6f874ffa8ae0825782be17c6c7a2f434cbcaf40cc101b040f4fb1136bb56cb2d",
+      "sha256": "5561a01386be9dea43cf679e2f1f312c0d7d82dc2f4c6c8bc1dc3349067d8eac",
       "lines": [
        1
       ]
@@ -491,9 +491,9 @@
      },
      {
       "path": "src/nvrtc_compat/mod.rs",
-      "sha256": "8007d2029c05bc4675024908cd7eea8697490c6aee23ab2d1c791098c6c7c144",
+      "sha256": "cb15cc8f47f5473fd2348545c1f8d0163bb594d6ab1cc934ec8c5a32ebb02b95",
       "lines": [
-       17
+       23
       ]
      }
     ]
@@ -517,9 +517,9 @@
      },
      {
       "path": "src/nvrtc_compat/mod.rs",
-      "sha256": "8007d2029c05bc4675024908cd7eea8697490c6aee23ab2d1c791098c6c7c144",
+      "sha256": "cb15cc8f47f5473fd2348545c1f8d0163bb594d6ab1cc934ec8c5a32ebb02b95",
       "lines": [
-       17
+       23
       ]
      }
     ]
@@ -555,9 +555,9 @@
      },
      {
       "path": "src/nvrtc_compat/mod.rs",
-      "sha256": "8007d2029c05bc4675024908cd7eea8697490c6aee23ab2d1c791098c6c7c144",
+      "sha256": "cb15cc8f47f5473fd2348545c1f8d0163bb594d6ab1cc934ec8c5a32ebb02b95",
       "lines": [
-       17
+       23
       ]
      }
     ]

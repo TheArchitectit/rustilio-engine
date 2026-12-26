@@ -63,7 +63,7 @@ records provenance, not proof.
 
 ## Summary
 
-59 packages: **10 pinned**, **47 recorded-no-citations**, **2 new-this-wave**.
+60 packages: **10 pinned**, **47 recorded-no-citations**, **3 new-this-wave**.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
   `driver-offline-preflight`,
@@ -86,6 +86,9 @@ records provenance, not proof.
   full-40-character citation yet, so it records `new-this-wave` (base only).
 - `external-audit-wave3-corrections` is new this wave: cut from base
   `4a0b1b56b0403ec96582bc88dd96582afcee4ea9`, with no authored-at commit and no
+  full-40-character citation yet, so it records `new-this-wave` (base only).
+- `external-audit-wave4-remediation` is new this wave: cut from base
+  `489347b5649ef88b686f322e96fae8de2f4b3448`, with no authored-at commit and no
   full-40-character citation yet, so it records `new-this-wave` (base only).
 - driver-offline-preflight advances to `pinned` at its last authoring commit
   `7eeb14d4101a74a3ce888921788b8681cd29dbb1`; the four full-SHA identity-chain
@@ -124,6 +127,7 @@ records provenance, not proof.
 | inkling2-layer-zero | 303807e357202b8564cbb47a835b05da321430cd | 2026-12-22 | none | recorded-no-citations |
 | inkling2-packed-moe | c6e44992c2b6aafbca5fbcc030eeb73390097993 | 2026-12-22 | none | recorded-no-citations |
 | external-audit-wave3-corrections | 4a0b1b56b0403ec96582bc88dd96582afcee4ea9 (base) | 2026-12-26 | none | new-this-wave |
+| external-audit-wave4-remediation | 489347b5649ef88b686f322e96fae8de2f4b3448 (base) | 2026-12-26 | none | new-this-wave |
 | inkling2-raw-tokenizer | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 4dc94d6a8687b66997fa958204cf8f863efd9fd2 | pinned |
 | inkling2-repeat-entry-controller | 487e3ecfe3bf852f9617131de4fbc7dbc205c7e5 | 2026-12-22 | none | recorded-no-citations |
 | inkling2-sampled-output-head | 8ead60811a3b447ba7eca98deb4cc084f7a43b8c | 2026-12-22 | none | recorded-no-citations |
