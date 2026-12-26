@@ -39,4 +39,4 @@ The post-commit audit of 9423c4b confirmed the residual the adjudication
 recorded — an in-place rewrite with mtime restored inside one coarse-timestamp
 tick passes the open-time tuple. `addendum-verified-read.md` decides the fix
 (a per-chunk digest table and a `VerifiedPack` factory reader that re-hashes
-every served range) and carries its own task rows.
+every served range), with the implementation rows in `tasks.md`.

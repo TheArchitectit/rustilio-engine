@@ -42,9 +42,10 @@ reads go through `pread`), so the consumer is unchanged. `open_verified_pack`
 keeps its open-time tuple and path dev/inode checks as the cheap first line,
 then hands out a `VerifiedPack`.
 
-Cost: each read re-reads and hashes its covering chunks (typically in page
-cache), so verification is O(bytes served) with one extra pass over those
-bytes. It is documented here rather than hidden.
+Cost: each read re-reads and re-hashes its whole covering 1 MiB chunks
+(typically in page cache), so a sub-chunk read costs up to one chunk of
+hashing per call, not one extra pass over the served bytes. It is documented
+here rather than hidden.
 
 ## Boundary
 
@@ -52,8 +53,11 @@ bytes. It is documented here rather than hidden.
   `procfs-required-for-pack-reopen` gap.
 - No requirement changes; evidence is inspected, cargo `NOT_RUN` while builds
   are paused.
-- Bytes the consumer never reads cannot influence output, so verifying served
-  ranges binds everything that matters.
+- Bytes the consumer reads through the reader are bound to the startup hash.
+  One consumer read is not: the GGUF header/index prefix (up to the 32 MiB
+  `MAX_HEADER_BYTES`) is parsed from the retained handle via
+  `VerifiedPack::file`, not through the reader, so that prefix is consumed
+  without a chunk re-hash — a residual left open.
 
 ## Evidence
 
