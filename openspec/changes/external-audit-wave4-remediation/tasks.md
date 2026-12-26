@@ -1,28 +1,47 @@
 # Tasks
 
-No box is checked. The post-commit independent audit owns every tick.
+Ticked by the post-commit independent audit of 9423c4b; the Containerfile row stays open with its NOT_RUN blocker.
 
 ## Artifact continuity (AUD-03)
 
-- [ ] Retain the verified `File` in `open_verified_pack` and make every reuse check compare `(dev, ino, len, ctime, ctime_nsec)` against the retained handle, with reads served from the handle, never a fresh path lookup. Evidence needed: inspected; cargo `NOT_RUN` (builds paused).
-- [ ] Extend the fail-closed test table with a same-size different-inode replacement that must fail immediately, keeping the same-tick in-place rewrite case. Evidence needed: inspected; cargo `NOT_RUN`.
+- [x] Retain the verified `File` in `open_verified_pack` and make every reuse check compare `(dev, ino, len, ctime, ctime_nsec)` against the retained handle, with reads reopened from the verified inode via `/proc/self/fd` of the retained handle, never a fresh path lookup. Evidence needed: inspected; cargo `NOT_RUN` (builds paused).
+- [x] Extend the fail-closed test table with a same-size different-inode replacement that must fail immediately, keeping the in-place rewrite case. Evidence needed: inspected; cargo `NOT_RUN`.
 
 ## FFI portability and allocation (AUD-07, AUD-12)
 
-- [ ] Gate `cuda_soname` and `nvrtc_compat` on `target_os = "linux"` inside the `cuda` feature with a named `compile_error!` for the unsupported pairing. Evidence needed: inspected; cargo `NOT_RUN`.
-- [ ] Remove heap allocation from `interposed_open` with a bounded stack buffer for the alias rewrite, preserving fail-closed behaviour when the name does not fit. Evidence needed: inspected; cargo `NOT_RUN`.
+- [x] Gate `cuda_soname` and `nvrtc_compat` on `target_os = "linux"` inside the `cuda` feature with a named `compile_error!` for the unsupported pairing. Evidence needed: inspected; cargo `NOT_RUN`.
+- [x] Remove heap allocation from `interposed_open` with a bounded stack buffer for the alias rewrite, preserving fail-closed behaviour when the name does not fit. Evidence needed: inspected; cargo `NOT_RUN`.
 
 ## Supply chain (AUD-10)
 
-- [ ] Pin `libloading = "=0.9.1"` to the resolved lock entry (Cargo.lock resolves 0.9.1; a `=0.9.0` pin would contradict the lock and invent a version). Evidence needed: inspected (`Cargo.lock`).
+- [x] Pin `libloading = "=0.9.1"` to the resolved lock entry (Cargo.lock resolves 0.9.1; a `=0.9.0` pin would contradict the lock and invent a version). Evidence needed: inspected (`Cargo.lock`).
 - [ ] Containerfile download-hash and base-digest pinning: `NOT_RUN` — needs the real artifacts (network); no digest is invented. Evidence needed: NOT_RUN with this blocker.
-- [ ] `rust-version`: recorded as the GAP-DRV-06 architect question; no value is guessed. Evidence needed: inspected.
+- [x] `rust-version`: recorded as the GAP-DRV-06 architect question; no value is guessed. Evidence needed: inspected.
 
 ## Registration and validation
 
-- [ ] Register the package in `openspec/SPRINTS.md`, add its `new-this-wave` row to `openspec/SHA-PROVENANCE.md`, regenerate `openspec/INDEX.md`, and re-run the Python gate set. Evidence needed: measured.
+- [x] Register the package in `openspec/SPRINTS.md`, add its `new-this-wave` row to `openspec/SHA-PROVENANCE.md`, regenerate `openspec/INDEX.md`, and re-run the Python gate set. Evidence needed: measured.
 
 ## Notes
 
 PR #4 is not merged or touched; its clippy/fmt/Q5_0 work stays with the PR
 decision. No device, driver, model or download action.
+
+## Follow-ups opened by the audit (not this wave)
+
+- [ ] `same-tick-inplace-rewrite-not-caught` — decide and implement the
+  correct read binding (verified-read wrapper or per-open content
+  verification) for a rewrite with mtime restored inside one coarse-timestamp
+  tick; the honest options change the factory's `File` contract or its cost
+  profile, so the choice is recorded as an open question. Evidence needed:
+  design decision, then inspected + cargo when builds resume.
+- [ ] Document the `/proc/self/fd` procfs requirement wherever the pack
+  factory is described for operators. Evidence needed: inspected.
+
+## Post-commit audit — 9423c4b (2026-12-26)
+
+Independent audit of 9423c4bc6a372b5aaaf5265a70184567881ba149 (parent 489347b5649ef88b686f322e96fae8de2f4b3448). Gates: gen-checksums verify PASS (77 checksums match); spec_index `--check` PASS; check_version_truth PASS (VERSION 0.1.0 == newest tag v0.1.0); openspec_proof_gate `--check` FAIL — 34 failures (29/62 proven = 33 pre-existing unproven requirements + 1 `__gap-manifest__` no-acceptance-claim), identical on the parent, so pre-existing paused-build baseline, not drift from this commit; regression_check `--range 489347b..9423c4b` PASS (14 files, 0 hard-limit). Python test lanes green: test_prevention.py, test_prevention_gate.py (15), test_product_plan.py (30), test_release.py (34), test_nvdriver_sync.py (60), test_nvdriver_redaction.py (7). No cargo/rustc/check-local.sh, no device/driver/model action.
+
+Verdicts: AUD-03 CONFIRMED; AUD-07 CONFIRMED; AUD-12 CONFIRMED; AUD-10 CONFIRMED; BOOKKEEPING CONFIRMED. Ticked: AUD-03 (handle retain + test table), AUD-07 (linux gating + compile_error!), AUD-12 (allocation-free interposed_open), AUD-10 libloading pin, rust-version-recorded, registration/validation. Left unticked: Containerfile download-hash/base-digest pinning (evidence NOT_RUN, network blocker, no digest invented).
+
+Defects: MEDIUM — the commit message's "same-tick in-place rewrite fails closed" overstates the check: the open-time tuple does not catch a rewrite with mtime restored inside one coarse-timestamp tick (only ctime-advancing rewrites), exactly the residual the adjudication recorded; the message is not rewritten, this note records the correction, and the residual is opened as a follow-up. LOW — the design's "keeps its tick advance" wording was false and is corrected in package prose; traceability finding ids were crossed (allocation-free = AUD-12, linux cfg = AUD-07) and corrected; unattributed behavior-neutral SAFETY-comment/typed-transmute hunk in cuda_soname.rs `real_dlopen`; /proc/self/fd reopen is Linux-only and now documented as a named gap (fails closed elsewhere); src/local_chat_api.rs at 1150 lines = its scope.json hard cap (0 headroom); design.md "ows" typo corrected. Prose corrections made in proposal.md, design.md and traceability.md only; no new claims.

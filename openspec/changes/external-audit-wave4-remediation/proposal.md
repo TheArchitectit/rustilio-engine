@@ -14,9 +14,11 @@ paused.
 
 - `open_verified_pack` keeps the `File` it verified and every reuse check
   compares against that handle's identity `(dev, ino, len, ctime, ctime_nsec)`
-  rather than a path re-open; reads go through the verified handle/copy, so a
-  path swap cannot redirect a verified read and a same-tick rewrite cannot
-  pass silently. The ctime-flake test gains the (dev, ino) path-swap control.
+  rather than a path re-open; reads are reopened from the verified inode via
+  `/proc/self/fd` of the retained handle, so a path swap cannot redirect a
+  verified read and a ctime-advancing same-size rewrite fails closed (a rewrite
+  inside one coarse clock tick with mtime restored is not caught). The
+  ctime-flake test gains the (dev, ino) path-swap control.
 - The CUDA loader interposer and NVRTC discovery are compiled only on Linux
   (`target_os = "linux"`), with a `compile_error!` for the unsupported
   combination, and `interposed_open` no longer allocates on the CString path

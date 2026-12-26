@@ -9,13 +9,16 @@ passes, and the read that follows a passing check is still a fresh path lookup.
 Keeping the verified `File` fixes both. The check becomes handle-identity —
 `(dev, ino, len, ctime, ctime_nsec)` of the retained handle against a *fresh*
 metadata call on a re-opened path is exactly the operation that proves the path
-still names the verified inode; the read then goes through the retained handle,
-so no path lookup can substitute bytes after the check. `mtime` stays recorded
+still names the verified inode; the read then goes through a fresh open file
+description of that inode (`/proc/self/fd` of the retained handle), so no path
+lookup can substitute bytes after the check. `mtime` stays recorded
 for the human-facing error but is no longer load-bearing.
 
 The test table gains a same-size replacement-inode case exercised immediately
-(it does not need a clock tick) and the in-place rewrite case keeps its tick
-advance; both must fail closed.
+(it does not need a clock tick) and the in-place rewrite case, which relies on
+`ctime` advancing on its own (no explicit tick is forced; timing-dependent on
+coarse-timestamp filesystems); both must fail closed. A rewrite inside one
+coarse clock tick with mtime restored is not caught.
 
 ## FFI portability: compile-time, not runtime
 
@@ -25,7 +28,7 @@ unsupported pairing gets a `compile_error!` naming it, so a non-Linux build
 fails at compile time with a clear message instead of a link error.
 
 `interposed_open` may be called by any library load in the process; allocating
-inside it ows the allocator for the whole process. The alias rewrite moves to
+inside it owes the allocator for the whole process. The alias rewrite moves to
 a bounded stack buffer sized for the longest alias the table can produce, with
 the existing fail-closed behaviour when the name does not fit.
 
