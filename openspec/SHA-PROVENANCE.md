@@ -25,9 +25,19 @@ commit `ff9a91465541a9e1d0933733ecc6031994092987`** (tag `v0.1.0-alpha.8`, the
 audited state), recomputed row by row with the task-5.11 recipe: the package
 set and each row's last-commit SHA and date from `git log -1` at that commit,
 the cited full SHAs from `git grep` over each package's `*.md`, and the
-provenance state re-derived from those two facts. Every package now has an
-authored-at commit; no row is `new-this-wave`. This regeneration commit itself
-touches no package directory, so it moves no row.
+provenance state re-derived from those two facts. Every package then had an
+authored-at commit; no row was `new-this-wave`. That regeneration commit itself
+touched no package directory, so it moved no row.
+
+**Regenerated again at the PR #4 landing pass (2026-12-26), as of
+`cb2b67382a2cd804b01ef7042ce0ada6ff94a991`.** The landing audit found eight
+rows stale against `git log -1` at HEAD (movers: `1e89f51c`, `6f0f06fa`,
+`77556114`, `7894bef2`), plus the two registration-time rows corrected below.
+Every row is recomputed with the same recipe at that commit. This correction
+commit itself advances the last commit of `evidence-governance-addenda` (the
+audit record in `tasks.md`) and `external-pr4-integration` (prose corrections);
+their rows pin the values measured at `cb2b6738`, the same one-commit lag the
+paragraph below documents for regeneration commits.
 
 A later commit that touches a package moves that package's last-commit SHA past
 its row here; the next regeneration (task 5.11 discipline) records the movement.
@@ -36,8 +46,7 @@ the `v0.1.0-alpha.1`/`v0.1.0` tags; that commit touched
 `openspec/changes/evidence-governance-addenda` only (post-release status notes
 in `tasks.md`), so exactly that one row was advanced by the record commit itself
 (its last-commit SHA moved, and its notes cite the release commit). Each row
-below still pins the state at the release commit named above, which is the
-audited state.
+below pins the state at the most recent regeneration named above.
 
 This is a **status manifest of git SHAs**. It is a human-readable inventory of
 which commit each change package was last authored at and which full commit
@@ -73,12 +82,13 @@ records provenance, not proof.
 
 ## Summary
 
-61 packages: **13 pinned**, **47 recorded-no-citations**, **1 new-this-wave**.
+61 packages: **14 pinned**, **47 recorded-no-citations**, **0 new-this-wave**.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
   `cuda-loader-interposer-bound`, `driver-offline-preflight`,
   `evidence-governance-addenda`, `external-audit-wave4-remediation`,
-  `inkling2-raw-tokenizer`, `product-evidence`, `product-measurement`,
+  `external-pr4-integration`, `inkling2-raw-tokenizer`, `product-evidence`,
+  `product-measurement`,
   `qwen36-local-chat-stream`, `recover-cpu-verification`,
   `recover-packed-dense`, `review-wave2-corrections`.
 - `driver-offline-preflight` was pinned at its last authoring commit
@@ -109,19 +119,19 @@ records provenance, not proof.
 - `external-audit-wave4-remediation` resolves from `new-this-wave`: authored at
   `de5a05cc9d52fbd85519e543bbd17d80e3079e9e`, citing five full SHAs, so it
   records `pinned`.
-- `external-pr4-integration` is `new-this-wave`: its files land in the PR #4
-  landing commit, so it has no authored-at commit yet; the row names the base
-  the wave was cut from
-  (`3301950d7c202b0018e9d3ca28ac91b421ceb270`). Its `traceability.md` cites the
-  audited PR head `ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f` and the diff base
-  `67ed423f2c26b777378d154ad8b7bb226262e85a`, both full 40-character SHAs; the
-  row moves to `pinned` when the post-commit pass records the authored-at
-  commit.
-- `product-efficiency` advanced to the PR #4 merge commit
-  `19e8f131d44d60d749304a298872ee39763a2b96` (the merge took the contributor's
-  `design.md` correction; the claims adjudication that follows edits it again,
-  so the post-commit pass records the later authored-at). It still cites no
-  full 40-character SHA, so it stays `recorded-no-citations`.
+- `external-pr4-integration` resolves from `new-this-wave`: its files land in
+  the claims/registration commit
+  `cb2b67382a2cd804b01ef7042ce0ada6ff94a991` (not the PR #4 merge commit — the
+  merge tree contains no such directory), citing the audited PR head
+  `ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f` and the diff base
+  `67ed423f2c26b777378d154ad8b7bb226262e85a`, both full 40-character SHAs, so
+  it records `pinned`.
+- `product-efficiency` advanced through the PR #4 wave: the merge
+  `19e8f131d44d60d749304a298872ee39763a2b96` took the contributor's
+  `design.md` correction, and the claims adjudication
+  `cb2b67382a2cd804b01ef7042ce0ada6ff94a991` edits it again; its row records
+  the latter. It still cites no full 40-character SHA, so it stays
+  `recorded-no-citations`.
 - `qwen36-local-chat-stream` flips `recorded-no-citations` to `pinned`: its
   last commit advanced to `cb3fcae823b72f1a28648f7c33bd7aa34e826c27` and its
   `design.md` cites `5bc3e238d916f48a861bac2f8a1990a0e9b7e98d`, the Unsloth
@@ -149,10 +159,10 @@ records provenance, not proof.
 | Package | Last-commit SHA | Date | Cited evidence SHAs | Provenance state |
 | --- | --- | --- | --- | --- |
 | alpha-release-discipline | 6b5c28034e5242d51f041f43294d3e4c60763a69 | 2026-12-25 | c14714639a3c10e298026248d7d398d03fc423d7 | pinned |
-| alternate-driver-support | cb3fcae823b72f1a28648f7c33bd7aa34e826c27 | 2026-12-25 | 6c90caa1d2140725a9cfecef1ae25d03c288249f | pinned |
-| cuda-loader-interposer-bound | 4f585775a6dd01b485ee83fb473724cea87d9c8e | 2026-12-25 | d9d1c95074581678daee1ed767a4c76878703553 | pinned |
-| driver-offline-preflight | cb3fcae823b72f1a28648f7c33bd7aa34e826c27 | 2026-12-25 | 107c1110a4d2defad8a6c8e91f38e81ead25d367, 526f1d916d6c9eb6f981f4cbe8e168ec9f361e10, a03e4123f42357c3dded2f2abe719704ac4284ce, e7edb3195ac005f44141638325e726735cdc3973 | pinned |
-| evidence-governance-addenda | afeffd2f0b81c77c24d93b2de7105b54081b4149 | 2026-12-25 | 0feaba0753ccb52d0b001f899c73848c39e49f7a, 188dfdea0f5a984d3d601fccac968eb017c4ef3e, 36ebf8bc7cf4b7b66dea07dd5737239dea830369, 526f1d916d6c9eb6f981f4cbe8e168ec9f361e10, 83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8 | pinned |
+| alternate-driver-support | 775561141eb10664e0c5de386cd1274a6d838039 | 2026-12-26 | 6c90caa1d2140725a9cfecef1ae25d03c288249f | pinned |
+| cuda-loader-interposer-bound | 6f0f06faf518668a6da25cc017de31c02ffcabfd | 2026-12-26 | d9d1c95074581678daee1ed767a4c76878703553 | pinned |
+| driver-offline-preflight | 775561141eb10664e0c5de386cd1274a6d838039 | 2026-12-26 | 107c1110a4d2defad8a6c8e91f38e81ead25d367,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,a03e4123f42357c3dded2f2abe719704ac4284ce,e7edb3195ac005f44141638325e726735cdc3973 | pinned |
+| evidence-governance-addenda | 7894bef273ed07aa3077abba6cd4964d50e868ba | 2026-12-26 | 0feaba0753ccb52d0b001f899c73848c39e49f7a,188dfdea0f5a984d3d601fccac968eb017c4ef3e,36ebf8bc7cf4b7b66dea07dd5737239dea830369,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,6f0f06faf518668a6da25cc017de31c02ffcabfd,83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8,eede05f113235712688fa46277ad60c5e03406c9 | pinned |
 | inkling2-coda-continuation | 4ca27d0816dfddf81c70ebdc2612c471d5b3f696 | 2026-12-22 | none | recorded-no-citations |
 | inkling2-coda-entry | c6f2d5ff24f1ce4c8337e2855c4ae6feb4e3d66f | 2026-12-22 | none | recorded-no-citations |
 | inkling2-coda-exit | d6ed581d0327e627dd9fc597fe5e7f45a13832a0 | 2026-12-22 | none | recorded-no-citations |
@@ -169,8 +179,8 @@ records provenance, not proof.
 | inkling2-layer-zero | 303807e357202b8564cbb47a835b05da321430cd | 2026-12-22 | none | recorded-no-citations |
 | inkling2-packed-moe | c6e44992c2b6aafbca5fbcc030eeb73390097993 | 2026-12-22 | none | recorded-no-citations |
 | external-audit-wave3-corrections | 489347b5649ef88b686f322e96fae8de2f4b3448 | 2026-12-26 | none | recorded-no-citations |
-| external-audit-wave4-remediation | de5a05cc9d52fbd85519e543bbd17d80e3079e9e | 2026-12-26 | 46e1a493388d4b575e42c99e29f85b82e61024e5, 489347b5649ef88b686f322e96fae8de2f4b3448, 49e8740016b65bb93f36e2b62721f0b626a6209a, 84e7e6a6025f806738a262efa94eddcc01252930, 9423c4bc6a372b5aaaf5265a70184567881ba149 | pinned |
-| external-pr4-integration | 3301950d7c202b0018e9d3ca28ac91b421ceb270 | 2026-12-26 | 67ed423f2c26b777378d154ad8b7bb226262e85a, ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f | new-this-wave |
+| external-audit-wave4-remediation | 1e89f51c05ced6c8a53949e2abe74ce25b9a285c | 2026-12-26 | 46e1a493388d4b575e42c99e29f85b82e61024e5,489347b5649ef88b686f322e96fae8de2f4b3448,49e8740016b65bb93f36e2b62721f0b626a6209a,62e07140a21d228171d0da0161bc27d7b1a2ef6e,84e7e6a6025f806738a262efa94eddcc01252930,9423c4bc6a372b5aaaf5265a70184567881ba149,de5a05cc9d52fbd85519e543bbd17d80e3079e9e,ff9a91465541a9e1d0933733ecc6031994092987 | pinned |
+| external-pr4-integration | cb2b67382a2cd804b01ef7042ce0ada6ff94a991 | 2026-12-26 | 67ed423f2c26b777378d154ad8b7bb226262e85a,ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f | pinned |
 | inkling2-raw-tokenizer | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 4dc94d6a8687b66997fa958204cf8f863efd9fd2 | pinned |
 | inkling2-repeat-entry-controller | 487e3ecfe3bf852f9617131de4fbc7dbc205c7e5 | 2026-12-22 | none | recorded-no-citations |
 | inkling2-sampled-output-head | 8ead60811a3b447ba7eca98deb4cc084f7a43b8c | 2026-12-22 | none | recorded-no-citations |
@@ -179,13 +189,13 @@ records provenance, not proof.
 | inkling2-text-chat-prompt | ad52f0694753b4ceab60a90348e14abd22ceab7d | 2026-12-22 | none | recorded-no-citations |
 | inkling2-text-output-dialect | 278c5e16e5c6e2c3ea3483480ac382f977baf09d | 2026-12-22 | none | recorded-no-citations |
 | local-inference-2026 | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
-| nvrtc-generation-selection | fd1fca95f0b91232314888548e698ac1f7abea31 | 2026-12-25 | none | recorded-no-citations |
-| nvrtc-pin-first-only | 085079c336e31a0ee079fc385cf158fc6362587c | 2026-12-25 | none | recorded-no-citations |
-| orev-ruling-bindings | afeffd2f0b81c77c24d93b2de7105b54081b4149 | 2026-12-25 | none | recorded-no-citations |
+| nvrtc-generation-selection | 6f0f06faf518668a6da25cc017de31c02ffcabfd | 2026-12-26 | none | recorded-no-citations |
+| nvrtc-pin-first-only | 6f0f06faf518668a6da25cc017de31c02ffcabfd | 2026-12-26 | none | recorded-no-citations |
+| orev-ruling-bindings | 6f0f06faf518668a6da25cc017de31c02ffcabfd | 2026-12-26 | none | recorded-no-citations |
 | product-accelerator | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-core | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
-| product-efficiency | 19e8f131d44d60d749304a298872ee39763a2b96 | 2026-12-26 | none | recorded-no-citations |
-| product-evidence | b0ea8a6bf6d6fc1b77a102087db1ad1ab83dcee8 | 2026-12-26 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e, 582794fc72b19f0fb77e66dae95a6e46bb49c48a | pinned |
+| product-efficiency | cb2b67382a2cd804b01ef7042ce0ada6ff94a991 | 2026-12-26 | none | recorded-no-citations |
+| product-evidence | b0ea8a6bf6d6fc1b77a102087db1ad1ab83dcee8 | 2026-12-26 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e,582794fc72b19f0fb77e66dae95a6e46bb49c48a | pinned |
 | product-loopback | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-measurement | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e | pinned |
 | product-release | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
@@ -203,9 +213,9 @@ records provenance, not proof.
 | qwen36-standard-sdk-interop | 36ebf8bc7cf4b7b66dea07dd5737239dea830369 | 2026-12-25 | none | recorded-no-citations |
 | qwen36-streamed-base | 36ebf8bc7cf4b7b66dea07dd5737239dea830369 | 2026-12-25 | none | recorded-no-citations |
 | qwen36-vocabulary-head | 36ebf8bc7cf4b7b66dea07dd5737239dea830369 | 2026-12-25 | none | recorded-no-citations |
-| recover-cpu-verification | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 1ee096d8e685f5eacebc09af0e607bdf87cac447, 3614cc4b973120b9315d75fd5e964e48d39eb78e, 3d0d44fbf1f2759b8c5a9bc2e020f9549640d8b9, 5ae33acae0270b97c8da6d4e6f441541a709b685 | pinned |
-| recover-packed-dense | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 3614cc4b973120b9315d75fd5e964e48d39eb78e, 5ae33acae0270b97c8da6d4e6f441541a709b685 | pinned |
-| review-wave2-corrections | 58fbcdafba1eae861d203e4c40718dd17607b55f | 2026-12-25 | afeffd2f0b81c77c24d93b2de7105b54081b4149, d76f2f77479113993140cb4c93981375aeb9893f | pinned |
+| recover-cpu-verification | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 1ee096d8e685f5eacebc09af0e607bdf87cac447,3614cc4b973120b9315d75fd5e964e48d39eb78e,3d0d44fbf1f2759b8c5a9bc2e020f9549640d8b9,5ae33acae0270b97c8da6d4e6f441541a709b685 | pinned |
+| recover-packed-dense | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 3614cc4b973120b9315d75fd5e964e48d39eb78e,5ae33acae0270b97c8da6d4e6f441541a709b685 | pinned |
+| review-wave2-corrections | 58fbcdafba1eae861d203e4c40718dd17607b55f | 2026-12-25 | afeffd2f0b81c77c24d93b2de7105b54081b4149,d76f2f77479113993140cb4c93981375aeb9893f | pinned |
 | session-resident-activations | 36ebf8bc7cf4b7b66dea07dd5737239dea830369 | 2026-12-25 | none | recorded-no-citations |
 | smollm2-cpu | 71deb2f7f9663df7d970ab1f2436ae62eea3f61d | 2026-12-22 | none | recorded-no-citations |
 | strata-parity-baseline | 36ebf8bc7cf4b7b66dea07dd5737239dea830369 | 2026-12-25 | none | recorded-no-citations |
