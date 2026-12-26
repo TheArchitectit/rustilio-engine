@@ -118,3 +118,17 @@ preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
   detail is in the gitignored record;
   `docs/qa/2026-12-26-nvdriver-module-build-attempt.md` carries the build
   attempt and the Ada firmware finding.
+- **2026-12-26 (second supervised driver bring-up window; module srcversion
+  `853B3AF9D77157D9C292230`)** — re-verification after the host's power-event
+  return to stock: the takeover re-established on the same 1.101.0-built module,
+  two additional transition failure modes root-caused (the stale-node
+  `char-major-195-*` autoload vector and the sticky procfs skip; both recorded
+  in `docs/qa/2026-12-26-nvdriver-takeover-reverify.md`), the same unchanged
+  `05b6a12` fixture binary PASS 3/3 on the nvdriver lane **with both bridges
+  resident** (0.16 s / 0.15 s warm, every parity delta `0.00000000e0`,
+  `driver=nvdriver (proc_version)`), and the first non-fixture compute evidence
+  on this cell — a custom CUDA `sm_89` vector-add binary, 1,048,576 lanes with
+  exact host verification, PASS 4/4. The lane was deliberately left on
+  nvidia_rs at close (trial `AUTOLOAD=0` unchanged, stock returns at boot);
+  the nvidia-vs-nvdriver bench pair identity lines are unchanged from the first
+  window. Run detail in the gitignored window record.
