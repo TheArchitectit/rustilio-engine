@@ -313,12 +313,21 @@ Gate: 3/3 green; evidence bundle complete. Artifact: QA note + bundle.
   traceability evidence-state labels were re-aligned with the closure tables
   (drv-sel-01/-02/-05/-06 `WIRED` with the unasserted-scenario remainder named).
   The post-commit audit of `f84ac4d` found that re-alignment incomplete; this
-  follow-up corrects it: drv-lane-02 and drv-lane-04 carry `WIRED`, not
-  `EXERCISED` (both closure `PARTIAL`, scenarios unasserted); the drv-lane-04
+  follow-up corrects it: drv-lane-02, drv-lane-04 and drv-lane-06 carry `WIRED`,
+  not `EXERCISED` (all closure `PARTIAL`, scenarios unasserted); the drv-lane-04
   and drv-lane-06 closure cells were `DONE` on narrow checks that never assert
   their scenarios and are now `PARTIAL`; and the drv-sel-03 "green in the
   offline matrix" clause was wrong — that `#[cfg(not(feature = "cuda"))]` test
   is never compiled by the `--features cuda` matrix — so the row now cites the
   measured default-feature cell
-  `docs/qa/2026-12-26-default-feature-cli-cell.md`. No task box was ticked; the
-  post-commit audit owns every tick.
+  `docs/qa/2026-12-26-default-feature-cli-cell.md`. The same commit also
+  rewrote the qualification-only envelope bullet above and task 2.4's
+  `drv-sel-04` blocker text. The post-commit audit of `9b3367c` then found the
+  note incomplete (it omitted the drv-lane-06 label change and the two rewrites
+  just named) and the drv-lane-04 description wrong (the check reads two files
+  at a main-based head, not three, and accepts four qualifier tokens); this
+  follow-up carries the corrections, adds the D-REV-2 carve-out to the label
+  vocabulary (doubles are exercised surface, never evidence), and drops the
+  stale "builds paused (page-cache investigation)" clause from the closure
+  cells (the cargo-evidence pause ended 2026-12-26, measured). No task box was
+  ticked; the post-commit audit owns every tick.
