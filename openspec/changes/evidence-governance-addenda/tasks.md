@@ -181,8 +181,9 @@ exists, and the audit's re-run is the tick's evidence. The post-commit
 independent audit of 2026-12-25 ticked 2.3-2.7, 5.1 and 5.7 (its re-run at
 `67ed423` is the tick evidence; its one refutation — the stale candidate-mode
 claims in `alpha-release-discipline` — is remediated in the tick commit). 5.8
-is a named blocker; 5.9 (completion-audit rows), 5.10 (image build at CI
-enrollment) and 5.11 (standing ceremony discipline) remain open work.
+is a named blocker; 5.9 (completion-audit rows) and 5.10 (image build at CI
+enrollment) remain open work; 5.11 (standing ceremony discipline) was ticked by
+the post-commit independent audit of `6f0f06f`.
 
 - [x] 5.1 Complete `openspec/SHA-PROVENANCE.md` at the release commit: every
   active package entry records its authored-at tree SHA and full-SHA evidence
@@ -238,16 +239,32 @@ enrollment) and 5.11 (standing ceremony discipline) remain open work.
 - [ ] 5.9 Add the `.github/workflows/` target and record the completion-audit
   verification rows: named tests, evidence-only implementations, and `NOT_RUN`
   verifications for the requirements that have no executable proof yet
-  (`gate-wire-01`; PRG-15).
+  (`gate-wire-01`; PRG-15). The completion-audit verification rows (the 15
+  closure tables: 64 requirement rows over 62 distinct ids, 123 scenarios)
+  landed in `6f0f06faf518668a6da25cc017de31c02ffcabfd`, but this row stays open:
+  the `.github/workflows/` scan target has been tracked since `36ebf8b` and the
+  runner/wired scan it needs is owned by task 5.2, and the completion-audit gate
+  is still red on the 43 non-DONE rows plus framework-convention findings (see
+  the 6f0f06f audit section at the end of this file).
 - [ ] 5.10 Build the fleet runner image Containerfile carrying the full Rust
   toolchain (pinned Rust 1.100.1, cargo, rustfmt, clippy, locked builds) and the
   gate toolchain (Node, Python 3, pinned gitleaks, the openspec CLI, the AIGGP
   framework), pinned so every platform resolves the same tools (`gate-wire-04`;
   D-REV-6).
-- [ ] 5.11 Regenerate ceremony: after any change to a marked source or a
+- [x] 5.11 Regenerate ceremony: after any change to a marked source or a
   package's normative content, rebuild the ledger, re-run `spec_index.py
   --check`, and refresh `CHECKSUMS.sha256` in the same diff; a stale ledger is a
-  stop (`ops-sha-05`, `gate-wire-01`).
+  stop (`ops-sha-05`, `gate-wire-01`). Ticked by the post-commit independent
+  audit of `6f0f06faf518668a6da25cc017de31c02ffcabfd` (worded "measured", not
+  "PROVEN COMPLETE"): that commit rebuilt the ledger
+  (`openspec-proof-ledger.json`, +157 lines, generated 2026-12-26T06:20:18Z),
+  re-ran `spec_index.py --check` (OK) and refreshed `CHECKSUMS.sha256` in the
+  same diff. At the audit re-run the ledger re-resolves with zero hash drift —
+  the proof gate `--check` reports the inherited 29/62 proven with 34 failures
+  and no drift line — `spec_index.py --check` is OK and `gen-checksums.py
+  verify` is 77/77. The `ops-sha-05` closure row is left unchanged
+  (RECORD / NOT_RUN): no executable same-diff check exists in the tracked tree,
+  so the discipline is demonstrated in this commit, not mechanized.
 - [x] 5.12 Charset zero-tolerance sweep: re-encode the 279 deny-listed non-ASCII
   occurrences across the 26 tracked files the charset gate named (PRG-21) to
   ASCII, with NO charset-baseline grandfather file. In prose, U+00A7 becomes
@@ -454,10 +471,15 @@ box open.
 - **5.2** — the local side is proven but the "on the runner" clause is still
   unmet: CI is `wired-unenrolled` and no `gate-report:` line exists.
 - **5.8** — operator stage: the pinned gitleaks release is still not on `PATH`.
-- **5.9** — the completion-audit verification rows are still absent.
+- **5.9** — SUPERSEDED by the 6f0f06f audit: the completion-audit verification
+  rows landed in `6f0f06f`, but the row stays open for the `.github/workflows/`
+  scan-target/runner half owned by 5.2 and because the completion-audit gate is
+  still red (43 non-DONE rows plus EVIDENCE-ONLY / TEST-NOT-RUN framework
+  findings).
 - **5.10** — the fleet image is authored but unbuilt and unenrolled.
-- **5.11** — the standing regeneration discipline still has no same-diff
-  regeneration evidence.
+- **5.11** — SUPERSEDED by the 6f0f06f audit: that commit performed the
+  same-diff regeneration (ledger rebuild + `spec_index.py --check` + CHECKSUMS
+  refresh) with zero hash drift; task 5.11 is ticked (measured).
 
 ### Refutation adjudications
 
@@ -499,3 +521,13 @@ box open.
 7. The framework clone carries its own ratchet charset baseline
    (framework-internal paths only). The project has no grandfather file, and an
    independent scan finds 0 deny-listed occurrences at HEAD.
+
+## Post-commit audit — 6f0f06faf518668a6da25cc017de31c02ffcabfd (2026-12-26)
+
+Independent audit of `6f0f06faf518668a6da25cc017de31c02ffcabfd` (parent `2be4ac4`; "Add the task-5.9 completion-audit closure rows"; 24 files, +329/−22). Gates at HEAD: gen-checksums `verify` PASS (77 checksums match, 740 checked); spec_index `--check` PASS (INDEX.md matches the generator); check_version_truth PASS (VERSION 0.1.0 == newest tag v0.1.0, 1 tag documented); openspec_proof_gate `--check` FAIL — 34 failures (29/62 proven = 33 pre-existing unproven requirements + 1 `__gap-manifest__` no-acceptance-claim), identical in count on the parent and with no hash-drift line, so the inherited paused-build baseline, not drift from this commit; regression_check `--range HEAD^..HEAD` PASS (24 checked, 0 over hard limit, 0 scope gaps, 18 over soft limit). The commit adds zero task-checkbox changes (`git show HEAD -- '*tasks.md'` matches no `- [ ]`/`- [x]` line) and the D-REV-1 sweep over its added lines is clean (no home paths, emails, PCI BDFs or serials). No cargo/rustc/check-local.sh, no device/driver/model action.
+
+Verdicts: GATE-BOOKKEEPING CONFIRMED (all four green-or-honest-red results above, ledger rebuilt in the same diff with no drift); COMPLETION-ROW CONTENT — one MEDIUM and two LOW overstatements found and corrected in the closure cells; DISCLOSURE GAP corrected on three DONE rows; TICK/DIRECTIVE — only 5.11 proven complete and ticked, 5.9/5.10/5.2 stay open; NO-CHECKBOX CONFIRMED. Ticked: task 5.11 (same-diff regeneration ceremony, measured — see its row). Left unticked with named blockers: 5.9 (the completion-audit rows landed in this commit but the row stays open for the `.github/workflows/` scan-target/runner half owned by 5.2 and because the completion-audit gate is still red), 5.10 (fleet image authored, unbuilt/unenrolled, UNSET-OPERATOR pins), 5.2 (the local side is proven; the "on the runner" clause is unmet — CI wired-unenrolled).
+
+Defects (all prose-only corrections in the closure cells; no source or ledger change): MEDIUM — drv-sel-04 was marked PARTIAL with an Implementation/Verification pair that presented the requirement as merely untested, but the tracked driver audit records it as not met as written (`docs/review-2026/audit/driver.md:51-59`, item 3: the probe never reports the driver version or a CUDA runtime version, and there is no per-fact NOT_RUN report); the Implementation cell also omitted `src/cuda.rs`, where ordinal/name/compute-capability are assembled (`src/cuda.rs:59,101,103`); corrected in `alternate-driver-support/specs/cuda-driver-selection/spec.md:85`. LOW — drv-lane-01's blocker named only the missing GPU runner, omitting the tracked code blocker that the template's host preflight cannot satisfy as written (`ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled:55-58` requires the nvidia/nvidia_uvm initstate live while forbidding loaded nvidia-family modules, and a missing device exits 1 with no NOT_RUN record; audit items 1 and 9); corrected at `alternate-driver-support/specs/nvdriver-ci-lane/spec.md:92`. LOW — drv-lane-02's disclosure said `tests/driver_lane_policy.rs` "asserts the no-install/no-load half", but that test reads only `.github/workflows/` and `scripts/` plus the PREVENT-DRV id list and never the inert relocated template (`tests/driver_lane_policy.rs:58-89`), so the lane artifact itself and the missing-prerequisite NOT_RUN half are uncovered; corrected at `nvdriver-ci-lane/spec.md:93`. Residual — drv-pf-08/10/11 carried no disclosure that the file's own coverage map labels their second scenario "structural" review (`tests/preflight.rs:27,31`), and drv-pf-11's process exit-non-zero half is genuinely asserted by `parity_line_absent_from_stdout_on_refusal` (`tests/preflight_bin_test.rs:45-48`) yet that test carries only the drv-pf-07 marker; disclosures added to `driver-offline-preflight/specs/driver-offline-preflight/spec.md:194,196,197`, with drv-pf-11 citing the bin test inline and explicitly stating the drv-pf-11 whole-token marker is not on that line — the marker was deliberately not added, because writing it is a source edit outside this audit's prose-only scope and would drift the binding ledger. Residual — the commit message's "64 requirements" is the count of requirement rows/headings; the distinct id count is 62 because `nvrtc-sel-01` and `nvrtc-sel-02` are each restated in two package spec files (measured across the 15 files: 64 rows, 62 distinct ids, 123 scenarios); the message cannot be rewritten, so this note records the correction, and the 62 figure agrees with `openspec/SHA-PROVENANCE.md:204` and the ledger summary. Residual — the DONE State cells and the 29/62 "proven" count are static sha256 source/marker bindings, not executed-test results: the bound Rust tests are NOT_RUN at this head because builds are paused (`README.md:64,70`; `SPRINTS.md:46-49`), drv-sel-03's test compiles only under `#[cfg(not(feature = "cuda"))]` (`tests/cli.rs:34-42`), and the gated modules (`tests/preflight.rs:45`, `tests/preflight_bin_test.rs:17`, `tests/local_chat_api.rs:1`) are likewise feature-gated; the State cells are not relabelled (DONE stays the binding-level vocabulary), but DONE and "29/62 proven" are not to be cited as passing tests. Residual — gate 29's exit 1 is not caused only by the 43 unproven rows: `implementation_audit.py:387-389` returns 1 on any finding, and this run also has EVIDENCE-ONLY and TEST-NOT-RUN framework findings, so clearing the 43 would not by itself green it. Self-caught before commit — the drv-sel-05 closure row briefly carried a backticked path inside a NOT_RUN cell (UNCITED-BINDING / SCENARIO-UNBOUND); it was fixed in the same diff and now names the preflight-bin refusal under `drv-pf-07` in prose without a backticked path binding (`alternate-driver-support/specs/cuda-driver-selection/spec.md:86`).
+
+G2/G3/G4 residuals, recorded as verified rather than corrected: spec_index `--check` passes and INDEX.md is byte-identical to the generator, but with `openspec/specs/` absent the generator renders 0 published specs (`openspec/INDEX.md:19,42-48`), so the green validates only the 60-change catalog and does not cover the 15 change-delta closure tables edited here. check_version_truth passes at 740 checked; the eight `v0.1.0-alpha.N` cadence tags are outside its bare-semver scope by design and tracked via `README.md`'s "Latest alpha: v0.1.0-alpha.8" and `scripts/check-release.py`. The proof gate red is pre-existing and honestly disclosed (29/62, 34 failures), with no ledger or hash drift in this commit; the 33 unproven rows stay unticked until real implementation bindings and a sealed acceptance claim exist, and the gate is never reported green. Tasks 5.10 and 5.2 are outside this commit's scope and stay open (F-03/F-04).

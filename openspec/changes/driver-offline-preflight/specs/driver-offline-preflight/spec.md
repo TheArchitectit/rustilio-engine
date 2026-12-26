@@ -191,8 +191,8 @@ Any stub or fixture on the preflight path that is not a fail-closed proof SHALL 
 | drv-pf-05 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/driver.rs` |
 | drv-pf-06 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
 | drv-pf-07 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` |
-| drv-pf-08 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+| drv-pf-08 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` (the no-library/no-device half is asserted by failing_doubles_refuse_without_dispatch; the after-the-library-gate no-context/stream/module-launch/transfer half is structural review only, per the file's coverage map at :27) |
 | drv-pf-09 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
-| drv-pf-10 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
-| drv-pf-11 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+| drv-pf-10 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` (the forced-negative-through-the-seam half is asserted; the success-through-a-double rejection and its NOT_RUN policy are structural review only, per :31) |
+| drv-pf-11 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` (the API Err/no-substitute half is asserted by refusals_are_errors_never_a_substitute; the process exit-non-zero half is asserted by parity_line_absent_from_stdout_on_refusal in the process-boundary test tests/preflight_bin_test.rs:45-48, which is the existing drv-pf-07 marker test and carries no drv-pf-11 whole-token marker; only the no-CPU-substitute clause is structural review) |
 | drv-pf-12 | RECORD | `openspec/changes/driver-offline-preflight/tasks.md` | NOT_RUN — no executable surface: the static inventory and inspected removal are recorded in the package tasks (inspected, not measured) |
