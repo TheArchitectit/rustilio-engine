@@ -26,10 +26,12 @@ A gate result is PASS, FAIL or NOT_RUN only.
 | CUDA runtime version | NOT_RUN — the engine reads no CUDA runtime version (drv-sel-04); the field is recorded as absent, not defaulted | inspected |
 | Host class | dev host, attended, owner-supervised fixture-parity class | inspected (window record) |
 
-Idle reading after the window: `clocks.current.sm/graphics 210/210 MHz`,
-`power.draw 12.47 W`, `power.limit 320.00 W`, `36 °C`, `clocks.max.sm 3135 MHz`
-(nvidia-smi, cited, measured). Fixture runs are too short to be clock-stable and
-are not performance rows.
+Idle reading after the window (`nvidia-smi`, measured): SM and graphics clocks
+at their idle floor, low-wattage draw well inside the board power limit, stable
+idle temperature. The exact clock, power, limit and temperature values are in
+the gitignored window record, because the specific power limit and maximum SM
+clock are board fingerprints (D-REV-1). Fixture runs are too short to be
+clock-stable and are not performance rows.
 
 ## Fixture gate — `check-cuda 0`
 

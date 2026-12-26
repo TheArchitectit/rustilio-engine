@@ -49,7 +49,7 @@ Ran automatically after the correction push: 13 checks, 2 refuters each, 26 agen
 
 ## Audit record — 2026-12-26 (post-commit audit of 06ec583 + 380e1d2)
 
-Ran automatically after the landing push: 4 finder dimensions, 2 independent refuters per finding, 10 findings raised, 1 refuted, 9 confirmed. The tick pass adjudicated every evidence row above (all ten, including the NVRTC record row), and this record's commit carries that tick. The nine confirmed findings and their corrections, all landed here:
+Ran automatically after the landing push: 4 finder dimensions, 2 independent refuters per finding, 10 findings raised, 1 refuted, 9 confirmed. The tick pass adjudicated all eleven evidence rows above (including the NVRTC record row), and this record's commit carries that tick. The nine confirmed findings and their corrections, all landed here:
 
 - Driver-version provenance was corrected only in `docs/BENCH.md`; `design.md`, `proposal.md` and `traceability.md` now cite `nvidia-smi` for 580.196.07 and `check-cuda` for the kind only (the D-REV-1 scrub had dropped the old nvidia-smi attributions as collateral).
 - `openspec/SHA-PROVENANCE.md`'s row cited evidence `none` while the package carries the full cut-base SHA; the row now lists `3b52a0066da5b6c45f198852ec7055612ab8e2b0` and resolves `new-this-wave` → `pinned`.
@@ -59,3 +59,15 @@ Ran automatically after the landing push: 4 finder dimensions, 2 independent ref
 - `docs/review-2026/external-audit-adjudication-2026-12-26.md` carries a dated correction on the gitleaks allowlist scope (`condition = "AND"`).
 
 One finding was refuted during verification and not acted on. No requirement changed; no tagged block was touched.
+
+## Post-release audit — 2026-12-26 (v0.1.0-alpha.11, d9f7120)
+
+Ran automatically after the release push: 4 finder dimensions, 2 independent refuters per finding, 9 findings raised, 2 refuted, 7 confirmed (two duplicate pairs, five distinct corrections):
+
+- **Release-note tally.** The tagged alpha.11 note says "the correction verification upheld twelve of thirteen checks"; the tracked record corrected in `c85fd78` — the note's own parent — says eleven clean, one refuted by one of two (`provenance-row`) and one by both (`run-cuda-attribution-bench`). A tagged release block is never rewritten, so the discrepancy is recorded here and the next release note carries the corrected tally. This also settles the earlier record's "twelve of thirteen" in `06ec583`'s message.
+- **Window gate verdict.** `regression_check --all --no-audit` is NOT_RUN at a tagged HEAD by design (the `--all` range is empty; rc=3, same as the alpha.8/alpha.9 post-release audits). The window verdict is the explicit range: `--range 3b52a00..d9f7120` = OK, 15 checked.
+- **D-REV-1, bench fingerprints.** `docs/BENCH.md`'s exact idle telemetry (power limit, maximum SM clock, draw, temperature) is a board fingerprint; it moved to the gitignored window record and tracked text keeps the cell class plus the pointer.
+- **D-REV-1, history disclosure.** The exact board model and VRAM total were introduced at `91d26f4` and are therefore part of that commit and the tagged alpha.11 history; the scrub at `2a6155a` covers every later commit. History is not rewritten, so the cell's board identity must be treated as disclosed, with the gitignored window record as the only raw source going forward.
+- **Tick count.** The earlier audit record's "all ten" is corrected to all eleven evidence rows.
+
+Two findings were refuted during verification and not acted on (the A16 / 16 GiB cell labels are not a leak, and the rustfmt/pytest-absence claim holds). The nvdriver provisioning row stays unticked — no such package exists yet. No requirement changed; no tagged block rewritten.
