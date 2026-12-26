@@ -293,10 +293,11 @@ Hardware rows stay `NOT_RUN` under separate approvals. Two run classes exist
 (`openspec/changes/device-parity-window-2026-12-26/`, the owner ruling of
 2026-12-26):
 
-- **Qualification, model-workload and unattended runs** — every run whose result
-  feeds a P5 row, a model-parity or performance claim, and every unattended run
-  — are VFIO-only inside an isolated disposable guest on approved dedicated
-  hardware, with exactly one assigned GPU. Bare-metal qualification work is
+- **Qualification, model-workload and unattended runs** — every device run
+  other than a supervised fixture-parity device-lane check, including every run
+  feeding a P5 row or a model-parity, quality or performance claim — are
+  VFIO-only inside an isolated disposable guest on approved dedicated hardware,
+  with exactly one assigned GPU. Bare-metal qualification work is
   forbidden; never use a desktop or shared system. Required before such a window
   opens: verified watchdog, switched PDU, restart alerts, and a named owner with
   window and recovery authority.
@@ -308,7 +309,8 @@ Hardware rows stay `NOT_RUN` under separate approvals. Two run classes exist
   build, LLM stack off). Their results are labelled measured, name the cell and
   lane, never feed a P5 row and are never cross-credited between lanes (D-REV-3).
 
-No driver install or module load occurs in either class. Window detail — host identity,
+Neither class installs, loads, unloads or resets a driver or device; both run on
+the pre-provisioned vendor driver exactly as provisioned. Window detail — host identity,
 addresses, PCI topology, serials and absolute paths — is recorded in the external
 infra-info checkout or a gitignored local `infra-info/` drop, never in this tree
 (D-REV-1). Absent these, G2, G3, G5 and device execution under G6 are `NOT_RUN`;

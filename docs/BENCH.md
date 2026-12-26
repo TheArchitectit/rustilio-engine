@@ -18,16 +18,18 @@ A gate result is PASS, FAIL or NOT_RUN only.
 
 | Field | Value | Evidence |
 | --- | --- | --- |
-| Source revision | `3b52a00` (release v0.1.0-alpha.10) | inspected (`git log -1`) |
+| Source revision (build tree) | `cb2b673`; `252f036` and `3b52a00` changed no compiled source (`git diff --name-only cb2b673..3b52a00` = README + openspec only), so the binary is alpha.10-equivalent | inspected |
 | Build | `cargo build --features cuda --tests`, debug profile | measured (cargo) |
-| GPU | NVIDIA GeForce RTX 4080 SUPER, 16376 MiB, sm_89 | measured (`nvidia-smi`, `check-cuda`) |
-| Driver (stock lane) | 580.196.07, kind = proprietary | measured (`nvidia-smi`; `driver=proprietary (proc_version)`) |
-| NVRTC | 12.4 | measured (`check-cuda`) |
+| GPU | A16 cell, sm_89, 16 GiB | measured (`check-cuda`; exact board identity in the gitignored window record) |
+| Driver (stock lane) | 580.196.07, kind = proprietary | measured (`check-cuda`; `driver=proprietary (proc_version)`) |
+| NVRTC toolkit | 12.4 (system) and 13.1 (second toolkit present) | measured (`check-cuda`; `ldconfig -p`) |
+| CUDA runtime version | NOT_RUN — the engine reads no CUDA runtime version (drv-sel-04); the field is recorded as absent, not defaulted | inspected |
 | Host class | dev host, attended, owner-supervised fixture-parity class | inspected (window record) |
 
-Idle clocks 2625 MHz (max 3135), power 54.06 W / 320.00 W limit, 38 °C —
-recorded so fixture rows carry their clock/power context; fixture runs are too
-short to be clock-stable and are not performance rows.
+Idle reading after the window: `clocks.current.sm/graphics 210/210 MHz`,
+`power.draw 12.47 W`, `power.limit 320.00 W`, `36 °C`, `clocks.max.sm 3135 MHz`
+(nvidia-smi, cited, measured). Fixture runs are too short to be clock-stable and
+are not performance rows.
 
 ## Fixture gate — `check-cuda 0`
 
@@ -41,18 +43,37 @@ atol = rtol = 1e-5.
 | A16 | stock | **PASS** | 14 fixture results, all `max_abs_delta=0.00000000e0` | 0.18 s / 0.19 s / 0.18 s (3 runs) | measured |
 | A16 | nvdriver | **NOT_RUN** | — | — | blocker: no pre-provisioned nvdriver cell yet |
 
-## Fixture pipelines — `run cuda <model>`
+## Prepared-logit fixtures — inside `check-cuda 0`
 
-| Cell | Lane | Model | Parity vs CPU reference | Tokens | Evidence |
+The bigram/residual/contextual generation fixtures are compared CPU-vs-CUDA by
+`check-cuda 0` itself (its fixture loop prints the per-fixture parity line and
+generation). `run cuda <model>` prints only `backend=… tokens=… stop=…` and does
+no comparison, so it is not the source of any row here.
+
+| Cell | Lane | Fixture | Parity vs CPU reference | Tokens | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| A16 | stock | bigram | `max_abs_delta=0.00000000e0` | `[1, 2]` stop Eos | measured |
-| A16 | stock | residual | `max_abs_delta=0.00000000e0` | `[2, 1]` stop Eos | measured |
-| A16 | stock | contextual | `max_abs_delta=0.00000000e0` (all three prompts) | `[1]`, `[2]`, `[1]` stop Eos | measured |
+| A16 | stock | bigram | `max_abs_delta=0.00000000e0` | `[1, 2]` stop Eos | measured (`check-cuda 0`) |
+| A16 | stock | residual | `max_abs_delta=0.00000000e0` | `[2, 1]` stop Eos | measured (`check-cuda 0`) |
+| A16 | stock | contextual (3 prompts) | `max_abs_delta=0.00000000e0` each | `[1]`, `[2]`, `[1]` stop Eos | measured (`check-cuda 0`) |
 | A16 | nvdriver | bigram / residual / contextual | — | — | NOT_RUN, same blocker |
 
 Scope note: these are the stock gate's own fixtures — small, deterministic and
 byte-exact — so their deltas measure correctness, not speed. No throughput or
 latency claim is made from them.
+
+## NVRTC compile-success — real toolkit
+
+The preflight compile-success paths against real `libnvrtc` (D-REV-2: doubles may
+not stand in for success). Run: `cargo test --features cuda --test
+preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
+
+| Cell | Lane | Test | Toolkit fixture | Result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| A16 | stock | real_pin_compiles_to_pinned_selection | libnvrtc 12.4.127 | PASS | measured |
+| A16 | stock | real_pin_compiles_to_pinned_selection | libnvrtc 13.1.115 | PASS | measured |
+| A16 | stock | real_discovery_compiles_to_discovered_selection | libnvrtc 13.1.115 | PASS | measured |
+| A16 | stock | real_discovery_compiles_to_discovered_selection | libnvrtc 12.4.127 | FAIL — discovery selects the 13.1 toolkit on this host, so the 12.4 fixture cannot satisfy it (the test's own fail-closed guard) | measured |
+| A16 | nvdriver | both | — | NOT_RUN, same blocker | — |
 
 ## Model parity and transfer — the next rows
 
@@ -73,6 +94,10 @@ latency claim is made from them.
 
 ## Window log
 
-- **2026-12-26 (v0.1.0-alpha.10)** — first recorded device window: stock fixture
-  gate PASS and the three fixture pipelines on A16/stock; nvdriver NOT_RUN. Run
-  details: `openspec/changes/device-parity-window-2026-12-26/`.
+- **2026-12-26 (binary alpha.10-equivalent, build tree `cb2b673`)** — first
+  supervised fixture-parity window recorded in this document: stock fixture gate
+  PASS and the prepared-logit fixtures on A16/stock, plus the NVRTC
+  compile-success paths; nvdriver NOT_RUN. The tracked 2026-12-24
+  out-of-envelope history record (`docs/qa/2026-12-24-cuda-device-parity.md`) is
+  not displaced by this and supports no acceptance claim. Run details:
+  `openspec/changes/device-parity-window-2026-12-26/`.

@@ -13,7 +13,7 @@
 
 ## Readiness record for the 2026-12-26 window (measured)
 
-- GPU enumerated: 1 device, NVIDIA GeForce RTX 4080 SUPER, 16376 MiB, sm_89, driver 580.196.07 (`nvidia-smi`), lane = proprietary (`driver=proprietary (proc_version)` from `check-cuda`).
+- GPU enumerated: 1 device on the A16 cell, sm_89, 16 GiB, driver 580.196.07, lane = proprietary (`driver=proprietary (proc_version)` from `check-cuda`); the exact board identity is in the gitignored window record only (D-REV-1).
 - Watchdog: `softdog` module loaded, `/dev/watchdog` node present.
 - No model-server ports bound; no LLM process running.
 - Page-cache mitigation: `drop_caches` applied before the build cycle (the known transient-corruption class: one rustc SIGSEGV cleared on rebuild).
@@ -24,7 +24,7 @@ The full window log lives in the gitignored `infra-info/` tree (D-REV-1); the re
 
 ## The measured window
 
-`check-cuda 0` on the build tree (debug profile) printed device identity and 14 fixture parity deltas, every one `max_abs_delta=0.00000000e0`, then `CUDA parity PASS (atol=0.00001, rtol=0.00001)`. Three repeat runs measured 0.18 / 0.19 / 0.18 s wall. `run cuda bigram/residual/contextual` each matched their CPU reference and produced the fixture token streams. These are parity facts — the fixture set is the stock gate's own fixtures, not a model and not a performance suite — and they are recorded as such in `docs/BENCH.md`. Nothing here is a P5 row.
+`check-cuda 0` on the build tree (debug profile) printed device identity and 14 fixture parity deltas, every one `max_abs_delta=0.00000000e0`, then `CUDA parity PASS (atol=0.00001, rtol=0.00001)`. Three repeat runs measured 0.18 / 0.19 / 0.18 s wall. `check-cuda 0`'s own fixture loop compared bigram/residual/contextual CPU-vs-CUDA and produced their parity lines and token streams; `run cuda <model>` prints only backend/model/tokens/stop and does no comparison, so no row here cites it. These are parity facts — the fixture set is the stock gate's own fixtures, not a model and not a performance suite — and they are recorded as such in `docs/BENCH.md`. Nothing here is a P5 row.
 
 ## Bench surface
 

@@ -13,11 +13,13 @@
 
 | Claim | Class | Command / path |
 | --- | --- | --- |
-| Device identity and lane | measured | `./target/debug/rustilio-engine check-cuda 0` line 1; `nvidia-smi --query-gpu=name,driver_version,memory.total` |
+| Device identity and lane | measured | `./target/debug/rustilio-engine check-cuda 0` line 1; raw board identity in the gitignored window record (D-REV-1) |
 | 14 fixture deltas all zero; parity PASS | measured | `check-cuda 0` retained logs; `docs/BENCH.md` |
 | Repeat wall times 0.18/0.19/0.18 s | measured | three timed runs, `/usr/bin/time -f 'wall %e s'` |
-| Fixture pipelines match reference | measured | `run cuda bigram/residual/contextual` parity lines |
+| Prepared-logit fixtures match reference | measured | `check-cuda 0` fixture loop parity lines (retained logs) |
 | Readiness record (watchdog, ports, cache mitigation, LLM OFF) | measured + inspected | gitignored `infra-info/qa/2026-12-26-cuda-parity-window.md` |
+| NVRTC compile-success paths (both tests, real toolkit) | measured | `cargo test --features cuda --test preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` |
+| Build-tree revision and binary equivalence | inspected | `git diff --name-only cb2b6738 3b52a0066da5b6c45f198852ec7055612ab8e2b0` = README + openspec only |
 | nvdriver lane NOT_RUN | inspected | `docs/BENCH.md` rows; no nvdriver cell exists yet |
 
 ## Open items carried
