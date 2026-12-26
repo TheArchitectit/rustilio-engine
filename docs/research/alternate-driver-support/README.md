@@ -2,6 +2,7 @@
 
 **Date:** 2026-12-23
 **Status:** research only. No driver installed, no module loaded, no GPU state touched.
+**Status updated:** 2026-12-26 — lane-policy and evidence-harness maintenance only; hardware parity remains `NOT_RUN`.
 
 > **Base note (2026-12-23):** this branch is based on `origin/main` (`244db17`),
 > not on the CI-wiring branch. This tree therefore has **no tracked `.devgate`
@@ -24,6 +25,12 @@
 > remain on `work/native-gates-and-bench` (PR #1) — so the accurate claim is
 > now "wired and locally enforced, not CI-enforced". The hardware non-claim
 > stands either way.
+>
+> **Update (2026-12-26):** the lane-policy detector now normalizes space/tab
+> runs before matching, the host-mutating runbook is explicitly owner-token-gated,
+> and the nvdriver evidence-harness scripts are tracked. The targeted policy
+> suite passes 4/4. No driver, module, device or service state changed; hardware
+> parity remains `NOT_RUN`.
 
 **Question:** can RUSTILIO's CUDA backend run on nvdriver (the clean-room Rust
 Linux kernel driver) instead of NVIDIA's proprietary kernel module, and what

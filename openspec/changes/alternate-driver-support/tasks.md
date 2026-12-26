@@ -86,6 +86,13 @@ warnings. Do not edit the pre-existing code to silence a local-only lint.
 | 05 First green run and evidence | BLOCKED on 04 | 3 consecutive green runs; evidence bundle |
 | 06 Promotion and archive | BLOCKED on 05 + D-5 | Recorded decision; archive ceremony |
 
+**Status update (2026-12-26):** lane-policy maintenance only. The detector
+normalizes space/tab runs before matching, the host-mutating runbook is
+owner-token-gated, and the nvdriver evidence-harness scripts are tracked.
+`cargo test --locked --test driver_lane_policy` passes 4/4 and the shell
+harnesses pass `bash -n`. No driver, module, device or service state changed;
+Sprints 02–06 remain blocked as shown above.
+
 ## Sprint 01 — research and wiring (DONE)
 
 - [x] 1.1 Five research documents plus synthesis under `docs/research/alternate-driver-support/` (52,467 words; each ≥8,000).
