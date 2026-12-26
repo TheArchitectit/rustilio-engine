@@ -8,6 +8,8 @@
 //! `tests/preflight.rs` stays inside the size gate after rustfmt's
 //! call-wrapping.
 
+// spec: drv-pf-02, drv-pf-03, drv-pf-04, drv-pf-05, drv-pf-06, drv-pf-08, drv-pf-09, drv-pf-10, drv-pf-11, drv-pf-12
+
 use rustilio_engine::Error;
 use rustilio_engine::Result;
 use rustilio_engine::driver::ProbeSources;
@@ -19,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 pub const PROC_VERSION: &str = "/proc/driver/nvidia/version";
 
-// ---- ProbeSources double: map-backed, injects failures only --------------------
+// ---- ProbeSources double: map-backed, answers only from the test's fixture ----
 
 #[derive(Default)]
 pub struct Fake {

@@ -126,10 +126,15 @@ was re-run on that tree:
   warnings` -> clean; the cuda-only form clean.
 - `cargo fmt --all -- --check` -> clean.
 - `regression_check.py --pre-commit` over the repair diff -> 0 over hard limit;
-  line counts `src/local_chat_api.rs` 1066/1150, `src/local_chat_http.rs` 107,
-  `tests/preflight.rs` 432/500, `tests/common/preflight_doubles.rs` 105.
+  line counts at 34cd629 `src/local_chat_api.rs` 1066/1150,
+  `src/local_chat_http.rs` 107, `tests/preflight.rs` 432/500,
+  `tests/common/preflight_doubles.rs` 105 (the later record commits add header
+  lines to the two test files; the gate measurement, not these figures, is the
+  authority).
 - Proof ledger rebuilt on the same tree: 29/62 proven, the honest 34-failure
-  check (33 unproven + `__gap-manifest__`).
+  check (33 unproven + `__gap-manifest__`). The doubles module is bound by a
+  `// spec:` marker block added in the follow-up record commit, so the ledger
+  hashes it.
 
 ## What this cell does not prove
 

@@ -29,7 +29,7 @@
 //! - drv-pf-09s1 `stale_pin_refuses_at_pin`.
 //! - drv-pf-09s2 `failing_pin_refuses_at_pin_without_advancing` asserts the attempt log is exactly `[pin]`.
 //! - drv-pf-10s1 every forced-negative above is injected through `ProbeSources` or `NvrtcSources`.
-//! - drv-pf-10s2 structural: `FakeNvrtc` returns an error when no failure is canned, so no double yields a canned `Ok`.
+//! - drv-pf-10s2 structural: `FakeNvrtc` returns an error when no failure is canned, so the compile seam never yields a canned `Ok`.
 //! - drv-pf-11s1 `refusals_are_errors_never_a_substitute` (API half).
 //! - drv-pf-11s2 structural: `refusals_are_errors_never_a_substitute` plus `src/main.rs` `Err -> ExitCode::FAILURE`, so no CPU substitute runs (review).
 //! - drv-pf-12s1 structural: static inventory in `tasks.md` (drv-pf-12 row); the module also carries the `drv-pf-12` source marker.

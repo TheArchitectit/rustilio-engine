@@ -44,20 +44,25 @@ helper form is a fixpoint and is retained where it reads better (Ruling item
 2. **`tests/preflight.rs`** — the injected doubles (`Fake` over
    `ProbeSources`, `FakeNvrtc` over `NvrtcSources`, and the `PROC_VERSION`
    path constant) move to a new `tests/common/preflight_doubles.rs`, pulled in
-   with `#[path]` from the integration test. Both doubles still inject
-   failures and refusals only — the compile double never returns a canned
-   `Ok` (D-REV-2), unchanged.
+   with `#[path]` from the integration test. The compile double still never
+   returns a canned `Ok` (D-REV-2) and the probe double answers only from the
+   test's fixture, unchanged; the module now carries a `// spec: drv-pf-…`
+   marker block so the proof ledger hashes it (without one, the split would
+   leave the fail-closed doubles outside every bound source).
 3. **`tests/preflight.rs` parsed-env call sites** — the three long
-   `Ok("…".to_string())` arguments become `asserted("…")`, a one-line
-   binding-extract helper (`tests/preflight.rs:90-92`). `rustfmt` keeps this
-   form; it is fixpoint-safe and costs 3 lines the file does not need to
-   spare, so the helper line and its call sites are the readability half of
-   the ruling, documented here so the landed code is not mistaken for an
-   abandoned attempt.
+   `Ok("…".into())` arguments become `asserted("…")`, a one-line
+   binding-extract helper (`fn asserted` in `tests/preflight.rs`, measured
+   91-93 at 34cd629). `rustfmt` keeps this form; it is fixpoint-safe and costs
+   3 lines the file does not need to spare, so the helper line and its call
+   sites are the readability half of the ruling, documented here so the landed
+   code is not mistaken for an abandoned attempt.
 
-Measured after the split: `src/local_chat_api.rs` **1066/1150**,
+Measured after the split (at 34cd629): `src/local_chat_api.rs` **1066/1150**,
 `src/local_chat_http.rs` **107**, `tests/preflight.rs` **432/500**,
-`tests/common/preflight_doubles.rs` **105**. The full matrix is unchanged at
+`tests/common/preflight_doubles.rs` **105**. The record commits that follow
+add header lines to the two test files; their landed counts are whatever those
+edits leave, and `regression_check.py --pre-commit` (0 over hard limit) is the
+authority, not these figures. The full matrix is unchanged at
 77 passed / 0 failed / 2 ignored (the lib target 32 passed / 1 ignored with
 `local-chat-api`), both clippy forms clean, fmt clean, and
 `regression_check.py --pre-commit` reports 0 over hard limit over the repair
