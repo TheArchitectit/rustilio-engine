@@ -197,7 +197,8 @@ enrolled and emits report lines.
 - PRG-01 (gate 21 proof-gate): the ledger now EXISTS at
   `.guardrails/openspec-proof-ledger.json` (built at close-out: 14/46 proven,
   32 unproven). The gate is FAIL on 33 proof failures (32 unproven requirements
-  + the unaccepted `__gap-manifest__`) — honestly red, never green.
+  + the unaccepted `__gap-manifest__`) — honestly red, never green. Current
+  status (`7755611`, 2026-12-26): 29/62 proven, 34 failures.
 - PRG-04 (gate 6 artifact-hygiene): now OK 688; `.github/workflows/gates.yml`
   exists, so the run-1 empty-scan failure is cleared.
 - PRG-06 (gate 9 charset): `.guardrails/charset-allowlist.json` now exists and the
@@ -216,6 +217,9 @@ enrolled and emits report lines.
 - PRG-14 (gate 26 gap-scan): now OK 688 in run 2.
 - PRG-15 (gate 29 completion-audit): still FAIL, but the authoritative run-2
   numbers are 46 requirement(s), 83 scenario(s), 0 named test(s) — not the run-1
+  (current status at `7755611`: 64 requirement rows over 62 distinct ids, 123
+  scenarios, 253 named tests, red at 43 TEST-MISSING / 24 EVIDENCE-ONLY / 3
+  TEST-NOT-RUN)
   "36 requirement(s), 56 scenario(s)".
 - PRG-16 (gate 30 openspec-validate): now OK 53, run through the openspec CLI
   directly rather than the unshipped `openspec-validate.sh` wrapper.

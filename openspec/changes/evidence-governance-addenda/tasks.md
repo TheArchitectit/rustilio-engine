@@ -245,7 +245,8 @@ the post-commit independent audit of `6f0f06f`.
   the `.github/workflows/` scan target has been tracked since `36ebf8b` and the
   runner/wired scan it needs is owned by task 5.2, and the completion-audit gate
   is still red on the 43 non-DONE rows plus framework-convention findings (see
-  the 6f0f06f audit section at the end of this file).
+  the 6f0f06f audit section at the end of this file). Row-state semantics are
+  defined in `openspec/STATE-VOCABULARY.md`.
 - [ ] 5.10 Build the fleet runner image Containerfile carrying the full Rust
   toolchain (pinned Rust 1.100.1, cargo, rustfmt, clippy, locked builds) and the
   gate toolchain (Node, Python 3, pinned gitleaks, the openspec CLI, the AIGGP
@@ -303,14 +304,16 @@ the post-commit independent audit of `6f0f06f`.
   NEVER name an unchosen license or a path that does not exist; a real tier, if
   ever introduced, is declared in `manifest.json` in the same change
   (`gate-wire-05`; PRG-05, PRG-22).
-- **Version truth — blocked on the first tag.** `VERSION` is required to equal
-  the newest `v*` tag and the CHANGELOG sections; with no authorized tag the row
-  is `BLOCKED: architect input (see evidence-governance-addenda)` (`gate-wire-03`;
-  PRG-02).
+- **Version truth — resolved at the first tag.** `VERSION` is required to equal
+  the newest `v*` tag and the CHANGELOG sections; the tag was once blocked on
+  the architect, and since `v0.1.0` (`0feaba0`) `check_version_truth.py` is OK
+  (VERSION 0.1.0 == newest tag, 1 tag documented in `CHANGELOG.md`)
+  (`gate-wire-03`; PRG-02).
 - **Proof gate — CRITICAL, now ledger-backed and honestly red.** The proof
   ledger was built at the 2026-12-25 close-out (14/46 requirements PROVEN from
   source markers; the other 32 are tracked debt: Waves 2-3/5.9 work and the
-  hardware-blocked rows). The gate FAILS on those unproven requirements plus the
+  hardware-blocked rows; current status at `7755611`, 2026-12-26: 29/62 proven,
+  34 failures). The gate FAILS on those unproven requirements plus the
   unaccepted gap manifest — and it must: `seal-gap-acceptance.py` REFUSES to seal
   a manifest whose entries are absences ("a recorded absence is a gap record, not
   a proof"), so the refusal is the honest audit answer, never a missing step.

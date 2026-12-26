@@ -127,4 +127,5 @@ Entry points for project context, standalone records, evidence, audits, and life
 - [OVERNIGHT-QUEUE.md](OVERNIGHT-QUEUE.md)
 - [SHA-PROVENANCE.md](SHA-PROVENANCE.md)
 - [SPRINTS.md](SPRINTS.md)
+- [STATE-VOCABULARY.md](STATE-VOCABULARY.md)
 - [gate-config.json](gate-config.json)

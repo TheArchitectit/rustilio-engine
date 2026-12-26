@@ -137,7 +137,7 @@ known to stay NOT_RUN or FAIL even after enrollment, the named reason is given.
 | 26 | gap-scan | OK 688 | wired-unenrolled | — |
 | 27 | id-inventory | OK 3438 | wired-unenrolled | — |
 | 28 | checksums | FAIL 688 at run 2; **OK after end-of-diff generation** — 77 digests, `gen-checksums VERIFY OK` | wired-unenrolled | generated over the git index (`gen-checksums.py generate --repo .`) after staging, then verified; the run-2 FAIL is kept here because it is what that run honestly reported |
-| 29 | completion-audit | FAIL 46 — "46 requirement(s), 83 scenario(s) — 0 named test(s)" | wired-unenrolled | task 5.9 owns the completion-audit rows; the FAIL is the honest empty-audit result |
+| 29 | completion-audit | FAIL 46 — "46 requirement(s), 83 scenario(s) — 0 named test(s)" | wired-unenrolled | the closure rows landed in `6f0f06f`; the gate stays red on the 43 non-DONE rows plus framework-convention findings (see the completion-audit disposition) |
 | 30 | openspec-validate | OK 53 | wired-unenrolled | runs via the openspec CLI (`openspec validate --all --strict`); the suite's `openspec-validate.sh` is not shipped |
 
 Counts above are the lead's, quoted as-is. The checksums row flipped from FAIL to
@@ -313,12 +313,13 @@ complete merely because a script exists.
 
 ## Proof-gate disposition (tracked debt, never a green)
 
-Current ledger state: **27/59 requirements PROVEN** from source markers;
-**32 UNPROVEN** (tracked debt — Waves 2-3/5.9 work and the hardware-blocked
-rows), plus the gap manifest itself unaccepted (33 proof failures). (The
-close-out snapshot was 14/46; the later waves raised the totals and the proven
-count without changing the 32 unproven; the GAP-DRV-09 exit added the proven
-`drv-sel-07` bound to `src/cuda_soname.rs`.) The gate FAILS on exactly those,
+Current ledger state (`7755611`, 2026-12-26): **29/62 requirements PROVEN**
+from source markers; **33 UNPROVEN** (tracked debt — the implementation-binding
+and hardware-blocked rows), plus the gap manifest itself unaccepted (34 proof
+failures). (The close-out snapshot was 14/46 with 32 unproven; the later waves
+raised the totals to 64 requirement rows over 62 distinct ids and the proven
+count to 29; the GAP-DRV-09 exit added the proven `drv-sel-07` bound to
+`src/cuda_soname.rs`.) The gate FAILS on exactly those,
 and it must:
 
 - `seal-gap-acceptance.py` REFUSES to seal a manifest whose entries are absences
@@ -362,9 +363,12 @@ named reason, never fabricated data, never a silent skip.
 - **spec-state** — NOT_RUN "no published specs found at HEAD": this change's
   specs live under `openspec/changes/*/specs/**` until the change is published;
   an empty scan is a failure, not a pass.
-- **completion-audit** — FAILs honestly at 0 named tests (`46 requirement(s),
-  83 scenario(s) — 0 named test(s)`, `TEST-MISSING: 46`); task 5.9 owns the
-  rows. The FAIL is the point until the audit rows exist.
+- **completion-audit** — red on findings, no longer on an empty scan: at
+  `7755611` the audit reads 64 requirement rows over 62 distinct ids, 123
+  scenarios, 253 named tests, and reports 43 TEST-MISSING / 24 EVIDENCE-ONLY /
+  3 TEST-NOT-RUN. The closure rows landed in `6f0f06f`; row-state semantics are
+  defined in `openspec/STATE-VOCABULARY.md`; task 5.9 stays open for the
+  framework-convention findings and the wired-scan half owned by task 5.2.
 - **openspec-validate** — runs via the openspec CLI (`openspec validate`), not
   via the suite's `openspec-validate.sh`, which is not shipped in the framework
   scripts.

@@ -11,11 +11,12 @@ rows in [`findings-ledger.md`](findings-ledger.md).
   `<!-- id: gpu-cell-NN -->`, `<!-- id: p5-nv-NN -->`, `<!-- id: ops-sha-NN -->`
   and `<!-- id: gate-wire-NN -->`, placed directly under the requirement
   heading, following the `alternate-driver-support` convention.
-- Source markers will be `// spec: <id>` on a named test, added in Wave 3 only
-  where executable code exists. This package adds no source marker because it
-  adds no code: a marker on behaviour with no test behind it is not coverage.
-  The `ops-sha` and `gate-wire` rows take markers in Wave 3.6 where the gate
-  tooling exists to carry them.
+- Source markers are `// spec: <id>` on a named test, added in Wave 3 and the
+  later closure waves only where executable code exists. This package adds no
+  source marker because it adds no code: a marker on behaviour with no test
+  behind it is not coverage. The `ops-sha` and `gate-wire` rows carry no source
+  marker because their tooling lives in the untracked framework overlay; they
+  bind their implementation paths instead (row states: `openspec/STATE-VOCABULARY.md`).
 - Until Wave 3 adds a marker or Wave 2.5 adds a disposition, the traceability
   tool reports each new ID as unhandled. That is a `NOT_RUN` row, not a pass,
   and it is the expected state of a documentation-only package.
@@ -48,7 +49,7 @@ rows in [`findings-ledger.md`](findings-ledger.md).
 | `p5-nv-05` failure of the nvdriver arm stops the row | p5-nvdriver-gate | LI-02 | 1.6 | Specification adopted. `NOT_RUN`. |
 | `ops-sha-01` every openspec package carries a provenance record | openspec-sha-provenance | PRG-01 (D-REV-5) | 5.1; 2.8 | Specification adopted; `openspec/SHA-PROVENANCE.md` is authored in this wave (a git-SHA provenance manifest); its wave row is pinned at its authored-at commit `36ebf8bc7cf4b7b66dea07dd5737239dea830369` (that commit exists and is fixed; an `UNSET` for an existing commit would be the false record — tasks 2.8/5.1), and task 5.1 re-pins every entry at the release commit. `NOT_RUN`. |
 | `ops-sha-02` evidence citations are pinned to full SHAs | openspec-sha-provenance | P0-01 (D-REV-5) | 5.1; 2.8 | Specification adopted; the P0-01 lesson is restated tree-wide. `NOT_RUN`. |
-| `ops-sha-03` the proof ledger binds requirement to source sha256 | openspec-sha-provenance | PRG-01 (D-REV-5) | 5.6; 3.6 | Specification adopted; the proof ledger exists (`.guardrails/openspec-proof-ledger.json`, 14/46 proven, 32 unproven tracked debt; `--build`/`--check`). `NOT_RUN`. |
+| `ops-sha-03` the proof ledger binds requirement to source sha256 | openspec-sha-provenance | PRG-01 (D-REV-5) | 5.6; 3.6 | Specification adopted; the proof ledger exists (`.guardrails/openspec-proof-ledger.json`; built at the 2026-12-25 close-out at 14/46 proven, now 29/62 proven at `7755611`; unproven rows remain tracked debt; `--build`/`--check`). `NOT_RUN`. |
 | `ops-sha-04` docs-only work records an explicit absence, not a proof | openspec-sha-provenance | D-REV-5 | 5.6 | Specification adopted; an absence is a GAP. `NOT_RUN`. |
 | `ops-sha-05` regeneration keeps ledgers and provenance current | openspec-sha-provenance | PRG-01 (D-REV-5) | 5.11 | Specification adopted; the rebuild ceremony is Wave 5. `NOT_RUN`. |
 | `gate-wire-01` the full gate suite runs locally and in CI | aiggp-gate-wiring | PRG-04, PRG-06, PRG-09, PRG-13, PRG-14, PRG-15, PRG-16, PRG-17 (D-REV-6) | 5.2-5.6, 5.9-5.11 | Specification adopted; the suite is wired and ran locally at close-out (23 OK / 4 FAIL / 3 NOT_RUN, `ops/ci/GATES.md`); CI is `wired-unenrolled` until the fleet runner produces report lines. `NOT_RUN`. |
@@ -111,8 +112,8 @@ surface"; the other two bind the tests named above.
 
 - Every `ops-sha-01..05` row is `NOT_RUN`: `openspec/SHA-PROVENANCE.md` (authored
   in this wave) and the proof ledger (`.guardrails/openspec-proof-ledger.json`,
-  14/46 proven, 32 unproven) now exist, but the obligations are specified and
-  tracked, not satisfied (PRG-01).
+  14/46 proven at the 2026-12-25 close-out, 29/62 proven at `7755611`) now
+  exist, but the obligations are specified and tracked, not satisfied (PRG-01).
 - The `gate-wire-01..05` rows are `NOT_RUN` on CI: the 30-gate suite is wired and
   ran locally at close-out (23 OK / 4 FAIL / 3 NOT_RUN, `ops/ci/GATES.md`) but is
   not yet enrolled in CI, the uniform report is specified but not CI-enforced, and

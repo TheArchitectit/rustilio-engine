@@ -114,7 +114,8 @@ rather than warned (O-REV-5). No other new change package is created by this
 wave.
 
 What remains future is the fleet image builder run at CI enrollment and the
-fleet-runner enrollment, plus Waves 2-4 recorded in `tasks.md`. The gate runner
+fleet-runner enrollment, plus the platform-operator tasks still open in
+`tasks.md` (5.2, 5.8, 5.9, 5.10). The gate runner
 runs every AIGGP gate locally, and the CI workflow is wired but unenrolled until
 a runner is enrolled; the close-out suite reports its real dispositions rather
 than a silent green, with the proof, version-truth and completion-audit gates

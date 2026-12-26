@@ -179,7 +179,10 @@ both carry it. The ledger exists rather than being absent —
 `.guardrails/openspec-proof-ledger.json` recorded 14 of 46 requirements proven
 and 32 unproven at close-out — and the gate is ledger-backed and honestly red:
 close-out run 2 reported 33 proof failures, the 32 unproven requirements plus
-the unaccepted `__gap-manifest__`. It is never green while a requirement is
+the unaccepted `__gap-manifest__`. Current status (`7755611`, 2026-12-26):
+29 of 62 requirements proven, 34 failures (33 unproven requirements plus the
+unaccepted `__gap-manifest__`); the count is 64 closure rows over 62 distinct
+ids after the driver and preflight tables landed. It is never green while a requirement is
 unproven or the gap manifest is unaccepted, and CI stays `wired-unenrolled`
 until an enrolled run reports.
 
@@ -232,8 +235,10 @@ dispatches the full suite from the repository root, `.github/workflows/gates.yml
 invokes it on the CI runner infrastructure, and the fleet image definition lands
 with them (`ops/ci/fleet-image/`). What stays open: the fleet image builder run
 at CI enrollment, fleet-runner enrollment (CI stays `wired-unenrolled` until an
-enrolled run reports), the Waves 2-4 work recorded in `tasks.md`, and the
-release/tag the cadence requires, which is blocked on the architect.
+enrolled run reports), the platform-operator tasks still open in `tasks.md`
+(5.2 runner wiring, 5.8 gitleaks, 5.9 a green completion-audit, 5.10 the fleet
+image build), and the hardware rows that await the pre-GPU-run checklist (the
+cadence release/tag is cut under the architect's standing authorization).
 
 ## License and the product-tiers boundary
 
@@ -386,7 +391,8 @@ proof ledger (`.guardrails/openspec-proof-ledger.json`), the local gate runner
 (`.github/workflows/gates.yml`) and the fleet image definition
 (`ops/ci/fleet-image/`). The proof gate is ledger-backed and honestly red, not
 green: 32 unproven requirements plus the unaccepted `__gap-manifest__`, 33
-proof failures at close-out. Still open: the fleet image builder run at CI
+proof failures at close-out; current status (`7755611`, 2026-12-26) is 29/62
+proven with 34 failures. Still open: the fleet image builder run at CI
 enrollment, fleet-runner enrollment (CI stays `wired-unenrolled` until an
 enrolled run reports, never green without one), the Waves 2-4 work in
 `tasks.md`, and the release/tag blocked on the architect. Twenty-eight findings
