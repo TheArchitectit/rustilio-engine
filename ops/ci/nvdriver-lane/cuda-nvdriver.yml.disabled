@@ -96,9 +96,12 @@ jobs:
           # its compact form (every non-alphanumeric character removed) is
           # exactly a placeholder word, or any placeholder word appears in it
           # as a whole word, or any multi-word placeholder phrase as a
-          # contiguous run of words. CR, tabs and every other non-alphanumeric
-          # character separate words; none is deleted (deleting one would fuse
-          # "rustilio<TAB>TBD" into a single token that matches nothing).
+          # contiguous run of words, or a placeholder word is spelled across
+          # separator runs ("T.B.D. maintainers", "N-O owner", "T B D
+          # maintainer") and the joined window equals one. CR, tabs and every
+          # other non-alphanumeric character separate words; none is deleted
+          # (deleting one would fuse "rustilio<TAB>TBD" into a single token
+          # that matches nothing).
           placeholder_words="todo|tbd|tbc|tba|unset|unknown|undefined|none|no|false|0|na|null|nil|pending|placeholder|missing|absent|unassigned|unconfigured|unverified|disabled|off|not|fill|fillme|xxx|temp|tobedone|tobedetermined|later|wip|awaiting"
           placeholder_phrases="n a|to be determined|to be done"
           for field in watchdog power restart_alerts owner window recovery; do
@@ -148,6 +151,34 @@ jobs:
               case "$wordline" in
                 *" $phrase "*) not_run "readiness record's $field field reads '$value' (placeholder phrase '$phrase')" ;;
               esac
+            done
+            # Window join: a placeholder word spelled across separator runs
+            # ("T.B.D. maintainers", "N-O owner", "W.I.P. rustilio maintainers",
+            # "T B D maintainer", "TOBE DETERMINED owner") joins back to exactly
+            # one placeholder word over a window of consecutive wordline words.
+            # Windows of two or more words only: a single word is the whole-word
+            # match above. A join longer than the longest placeholder word
+            # cannot equal one and ends the window early.
+            max_ph_len=0
+            for tok in "${placeholder_word_list[@]}"; do
+              if (( ${#tok} > max_ph_len )); then
+                max_ph_len=${#tok}
+              fi
+            done
+            read -ra wordline_words <<<"$wordline"
+            nwords=${#wordline_words[@]}
+            for ((wi = 0; wi < nwords; wi++)); do
+              join="${wordline_words[wi]}"
+              for ((wj = wi + 1; wj < nwords && wj <= wi + max_ph_len; wj++)); do
+                join+="${wordline_words[wj]}"
+                if (( ${#join} > max_ph_len )); then
+                  break
+                fi
+                case "|$placeholder_words|" in
+                  *"|$join|"*)
+                    not_run "readiness record's $field field reads '$value' (placeholder '$join' spelled across separators)" ;;
+                esac
+              done
             done
           done
           mods="$(lsmod | awk 'NR>1 {print $1}')" \

@@ -453,9 +453,10 @@ box open.
   with no default; an absent or malformed value blocks). The box still waits for
   the post-commit audit tick.
 - **2.4** — DONE. `openspec/SPRINTS.md` registers `evidence-governance-addenda`
-  as active documentation in its Active changes table, with the nvrtc,
-  strata-parity and fourteen qwen36 disposition rows in that table's registry
-  section (row positions move; cite the rows by name, not line number). Tick by
+  as active documentation in its Active changes table; the nvrtc,
+  strata-parity and fourteen qwen36 disposition rows sit in the separate
+  "Registered packages outside the active queue" table's Disposition column
+  (row positions move; cite the rows by name, not line number). Tick by
   the post-commit audit.
 - **2.5** — placeholder owners replaced. The `UNSET-D4-OPEN`/`UNSET-D5-OPEN`
   markers became the mandated `BLOCKED: architect input (see

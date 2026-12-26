@@ -9,7 +9,7 @@
 | P0.1a | Pin baseline and provenance | none | evidence writer | independent auditor | 0.5 day | Ledger complete; stop on an unlabelled fact or a snapshot used as baseline | ledger record |
 | P0.1b | Portfolio manifest and workload contracts | P0.1a | evidence writer | independent auditor | 1 day | Identity and pre-declared targets; stop on a header-only claim or invented identity | manifest and contracts |
 | P0.2a | Tri-state gate schema | P0.1a | gate writer | independent auditor | 0.5 day | Schema rejects blank, skip, stale and retry cases; stop on any implied pass | gate contract |
-| P0.2b | Gate inventory, safety and claim matrix | P0.1b and P0.2a | gate writer | independent auditor | 1 day | Every gate tri-state; `NOT_RUN` rows name blocker, owner role and expiry (an absent one is escalated to the D-4 owner (`rustilio maintainers`, expiry `2027-01-25`)); stop on a `NOT_RUN` without a named blocker, an invented owner or expiry, or an unsupported claim | inventory and safety record |
+| P0.2b | Gate inventory, safety and claim matrix | P0.1b and P0.2a | gate writer | independent auditor | 1 day | Every gate tri-state; `NOT_RUN` rows name blocker, owner role and expiry (an absent one is escalated to the D-8 owner (`rustilio maintainers`, expiry `2027-01-25`)); stop on a `NOT_RUN` without a named blocker, an invented owner or expiry, or an unsupported claim | inventory and safety record |
 
 ## Order
 

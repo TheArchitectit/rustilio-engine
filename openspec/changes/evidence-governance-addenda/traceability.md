@@ -106,9 +106,11 @@ surface"; the other two bind the tests named above.
   reported as green.
 - **Never run by this package:** any device, driver, model, network or release
   action. The `p5-nv`, `gpu-cell` and `ev-env-04` rows cannot pass without an
-  approved hardware window and a recorded authorization reference, and the
-  owner and expiry for that window are the D-4 settlement's
-  (`rustilio maintainers`, expiry `2027-01-25`).
+  approved hardware window and a recorded authorization reference. The owner and
+  expiry for that hardware window are the D-4 settlement's
+  (`rustilio maintainers`, expiry `2027-01-25`); the `ev-env-04` disposition
+  row itself is a non-hardware (docs-only-deliverable) row under the D-8
+  settlement's owner and expiry (`rustilio maintainers`, expiry `2027-01-25`).
 
 ## What is NOT_RUN now
 

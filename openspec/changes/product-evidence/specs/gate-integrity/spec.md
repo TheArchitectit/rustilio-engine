@@ -5,7 +5,7 @@ A gate record SHALL use a tri-state result and contain a gate id, head, command 
 
 #### Scenario: A prerequisite is missing
 - **WHEN** a gate cannot execute because hardware, authority, artifact or dependency is absent
-- **THEN** it is recorded `NOT_RUN` with the named blocker, owner role and expiry (an absent owner role or expiry is escalated to the D-4 owner (`rustilio maintainers`, expiry `2027-01-25`)), and the package cannot claim green
+- **THEN** it is recorded `NOT_RUN` with the named blocker, owner role and expiry (an absent owner role or expiry is escalated to the D-8 owner (`rustilio maintainers`, expiry `2027-01-25`)), and the package cannot claim green
 
 #### Scenario: A pass is claimed without evidence or with a skip
 - **WHEN** a result is blank, marked `SKIP`, or marked `PASS` without the evidence its gate type requires at the recorded head (captured command output for a runtime gate, a reviewer attestation for a documentation-review gate)

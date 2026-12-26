@@ -45,7 +45,7 @@ blocker (missing measurement, unprovisioned cell, or undelivered implementation)
   blocking only on a recorded first green run on the provisioned host), D-6
   (keep the change active until a lane exists — nvdriver is the primary GPU
   path), D-7 (no gap inventory now), D-8 (non-hardware gate debt carried under
-  the named classes, owner/expiry as D-4). The `BLOCKED: architect input` marker is
+  the named classes, owner/expiry as D-8). The `BLOCKED: architect input` marker is
   void as a decision gate and is swept from every disposition row that carried
   it. The `docs/BENCH.md` rows the lane itself must produce carry owner/expiry
   and stay `NOT_RUN`; the dev-cell fixture rows are measured and never

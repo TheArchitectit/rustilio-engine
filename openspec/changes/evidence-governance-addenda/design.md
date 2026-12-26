@@ -377,7 +377,7 @@ cell-naming clause enforces D-REV-3 (the result names a cell); and its
 run-start-identity, `NOT_RUN`-until-authorized and not-invented-owner clauses
 enforce D-REV-4 ("current" means the run-start identity was verified at the
 evidence write and the handoff, an unapproved window leaves the row `NOT_RUN`,
-and an absent owner is escalated to the D-4 owner (`rustilio maintainers`,
+and an absent owner is escalated to the D-8 owner (`rustilio maintainers`,
 expiry `2027-01-25`),
 never invented).
 
