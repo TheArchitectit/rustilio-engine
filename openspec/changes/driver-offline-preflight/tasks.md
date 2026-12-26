@@ -1,8 +1,9 @@
 # Tasks
 
-The post-commit independent audit owns every tick. The three checked rows
-(static inventory, stub removal, ledger rebuild) were ticked by the independent
-audit as inspected evidence. The cargo-evidence pause is over as of
+The post-commit independent audit owns every tick. Six boxes are checked, all
+written by the independent audits: three on inspected evidence (static
+inventory, stub removal, ledger rebuild) and three on the measured cell (the
+offline test matrix, clippy, and the cell record — the 2026-12-26 tick write). The cargo-evidence pause is over as of
 2026-12-26: the pinned 1.100.1 toolchain runs the full matrix on this host
 (77 passed / 0 failed / 2 ignored, clippy both forms clean, fmt clean), and the
 measured cell is recorded in `docs/qa/2026-12-26-g0-cargo-cell.md`. The rows

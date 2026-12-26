@@ -1,9 +1,12 @@
 # Tasks
 
-No box is checked. This package implements and re-documents the bounded loader
+This package implements and re-documents the bounded loader
 interposition in this wave; the post-commit independent audit owns every tick.
-The cargo-evidence pause is over as of 2026-12-26 (measured cell:
-`docs/qa/2026-12-26-g0-cargo-cell.md`), so the two validation rows below carry
+Fourteen boxes are checked, all written by the independent audits: the twelve
+code-and-record rows (2026-12-25 wave, incl. `exactly_one_symbol_is_interposed`)
+and the two validation rows in the 2026-12-26 tick write. The cargo-evidence
+pause is over as of 2026-12-26 (measured cell:
+`docs/qa/2026-12-26-g0-cargo-cell.md`), so the two validation rows carry
 measured dispositions; the ticks remain the independent audit's to write.
 
 ## Bound the interposition
