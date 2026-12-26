@@ -49,3 +49,23 @@ Header evidence is not proof of completeness, fit, pairing or usable context. Qu
 
 - Strict pinning costs a rebase when work moves, and tri-state gates produce visible red and `NOT_RUN` rows; that is the price of not claiming unexecuted work.
 - The manifest includes beyond-memory and partial sets, contracts declare targets before results, and no loader support or capability is implied; a candidate is a design input until identity, whole-file verification and a qualified run exist.
+
+## Source-provenance addendum (2026-12-26, P0.1b)
+
+The portfolio source review `docs/review-2026/local-models.md` formerly said
+that its repo-relative citations were reads at baseline `188dfde`. Measured
+2026-12-26: `git cat-file -e 188dfde:docs/review-2026/local-models.md` and
+`git cat-file -e 188dfde:docs/review-2026/platform-charter.md` both fail;
+neither path existed in the pinned tree. The review documents are post-pin
+material and cannot be promoted to baseline inputs by their own headers. The
+former statement is corrected in `local-models.md`; `docs/architecture.md` at
+`188dfde` supplies pinned architecture context where needed. The immutable
+pin, the four reference roles and the P0 no-model-read safety boundary do not
+change.
+
+The manifest therefore binds its reviewed portfolio to the exact authoring
+head and Git blob. Private `(dev, ino, len, mtime/ctime)` values unavailable
+in the tracked source are explicit unknowns, not invented identities or
+admission to execution. No whole-file digest is inferred from apparent size.
+The workload targets are dated before any result; the numeric sample floor
+remains the D-8 open `NOT_RUN`, not an invented pass threshold.

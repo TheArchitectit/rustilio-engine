@@ -1,9 +1,17 @@
 # Local model portfolio (review-2026)
 
 **Status:** architecture-driving portfolio review. Documentation only — no model load or execution,
-no hardware/driver action, no network, no acquisition, no commit. Repo-relative citations
-are read at baseline `188dfde`. This complements `docs/review-2026/platform-charter.md` and does
-not replace `docs/review-2026/gaps.md` or `docs/review-2026/legacy-crosswalk.md`.
+no hardware/driver action, no network, no acquisition, no commit.
+**Provenance correction (2026-12-26, `product-evidence` addendum):** the former
+header said this review was read at baseline `188dfde`, but measured
+`git cat-file -e 188dfde:docs/review-2026/local-models.md` fails: this post-pin
+path did not exist in that tree. Its companion
+`docs/review-2026/platform-charter.md` likewise fails `git cat-file -e` at
+`188dfde`; both are post-pin review documents. Tree facts here are reads of
+post-pin review text, with pinned architectural context from
+`docs/architecture.md` at `188dfde` where applicable. This file is later
+evidence and never moves the pin. It does not replace
+`docs/review-2026/gaps.md` or `docs/review-2026/legacy-crosswalk.md`.
 
 **Purpose:** treat the locally owned model store as the design substrate. The question is which
 workload families, graph shapes, layouts, state budgets and failure modes a placement-aware engine
