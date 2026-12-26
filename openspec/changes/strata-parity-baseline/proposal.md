@@ -1,6 +1,6 @@
 # Establish full Strata parity as a program
 
-**Status:** open `NOT_RUN`, owner `rustilio maintainers`, expiry `2027-01-25` (D-4 settlement) — whether
+**Status:** open `NOT_RUN`, owner `rustilio maintainers`, expiry `2027-01-25` (D-8 settlement) — whether
 this program is active or superseded by the `local-inference-2026` parity
 traceability ledger is unresolved; the owner must record the disposition.
 

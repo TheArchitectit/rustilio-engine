@@ -12,7 +12,7 @@ The engine SHALL expose one runtime contract that every accelerator backend impl
 - **THEN** the request fails with a backend error and no CPU, second device or alternate-driver result is substituted
 
 ### Requirement: Real-model device parity precedes any acceleration claim
-An accelerator SHALL be described as supporting a model only after that model's real prefill and decode produce matching output on the qualified device. A repeat run of the same artifact on the same cell SHALL produce exact deterministic token streams, the same stops and EOS. A CPU-versus-device comparison SHALL match the CPU reference's token streams, stops and EOS and finite teacher-forced logits within a tolerance declared before the run and recorded in the parity ledger; where no approved tolerance exists the parity row SHALL be NOT_RUN (owner `rustilio maintainers`, expiry `2027-01-25`, D-4 settlement), and a tolerance SHALL NOT be invented. File-header metadata SHALL NOT count as proof of completeness, fit, pairing or usable context. The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry.
+An accelerator SHALL be described as supporting a model only after that model's real prefill and decode produce matching output on the qualified device. A repeat run of the same artifact on the same cell SHALL produce exact deterministic token streams, the same stops and EOS. A CPU-versus-device comparison SHALL match the CPU reference's token streams, stops and EOS and finite teacher-forced logits within a tolerance declared before the run and recorded in the parity ledger; where no approved tolerance exists the parity row SHALL be NOT_RUN (owner `rustilio maintainers`, expiry `2027-01-25`, D-8 settlement), and a tolerance SHALL NOT be invented. File-header metadata SHALL NOT count as proof of completeness, fit, pairing or usable context. The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry.
 
 #### Scenario: Normal — real-model parity
 - **WHEN** a declared owned model runs prefill and decode on the qualified device
@@ -28,7 +28,7 @@ An accelerator SHALL be described as supporting a model only after that model's 
 
 #### Scenario: Missing tolerance — parity is not run
 - **WHEN** no approved tolerance exists for a CPU-versus-device comparison
-- **THEN** the parity row is NOT_RUN (owner `rustilio maintainers`, expiry `2027-01-25`, D-4 settlement) and no tolerance is invented
+- **THEN** the parity row is NOT_RUN (owner `rustilio maintainers`, expiry `2027-01-25`, D-8 settlement) and no tolerance is invented
 
 ### Requirement: Accelerator data transfer is measured for each cell
 A transfer result SHALL record host-to-device and device-to-host bytes, operation counts, elapsed time, achieved bandwidth and run-to-run variance for the declared cell; it SHALL NOT substitute vendor peak bandwidth or an unmeasured estimate.

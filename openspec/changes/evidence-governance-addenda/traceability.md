@@ -100,8 +100,10 @@ surface"; the other two bind the tests named above.
 - **Offline, when a build host is available:** `openspec validate --all
   --strict`, the guardrails and secret scans, and the traceability tool over the
   tracked inputs.
-- **Not run here:** every Rust gate. This host's toolchain risk is the blocker,
-  so those rows are `NOT_RUN` and are never reported as green.
+- **Not run here:** every Rust gate at the current head. The recorded 1.100.1
+  matrix is green on this host (`docs/qa/2026-12-26-g0-cargo-cell.md`); the
+  1.101.0 engine matrix is unmeasured, so those rows are `NOT_RUN` and are never
+  reported as green.
 - **Never run by this package:** any device, driver, model, network or release
   action. The `p5-nv`, `gpu-cell` and `ev-env-04` rows cannot pass without an
   approved hardware window and a recorded authorization reference, and the

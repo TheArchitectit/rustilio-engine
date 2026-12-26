@@ -1,6 +1,6 @@
 # Tasks
 
-**Status:** open `NOT_RUN`, owner `rustilio maintainers`, expiry `2027-01-25` (D-4 settlement) — whether
+**Status:** open `NOT_RUN`, owner `rustilio maintainers`, expiry `2027-01-25` (D-8 settlement) — whether
 this program stays active or is superseded by the `local-inference-2026` parity
 traceability ledger is unresolved; the owner must record the disposition before
 claiming either. The two checked boxes carry committed evidence; the remaining

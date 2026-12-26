@@ -169,8 +169,9 @@ section at the end of this file). This is a record, not a new task row.
 - [ ] 4.4 Guardrails scan and secret scan; record every finding honestly and
   never report `NOT_RUN` as green.
 
-All four are `NOT_RUN` now: this host's toolchain risk blocks the Rust gates,
-and this package executes nothing.
+All four are `NOT_RUN` now: the recorded 1.100.1 matrix is green on this host
+(`docs/qa/2026-12-26-g0-cargo-cell.md`) and the 1.101.0 engine matrix is
+unmeasured; this package executes nothing.
 
 ## Wave 5 — CI and fleet
 
@@ -451,9 +452,11 @@ box open.
   `alpha-release-discipline` no longer says "defaulting to 5" (a positive integer
   with no default; an absent or malformed value blocks). The box still waits for
   the post-commit audit tick.
-- **2.4** — DONE. `openspec/SPRINTS.md:45` registers `evidence-governance-addenda`
-  as active documentation, with the nvrtc (`:70`), strata-parity (`:71`) and
-  fourteen qwen36 (`:72-85`) disposition rows. Tick by the post-commit audit.
+- **2.4** — DONE. `openspec/SPRINTS.md` registers `evidence-governance-addenda`
+  as active documentation in its Active changes table, with the nvrtc,
+  strata-parity and fourteen qwen36 disposition rows in that table's registry
+  section (row positions move; cite the rows by name, not line number). Tick by
+  the post-commit audit.
 - **2.5** — placeholder owners replaced. The `UNSET-D4-OPEN`/`UNSET-D5-OPEN`
   markers became the mandated `BLOCKED: architect input (see
   evidence-governance-addenda)` literal or the committed `rustilio maintainers`

@@ -93,12 +93,13 @@ jobs:
           test -r "$readiness" \
             || not_run "readiness record $readiness is not readable"
           # A readiness value is refused when it is empty, a YAML null, or when
-          # any placeholder word appears in it as a whole word, or any
-          # multi-word placeholder phrase as a contiguous run of words. CR,
-          # tabs and every other non-alphanumeric character separate words;
-          # none is deleted (deleting one would fuse "rustilio<TAB>TBD" or
-          # "N/A-owner" into a single token that matches nothing).
-          placeholder_words="todo|tbd|tbc|tba|unset|unknown|undefined|none|no|false|0|na|null|nil|pending|placeholder|missing|absent|unassigned|unconfigured|unverified|disabled|off|not|fill|fillme|xxx|temp|later|wip|awaiting"
+          # its compact form (every non-alphanumeric character removed) is
+          # exactly a placeholder word, or any placeholder word appears in it
+          # as a whole word, or any multi-word placeholder phrase as a
+          # contiguous run of words. CR, tabs and every other non-alphanumeric
+          # character separate words; none is deleted (deleting one would fuse
+          # "rustilio<TAB>TBD" into a single token that matches nothing).
+          placeholder_words="todo|tbd|tbc|tba|unset|unknown|undefined|none|no|false|0|na|null|nil|pending|placeholder|missing|absent|unassigned|unconfigured|unverified|disabled|off|not|fill|fillme|xxx|temp|tobedone|tobedetermined|later|wip|awaiting"
           placeholder_phrases="n a|to be determined|to be done"
           for field in watchdog power restart_alerts owner window recovery; do
             grep -qiE "^[[:space:]]*${field}:" "$readiness" \
@@ -117,6 +118,14 @@ jobs:
             case "$value_lc" in
               ""|"~"|"-")
                 not_run "readiness record's $field field reads '$value' (empty or YAML null)" ;;
+            esac
+            # Compact whole form first: punctuation-obfuscated spellings like
+            # "T.B.D.", "T B D", "N-O", "W.I.P." and the joined "tobedetermined"
+            # collapse to one placeholder word and refuse here.
+            whole="$(printf '%s' "$value_lc" | tr -cd 'a-z0-9')"
+            case "|$placeholder_words|" in
+              *"|$whole|"*)
+                not_run "readiness record's $field field reads '$value' (empty or placeholder)" ;;
             esac
             # One space-delimited word list: every run of non-alphanumerics
             # becomes a single space and the list is space-padded, so a

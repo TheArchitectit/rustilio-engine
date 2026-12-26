@@ -3,7 +3,7 @@
 ## 1. Benchmark contract (P3.1)
 - [ ] 1.1 Pin the P0 baseline ledger and fix the pre-run manifest template.
 - [ ] 1.2 Define the cell key across model/quant, graph, context, feature state, page state and quality gate.
-- [ ] 1.3 Define prefill, TTFT, actual decode, percentile, minimum-sample and observed stop-reason rules; record the numeric sample floor as an open `NOT_RUN` with owner `rustilio maintainers`, expiry `2027-01-25` (D-4 settlement); separate cold/warm cells and record the page-cache drop method.
+- [ ] 1.3 Define prefill, TTFT, actual decode, percentile, minimum-sample and observed stop-reason rules; record the numeric sample floor as an open `NOT_RUN` with owner `rustilio maintainers`, expiry `2027-01-25` (D-8 settlement); separate cold/warm cells and record the page-cache drop method.
 - [ ] 1.4 Publish the per-model quality gate, the reproduced same-cell baseline rule with the `reproduced upstream` label, and the non-comparable rule.
 - [ ] 1.5 Record a cell for each available path, or an explicit NOT_RUN.
 
