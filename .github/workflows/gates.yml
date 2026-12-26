@@ -9,7 +9,7 @@
 #
 # Runner contract (docs/research/alternate-driver-support/04-ci-runner-infra.md,
 # section 1.1): the rustilio lane carries the labels self-hosted, Linux, X64,
-# ci-runner, fleet. runs-on below lists that documented set. It is the CPU
+# the RUSTILIO_GATE_RUNNER variable, fleet. runs-on below lists that documented set. It is the CPU
 # gate label — no card, no device work, no secrets, no deploy. See ops/ci/GATES.md
 # for the reviewed wiring contract and the per-gate local/CI status.
 #
@@ -38,7 +38,7 @@ concurrency:
 jobs:
   aiggp-gates:
     name: AIGGP gate suite
-    runs-on: [self-hosted, Linux, X64, ci-runner]
+    runs-on: [self-hosted, Linux, X64, "${{ vars.RUSTILIO_GATE_RUNNER }}"]
     timeout-minutes: 60
 
     steps:

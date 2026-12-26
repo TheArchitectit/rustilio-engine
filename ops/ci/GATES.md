@@ -50,8 +50,8 @@ operationally:
 
 | Element | Value |
 | --- | --- |
-| Runner labels | `self-hosted`, `Linux`, `X64`, `ci-runner`, `fleet` (docs/research/alternate-driver-support/04-ci-runner-infra.md Sec. 1.1) |
-| `runs-on` in the workflow | `[self-hosted, Linux, X64, ci-runner]` — the documented CPU gate label; `fleet` is left off because a repo-scoped runner only needs its own label |
+| Runner labels | `self-hosted`, `Linux`, `X64`, ``RUSTILIO_GATE_RUNNER``, `fleet` (docs/research/alternate-driver-support/04-ci-runner-infra.md Sec. 1.1) |
+| `runs-on` in the workflow | `[self-hosted, Linux, X64, `RUSTILIO_GATE_RUNNER`]` — the documented CPU gate label; `fleet` is left off because a repo-scoped runner only needs its own label |
 | Workflow | `.github/workflows/gates.yml` (push + workflow_dispatch; concurrency per ref, cancel-in-progress) |
 | Framework checkout (image path) | `/opt/devgate` |
 | `DEVGATE_ROOT` | `/opt/devgate` (set on the suite step) |
