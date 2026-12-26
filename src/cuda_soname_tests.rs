@@ -4,7 +4,7 @@
 //! bound, never the assertions themselves.
 
 use super::{ALIAS_BUFFER_BYTES, DRIVER_ALIAS, anchor, driver_soname_alias, interposed_open};
-use std::ffi::{c_char, c_int, c_void, CStr, CString};
+use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::sync::Mutex;
 
 /// One recorded loader call: the name as passed (None for a null pointer)
@@ -40,7 +40,9 @@ fn sentinel_handle() -> *mut c_void {
 /// behind, so a panic in one test cannot pollute the next.
 fn isolated() -> std::sync::MutexGuard<'static, ()> {
     static SERIAL: Mutex<()> = Mutex::new(());
-    let guard = SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let guard = SERIAL
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     take_calls();
     guard
 }
@@ -88,7 +90,10 @@ fn driver_alias_decision_table_covers_exact_name_and_near_misses() {
             Some(b"/usr/local/cuda-12.4/lib64/libcuda.so.1"),
         ),
         // Only the final component decides; the rest is prefix.
-        (b"libcuda.so.bak/libcuda.so", Some(b"libcuda.so.bak/libcuda.so.1")),
+        (
+            b"libcuda.so.bak/libcuda.so",
+            Some(b"libcuda.so.bak/libcuda.so.1"),
+        ),
         (b"//libcuda.so", Some(b"//libcuda.so.1")),
         (b"dir//libcuda.so", Some(b"dir//libcuda.so.1")),
         (b"/x/\xff/libcuda.so", Some(b"/x/\xff/libcuda.so.1")),

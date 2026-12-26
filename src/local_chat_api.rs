@@ -920,7 +920,10 @@ pub fn serve_verified_model(
     let tokenizer = Qwen36Tokenizer::load(tokenizer)?;
     let mut pack = open()?;
     let mut prefix = Vec::new();
-    (&mut pack).take(MAX_HEADER_BYTES as u64).read_to_end(&mut prefix).map_err(input)?;
+    (&mut pack)
+        .take(MAX_HEADER_BYTES as u64)
+        .read_to_end(&mut prefix)
+        .map_err(input)?;
     let index = Index::parse_prefix(&prefix, PACK_SIZE)?;
     Qwen36Chat::bind(&index)?;
     let model = FileBackedQwen36::prepare(&index, open, max_context)?;

@@ -145,9 +145,7 @@ fn resolve_nvrtc(nvrtc: &impl NvrtcSources, pin: Option<PathBuf>) -> Result<Nvrt
         // and the refusal names the pin that was tried.
         nvrtc
             .compile(&pin, crate::cuda::KERNEL, crate::cuda::ADA_ARCH)
-            .map_err(|err| {
-                staged_backend(STAGE_NVRTC_PIN, format!("{}: {err}", pin.display()))
-            })?;
+            .map_err(|err| staged_backend(STAGE_NVRTC_PIN, format!("{}: {err}", pin.display())))?;
         return Ok(NvrtcSelection::Pinned(pin));
     }
     let ordered = order_candidates(None, nvrtc.discovered());
