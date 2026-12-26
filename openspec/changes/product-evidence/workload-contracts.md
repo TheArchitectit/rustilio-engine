@@ -1,8 +1,8 @@
 # Workload contracts — product evidence (P0.1b)
 
-**Declared before results:** 2026-12-26, at authoring HEAD `bb4c94337a67383a232fdfceff3429ed74fae621`, task 1.4 of `product-evidence`. No model or device result is present in, produced for or imported into these contracts. **`result_at`: none** for every row. The independent reviewer adjudicates the declarations; the writer ticks no box.
+**Declared before results:** 2026-12-26, at artifact commit `05d65a823657a2f5e314e3dcc59076979c3b013a`, task 1.4 of `product-evidence`. No model or device result is present in, produced for or imported into these contracts. **`result_at`: none** for every row. The independent reviewer adjudicates the declarations; the writer ticks no box.
 
-**Candidate evidence:** `portfolio-manifest.md` (same authoring head) and its cited inventory blob `9af7285f07c47c76d19f56409bd15683e6c9ef7b`. Every candidate's evidence class is **inspected**; every coverage state is **header-coverage candidate**, not a verified complete asset. None is admitted to execution under P0. Hardware/device cells are separate from CPU oracle cells.
+**Candidate evidence:** `portfolio-manifest.md` (same artifact commit) and its cited inventory blob `9af7285f07c47c76d19f56409bd15683e6c9ef7b` at source revision `36ebf8bc7cf4b7b66dea07dd5737239dea830369`. Every candidate's evidence class is **inspected**; every coverage state is **header-coverage candidate**, not a verified complete asset. None is admitted to execution under P0. Hardware/device cells are separate from CPU oracle cells.
 
 ## 1. Contract rules fixed before any run
 

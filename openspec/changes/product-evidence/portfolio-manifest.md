@@ -13,11 +13,16 @@ contract exist. Header coverage does not establish a runnable asset.
 ## 1. Provenance and identity contract
 
 - **Tracked inventory source, class `inspected`:** `docs/review-2026/local-models.md`
-  at authoring HEAD `bb4c94337a67383a232fdfceff3429ed74fae621`, tracked blob
+  at source revision `36ebf8bc7cf4b7b66dea07dd5737239dea830369`, tracked blob
   `9af7285f07c47c76d19f56409bd15683e6c9ef7b`; section 2 (families), section
   2.1 (exact spans), section 3 (compact decoders), section 4 (coverage) and
   section 7 (limitations). These are inspected statements about an earlier
   private bounded-header inventory, **not** new measurements by this writer.
+  The original artifact commit is
+  `05d65a823657a2f5e314e3dcc59076979c3b013a`; its corrected local-model blob
+  is `3b21dc19b76c7bd13f3561437ddfa68aedc03f0a`. The source-revision/blob
+  citation above is a post-audit working-tree correction, not content already
+  present in that artifact commit. Neither revision is the baseline.
 - **Private underlying source, class `unverified`:** the uncommitted local
   inventory and independent private header check described in section 1's
   Source note of that file. The tracked source does not expose its path or
@@ -29,8 +34,9 @@ contract exist. Header coverage does not establish a runnable asset.
   distinction and the corrected source citation at `188dfde`; the baseline pin
   is unchanged. No inventory fact is retroactively labelled baseline evidence.
 - **Portfolio selection input, class `inspected`:**
-  `docs/review-2026/platform-charter.md` at authoring HEAD `bb4c943`, tracked
-  blob `d294ebbc8d5e252b604a51d05d60132492d8176d`, sections 6–7. Measured
+  `docs/review-2026/platform-charter.md` at source revision
+  `36ebf8bc7cf4b7b66dea07dd5737239dea830369`, tracked blob
+  `d294ebbc8d5e252b604a51d05d60132492d8176d`, sections 6–7. Measured
   2026-12-26: this path is also absent at `188dfde`; the charter is a post-pin
   planning lens, never a baseline input. Pinned architectural context comes
   from `docs/architecture.md` at `188dfde`, rather than relabelling a
