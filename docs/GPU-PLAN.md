@@ -289,13 +289,26 @@ Pascal-versus-Ada comparison is never assembled from different cells.
 
 ## Hardware envelope for all device work
 
-Hardware rows stay `NOT_RUN` under separate approvals. Every device run,
-including stock baselines and the unattended lane, is VFIO-only inside an
-isolated disposable guest on approved dedicated hardware, with exactly one
-assigned GPU. Bare-metal device work is forbidden; never use a desktop or shared
-system. Required before a window opens: verified watchdog, switched PDU, restart
-alerts, and a named owner with window and recovery authority. No driver install
-or module load occurs outside that guest. Window detail — host identity,
+Hardware rows stay `NOT_RUN` under separate approvals. Two run classes exist
+(`openspec/changes/device-parity-window-2026-12-26/`, the owner ruling of
+2026-12-26):
+
+- **Qualification, model-workload and unattended runs** — every run whose result
+  feeds a P5 row, a model-parity or performance claim, and every unattended run
+  — are VFIO-only inside an isolated disposable guest on approved dedicated
+  hardware, with exactly one assigned GPU. Bare-metal qualification work is
+  forbidden; never use a desktop or shared system. Required before such a window
+  opens: verified watchdog, switched PDU, restart alerts, and a named owner with
+  window and recovery authority.
+- **Supervised fixture-parity device-lane checks** — attended, owner-supervised,
+  single-GPU runs of the stock fixture gate on the pre-provisioned stock driver,
+  with no model artifact and no performance claim — may run on the dev host
+  under a recorded run-start readiness record (watchdog loaded and its device
+  node present, no model-server ports bound, page-cache mitigation before any
+  build, LLM stack off). Their results are labelled measured, name the cell and
+  lane, never feed a P5 row and are never cross-credited between lanes (D-REV-3).
+
+No driver install or module load occurs in either class. Window detail — host identity,
 addresses, PCI topology, serials and absolute paths — is recorded in the external
 infra-info checkout or a gitignored local `infra-info/` drop, never in this tree
 (D-REV-1). Absent these, G2, G3, G5 and device execution under G6 are `NOT_RUN`;

@@ -47,6 +47,8 @@ These are fixture integers, not text. The contextual model is genuinely prefix-s
 
 Every result above is pinned to its own artifact and input. A passing case is evidence for that exact case; it is not model support, usable context or performance.
 
+**[Benchmarks](docs/BENCH.md)** records each measured device window per cell and driver lane — the stock nvidia lane and the nvdriver lane side by side, never cross-credited. It is the growing evidence that this project works on real hardware: today the 16 GiB Ada cell's stock fixture gate passes every parity delta at zero; the nvdriver lane is honestly `NOT_RUN` until its cell is provisioned.
+
 ## Where alpha goes next
 
 The first milestone is not a feature. It is defining and reviewing P0 evidence for the proposed `local-inference-2026` plan: what is pinned, what counts as PASS, FAIL or NOT_RUN, who owns each undecided row, and where the raw artifact lives. After that comes a thin vertical slice — whole-file identity on the owned Qwen3.8 2B Q6_K calibration artifact, byte algebra on that same object, one graph's KV/recurrent state against an independent CPU oracle, then one matched prefill and decode cell with a real EOS stop. Qwen4 stays the primary target and is qualified later, not first.
