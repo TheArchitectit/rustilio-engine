@@ -21,7 +21,7 @@ A gate result is PASS, FAIL or NOT_RUN only.
 | Source revision (build tree) | `cb2b673`; `252f036` and `3b52a00` changed no compiled source (`git diff --name-only cb2b673..3b52a00` = README + openspec only), so the binary is alpha.10-equivalent | inspected |
 | Build | `cargo build --features cuda --tests`, debug profile | measured (cargo) |
 | GPU | A16 cell, sm_89, 16 GiB | measured (`check-cuda`; exact board identity in the gitignored window record) |
-| Driver (stock lane) | 580.196.07, kind = proprietary | measured (`check-cuda`; `driver=proprietary (proc_version)`) |
+| Driver (stock lane) | 580.196.07, kind = proprietary | measured (`nvidia-smi` for the version; `check-cuda` reports the kind only, `driver=proprietary (proc_version)`) |
 | NVRTC toolkit | 12.4 (system) and 13.1 (second toolkit present) | measured (`check-cuda`; `ldconfig -p`) |
 | CUDA runtime version | NOT_RUN — the engine reads no CUDA runtime version (drv-sel-04); the field is recorded as absent, not defaulted | inspected |
 | Host class | dev host, attended, owner-supervised fixture-parity class | inspected (window record) |
@@ -47,8 +47,8 @@ atol = rtol = 1e-5.
 
 The bigram/residual/contextual generation fixtures are compared CPU-vs-CUDA by
 `check-cuda 0` itself (its fixture loop prints the per-fixture parity line and
-generation). `run cuda <model>` prints only `backend=… tokens=… stop=…` and does
-no comparison, so it is not the source of any row here.
+generation). `run cuda <model>` prints only `backend=… model=… tokens=… stop=…`
+and does no comparison, so it is not the source of any parity row here.
 
 | Cell | Lane | Fixture | Parity vs CPU reference | Tokens | Evidence |
 | --- | --- | --- | --- | --- | --- |

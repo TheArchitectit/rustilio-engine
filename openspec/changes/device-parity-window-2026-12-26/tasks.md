@@ -11,7 +11,7 @@ Tick discipline: no row is ticked by this package's change commits. The independ
 ## Measured window recorded
 
 - [x] Record the 2026-12-26 stock fixture-gate parity run verbatim (device identity, 14 deltas all 0.0e0, `CUDA parity PASS atol=1e-5 rtol=1e-5`) and the three repeat wall times, labelled measured, cell = 16 GiB Ada product-qualification, lane = proprietary. Evidence needed: measured (`./target/debug/rustilio-engine check-cuda 0`, retained logs).
-- [x] Record the prepared-logit fixtures (bigram/residual/contextual) from `check-cuda 0`'s own fixture loop with their parity lines and token streams (`run cuda <model>` prints only token/stop and is not cited for parity). Evidence needed: measured.
+- [x] Record the prepared-logit fixtures (bigram/residual/contextual) from `check-cuda 0`'s own fixture loop with their parity lines and token streams (`run cuda <model>` prints only backend/model/tokens/stop and is not cited for parity). Evidence needed: measured.
 - [x] Keep the nvdriver lane NOT_RUN in every row of this window, with its blocker named (no pre-provisioned nvdriver cell yet) and no cross-credit. Evidence needed: inspected (`docs/BENCH.md`).
 - [ ] Record the NVRTC compile-success rows (real toolkit, both tests, pass/fail matrix per fixture library) and the `drv-sel-04` CUDA-runtime NOT_RUN identity row. Evidence needed: measured (retained test runs; gitignored window record).
 
@@ -39,3 +39,10 @@ Ran automatically after the landing push: 4 finder dimensions, 2 refuters per fi
 - D-REV-1: exact board model and VRAM removed from tracked text (cell label only); raw identity stays in the gitignored window record.
 - BENCH identity table: build-tree revision `cb2b673` with the no-compiled-source-change equivalence proof; uncited clock sentence replaced by a cited idle reading; "first recorded device window" qualified against the tracked 2026-12-24 out-of-envelope history record.
 - SHA-PROVENANCE new-this-wave row names its cut base `3b52a0066da5b6c45f198852ec7055612ab8e2b0`; the paragraph no longer promises a `pinned` state the package cannot reach yet.
+
+## Correction verification — 2026-12-26 (independent check of the correction commit)
+
+Ran automatically after the correction push: 13 checks, 2 refuters each, 26 agents, 892 tool calls. Twelve checks refuted by neither reviewer. One check (`run-cuda-attribution-bench`) was refuted by both reviewers on the accuracy of the replacement sentence, and its correction landed in the following commit:
+
+- `run cuda <model>` prints four fields — `backend=… model=… tokens=… stop=…` (`src/main.rs:21-27`) — so BENCH.md and the prepared-logit task row now state that exact field list; the earlier abbreviations (`backend/tokens/stop`, `token/stop`) are gone and the three package files agree.
+- The stock-lane driver version 580.196.07 is cited to `nvidia-smi` (re-measured: `580.196.07`), not to `check-cuda`, which prints only the driver kind (`driver=proprietary (proc_version)`, no version).
