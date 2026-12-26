@@ -384,3 +384,27 @@ tree exits 0.
   as `0de3b73`, and the measured cell in
   `docs/qa/2026-12-26-g0-cargo-cell.md`. The alpha.13 note's "above"
   erratum above rides alpha.14's note per the tagged-block rule.
+
+- 2026-12-26 — combined post-commit audit of `05c7cb9` (the `2b4b855`
+  corrections) and `1958e38` (the process-failure registry rows), run in the
+  single-auditor shape that replaced the retired finder/refuter fleet. Two
+  findings raised, both process-level rather than content defects: the
+  generated-timestamp-only drift in `.guardrails/openspec-proof-ledger.json`
+  (semantic rebuild identical to HEAD; verified and restored) and the
+  repository-wide cadence failure `count=27` (corrected by the alpha.14
+  recovery tag, recorded as PROC-07 in the failure registry). Everything
+  scoped was upheld at HEAD `1958e38`: checksums 77/77, spec-index,
+  version-truth, traceability (29/62 covered, 33 dispositioned, 0 unhandled),
+  `openspec validate --all --strict` 63/63, 34 release tests and the other
+  five stdlib modules, regression check over `2b4b855..1958e38` clean, a
+  D-REV-1 sweep of all 70 added lines with zero matches, and the proof gate
+  at 29/62 with the honest-red 34-failure check baseline unfixed as required.
+  The findings-ledger change is strictly append-only (15 added / 0 deleted
+  lines, PROC-01..PROC-06 at `findings-ledger.md:363-376`). All six claimed
+  `05c7cb9` fixes adjudicated SUPPORTED against the code — the D-4/D-8
+  split, the four-layer readiness guard (independently re-verified with an
+  in-memory 63-case run: 19 clean values pass, 44 placeholders refused), the
+  three measured run classes, the task-2.4 registry citation, the errata and
+  the gate-summary claims. Ticks applied: none — no commit in the pair made
+  any task row genuinely complete, and no NOT_RUN or hardware-pending
+  evidence was promoted. No task files were edited by the audit.

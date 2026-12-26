@@ -374,3 +374,28 @@ never entered the repository; they are cited as process evidence only.
 | PROC-04 | MAJOR | workstream: model-run direction | Repeatedly attempted Strata runs and packs although Strata is disabled system-wide and out of scope except reverse-engineering reference | closed by scope rule: Strata is a reverse-engineering reference only — no runs, no stack, no new naming | Strata stays off |
 | PROC-05 | MAJOR | nvdriver install step | Install exits 1 on an unsatisfied Ada GSP firmware prerequisite: `GSP_RM_OBJECT` must point at `kernel-open/nvidia/nv-kernel.o_binary` from the 580.178.04 open-kernel package; only the 580.196.07 copy is on disk | open, named: resolve the firmware prerequisite before any driver-changing run | driver-changing run classes stay gated on this row |
 | PROC-06 | MAJOR | workstream: model surface | Started a 22.85 GB network fetch of the historical pinned pack instead of checking the on-disk GGUF inventory first (owner: "what are you downloading"); the fetch failed mid-transfer and the partial was deleted | closed: the on-disk GGUF inventory is the model surface; no download without an explicit named need | look on disk first |
+
+## 2026-12-26 — status addendum and PROC-07 (append-only)
+
+Status updates to the process-failure rows above (no earlier line edited):
+
+- **PROC-02 → closed.** GPU and driver testing ran on the nvdriver primary
+  path the same day: the supervised bring-up re-verification took the A16
+  cell's GPU onto `nvidia_rs`, `nvidia-smi` returned a full board report
+  (exit 0), a custom CUDA `sm_89` vector-add passed 4/4 with exact results,
+  and the engine's `check-cuda 0` fixture gate passed 3/3 with every parity
+  delta zero (`driver=nvdriver (proc_version)`). Measured record:
+  `docs/qa/2026-12-26-nvdriver-takeover-reverify.md` and the `docs/BENCH.md`
+  window log (second bring-up window).
+- **PROC-05 → closed.** The Ada GSP firmware prerequisite was satisfied from
+  the 580.196.07 open-kernel source package (first window's recorded fix);
+  the same day's re-verified install and takeover re-used that staging. The
+  two transition-orchestration findings this stretch surfaced (stale-node
+  `char-major-195-*` autoload; sticky procfs skip) are tracked as nvdriver
+  install-path follow-ups in that clone's HANDOFF, not hidden here.
+
+New row:
+
+| Finding | Severity | Location | Issue | Disposition | Coverage |
+| --- | --- | --- | --- | --- | --- |
+| PROC-07 | MAJOR | workstream: release cadence | Window #14 ran to 28 counted changes against limit=5 during the automatic post-commit audit-correction cascade before any tag closed it; the gate's candidate refusal was the designed recovery stop | closed by the maintainer-authorized lightweight tag `v0.1.0-alpha.14` at `7227c40` (postcheck PASS `count=0`, labelled `recovered an overrun: window count=28 reached limit=5`); no history rewritten, no gate waived | release tags close windows before further change packages; every audit outcome leads to a commit, never an unbounded correction cascade without a cut |
