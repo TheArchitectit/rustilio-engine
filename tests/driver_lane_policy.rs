@@ -15,7 +15,8 @@ const PROHIBITED: &[&str] = &[
     "modprobe nvidia",
     "modprobe nvdriver",
     "rmmod nvidia",
-    "insmod ",
+    "insmod",
+    "validate_all.sh",
     "dkms install",
     "dkms add",
     "apt install nvidia",
@@ -23,13 +24,19 @@ const PROHIBITED: &[&str] = &[
     "pacman -s nvidia",
 ];
 
-/// Case-insensitive substring check; returns the matched needle.
+/// Case-insensitive substring check; returns the matched needle. Space/tab
+/// runs are collapsed first so `"modprobe  nvidia"` cannot evade the needle.
 fn violation(text: &str) -> Option<&'static str> {
     let lower = text.to_ascii_lowercase();
+    let normalized = lower
+        .split(|c: char| c == ' ' || c == '\t')
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
     PROHIBITED
         .iter()
         .copied()
-        .find(|needle| lower.contains(needle))
+        .find(|needle| normalized.contains(needle))
 }
 
 fn collect(dir: &Path, out: &mut Vec<PathBuf>) {

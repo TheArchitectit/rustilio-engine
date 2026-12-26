@@ -15,6 +15,15 @@
 > DevGate-only scanners are **inert** on this tree — the rules and the ledger
 > are staged, not enforced. No claim below depends on them, and the hardware
 > non-claim stands either way.
+>
+> **Update (2026-12-25):** `.guardrails/scope.json` (with `size_overrides`),
+> the overlay rules and the disposition ledger are now tracked on this branch
+> (`188dfde`), and the DevGate scanners run green **locally** against an
+> untracked `.devgate/` clone of the AIGGP framework (PREVENT-SUB-001: never
+> commit it). CI still runs no DevGate scanner — `specs.yml` and `docs/ci.md`
+> remain on `work/native-gates-and-bench` (PR #1) — so the accurate claim is
+> now "wired and locally enforced, not CI-enforced". The hardware non-claim
+> stands either way.
 
 **Question:** can RUSTILIO's CUDA backend run on nvdriver (the clean-room Rust
 Linux kernel driver) instead of NVIDIA's proprietary kernel module, and what
@@ -103,9 +112,9 @@ hard error, not a silent `Auto`.
 
 ## What is implemented in this branch
 
-Presence, not enforcement: the files listed here exist in the tree, but on this
-main-based branch no DevGate scanner or specs workflow runs to read them (see
-the base note). The one artifact that *does* gate is `tests/driver_lane_policy.rs`,
+Presence, with local enforcement: the files listed here exist in the tree and
+the DevGate scanners run green locally against the untracked `.devgate/` clone,
+but no specs workflow runs them in CI yet (see the base note). The one artifact that *does* gate is `tests/driver_lane_policy.rs`,
 which runs under the existing `cargo test --locked` in `scripts/check-local.sh`.
 
 - `src/driver.rs` — pure `classify`, injected `ProbeSources`, `parse_policy`,

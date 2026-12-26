@@ -685,6 +685,14 @@ not run it on a CPU host where it fails at the driver check
 
 ## 6. Install, migrate, and rollback runbook
 
+**Owner-token-gated (2026-12-25):** every step in this section mutates a host —
+AUTOLOAD, blacklists, initramfs rebuilds, reboots. It is sanctioned only for a
+future dedicated lane host under owner decisions D-4/D-7, never for the
+development workstation or build-host, and only with an explicit owner approval
+token in hand. The no-install policy scan (`tests/driver_lane_policy.rs`)
+covers `.github/workflows` and `scripts/`, **not** this prose; this header is
+the gate for it.
+
 This runbook is written for the dedicated host. It is deliberately explicit
 about **stop conditions**, because the failure mode of a driver experiment is
 often "the machine is wedged and the next step makes it worse".

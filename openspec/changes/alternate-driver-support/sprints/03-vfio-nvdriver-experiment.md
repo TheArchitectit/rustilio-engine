@@ -19,7 +19,7 @@ handoff, runs `check-cuda 0` to exit 0 with `CUDA parity PASS`.
 - The 580.178.04 pre-GSP firmware (`gp10x.fw`) fetched and SHA-256 verified.
   It is not on the development host; do not silently substitute 580.196.11.
 - nvdriver `1980a84` built for the guest kernel. `BUILD_BRIDGES=0` is required
-  when `CONFIG_MODVERSIONS` is unset (as on CachyOS 7.3.9).
+  when `CONFIG_MODVERSIONS` is unset (as on the host distribution [host-kernel]).
 - A snapshot or fresh VM you can discard. Never run this on the host desktop.
 - No `.devgate/` or CI-wiring file is needed: the only engine command here is
   `cargo run` from the branch tree.

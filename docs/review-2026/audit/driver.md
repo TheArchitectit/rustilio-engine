@@ -58,7 +58,7 @@ Local docs only; no commands executed beyond read-only `git show`/`git grep`.
 
 4. **[HIGH · stale evidence] Traceability contradicts the QA records at the same HEAD.**
    `traceability.md:36-37` says "all recorded CUDA evidence is offline Ada (compute_89)
-   compilation" and "No cell … hardware-verified"; `docs/qa/2026-12-24-cuda-device-parity-build-host.md`
+   compilation" and "No cell … hardware-verified"; `docs/qa/2026-12-24-cuda-device-parity-[dev-host].md`
    documents a real device run (rc=0, every delta 0, "closes the 'no device execution'
    gap") and `...nvrtc-generation-selection...` a second device run. `traceability.md`
    rows drv-sel-02/-05 say "no device run" while those docs exist. Correction:
@@ -68,7 +68,7 @@ Local docs only; no commands executed beyond read-only `git show`/`git grep`.
 5. **[MEDIUM · unreconciled change] nvrtc-generation-selection is implemented but not
    planned.** Code `src/nvrtc_compat/{mod,discovery}.rs`, `src/cuda_soname.rs`,
    markers in `src/cuda.rs:92`, and the device proof in
-   `docs/qa/2026-12-24-nvrtc-generation-selection-build-host.md` (reports `nvrtc=12.4`)
+   `docs/qa/2026-12-24-nvrtc-generation-selection-[dev-host].md` (reports `nvrtc=12.4`)
    exist, yet `openspec/changes/nvrtc-generation-selection/tasks.md` is all `[ ]`,
    and there is no `traceability.md`, `sprint-plan.md`, `sprints/`, capability plan, or
    `spec-dispositions.json` row for `nvrtc-sel-*`; `gate-config.json` is empty
@@ -89,7 +89,7 @@ Local docs only; no commands executed beyond read-only `git show`/`git grep`.
    revision. Correction: record current HEAD and re-cite/re-run.
 
 8. **[MEDIUM · inventory mismatch] "Development host" GPU referent conflicts.** `README:18-21`
-   says the dev host has GP102 (`10de:1b06`) + GP104 (`10de:1b80`) and they are NOT
+   says the dev host has GP102 (`[pci-id-0]`) + GP104 (`[pci-id-1]`) and they are NOT
    valid CI targets; the only host with execution evidence (`docs/qa/*`) is the recorded
    Ada RTX 4080 SUPER `sm_89` host. Correction: name the actual host(s) and current card
    inventory; reconcile "no valid CI target" with Sprint 04's dedicated host.
@@ -102,7 +102,7 @@ Local docs only; no commands executed beyond read-only `git show`/`git grep`.
 10. **[LOW · command validity] Host-specific/unportable commands in runbooks.**
     an absolute per-user `openspec` path (`sprints/01:44`, `tasks.md:50`) and
     `git -C <external-infra-checkout> apply --check` (`sprints/01:45`) only work on one
-    box; `sprints/02:34` mixes `pacman -Q cuda` (Arch/CachyOS) with `dpkg -l`
+    box; `sprints/02:34` mixes `pacman -Q cuda` (Arch/the host distribution) with `dpkg -l`
     (Ubuntu). Correction: require `openspec` on PATH, pass the infra checkout as a
     variable, and note both package managers.
 
@@ -133,8 +133,8 @@ Local docs only; no commands executed beyond read-only `git show`/`git grep`.
 
 | `path` | status | evidence / issue |
 | --- | --- | --- |
-| `docs/qa/2026-12-24-cuda-device-parity-build-host.md` | reviewed | real Ada device PASS; source `776354e` ≠ HEAD; pass-line uses correct 0.00001 form (gap #7) |
-| `docs/qa/2026-12-24-nvrtc-generation-selection-build-host.md` | reviewed | proves nvrtc=12.4 cell; the change's tasks stay unchecked (gap #5) |
+| `docs/qa/2026-12-24-cuda-device-parity-[dev-host].md` | reviewed | real Ada device PASS; source `776354e` ≠ HEAD; pass-line uses correct 0.00001 form (gap #7) |
+| `docs/qa/2026-12-24-nvrtc-generation-selection-[dev-host].md` | reviewed | proves nvrtc=12.4 cell; the change's tasks stay unchecked (gap #5) |
 | `openspec/changes/alternate-driver-support/design.md` | reviewed | "frozen line" literal wrong (#2); "not on code" wrong (#13) |
 | `openspec/changes/alternate-driver-support/proposal.md` | reviewed | scope/non-claims consistent; impact "probe only executed evidence" stale vs QA (#4) |
 | `openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md` | reviewed | drv-sel-04 overstates version/runtime reporting (#3); others aligned |

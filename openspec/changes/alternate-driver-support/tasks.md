@@ -34,9 +34,11 @@ Rules:
   document into a completion claim.
 
 Local gate (run from the repo root). This branch is main-based (off `origin/main`
-`244db17`), so a clean clone has no `.devgate/`, no
-`.github/workflows/specs.yml`, no `docs/ci.md`, and no `.guardrails/scope.json`.
-The gate therefore splits in two.
+`244db17`). Since `188dfde` (2026-12-25) a clean clone carries the wiring
+`.guardrails/` overlay (`scope.json`, rule files, dispositions) but still has
+no `.devgate/` (local untracked clone, PREVENT-SUB-001), no
+`.github/workflows/specs.yml`, and no `docs/ci.md`. The gate therefore splits
+in two.
 
 (a) Gates that run on this branch:
 
