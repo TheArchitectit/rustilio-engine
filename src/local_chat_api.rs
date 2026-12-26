@@ -842,13 +842,8 @@ fn one_header<'a>(req: &'a Request, name: &'static str) -> Option<&'a str> {
     matches.next().is_none().then(|| found.value.as_str())
 }
 
-/// Open a whole packed artifact and authorize every later read of it. The file
-/// is hashed once at startup into a per-chunk SHA-256 table plus the whole-file
-/// digest; its handle is retained. Each factory call re-checks dev, inode, size,
-/// mtime and ctime on that retained handle and the pinned path's dev/inode, then
-/// hands out a `VerifiedPack`. The pack re-hashes every covering chunk before
-/// copying requested bytes, so a rewrite the open-time metadata check cannot see
-/// still fails closed. A swap or rewrite fails closed.
+/// Open a whole packed artifact and authorize every later read of it: hashed
+/// once at startup, then re-checked against the recorded dev/inode and stamp.
 fn open_verified_pack(
     pack: &std::path::Path,
     pack_size: u64,
@@ -899,7 +894,7 @@ fn open_verified_pack(
         // Serve from a verified open file description of the artifact inode
         // (`/proc/self/fd` of the retained handle): the path is never resolved to
         // open a read handle, and each read re-hashes the chunks it serves from.
-        VerifiedPack::reopen(&packed, table.clone())
+        VerifiedPack::reopen(&packed, (recorded.0, recorded.1), table.clone())
     })
 }
 
@@ -911,7 +906,8 @@ pub fn serve_verified_model(
     port: u16,
     max_context: usize,
 ) -> crate::Result<()> {
-    use crate::{gguf::Index, qwen36_chat::Qwen36Chat};
+    use crate::gguf::{Index, MAX_HEADER_BYTES};
+    use crate::qwen36_chat::Qwen36Chat;
     const PACK_SIZE: u64 = 22_853_663_008;
     const PACK_SHA: &str = "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1";
     fn input(error: io::Error) -> Error {
@@ -922,7 +918,10 @@ pub fn serve_verified_model(
     }
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
     let tokenizer = Qwen36Tokenizer::load(tokenizer)?;
-    let index = Index::inspect_open(open()?.file())?;
+    let mut pack = open()?;
+    let mut prefix = Vec::new();
+    (&mut pack).take(MAX_HEADER_BYTES as u64).read_to_end(&mut prefix).map_err(input)?;
+    let index = Index::parse_prefix(&prefix, PACK_SIZE)?;
     Qwen36Chat::bind(&index)?;
     let model = FileBackedQwen36::prepare(&index, open, max_context)?;
     let backend = QwenAnswer {

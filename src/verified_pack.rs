@@ -35,7 +35,7 @@ impl DigestTable {
     /// caller authorized; every byte in `0..len` is hashed.
     pub(crate) fn scan(file: &mut File, len: u64) -> crate::Result<Self> {
         let chunk = CHUNK_BYTES as u64;
-        if len / chunk > usize::MAX as u64 {
+        if len / chunk >= usize::MAX as u64 {
             return Err(Error::Backend(
                 "verified pack: artifact too large to index".into(),
             ));
@@ -89,16 +89,20 @@ pub(crate) struct VerifiedPack {
 
 impl VerifiedPack {
     /// Reopen the retained handle through `/proc/self/fd` — a fresh open file
-    /// description of the same inode — and confirm it still names the verified
-    /// dev/inode. Reads then go through positional reads on `fd`.
-    pub(crate) fn reopen(retained: &File, table: Arc<DigestTable>) -> crate::Result<Self> {
+    /// description of the same inode — and confirm it still names the
+    /// startup-recorded `dev`/`inode`. Reads then go through positional reads on
+    /// `fd`.
+    pub(crate) fn reopen(
+        retained: &File,
+        recorded: (u64, u64),
+        table: Arc<DigestTable>,
+    ) -> crate::Result<Self> {
         use std::os::fd::AsRawFd;
         use std::os::unix::fs::MetadataExt;
         let via = std::path::PathBuf::from(format!("/proc/self/fd/{}", retained.as_raw_fd()));
         let fd = File::open(&via).map_err(problem)?;
-        let want = retained.metadata().map_err(problem)?;
         let got = fd.metadata().map_err(problem)?;
-        if (want.dev(), want.ino()) != (got.dev(), got.ino()) {
+        if recorded != (got.dev(), got.ino()) {
             return Err(Error::Backend(
                 "verified pack: reopen no longer names the verified inode".into(),
             ));
@@ -119,6 +123,7 @@ impl VerifiedPack {
     /// The underlying verified open file description. The cursor of this handle
     /// is never used by `Read`/`Seek` (those use positional reads and a private
     /// offset), so a caller may inspect it without disturbing a cursor.
+    #[cfg(test)]
     pub(crate) fn file(&self) -> &File {
         &self.fd
     }
@@ -199,11 +204,39 @@ mod tests {
         (0..len).map(|i| (i.wrapping_mul(31) ^ 0x5a) as u8).collect()
     }
 
+    fn recorded(file: &std::fs::File) -> (u64, u64) {
+        use std::os::unix::fs::MetadataExt;
+        let meta = file.metadata().unwrap();
+        (meta.dev(), meta.ino())
+    }
+
     fn reopen(path: &std::path::Path, len: u64) -> (std::fs::File, VerifiedPack) {
         let mut retained = std::fs::File::open(path).unwrap();
         let table = Arc::new(DigestTable::scan(&mut retained, len).unwrap());
-        let pack = VerifiedPack::reopen(&retained, table).unwrap();
+        let pack = VerifiedPack::reopen(&retained, recorded(&retained), table).unwrap();
         (retained, pack)
+    }
+
+    #[test]
+    fn reopen_refuses_a_mismatched_recorded_identity() {
+        let dir = unique_dir("identity");
+        let path = dir.join("pack.bin");
+        let bytes = content(32);
+        std::fs::write(&path, &bytes).unwrap();
+
+        let mut retained = std::fs::File::open(&path).unwrap();
+        let table = Arc::new(DigestTable::scan(&mut retained, bytes.len() as u64).unwrap());
+        let (dev, ino) = recorded(&retained);
+        let err = match VerifiedPack::reopen(&retained, (dev, ino ^ 1), table) {
+            Ok(_) => panic!("a mismatched recorded identity must be refused"),
+            Err(err) => err,
+        };
+        assert!(
+            format!("{err:?}").contains("no longer names the verified inode"),
+            "{err:?}"
+        );
+
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -245,7 +278,8 @@ mod tests {
         std::fs::write(&path, &bytes).unwrap();
 
         let (retained, mut first) = reopen(&path, bytes.len() as u64);
-        let mut second = VerifiedPack::reopen(&retained, first.table.clone()).unwrap();
+        let mut second =
+            VerifiedPack::reopen(&retained, recorded(&retained), first.table.clone()).unwrap();
 
         let mut a = [0u8; 4];
         first.read_exact(&mut a).unwrap();

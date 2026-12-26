@@ -54,10 +54,9 @@ here rather than hidden.
 - No requirement changes; evidence is inspected, cargo `NOT_RUN` while builds
   are paused.
 - Bytes the consumer reads through the reader are bound to the startup hash.
-  One consumer read is not: the GGUF header/index prefix (up to the 32 MiB
-  `MAX_HEADER_BYTES`) is parsed from the retained handle via
-  `VerifiedPack::file`, not through the reader, so that prefix is consumed
-  without a chunk re-hash — a residual left open.
+  The GGUF header/index prefix (up to the 32 MiB `MAX_HEADER_BYTES`) is read
+  through the same reader onto that path, then parsed with
+  `Index::parse_prefix`, so the prefix is no longer a bypass.
 
 ## Evidence
 

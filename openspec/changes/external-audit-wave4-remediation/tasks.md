@@ -45,6 +45,9 @@ decision. No device, driver, model or download action.
   Evidence needed: inspected; cargo `NOT_RUN` (builds paused).
 - [ ] Document the `/proc/self/fd` procfs requirement wherever the pack
   factory is described for operators. Evidence needed: inspected.
+- [ ] Parse the GGUF header/index prefix through the verified reader (AUD-03
+  residual from the 84e7e6a audit). Evidence needed: inspected; cargo
+  `NOT_RUN` (builds paused).
 
 ## Post-commit audit — 9423c4b (2026-12-26)
 

@@ -23,8 +23,8 @@ audit of 9423c4b.
   correct fix — a per-chunk digest table from the startup pass and a
   `VerifiedPack` factory reader whose every read re-hashes the covering chunks,
   refusing with `InvalidData` — and the task rows in `tasks.md` carry the
-  implementation, though the GGUF header/index prefix is still parsed from the
-  retained handle rather than through the reader.
+  implementation, and the GGUF header/index prefix is read through the reader
+  before `Index::parse_prefix`.
 - `procfs-required-for-pack-reopen` (documented): the read reopen uses
   `/proc/self/fd`, so it needs procfs mounted; it fails closed with a
   `Backend` error elsewhere rather than falling back to a path open.
