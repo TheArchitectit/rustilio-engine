@@ -32,8 +32,8 @@ measured dispositions; the ticks remain the independent audit's to write.
 
 ## Validation
 
-- [ ] `cargo test --locked --features cuda` for the nine `cuda_soname` tests. Evidence: measured 2026-12-26 -- the lib target runs 17/17, and the recorder tests passed a 40-run parallel stress 40/40 after the race fix below (`docs/qa/2026-12-26-g0-cargo-cell.md`).
-- [ ] `cargo clippy --locked --features cuda` clean. Evidence: measured 2026-12-26 -- clean, and the CI-shaped `--all-targets -- -D warnings` form is clean as well.
+- [x] `cargo test --locked --features cuda` for the nine `cuda_soname` tests. Evidence: measured 2026-12-26 -- the lib target runs 17/17, and the recorder tests passed a 40-run parallel stress 40/40 after the race fix below (`docs/qa/2026-12-26-g0-cargo-cell.md`).
+- [x] `cargo clippy --locked --features cuda` clean. Evidence: measured 2026-12-26 -- clean, and the CI-shaped `--all-targets -- -D warnings` form is clean as well.
 
 ## Notes
 
@@ -87,3 +87,12 @@ cell: `docs/qa/2026-12-26-g0-cargo-cell.md`. Test line numbers cited earlier in
 this file predate the fix and the tree-wide rustfmt commit `0de3b73`; the
 proof-ledger rebuild in the record commit re-binds the changed sources. No row
 is ticked here.
+
+### Tick write (2026-12-26)
+
+The independent post-commit audit cycle over `7140fab..ba670b8` (audits of
+`fc5c09d`/`0de3b73`/`7140fab`, `34cd629`, `3adfad2`, `f5f50f3`, `adcb428`,
+`ba670b8`) justified the two validation-row ticks above on the measured cell
+`docs/qa/2026-12-26-g0-cargo-cell.md` (matrix 77 passed / 0 failed / 2 ignored;
+clippy both forms clean; fmt clean; the post-split re-measure at `34cd629` and
+its corrections). No implementation row in this package was ticked.

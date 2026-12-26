@@ -51,10 +51,10 @@ single-toolkit cell (`docs/qa/2026-12-26-g0-cargo-cell.md`).
 
 ## Validation
 
-- [ ] `cargo test --locked --features cuda` for the new offline tests (the preflight test targets are `#![cfg(feature = "cuda")]`, so the default feature set runs none of them). Evidence: measured 2026-12-26 at the cell head -- 77 passed / 0 failed / 2 ignored across the matrix, including the preflight targets; the 2 ignored real-toolkit tests are measured separately in `docs/qa/2026-12-26-g0-cargo-cell.md`.
-- [ ] `cargo clippy --locked --features cuda` clean. Evidence: measured 2026-12-26 -- clean, and the CI-shaped `--all-targets -- -D warnings` form is clean as well.
+- [x] `cargo test --locked --features cuda` for the new offline tests (the preflight test targets are `#![cfg(feature = "cuda")]`, so the default feature set runs none of them). Evidence: measured 2026-12-26 at the cell head -- 77 passed / 0 failed / 2 ignored across the matrix, including the preflight targets; the 2 ignored real-toolkit tests are measured separately in `docs/qa/2026-12-26-g0-cargo-cell.md`.
+- [x] `cargo clippy --locked --features cuda` clean. Evidence: measured 2026-12-26 -- clean, and the CI-shaped `--all-targets -- -D warnings` form is clean as well.
 - [x] Rebuild the proof ledger (`python3 .devgate/scripts/openspec_proof_gate.py --root . --build`) after the openspec content changes. Evidence needed: inspected -- the ledger was rebuilt in this pass; it binds the changed source hashes.
-- [ ] Record the measured test cell in `docs/qa/`. Evidence: measured 2026-12-26 -- the cell is `docs/qa/2026-12-26-g0-cargo-cell.md`.
+- [x] Record the measured test cell in `docs/qa/`. Evidence: measured 2026-12-26 -- the cell is `docs/qa/2026-12-26-g0-cargo-cell.md`.
 
 ## Re-adjudication (2026-12-26) — cargo pause over, table states re-derived
 
@@ -92,3 +92,12 @@ Cargo validation for the rows whose evidence was re-derived above is measured
 at the cell head (2026-12-26, `docs/qa/2026-12-26-g0-cargo-cell.md`); the
 untouched implementation rows keep their `Evidence needed:` text. No device,
 driver or transfer runs in G0 at all.
+
+### Tick write (2026-12-26)
+
+The independent post-commit audit cycle over `7140fab..ba670b8` (audits of
+`fc5c09d`/`0de3b73`/`7140fab`, `34cd629`, `3adfad2`, `f5f50f3`, `adcb428`,
+`ba670b8`) justified the three validation-row ticks above on the measured cell
+`docs/qa/2026-12-26-g0-cargo-cell.md` (matrix 77 passed / 0 failed / 2 ignored;
+clippy both forms clean; fmt clean; the post-split re-measure at `34cd629` and
+its corrections). No implementation row and no drv-pf-01 row was ticked.
