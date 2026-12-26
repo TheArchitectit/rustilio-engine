@@ -128,9 +128,11 @@ tree exits 0.
     `4a0b1b56b0403ec96582bc88dd96582afcee4ea9`,
     `b0ea8a6bf6d6fc1b77a102087db1ad1ab83dcee8` and
     `c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3`.
-  - A failure-registry row records the silent-inline-flag failure class with
-    the gate-wired compile test as its regression, so the registry and the
-    prevention suite agree about what guards it.
+  - A failure-registry row records the silent-inline-flag failure class; its
+    named regression is the compile test
+    (`PatternRuleTests.test_every_enabled_pattern_rule_compiles`) — the
+    `run_gate` wiring test is `PatternRuleGateTests.test_run_gate_reports_the_inert_rule`,
+    named in the erratum below.
   Suite size after this commit: `python3 -B -m unittest tests.test_prevention`
   reports `Ran 18 tests` `OK`; the gate prints `PASS prevention gate: rows=2`.
   The module is 596 lines, under the 600-line hard limit.
@@ -179,3 +181,29 @@ tree exits 0.
     `tests/prevention_rules.py` (imported dual-mode: script path and package
     path), so the gate module is 535 lines; the suite reports `Ran 19 tests`
     `OK` and the gate `PASS prevention gate: rows=2 named_tests=2`.
+
+- 2026-12-26 — post-commit audit of `cfeed88`, 5 findings raised, 4 confirmed
+  (1 refuted). Corrections landed here:
+  - **Rules with no regex field were still fail-open (MEDIUM).** The shape
+    check covered the top level only; an overlay whose rules were metadata
+    (`{}`, a misspelled `regex` field, both fields null) loaded zero compiled
+    patterns and passed. An enabled rule must now carry a non-empty string
+    `pattern` or `forbidden_context`, and an overlay that yields zero compilable
+    enabled rules fails closed.
+  - **A severitiless or unknown-severity rule was inert (LOW).** The scanner
+    loads only `critical`/`error`/`warning`; an enabled rule outside that set
+    now fails closed by name instead of compiling into a rule the scanner
+    drops.
+  - **The sibling import broke a by-path caller (MEDIUM).** The dual-mode
+    fallback used an absolute import that needs `tests/` on `sys.path`;
+    `tests/test_prevention_gate.py` loads the gate by path under a synthetic
+    top-level name, so `python3 -B -m unittest tests.test_prevention_gate`
+    failed. The fallback now loads the sibling with
+    `importlib.util.spec_from_file_location`, so no caller's `sys.path`
+    matters. All four invocation modes pass: the suite, the gate script, the
+    by-path suite and the by-path script.
+  - **Two durable record lines restated the corrected wording (LOW).** The
+    bd5640b record and the traceability row now name the compile test as the
+    row's regression and point at the erratum for the gate-wiring regression.
+  Suite size: `Ran 19 tests` `OK`, gate `PASS prevention gate: rows=2
+  named_tests=2`; the gate module is 547 lines.

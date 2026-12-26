@@ -25,12 +25,19 @@ import unittest
 from unittest import mock
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-try:  # run as a script (the gate) or imported as tests.test_prevention (the suite)
+try:  # imported as tests.test_prevention (the suite)
     from .prevention_rules import (PATTERN_RULES_REL, node_rule_regex_errors,
                                    pattern_rule_gate_errors, rule_regex_errors)
-except ImportError:
-    from prevention_rules import (PATTERN_RULES_REL, node_rule_regex_errors,
-                                  pattern_rule_gate_errors, rule_regex_errors)
+except ImportError:  # script path, or a by-path loader with no package context
+    import importlib.util
+    _spec = importlib.util.spec_from_file_location(
+        "prevention_rules", Path(__file__).resolve().parent / "prevention_rules.py")
+    _rules = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_rules)
+    PATTERN_RULES_REL = _rules.PATTERN_RULES_REL
+    node_rule_regex_errors, pattern_rule_gate_errors = (_rules.node_rule_regex_errors,
+                                                        _rules.pattern_rule_gate_errors)
+    rule_regex_errors = _rules.rule_regex_errors
 REGISTRY_REL = ".guardrails/failure-registry.jsonl"
 WORKFLOWS_REL = ".github/workflows"
 BASE = "c14714639a3c10e298026248d7d398d03fc423d7"  # fixed alpha base
@@ -459,7 +466,8 @@ class PatternRuleGateTests(unittest.TestCase):
     def test_inert_rule_fails_the_gate_by_name(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self._root_with_rules(tmp, [
-                {"rule_id": "PREVENT-TST-001", "pattern": "(?i)foo", "enabled": True}])
+                {"rule_id": "PREVENT-TST-001", "pattern": "(?i)foo", "enabled": True,
+                 "severity": "warning"}])
             errors = pattern_rule_gate_errors(root)
             self.assertTrue(any("PREVENT-TST-001" in error and "Node RegExp" in error
                                 for error in errors), errors)
@@ -469,7 +477,7 @@ class PatternRuleGateTests(unittest.TestCase):
             self.assertEqual([], pattern_rule_gate_errors(tmp))
             root = self._root_with_rules(tmp, [
                 {"rule_id": "PREVENT-TST-002", "pattern": r"\b[Aa][Kk][Ii][Aa]\b",
-                 "enabled": True}])
+                 "enabled": True, "severity": "warning"}])
             self.assertEqual([], pattern_rule_gate_errors(root))
 
     def test_unreadable_rules_file_fails_closed(self):
@@ -480,8 +488,11 @@ class PatternRuleGateTests(unittest.TestCase):
             self.assertTrue(any("fail closed" in error for error in errors), errors)
 
     def test_wrong_shaped_rules_file_fails_closed(self):
-        shapes = ("{}", '{"rules": []}', '{"rules": ""}', "[1, 2]",
-                  '{"rules": [1]}', '{"rules": [{"rule_id": "PREVENT-TST-003", "pattern": 7}]}')
+        shapes = ("{}", '{"rules": []}', '{"rules": ""}', "[1, 2]", '{"rules": [1]}',
+                  '{"rules": [{"rule_id": "PREVENT-TST-003", "pattern": 7}]}',
+                  '{"rules": [{}]}', '{"rules": [{"rule_id": "X", "regex": "x"}]}',
+                  '{"rules": [{"rule_id": "X", "pattern": "foo", "severity": "info"}]}',
+                  '{"rules": [{"rule_id": "X", "enabled": false, "pattern": "("}]}')
         with tempfile.TemporaryDirectory() as tmp:
             root = self._root_with_rules(tmp, [])
             for shape in shapes:
@@ -493,7 +504,8 @@ class PatternRuleGateTests(unittest.TestCase):
     def test_run_gate_reports_the_inert_rule(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self._root_with_rules(tmp, [
-                {"rule_id": "PREVENT-TST-001", "pattern": "(?i)foo", "enabled": True}])
+                {"rule_id": "PREVENT-TST-001", "pattern": "(?i)foo", "enabled": True,
+                 "severity": "warning"}])
             (root / "spec.md").write_text("synthetic\n", encoding="utf-8")
             registry = root / REGISTRY_REL
             registry.parent.mkdir(parents=True, exist_ok=True)

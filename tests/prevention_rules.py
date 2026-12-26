@@ -71,6 +71,7 @@ def rule_regex_errors(root) -> list[str]:
     if not isinstance(data, dict) or not isinstance(data.get("rules"), list) or not data["rules"]:
         return [f"{PATTERN_RULES_REL} must carry a non-empty 'rules' list; fail closed"]
     errors: list[str] = []
+    compiled = 0
     for rule in data["rules"]:
         if not isinstance(rule, dict):
             errors.append(f"{PATTERN_RULES_REL}: every rule must be an object; fail closed")
@@ -78,14 +79,22 @@ def rule_regex_errors(root) -> list[str]:
         if rule.get("enabled") is False:
             continue
         rule_id = rule.get("rule_id", "PREVENT-?")
-        for field in ("pattern", "forbidden_context"):
-            value = rule.get(field)
-            if value is None:
-                continue
+        if rule.get("severity") not in ("critical", "error", "warning"):
+            errors.append(f"{rule_id}: severity {rule.get('severity')!r} is not "
+                          f"critical/error/warning; the scanner would drop this rule (fail closed)")
+        fields = [field for field in ("pattern", "forbidden_context")
+                  if isinstance(rule.get(field), str) and rule[field].strip()]
+        if not fields:
+            errors.append(f"{rule_id}: must carry a string pattern or forbidden_context; fail closed")
+            continue
+        for field in fields:
             try:
-                re.compile(value)
+                re.compile(rule[field])
+                compiled += 1
             except (re.error, TypeError) as exc:
                 errors.append(f"{rule_id}: {field} is not a valid regex ({exc})")
+    if not compiled and not errors:
+        errors.append(f"{PATTERN_RULES_REL}: no enabled rule supplied a pattern; fail closed")
     if errors:
         return errors
     errors.extend(node_rule_regex_errors(root))
