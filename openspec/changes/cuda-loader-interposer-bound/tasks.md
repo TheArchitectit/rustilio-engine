@@ -7,7 +7,8 @@ code-and-record rows (2026-12-25 wave, incl. `exactly_one_symbol_is_interposed`)
 and the two validation rows in the 2026-12-26 tick write. The cargo-evidence
 pause is over as of 2026-12-26 (measured cell:
 `docs/qa/2026-12-26-g0-cargo-cell.md`), so the two validation rows carry
-measured dispositions; the ticks remain the independent audit's to write.
+measured dispositions. No box remains unchecked in this file; any future row
+follows the same rule — only the independent audit writes ticks.
 
 ## Bound the interposition
 
@@ -51,8 +52,11 @@ the anchor call sites, and every real-library or device result stays
 The post-commit independent audit ticked the eleven code-and-record rows on the
 inspected evidence the adjudication accepted: the `# Bound` module doc, the
 alias-table removal with the two-line pointer at `src/cuda.rs:420-421`, the
-`interposed_open`/`dlopen` split, the five `cuda_soname` tests (decision table,
-prefix preservation, forwarded-alias-first, anchor call sites, single export),
+`interposed_open`/`dlopen` split, the four `cuda_soname` tests it closed
+(decision table, prefix preservation, forwarded-alias-first, anchor call
+sites) — the `exactly_one_symbol_is_interposed` row was ticked separately by
+the post-fix audit note below, making twelve code-and-record rows in the
+2026-12-25 wave in total —
 addendum #4 in
 `driver-offline-preflight`, the dated GAP-DRV-09 status line in
 `docs/review-2026/gaps.md`, the `SHA-PROVENANCE.md` row, and the proof-ledger
