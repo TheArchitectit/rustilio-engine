@@ -12,9 +12,9 @@ follows the same rule — only the independent audit writes ticks.
 
 ## Bound the interposition
 
-- [x] Add the `# Bound` module-doc section stating the limits read from the code: only the byte-exact final path component `libcuda.so` redirects; the rewrite is path-preserving to `libcuda.so.1`; the original name is retried on an alias-open failure; `flags` and a null filename are forwarded; no other symbol is interposed; the anchor requirement stands with a source test pinning its call sites. Implemented on code at `src/cuda_soname.rs:13-41`; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
+- [x] Add the `# Bound` module-doc section stating the limits read from the code: only the byte-exact final path component `libcuda.so` redirects; the rewrite is path-preserving to `libcuda.so.1`; the original name is retried on an alias-open failure; `flags` and a null filename are forwarded; no other symbol is interposed; the anchor requirement stands with a source test pinning its call sites. Implemented on code at `src/cuda_soname.rs:19-51` (the `# Bound` module-doc section; measured `13-41` at the authoring commit, re-anchored after the 2026-12-26 rewrites); statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
 - [x] Remove the duplicated alias table from `src/cuda.rs` and leave a two-line pointer comment at the owning test module (`src/cuda.rs:420-421`). Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
-- [x] Split the interposer so the forward is testable: `interposed_open` (`src/cuda_soname.rs:98-116`) takes the real loader as a function pointer; the exported `dlopen` (`:87-93`) only resolves it and delegates. Behaviour unchanged. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
+- [x] Split the interposer so the forward is testable: `interposed_open` (`src/cuda_soname.rs:146-164`) takes the real loader as a function pointer; the exported `dlopen` (`:135-141`, `#[unsafe(no_mangle)]` at `:135`) only resolves it and delegates. Behaviour unchanged. (Measured at the authoring commit as `:98-116` / `:87-93`; re-anchored after the 2026-12-26 rewrites.) Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
 
 ## Enumerate the bound with an always-run test
 
@@ -91,7 +91,9 @@ registered as `FAIL-SONAME-TEST-RACE` in `.guardrails/failure-registry.jsonl`
 with the named regression test
 `PreventionRegressionTests.test_interposer_recorder_is_test_isolated`. Measured
 cell: `docs/qa/2026-12-26-g0-cargo-cell.md`. Test line numbers cited earlier in
-this file predate the fix and the tree-wide rustfmt commit `0de3b73`; the
+this file predate the fix and the tree-wide rustfmt commit `0de3b73`; source
+ranges too — the two re-anchored ranges above carry both spellings; any other
+cited range predates the 2026-12-26 rewrites. The
 proof-ledger rebuild in the record commit re-binds the changed sources. No row
 is ticked here.
 
