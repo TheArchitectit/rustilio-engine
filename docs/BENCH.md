@@ -43,7 +43,7 @@ atol = rtol = 1e-5.
 | Cell | Lane | Result | deltas | wall | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | A16 | stock | **PASS** | 14 fixture results, all `max_abs_delta=0.00000000e0` | 0.18 s / 0.19 s / 0.18 s (3 runs) | measured |
-| A16 | nvdriver | **NOT_RUN** | — | — | blocker: no pre-provisioned nvdriver cell yet |
+| A16 | nvdriver | **NOT_RUN** | — | — | blocker: no pre-provisioned nvdriver cell yet (`openspec/changes/nvdriver-cell-provisioning`; owner `rustilio maintainers`, expiry `2027-01-25` — D-4 settled 2026-12-26) |
 
 ## Prepared-logit fixtures — inside `check-cuda 0`
 
@@ -83,7 +83,7 @@ preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
 | --- | --- | --- | --- |
 | A16 | stock | Real-model prefill/decode parity vs CPU reference (declared tolerance in the parity ledger) | NOT_RUN — needs an owned model artifact under a qualification envelope |
 | A16 | stock | Host↔device transfer bytes, counts, achieved bandwidth, run-to-run variance | NOT_RUN — same |
-| A16 | nvdriver | Every measurement above | NOT_RUN — no pre-provisioned nvdriver cell yet (the named resume goal) |
+| A16 | nvdriver | Every measurement above | NOT_RUN — no pre-provisioned nvdriver cell yet (the named resume goal; `openspec/changes/nvdriver-cell-provisioning`, owner `rustilio maintainers`, expiry `2027-01-25` — D-4 settled 2026-12-26) |
 
 ## How a row is added
 

@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-26T15:55:05Z",
+ "generated": "2026-12-26T16:02:00Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -626,7 +626,7 @@
   "matched-benchmark": {},
   "nvdriver-ci-lane": {
    "drv-lane-01": {
-    "spec": "openspec/changes/alternate-driver-support/specs/nvdriver-ci-lane/spec.md",
+    "spec": "openspec/changes/nvdriver-cell-provisioning/specs/nvdriver-ci-lane/spec.md",
     "sources": []
    },
    "drv-lane-02": {

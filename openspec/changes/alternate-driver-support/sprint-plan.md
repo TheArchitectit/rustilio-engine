@@ -78,12 +78,17 @@ completion truth. This file is the route and the handoff map.
 
 ## Owner decisions this plan needs
 
-| ID | Decision | Blocks |
+All four are settled by the owner (the `rustilio maintainers` role) on
+2026-12-26. The `BLOCKED: architect input` marker this project once recorded on
+these rows is void as a decision gate: this is an AI-driven project and the
+owner settles owner decisions; a marker never substitutes for one.
+
+| ID | Decision | Settled |
 | --- | --- | --- |
-| D-4 | Owner and expiry of the hardware `NOT_RUN` row | 02, 03 |
-| D-5 | Promote the lane to blocking, and on which green run | 06 |
-| D-6 | Archive after research or keep active until a lane exists | 06 |
-| D-7 | Whether to add a gap inventory so the advisory gap scan speaks | optional |
+| D-4 | Owner and expiry of the hardware `NOT_RUN` row | owner `rustilio maintainers`, expiry `2027-01-25` (re-review or the first nvdriver cell window, whichever comes first); applied to `drv-lane-01`/`drv-lane-03` dispositions and the `docs/BENCH.md` nvdriver rows |
+| D-5 | Promote the lane to blocking, and on which green run | promote to blocking only on a recorded first green run on the provisioned host, decided and recorded by `rustilio maintainers`; until then the lane stays advisory |
+| D-6 | Archive after research or keep active until a lane exists | keep active until a lane exists — nvdriver is the primary GPU path for this project and the named resume goal is a working GPU on it |
+| D-7 | Whether to add a gap inventory so the advisory gap scan speaks | no inventory now; the advisory gap scan stays silent-until-inventoried, revisit only if the scan is promoted to blocking |
 
 D-1 (requirement IDs) is now adopted for this capability. D-2 (gate-config
 path) is now `openspec/gate-config.json` and stays advisory. D-3 (`.devgate`

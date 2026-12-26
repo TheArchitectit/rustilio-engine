@@ -49,15 +49,35 @@ jobs:
       - name: Host preflight (fail closed)
         run: |
           set -euo pipefail
-          test -c /dev/nvidiactl
-          test -c /dev/nvidia0
-          test -c /dev/nvidia-uvm
-          test "$(cat /sys/module/nvidia/initstate)" = "live"
-          test "$(cat /sys/module/nvidia_uvm/initstate)" = "live"
-          lsmod | grep -q '^nvidia_rs'
-          ! lsmod | grep -qE '^nvidia(_uvm|_modeset|_drm)?\b'
+          # Every missing prerequisite records NOT_RUN with a named owner
+          # (drv-lane-01) and executes no GPU step. Identity is the loaded
+          # nvidia_rs module plus exact-name absence of the proprietary family
+          # in lsmod; the nvidia/nvidia_uvm initstate names are ambiguous
+          # sysfs shims under nvdriver and are never identity evidence
+          # (research 02-cuda-path-compatibility.md:335; driver audit item 1).
+          not_run() {
+            {
+              echo "gate: NOT_RUN"
+              echo "owner: rustilio maintainers"
+              echo "reason: $1"
+              echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            } >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+            echo "::error::NOT_RUN: $1"
+            exit 1
+          }
+          mods="$(lsmod | awk 'NR>1 {print $1}')"
+          echo "$mods" | grep -qx nvidia_rs \
+            || not_run "nvidia_rs is not loaded (nvdriver lane)"
+          for m in nvidia nvidia_uvm nvidia_modeset nvidia_drm; do
+            if echo "$mods" | grep -qx "$m"; then
+              not_run "proprietary module $m is loaded; the lane requires it unloaded"
+            fi
+          done
+          for node in /dev/nvidiactl /dev/nvidia0 /dev/nvidia-uvm; do
+            test -c "$node" || not_run "missing device node $node"
+          done
           if dmesg 2>/dev/null | grep -qiE 'Oops|Xid|Devinit DMA retained|GSP-RM not confirmed'; then
-            echo "::error::host dmesg has a stop condition"; exit 1
+            not_run "host dmesg has a stop condition"
           fi
           nvidia-smi -L
           nvidia-smi --query-gpu=name,driver_version,compute_cap \

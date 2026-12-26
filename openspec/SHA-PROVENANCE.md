@@ -104,7 +104,8 @@ records provenance, not proof.
 
 ## Summary
 
-62 packages: **16 pinned**, **46 recorded-no-citations**, **0 new-this-wave**.
+63 packages: **16 pinned**, **46 recorded-no-citations**, **1 new-this-wave**
+(`nvdriver-cell-provisioning`, cut from `9b3367cf03e8d9568f65b9f7b8795dea8050c319`).
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
   `cuda-loader-interposer-bound`, `device-parity-window-2026-12-26`,
@@ -189,6 +190,7 @@ records provenance, not proof.
 | alternate-driver-support | 775561141eb10664e0c5de386cd1274a6d838039 | 2026-12-26 | 6c90caa1d2140725a9cfecef1ae25d03c288249f | pinned |
 | cuda-loader-interposer-bound | 6f0f06faf518668a6da25cc017de31c02ffcabfd | 2026-12-26 | d9d1c95074581678daee1ed767a4c76878703553 | pinned |
 | device-parity-window-2026-12-26 | c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3 | 2026-12-26 | 3b52a0066da5b6c45f198852ec7055612ab8e2b0 | pinned |
+| nvdriver-cell-provisioning | 9b3367cf03e8d9568f65b9f7b8795dea8050c319 | 2026-12-26 | 9b3367cf03e8d9568f65b9f7b8795dea8050c319 | new-this-wave |
 | driver-offline-preflight | 775561141eb10664e0c5de386cd1274a6d838039 | 2026-12-26 | 107c1110a4d2defad8a6c8e91f38e81ead25d367,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,a03e4123f42357c3dded2f2abe719704ac4284ce,e7edb3195ac005f44141638325e726735cdc3973 | pinned |
 | evidence-governance-addenda | 7894bef273ed07aa3077abba6cd4964d50e868ba | 2026-12-26 | 0feaba0753ccb52d0b001f899c73848c39e49f7a,188dfdea0f5a984d3d601fccac968eb017c4ef3e,36ebf8bc7cf4b7b66dea07dd5737239dea830369,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,6f0f06faf518668a6da25cc017de31c02ffcabfd,83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8,eede05f113235712688fa46277ad60c5e03406c9 | pinned |
 | inkling2-coda-continuation | 4ca27d0816dfddf81c70ebdc2612c471d5b3f696 | 2026-12-22 | none | recorded-no-citations |
