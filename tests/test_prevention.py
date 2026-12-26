@@ -310,6 +310,21 @@ class PreventionRegressionTests(unittest.TestCase):
     def test_disabled_template_is_allowed(self):
         body = "name: CUDA nvdriver acceptance\non:\n  push:\njobs: {}\n"
         self.assertEqual([], self._scan("cuda-nvdriver.yml.disabled", body))
+    def test_interposer_recorder_is_test_isolated(self):
+        source = (ROOT / "src/cuda_soname_tests.rs").read_text(encoding="utf-8")
+        blocks, current = [], None
+        for line in source.splitlines():
+            if line.startswith("fn "):
+                current = []
+                blocks.append((line, current))
+            elif current is not None:
+                current.append(line)
+        recording = [(name, body) for name, body in blocks
+                     if any("interposed_open(" in line for line in body)]
+        self.assertEqual(3, len(recording), [name for name, _ in recording])
+        for name, body in recording:
+            self.assertTrue(any("isolated()" in line for line in body),
+                            f"serialize the shared recorder: {name}")
 
 class PatternRuleTests(unittest.TestCase):
     def test_every_enabled_pattern_rule_compiles(self):

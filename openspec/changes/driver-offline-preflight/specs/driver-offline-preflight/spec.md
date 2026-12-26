@@ -184,10 +184,10 @@ Any stub or fixture on the preflight path that is not a fail-closed proof SHALL 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| drv-pf-01 | PARTIAL | `src/driver/preflight.rs` | NOT_RUN — no test asserts the preflight-before-CUDA-init ordering or the no-init-after-refusal clause; both scenarios are structural review only, and builds are paused (page-cache investigation) |
+| drv-pf-01 | PARTIAL | `src/driver/preflight.rs` | no test asserts the preflight-before-CUDA-init ordering or the no-init-after-refusal clause; both scenarios are structural review only (the cargo-evidence pause is over as of 2026-12-26 — `docs/qa/2026-12-26-g0-cargo-cell.md` — and does not close this gap; the missing ordering test is the tracked follow-up) |
 | drv-pf-02 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
-| drv-pf-03 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
-| drv-pf-04 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
+| drv-pf-03 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path measured 2026-12-26 against real CUDA 13.1; the discovery assertion binds a single-toolkit cell — `docs/qa/2026-12-26-g0-cargo-cell.md`) |
+| drv-pf-04 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path measured 2026-12-26 against real CUDA 13.1 and 12.4 pins — `docs/qa/2026-12-26-g0-cargo-cell.md`) |
 | drv-pf-05 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/driver.rs` |
 | drv-pf-06 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
 | drv-pf-07 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` |

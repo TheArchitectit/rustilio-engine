@@ -2,8 +2,9 @@
 
 No box is checked. This package implements and re-documents the bounded loader
 interposition in this wave; the post-commit independent audit owns every tick.
-Heavy Rust builds are paused on this host (page-cache investigation), so no
-cargo-driven proof was executed and no row may be closed by plan text.
+The cargo-evidence pause is over as of 2026-12-26 (measured cell:
+`docs/qa/2026-12-26-g0-cargo-cell.md`), so the two validation rows below carry
+measured dispositions; the ticks remain the independent audit's to write.
 
 ## Bound the interposition
 
@@ -31,8 +32,8 @@ cargo-driven proof was executed and no row may be closed by plan text.
 
 ## Validation
 
-- [ ] `cargo test --locked --features cuda` for the five `cuda_soname::tests`. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
-- [ ] `cargo clippy --locked --features cuda` clean. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
+- [ ] `cargo test --locked --features cuda` for the five `cuda_soname::tests`. Evidence: measured 2026-12-26 -- the lib target runs 17/17, and the recorder tests passed a 40-run parallel stress 40/40 after the race fix below (`docs/qa/2026-12-26-g0-cargo-cell.md`).
+- [ ] `cargo clippy --locked --features cuda` clean. Evidence: measured 2026-12-26 -- clean, and the CI-shaped `--all-targets -- -D warnings` form is clean as well.
 
 ## Notes
 
@@ -62,3 +63,27 @@ written.
 - 2026-12-25 (post-fix audit): independent post-commit audit ticked `exactly_one_symbol_is_interposed` at HEAD `cce13f5` (fix `a5b8f38`, parent). Static mirror over `src/cuda_soname.rs` (295 lines): the `#[test]` fn spans `:274-294` with no `#[ignore]`, the module holds exactly 5 `#[test]` fns, and replicating the test's scan (`lines()` -> `trim_start` -> `starts_with` on the `concat!` needles) yields `#[unsafe(no_mangle)]` = 1 (line 86, the exported `dlopen`; the `//!` doc at `:34` and the `let` literal at `:276` do not start with the attribute) and `#[export_name` = 0, so both assertions (1 and 0) hold and the test is the failing test for a second `no_mangle` export the row claims. The tick was added for this row only; cargo proof remains NOT_RUN(builds paused). Evidence: measured (source-text scan); cargo NOT_RUN(builds paused).
 - 2026-12-25 (post-commit audit of fd1fca9): the five interposer tests moved to `src/cuda_soname_tests.rs` (declared `#[cfg(test)] #[path]` at `src/cuda_soname.rs:125-127`), the edition-2024 `#[unsafe(export_name)]` needle added, and GAP-DOC-02 re-derived; no row was ticked or unticked (`exactly_one_symbol_is_interposed` stays ticked on the prior evidence, which the move and the widened needle do not void). Gates: gen-checksums verify PASS (77 checksums); proof gate honest state (build 27/59, check 33 expected failures = 32 unproven + `__gap-manifest__`); spec-index PASS; version-truth PASS; regression_check PASS over `fd1fca9^..fd1fca9` (0 over hard limit); check-release PASS at pristine `fd1fca9` (the audit worktree is dirty by design with the rebuilt ledger plus pre-existing doc edits); D-REV-1 deny sweep CLEAN over all 255 added lines. Prose-only falsities in the commit's own re-derivations were corrected in place: the declaration citations now read `src/cuda_soname.rs:125-127` (design/proposal/traceability), the "126 lines" figures now read 127 (design.md and this package's driver-offline-preflight addendum), the retry citation now reads `:115` (design and traceability), the un-narrowed-count claim now reads 2 not 3, the None-arm citation now reads `:51`, and the re-derivation's recompile citation now reads `src/cuda.rs:113-116`. Evidence: measured (source-text within git); cargo NOT_RUN(builds paused).
 - 2026-12-25 (post-commit audit of cb3fcae/d9d1c95): docs-only wave (GAP-DOC-01 and GAP-DOC-03 exits, the fd1fca9 audit prose corrections, and the alpha.6 README note; annotated tag `v0.1.0-alpha.6` -> `d9d1c95074581678daee1ed767a4c76878703553`); no row was ticked or unticked. Verified the corrections against HEAD source: declaration at `src/cuda_soname.rs:125-127` with the file at 127 lines, un-narrowed `#[unsafe(no_mangle)]` count 2, None arm `:51`, retry `:115`, recompile `src/cuda.rs:113-116`, `compute_*` at `src/cuda.rs:61,105`, and PACK_SIZE/PACK_SHA at `src/local_chat_api.rs:907-908`. Prose-only falsities corrected in place: GAP-DOC-03 status now cites `src/local_chat_api.rs:907-908`, its Location now reads `docs/qwen36-gguf.md:10`, GAP-DOC-01 Location names the live gates (`02:60-61`, `05:25-28`, `04:31,178,918`), GAP-DOC-02 Location points at the re-derivation (`02:7,23`), and `03-engine-integration-design.md:170` now cites `src/cuda.rs:61,105`; the commit message's DRV-03 status-line claim is inaccurate (no DRV-03 status line exists) but is not amendable in this read-only audit. Gates: proof-gate build 27/59 (32 unproven) with the expected 33-failure check, spec-index PASS (716), check-release PASS count=0 limit=5 latest=v0.1.0-alpha.6 head=d9d1c95 (run on pristine HEAD content, then the prose edits re-applied). Evidence: measured (source-text within git and gate output); cargo NOT_RUN(builds paused).
+
+### Addendum #5 (2026-12-26) — the recorder tests raced; fix and regression row
+
+First execution of the whole `cuda_soname` test module found a defect this
+package's records could not have seen while builds were paused: the three
+loader-recording tests (`interposer_forwards_the_alias_first_then_the_original_name`,
+`interposer_preserves_the_directory_prefix_and_non_utf8_bytes`,
+`interposer_forwards_unchanged_when_the_alias_exceeds_the_stack_bound`) share
+the process-global `CALLS` recorder while the harness runs tests on parallel
+threads. The first parallel run failed 2 of 17 with the other test's fixture
+inside `take_calls()`; a 40-run stress measured 13 failures. Fix `fc5c09d`:
+each test holds `isolated()` (a static serial mutex) for its whole body and the
+acquisition drains residue, so a panic in one test cannot pollute the next;
+post-fix the same stress is 0/40 and the full matrix is 77 passed / 0 failed /
+2 ignored. The same commit retires the `1 as *mut c_void` doubles in favour of
+`std::ptr::dangling_mut::<c_void>()`, because the CI-shaped
+`-D warnings` clippy form failed 5 times on `manual_dangling_ptr`. The defect is
+registered as `FAIL-SONAME-TEST-RACE` in `.guardrails/failure-registry.jsonl`
+with the named regression test
+`PreventionRegressionTests.test_interposer_recorder_is_test_isolated`. Measured
+cell: `docs/qa/2026-12-26-g0-cargo-cell.md`. Test line numbers cited earlier in
+this file predate the fix and the tree-wide rustfmt commit `0de3b73`; the
+proof-ledger rebuild in the record commit re-binds the changed sources. No row
+is ticked here.

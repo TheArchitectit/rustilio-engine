@@ -359,3 +359,28 @@ tree exits 0.
   proposal.md/traceability.md citation and the `enabled !== false` + same-id
   merge backing. No task row changed state; no requirement changed.
   gitleaks remains `NOT_RUN` (binary absent).
+
+- 2026-12-26 — combined post-commit audit of `a06f93b` (the `6c897f7`
+  corrections) and `19cf6f7` (Release v0.1.0-alpha.13), 2 findings raised,
+  2 confirmed (neither refuter refuted), none refuted. Both describe one
+  defect: the alpha.13 note in `README.md` carries the owed correction to
+  alpha.12's "three rules were silently inert" — the count is corrected to
+  two rewrite strings — but says "the tagged alpha.12 note above", while
+  the newest-first layout puts alpha.12 below (the alpha.6 record at
+  `README.md:110` uses "below" correctly). The note block is tagged and is
+  never rewritten post-tag: recorded here as erratum, and the
+  v0.1.0-alpha.14 note carries the corrected "below" wording. The integrity
+  dimension upheld both commits: README-only release commit, tag
+  `v0.1.0-alpha.13` light and at `19cf6f7` (never moved), `check-release`
+  PASS count=0 latest=v0.1.0-alpha.13 at HEAD, no task row ticked, no
+  registry row edited, and the itemisation bullet `a06f93b` added splits
+  the attribution by commit exactly as `git show` hunk positions show. No
+  GitHub Release object was created for alpha.13 and none is authorized.
+  gitleaks remains `NOT_RUN` (binary absent).
+
+- 2026-12-26 — cell note for the cargo-gate work in the same window: the
+  interposer recorder race and the clippy sentinel fix are recorded as
+  `FAIL-SONAME-TEST-RACE` (fix `fc5c09d`), the tree-wide rustfmt close-out
+  as `0de3b73`, and the measured cell in
+  `docs/qa/2026-12-26-g0-cargo-cell.md`. The alpha.13 note's "above"
+  erratum above rides alpha.14's note per the tagged-block rule.
