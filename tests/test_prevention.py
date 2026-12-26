@@ -9,8 +9,10 @@ named regression_test; a name resolves only against unittest classes DEFINED IN
 THIS MODULE. Exit codes: 0 pass, 1 failure, 2 usage. The static regression
 blocks ANY .yml/.yaml under .github/workflows/ whose filename or text carries the
 cuda-nvdriver basename or an nvdriver / nvidia_rs / GPU-lane marker, regardless
-of trigger; a .yml.disabled template and unrelated CI are allowed. It never
-dispatches or touches the network, and leaves the underlying safety defects open.
+of trigger; a .yml.disabled template and unrelated CI are allowed. It compiles
+every enabled overlay rule under Python re and the scanner's Node RegExp (the
+scanner silently skips a rule that fails to compile). It never dispatches or
+touches the network, and leaves the underlying safety defects open.
 """
 from __future__ import annotations
 import json
@@ -20,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY_REL = ".guardrails/failure-registry.jsonl"
@@ -125,6 +128,20 @@ def rule_regex_errors(root) -> list[str]:
                 errors.append(f"{rule_id}: {field} is not a valid regex ({exc})")
     errors.extend(node_rule_regex_errors(root))
     return errors
+def pattern_rule_gate_errors(root) -> list[str]:
+    """Gate-side wiring for the overlay rule compile check.
+
+    An enabled rule neither engine can compile fails the gate by name (the
+    scanner would swallow the error and run the rule inert); no rules file
+    means nothing to compile; an unreadable file fails closed.
+    """
+    rules_path = Path(root) / PATTERN_RULES_REL
+    if not rules_path.is_file():
+        return []
+    try:
+        return [f"pattern rule: {error}" for error in rule_regex_errors(root)]
+    except (OSError, ValueError) as exc:
+        return [f"pattern rule: {PATTERN_RULES_REL} could not be read ({exc}); fail closed"]
 def parse_registry(text: str):
     rows, errors = [], []
     for lineno, raw in enumerate(text.splitlines(), 1):
@@ -314,6 +331,7 @@ def run_gate(root, *, base: str = BASE, registry_path=None, test_cases=None):
             errors.extend(f"line {lineno} regression_test {name}: {problem}" for problem in problems)
         else:
             executed += 1
+    errors.extend(pattern_rule_gate_errors(root))
     errors.extend(registry_history_errors(root, base))
     errors.extend(disk_extends_head(root, disk))
     if errors:
@@ -387,12 +405,12 @@ def node_matches(pattern: str, samples) -> list[bool]:
     return json.loads(result.stdout)
 
 class RewrittenDriverRuleTests(unittest.TestCase):
-    """Pin the semantics of the two driver rules that inline (?i) had silenced.
+    """Pin the semantics of the two driver rules inline (?i) had silenced.
 
     PREVENT-DRV-002 pattern and forbidden_context and PREVENT-DRV-003 pattern
-    were rewritten from inline (?i) to explicit [Aa] classes so both Python re
-    and Node RegExp (guardrails-scan.mjs) compile them. These samples pin the
-    same alternatives, boundaries and case-insensitivity the old strings had.
+    were rewritten to explicit [Aa] classes so both Python re and Node RegExp
+    (guardrails-scan.mjs) compile them; these samples pin the alternatives,
+    boundaries and case-insensitivity the old strings had.
     """
 
     POSITIVES = {
@@ -403,10 +421,19 @@ class RewrittenDriverRuleTests(unittest.TestCase):
             "PRODUCTION-READY ON the cell",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
             "production-ready on the cell",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
             "PrOdUcTiOn-ReAdY oN the cell",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "fully supported",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "FULLY SUPPORTED",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "driver-verified on the lane",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "DRIVER VERIFIED on the lane",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "verified support for the lane",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "VERIFIED SUPPORT",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "hardware verified on the A16 cell",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "production ready on the cell",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
         ),
         ("PREVENT-DRV-002", "forbidden_context"): (
             "NOT_RUN (gitleaks absent)",
             "not_run awaiting an owner",
+            "NOT RUN awaiting an owner",
             "pending",
             "PENDING",
             "not yet measured",
@@ -417,6 +444,8 @@ class RewrittenDriverRuleTests(unittest.TestCase):
             "scenario",
         ),
         ("PREVENT-DRV-003", "pattern"): (
+            "nvidia-installer --silent",
+            "NVIDIA-INSTALLER --silent",
             "dkms install",
             "DkMs InStAlL",
             "dkms add",
@@ -434,38 +463,134 @@ class RewrittenDriverRuleTests(unittest.TestCase):
             "PACMAN -SS NVIDIA",
         ),
     }
+    # ASCII negatives only: outside that class Python's \b and \w are Unicode-aware
+    # while Node's are ASCII, so engine parity is claimed for this sample set alone.
     NEGATIVES = {
-        ("PREVENT-DRV-002", "pattern"): ("verified the checksum",),
+        ("PREVENT-DRV-002", "pattern"): (
+            "verified the checksum",
+            "unverified support",
+            "driver verification",
+        ),
+        ("PREVENT-DRV-003", "pattern"): (
+            "nvidia-smi",
+            "dkms status",
+            "modprobe snd_hda_intel",
+            "apt-get remove nvidia-driver",
+            "pacman -Q nvidia-utils",
+            "insmod foo.bin",
+        ),
     }
 
-    def test_rewritten_rules_match_samples_under_python(self):
+    def test_every_positive_matches_under_both_engines(self):
         rules = load_rules(ROOT)
         for (rule_id, field), samples in self.POSITIVES.items():
-            compiled = re.compile(rules[rule_id][field])
-            for sample in samples:
+            pattern = rules[rule_id][field]
+            compiled, matches = re.compile(pattern), node_matches(pattern, samples)
+            for sample, matched in zip(samples, matches):
                 self.assertIsNotNone(compiled.search(sample),
                                      f"{rule_id} {field} should match {sample!r}")
-
-    def test_rewritten_rules_match_samples_under_node(self):
-        rules = load_rules(ROOT)
-        for (rule_id, field), samples in self.POSITIVES.items():
-            matches = node_matches(rules[rule_id][field], samples)
-            for sample, matched in zip(samples, matches):
                 self.assertTrue(matched, f"{rule_id} {field} should match {sample!r} under Node RegExp")
 
-    def test_negative_sample_matches_neither_engine(self):
-        pattern = load_rules(ROOT)["PREVENT-DRV-002"]["pattern"]
-        sample = "verified the checksum"
-        self.assertIsNone(re.compile(pattern).search(sample),
-                          f"PREVENT-DRV-002 pattern must not match {sample!r}")
-        self.assertFalse(node_matches(pattern, [sample])[0],
-                         f"PREVENT-DRV-002 pattern must not match {sample!r} under Node RegExp")
+    def test_every_negative_matches_neither_engine(self):
+        rules = load_rules(ROOT)
+        for (rule_id, field), samples in self.NEGATIVES.items():
+            pattern = rules[rule_id][field]
+            compiled, matches = re.compile(pattern), node_matches(pattern, samples)
+            for sample, matched in zip(samples, matches):
+                self.assertIsNone(compiled.search(sample),
+                                  f"{rule_id} {field} must not match {sample!r}")
+                self.assertFalse(matched, f"{rule_id} {field} must not match {sample!r} under Node RegExp")
 
-    def test_every_enabled_rule_compiles_under_node(self):
-        errors = node_rule_regex_errors(ROOT)
-        self.assertEqual([], errors,
-                         "enabled pattern rule does not compile under Node RegExp: "
-                         + "; ".join(errors))
+    def test_both_engines_agree_on_every_sample(self):
+        rules = load_rules(ROOT)
+        for (rule_id, field), positives in self.POSITIVES.items():
+            pattern = rules[rule_id][field]
+            samples = list(positives) + list(self.NEGATIVES.get((rule_id, field), ()))
+            python = [re.compile(pattern).search(sample) is not None for sample in samples]
+            self.assertEqual(python, node_matches(pattern, samples),
+                             f"{rule_id} {field}: Python re and Node RegExp disagree on one of {samples!r}")
+
+class PatternRuleGateTests(unittest.TestCase):
+    """The compile check must reach the enforced gate, not only the suite."""
+
+    ROW = {
+        "failure_id": "FAIL-TST-001", "timestamp": "2026-12-26T00:00:00Z",
+        "category": "config", "severity": "low", "error_message": "synthetic row",
+        "root_cause": "synthetic row", "affected_files": ["spec.md"],
+        "fix_commit": "0" * 40, "regression_pattern": "synthetic",
+        "prevention_rule": "synthetic", "status": "active", "evidence": "synthetic",
+        "spec_path": "spec.md", "regression_test": "PreventionRegressionTests.test_unrelated_workflow_is_allowed",
+    }
+
+    def _root_with_rules(self, tmp, rules):
+        root = Path(tmp)
+        (root / PATTERN_RULES_REL).parent.mkdir(parents=True, exist_ok=True)
+        (root / PATTERN_RULES_REL).write_text(json.dumps({"rules": rules}), encoding="utf-8")
+        return root
+
+    def test_inert_rule_fails_the_gate_by_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root_with_rules(tmp, [
+                {"rule_id": "PREVENT-TST-001", "pattern": "(?i)foo", "enabled": True}])
+            errors = pattern_rule_gate_errors(root)
+            self.assertTrue(any("PREVENT-TST-001" in error and "Node RegExp" in error
+                                for error in errors), errors)
+
+    def test_flagless_rule_passes_and_absent_file_is_empty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual([], pattern_rule_gate_errors(tmp))
+            root = self._root_with_rules(tmp, [
+                {"rule_id": "PREVENT-TST-002", "pattern": r"\b[Aa][Kk][Ii][Aa]\b",
+                 "enabled": True}])
+            self.assertEqual([], pattern_rule_gate_errors(root))
+
+    def test_unreadable_rules_file_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root_with_rules(tmp, [])
+            (root / PATTERN_RULES_REL).write_text("{not json", encoding="utf-8")
+            errors = pattern_rule_gate_errors(root)
+            self.assertTrue(any("fail closed" in error for error in errors), errors)
+
+    def test_run_gate_reports_the_inert_rule(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root_with_rules(tmp, [
+                {"rule_id": "PREVENT-TST-001", "pattern": "(?i)foo", "enabled": True}])
+            (root / "spec.md").write_text("synthetic\n", encoding="utf-8")
+            registry = root / REGISTRY_REL
+            registry.parent.mkdir(parents=True, exist_ok=True)
+            registry.write_text(json.dumps(self.ROW) + "\n", encoding="utf-8")
+            code, lines = run_gate(root, base="0" * 40, test_cases=[])
+            self.assertEqual(1, code)
+            self.assertIn("PREVENT-TST-001", "; ".join(lines))
+
+
+class NodeCompileGuardTests(unittest.TestCase):
+    """node_rule_regex_errors fails closed on every transport failure."""
+
+    def _errors(self, **patch):
+        with mock.patch("subprocess.run", **patch):
+            return node_rule_regex_errors(ROOT)
+
+    def test_missing_node_binary_fails_closed(self):
+        errors = self._errors(side_effect=OSError("node"))
+        self.assertTrue(any("node is unavailable" in error for error in errors), errors)
+
+    def test_node_failure_exit_fails_closed(self):
+        failed = subprocess.CompletedProcess([], 1, stdout="", stderr="boom")
+        errors = self._errors(return_value=failed)
+        self.assertTrue(any("node rule compile failed" in error and "boom" in error
+                            for error in errors), errors)
+
+    def test_unreadable_node_output_fails_closed(self):
+        garbled = subprocess.CompletedProcess([], 0, stdout="not json", stderr="")
+        errors = self._errors(return_value=garbled)
+        self.assertTrue(any("unreadable output" in error for error in errors), errors)
+
+    def test_unexpected_node_shape_fails_closed(self):
+        wrong = subprocess.CompletedProcess([], 0, stdout="{}", stderr="")
+        errors = self._errors(return_value=wrong)
+        self.assertTrue(any("unexpected shape" in error for error in errors), errors)
+
 
 if __name__ == "__main__":
     sys.exit(main())

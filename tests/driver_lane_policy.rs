@@ -92,7 +92,7 @@ fn the_driver_install_prevention_rule_is_present() {
     }
 }
 
-// The research series quotes unsupported claims as examples ("hardware-verified
+// The research series quotes unsupported claims as examples ("hardware-verified // guardrails-allow PREVENT-DRV-002: fixture list of phrases the check rejects, not a claim
 // on V100" is a sample of what not to write), so this check deliberately reads
 // only the top-level documents a reader treats as present-tense claims. On a
 // main-based tree `docs/ci.md` is absent and is skipped.
@@ -110,11 +110,11 @@ fn top_level_docs_do_not_claim_unverified_driver_support() {
         for (line_no, line) in text.lines().enumerate() {
             let lower = line.to_ascii_lowercase();
             for phrase in [
-                "fully supported",
-                "hardware-verified",
-                "driver-verified",
-                "verified support",
-                "production-ready on",
+                "fully supported", // guardrails-allow PREVENT-DRV-002: fixture list of phrases the check rejects, not a claim
+                "hardware-verified", // guardrails-allow PREVENT-DRV-002: fixture list of phrases the check rejects, not a claim
+                "driver-verified", // guardrails-allow PREVENT-DRV-002: fixture list of phrases the check rejects, not a claim
+                "verified support", // guardrails-allow PREVENT-DRV-002: fixture list of phrases the check rejects, not a claim
+                "production-ready on", // guardrails-allow PREVENT-DRV-002: fixture list of phrases the check rejects, not a claim
             ] {
                 let qualified = lower.contains("not_run")
                     || lower.contains("pending")

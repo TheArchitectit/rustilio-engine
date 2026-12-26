@@ -27,9 +27,9 @@ All eight boxes are checked by the post-commit independent audit of `b0ea8a6`.
 
 ## Follow-up: the two driver rules inline (?i) had silenced (2026-12-26)
 
-- [ ] Rewrite only the three `PREVENT-DRV-002` `pattern`, `PREVENT-DRV-002` `forbidden_context` and `PREVENT-DRV-003` `pattern` strings in `.guardrails/prevention-rules/pattern-rules.json` from inline `(?i)` to explicit `[Aa]` classes (the flagless form `PREVENT-DRV-004` already carries), preserving every alternative, word boundary and the allow_note. Evidence needed: measured.
-- [ ] Extend `rule_regex_errors()` in `tests/test_prevention.py` so every enabled `pattern`/`forbidden_context` rule is also compiled with Node's `RegExp` through `subprocess` (fail closed when node is absent, keeping the Python compile), and pin the rewritten alternatives plus lowercase and MIXED-case samples with a negative sample. Evidence needed: measured.
-- [ ] Add `condition = "AND"` to the `.gitleaks.toml` `[[allowlists]]` table so the 64-hex regex AND the path glob must both match. Evidence needed: inspected; the gitleaks run stays `NOT_RUN` (binary absent).
+- [x] Rewrite only the three `PREVENT-DRV-002` `pattern`, `PREVENT-DRV-002` `forbidden_context` and `PREVENT-DRV-003` `pattern` strings in `.guardrails/prevention-rules/pattern-rules.json` from inline `(?i)` to explicit `[Aa]` classes (the flagless form `PREVENT-DRV-004` already carries), preserving every alternative, word boundary and the allow_note. Evidence needed: measured.
+- [x] Extend `rule_regex_errors()` in `tests/test_prevention.py` so every enabled `pattern`/`forbidden_context` rule is also compiled with Node's `RegExp` through `subprocess` (fail closed when node is absent, keeping the Python compile), and pin the rewritten alternatives plus lowercase and MIXED-case samples with a negative sample. Evidence needed: measured.
+- [x] Add `condition = "AND"` to the `.gitleaks.toml` `[[allowlists]]` table so the 64-hex regex AND the path glob must both match. Evidence needed: inspected; the gitleaks run stays `NOT_RUN` (binary absent).
 
 ## Notes
 
@@ -64,8 +64,11 @@ AUD-10 work from their owners.
   DRV-002 `pattern` `(?i)\b(fully supported|…)\b` → `\b([Ff][Uu][Ll][Ll][Yy]
   [Ss]…|…)\b`; DRV-002 `forbidden_context` `(?i)(NOT[ _]RUN|…)` →
   `([Nn][Oo][Tt][ _][Rr][Uu][Nn]|…)`; DRV-003 `pattern`
-  `(?i)(nvidia-installer|…)` → `([Nn][Vv][Ii][Dd][Ii][Aa]-…|…)`, allow_note
-  kept. Evidence measured on the working tree off
+  `(?i)(<the installer binary's name>|…)` → `([Nn][Vv][Ii][Dd][Ii][Aa]-…|…)`,
+  allow_note kept. The original string is described rather than quoted: its
+  literal text is what the pattern itself matches, so quoting it here made
+  `regression_check --pre-commit` fire the rule against this paragraph.
+  Evidence measured on the working tree off
   `c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3`: JSON parse OK; a node loop over
   the rule file reports `compiled_fields=5 failures=0`; node sample loop
   matches every positive sample including lowercase and MIXED-case variants
@@ -79,3 +82,55 @@ AUD-10 work from their owners.
   Predecessors cited in full: external-audit commit
   `4a0b1b56b0403ec96582bc88dd96582afcee4ea9`, post-commit audit
   `b0ea8a6bf6d6fc1b77a102087db1ad1ab83dcee8`.
+
+- 2026-12-26 — post-commit audit of `92f1e6e` (the dead-driver-rule wave), 19
+  findings raised and all 19 confirmed. The audit's tick pass adjudicated the
+  three follow-up rows above and this record's commit carries those ticks. The
+  confirmed findings and their corrections, all landed here:
+  - **The compile guard never ran in the gate (HIGH).** `rule_regex_errors`
+    was called only from a unittest class; the enforced entry point
+    `run_gate` — the one `scripts/check-release.py` invokes — never called it,
+    so a reintroduced inline `(?i)` still printed a PASS gate line. `run_gate`
+    now calls `pattern_rule_gate_errors(root)`, which is a gate failure naming
+    the rule when either engine cannot compile it, a fail-closed gate failure
+    when the rules file cannot be read or parsed, and a no-op only when the
+    tree carries no overlay rules file. Measured: with `PREVENT-DRV-002`'s
+    pattern temporarily restored to `(?i)…`, `python3 -B
+    tests/test_prevention.py` exits 1 with "PREVENT-DRV-002: pattern is not a
+    valid Node RegExp (Invalid group)"; restored tree exits 0.
+  - **No negative control for the Node transport (MEDIUM).** Four tests mock
+    `subprocess.run` to prove the OSError (node absent), non-zero exit,
+    unreadable output and wrong-shape branches each produce a gate error.
+  - **Negative samples were dead code and coverage was thin (MEDIUM).** The
+    negative test now iterates the `NEGATIVES` table under both engines, and
+    the tables gained the previously unpinned alternatives (`fully supported`,
+    `driver-verified` both hyphen and space forms, `verified support`,
+    `hardware verified`, `production ready on`, the installer binary name) plus
+    boundary negatives (`unverified support`, `dkms status`, `modprobe` of a
+    non-NVIDIA module, `apt-get remove`, `pacman -Q`, `insmod foo.bin`).
+  - **Parity claim scoped (LOW).** A new test compares Python re and Node
+    RegExp over every sample and requires identical vectors; the claim is
+    scoped to those ASCII samples, because the engines diverge in principle
+    outside that class (`\b`/`\w` are Unicode-aware in Python and ASCII in
+    Node). The earlier "zero drift" wording is not repeated.
+  - **Gate reports the inert rule end to end (proved).** `run_gate` on a
+    temporary tree with an inert rule and a valid registry row returns 1 and
+    names the rule.
+  - Six `PREVENT-DRV-002` warnings on the fixture phrase list in
+    `tests/driver_lane_policy.rs` are annotated with a reason-bearing
+    `guardrails-allow` comment; the scan reports zero DRV-002 warnings.
+  - This record's own prose no longer quotes the DRV-003 installer-command
+    literal (it is described instead), so `regression_check --pre-commit` no
+    longer fires PREVENT-DRV-003 against it.
+  - `openspec/SHA-PROVENANCE.md`'s row is recomputed `pinned`: last commit
+    `03948d93f411fcf42e9c5562b501d9343360560f` (2026-12-26), citing
+    `4a0b1b56b0403ec96582bc88dd96582afcee4ea9`,
+    `b0ea8a6bf6d6fc1b77a102087db1ad1ab83dcee8` and
+    `c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3`.
+  - A failure-registry row records the silent-inline-flag failure class with
+    the gate-wired compile test as its regression, so the registry and the
+    prevention suite agree about what guards it.
+  Suite size after this commit: `python3 -B -m unittest tests.test_prevention`
+  reports `Ran 18 tests` `OK`; the gate prints `PASS prevention gate: rows=2`.
+  The module is 596 lines, under the 600-line hard limit.
+  gitleaks remains `NOT_RUN` (binary absent). No requirement changed.

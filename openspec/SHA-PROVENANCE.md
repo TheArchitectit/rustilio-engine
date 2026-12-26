@@ -53,6 +53,14 @@ correction wave advances the package's last commit one further, the same
 one-commit lag the PR #4 paragraph documents for regeneration commits. No
 other row moved.
 
+**Recomputed at the `92f1e6e` correction wave (2026-12-26).** The two rows this
+wave touches are recomputed with the task-5.11 recipe at `92f1e6e`:
+`external-audit-wave3-corrections` flips `recorded-no-citations` -> `pinned`
+(its `tasks.md` now cites three full SHAs, see the row), and
+`device-parity-window-2026-12-26`'s last commit advanced to
+`c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3` past the one its row names. No
+other row moved; the next regeneration records the device-parity movement.
+
 A later commit that touches a package moves that package's last-commit SHA past
 its row here; the next regeneration (task 5.11 discipline) records the movement.
 The task-5.1 manifest was carried by the post-release record commit that follows
@@ -194,7 +202,7 @@ records provenance, not proof.
 | inkling2-global-prelude | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | inkling2-layer-zero | 303807e357202b8564cbb47a835b05da321430cd | 2026-12-22 | none | recorded-no-citations |
 | inkling2-packed-moe | c6e44992c2b6aafbca5fbcc030eeb73390097993 | 2026-12-22 | none | recorded-no-citations |
-| external-audit-wave3-corrections | 489347b5649ef88b686f322e96fae8de2f4b3448 | 2026-12-26 | none | recorded-no-citations |
+| external-audit-wave3-corrections | 03948d93f411fcf42e9c5562b501d9343360560f | 2026-12-26 | 4a0b1b56b0403ec96582bc88dd96582afcee4ea9,b0ea8a6bf6d6fc1b77a102087db1ad1ab83dcee8,c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3 | pinned |
 | external-audit-wave4-remediation | 1e89f51c05ced6c8a53949e2abe74ce25b9a285c | 2026-12-26 | 46e1a493388d4b575e42c99e29f85b82e61024e5,489347b5649ef88b686f322e96fae8de2f4b3448,49e8740016b65bb93f36e2b62721f0b626a6209a,62e07140a21d228171d0da0161bc27d7b1a2ef6e,84e7e6a6025f806738a262efa94eddcc01252930,9423c4bc6a372b5aaaf5265a70184567881ba149,de5a05cc9d52fbd85519e543bbd17d80e3079e9e,ff9a91465541a9e1d0933733ecc6031994092987 | pinned |
 | external-pr4-integration | cb2b67382a2cd804b01ef7042ce0ada6ff94a991 | 2026-12-26 | 67ed423f2c26b777378d154ad8b7bb226262e85a,ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f | pinned |
 | inkling2-raw-tokenizer | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 4dc94d6a8687b66997fa958204cf8f863efd9fd2 | pinned |
