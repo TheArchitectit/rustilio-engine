@@ -32,7 +32,7 @@
 //! - drv-pf-10s2 structural: `FakeNvrtc` returns an error when no failure is canned, so the compile seam never yields a canned `Ok`.
 //! - drv-pf-11s1 `refusals_are_errors_never_a_substitute` (API half).
 //! - drv-pf-11s2 structural: `refusals_are_errors_never_a_substitute` plus `src/main.rs` `Err -> ExitCode::FAILURE`, so no CPU substitute runs (review).
-//! - drv-pf-12s1 structural: static inventory in `tasks.md` (drv-pf-12 row); the module also carries the `drv-pf-12` source marker.
+//! - drv-pf-12s1 structural: static inventory in `tasks.md` (drv-pf-12 row); `src/driver/preflight.rs` carries the `drv-pf-12` source marker (the doubles module deliberately does not — the requirement has no executable surface).
 //! - drv-pf-12s2 structural: any inventory finding is removed or replaced before G0 can PASS (`tasks.md`).
 //!
 //! These in-process tests run with no CUDA library, no context and no device:

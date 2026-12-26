@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-26T09:30:42Z",
+ "generated": "2026-12-26T09:36:36Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -217,14 +217,14 @@
      },
      {
       "path": "tests/common/preflight_doubles.rs",
-      "sha256": "d0f8fddffff165ceee95d5c097b9382e33511d02ae899ae622127a2c2c23f06c",
+      "sha256": "b3e9334b9348e867a12c93b4b239c19fe96c21c83aa1512b890708558e5c1701",
       "lines": [
        11
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "b60bd0187b1310a21eeafcbe806add2e59f6d24fd774e430cd0c74f33eb6fab4",
+      "sha256": "0bb9ba20d6f4fefb329384e40443a2d7e11b95eae92bb1b87a06d899d62c7f97",
       "lines": [
        98,
        124,
@@ -245,14 +245,14 @@
      },
      {
       "path": "tests/common/preflight_doubles.rs",
-      "sha256": "d0f8fddffff165ceee95d5c097b9382e33511d02ae899ae622127a2c2c23f06c",
+      "sha256": "b3e9334b9348e867a12c93b4b239c19fe96c21c83aa1512b890708558e5c1701",
       "lines": [
        11
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "b60bd0187b1310a21eeafcbe806add2e59f6d24fd774e430cd0c74f33eb6fab4",
+      "sha256": "0bb9ba20d6f4fefb329384e40443a2d7e11b95eae92bb1b87a06d899d62c7f97",
       "lines": [
        134,
        185,
@@ -281,14 +281,14 @@
      },
      {
       "path": "tests/common/preflight_doubles.rs",
-      "sha256": "d0f8fddffff165ceee95d5c097b9382e33511d02ae899ae622127a2c2c23f06c",
+      "sha256": "b3e9334b9348e867a12c93b4b239c19fe96c21c83aa1512b890708558e5c1701",
       "lines": [
        11
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "b60bd0187b1310a21eeafcbe806add2e59f6d24fd774e430cd0c74f33eb6fab4",
+      "sha256": "0bb9ba20d6f4fefb329384e40443a2d7e11b95eae92bb1b87a06d899d62c7f97",
       "lines": [
        185,
        227,
@@ -317,7 +317,7 @@
      },
      {
       "path": "tests/common/preflight_doubles.rs",
-      "sha256": "d0f8fddffff165ceee95d5c097b9382e33511d02ae899ae622127a2c2c23f06c",
+      "sha256": "b3e9334b9348e867a12c93b4b239c19fe96c21c83aa1512b890708558e5c1701",
       "lines": [
        11
       ]
@@ -331,7 +331,7 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "b60bd0187b1310a21eeafcbe806add2e59f6d24fd774e430cd0c74f33eb6fab4",
+      "sha256": "0bb9ba20d6f4fefb329384e40443a2d7e11b95eae92bb1b87a06d899d62c7f97",
       "lines": [
        148
       ]
@@ -350,14 +350,14 @@
      },
      {
       "path": "tests/common/preflight_doubles.rs",
-      "sha256": "d0f8fddffff165ceee95d5c097b9382e33511d02ae899ae622127a2c2c23f06c",
+      "sha256": "b3e9334b9348e867a12c93b4b239c19fe96c21c83aa1512b890708558e5c1701",
       "lines": [
        11
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "b60bd0187b1310a21eeafcbe806add2e59f6d24fd774e430cd0c74f33eb6fab4",
+      "sha256": "0bb9ba20d6f4fefb329384e40443a2d7e11b95eae92bb1b87a06d899d62c7f97",
       "lines": [
        98,
        124,
@@ -387,8 +387,15 @@
       ]
      },
      {
+      "path": "tests/common/preflight_doubles.rs",
+      "sha256": "b3e9334b9348e867a12c93b4b239c19fe96c21c83aa1512b890708558e5c1701",
+      "lines": [
+       11
+      ]
+     },
+     {
       "path": "tests/preflight.rs",
-      "sha256": "b60bd0187b1310a21eeafcbe806add2e59f6d24fd774e430cd0c74f33eb6fab4",
+      "sha256": "0bb9ba20d6f4fefb329384e40443a2d7e11b95eae92bb1b87a06d899d62c7f97",
       "lines": [
        282
       ]
@@ -414,14 +421,14 @@
      },
      {
       "path": "tests/common/preflight_doubles.rs",
-      "sha256": "d0f8fddffff165ceee95d5c097b9382e33511d02ae899ae622127a2c2c23f06c",
+      "sha256": "b3e9334b9348e867a12c93b4b239c19fe96c21c83aa1512b890708558e5c1701",
       "lines": [
        11
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "b60bd0187b1310a21eeafcbe806add2e59f6d24fd774e430cd0c74f33eb6fab4",
+      "sha256": "0bb9ba20d6f4fefb329384e40443a2d7e11b95eae92bb1b87a06d899d62c7f97",
       "lines": [
        352
       ]
@@ -440,14 +447,14 @@
      },
      {
       "path": "tests/common/preflight_doubles.rs",
-      "sha256": "d0f8fddffff165ceee95d5c097b9382e33511d02ae899ae622127a2c2c23f06c",
+      "sha256": "b3e9334b9348e867a12c93b4b239c19fe96c21c83aa1512b890708558e5c1701",
       "lines": [
        11
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "b60bd0187b1310a21eeafcbe806add2e59f6d24fd774e430cd0c74f33eb6fab4",
+      "sha256": "0bb9ba20d6f4fefb329384e40443a2d7e11b95eae92bb1b87a06d899d62c7f97",
       "lines": [
        227,
        266
@@ -467,14 +474,14 @@
      },
      {
       "path": "tests/common/preflight_doubles.rs",
-      "sha256": "d0f8fddffff165ceee95d5c097b9382e33511d02ae899ae622127a2c2c23f06c",
+      "sha256": "b3e9334b9348e867a12c93b4b239c19fe96c21c83aa1512b890708558e5c1701",
       "lines": [
        11
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "b60bd0187b1310a21eeafcbe806add2e59f6d24fd774e430cd0c74f33eb6fab4",
+      "sha256": "0bb9ba20d6f4fefb329384e40443a2d7e11b95eae92bb1b87a06d899d62c7f97",
       "lines": [
        98,
        124,
@@ -504,14 +511,14 @@
      },
      {
       "path": "tests/common/preflight_doubles.rs",
-      "sha256": "d0f8fddffff165ceee95d5c097b9382e33511d02ae899ae622127a2c2c23f06c",
+      "sha256": "b3e9334b9348e867a12c93b4b239c19fe96c21c83aa1512b890708558e5c1701",
       "lines": [
        11
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "b60bd0187b1310a21eeafcbe806add2e59f6d24fd774e430cd0c74f33eb6fab4",
+      "sha256": "0bb9ba20d6f4fefb329384e40443a2d7e11b95eae92bb1b87a06d899d62c7f97",
       "lines": [
        314
       ]
@@ -526,13 +533,6 @@
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
-      ]
-     },
-     {
-      "path": "tests/common/preflight_doubles.rs",
-      "sha256": "d0f8fddffff165ceee95d5c097b9382e33511d02ae899ae622127a2c2c23f06c",
-      "lines": [
-       11
       ]
      }
     ]
