@@ -1,0 +1,59 @@
+# Fails when committed content names infrastructure. Guide: docs/TOPOLOGY-HYGIENE.md
+#
+# Triggers are push and manual only. Do NOT add pull_request: this repository
+# can use a self-hosted runner, and a stranger's code must never run there.
+#
+# Settings:
+#   secret   TOPOLOGY_DENYLIST  the deny-list JSON (never committed)
+#   variable TOPOLOGY_RUNNER    runner label (optional)
+
+name: topology-hygiene
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  topology:
+    name: Topology hygiene
+    runs-on: ${{ vars.TOPOLOGY_RUNNER || 'self-hosted' }}
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Self-test (the gate can fail)
+        run: |
+          python3 -B scripts/topology_hygiene.py --self-test
+          python3 -B tests/test_topology_hygiene.py
+
+      - name: Scan the tree and the pushed commits
+        env:
+          DENYLIST_JSON: ${{ secrets.TOPOLOGY_DENYLIST }}
+          TOPOLOGY_EXTERNAL_ONLY: "1"
+          EV_BEFORE: ${{ github.event.before }}
+        run: |
+          set -u
+          if [ -z "$DENYLIST_JSON" ]; then
+            echo "FAIL: the TOPOLOGY_DENYLIST secret is not set; an unconfigured gate is not a pass."
+            exit 2
+          fi
+          umask 077
+          export TOPOLOGY_DENYLIST="$(mktemp)"
+          trap 'rm -f "$TOPOLOGY_DENYLIST"' EXIT
+          printf '%s' "$DENYLIST_JSON" > "$TOPOLOGY_DENYLIST"
+          rc=0
+          python3 -B scripts/topology_hygiene.py --tree || rc=$?
+          if [ -n "$EV_BEFORE" ] && git cat-file -e "$EV_BEFORE^{commit}" 2>/dev/null; then
+            python3 -B scripts/topology_hygiene.py --range "$EV_BEFORE..HEAD" || rc=$?
+          else
+            echo "::notice::no usable base commit -- sweeping the full history"
+            python3 -B scripts/topology_hygiene.py --all || rc=$?
+          fi
+          exit "$rc"
