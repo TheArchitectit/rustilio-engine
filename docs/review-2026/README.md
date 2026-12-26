@@ -44,7 +44,7 @@ Stop if artifact identity, independent parity or the declared memory budget fail
 
 **Snapshot reports (9):** [snapshots/](snapshots/) — `logs0`–`logs4`, `queues`, `research`, `spec-diffs`, `wave`
 
-**Reviews:** [engine comparison](engine-comparison.md) · [gap register](gaps.md) · [legacy crosswalk](legacy-crosswalk.md)
+**Reviews:** [engine comparison](engine-comparison.md) · [gap register](gaps.md) · [legacy crosswalk](legacy-crosswalk.md) · [all-OpenSpec review 2026-12-26](all-openspecs-review-2026-12-26.md)
 
 **Design substrate:** [local models](local-models.md) · [platform charter](platform-charter.md)
 
