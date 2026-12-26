@@ -27,11 +27,15 @@ Rules:
   handoff. Drift invalidates current claims: refresh and repeat the affected
   review or qualification. Exact-SHA citations are historical only
   (`1980a84`, `2294243b`); there is no once-only review exception.
-- **All device work is single-GPU VFIO-only** in an isolated disposable guest on
-  approved dedicated hardware, including the stock baseline and lane. Bare-metal
-  device work is forbidden. Require a verified watchdog, switched PDU, restart
-  alerts, and a named owner with window and recovery authority before opening a
-  window. No driver install or module load occurs outside the guest. The
+- **Every qualification-class run is single-GPU VFIO-only** in an isolated
+  disposable guest on approved dedicated hardware, including the stock baseline
+  and lane. Bare-metal qualification runs are forbidden. Require a verified
+  watchdog, switched PDU, restart alerts, and a named owner with window and
+  recovery authority before opening a qualification window. The one exception is
+  the supervised fixture-parity class below, which runs attended on the dev host
+  under a run-start readiness record; switched-PDU reachability and
+  restart-counter alerts stay open and carried for that class, not its
+  prerequisites. No driver install or module load occurs outside the guest. The
   alternate-driver contract requires separate user approval and does not have
   it.
 - **Two-class device envelope.** A *supervised fixture-parity device-lane check*
@@ -192,8 +196,12 @@ run.
   device envelope: it is retained as labelled out-of-envelope history and is not
   evidence for any fail-closed claim. Under D-REV-2 the injected-source tests are
   permitted doubles for the fail-closed/negative behavior only; they cannot stand
-  in for an observed probe fact, so `drv-sel-04`'s evidence state is `NOT_RUN`
-  until a qualification-run fail-closed proof exists. The dispatch-free G0
+  in for an observed probe fact, so `drv-sel-04` stays `NOT_RUN` for the two
+  reasons its closure cell records: the implementation gap (the probe reports
+  neither the driver version nor a CUDA runtime version, and there is no per-fact
+  `NOT_RUN` report — driver audit item 3) and the missing observed-device-facts
+  evidence. A qualification-run fail-closed proof alone would not clear it. The
+  dispatch-free G0
   preflight over doubles has landed (`docs/GPU-PLAN.md` G0; the offline matrix is
   measured in `docs/qa/2026-12-26-g0-cargo-cell.md`), but it proves only the
   offline refusal path — it is not an observed probe fact and it is not a
@@ -303,7 +311,14 @@ Gate: 3/3 green; evidence bundle complete. Artifact: QA note + bundle.
   record the landed preflight and its measured offline matrix, while keeping
   `drv-sel-04` `NOT_RUN` (offline doubles are not an observed probe fact). The
   traceability evidence-state labels were re-aligned with the closure tables
-  (drv-sel-01/-02/-05/-06 `WIRED` with the unasserted-scenario remainder named;
-  drv-lane-04 `EXERCISED`; drv-lane-02 `EXERCISED` over its scanned surface
-  only, closure `PARTIAL`). No task box was ticked; the post-commit audit owns
-  every tick.
+  (drv-sel-01/-02/-05/-06 `WIRED` with the unasserted-scenario remainder named).
+  The post-commit audit of `f84ac4d` found that re-alignment incomplete; this
+  follow-up corrects it: drv-lane-02 and drv-lane-04 carry `WIRED`, not
+  `EXERCISED` (both closure `PARTIAL`, scenarios unasserted); the drv-lane-04
+  and drv-lane-06 closure cells were `DONE` on narrow checks that never assert
+  their scenarios and are now `PARTIAL`; and the drv-sel-03 "green in the
+  offline matrix" clause was wrong — that `#[cfg(not(feature = "cuda"))]` test
+  is never compiled by the `--features cuda` matrix — so the row now cites the
+  measured default-feature cell
+  `docs/qa/2026-12-26-default-feature-cli-cell.md`. No task box was ticked; the
+  post-commit audit owns every tick.
