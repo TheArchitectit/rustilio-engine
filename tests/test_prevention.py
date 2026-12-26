@@ -59,10 +59,54 @@ def scan_driver_workflows(root) -> list[str]:
         if has_driver_marker(path.name, text):
             violations.append(f"{path.name}: alternate-driver/GPU-lane marker under .github/workflows/")
     return violations
+NODE_RULE_COMPILE_SCRIPT = r"""
+const fs = require("fs");
+const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+const errors = [];
+for (const rule of data.rules || []) {
+  if (rule.enabled === false) continue;
+  const ruleId = rule.rule_id || "PREVENT-?";
+  for (const field of ["pattern", "forbidden_context"]) {
+    const value = rule[field];
+    if (value === null || value === undefined) continue;
+    try { new RegExp(value); }
+    catch (exc) {
+      errors.push(ruleId + ": " + field + " is not a valid Node RegExp (" + exc.message + ")");
+    }
+  }
+}
+process.stdout.write(JSON.stringify(errors));
+"""
+def node_rule_regex_errors(root) -> list[str]:
+    """Compile every enabled pattern rule with Node's RegExp, the engine the
+    scanner actually uses. Python re accepts inline (?i); Node throws
+    "Invalid group", and guardrails-scan.mjs swallows that error, so a rule
+    valid only under Python is silently inert. Fails closed when node is
+    absent: an unverified scanner engine is a gate failure, never a pass.
+    """
+    rules_path = Path(root) / PATTERN_RULES_REL
+    try:
+        result = subprocess.run(
+            ["node", "-e", NODE_RULE_COMPILE_SCRIPT, str(rules_path)],
+            capture_output=True, text=True)
+    except OSError as exc:
+        return [f"node is unavailable: pattern rules cannot be compiled under "
+                f"Node RegExp (fail closed): {exc}"]
+    if result.returncode != 0:
+        detail = result.stderr.strip() or f"exit {result.returncode}"
+        return [f"node rule compile failed: {detail}"]
+    try:
+        errors = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return [f"node rule compile produced unreadable output: {result.stdout[:200]!r}"]
+    if not isinstance(errors, list):
+        return ["node rule compile produced an unexpected shape"]
+    return [str(error) for error in errors]
 def rule_regex_errors(root) -> list[str]:
     """Compile every enabled pattern rule; a rule that cannot compile is
     silently skipped by its scanner (guardrails-scan.mjs catches the error),
     which is why the gate compiles rules itself instead of trusting the scan.
+    Both engines matter: Python re (this gate) and Node RegExp (the scanner).
     """
     rules_path = Path(root) / PATTERN_RULES_REL
     data = json.loads(rules_path.read_text(encoding="utf-8"))
@@ -79,6 +123,7 @@ def rule_regex_errors(root) -> list[str]:
                 re.compile(value)
             except re.error as exc:
                 errors.append(f"{rule_id}: {field} is not a valid regex ({exc})")
+    errors.extend(node_rule_regex_errors(root))
     return errors
 def parse_registry(text: str):
     rows, errors = [], []
@@ -321,6 +366,106 @@ class PatternRuleTests(unittest.TestCase):
         errors = rule_regex_errors(ROOT)
         self.assertEqual([], errors,
                          "enabled pattern rule does not compile: " + "; ".join(errors))
+
+NODE_MATCH_SCRIPT = r"""
+const re = new RegExp(process.argv[1]);
+const samples = JSON.parse(process.argv[2]);
+process.stdout.write(JSON.stringify(samples.map((s) => re.test(s))));
+"""
+
+def load_rules(root) -> dict:
+    data = json.loads((Path(root) / PATTERN_RULES_REL).read_text(encoding="utf-8"))
+    return {rule.get("rule_id"): rule for rule in data.get("rules", [])}
+
+def node_matches(pattern: str, samples) -> list[bool]:
+    """Evaluate a rule pattern against samples with Node's RegExp."""
+    result = subprocess.run(
+        ["node", "-e", NODE_MATCH_SCRIPT, pattern, json.dumps(list(samples))],
+        capture_output=True, text=True)
+    if result.returncode != 0:
+        raise AssertionError(f"node could not evaluate {pattern!r}: {result.stderr.strip()}")
+    return json.loads(result.stdout)
+
+class RewrittenDriverRuleTests(unittest.TestCase):
+    """Pin the semantics of the two driver rules that inline (?i) had silenced.
+
+    PREVENT-DRV-002 pattern and forbidden_context and PREVENT-DRV-003 pattern
+    were rewritten from inline (?i) to explicit [Aa] classes so both Python re
+    and Node RegExp (guardrails-scan.mjs) compile them. These samples pin the
+    same alternatives, boundaries and case-insensitivity the old strings had.
+    """
+
+    POSITIVES = {
+        ("PREVENT-DRV-002", "pattern"): (
+            "Hardware-verified on the A16 cell",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "hardware-verified on the A16 cell",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "HaRdWaRe-VeRiFiEd on the A16 cell",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "PRODUCTION-READY ON the cell",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "production-ready on the cell",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+            "PrOdUcTiOn-ReAdY oN the cell",  # guardrails-allow PREVENT-DRV-002: positive sample, not a claim
+        ),
+        ("PREVENT-DRV-002", "forbidden_context"): (
+            "NOT_RUN (gitleaks absent)",
+            "not_run awaiting an owner",
+            "pending",
+            "PENDING",
+            "not yet measured",
+            "unverified",
+            "UNVERIFIED",
+            "evidence",
+            "parity",
+            "scenario",
+        ),
+        ("PREVENT-DRV-003", "pattern"): (
+            "dkms install",
+            "DkMs InStAlL",
+            "dkms add",
+            "MODPROBE nvidia",
+            "ModProbe NvDrIvEr",
+            "modprobe nvdriver",
+            "insmod foo.ko",
+            "INSMOD FOOBAR.KO",
+            "rmmod nvidia",
+            "RMMOD NVIDIA",
+            "apt-get install nvidia-driver",
+            "APT-GET INSTALL NVIDIA-DRIVER",
+            "apt install nvidia",
+            "pacman -S nvidia-utils",
+            "PACMAN -SS NVIDIA",
+        ),
+    }
+    NEGATIVES = {
+        ("PREVENT-DRV-002", "pattern"): ("verified the checksum",),
+    }
+
+    def test_rewritten_rules_match_samples_under_python(self):
+        rules = load_rules(ROOT)
+        for (rule_id, field), samples in self.POSITIVES.items():
+            compiled = re.compile(rules[rule_id][field])
+            for sample in samples:
+                self.assertIsNotNone(compiled.search(sample),
+                                     f"{rule_id} {field} should match {sample!r}")
+
+    def test_rewritten_rules_match_samples_under_node(self):
+        rules = load_rules(ROOT)
+        for (rule_id, field), samples in self.POSITIVES.items():
+            matches = node_matches(rules[rule_id][field], samples)
+            for sample, matched in zip(samples, matches):
+                self.assertTrue(matched, f"{rule_id} {field} should match {sample!r} under Node RegExp")
+
+    def test_negative_sample_matches_neither_engine(self):
+        pattern = load_rules(ROOT)["PREVENT-DRV-002"]["pattern"]
+        sample = "verified the checksum"
+        self.assertIsNone(re.compile(pattern).search(sample),
+                          f"PREVENT-DRV-002 pattern must not match {sample!r}")
+        self.assertFalse(node_matches(pattern, [sample])[0],
+                         f"PREVENT-DRV-002 pattern must not match {sample!r} under Node RegExp")
+
+    def test_every_enabled_rule_compiles_under_node(self):
+        errors = node_rule_regex_errors(ROOT)
+        self.assertEqual([], errors,
+                         "enabled pattern rule does not compile under Node RegExp: "
+                         + "; ".join(errors))
 
 if __name__ == "__main__":
     sys.exit(main())

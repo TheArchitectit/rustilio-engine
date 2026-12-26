@@ -4,6 +4,7 @@ useDefault = true
 
 [[allowlists]]
 description = "Pinned model-file SHA-256 digests in the oracle scripts: public tokenizer/model hashes, never credentials. Both the path and the 64-lowercase-hex secret class must match."
+condition = "AND"
 regexTarget = "secret"
 regexes = ['''^[0-9a-f]{64}$''']
 paths = [
