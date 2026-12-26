@@ -54,8 +54,6 @@ type Destroy = unsafe extern "C" fn(*mut *mut c_void) -> c_int;
 type Version = unsafe extern "C" fn(*mut c_int, *mut c_int) -> c_int;
 type GetString = unsafe extern "C" fn(c_int) -> *const c_char;
 
-
-
 struct Toolkit {
     lib: Library,
     path: PathBuf,
@@ -64,8 +62,7 @@ struct Toolkit {
 
 impl Toolkit {
     fn open(path: &Path) -> Result<Self> {
-        let lib = unsafe { Library::new(path) }
-            .map_err(|err| nvrtc_error(path, "dlopen", err))?;
+        let lib = unsafe { Library::new(path) }.map_err(|err| nvrtc_error(path, "dlopen", err))?;
         let version_fn: libloading::Symbol<Version> = unsafe { lib.get(b"nvrtcVersion\0") }
             .map_err(|err| nvrtc_error(path, "nvrtcVersion symbol", err))?;
         let mut major = 0;
@@ -111,7 +108,8 @@ impl Toolkit {
         let name = CString::new("matvec.cu").map_err(|_| invalid("NVRTC name contains NUL"))?;
         let option = CString::new(format!("--gpu-architecture={architecture}"))
             .map_err(|_| invalid("NVRTC option contains NUL"))?;
-        let fmad = CString::new("--fmad=false").map_err(|_| invalid("NVRTC option contains NUL"))?;
+        let fmad =
+            CString::new("--fmad=false").map_err(|_| invalid("NVRTC option contains NUL"))?;
         let options = [option, fmad];
 
         let mut program: *mut c_void = ptr::null_mut();
@@ -465,8 +463,12 @@ mod tests {
             panic!("blocker report must be a backend error");
         };
         // The primary (first-tried) candidate's failure comes first.
-        let first = text.find("/a/libnvrtc.so.13").expect("names first candidate");
-        let second = text.find("/b/libnvrtc.so.12").expect("names second candidate");
+        let first = text
+            .find("/a/libnvrtc.so.13")
+            .expect("names first candidate");
+        let second = text
+            .find("/b/libnvrtc.so.12")
+            .expect("names second candidate");
         assert!(first < second);
         assert!(text.contains("CUDA_ERROR_UNSUPPORTED_PTX_VERSION"));
         assert!(text.contains("dlopen: file too short"));

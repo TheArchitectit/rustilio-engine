@@ -290,7 +290,14 @@ mod incremental_tests {
             ),
             (
                 &[158, 7, 222, 169, 254, 222],
-                &["", "\u{FFFD}(", "\u{FFFD}", "", "\u{FFFD}\u{FFFD}", "\u{FFFD}"],
+                &[
+                    "",
+                    "\u{FFFD}(",
+                    "\u{FFFD}",
+                    "",
+                    "\u{FFFD}\u{FFFD}",
+                    "\u{FFFD}",
+                ],
                 "",
             ),
         ];

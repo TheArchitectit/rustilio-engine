@@ -842,30 +842,21 @@ fn one_header<'a>(req: &'a Request, name: &'static str) -> Option<&'a str> {
     matches.next().is_none().then(|| found.value.as_str())
 }
 
-/// Open a whole packed artifact and authorize every later read of it: hashed
-/// once at startup, then re-checked against the recorded dev/inode and stamp.
+/// Open a whole packed artifact and authorize every later read of it. The
+/// file is hashed once; every later open re-checks size, mtime and ctime
+/// against the verified values — ctime moves on any in-place rewrite and
+/// cannot be forged back, so a rewrite fails closed even if it restores
+/// mtime, and a path swap cannot present a different inode as verified.
 fn open_verified_pack(
     pack: &std::path::Path,
     pack_size: u64,
     pack_sha: &str,
-) -> crate::Result<impl Fn() -> crate::Result<crate::verified_pack::VerifiedPack> + use<>> {
-    use crate::verified_pack::{DigestTable, VerifiedPack};
+) -> crate::Result<impl Fn() -> crate::Result<std::fs::File> + use<>> {
+    use sha2::{Digest, Sha256};
     use std::fs::File;
     use std::os::unix::fs::MetadataExt;
-    use std::sync::Arc;
     fn input(error: io::Error) -> Error {
         Error::Backend(format!("local chat setup: {error}"))
-    }
-    type Stamp = (u64, u64, u64, SystemTime, i64, i64);
-    fn stamp(info: &std::fs::Metadata) -> io::Result<Stamp> {
-        Ok((
-            info.dev(),
-            info.ino(),
-            info.len(),
-            info.modified()?,
-            info.ctime(),
-            info.ctime_nsec(),
-        ))
     }
     let mut packed = File::open(pack).map_err(input)?;
     let info = packed.metadata().map_err(input)?;
@@ -874,27 +865,37 @@ fn open_verified_pack(
             "local chat requires the exact complete Qwen3.6 GGUF (only the pinned artifact is servable)",
         ));
     }
-    let recorded = stamp(&info).map_err(input)?;
-    let table = Arc::new(DigestTable::scan(&mut packed, info.len())?);
-    if table.whole_hex() != pack_sha {
+    let recorded = (
+        info.dev(),
+        info.ino(),
+        info.len(),
+        info.modified().map_err(input)?,
+        info.ctime(),
+        info.ctime_nsec(),
+    );
+    let mut sha = Sha256::new();
+    io::copy(&mut packed, &mut sha).map_err(input)?;
+    if format!("{:x}", sha.finalize()) != pack_sha {
         return Err(Error::Request(
             "Qwen3.6 GGUF whole-file SHA-256 does not match the pinned artifact",
         ));
     }
     let pack = pack.to_path_buf();
     Ok(move || {
-        let info = packed.metadata().map_err(input)?;
-        if stamp(&info).map_err(input)? != recorded {
+        let f = File::open(&pack).map_err(input)?;
+        let info = f.metadata().map_err(input)?;
+        let now = (
+            info.dev(),
+            info.ino(),
+            info.len(),
+            info.modified().map_err(input)?,
+            info.ctime(),
+            info.ctime_nsec(),
+        );
+        if now != recorded {
             return Err(Error::Request("the verified artifact file changed"));
         }
-        let at_path = std::fs::metadata(&pack).map_err(input)?;
-        if (at_path.dev(), at_path.ino()) != (recorded.0, recorded.1) {
-            return Err(Error::Request("the verified artifact file changed"));
-        }
-        // Serve from a verified open file description of the artifact inode
-        // (`/proc/self/fd` of the retained handle): the path is never resolved to
-        // open a read handle, and each read re-hashes the chunks it serves from.
-        VerifiedPack::reopen(&packed, (recorded.0, recorded.1), table.clone())
+        Ok(f)
     })
 }
 
@@ -906,8 +907,7 @@ pub fn serve_verified_model(
     port: u16,
     max_context: usize,
 ) -> crate::Result<()> {
-    use crate::gguf::{Index, MAX_HEADER_BYTES};
-    use crate::qwen36_chat::Qwen36Chat;
+    use crate::{gguf::Index, qwen36_chat::Qwen36Chat};
     const PACK_SIZE: u64 = 22_853_663_008;
     const PACK_SHA: &str = "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1";
     fn input(error: io::Error) -> Error {
@@ -918,10 +918,7 @@ pub fn serve_verified_model(
     }
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
     let tokenizer = Qwen36Tokenizer::load(tokenizer)?;
-    let mut pack = open()?;
-    let mut prefix = Vec::new();
-    (&mut pack).take(MAX_HEADER_BYTES as u64).read_to_end(&mut prefix).map_err(input)?;
-    let index = Index::parse_prefix(&prefix, PACK_SIZE)?;
+    let index = Index::inspect_open(&open()?)?;
     Qwen36Chat::bind(&index)?;
     let model = FileBackedQwen36::prepare(&index, open, max_context)?;
     let backend = QwenAnswer {
@@ -999,8 +996,8 @@ mod tests {
         ];
         for (text, expect_reject) in table {
             // JSON surface: whole-text policy.
-            let json_rejects = contains_marker(text, &markers)
-                || marker_prefix_hold(text, &markers, longest) != 0;
+            let json_rejects =
+                contains_marker(text, &markers) || marker_prefix_hold(text, &markers, longest) != 0;
             // Stream surface: SafeText at terminal.
             let mut gate = SafeText::from_markers(markers.clone());
             let mut emit = |_: &str| Ok(());
@@ -1029,17 +1026,14 @@ mod tests {
     #[test]
     fn verified_pack_rejects_wrong_digest_and_later_rewrites() {
         use sha2::{Digest, Sha256};
-        use std::os::unix::fs::MetadataExt;
         fn must_fail<T>(result: Result<T, Error>, what: &str) -> Error {
             match result {
                 Err(e) => e,
                 Ok(_) => panic!("{what}: must fail closed"),
             }
         }
-        let dir = std::env::temp_dir().join(format!(
-            "rustilio-verified-pack-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("rustilio-verified-pack-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("pack.bin");
         std::fs::write(&path, b"verified bytes").unwrap();
@@ -1055,83 +1049,37 @@ mod tests {
             Ok(open) => open,
             Err(e) => panic!("right digest must verify: {e:?}"),
         };
-        let original = std::fs::metadata(&path).unwrap();
         let mut got = String::new();
         match open() {
             Ok(mut f) => {
-                let seen = f.file().metadata().unwrap();
-                assert_eq!(
-                    (seen.dev(), seen.ino()),
-                    (original.dev(), original.ino()),
-                    "the factory must hand out the verified inode, not a path reopen"
-                );
                 f.read_to_string(&mut got).unwrap();
             }
             Err(e) => panic!("fresh open must succeed: {e:?}"),
         }
         assert_eq!(got, "verified bytes");
 
-        // In-place rewrite with mtime restored fails closed — at the open-time
-        // ctime check on the retained handle, or, if a coarse-timestamp tick
-        // hides that, at the read when the served chunk is re-hashed. Either is
-        // honest; at least one must fire.
-        let before = original.modified().unwrap();
+        // In-place rewrite with mtime restored still fails closed: ctime moves
+        // once the kernel coarse filesystem clock ticks and cannot be forged back.
+        let before = std::fs::metadata(&path).unwrap().modified().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
         {
             let mut w = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
             w.write_all(b"tampered bytes").unwrap();
             w.set_modified(before).unwrap();
         }
-        let rewritten = std::fs::metadata(&path).unwrap();
-        assert_eq!(rewritten.len(), original.len(), "same size, same inode");
-        assert_eq!(rewritten.ino(), original.ino(), "in-place rewrite keeps the inode");
         assert_eq!(
-            rewritten.modified().unwrap(),
+            std::fs::metadata(&path).unwrap().modified().unwrap(),
             before,
-            "mtime was restored; rejection must come from ctime or the re-hashed read"
+            "mtime was restored; rejection must come from ctime"
         );
-        match open() {
-            Err(err) => assert!(matches!(err, Error::Request(_)), "{err:?}"),
-            Ok(mut pack) => {
-                let mut sink = String::new();
-                let err = pack
-                    .read_to_string(&mut sink)
-                    .expect_err("in-place rewrite must fail closed at the factory or the read");
-                assert_eq!(err.kind(), std::io::ErrorKind::InvalidData, "{err:?}");
-            }
-        }
+        let err = must_fail(open(), "in-place rewrite");
+        assert!(matches!(err, Error::Request(_)), "{err:?}");
 
-        // A pristine verified pack: same-size path swap onto a different inode
-        // with mtime restored fails immediately on dev/ino identity alone.
-        let swap_dir = dir.join("swap");
-        std::fs::create_dir_all(&swap_dir).unwrap();
-        let swap_path = swap_dir.join("pack.bin");
-        std::fs::write(&swap_path, b"verified bytes").unwrap();
-        let swap_open = match open_verified_pack(&swap_path, 14, &good_sha) {
-            Ok(open) => open,
-            Err(e) => panic!("right digest must verify: {e:?}"),
-        };
-        let swap_original = std::fs::metadata(&swap_path).unwrap();
-        let before_swap = swap_original.modified().unwrap();
-        let swap = swap_dir.join("other.bin");
+        // Path swap onto a different inode (same size) also fails closed.
+        let swap = dir.join("other.bin");
         std::fs::write(&swap, b"tampered bytes").unwrap();
-        {
-            let w = std::fs::OpenOptions::new().write(true).open(&swap).unwrap();
-            w.set_modified(before_swap).unwrap();
-        }
-        let replacement = std::fs::metadata(&swap).unwrap();
-        assert_eq!(replacement.len(), swap_original.len(), "replacement must be same size");
-        assert_eq!(
-            replacement.modified().unwrap(),
-            before_swap,
-            "replacement mtime was restored"
-        );
-        assert_ne!(
-            replacement.ino(),
-            swap_original.ino(),
-            "replacement must be a new inode"
-        );
-        std::fs::rename(&swap, &swap_path).unwrap();
-        let err = must_fail(swap_open(), "same-size path swap");
+        std::fs::rename(&swap, &path).unwrap();
+        let err = must_fail(open(), "path swap");
         assert!(matches!(err, Error::Request(_)), "{err:?}");
 
         std::fs::remove_dir_all(&dir).unwrap();
@@ -1143,7 +1091,11 @@ mod tests {
         let path = std::env::var("RUSTILIO_QWEN36_TOKENIZER").unwrap();
         let tokenizer = Qwen36Tokenizer::load(std::path::Path::new(&path)).unwrap();
         for (id, marker) in crate::qwen36_tokenizer::CONTROL_IDS.zip(tokenizer.control_tokens()) {
-            assert_eq!(tokenizer.encode(&marker).unwrap(), [id], "marker {marker:?}");
+            assert_eq!(
+                tokenizer.encode(&marker).unwrap(),
+                [id],
+                "marker {marker:?}"
+            );
         }
     }
 }

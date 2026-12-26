@@ -2471,3 +2471,27 @@ fn real_qwen36_text_chat_matches_packed_jinja() {
     }
     assert!(Qwen36Chat::bind(&index).is_err());
 }
+
+#[test]
+fn q5_0_row_geometry_and_decode_matches_reference() {
+    let t = Entry {
+        name: "ple",
+        shape: &[128, 2],
+        kind: 6,
+        offset: 0,
+    };
+    let prefix = header(&[t], 32);
+    let idx = Index::parse_prefix(&prefix, prefix.len() as u64 + 176).unwrap();
+    let span = &idx.tensors["ple"];
+    assert_eq!((span.nbytes(), span.rows()), (176, 2));
+    let mut block = [0x21u8; 22];
+    block[0..2].copy_from_slice(&0x3c00u16.to_le_bytes());
+    block[2..6].copy_from_slice(&0xffff_0000u32.to_le_bytes());
+    let mut bytes = prefix;
+    (0..8).for_each(|_| bytes.extend_from_slice(&block));
+    let decoded = span.read_rows(&mut Cursor::new(bytes), 1, 1).unwrap();
+    let expected: Vec<f32> = (0..4)
+        .flat_map(|_| [-15.0; 16].into_iter().chain([2.0; 16]))
+        .collect();
+    assert_eq!(decoded.weights(), expected.as_slice());
+}
