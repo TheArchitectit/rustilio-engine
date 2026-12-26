@@ -46,7 +46,7 @@ cargo fmt --all -- --check
 cargo test --locked
 cargo test --locked --all-features
 cargo clippy --locked --all-targets --all-features -- -D warnings -A clippy::needless_range_loop
-openspec validate --all --strict          # 62/62 at the current head (53/53 when recorded; corrected 2026-12-26)
+openspec validate --all --strict          # 63/63 at the current head (53/53 when recorded; corrected 2026-12-26)
 git -C <infra-info-checkout> apply --check <drop>/ops/ci/nvdriver-lane/infra-info.patch
 ```
 

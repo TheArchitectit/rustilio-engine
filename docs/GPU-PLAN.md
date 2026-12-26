@@ -373,10 +373,10 @@ the authority.
 | `D-REV-1`–`D-REV-7` | Architect decisions of the 2026-12-25 evidence-governance pass: sensitive-data placement, fail-closed-only doubles, the two GPU cells, the P5 nvdriver requirement, SHA provenance, gate wiring, and the BSD-3-Clause / product-tiers boundary | `openspec/changes/evidence-governance-addenda/design.md` (the `D-REV` ruling list) |
 | `O-REV-1`–`O-REV-6` | Engineering-owner rulings of the same pass: second-graph split, tracked-only definition of done, docs-only nameplate, evidence vocabulary, cadence blocks, token-budget truth | `openspec/changes/evidence-governance-addenda/design.md` (the `O-REV` ruling list) |
 | `D-LI-01`–`D-LI-09` | The local-inference decision register that gates the P-sprints: hypothesis ratification, primary and second graph, ingest authorization, admission tier, GPU host, release envelope, alternate-driver HOLD, expansion order, packaging | `openspec/changes/local-inference-2026/sprint-plan.md` (decision register) |
-| `D-4`–`D-7` | Owner decisions of the alternate-driver lane: hardware `NOT_RUN` owner and expiry, lane promotion, archive, optional gap inventory | `openspec/changes/alternate-driver-support/sprint-plan.md` (owner-decision table) |
+| `D-4`–`D-8` | Owner decisions of the alternate-driver lane: hardware `NOT_RUN` owner and expiry, lane promotion, archive, optional gap inventory, non-hardware gate-debt owner and expiry | `openspec/changes/alternate-driver-support/sprint-plan.md` (owner-decision table) |
 
 A `D-REV` ruling constrains the whole tree; an `O-REV` ruling answers a review
-question; a `D-LI` decision opens or holds a sprint gate; a `D-4`–`D-7` decision
+question; a `D-LI` decision opens or holds a sprint gate; a `D-4`–`D-8` decision
 belongs to the alternate-driver lane only. This plan cites all four families and
 confers no decision from any of them.
 
@@ -386,8 +386,11 @@ confers no decision from any of them.
    proofs run behind the real injected probe seam under `tests/`, with test
    doubles confined to fail-closed and error-boundary behavior; no success,
    parity or acceptance claim may rest on a double (D-REV-2, 2026-12-25).
-2. Name the owner and expiry for the hardware `NOT_RUN` row (D-4).
-   BLOCKED: architect input (see evidence-governance-addenda). Keep D-LI-07 an
+2. Name the owner and expiry for the hardware `NOT_RUN` row (D-4): settled
+   2026-12-26 — owner `rustilio maintainers`, expiry `2027-01-25` (re-review or
+   the first nvdriver cell window, whichever comes first); the non-hardware
+   gate-debt dispositions are settled the same day under D-8 (both in
+   `openspec/changes/alternate-driver-support/sprint-plan.md`). Keep D-LI-07 an
    independent HOLD, unchanged by any G3 result; no owner or expiry is asserted
    here.
 3. Ratified 2026-12-25 (D-REV-4): every P5 qualification requires a current

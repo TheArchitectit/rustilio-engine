@@ -20,7 +20,7 @@ So the design has to separate at least three placement units — spine, expert b
 
 ## Quickstart
 
-Linux x86-64; the recorded runs use Rust `1.100.1`, which is not an enforced minimum. No GPU, CUDA libraries or downloaded model is needed, and `--locked` uses the committed `Cargo.lock`.
+Linux x86-64; the recorded runs use Rust `1.101.0` (latest stable), which is not an enforced minimum. No GPU, CUDA libraries or downloaded model is needed, and `--locked` uses the committed `Cargo.lock`.
 
 ```sh
 cargo test --locked

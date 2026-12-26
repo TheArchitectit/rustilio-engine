@@ -21,7 +21,8 @@ blocked `NOT_RUN` with a named owner and to execute no GPU step; the template
 currently hard-fails with `test -c` and writes no record (driver audit item 9).
 The preflight therefore wraps each prerequisite in a check that writes the
 record first (gate result `NOT_RUN`, owner `rustilio maintainers`, reason, UTC
-date) to the job summary and a runner-temp file, then stops. Fail-closed is
+date) to the job summary (`${GITHUB_STEP_SUMMARY}`, falling back to stdout)
+and as a `::error::` annotation, then stops. Fail-closed is
 unchanged: the lane never continues past a missing prerequisite.
 
 ## The readiness record

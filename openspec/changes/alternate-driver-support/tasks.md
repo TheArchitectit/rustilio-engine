@@ -84,14 +84,14 @@ cargo test --locked
 cargo test --locked --all-features
 cargo clippy --locked --all-targets --all-features -- -D warnings -A clippy::needless_range_loop
 cargo build --locked --release --all-features
-openspec validate --all --strict          # 62/62 at the current head (53/53 when recorded; corrected 2026-12-26)
+openspec validate --all --strict          # 63/63 at the current head (53/53 when recorded; corrected 2026-12-26)
 ```
 
 On this host the Rust commands above are `NOT_RUN`: toolchain/compiler risk on
 this machine is the blocker, not the historical lint alone. `openspec validate
 --all --strict` passed at the close-out (53/53 at that head; 52 packages
 at the original recorded run; corrected 2026-12-26 — "at the current head"
-was stale, the count is 62/62 at this head). Run the Rust gates on a host with a trusted
+was stale, the count is 63/63 at this head). Run the Rust gates on a host with a trusted
 toolchain; the `-A clippy::needless_range_loop` exception covers only the
 pre-existing `src/strata_native_index/gqa.rs:148` on rustc 1.97.1 (CI pins
 1.100.1, where it does not fire — run there without `-A` and require zero
@@ -117,7 +117,7 @@ pass. `NOT_RUN` is not green and must never be reported as a pass.
 | Sprint | State | Exit gate |
 | --- | --- | --- |
 | 00 Provenance gate | WIRED — no live PASS recorded in this change's committed evidence | A recorded `PASS` line from a live refresh and an `--expect` handoff |
-| 01 Research and wiring | DONE on historical green evidence (`828b9cd`); current-head Rust gate `NOT_RUN` (toolchain/compiler risk) | Historical Sprint 01 gates green at their recorded head; OpenSpec 62/62 at the current head (53/53 at the recorded close-out; corrected 2026-12-26); current-host Rust re-run `NOT_RUN` — toolchain/compiler risk |
+| 01 Research and wiring | DONE on historical green evidence (`828b9cd`); current-head Rust gate `NOT_RUN` (toolchain/compiler risk) | Historical Sprint 01 gates green at their recorded head; OpenSpec 63/63 at the current head (53/53 at the recorded close-out; corrected 2026-12-26); current-host Rust re-run `NOT_RUN` — toolchain/compiler risk |
 | 02 Proprietary Pascal baseline | BLOCKED — needs approved hardware access | `CUDA parity PASS` on sm_61 under the proprietary driver in the approved VFIO guest |
 | 03 VFIO nvdriver experiment | BLOCKED on G1 PASS, 02 PASS and unapproved alternate contract | H1 PASS, or FAIL at a documented boundary; a boundary is never green |
 | 04 Lane provisioning | BLOCKED on 03 + infra owner | Runner online with only `gpu-nvdriver` |
@@ -283,7 +283,7 @@ Gate: 3/3 green; evidence bundle complete. Artifact: QA note + bundle.
   (the gate list, the close-out sentence and the status table), in
   `sprint-plan.md`'s route row and in `sprints/01-research-and-wiring.md`'s
   gate list were true at their recorded close-out and stale as current-head
-  claims. `openspec validate --all --strict` reports 62/62 at this head in two
+  claims. `openspec validate --all --strict` reports 63/63 at this head in two
   steps: five delta-bearing packages landed since the 53-package close-out
   (`cuda-loader-interposer-bound`, `driver-offline-preflight`,
   `nvrtc-pin-first-only`, `orev-ruling-bindings`,
@@ -297,7 +297,7 @@ Gate: 3/3 green; evidence bundle complete. Artifact: QA note + bundle.
   proposal.md and traceability.md record exactly that). The historical numbers (53/53 at the
   close-out, 52 packages at the original recorded run, the 58/4 pre-fix
   intermediate) stay as the record of those runs; every current-head claim is
-  corrected inline to 62/62.
+  corrected inline to 63/63.
 - 2026-12-26 (nvdriver-lane package re-derivation) — drv-lane-02's closure state
   dropped `DONE` → `PARTIAL` in `specs/nvdriver-ci-lane/spec.md`: the
   verification cell already disclosed that `tests/driver_lane_policy.rs` never

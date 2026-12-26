@@ -7,7 +7,8 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "open-gate-debt",
-      "reason": "evidence-governance-addenda: the lane contract is designed but no pre-provisioned gpu-nvdriver host exists, so the preflight assertion has never executed. This is a hardware NOT_RUN row whose owner and expiry are the open architect decision D-4 (alternate-driver-support sprint-plan.md); owner and expiry are settled by the owner on 2026-12-26: owner rustilio maintainers, expiry 2027-01-25 (re-review or the first nvdriver cell window, whichever comes first)."
+      "reason": "evidence-governance-addenda: the lane contract is designed but no pre-provisioned gpu-nvdriver host exists, so the preflight assertion has never executed. This is a hardware NOT_RUN row settled under owner decision D-4 (alternate-driver-support sprint-plan.md): owner rustilio maintainers, expiry 2027-01-25 (re-review or the first nvdriver cell window, whichever comes first).",
+      "decision": "D-4"
     },
     "drv-lane-03": {
       "state": "NOT_RUN",
@@ -15,7 +16,8 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "open-gate-debt",
-      "reason": "evidence-governance-addenda: no lane run has produced an evidence record yet; the runbook defines the six required fields and the NOT_RUN labelling. This is a hardware NOT_RUN row whose owner and expiry are the open architect decision D-4; owner and expiry are settled by the owner on 2026-12-26: owner rustilio maintainers, expiry 2027-01-25 (re-review or the first nvdriver cell window, whichever comes first)."
+      "reason": "evidence-governance-addenda: no lane run has produced an evidence record yet; the runbook defines the six required fields and the NOT_RUN labelling. This is a hardware NOT_RUN row settled under owner decision D-4: owner rustilio maintainers, expiry 2027-01-25 (re-review or the first nvdriver cell window, whichever comes first).",
+      "decision": "D-4"
     },
     "drv-lane-05": {
       "state": "NOT_RUN",
@@ -23,7 +25,8 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "open-gate-debt",
-      "reason": "evidence-governance-addenda: the maintainer role owns this advisory disposition; promotion to blocking requires a first green run on the provisioned host, which does not exist, so the lane stays advisory (NOT_RUN). Promotion itself is the separate open architect decision D-5 (which green run justifies it) and is not invented here."
+      "reason": "evidence-governance-addenda: the maintainer role owns this advisory disposition; promotion to blocking requires a first green run on the provisioned host, which does not exist, so the lane stays advisory (NOT_RUN). Promotion itself is owner decision D-5 (settled 2026-12-26: promote only on a recorded first green run on the provisioned host); no such run exists, so the lane stays advisory and the decision is not invented here.",
+      "decision": "D-8"
     },
     "ev-env-01": {
       "state": "ABSENT",
@@ -32,7 +35,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only governance rule (sensitive operational data is never tracked; it goes to infra-info, tracked text and filenames carry only sanitized text). Recorded in the evidence-envelope spec and design.md; no coded implementation exists to bind, and enforcement is review-time. The tree-wide relabeling is scheduled Wave 2 work, not built.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
+      "decision": "D-8"
     },
     "ev-env-02": {
       "state": "ABSENT",
@@ -41,7 +45,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only governance rule (every tracked evidence record identifies its environment by host class and authorization reference, never by hostname, username, personal absolute path or serial). Recorded in the evidence-envelope spec and design.md; no coded implementation exists to bind. Clearing identifiers from existing records is Wave 2 work.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
+      "decision": "D-8"
     },
     "ev-env-03": {
       "state": "ABSENT",
@@ -50,7 +55,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only governance rule (a result produced outside the approved envelope is retained only as labelled history and supports no PASS/FAIL disposition). Recorded in the evidence-envelope spec and design.md; no coded implementation exists to bind; it governs labelling, not a runnable check.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
+      "decision": "D-8"
     },
     "ev-env-04": {
       "state": "ABSENT",
@@ -59,7 +65,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only governance rule (a device result is accepted only when it names host class, authorization reference, cell and run-start identity; otherwise the row is NOT_RUN, and no owner/expiry is invented). Recorded in the evidence-envelope spec and design.md; no coded implementation exists to bind. Acceptance of real device evidence is separately hardware-blocked (see p5-nv rows).",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
+      "decision": "D-8"
     },
     "ev-env-05": {
       "state": "ABSENT",
@@ -68,7 +75,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only vocabulary rule (exactly one evidence class per claim: measured/inspected/inferred/unverified; NOT_RUN is a gate disposition, never a class). Recorded in the evidence-envelope spec and design.md; no coded implementation exists to bind.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
+      "decision": "D-8"
     },
     "gpu-cell-01": {
       "state": "ABSENT",
@@ -77,7 +85,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only definition (two qualification cells: Pascal GP102 research-control G2 and the 16 GiB Ada product cell; architect ruling D-REV-3). The cell definition is recorded in the gpu-cell-separation spec and design.md; no coded implementation exists to bind. Actual qualification runs in either cell are hardware-blocked.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md",
+      "decision": "D-8"
     },
     "gpu-cell-02": {
       "state": "ABSENT",
@@ -86,7 +95,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only governance rule (a result in one cell is never cross-credited or transferred to the other; no mixed-cell comparison; an upstream support-matrix row qualifies neither cell; D-REV-3). Recorded in the gpu-cell-separation spec and design.md; no coded implementation exists to bind.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md",
+      "decision": "D-8"
     },
     "gpu-cell-03": {
       "state": "ABSENT",
@@ -94,8 +104,9 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
-      "reason": "evidence-governance-addenda: docs-only governance rule (every hardware claim — supported, verified, parity or performance — names the cell it was measured on, or is labelled NOT_RUN/unverified). Recorded in the gpu-cell-separation spec and design.md; no coded implementation exists to bind.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md"
+      "reason": "evidence-governance-addenda: docs-only governance rule (every hardware claim \u2014 supported, verified, parity or performance \u2014 names the cell it was measured on, or is labelled NOT_RUN/unverified). Recorded in the gpu-cell-separation spec and design.md; no coded implementation exists to bind.",
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md",
+      "decision": "D-8"
     },
     "gpu-cell-04": {
       "state": "ABSENT",
@@ -104,7 +115,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only governance rule (a cell with no run is NOT_RUN for that cell; no inheritance of the other cell's PASS or FAIL). Recorded in the gpu-cell-separation spec and design.md; no coded implementation exists to bind.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md",
+      "decision": "D-8"
     },
     "p5-nv-01": {
       "state": "NOT_RUN",
@@ -112,8 +124,9 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "hardware-hold",
-      "reason": "evidence-governance-addenda: hardware-blocked (every P5 qualification requires a current same-cell nvdriver PASS, additional to the stock P5.1a/P5.1b controls; architect ruling D-REV-4). No device execution is approved — no pre-provisioned gpu-nvdriver host and the alternate-driver contract/hardware approval are outstanding — so no current same-cell nvdriver PASS exists; the row is NOT_RUN until an approved device run produces and verifies it.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md"
+      "reason": "evidence-governance-addenda: hardware-blocked (every P5 qualification requires a current same-cell nvdriver PASS, additional to the stock P5.1a/P5.1b controls; architect ruling D-REV-4). No device execution is approved \u2014 no pre-provisioned gpu-nvdriver host and the alternate-driver contract/hardware approval are outstanding \u2014 so no current same-cell nvdriver PASS exists; the row is NOT_RUN until an approved device run produces and verifies it.",
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
+      "decision": "D-4"
     },
     "p5-nv-02": {
       "state": "ABSENT",
@@ -122,7 +135,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only procedure rule (the stock P5.1a fixture control and P5.1b calibration control remain mandatory; the nvdriver arm never substitutes for or waives either; D-REV-4). Recorded in the p5-nvdriver-gate spec and design.md; no coded implementation exists to bind.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
+      "decision": "D-8"
     },
     "p5-nv-03": {
       "state": "ABSENT",
@@ -131,7 +145,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only vocabulary rule (a P5 or nvdriver-arm result is tri-state PASS/FAIL/NOT_RUN; BLOCKED maps to NOT_RUN with a named blocker; BEHAVIOR-PENDING is not a gate value; no partial credit). Recorded in the p5-nvdriver-gate spec and design.md; no coded implementation exists to bind.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
+      "decision": "D-8"
     },
     "p5-nv-04": {
       "state": "NOT_RUN",
@@ -140,7 +155,8 @@
       "recorded": "2026-12-25",
       "status": "hardware-hold",
       "reason": "evidence-governance-addenda: hardware/approval-blocked (no P5 device execution occurs until the alternate-driver contract and the hardware are separately approved; until then each affected row is NOT_RUN; D-REV-4). No approval exists, so the row stays NOT_RUN; a required owner/expiry that is absent is recorded as 'settled by the owner (rustilio maintainers) on 2026-12-26' and is not invented.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
+      "decision": "D-4"
     },
     "p5-nv-05": {
       "state": "ABSENT",
@@ -149,7 +165,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only procedure rule (a FAIL or NOT_RUN of the nvdriver arm stops the P5 row; no stock-only pass and no qualification claim from a partial run; D-REV-4). Recorded in the p5-nvdriver-gate spec and design.md; no coded implementation exists to bind.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
+      "decision": "D-8"
     },
     "td-01": {
       "state": "ABSENT",
@@ -158,7 +175,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only governance rule (a test double is used only to prove fail-closed/refusal/negative/error-boundary behaviour, never a passing path; architect ruling D-REV-2). Recorded in the test-double-scope spec and design.md; no coded implementation exists to bind. Removing offending doubles is scheduled later implementation-wave work.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
+      "decision": "D-8"
     },
     "td-02": {
       "state": "ABSENT",
@@ -166,8 +184,9 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
-      "reason": "evidence-governance-addenda: docs-only governance rule (a double implements a seam the production type already exposes — the ProbeSources seam in src/driver.rs is the model — and production code cannot select a double via a flag/env/registry/switch; D-REV-2). Recorded in the test-double-scope spec and design.md; no coded implementation exists to bind.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md"
+      "reason": "evidence-governance-addenda: docs-only governance rule (a double implements a seam the production type already exposes \u2014 the ProbeSources seam in src/driver.rs is the model \u2014 and production code cannot select a double via a flag/env/registry/switch; D-REV-2). Recorded in the test-double-scope spec and design.md; no coded implementation exists to bind.",
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
+      "decision": "D-8"
     },
     "td-03": {
       "state": "ABSENT",
@@ -176,7 +195,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only governance rule (doubles and fault fixtures live only under tests/, never in src/, a shipped binary, an operator surface or a claim; D-REV-2). Recorded in the test-double-scope spec and design.md; no coded implementation exists to bind.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
+      "decision": "D-8"
     },
     "td-04": {
       "state": "ABSENT",
@@ -185,7 +205,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only governance rule (no success/parity/throughput/quality/acceptance claim rests on a double; such a claim needs a real run on its exact cell, else the row is NOT_RUN; a refusal claim may cite a double for refusal behaviour only; D-REV-2). Recorded in the test-double-scope spec and design.md; no coded implementation exists to bind.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
+      "decision": "D-8"
     },
     "td-05": {
       "state": "ABSENT",
@@ -194,7 +215,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only governance rule (a fixture impersonating a driver/device/server/session/model for an acceptance result is forbidden and listed for removal or conversion under tests/; the result it supported returns to NOT_RUN until a real run replaces it; D-REV-2). Recorded in the test-double-scope spec, design.md and findings-ledger.md; the actual removal/conversion is scheduled implementation-wave work, not built in this documentation package.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
+      "decision": "D-8"
     },
     "ops-sha-01": {
       "state": "ABSENT",
@@ -202,8 +224,9 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "record-deliverable",
-      "reason": "evidence-governance-addenda: record deliverable that exists — openspec/SHA-PROVENANCE.md (authored this wave) carries one entry per change package (all 53: authored-at last-commit SHA or UNSET, cited full SHAs, provenance state). No code marker because it is a tracking record, not code; the AIGGP gate that enforces it is separately tracked (gate-wire-01..05, ops-sha-03/05) and not yet wired.",
-      "evidence": "openspec/SHA-PROVENANCE.md"
+      "reason": "evidence-governance-addenda: record deliverable that exists \u2014 openspec/SHA-PROVENANCE.md (authored this wave) carries one entry per change package (all 53: authored-at last-commit SHA or UNSET, cited full SHAs, provenance state). No code marker because it is a tracking record, not code; the AIGGP gate that enforces it is separately tracked (gate-wire-01..05, ops-sha-03/05) and not yet wired.",
+      "evidence": "openspec/SHA-PROVENANCE.md",
+      "decision": "D-8"
     },
     "ops-sha-02": {
       "state": "ABSENT",
@@ -212,7 +235,8 @@
       "recorded": "2026-12-25",
       "status": "docs-only-deliverable",
       "reason": "evidence-governance-addenda: docs-only citation convention (a citation of committed work uses a full 40-hex commit SHA; a moving branch/tag/mutable or HEAD-resolving relative link is not a pin; the P0-01 lesson). Recorded in the openspec-sha-provenance spec; the ops-sha-01 manifest pins full SHAs. No code marker because the requirement is a citation convention, enforced at review, not by executable code.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
+      "decision": "D-8"
     },
     "ops-sha-03": {
       "state": "NOT_RUN",
@@ -220,8 +244,9 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "tooling-hold",
-      "reason": "evidence-governance-addenda: the proof ledger (.guardrails/openspec-proof-ledger.json) exists — built at the 2026-12-25 close-out: 46 requirements, 14 proven, 32 unproven. The proof gate FAILs on the 32 unproven requirements plus the unaccepted __gap-manifest__ (33 proof failures): the seal instrument refuses to seal an absence-only manifest — a recorded absence is a gap record, not a proof — so the refusal is the honest audit answer, not a missing input. Marker binding: Wave 3.6.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md"
+      "reason": "evidence-governance-addenda: the proof ledger (.guardrails/openspec-proof-ledger.json) exists \u2014 built at the 2026-12-25 close-out: 46 requirements, 14 proven, 32 unproven. The proof gate FAILs on the 32 unproven requirements plus the unaccepted __gap-manifest__ (33 proof failures): the seal instrument refuses to seal an absence-only manifest \u2014 a recorded absence is a gap record, not a proof \u2014 so the refusal is the honest audit answer, not a missing input. Marker binding: Wave 3.6.",
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
+      "decision": "D-8"
     },
     "ops-sha-04": {
       "state": "ABSENT",
@@ -229,8 +254,9 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "record-deliverable",
-      "reason": "evidence-governance-addenda: record deliverable that exists — the docs-only requirements of this package record explicit absences (not proofs) in .guardrails/gap-features.json (absence entries) and .guardrails/spec-dispositions.json (ABSENT/NOT_RUN rows). No code marker because the deliverable is the recorded absence itself. A recorded absence is a GAP, never a proof and never a completion certificate.",
-      "evidence": ".guardrails/gap-features.json"
+      "reason": "evidence-governance-addenda: record deliverable that exists \u2014 the docs-only requirements of this package record explicit absences (not proofs) in .guardrails/gap-features.json (absence entries) and .guardrails/spec-dispositions.json (ABSENT/NOT_RUN rows). No code marker because the deliverable is the recorded absence itself. A recorded absence is a GAP, never a proof and never a completion certificate.",
+      "evidence": ".guardrails/gap-features.json",
+      "decision": "D-8"
     },
     "ops-sha-05": {
       "state": "NOT_RUN",
@@ -239,7 +265,8 @@
       "recorded": "2026-12-25",
       "status": "tooling-hold",
       "reason": "evidence-governance-addenda: the proof ledger exists, so the regeneration ceremony has a ledger to rebuild; the ceremony (ledger rebuild --build then --check, openspec INDEX bootstrap+check, CHECKSUMS at end-of-diff) was executed at the 2026-12-25 close-out. Acceptance re-seal was refused while the manifest carries absences.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md"
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
+      "decision": "D-8"
     },
     "gate-wire-01": {
       "state": "NOT_RUN",
@@ -247,8 +274,9 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "tooling-hold",
-      "reason": "evidence-governance-addenda: the 30-gate AIGGP suite wiring landed in this change (scripts/run-aiggp-gates.sh, .github/workflows/gates.yml), and the close-out ran the full suite locally twice — run 2: 23 OK / 4 FAIL / 3 NOT_RUN, results in ops/ci/GATES.md. The CI half is wired-unenrolled: the workflow exists but no enrolled run has executed, so CI is never called green without one.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md"
+      "reason": "evidence-governance-addenda: the 30-gate AIGGP suite wiring landed in this change (scripts/run-aiggp-gates.sh, .github/workflows/gates.yml), and the close-out ran the full suite locally twice \u2014 run 2: 23 OK / 4 FAIL / 3 NOT_RUN, results in ops/ci/GATES.md. The CI half is wired-unenrolled: the workflow exists but no enrolled run has executed, so CI is never called green without one.",
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+      "decision": "D-8"
     },
     "gate-wire-02": {
       "state": "NOT_RUN",
@@ -256,8 +284,9 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "tooling-hold",
-      "reason": "evidence-governance-addenda: real gate-suite behavior not enforced — gates largely emit the uniform gate-report line, but the suite does not yet verify every gate's conformance (result OK/FAIL/NOT_RUN, real checked count, zero inputs => NOT_RUN). Enforcement is Wave 5.2, not run.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md"
+      "reason": "evidence-governance-addenda: real gate-suite behavior not enforced \u2014 gates largely emit the uniform gate-report line, but the suite does not yet verify every gate's conformance (result OK/FAIL/NOT_RUN, real checked count, zero inputs => NOT_RUN). Enforcement is Wave 5.2, not run.",
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+      "decision": "D-8"
     },
     "gate-wire-03": {
       "state": "NOT_RUN",
@@ -265,8 +294,9 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "tooling-hold",
-      "reason": "evidence-governance-addenda: the not-run monitor was exercised at the 2026-12-25 close-out and is green — run 2 not-run-monitor OK 3, reporting 'not-run: 3/3 NOT_RUN rows carry the required reason'. The three NOT_RUN rows in run 2 are secret-scan (gitleaks pinned release not installed), failure-registry (rel-fixcommit-02), and spec-state (no published specs at HEAD).",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md"
+      "reason": "evidence-governance-addenda: the not-run monitor was exercised at the 2026-12-25 close-out and is green \u2014 run 2 not-run-monitor OK 3, reporting 'not-run: 3/3 NOT_RUN rows carry the required reason'. The three NOT_RUN rows in run 2 are secret-scan (gitleaks pinned release not installed), failure-registry (rel-fixcommit-02), and spec-state (no published specs at HEAD).",
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+      "decision": "D-8"
     },
     "gate-wire-04": {
       "state": "NOT_RUN",
@@ -274,8 +304,9 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "build-hold",
-      "reason": "evidence-governance-addenda: real image build not run — the fleet runner image (pinned Rust 1.100.1 + cargo/rustfmt/clippy + Node + Python 3 + pinned gitleaks + the openspec CLI + the AIGGP framework) is not built at this head; a gate whose tool is absent must report NOT_RUN. Build is Wave 5.8/5.10.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md"
+      "reason": "evidence-governance-addenda: real image build not run \u2014 the fleet runner image (pinned Rust 1.100.1 + cargo/rustfmt/clippy + Node + Python 3 + pinned gitleaks + the openspec CLI + the AIGGP framework) is not built at this head; a gate whose tool is absent must report NOT_RUN. Build is Wave 5.8/5.10.",
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+      "decision": "D-8"
     },
     "gate-wire-05": {
       "state": "NOT_RUN",
@@ -283,8 +314,9 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "tooling-hold",
-      "reason": "evidence-governance-addenda: architect ruling D-REV-7 authorized BSD-3-Clause; fleet-manager/manifest.json exists with an empty product-tiers boundary and separate_grant false, and the boundary gate is green against it — run 2 reports 'boundary OK — 688 checked'. The gate is never called green on CI without an enrolled run.",
-      "evidence": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md"
+      "reason": "evidence-governance-addenda: architect ruling D-REV-7 authorized BSD-3-Clause; fleet-manager/manifest.json exists with an empty product-tiers boundary and separate_grant false, and the boundary gate is green against it \u2014 run 2 reports 'boundary OK \u2014 688 checked'. The gate is never called green on CI without an enrolled run.",
+      "evidence": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+      "decision": "D-8"
     },
     "gate-int-05": {
       "state": "NOT_RUN",
@@ -292,7 +324,8 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-26",
       "status": "docs-only-deliverable",
-      "reason": "orev-ruling-bindings: prose definition-of-done rule with no executable surface (enforced by the tracked-input rule and the SPRINTS definition of done); deliberately marker-free, so it carries this disposition instead. No execution evidence exists or applies. Owner/expiry settled 2026-12-26 with the D-4..D-7 rulings."
+      "reason": "orev-ruling-bindings: prose definition-of-done rule with no executable surface (enforced by the tracked-input rule and the SPRINTS definition of done); deliberately marker-free, so it carries this disposition instead. No execution evidence exists or applies. Owner/expiry settled 2026-12-26 under the D-8 non-hardware sweep.",
+      "decision": "D-8"
     }
   }
 }

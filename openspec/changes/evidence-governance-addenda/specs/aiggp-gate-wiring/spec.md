@@ -58,12 +58,12 @@ A gate a repository cannot run SHALL report `NOT_RUN` with a named reason; it SH
 ### Requirement: The fleet image carries the Rust and gate toolchain
 <!-- id: gate-wire-04 -->
 
-The fleet runner image SHALL carry the full Rust toolchain requirements (pinned Rust 1.100.1, cargo, rustfmt, clippy, locked builds) plus the gate toolchain (Node, Python 3, pinned gitleaks, the openspec CLI and the AIGGP framework). The image SHALL be pinned so every platform resolves the same tools, and a tool that is absent from the image SHALL cause the dependent gate to report `NOT_RUN` with the tool named, never to run green.
+The fleet runner image SHALL carry the full Rust toolchain requirements (pinned Rust 1.101.0, latest stable, cargo, rustfmt, clippy, locked builds) plus the gate toolchain (Node, Python 3, pinned gitleaks, the openspec CLI and the AIGGP framework). The image SHALL be pinned so every platform resolves the same tools, and a tool that is absent from the image SHALL cause the dependent gate to report `NOT_RUN` with the tool named, never to run green.
 
 #### Scenario: Image provides the toolchain
 
 - **WHEN** the fleet runner image is built
-- **THEN** it carries pinned Rust 1.100.1 with cargo, rustfmt and clippy, plus Node, Python 3, pinned gitleaks, the openspec CLI and the AIGGP framework
+- **THEN** it carries pinned Rust 1.101.0 (latest stable) with cargo, rustfmt and clippy, plus Node, Python 3, pinned gitleaks, the openspec CLI and the AIGGP framework
 
 #### Scenario: Toolchain is incomplete
 

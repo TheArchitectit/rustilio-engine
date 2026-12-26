@@ -19,7 +19,7 @@ A gate result is PASS, FAIL or NOT_RUN only.
 | Field | Value | Evidence |
 | --- | --- | --- |
 | Source revision (build tree) | `cb2b673`; `252f036` and `3b52a00` changed no compiled source (`git diff --name-only cb2b673..3b52a00` = README + openspec only), so the binary is alpha.10-equivalent | inspected |
-| Re-measure revision (stock fixture row) | `8030352` — the stock `check-cuda 0` cell was re-run three times on the same cell and passed again with every delta `0.00000000e0` (0.19 s / 0.18 s / 0.19 s wall) | measured |
+| Re-measure revision (stock fixture row) | `05b6a12` — the binary was rebuilt from this head's sources (`cargo build --features cuda --bin rustilio-engine`, `BUILD EXIT: 0`) and the stock `check-cuda 0` cell was re-run three times: all deltas `0.00000000e0`, 0.43 s cold / 0.19 s / 0.19 s wall | measured |
 | Build | `cargo build --features cuda --tests`, debug profile | measured (cargo) |
 | GPU | A16 cell, sm_89, 16 GiB | measured (`check-cuda`; exact board identity in the gitignored window record) |
 | Driver (stock lane) | 580.196.07, kind = proprietary | measured (`nvidia-smi` for the version; `check-cuda` reports the kind only, `driver=proprietary (proc_version)`) |
@@ -43,8 +43,8 @@ atol = rtol = 1e-5.
 
 | Cell | Lane | Result | deltas | wall | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| A16 | stock | **PASS** | 14 fixture results, all `max_abs_delta=0.00000000e0` | 0.18 s / 0.19 s / 0.18 s (3 runs); re-measured at `8030352` 0.19 s / 0.18 s / 0.19 s, same PASS | measured |
-| A16 | nvdriver | **NOT_RUN** | — | — | blocker: no pre-provisioned nvdriver cell yet (`openspec/changes/nvdriver-cell-provisioning`; owner `rustilio maintainers`, expiry `2027-01-25` — D-4 settled 2026-12-26), and the 2026-12-26 provisioning attempt could not build the module: every build variant died with a compiler crash on this host's documented instability class (`docs/qa/2026-12-26-nvdriver-module-build-attempt.md`); no nvdriver module exists to load |
+| A16 | stock | **PASS** | 14 fixture results, all `max_abs_delta=0.00000000e0` | 0.18 s / 0.19 s / 0.18 s (3 runs); re-measured at `05b6a12` 0.43 s / 0.19 s / 0.19 s, same PASS | measured |
+| A16 | nvdriver | **NOT_RUN** | — | — | blocker: no measured nvdriver run yet. The module builds green on the latest stable Rust (1.101.0 — the project pin 1.100.0 crashes the compiler on this crate) and awaits the supervised bring-up window (install/swap, bounded foreground commands) and the lane's pre-provisioned host for CI (`openspec/changes/nvdriver-cell-provisioning`; owner `rustilio maintainers`, expiry `2027-01-25` — D-4 settled 2026-12-26); `docs/qa/2026-12-26-nvdriver-module-build-attempt.md` | inspected (build log) |
 
 ## Prepared-logit fixtures — inside `check-cuda 0`
 
@@ -84,12 +84,14 @@ preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
 | --- | --- | --- | --- |
 | A16 | stock | Real-model prefill/decode parity vs CPU reference (declared tolerance in the parity ledger) | NOT_RUN — needs an owned model artifact under a qualification envelope |
 | A16 | stock | Host↔device transfer bytes, counts, achieved bandwidth, run-to-run variance | NOT_RUN — same |
-| A16 | nvdriver | Every measurement above | NOT_RUN — no pre-provisioned nvdriver cell yet (the named resume goal; `openspec/changes/nvdriver-cell-provisioning`, owner `rustilio maintainers`, expiry `2027-01-25` — D-4 settled 2026-12-26) |
+| A16 | nvdriver | Every measurement above | NOT_RUN — no measured nvdriver run yet; the module builds green on the latest stable Rust (1.101.0) and awaits the supervised bring-up window, and the lane needs its pre-provisioned host for CI (the named resume goal; `openspec/changes/nvdriver-cell-provisioning`, owner `rustilio maintainers`, expiry `2027-01-25` — D-4 settled 2026-12-26) |
 
 ## How a row is added
 
-1. Run under the envelope its class requires (`docs/GPU-PLAN.md`; supervised
-   fixture checks and qualification runs are different classes).
+1. Run under the envelope its class requires (`docs/GPU-PLAN.md`;
+   `openspec/changes/device-parity-window-2026-12-26`: supervised fixture
+   checks, supervised driver bring-up windows and qualification runs are
+   different classes).
 2. Record identity, command, revision and the verbatim result line.
 3. Add one row per measurement, lane and cell named, evidence class stated.
 4. A row that could not run is added as NOT_RUN with its blocker — never
@@ -104,3 +106,8 @@ preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
   out-of-envelope history record (`docs/qa/2026-12-24-cuda-device-parity.md`) is
   not displaced by this and supports no acceptance claim. Run details:
   `openspec/changes/device-parity-window-2026-12-26/`.
+- **2026-12-26 (build tree `05b6a12`)** — the stock fixture gate re-run three
+  times on the same cell with the binary rebuilt from this head's sources
+  (parity unchanged); the nvdriver module built green on the latest stable Rust
+  and awaits the supervised bring-up window
+  (`docs/qa/2026-12-26-nvdriver-module-build-attempt.md`).

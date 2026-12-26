@@ -13,7 +13,7 @@ completion truth. This file is the route and the handoff map.
 | Sprint | Goal | Depends on | Owner role | Exit gate | Artifact |
 | --- | --- | --- | --- | --- | --- |
 | 00 Provenance gate | Keep every claim on the live upstream tip | — | software provenance maintainer | live `PASS` refresh and an `--expect` handoff | nvdriver run-start SHA in evidence, separate from the static engine base |
-| 01 Research and wiring | Make the track reviewable and fail-closed | — | engine writer + auditor | historical Sprint 01 gates green at their recorded head (OpenSpec 52/52 there; 62/62 at the current head — 53/53 when recorded, corrected 2026-12-26, see tasks.md's dated corrections) | this change |
+| 01 Research and wiring | Make the track reviewable and fail-closed | — | engine writer + auditor | historical Sprint 01 gates green at their recorded head (OpenSpec 52/52 there; 63/63 at the current head — 53/53 when recorded, corrected 2026-12-26, see tasks.md's dated corrections) | this change |
 | 02 Proprietary Pascal baseline | Prove the engine's own sm_61 path before any swap | approved single-GPU VFIO cell | hardware operator | `CUDA parity PASS`, exit 0 | `docs/qa/<date>-pascal-proprietary-baseline.md` |
 | 03 VFIO nvdriver experiment | Test H1 on the same disposable guest | G1 PASS + 02 PASS + alternate contract approval (currently absent) | hardware operator + reviewer | PASS, or FAIL at a documented boundary; never boundary-green | `docs/qa/<date>-nvdriver-vfio-<gpu>.md` |
 | 04 Lane provisioning | Stand up `gpu-nvdriver` in the approved VFIO guest | 03 PASS + infra owner | infra operator | preflight passes; no install/load outside guest | infra commit + image digest |
@@ -78,23 +78,26 @@ completion truth. This file is the route and the handoff map.
 
 ## Owner decisions this plan needs
 
-All four are settled by the owner (the `rustilio maintainers` role) on
+D-4..D-8 are settled by the owner (the `rustilio maintainers` role) on
 2026-12-26. The `BLOCKED: architect input` marker this project once recorded on
 these rows is void as a decision gate: this is an AI-driven project and the
 owner settles owner decisions; a marker never substitutes for one.
 
 | ID | Decision | Settled |
 | --- | --- | --- |
-| D-4 | Owner and expiry of the hardware `NOT_RUN` row | owner `rustilio maintainers`, expiry `2027-01-25` (re-review or the first nvdriver cell window, whichever comes first); applied to `drv-lane-01`/`drv-lane-03` dispositions and the `docs/BENCH.md` nvdriver rows |
+| D-4 | Owner and expiry of the hardware `NOT_RUN` row | owner `rustilio maintainers`, expiry `2027-01-25` (re-review or the first nvdriver cell window, whichever comes first); applied to the hardware `NOT_RUN` dispositions (`drv-lane-01`, `drv-lane-03`, `p5-nv-01`, `p5-nv-04`) and the `docs/BENCH.md` nvdriver rows |
 | D-5 | Promote the lane to blocking, and on which green run | promote to blocking only on a recorded first green run on the provisioned host, decided and recorded by `rustilio maintainers`; until then the lane stays advisory |
 | D-6 | Archive after research or keep active until a lane exists | keep active until a lane exists — nvdriver is the primary GPU path for this project and the named resume goal is a working GPU on it |
 | D-7 | Whether to add a gap inventory so the advisory gap scan speaks | no inventory now; the advisory gap scan stays silent-until-inventoried, revisit only if the scan is promoted to blocking |
+| D-8 | Owner and expiry of the non-hardware gate-debt dispositions | owner `rustilio maintainers`, expiry `2027-01-25` on the same re-review basis; applied to every `.guardrails/spec-dispositions.json` row outside D-4's hardware scope (`docs-only-deliverable`, `record-deliverable`, `tooling-hold`, `build-hold`), settled by the maintainer 2026-12-26 |
 
 D-1 (requirement IDs) is now adopted for this capability. D-2 (gate-config
 path) is now `openspec/gate-config.json` and stays advisory. D-3 (`.devgate`
 submodule) is out of scope; do not touch `.gitmodules`. D-4 covers hardware
 only; the software provenance gate (Sprint 00 / `drv-lane-07`) is owned by that
-sprint's software provenance maintainer role, not D-4.
+sprint's software provenance maintainer role, not D-4. D-8 covers exactly the
+rows D-4 does not — each disposition row names its decision in its `decision`
+field.
 
 ## Definition of done for the change
 

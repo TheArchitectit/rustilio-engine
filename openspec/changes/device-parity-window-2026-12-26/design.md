@@ -4,12 +4,32 @@
 
 `docs/GPU-PLAN.md:285-300` and the `device-qualification` spec required every device run to be VFIO-only inside an isolated disposable guest, with bare-metal device work forbidden, on the strength of a safety argument about unattended and power-cycling risk. That requirement is correct for what it guards — qualification gates, model workloads, anything unattended — but it was written without the owner's ruling and it treated an attended, owner-supervised fixture check as if it carried the same risk. The owner ruling of 2026-12-26 settles both halves: the architect directs hardware testing to start when engineering is ready, and the engineering lead (owner role) carries that sequencing. The envelope is therefore amended, not dropped.
 
-## The two run classes
+## The three run classes
 
 | Class | Envelope | Evidence it may produce | It may never |
 | --- | --- | --- | --- |
 | Qualification / model workload / any unattended run | Recorded safety approval (host, window, power-cycle authority, watchdog, restart alert) + single-GPU VFIO-only disposable guest + pre-provisioned stock driver; no driver install/load/unload/reset | P5 control results on their own cell; model-parity rows; performance rows | Run bare-metal; run on the dev host; borrow another lane's or cell's evidence |
 | Supervised fixture-parity device-lane check | Recorded run-start readiness (watchdog loaded + `/dev/watchdog` present, no model-server ports bound, page-cache mitigation before any build) + stock pre-provisioned driver + attended, owner-supervised, single GPU, no model artifact | Measured parity/fixture results for the named cell and lane; the bench table | Feed a P5 gate row; be called qualification evidence; be cross-credited (D-REV-3); be quoted as performance |
+| Supervised driver bring-up window | Recorded run-start readiness + no display session holding the device + no model-server ports bound + named lane, module identity check and rollback path before the swap + bounded foreground timeouts on every device-opening command; restore the stock driver on close | Measured fixture/parity results for the named cell and lane under the brought-up driver; the bench table | Reboot or power-cycle; reset the device via sysfs/setpci; trace the replaced driver; feed a P5 gate row; be cross-credited (D-REV-3); be quoted as performance |
+
+### Why a third class was needed
+
+The owner directed, in the same session, that hardware test runs including the
+nvdriver lane are part of the process ("i already said to test runs and
+benchmark as you go that means its part of the process" … "that includes
+nvdriver", 2026-12-26) and that the nvdriver lane is the project's primary GPU
+path. The named resume goal — a working GPU on nvdriver before any public
+opening — cannot be reached by a class that forbids loading the nvdriver
+module, and the CI lane kit's rules (no deployment on the development
+workstation, no driver work) govern the CI lane, not a supervised dev-host
+window. The class above is the narrowest form that admits the owner's
+direction without weakening either existing class: attended, single device, no
+model artifact, no P5 or performance claim, prohibitions carried from the
+driver project's own safety list (no reboot/power-cycle, no sysfs/setpci
+reset, no mmiotrace, short bounds on every device-opening command, a timeout
+kill stops the window and is never retried). The CI lane kit and
+`nvdriver-cell-provisioning` are unchanged: the lane still deploys only to its
+provisioned host.
 
 ## Readiness record for the 2026-12-26 window (measured)
 

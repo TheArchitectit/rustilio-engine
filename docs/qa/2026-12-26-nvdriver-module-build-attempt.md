@@ -1,18 +1,35 @@
 # nvdriver module build attempt — 2026-12-26 (dev host)
 
-Measured attempt to build the `nvidia_rs.ko` module from the nvdriver source
-clone at `caa929d8` so the nvdriver lane could run on this cell. Result: **no
-module produced**; the compiler dies inside the same crate under every control
-knob this window could vary. This note records what ran and what it showed, so
-the next window starts from facts instead of repeating it.
+Attempt to build the `nvidia_rs.ko` module from the nvdriver source clone so the
+nvdriver lane can be exercised on this cell under the supervised driver
+bring-up window (`openspec/changes/device-parity-window-2026-12-26`, owner
+direction 2026-12-26: hardware test runs and benchmarks including nvdriver are
+part of the delivery process). Result: the module **builds green on the latest
+stable Rust toolchain (1.101.0)**; the toolchain the project pins (1.100.0, and
+1.100.1) dies inside the compiler on this crate. This note records what ran and
+what it showed.
 
 No board identity, hostname or other fingerprint is in this note (D-REV-1); raw
-attempt logs and the ICE report stay in the gitignored window record.
+attempt logs, the ICE report and the gdb session stay in the gitignored window
+record.
+
+Evidence classes: every row and claim below is `measured` unless it says
+otherwise; the root-cause reading is `inspected` (gdb) over the measured
+reproduction.
+
+## Source identity
+
+- Clone `/home/build-host/nvdriver` fast-forwarded 128 commits to the live tip
+  `47c14d466d0efdc86b2563f54b68635e00ce3f58` (branch `master`); tree clean.
+- Source integrity: `git hash-object --stdin` against the index blob for all
+  8,723 tracked files — 0 mismatches.
 
 ## What ran
 
-All from the clone root, pinned toolchain from `rust-toolchain.toml`
-(1.100.0, target `x86_64-unknown-none`):
+All from the clone root; the build target is the repo's top-level `make
+modules` (the earlier `make -C kernel-open modules` variant has no such rule).
+Toolchain is the repo pin from `rust-toolchain.toml` (1.100.0, target
+`x86_64-unknown-none`) unless the row says otherwise.
 
 | # | Command variant | Result |
 | --- | --- | --- |
@@ -24,32 +41,44 @@ All from the clone root, pinned toolchain from `rust-toolchain.toml`
 | 6 | #5 pinned to two cores (`taskset`) | SIGSEGV, same crate |
 | 7 | #5 with a 1 GiB / unlimited stack (`ulimit -s`) | SIGSEGV, same crate |
 | 8 | `RUSTUP_TOOLCHAIN=1.100.1 make modules` | ICE: `index out of bounds: the len is 111135 but the index is 4294967291` at `rustc_hir_id/src/definitions.rs:254` building a `DefPath` in `check_mod_privacy` |
+| 9 | `cargo check -p nv-rs-core` on rustc 1.100.0, under gdb | SIGSEGV at `mov (%r15),%ebx` with `r15=0x4` in the MIR dominators computation |
+| 10 | `cargo check -p nv-rs-core`, `RUSTUP_TOOLCHAIN=stable` (rustc 1.101.0 / 2026-12-22) | **clean, 8.84 s** |
+| 11 | `RUSTUP_TOOLCHAIN=stable make -j2 modules` | **BUILD EXIT: 0** — `nvidia_rs.ko` and three sibling modules produced; the module gate (`tools/check_kernel_module.py`) passed every check (largest stack 1008 B, no unresolved symbols) |
 
-The kernel flag set is not the trigger (rows 4–7 use plain flags); incremental
-compilation is not the trigger (row 5); core affinity is not the trigger (row 6);
-the main-thread stack is not the trigger (row 7); the toolchain patch level is
-not the trigger (row 8 fails inside analysis on both 1.100.0 and 1.100.1).
+## Root cause: a rustc bug, not the host
 
-Source integrity was checked before concluding: `git hash-object --stdin` against
-the index blob for all 8,723 tracked files — 0 mismatches, so the tree is not
-corrupt on disk.
+Row 9 caught the fault in the act: deterministic SIGSEGV (12/12 reproductions
+across the variant battery) inside
+`rustc_data_structures::graph::dominators::Dominators<BasicBlock>` while the
+`ctfe_limit::CtfeLimit` MIR pass evaluates `mir_for_ctfe`; `r15=0x4` is the
+dangling data pointer of an empty `Vec<u32>` dereferenced at an
+emptiness-unchecked slice index. The reads were also ruled out as memory:
+`cargo check` (metadata-only, no codegen) reproduces, an 8 GiB four-worker
+memory pattern probe found 0 bad pages, and the sources hash-identical to git.
+1.97.1 cannot be used to sidestep it (the crates declare
+`rust-version = "1.100"`), and 1.100.1 fails the same crate inside analysis.
+rustc 1.101.0 compiles the crate clean (row 10) and the module green (row 11).
 
-## Why this is read as host instability
+This supersedes the first reading of this note, which attributed the crashes to
+this host's ambient SIGSEGV class; that class exists in the kernel log for
+unrelated processes but is not what killed rustc here. The `2025-12-25..26`
+range first written for that class was a year typo — the observed window is
+`2026-12-25..26`.
 
-The kernel log on this host records the same crash class across unrelated
-processes over 2025-12-25..26 (bash, python3, an apport reporter and rustc all
-SIGSEGV at unrelated addresses). The project already tracks this host's
-transient-corruption class and its root-cause history (CPU auto-overclock, not
-RAM; memtester's mlock silently degrades to 8 MB, so it proves nothing short).
-The largest single compiler process on the box is the most exposed, and it is
-this one.
+## Build-toolchain deviation (recorded, deliberate)
+
+The repo pins 1.100.0; the build used the latest stable Rust (1.101.0,
+`4fe83d837 2026-12-22`) via `RUSTUP_TOOLCHAIN`, on the owner direction "lets go
+to latest stable". This is a build-toolchain deviation for this window, not a
+source change: no nvdriver file was edited, and the clone's pin is untouched.
 
 ## Standing consequence
 
-- The nvdriver BENCH row stays `NOT_RUN`. The blocker is now two-stage: no
-  module can be built on this host until the instability is remediated (a
-  BIOS/OC/memtest action at the machine), and the lane still needs its
-  pre-provisioned cell per `openspec/changes/nvdriver-cell-provisioning`.
-- No nvdriver module load was attempted: with no module built there was nothing
-  to load, so the proprietary driver was never unloaded and no `timeout`-wrapped
-  device run under nvdriver exists to report.
+- The nvdriver module now exists on this host; the next step is the supervised
+  bring-up window (install and swap per the driver project's documented
+  installer, every device-opening command `timeout`-wrapped in the foreground;
+  a timeout kill stops the window and is never retried), then the
+  fixture-parity run on the nvdriver lane for the nvidia-vs-nvdriver bench pair.
+- The nvdriver BENCH and lane rows stay `NOT_RUN` until a measured run exists;
+  the lane still needs its pre-provisioned host for CI
+  (`openspec/changes/nvdriver-cell-provisioning`).
