@@ -38,8 +38,10 @@ Six findings, all `generic-api-key` on 64-character lowercase hex model-digest
 literals inside the oracle scripts. The allowlist entry requires *both* the
 oracle-script paths and the 64-lowercase-hex secret class, so a credential of
 any other shape on those paths still fires, and a digest of that shape in any
-other file still fires. Entries are per-path regexes for the three oracles
-and the historical `bench-smollm2-cpu.sh`; nothing is directory-wide.
+other file still fires. Entries are per-path regexes for the three oracle
+scripts that hold the pins; nothing is directory-wide. The audit's fourth
+cited path, `bench-smollm2-cpu.sh`, never existed in this repository's
+history (post-commit audit of `b0ea8a6`), so no entry is written for it.
 
 gitleaks is not installed here, so the config is `NOT_RUN` against the tool
 until gate #3's blocker clears; a TOML parse plus the rule-pattern review is

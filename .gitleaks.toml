@@ -10,5 +10,4 @@ paths = [
   '''^scripts/qwen36-chat-oracle\.py$''',
   '''^scripts/qwen36-head-oracle\.py$''',
   '''^scripts/smollm2-oracle\.py$''',
-  '''^scripts/bench-smollm2-cpu\.sh$''',
 ]

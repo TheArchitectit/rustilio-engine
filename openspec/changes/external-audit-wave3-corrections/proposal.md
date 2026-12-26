@@ -21,7 +21,7 @@ and red today.
   uses a portable pattern with no inline flags, and `tests/test_prevention.py`
   gains a test that compiles every enabled overlay pattern, so a bad regex
   fails a gate instead of vanishing into a scanner catch block.
-- A root `.gitleaks.toml` allowlists 64-hex secret findings only on the four
+- A root `.gitleaks.toml` allowlists 64-hex secret findings only on the
   oracle scripts that carry public model-file digests.
 
 ## What does not change
