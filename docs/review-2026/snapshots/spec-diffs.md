@@ -1,6 +1,6 @@
 # Spec diffs snapshot — off-branch openspec/docs deltas (`spec-diffs` partition)
 
-**Verified base:** `HEAD` = `188dfdea0f5a984d3d601fccac968eb017c4ef3e` (local branch `research/alternate-driver-support`).
+**Verified base:** `HEAD` = `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` (local branch `research/alternate-driver-support`).
 **Refs compared:** `HEAD`, `gh/queue-wave2`, `gh/openspec-automated-run`, `gh/openspec-overnight`.
 **Scope:** the `spec-diffs` key = 41 unique off-branch docs — 39 `openspec/changes/**/spec.md`, plus `docs/inkling2-native-index.md` and `openspec/changes/alternate-driver-support/sprint-plan.md`. All 41 resolve to `gh/openspec-automated-run` and differ from `HEAD`. Blob identity was checked directly; worktree edits were ignored (see Limitations).
 **Method:** `git ls-tree/diff/show` only. Not run: any `.devgate` gate, cargo, tests, CI.

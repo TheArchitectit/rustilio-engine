@@ -1,6 +1,6 @@
 # RUSTILIO — executive review index (review-2026)
 
-**Status:** proposed architecture, not release approval. The review covers `188dfde`, the snapshot reports in `582794f` and the seven baseline audits in `80db0c9`. The inventory used local metadata only. Public upstream releases were checked separately.
+**Status:** proposed architecture, not release approval. The review covers `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`, the snapshot reports in `258b785db9ba3a2cedd95996c3157655021e5675` and the seven baseline audits in `6a8ef2c7143326d79bc1732b2d65b370d5ff9371`. The inventory used local metadata only. Public upstream releases were checked separately.
 
 ## Viability verdict
 
@@ -34,10 +34,10 @@ Stop if artifact identity, independent parity or the declared memory budget fail
 
 ## Scope and validation limitations
 
-- **Coverage:** 293 baseline paths at `188dfde` verified exactly once in the audit tables, plus 164 distinct docs across 3 other snapshots. Sampling is declared per report; CLI/box-checking is not semantic proof.
-- **Secrets:** the baseline `582794f` secret scan flags four tokenizer SHA literals in tree and history (8 findings). Open item, not waived.
-- **Toolchain:** default `1.100.1` lacks `rustfmt`/`clippy`; the fallback `rustfmt 1.97.1` diffs in NVRTC. At audit-only `80db0c9` the identical source tree isolates 44 pass on the default; all-features `rustc` SIGSEGV during compilation, against an earlier working-tree 134 pass / 102 ignored. **Rust builds on hold; no waiver; no GPU or LLM runs.** No newer outcome is assumed.
-- **Pre-public hygiene (2026-12-26):** a private history-scrub handoff is staged in gitignored `infra-info/`. No history rewrite, force-push, visibility change, log deletion or Support request has been performed. The handoff's G0/G3/G5 authorization gates remain in force.
+- **Coverage:** 293 baseline paths at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` verified exactly once in the audit tables, plus 164 distinct docs across 3 other snapshots. Sampling is declared per report; CLI/box-checking is not semantic proof.
+- **Secrets:** the baseline `258b785db9ba3a2cedd95996c3157655021e5675` secret scan flags four tokenizer SHA literals in tree and history (8 findings). Open item, not waived.
+- **Toolchain:** default `1.100.1` lacks `rustfmt`/`clippy`; the fallback `rustfmt 1.97.1` diffs in NVRTC. At audit-only `6a8ef2c7143326d79bc1732b2d65b370d5ff9371` the identical source tree isolates 44 pass on the default; all-features `rustc` SIGSEGV during compilation, against an earlier working-tree 134 pass / 102 ignored. **Rust builds on hold; no waiver; no GPU or LLM runs.** No newer outcome is assumed.
+- **Post-public hygiene (2026-12-26):** the history scrub was executed and the repository is public. The rewritten heads and tags are clean against the deny-list; the three old pull-request refs remain the accepted residual until purged. The baseline ids in this review were remapped to the public history.
 
 ## Index
 

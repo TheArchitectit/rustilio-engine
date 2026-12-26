@@ -1,6 +1,6 @@
 # Driver-scope semantic audit — alternate-driver-support + nvrtc-generation-selection
 
-**Pinned HEAD:** `188dfdea0f5a984d3d601fccac968eb017c4ef3e` (docs read via `git show HEAD:`). This is the historical review pin; later revisions are outside this audit.
+**Pinned HEAD:** `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` (docs read via `git show HEAD:`). This is the historical review pin; later revisions are outside this audit.
 **Scope:** k='driver' = driver + NVRTC docs outside `docs/research/` (21 paths). Research
 texts are separate assignments and were not audited here.
 **Method:** every listed markdown read completely; implementation sampled at
@@ -83,9 +83,9 @@ Local docs only; no commands executed beyond read-only `git show`/`git grep`.
    different podman host.
 
 7. **[MEDIUM · historical drift] Multiple branch-base/evidence SHAs.** `sprint-plan.md:44`
-   and `sprints/01:7,11` say `origin/main` `244db17` / rebased `828b9cd`;
-   `docs/qa/...cuda-device-parity:4` cites `776354e` rebased onto main `fed1fd5`; HEAD is
-   `188dfdea`. The QA evidence predates HEAD, so it does not validate the audited
+   and `sprints/01:7,11` say `origin/main` `e56141429d717fccb29237f02e6ee4af7dcee616` / rebased `591ffd6d96e22e9445182222564050d1f3780385`;
+   `docs/qa/...cuda-device-parity:4` cites `a669997e38c5da746ed969f322f409cfe17b9a5a` rebased onto main `1ca0548a42cb8e37f30d71d1c3a0c0219dda302a`; HEAD is
+   `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`. The QA evidence predates HEAD, so it does not validate the audited
    revision. Correction: record current HEAD and re-cite/re-run.
 
 8. **[MEDIUM · inventory mismatch] "Development host" GPU referent conflicts.** `README:18-21`
@@ -133,7 +133,7 @@ Local docs only; no commands executed beyond read-only `git show`/`git grep`.
 
 | `path` | status | evidence / issue |
 | --- | --- | --- |
-| `docs/qa/2026-12-24-cuda-device-parity-[dev-host].md` | reviewed | real Ada device PASS; source `776354e` ≠ HEAD; pass-line uses correct 0.00001 form (gap #7) |
+| `docs/qa/2026-12-24-cuda-device-parity-[dev-host].md` | reviewed | real Ada device PASS; source `a669997e38c5da746ed969f322f409cfe17b9a5a` ≠ HEAD; pass-line uses correct 0.00001 form (gap #7) |
 | `docs/qa/2026-12-24-nvrtc-generation-selection-[dev-host].md` | reviewed | proves nvrtc=12.4 cell; the change's tasks stay unchecked (gap #5) |
 | `openspec/changes/alternate-driver-support/design.md` | reviewed | "frozen line" literal wrong (#2); "not on code" wrong (#13) |
 | `openspec/changes/alternate-driver-support/proposal.md` | reviewed | scope/non-claims consistent; impact "probe only executed evidence" stale vs QA (#4) |
@@ -161,7 +161,7 @@ Local docs only; no commands executed beyond read-only `git show`/`git grep`.
   (`spec_traceability.py` etc.); `.devgate/` and `.github/workflows/specs.yml` are
   absent on this main-based branch, so 40/40 and 9/12 are unverified here (documented
   NOT_RUN, not passes).
-- The audit read committed revision `188dfde` via `git show`; uncommitted
+- The audit read committed revision `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` via `git show`; uncommitted
   working-tree edits present at audit time were excluded, not assessed.
 - External citations (nvdriver banner marker, GP106 "999 on master 2294243b", firmware
   hashes, `infra-info.patch` apply check) cannot be verified offline and were treated as

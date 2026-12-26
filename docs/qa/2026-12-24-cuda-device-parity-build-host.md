@@ -1,7 +1,7 @@
 # CUDA device parity on build-host — first real execution
 
 **Date:** 2026-12-24
-**Source:** `research/alternate-driver-support` at `776354e` (rebased onto main `fed1fd5`)
+**Source:** `research/alternate-driver-support` at `a669997e38c5da746ed969f322f409cfe17b9a5a` (rebased onto main `1ca0548a42cb8e37f30d71d1c3a0c0219dda302a`)
 **Host:** build-host, Ubuntu 26.04.1, NVIDIA GeForce RTX 4080 SUPER 16 GB, `sm_89`
 **Driver:** proprietary (`proc_version`), NVRTC 12 present
 **Binary:** release build with `--features cuda`, built in the pinned Rust 1.100.1

@@ -1,7 +1,7 @@
 # Snapshot: `queues` partition — openspec run/overnight queue docs
 
-**Audited HEAD:** `188dfdea0f5a984d3d601fccac968eb017c4ef3e` (`research/alternate-driver-support`).
-**Refs:** `gh/openspec-automated-run` (`959492a2`), `gh/openspec-overnight` (`6ca4a8e9`).
+**Audited HEAD:** `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` (`research/alternate-driver-support`).
+**Refs:** `gh/openspec-automated-run` (`2f48f3c70173b3ce40216c83735c348e43f1dfe4`), `gh/openspec-overnight` (`ef99e8ec645046f6ed764c3ae829712014e2f67b`).
 **Partition key:** `queues` (35 unique off-HEAD docs; the `spec-diffs`, `logs*`, `wave`, `research` keys are other agents' scope). Authored file is the only change; all else read-only git/grep.
 **Method:** read each doc fully (git show); counts cross-checked against the doc set and, where cheap, against the ref trees by `git grep`. No cargo/openspec/devgate runs; all gate numbers below are *doc claims*, not re-executed.
 
@@ -69,7 +69,7 @@ A `// spec:` marker is a binding, not behavioral proof. "62/67 covered" must be 
 
 ## Shipped HEAD vs local snapshot
 
-HEAD `188dfdea` contains **none** of the 55 tree-wide IDs and no tree-wide ledger rows (3 spec files with markers = alternate-driver's own). At audit time the working tree on `research/alternate-driver-support` additionally carries **uncommitted** deltas: `.guardrails/spec-dispositions.json` (adds `expires: 2027-03-31` to the 3 lane rows; owner `rustilio maintainers`, D-4 for lane-01/03 and D-5 for lane-05), `docs/research/alternate-driver-support/{README,04-ci-runner-infra}.md`, `openspec/changes/alternate-driver-support/tasks.md`, `tests/driver_lane_policy.rs`, plus **untracked** `scripts/nvdriver/{evidence-lib,sprint02-baseline,sprint03-evidence}.sh`. None of that is on HEAD or on either audited ref; do not treat working-tree state as shipped.
+HEAD `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` contains **none** of the 55 tree-wide IDs and no tree-wide ledger rows (3 spec files with markers = alternate-driver's own). At audit time the working tree on `research/alternate-driver-support` additionally carries **uncommitted** deltas: `.guardrails/spec-dispositions.json` (adds `expires: 2027-03-31` to the 3 lane rows; owner `rustilio maintainers`, D-4 for lane-01/03 and D-5 for lane-05), `docs/research/alternate-driver-support/{README,04-ci-runner-infra}.md`, `openspec/changes/alternate-driver-support/tasks.md`, `tests/driver_lane_policy.rs`, plus **untracked** `scripts/nvdriver/{evidence-lib,sprint02-baseline,sprint03-evidence}.sh`. None of that is on HEAD or on either audited ref; do not treat working-tree state as shipped.
 
 ---
 

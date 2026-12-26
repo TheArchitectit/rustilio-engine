@@ -1,6 +1,6 @@
 # Audit — alternate-driver-support research 03–05
 
-**Base:** `research/alternate-driver-support` @ `188dfdea0f5a984d3d601fccac968eb017c4ef3e`. This is the historical review pin; later revisions are outside this audit.
+**Base:** `research/alternate-driver-support` @ `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`. This is the historical review pin; later revisions are outside this audit.
 All three documents were read in full from pinned `HEAD` via `git show`; uncommitted
 working-tree edits (04-ci-runner-infra.md, README.md, tasks.md, tests/driver_lane_policy.rs)
 were ignored. External sources cited by the documents (`nvdriver` @ `1980a84`,

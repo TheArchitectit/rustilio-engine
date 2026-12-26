@@ -2,7 +2,7 @@
 
 ## Baseline and gaps
 
-Reviewed the complete small Drop 02 tree at `8361d8508d4bbf89862af26a3a23c502ed0d7cdc`, imported over remote main `f1955b4fc0f87922320f0160ae39af01faf6623d`. The baseline passed 17 CPU-only and 16 all-feature tests, formatting, Clippy and its optimized CUDA build. It contained no OpenSpec package or project-local gate beyond the documented Cargo commands. Confirmed `src/cuda.rs` allocated and moved vectors at each call to `apply_resident`, and `src/fixtures.rs` did ReLU and the residual add on the host. No CI result was used as evidence.
+Reviewed the complete small Drop 02 tree at `dd6cf74c22ecb1ec4eea68afa62b639074871797`, imported over remote main `088ca0bd7761975652230a68a0b8c7e121414fe5`. The baseline passed 17 CPU-only and 16 all-feature tests, formatting, Clippy and its optimized CUDA build. It contained no OpenSpec package or project-local gate beyond the documented Cargo commands. Confirmed `src/cuda.rs` allocated and moved vectors at each call to `apply_resident`, and `src/fixtures.rs` did ReLU and the residual add on the host. No CI result was used as evidence.
 
 ## New build evidence
 

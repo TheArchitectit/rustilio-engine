@@ -1,6 +1,6 @@
 # RUSTILIO platform charter (review-2026)
 
-**Status:** product charter / planning document. Baseline tree `188dfde`; citations are repo-relative reads at that commit. Documentation only — no implementation, sign-off, hardware or model runs. Not a release claim, feature list, or support matrix. **Audience:** the owner and any planning agent; it fixes what the project *is* so scope, workload classes and gates stop being re-derived from whatever prototype is green. **Evidence labels** (inline): *explicit* — pinned doc says it; *prototype* — artifact proving a slice only; *proposal* — planning decision here, not yet a tree fact; *contradiction* — pinned statements in tension; *hypothesis* — unproven claim. `parity` = `docs/parity/strata-v0.2.38.md`.
+**Status:** product charter / planning document. Baseline tree `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`; citations are repo-relative reads at that commit. Documentation only — no implementation, sign-off, hardware or model runs. Not a release claim, feature list, or support matrix. **Audience:** the owner and any planning agent; it fixes what the project *is* so scope, workload classes and gates stop being re-derived from whatever prototype is green. **Evidence labels** (inline): *explicit* — pinned doc says it; *prototype* — artifact proving a slice only; *proposal* — planning decision here, not yet a tree fact; *contradiction* — pinned statements in tension; *hypothesis* — unproven claim. `parity` = `docs/parity/strata-v0.2.38.md`.
 
 ---
 
@@ -76,7 +76,7 @@ Open questions to settle before tiering code (proposal): planner in-runtime vs s
 4. **Reframe per-family modules** against §4/C2: each cites the shared operator it feeds, or is labelled oracle-only.
 5. **Fold §7 gates into** the `docs/review-2026/gaps.md` phase map (P3 product-measurement, P4 product-efficiency/residency, P6 product-release) so register and charter agree; do not duplicate rows.
 
-## 9. Evidence index (baseline `188dfde`)
+## 9. Evidence index (baseline `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`)
 
 - Identity/boundaries: `README.md:2,4,6,8`; `docs/architecture.md:5,7,9,13,15,25,27`.
 - Parity scope incl serving/API/app/control: `docs/parity/strata-v0.2.38.md:16,17,19,23-30,52,57`.

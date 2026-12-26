@@ -2,8 +2,8 @@
 
 Audited partition: key **`logs1`** of the assignment algorithm = the 14 automated-run
 logs at sorted indices 14–27. All 14 are off-HEAD docs on **`gh/queue-wave2`** under
-`docs/qa/automated-runs/`. HEAD = `188dfde`; branch tip at audit = `b0d89fc`
-(merge-base `94789b7`; branch is **72 ahead / 3 behind** HEAD). None of these docs
+`docs/qa/automated-runs/`. HEAD = `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`; branch tip at audit = `37d35e86c7cc61e5f2b6fb68b9ecd8dab94c5fe6`
+(merge-base `c4059b55cb74f056844e89f515a4beab4d4f2f66`; branch is **72 ahead / 3 behind** HEAD). None of these docs
 exist on HEAD, and neither do the source outputs they describe — everything here is
 **branch-only, unmerged**.
 
@@ -36,17 +36,17 @@ citations were spot-checked against branch `src/` (see Divergences).
    My records state the [ci-node] failure (`run 51683259435`) is a `chunks_exact_to_as_chunks`
    lint at `src/quant_codecs.rs:135` from the lane's floating `rust-1.100.0` toolchain
    that host clippy `0.1.97` "cannot even name", and offer three options incl. a one-line
-   `#[allow]` beside `src/strata_native_index/gqa.rs:148`. Tip commits (`7a860dd`, `454145e`,
-   `b849e87`, `b0d89fc`) re-measured on **clippy 0.1.100**, **disproved the one-line fix**
+   `#[allow]` beside `src/strata_native_index/gqa.rs:148`. Tip commits (`b7087770acc054b50a37dfb1981955f1d5655d6b`, `afc9f910838eed41fd498da74819a133121a6121`,
+   `51ed86fa9cb13289f97d3f87a15e99541a811f66`, `37d35e86c7cc61e5f2b6fb68b9ecd8dab94c5fe6`) re-measured on **clippy 0.1.100**, **disproved the one-line fix**
    (red needs an **eight-site** change), and still left row 39 unticked. Treat the slice's
    "smallest = one-line allow" as obsolete; the eight-site fix + `0.1.100` measurement is
    the evidence to keep.
 
 3. **Branch is 3 commits behind HEAD — item 38 is the real reconciliation gap.**
    HEAD advanced past the merge-base with: AIGGP gate overlay + size policy
-   (`.guardrails/scope.json`, `188dfde`), stream/JSON transport gates, and NVRTC-hardening
+   (`.guardrails/scope.json`, `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`), stream/JSON transport gates, and NVRTC-hardening
    that **deletes `src/nvrtc_compat.rs` and splits it into `src/nvrtc_compat/{mod,discovery}.rs`**
-   (`83d4cd9`). The branch still carries the monolithic `src/nvrtc_compat.rs`. Consequence:
+   (`5c1f20b04a830e50376c8a29a51d0baa03f57009`). The branch still carries the monolithic `src/nvrtc_compat.rs`. Consequence:
    item-16 citations to `nvrtc_compat::compile_all` point at a path that no longer exists on
    HEAD; item 38's merge is not a formality but a real 23-file/2-module move. Item 38 is
    `[~] ON HOLD` at tip; row 39 is the only `- [ ]` left.
@@ -99,7 +99,7 @@ citations were spot-checked against branch `src/` (see Divergences).
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-3.md` | NOT_RUN (rec 4) | First-hand lspci/`/dev`/libcuda probes; confirms blocker = confirmation, not absence. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-4.md` | NOT_RUN (rec 5) | Code-path re-read; reiterates 39/38 unreachable; two Pascal cards. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-5.md` | NOT_RUN (rec 6) | Re-enumerates candidates (16,38,39 only); gate table green. |
-| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-6.md` | NOT_RUN (rec 7) | "Nothing moved since 7053e95"; states stop is automation ceiling. |
+| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-6.md` | NOT_RUN (rec 7) | "Nothing moved since 031025ad2a412616517ef280401312c2d3fbc16a"; states stop is automation ceiling. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-7.md` | NOT_RUN (rec 8) | Fresh hardware probe; enumerates Pascal pair + libcuda 580.196.11. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-8.md` | NOT_RUN (rec 9) | First to cite [dev-host] parity artefact; notes it lacks verbatim line + NVRTC major.minor. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-9.md` | NOT_RUN (rec 10) | "Loop is the finding"; writes out owner edit (16→owner-gated) — later adopted at tip. |

@@ -4,7 +4,7 @@
 
 | Exact requirement | Sprint | Tasks | Evidence or test (planned) | Open gap |
 | --- | --- | --- | --- | --- |
-| `Baseline ledger pins 188dfde and separates reference provenance from snapshots` | P0.1a | 1.1–1.2 | ledger pin record, reference table, snapshot index | no ledger record exists yet; `582794f` is docs-only, not baseline |
+| `Baseline ledger pins 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5 and separates reference provenance from snapshots` | P0.1a | 1.1–1.2 | ledger pin record, reference table, snapshot index | no ledger record exists yet; `258b785db9ba3a2cedd95996c3157655021e5675` is docs-only, not baseline |
 | `Portfolio manifest and workload contracts declare identity, coverage, quality and performance before results` | P0.1b | 1.3–1.4 | manifest rows, contract rows with `declared_at`, rejection list | no numeric targets; headers do not prove completeness, fit, pairing or usable context |
 | `Every gate is PASS, FAIL or NOT_RUN with a named blocker and evidence` | P0.2a | 2.1–2.2 | gate schema and negative validation cases | no gate record populated; all P0 gates are `NOT_RUN` |
 | `Gate evidence is reproducible at the handed-off head and never weakened` | P0.2a and P0.2b | 2.2–2.3 | head, command and environment binding; gate inventory | no executed head or command; the stale-head case is untested |
