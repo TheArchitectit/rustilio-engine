@@ -2,8 +2,8 @@
 
 ## P0.1a — pin and provenance
 
-- [ ] 1.1 Create the baseline ledger record with the full `188dfde` identity, the `582794f` docs-only distinction, and the excluded working-tree drift.
-- [ ] 1.2 Record reference provenance for Strata v0.2.38, Basalt v0.11.0 and the llama.cpp and Ollama references, and index every `docs/review-2026/snapshots/*` file as non-baseline evidence with supersession.
+- [ ] 1.1 Create the baseline ledger record with the full `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` identity, the `258b785db9ba3a2cedd95996c3157655021e5675` docs-only distinction, and the excluded working-tree drift. Evidence: [ledger.md](ledger.md) §1–§2; independent audit pending.
+- [ ] 1.2 Record reference provenance for Strata v0.2.38, Basalt v0.11.0 and the llama.cpp and Ollama references, and index every `docs/review-2026/snapshots/*` file as non-baseline evidence with supersession. Evidence: [ledger.md](ledger.md) §3–§4; independent audit pending.
 
 ## P0.1b — portfolio manifest and workload contracts
 
