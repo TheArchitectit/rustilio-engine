@@ -102,7 +102,11 @@ section at the end of this file). This is a record, not a new task row.
   `spec_traceability.py --require-dispositions` → `32 dispositioned, 0
   unhandled`; owners are `rustilio maintainers` x30 and the exact
   `BLOCKED: architect input (see evidence-governance-addenda)` x2
-  (drv-lane-01/03) — none invented.
+  (drv-lane-01/03) — none invented. Dated correction 2026-12-26: the owner
+  ruled that marker void as a decision gate and it is swept from every
+  disposition row (all 32 carry `rustilio maintainers`, expiry `2027-01-25`);
+  the measurement above is the historical record at its date, not the current
+  ledger.
 - [x] 2.6 Tracked-input corrections: reconcile the size overrides with current
   file sizes (GOV-06), path-neutralize or retire the overnight queue (GOV-08),
   remove or relocate the other programme's backlog (GOV-09), correct the

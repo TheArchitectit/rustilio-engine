@@ -53,7 +53,7 @@ A result produced outside the approved execution envelope SHALL be retained only
 ### Requirement: Accepted device evidence names host class and authorization
 <!-- id: ev-env-04 -->
 
-A device result SHALL be accepted only when it names the host class, the recorded authorization reference that opened the window, the cell and the run-start identity. Until such an authorization exists the row SHALL be `NOT_RUN`. An owner, reason or expiry SHALL NOT be invented; where one is required and absent the record SHALL state `BLOCKED: architect input (see evidence-governance-addenda)`.
+A device result SHALL be accepted only when it names the host class, the recorded authorization reference that opened the window, the cell and the run-start identity. Until such an authorization exists the row SHALL be `NOT_RUN`. An owner, reason or expiry SHALL NOT be invented; where one is required and absent the record SHALL carry the D-4 settlement's owner (`rustilio maintainers`) and expiry (`2027-01-25`), and the void `BLOCKED: architect input` marker SHALL NOT be written.
 
 #### Scenario: Authorization absent
 

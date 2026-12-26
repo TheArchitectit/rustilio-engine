@@ -3,7 +3,7 @@
 ### Requirement: Real raw-text Qwen3.6 shared generation
 The CPU Qwen3.6 adapter SHALL implement the existing prepared model/session interface and use its shared greedy generation loop to feed emitted IDs back into the checked base decoder and packed output head.
 
-**Tolerance reference.** Acceptance is falsifiable only against the tracked table `openspec/changes/qwen36-gguf-foundation/tolerances.md` revision `2026-12-25a`; with no approved value there this requirement is NOT_RUN (`BLOCKED: architect input (see evidence-governance-addenda)`).
+**Tolerance reference.** Acceptance is falsifiable only against the tracked table `openspec/changes/qwen36-gguf-foundation/tolerances.md` revision `2026-12-25a`; with no approved value there this requirement is NOT_RUN, its blocker the absent tolerance, owner `rustilio maintainers` and expiry `2027-01-25` (D-4 settlement).
 
 **Tokenizer evidence.** Rust and the Python reference both invoke the same upstream Tokenizers implementation, so their agreement on the encoded prompt is wired evidence only. This requirement needs an independent tokenizer oracle before any PASS, and it is NOT_RUN until one exists.
 

@@ -93,9 +93,9 @@ gate value. A failure of the nvdriver arm stops the P5 row: there is no partial
 credit and no stock-only completion of a qualification. Execution remains on
 HOLD until the alternate-driver contract and the hardware are separately
 approved; until then the affected rows are `NOT_RUN`, and any required owner or
-expiry that is absent is recorded as
-`BLOCKED: architect input (see evidence-governance-addenda)` rather than
-invented.
+expiry that is absent is escalated to the owner named in the D-4 settlement
+(`rustilio maintainers`, expiry `2027-01-25`) rather than invented; the void
+`BLOCKED: architect input` marker is never written.
 
 ## Second-graph split
 
@@ -377,7 +377,8 @@ cell-naming clause enforces D-REV-3 (the result names a cell); and its
 run-start-identity, `NOT_RUN`-until-authorized and not-invented-owner clauses
 enforce D-REV-4 ("current" means the run-start identity was verified at the
 evidence write and the handoff, an unapproved window leaves the row `NOT_RUN`,
-and an absent owner is `BLOCKED: architect input (see evidence-governance-addenda)`,
+and an absent owner is escalated to the D-4 owner (`rustilio maintainers`,
+expiry `2027-01-25`),
 never invented).
 
 ## What this package does not do

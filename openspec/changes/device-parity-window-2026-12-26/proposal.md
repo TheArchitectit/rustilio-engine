@@ -15,4 +15,4 @@ The owner directive for this project is to run hardware tests continuously as we
 
 - Affected specs: `device-qualification` (one MODIFIED requirement; no new requirement ids).
 - Affected cells/lanes: 16 GiB Ada product-qualification cell / proprietary lane gets its first governed bench rows; the nvdriver lane's fixture rows are measured on this dev cell under the supervised bring-up window, while every row its own pre-provisioned cell must supply stays NOT_RUN (that cell is not provisioned — the named resume goal).
-- No claim about the nvdriver lane, model parity or performance is made or implied by this package.
+- No claim about the nvdriver *lane* (its pre-provisioned-cell rows), model parity or performance is made or implied by this package; the only nvdriver rows it records are the dev-cell fixture results measured in the supervised bring-up window.

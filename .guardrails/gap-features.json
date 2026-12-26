@@ -53,7 +53,7 @@
   },
   {
    "id": "p5-nv-04",
-   "absence": "evidence-governance-addenda: hardware/approval-blocked ('Execution stays on HOLD until separately approved', specs/p5-nvdriver-gate/spec.md; D-REV-4). No P5 device execution is approved, so every affected row is NOT_RUN until the alternate-driver contract and the hardware are separately approved; a required owner/expiry that is absent stays 'BLOCKED: architect input (see evidence-governance-addenda)' and is not invented."
+   "absence": "evidence-governance-addenda: hardware/approval-blocked ('Execution stays on HOLD until separately approved', specs/p5-nvdriver-gate/spec.md; D-REV-4). No P5 device execution is approved, so every affected row is NOT_RUN until the alternate-driver contract and the hardware are separately approved; a required owner/expiry that is absent is escalated to the D-4 owner ('rustilio maintainers', expiry '2027-01-25') and is not invented; the void 'BLOCKED: architect input' marker is never written."
   },
   {
    "id": "p5-nv-05",

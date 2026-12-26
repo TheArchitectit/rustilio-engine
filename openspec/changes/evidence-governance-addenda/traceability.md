@@ -105,8 +105,8 @@ surface"; the other two bind the tests named above.
 - **Never run by this package:** any device, driver, model, network or release
   action. The `p5-nv`, `gpu-cell` and `ev-env-04` rows cannot pass without an
   approved hardware window and a recorded authorization reference, and the
-  owner and expiry for that window are
-  `BLOCKED: architect input (see evidence-governance-addenda)`.
+  owner and expiry for that window are the D-4 settlement's
+  (`rustilio maintainers`, expiry `2027-01-25`).
 
 ## What is NOT_RUN now
 

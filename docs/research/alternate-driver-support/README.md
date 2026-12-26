@@ -166,7 +166,9 @@ The change is now executable without re-deriving the design:
 
 Sprint 01 is done. Sprints 02–06 are blocked on approved hardware, a dedicated
 GPU host/VM, or the lane-promotion rule (D-5) — not on code. The owner decisions
-D-4..D-8 settled 2026-12-26 (`../sprint-plan.md`); no agent should start a
+D-4..D-8 settled 2026-12-26
+([`openspec/changes/alternate-driver-support/sprint-plan.md`](../../../openspec/changes/alternate-driver-support/sprint-plan.md));
+no agent should start a
 sprint whose entry criteria are unmet; report `BLOCKED` with the named blocker.
 
 ## What is deliberately not claimed
@@ -225,6 +227,8 @@ evidence list: [`01-nvdriver-platform.md`](01-nvdriver-platform.md) Sec.15 and
 | D-4 | Owner and expiry of the hardware `NOT_RUN` row | settled 2026-12-26: owner `rustilio maintainers`, expiry `2027-01-25` |
 | D-5 | Promote the nvdriver lane to blocking, and on which green run | settled 2026-12-26: on a recorded first green run on the provisioned host |
 | D-6 | Archive this change after the research, or keep it active until a lane exists | keep active |
+| D-7 | Build a gap inventory for the whole repository | none now |
+| D-8 | Owner and route for non-hardware gate debt (`docs-only-deliverable`, `record-deliverable`, `tooling-hold`, `build-hold`, `open-gate-debt`) | settled 2026-12-26: carried under the named classes, owner `rustilio maintainers`, expiry `2027-01-25` |
 | D-1 | Adopt `<!-- id: -->` markers for this capability (Phase 1) | **adopted for this capability**; other packages stay heading-only |
 | D-2 | Gate-config path, if Phase 2 is ever enabled | `openspec/gate-config.json` |
 | D-3 | Keep the tracked `.devgate` submodule (contradicts `PREVENT-SUB-001`) | keep; separate change |

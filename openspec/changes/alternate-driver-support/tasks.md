@@ -127,7 +127,7 @@ pass. `NOT_RUN` is not green and must never be reported as a pass.
 | Sprint | State | Exit gate |
 | --- | --- | --- |
 | 00 Provenance gate | WIRED — no live PASS recorded in this change's committed evidence | A recorded `PASS` line from a live refresh and an `--expect` handoff |
-| 01 Research and wiring | DONE on historical green evidence (`828b9cd`); current-head Rust gate `NOT_RUN` (toolchain/compiler risk) | Historical Sprint 01 gates green at their recorded head; OpenSpec 63/63 at the current head (53/53 at the recorded close-out; corrected 2026-12-26); current-host Rust re-run `NOT_RUN` — toolchain/compiler risk |
+| 01 Research and wiring | DONE on historical green evidence (`828b9cd`); the 1.101.0 engine matrix is unmeasured (the recorded 1.100.1 matrix is green) | Historical Sprint 01 gates green at their recorded head; OpenSpec 63/63 at the current head (53/53 at the recorded close-out; corrected 2026-12-26); the recorded 1.100.1 full matrix is green on this host (`docs/qa/2026-12-26-g0-cargo-cell.md`) and the 1.101.0 engine matrix is unmeasured |
 | 02 Proprietary Pascal baseline | BLOCKED — needs approved hardware access | `CUDA parity PASS` on sm_61 under the proprietary driver in the approved VFIO guest |
 | 03 VFIO nvdriver experiment | BLOCKED on G1 PASS, 02 PASS and unapproved alternate contract | H1 PASS, or FAIL at a documented boundary; a boundary is never green |
 | 04 Lane provisioning | BLOCKED on 03 + infra owner | Runner online with only `gpu-nvdriver` |
@@ -176,8 +176,8 @@ evidence until its note exists.
 Verification (re-run, do not trust this list):
 
 ```sh
-# Rust re-run is NOT_RUN on this host (toolchain/compiler risk); run on a host
-# with a trusted toolchain.
+# The recorded 1.100.1 matrix is green on this host; re-run on the current
+# 1.101.0 toolchain to close the unmeasured 1.101.0 engine matrix.
 cargo test --locked --test driver --test driver_lane_policy   # 16 + 4
 # DevGate-only: run with the physical .devgate/ at the repository root; otherwise
 # record NOT_RUN with the blocker.

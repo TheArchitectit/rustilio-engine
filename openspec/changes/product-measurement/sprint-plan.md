@@ -7,7 +7,7 @@ P3.1a and P3.2a run in parallel after P0. Their outputs are the benchmark contra
 
 | Sub-sprint | Goal | Depends on | Exit |
 | --- | --- | --- | --- |
-| P3.1a | Declare baseline, cell key, manifest, metrics and quality gates | P0 | contract reviewed; every field observable; minimum sample count declared or recorded BLOCKED: architect input |
+| P3.1a | Declare baseline, cell key, manifest, metrics and quality gates | P0 | contract reviewed; every field observable; minimum sample count declared, or recorded an open `NOT_RUN` with owner `rustilio maintainers`, expiry `2027-01-25` (D-4 settlement) |
 | P3.2a | Declare tier algebra, state terms, step closure and reject rule | P0 | fit and overcommit cases reproduce on paper with labelled nameplate-plus-margin inputs |
 | P3.1b | Record comparable cells and honest NOT_RUNs | P3.1a, P3.2a, P1.2, an available path | raw samples, percentiles and quality outcome per cell |
 | P3.2b | Record physical/logical counters and long-context steps | P3.2a, P1.1, P1.2, P4.1 | counters and ambiguity flags reproduced |

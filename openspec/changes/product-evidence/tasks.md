@@ -8,7 +8,7 @@
 ## P0.1b — portfolio manifest and workload contracts
 
 - [ ] 1.3 Create manifest rows for Qwen4, Muse, Inkling, Ling, compact Qwen3 and Qwen3.8 2B Q6_K, Flash-Next and DeepSeek with the identity tuple, coverage state, aliases, duplicates, unknown fields and rejected sets, including the DeepSeek 2/5 partial set and the absent historical 35B.
-- [ ] 1.4 Create workload contract rows for primary daily, second graph, calibration and beyond-memory classes, declaring quality, performance and minimum sample count before results; label a single sample as smoke, record the numeric sample floor as BLOCKED: architect input (see evidence-governance-addenda), and add a check that no header-only, partial, aliased or absent asset is described as complete, fit, paired or usable.
+- [ ] 1.4 Create workload contract rows for primary daily, second graph, calibration and beyond-memory classes, declaring quality, performance and minimum sample count before results; label a single sample as smoke, record the numeric sample floor as an open `NOT_RUN` with owner `rustilio maintainers`, expiry `2027-01-25` (D-4 settlement), and add a check that no header-only, partial, aliased or absent asset is described as complete, fit, paired or usable.
 
 ## P0.2a — tri-state gate schema
 

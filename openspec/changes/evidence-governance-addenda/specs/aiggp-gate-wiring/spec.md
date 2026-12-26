@@ -43,7 +43,7 @@ Every gate SHALL terminate with a `gate-report: <name> <result> — <N> checked;
 ### Requirement: NOT_RUN names its reason instead of a silent drop
 <!-- id: gate-wire-03 -->
 
-A gate a repository cannot run SHALL report `NOT_RUN` with a named reason; it SHALL NEVER be dropped silently and SHALL never be reported green. A `NOT_RUN` whose reason needs an owner or expiry SHALL carry them, or state `BLOCKED: architect input (see evidence-governance-addenda)` rather than an invented owner.
+A gate a repository cannot run SHALL report `NOT_RUN` with a named reason; it SHALL NEVER be dropped silently and SHALL never be reported green. A `NOT_RUN` whose reason needs an owner or expiry SHALL carry them; where one is absent it SHALL be escalated to the D-4 owner (`rustilio maintainers`, expiry `2027-01-25`) rather than invented, and the void `BLOCKED: architect input` marker SHALL NOT be written.
 
 #### Scenario: Gate cannot run
 

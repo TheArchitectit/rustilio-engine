@@ -2,7 +2,7 @@
 
 **State:** active. Sprint 00 is wired (no live PASS recorded in this change's
 committed evidence); 01 is DONE on historical green evidence (`828b9cd`) with the
-current-head Rust gate `NOT_RUN` (toolchain/compiler risk); 02–06 are blocked on
+current-head Rust gate `NOT_RUN` because the 1.101.0 engine matrix is unmeasured (the recorded 1.100.1 matrix is green); 02–06 are blocked on
 hardware, infra, or an owner decision.
 **Work queue:** [`tasks.md`](tasks.md). A checked box there is the only
 completion truth. This file is the route and the handoff map.
@@ -67,8 +67,9 @@ completion truth. This file is the route and the handoff map.
   `spec_traceability.py --require-dispositions`). The diff base is `6c90caa`;
   `--all` differs in semantics from the diff gate (old `915/900` pre-existing),
   and this head has 8 unresolved scanner findings, so those gates are not
-  green. Rust gates are `NOT_RUN` on this host (toolchain/compiler risk); run
-  them on a trusted-toolchain host.
+  green. Rust gates are `NOT_RUN` on the 1.101.0 toolchain this host now carries
+  (`docs/qa/2026-12-26-g0-cargo-cell.md` is green on the recorded 1.100.1);
+  the 1.101.0 engine matrix is the unmeasured item.
 - The writer of a sprint is not its only validator. At sprint end, run the
   independent audit role (fresh session) against the produced artifacts and the
   gate commands. The audit reports `PASS`, `PASS WITH FINDINGS`, or `FAIL`.

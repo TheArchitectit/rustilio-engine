@@ -92,7 +92,14 @@ jobs:
             || not_run "no readiness record supplied (set RUSTILIO_READINESS_RECORD)"
           test -r "$readiness" \
             || not_run "readiness record $readiness is not readable"
-          placeholder_tokens="|todo|tbd|tbc|tba|unset|unknown|undefined|none|no|false|0|na|n/a|null|nil|pending|placeholder|missing|absent|unassigned|unconfigured|unverified|disabled|off|not|fill|fillme|xxx|temp|tobedone|tobedetermined|later|wip|awaiting|"
+          # A readiness value is refused when it is empty, a YAML null, or when
+          # any placeholder word appears in it as a whole word, or any
+          # multi-word placeholder phrase as a contiguous run of words. CR,
+          # tabs and every other non-alphanumeric character separate words;
+          # none is deleted (deleting one would fuse "rustilio<TAB>TBD" or
+          # "N/A-owner" into a single token that matches nothing).
+          placeholder_words="todo|tbd|tbc|tba|unset|unknown|undefined|none|no|false|0|na|null|nil|pending|placeholder|missing|absent|unassigned|unconfigured|unverified|disabled|off|not|fill|fillme|xxx|temp|later|wip|awaiting"
+          placeholder_phrases="n a|to be determined|to be done"
           for field in watchdog power restart_alerts owner window recovery; do
             grep -qiE "^[[:space:]]*${field}:" "$readiness" \
               || not_run "readiness record lacks the $field field"
@@ -102,51 +109,37 @@ jobs:
               }' "$readiness")" \
               || not_run "readiness record's $field field could not be read"
             # Normalize what YAML would read: lower-case, drop a trailing
-            # comment, drop quotes. Tabs and CR are handled as word
-            # separators, never deleted (deleting a tab would fuse
-            # "rustilio<TAB>TBD" into one token). Match the compact whole
-            # string, every whitespace-delimited word with its punctuation
-            # stripped, AND every punctuation-delimited word, so a
-            # placeholder anywhere in the value rejects whether it is
-            # separated by a space, a tab, a dash, a slash, a parenthesis or
-            # a comma: "TODO (fill in)", "(pending owner)", "- pending
-            # owner", "N/A owner", "rustilio TBD", "pending-owner",
-            # "fill_in", "[TBD] maintainers" and a quoted "tbd." all refuse.
-            value_lc="$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]' | tr -d '\r')"
+            # comment, drop quotes. Separators are left in place here and
+            # collapsed by the word splitter below.
+            value_lc="$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')"
             value_lc="${value_lc%%#*}"
             value_lc="$(printf '%s' "$value_lc" | tr -d '"'"'"'`')"
-            whole="$(printf '%s' "$value_lc" | tr -cd 'a-z0-9')"
             case "$value_lc" in
               ""|"~"|"-")
                 not_run "readiness record's $field field reads '$value' (empty or YAML null)" ;;
             esac
-            test -n "$whole" \
+            # One space-delimited word list: every run of non-alphanumerics
+            # becomes a single space and the list is space-padded, so a
+            # placeholder word matches as a whole word and a multi-word phrase
+            # as a contiguous run. "TODO (fill in)", "(pending owner)",
+            # "N/A owner", "N/A-owner", "pending-owner", "fill_in",
+            # "rustilio TBD" and "to be determined - D-4" all refuse, whatever
+            # punctuation, tab or CR separates them.
+            wordline=" $(printf '%s' "$value_lc" | tr -cs 'a-z0-9' ' ') "
+            test -n "${wordline// /}" \
               || not_run "readiness record's $field field reads '$value' (empty or YAML null)"
-            case "$placeholder_tokens" in
-              *"|$whole|"*)
-                not_run "readiness record's $field field reads '$value' (empty or placeholder)" ;;
-            esac
-            # Punctuation-delimited words: any run of non-alphanumerics
-            # separates ("pending-owner" -> pending + owner).
-            words="$(printf '%s' "$value_lc" | tr -cs 'a-z0-9' '\n')"
-            while IFS= read -r tok; do
-              test -n "$tok" || continue
-              case "$placeholder_tokens" in
-                *"|$tok|"*)
-                  not_run "readiness record's $field field reads '$value' (placeholder token '$tok')" ;;
+            IFS='|' read -ra placeholder_word_list <<<"$placeholder_words"
+            for tok in "${placeholder_word_list[@]}"; do
+              case "$wordline" in
+                *" $tok "*) not_run "readiness record's $field field reads '$value' (placeholder '$tok')" ;;
               esac
-            done <<<"$words"
-            # Whitespace-delimited words with interior punctuation stripped:
-            # keeps "N/A" -> na whole instead of the split n + a.
-            words="$(printf '%s' "$value_lc" | tr -s '[:space:]' '\n')"
-            while IFS= read -r tok; do
-              tok_alnum="$(printf '%s' "$tok" | tr -cd 'a-z0-9')"
-              test -n "$tok_alnum" || continue
-              case "$placeholder_tokens" in
-                *"|$tok_alnum|"*)
-                  not_run "readiness record's $field field reads '$value' (placeholder token '$tok')" ;;
+            done
+            IFS='|' read -ra placeholder_phrase_list <<<"$placeholder_phrases"
+            for phrase in "${placeholder_phrase_list[@]}"; do
+              case "$wordline" in
+                *" $phrase "*) not_run "readiness record's $field field reads '$value' (placeholder phrase '$phrase')" ;;
               esac
-            done <<<"$words"
+            done
           done
           mods="$(lsmod | awk 'NR>1 {print $1}')" \
             || not_run "cannot read the loaded module list (lsmod missing or failed)"
