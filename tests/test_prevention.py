@@ -25,9 +25,14 @@ import unittest
 from unittest import mock
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+try:  # run as a script (the gate) or imported as tests.test_prevention (the suite)
+    from .prevention_rules import (PATTERN_RULES_REL, node_rule_regex_errors,
+                                   pattern_rule_gate_errors, rule_regex_errors)
+except ImportError:
+    from prevention_rules import (PATTERN_RULES_REL, node_rule_regex_errors,
+                                  pattern_rule_gate_errors, rule_regex_errors)
 REGISTRY_REL = ".guardrails/failure-registry.jsonl"
 WORKFLOWS_REL = ".github/workflows"
-PATTERN_RULES_REL = ".guardrails/prevention-rules/pattern-rules.json"
 BASE = "c14714639a3c10e298026248d7d398d03fc423d7"  # fixed alpha base
 CORE_FIELDS = ("failure_id", "timestamp", "category", "severity", "error_message",
                "root_cause", "affected_files", "fix_commit", "regression_pattern",
@@ -62,86 +67,6 @@ def scan_driver_workflows(root) -> list[str]:
         if has_driver_marker(path.name, text):
             violations.append(f"{path.name}: alternate-driver/GPU-lane marker under .github/workflows/")
     return violations
-NODE_RULE_COMPILE_SCRIPT = r"""
-const fs = require("fs");
-const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-const errors = [];
-for (const rule of data.rules || []) {
-  if (rule.enabled === false) continue;
-  const ruleId = rule.rule_id || "PREVENT-?";
-  for (const field of ["pattern", "forbidden_context"]) {
-    const value = rule[field];
-    if (value === null || value === undefined) continue;
-    try { new RegExp(value); }
-    catch (exc) {
-      errors.push(ruleId + ": " + field + " is not a valid Node RegExp (" + exc.message + ")");
-    }
-  }
-}
-process.stdout.write(JSON.stringify(errors));
-"""
-def node_rule_regex_errors(root) -> list[str]:
-    """Compile every enabled pattern rule with Node's RegExp, the engine the
-    scanner actually uses. Python re accepts inline (?i); Node throws
-    "Invalid group", and guardrails-scan.mjs swallows that error, so a rule
-    valid only under Python is silently inert. Fails closed when node is
-    absent: an unverified scanner engine is a gate failure, never a pass.
-    """
-    rules_path = Path(root) / PATTERN_RULES_REL
-    try:
-        result = subprocess.run(
-            ["node", "-e", NODE_RULE_COMPILE_SCRIPT, str(rules_path)],
-            capture_output=True, text=True)
-    except OSError as exc:
-        return [f"node is unavailable: pattern rules cannot be compiled under "
-                f"Node RegExp (fail closed): {exc}"]
-    if result.returncode != 0:
-        detail = result.stderr.strip() or f"exit {result.returncode}"
-        return [f"node rule compile failed: {detail}"]
-    try:
-        errors = json.loads(result.stdout)
-    except json.JSONDecodeError:
-        return [f"node rule compile produced unreadable output: {result.stdout[:200]!r}"]
-    if not isinstance(errors, list):
-        return ["node rule compile produced an unexpected shape"]
-    return [str(error) for error in errors]
-def rule_regex_errors(root) -> list[str]:
-    """Compile every enabled pattern rule; a rule that cannot compile is
-    silently skipped by its scanner (guardrails-scan.mjs catches the error),
-    which is why the gate compiles rules itself instead of trusting the scan.
-    Both engines matter: Python re (this gate) and Node RegExp (the scanner).
-    """
-    rules_path = Path(root) / PATTERN_RULES_REL
-    data = json.loads(rules_path.read_text(encoding="utf-8"))
-    errors: list[str] = []
-    for rule in data.get("rules", []):
-        if rule.get("enabled") is False:
-            continue
-        rule_id = rule.get("rule_id", "PREVENT-?")
-        for field in ("pattern", "forbidden_context"):
-            value = rule.get(field)
-            if value is None:
-                continue
-            try:
-                re.compile(value)
-            except re.error as exc:
-                errors.append(f"{rule_id}: {field} is not a valid regex ({exc})")
-    errors.extend(node_rule_regex_errors(root))
-    return errors
-def pattern_rule_gate_errors(root) -> list[str]:
-    """Gate-side wiring for the overlay rule compile check.
-
-    An enabled rule neither engine can compile fails the gate by name (the
-    scanner would swallow the error and run the rule inert); no rules file
-    means nothing to compile; an unreadable file fails closed.
-    """
-    rules_path = Path(root) / PATTERN_RULES_REL
-    if not rules_path.is_file():
-        return []
-    try:
-        return [f"pattern rule: {error}" for error in rule_regex_errors(root)]
-    except (OSError, ValueError) as exc:
-        return [f"pattern rule: {PATTERN_RULES_REL} could not be read ({exc}); fail closed"]
 def parse_registry(text: str):
     rows, errors = [], []
     for lineno, raw in enumerate(text.splitlines(), 1):
@@ -461,6 +386,8 @@ class RewrittenDriverRuleTests(unittest.TestCase):
             "apt install nvidia",
             "pacman -S nvidia-utils",
             "PACMAN -SS NVIDIA",
+            "apt-get install libnvidia-compute-545",
+            "pacman -S lib32-nvidia-utils",
         ),
     }
     # ASCII negatives only: outside that class Python's \b and \w are Unicode-aware
@@ -470,6 +397,7 @@ class RewrittenDriverRuleTests(unittest.TestCase):
             "verified the checksum",
             "unverified support",
             "driver verification",
+            "fully supportedness",
         ),
         ("PREVENT-DRV-003", "pattern"): (
             "nvidia-smi",
@@ -550,6 +478,17 @@ class PatternRuleGateTests(unittest.TestCase):
             (root / PATTERN_RULES_REL).write_text("{not json", encoding="utf-8")
             errors = pattern_rule_gate_errors(root)
             self.assertTrue(any("fail closed" in error for error in errors), errors)
+
+    def test_wrong_shaped_rules_file_fails_closed(self):
+        shapes = ("{}", '{"rules": []}', '{"rules": ""}', "[1, 2]",
+                  '{"rules": [1]}', '{"rules": [{"rule_id": "PREVENT-TST-003", "pattern": 7}]}')
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root_with_rules(tmp, [])
+            for shape in shapes:
+                (root / PATTERN_RULES_REL).write_text(shape, encoding="utf-8")
+                errors = pattern_rule_gate_errors(root)
+                self.assertTrue(any("fail closed" in error or "not a valid regex" in error
+                                    for error in errors), (shape, errors))
 
     def test_run_gate_reports_the_inert_rule(self):
         with tempfile.TemporaryDirectory() as tmp:

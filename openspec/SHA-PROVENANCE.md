@@ -53,13 +53,13 @@ correction wave advances the package's last commit one further, the same
 one-commit lag the PR #4 paragraph documents for regeneration commits. No
 other row moved.
 
-**Recomputed at the `92f1e6e` correction wave (2026-12-26).** The two rows this
-wave touches are recomputed with the task-5.11 recipe at `92f1e6e`:
+**Recomputed at the `92f1e6e` correction wave (2026-12-26).** Two rows are
+recomputed with the task-5.11 recipe at `92f1e6e`:
 `external-audit-wave3-corrections` flips `recorded-no-citations` -> `pinned`
 (its `tasks.md` now cites three full SHAs, see the row), and
 `device-parity-window-2026-12-26`'s last commit advanced to
-`c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3` past the one its row names. No
-other row moved; the next regeneration records the device-parity movement.
+`c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3` (the alpha.11 post-release audit
+record), which its row now names. No other row moved.
 
 A later commit that touches a package moves that package's last-commit SHA past
 its row here; the next regeneration (task 5.11 discipline) records the movement.
@@ -104,13 +104,14 @@ records provenance, not proof.
 
 ## Summary
 
-62 packages: **15 pinned**, **47 recorded-no-citations**, **0 new-this-wave**.
+62 packages: **16 pinned**, **46 recorded-no-citations**, **0 new-this-wave**.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
   `cuda-loader-interposer-bound`, `device-parity-window-2026-12-26`,
   `driver-offline-preflight`,
-  `evidence-governance-addenda`, `external-audit-wave4-remediation`,
-  `external-pr4-integration`, `inkling2-raw-tokenizer`, `product-evidence`,
+  `evidence-governance-addenda`, `external-audit-wave3-corrections`,
+  `external-audit-wave4-remediation`, `external-pr4-integration`,
+  `inkling2-raw-tokenizer`, `product-evidence`,
   `product-measurement`,
   `qwen36-local-chat-stream`, `recover-cpu-verification`,
   `recover-packed-dense`, `review-wave2-corrections`.
@@ -139,6 +140,9 @@ records provenance, not proof.
 - `external-audit-wave3-corrections` resolves from `new-this-wave`: authored at
   `489347b5649ef88b686f322e96fae8de2f4b3448` with no full-40-character
   citation, so it records `recorded-no-citations`.
+  *(Dated correction, 2026-12-26: `92f1e6e` added the three full-SHA citations
+  and last commit `03948d93f411fcf42e9c5562b501d9343360560f`, so the row now
+  records `pinned`.)*
 - `external-audit-wave4-remediation` resolves from `new-this-wave`: authored at
   `de5a05cc9d52fbd85519e543bbd17d80e3079e9e`, citing five full SHAs, so it
   records `pinned`.
@@ -184,7 +188,7 @@ records provenance, not proof.
 | alpha-release-discipline | 6b5c28034e5242d51f041f43294d3e4c60763a69 | 2026-12-25 | c14714639a3c10e298026248d7d398d03fc423d7 | pinned |
 | alternate-driver-support | 775561141eb10664e0c5de386cd1274a6d838039 | 2026-12-26 | 6c90caa1d2140725a9cfecef1ae25d03c288249f | pinned |
 | cuda-loader-interposer-bound | 6f0f06faf518668a6da25cc017de31c02ffcabfd | 2026-12-26 | d9d1c95074581678daee1ed767a4c76878703553 | pinned |
-| device-parity-window-2026-12-26 | 06ec583384b803b1e3cc9d9694eeab3d2d55f206 | 2026-12-26 | 3b52a0066da5b6c45f198852ec7055612ab8e2b0 | pinned |
+| device-parity-window-2026-12-26 | c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3 | 2026-12-26 | 3b52a0066da5b6c45f198852ec7055612ab8e2b0 | pinned |
 | driver-offline-preflight | 775561141eb10664e0c5de386cd1274a6d838039 | 2026-12-26 | 107c1110a4d2defad8a6c8e91f38e81ead25d367,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,a03e4123f42357c3dded2f2abe719704ac4284ce,e7edb3195ac005f44141638325e726735cdc3973 | pinned |
 | evidence-governance-addenda | 7894bef273ed07aa3077abba6cd4964d50e868ba | 2026-12-26 | 0feaba0753ccb52d0b001f899c73848c39e49f7a,188dfdea0f5a984d3d601fccac968eb017c4ef3e,36ebf8bc7cf4b7b66dea07dd5737239dea830369,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,6f0f06faf518668a6da25cc017de31c02ffcabfd,83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8,eede05f113235712688fa46277ad60c5e03406c9 | pinned |
 | inkling2-coda-continuation | 4ca27d0816dfddf81c70ebdc2612c471d5b3f696 | 2026-12-22 | none | recorded-no-citations |

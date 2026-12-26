@@ -97,7 +97,8 @@ AUD-10 work from their owners.
     tree carries no overlay rules file. Measured: with `PREVENT-DRV-002`'s
     pattern temporarily restored to `(?i)…`, `python3 -B
     tests/test_prevention.py` exits 1 with "PREVENT-DRV-002: pattern is not a
-    valid Node RegExp (Invalid group)"; restored tree exits 0.
+    valid Node RegExp (Invalid regular expression: /…/: Invalid group)"; restored
+tree exits 0.
   - **No negative control for the Node transport (MEDIUM).** Four tests mock
     `subprocess.run` to prove the OSError (node absent), non-zero exit,
     unreadable output and wrong-shape branches each produce a gate error.
@@ -134,3 +135,47 @@ AUD-10 work from their owners.
   reports `Ran 18 tests` `OK`; the gate prints `PASS prevention gate: rows=2`.
   The module is 596 lines, under the 600-line hard limit.
   gitleaks remains `NOT_RUN` (binary absent). No requirement changed.
+
+- 2026-12-26 — post-commit audit of `bd5640b`, 15 findings raised, 13
+  confirmed (2 refuted). The tick pass re-adjudicated the three ticked boxes
+  and found all three met (it also re-ran the ~2.07M-sample differential over
+  every alternative and a real gitleaks 8.30.1 binary confirming the AND
+  semantics); no tick was withdrawn. Confirmed findings and corrections:
+  - **A wrong-shaped rules file was fail-open (MEDIUM).** `{}`, `{"rules": []}`,
+    `{"rules": ""}` or a misspelled top-level key loaded zero rules, passed the
+    gate, and left every PREVENT-DRV rule inert — the same class the wiring is
+    meant to catch (the bundled scanner baseline carries no PREVENT-DRV rule).
+    `rule_regex_errors` now requires a dict carrying a non-empty `rules` list of
+    objects and fails closed otherwise; a non-string regex field is reported by
+    name instead of raising `TypeError`. Measured: with the overlay replaced by
+    `{}` the gate exits 1 with "must carry a non-empty 'rules' list; fail
+    closed"; restored tree exits 0.
+  - **Boundary and prefix alternatives unpinned (LOW).** The sample tables gain
+    `fully supportedness` (rejected only by the trailing boundary) and two
+    package-manager lines whose package name carries a prefix before the vendor
+    token (reached only through the `\S*` wildcards); the lines live as test
+    fixtures in `tests/test_prevention.py` and are described here rather than
+    quoted, so this record does not fire its own DRV-003 rule.
+  - **Quoted gate message (LOW).** The message quoted above omits Node's
+    `Invalid regular expression: /…/: ` prefix; the elision is now marked.
+  - **The new failure-registry row is record-wrong (three LOW findings).** Its
+    evidence says "21 unittests pass" where the module reported 18, its
+    timestamp (08:30Z) postdates the commit that carries it (08:01:35Z), and
+    its named regression is the compile test rather than the `run_gate`
+    wiring test. The registry is append-only — editing a committed row fails
+    `registry_history_errors` — so the row stands as published and the erratum
+    is recorded here: the true values are 18 tests, a timestamp at or before
+    the commit, and `PatternRuleGateTests.test_run_gate_reports_the_inert_rule`
+    as the regression that exercises the gate wiring.
+    The line that emits the pinned message carries a reason-bearing
+    `guardrails-allow FAIL-DRV-INLINE-FLAG` marker, because the row's own
+    regression pattern necessarily matches its emitter.
+  - **Provenance bookkeeping (HIGH/LOW).** The manifest summary still read
+    15 pinned / 47 recorded after the wave3 row flipped: it now reads 16 / 46
+    (recounted from the table). The device-parity row now names its actual last
+    commit `c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3`, and the narrative bullet
+    for the wave3 resolution carries the dated flip.
+  - **Suite restructure.** The overlay-rule helpers moved to
+    `tests/prevention_rules.py` (imported dual-mode: script path and package
+    path), so the gate module is 535 lines; the suite reports `Ran 19 tests`
+    `OK` and the gate `PASS prevention gate: rows=2 named_tests=2`.
