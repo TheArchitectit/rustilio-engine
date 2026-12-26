@@ -124,7 +124,7 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "hardware-hold",
-      "reason": "evidence-governance-addenda: hardware-blocked (every P5 qualification requires a current same-cell nvdriver PASS, additional to the stock P5.1a/P5.1b controls; architect ruling D-REV-4). No device execution is approved \u2014 no pre-provisioned gpu-nvdriver host and the alternate-driver contract/hardware approval are outstanding \u2014 so no current same-cell nvdriver PASS exists; the row is NOT_RUN until an approved device run produces and verifies it. This is a hardware NOT_RUN row settled under owner decision D-4: owner rustilio maintainers, expiry 2027-01-25.",
+      "reason": "evidence-governance-addenda: hardware-blocked (every P5 qualification requires a current same-cell nvdriver PASS, additional to the stock P5.1a/P5.1b controls; architect ruling D-REV-4). No device execution is approved \u2014 no pre-provisioned gpu-nvdriver host and the alternate-driver contract/hardware approval are outstanding \u2014 so no current same-cell nvdriver PASS exists; the row is NOT_RUN until an approved device run produces and verifies it. This is a hardware NOT_RUN row settled under owner decision D-4 (see the settlement table in openspec/changes/alternate-driver-support/sprint-plan.md): owner rustilio maintainers, expiry 2027-01-25, re-review or the first approved same-cell nvdriver run, whichever comes first. The supervised bring-up window's dev-cell fixture rows are not that run and never substitute for it.",
       "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
       "decision": "D-4"
     },

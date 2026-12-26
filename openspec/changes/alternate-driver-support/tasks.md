@@ -93,9 +93,9 @@ this machine is the blocker, not the historical lint alone. `openspec validate
 at the original recorded run; corrected 2026-12-26 — "at the current head"
 was stale, the count is 63/63 at this head). Run the Rust gates on a host with a trusted
 toolchain; the `-A clippy::needless_range_loop` exception covers only the
-pre-existing `src/strata_native_index/gqa.rs:148` on rustc 1.97.1 (CI pins
-1.100.1, where it does not fire — run there without `-A` and require zero
-warnings). Do not edit pre-existing code to silence a local-only lint.
+pre-existing `src/strata_native_index/gqa.rs:148` on rustc 1.97.1 (the CI
+toolchain is Rust 1.101.0, where it does not fire — run there without `-A` and
+require zero warnings). Do not edit pre-existing code to silence a local-only lint.
 
 (b) DevGate gates — run with a physical `.devgate/` at the repository root:
 

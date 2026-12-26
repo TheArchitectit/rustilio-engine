@@ -69,21 +69,48 @@ jobs:
           # show, before any GPU work, the watchdog, switched PDU, restart
           # alerts, owner, window and recovery authority. The record lives
           # outside the repository; its path comes in as an environment input.
+          # Nothing stale may leak into this run's summary (persistent runner):
+          # every /tmp artifact the later steps read is removed first.
+          rm -f /tmp/gpu.txt /tmp/check-cuda.log /tmp/check-cuda.rc \
+            /tmp/negative.log /tmp/rustilio-ptx.txt
           readiness="${RUSTILIO_READINESS_RECORD:-}"
           test -n "$readiness" \
             || not_run "no readiness record supplied (set RUSTILIO_READINESS_RECORD)"
           test -r "$readiness" \
             || not_run "readiness record $readiness is not readable"
+          placeholder_tokens="|todo|tbd|tba|unset|unknown|none|no|false|0|na|n/a|null|nil|pending|placeholder|missing|absent|unconfigured|unverified|disabled|off|not|fill|fillme|xxx|temp|tobedone|later|"
           for field in watchdog power restart_alerts owner window recovery; do
             grep -qiE "^[[:space:]]*${field}:" "$readiness" \
               || not_run "readiness record lacks the $field field"
-            value="$(sed -nE "s/^[[:space:]]*${field}:[[:space:]]*//Ip" "$readiness" | head -1)"
-            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]' | tr -d ' ')" in
-              ""|todo|tbd|unset|unknown|none|no|false|0|n/a|pending|placeholder)
+            value="$(awk -v f="$field" 'BEGIN{IGNORECASE=1}
+              $0 ~ ("^[[:space:]]*" f ":") {
+                sub("^[[:space:]]*" f ":[[:space:]]*", ""); print; exit
+              }' "$readiness")" \
+              || not_run "readiness record's $field field could not be read"
+            # Normalize what YAML would read: lower-case, drop a trailing
+            # comment, drop quotes and punctuation, keep letters and digits.
+            # Match the whole normalized string AND its first word against the
+            # placeholder list, so "TODO (fill in)", "\"TBD\"", "tbd." and
+            # "pending owner" all reject.
+            value_lc="$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]' | tr -d '\t\r')"
+            value_lc="${value_lc%%#*}"
+            value_lc="$(printf '%s' "$value_lc" | tr -d '"'"'"'`')"
+            whole="$(printf '%s' "$value_lc" | tr -cd 'a-z0-9')"
+            first_word="$(printf '%s' "$value_lc" | tr -cs 'a-z0-9' '\n' | head -1)" \
+              || true
+            case "$value_lc" in
+              ""|"~"|"-")
+                not_run "readiness record's $field field reads '$value' (empty or YAML null)" ;;
+            esac
+            test -n "$whole" \
+              || not_run "readiness record's $field field reads '$value' (empty or YAML null)"
+            case "$placeholder_tokens" in
+              *"|$whole|"*|*"|$first_word|"*)
                 not_run "readiness record's $field field reads '$value' (empty or placeholder)" ;;
             esac
           done
-          mods="$(lsmod | awk 'NR>1 {print $1}')"
+          mods="$(lsmod | awk 'NR>1 {print $1}')" \
+            || not_run "cannot read the loaded module list (lsmod missing or failed)"
           echo "$mods" | grep -qx nvidia_rs \
             || not_run "nvidia_rs is not loaded (nvdriver lane)"
           for m in nvidia nvidia_uvm nvidia_modeset nvidia_drm; do
@@ -117,11 +144,19 @@ jobs:
           gpu_row="$(nvidia-smi --query-gpu=name,driver_version,compute_cap \
             --format=csv,noheader 2>&1)" \
             || not_run "query-gpu failed: $gpu_row"
-          printf '%s\n' "$gpu_row" | tee /tmp/gpu.txt
-          gpu_cap="$(awk -F', *' '{print $3; exit}' <<<"$gpu_row" | tr -d ' ')"
+          printf '%s\n' "$gpu_row" > /tmp/gpu.txt \
+            || not_run "could not record the device row for the evidence step"
+          cat /tmp/gpu.txt
+          gpu_cap="$(awk -F', *' '{print $3; exit}' <<<"$gpu_row" | tr -d ' ')" \
+            || not_run "compute-capability field could not be read from '$gpu_row'"
+          test -n "$gpu_cap" \
+            || not_run "compute-capability field missing from '$gpu_row'"
           test "$gpu_cap" = "$EXPECTED_COMPUTE_CAP" \
             || not_run "compute capability observed '$gpu_cap', expected '$EXPECTED_COMPUTE_CAP'"
-          gpu_driver="$(awk -F', *' '{print $2; exit}' <<<"$gpu_row" | tr -d ' ')"
+          gpu_driver="$(awk -F', *' '{print $2; exit}' <<<"$gpu_row" | tr -d ' ')" \
+            || not_run "driver-version field could not be read from '$gpu_row'"
+          test -n "$gpu_driver" \
+            || not_run "driver-version field missing from '$gpu_row'"
           case "$gpu_driver" in
             "${DRIVER_PIN}"*) ;;
             *) not_run "driver version observed '$gpu_driver', expected prefix '$DRIVER_PIN'" ;;
@@ -155,13 +190,27 @@ jobs:
             || not_run "libcuda.so.1 is not in the loader cache (no CUDA userspace driver)"
           grep -q 'libnvrtc\.so\.12' <<<"$libs" \
             || not_run "libnvrtc.so.12 is not in the loader cache (no NVRTC)"
+          grep -q 'libnvrtc-builtins\.so' <<<"$libs" \
+            || not_run "libnvrtc-builtins is not in the loader cache (NVRTC builtins missing)"
 
       - name: NVRTC loader/compile probe (not a Pascal proof)
         run: |
           set -euo pipefail
+          not_run() {
+            {
+              echo "gate: NOT_RUN"
+              echo "owner: rustilio maintainers"
+              echo "reason: $1"
+              echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            } >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+            echo "::error::NOT_RUN: $1"
+            exit 1
+          }
           cargo run --locked --release --features cuda -- compile-ptx \
-            > /tmp/rustilio-ptx.txt
-          test -s /tmp/rustilio-ptx.txt
+            > /tmp/rustilio-ptx.txt \
+            || not_run "the NVRTC compile probe did not run (compile-ptx failed; see the step log)"
+          test -s /tmp/rustilio-ptx.txt \
+            || not_run "the NVRTC compile probe produced no PTX"
 
       - name: CUDA parity (the gate; no retry)
         run: |
@@ -198,12 +247,30 @@ jobs:
             echo "- host: $(uname -a)"
             echo "- driver: $(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -1)"
             echo "- gpu: $(nvidia-smi -L 2>/dev/null | head -1)"
+            echo "- device execution: $(test -s /tmp/check-cuda.log && echo occurred || echo 'did not occur this run')"
+            if test -r /tmp/check-cuda.rc; then
+              echo "- check-cuda exit status: $(cat /tmp/check-cuda.rc)"
+            else
+              echo "- check-cuda exit status: not produced this run"
+            fi
             echo ""
             echo '```'
-            cat /tmp/gpu.txt 2>/dev/null || true
+            if test -r /tmp/gpu.txt; then
+              cat /tmp/gpu.txt
+            else
+              echo '--- device row: not produced this run ---'
+            fi
             echo '--- check-cuda ---'
-            tail -n 40 /tmp/check-cuda.log 2>/dev/null || true
+            if test -r /tmp/check-cuda.log; then
+              tail -n 40 /tmp/check-cuda.log
+            else
+              echo 'not produced this run'
+            fi
             echo '--- negative ---'
-            tail -n 20 /tmp/negative.log 2>/dev/null || true
+            if test -r /tmp/negative.log; then
+              tail -n 20 /tmp/negative.log
+            else
+              echo 'not produced this run'
+            fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

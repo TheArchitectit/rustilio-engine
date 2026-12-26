@@ -16,10 +16,15 @@ path is `/tmp/nvdriver-install2-20261226.log`; earlier files the same way); the
 run-start identity, attempts and measured results are in the gitignored
 internal window record, not here.
 
-Evidence classes: the attempt table rows are `measured` (what the commands
-printed); the root-cause reading is `inspected` (gdb) over the measured
-reproduction; the superseded host-instability reading was `inferred` and is
-withdrawn below.
+Evidence classes, one class per claim: the attempt table rows and the build
+exit lines are `measured` (what the commands printed); the root-cause reading
+is `inspected` (gdb) over the measured reproduction; the superseded
+host-instability reading was `inferred` and is withdrawn below; the
+source-identity bullets are `inspected` (git and the hash pass); the
+build-toolchain deviation is `inspected` (the recorded commands); the
+bring-up-window results summarized in the standing-consequence section are
+`measured` (they live in `docs/BENCH.md` and the gitignored window record, not
+in this note).
 
 ## Source identity
 
@@ -62,7 +67,8 @@ across the variant battery) inside
 dangling data pointer of an empty `Vec<u32>` dereferenced at an
 emptiness-unchecked slice index. The reads were also ruled out as memory:
 `cargo check` (metadata-only, no codegen) reproduces, an 8 GiB four-worker
-memory pattern probe found 0 bad pages, and the sources hash-identical to git.
+memory pattern probe found 0 bad pages, and no tracked file in the clone was
+edited (the working tree's tracked sources were unmodified through the build).
 1.97.1 cannot be used to sidestep it (the crates declare
 `rust-version = "1.100"`), and 1.100.1 fails the same crate inside analysis.
 rustc 1.101.0 compiles the crate clean (row 10) and the module green (row 11).
@@ -78,7 +84,9 @@ range first written for that class was a year typo — the observed window is
 The repo pins 1.100.0; the build used the latest stable Rust (1.101.0,
 `4fe83d837 2026-12-22`) via `RUSTUP_TOOLCHAIN`, on the owner direction "lets go
 to latest stable". This is a build-toolchain deviation for this window, not a
-source change: no nvdriver file was edited, and the clone's pin is untouched.
+source change: no tracked source file in the clone was edited (the build
+tooling rewrote its own generated `reports/` JSON outputs, restored after the
+window), and the clone's pin is untouched.
 
 ## Standing consequence
 

@@ -4,9 +4,10 @@ The post-commit independent audit owns every tick. Six boxes are checked, all
 written by the independent audits: three on inspected evidence (static
 inventory, stub removal, ledger rebuild) and three on the measured cell (the
 offline test matrix, clippy, and the cell record — the 2026-12-26 tick write). The cargo-evidence pause is over as of
-2026-12-26: the pinned 1.100.1 toolchain runs the full matrix on this host
+2026-12-26: the pinned 1.100.1 toolchain ran the full matrix on this host
 (77 passed / 0 failed / 2 ignored, clippy both forms clean, fmt clean), and the
-measured cell is recorded in `docs/qa/2026-12-26-g0-cargo-cell.md`. The rows
+measured cell is recorded in `docs/qa/2026-12-26-g0-cargo-cell.md`; the current
+toolchain is Rust `1.101.0` and this matrix has not been re-run under it. The rows
 whose Evidence lines 7140fab rewrote carry measured dispositions; the other
 implementation rows keep their `Evidence needed:` text until the independent
 audit closes them. The ticks are the audit's to write.

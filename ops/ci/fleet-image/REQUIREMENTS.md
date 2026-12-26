@@ -25,7 +25,7 @@ to guess.
 | Tool | Pin and source | Why it is here | Fail-closed assertion (Containerfile) |
 | --- | --- | --- | --- |
 | Base distro | Debian 13 (`ARG BASE_IMAGE=debian:13-slim`); digest is UNSET-OPERATOR | Root filesystem and apt source for the toolchain below | `test -r /etc/debian_version`; `/etc/debian_version` matches `13*` |
-| Rust toolchain | **1.101.0** (latest stable) — `README.md:23`, `CONTRIBUTING.md:169`, `openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md` | Every `cargo` gate and the release build | `rustc --version` contains `rustc 1.101.0 ` |
+| Rust toolchain | **1.101.0** (latest stable) — `README.md`, section "Quickstart"; `CONTRIBUTING.md`, section "Set up the repository"; `openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md` | Every `cargo` gate and the release build | `rustc --version` contains `rustc 1.101.0 ` |
 | rustfmt | component of 1.101.0 | `cargo fmt --all -- --check` | `rustup component list --installed` has `rustfmt-*` |
 | clippy | component of 1.101.0 | `cargo clippy ... -D warnings` | `rustup component list --installed` has `clippy-*` |
 | rust-src | component of 1.101.0 | `--all-features` build surface and no_std build paths in `cuda/` | `rustup component list --installed` has `rust-src` |
@@ -39,7 +39,7 @@ to guess.
 | Node (LTS) | **20.20.2** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:126` | Runs the openspec CLI and the AIGGP `*.mjs` scanners | `node --version` equals `v20.20.2` |
 | gitleaks | **8.30.1** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:126`; `05-spec-guardrails-aiggp.md` (secret-validation, `gitleaks 8.30.1`) | The `secret-validation` gate scans the pushed range | `gitleaks version` equals `8.30.1` |
 | openspec CLI | **1.14.3** — `05-spec-guardrails-aiggp.md:933` (`@fission-ai/openspec@1.14.3`); `04-ci-runner-infra.md:126` | `openspec validate <change> --strict` / `openspec validate --all --strict` (`CONTRIBUTING.md:52,146`) | `openspec --version` contains `1.14.3` |
-| AIGGP framework | commit **bf84edb05c5877e0add856210971ed1e63979251** — `CONTRIBUTING.md:192` | DevGate gate tooling (`guardrails-scan.mjs`, `regression_check.py`, `silent-success-scan.sh`) | `/opt/devgate` exists and is non-empty; `COPY aiggp/` from the context |
+| AIGGP framework | commit **bf84edb05c5877e0add856210971ed1e63979251** — `CONTRIBUTING.md`, section "Optional: the guardrail tooling" | DevGate gate tooling (`guardrails-scan.mjs`, `regression_check.py`, `silent-success-scan.sh`) | `/opt/devgate` exists and is non-empty; `COPY aiggp/` from the context |
 | runner user / PATH | `runner` (uid/gid 1001), `CARGO_HOME`/`RUSTUP_HOME` under `/home/runner`, `.cargo/bin` first in `PATH` | Jobs run unprivileged; `cargo` must resolve for `runner` | `cargo`/`rustc` resolve on `PATH`; `settings.toml` and `cargo/bin` exist |
 | WORKDIR | `/work`, owned by `runner` | Matches the runner work-dir convention | `install -d` then `WORKDIR /work` |
 | No kernel content | — | A device-free CPU image must not carry headers/DKMS/mokutil/modules | `! command -v dkms`; `! command -v mokutil`; `/lib/modules/*` empty |
@@ -115,7 +115,7 @@ Rust requirements. In full:
 
 - The framework is copied from a build-context directory and kept out of the
   engine repository. It is never a submodule and never vendored
-  (`PREVENT-SUB-001`; `CONTRIBUTING.md:192-193`).
+  (`PREVENT-SUB-001`; `CONTRIBUTING.md`, section "Optional: the guardrail tooling").
 - This definition is reviewable text. It claims no built image, no provisioned
   runner and no green gate; it is the requirement set the operator builds
   against.

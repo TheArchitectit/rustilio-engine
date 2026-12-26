@@ -3,9 +3,13 @@
 ## Why
 
 The named resume goal for this project is a working GPU on the nvdriver lane
-before any public opening, and every nvdriver bench row is blocked on the same
-absence: no pre-provisioned nvdriver cell exists (`docs/BENCH.md`, the blocker
-on every `A16 | nvdriver` row). The setup kit (`ops/ci/nvdriver-lane/README.md`)
+before any public opening, and the rows only that lane can produce are blocked
+on the same absence: no pre-provisioned nvdriver cell exists (`docs/BENCH.md`,
+the blocker on every `A16 | nvdriver` row the lane itself must supply —
+pre-provisioned-host CI runs, NVRTC on the lane, model parity). The dev-cell
+fixture rows measured in the supervised bring-up window
+(`device-parity-window-2026-12-26`) do not close any of them. The setup kit
+(`ops/ci/nvdriver-lane/README.md`)
 deliberately carries no provisioning procedure and states that lane work needs
 "a new reviewed change with its own entry criteria, host authorization and
 rollback plan" — this is that change.
@@ -24,8 +28,8 @@ Owner decision D-4 is open ("name the owner and expiry for the hardware
 carry the `BLOCKED: architect input (see evidence-governance-addenda)` marker
 with no owner or expiry. The owner settles it in this package (2026-12-26):
 owner `rustilio maintainers`, expiry `2027-01-25` (re-review or the first
-nvdriver cell window, whichever comes first). The owner also settles D-5, D-6
-and D-7 the same day (`alternate-driver-support/sprint-plan.md`), and rules the
+nvdriver cell window, whichever comes first). The owner also settles D-5, D-6,
+D-7 and D-8 the same day (`alternate-driver-support/sprint-plan.md`), and rules the
 `BLOCKED: architect input` marker void as a decision gate across the project:
 this is an AI-driven project and the owner settles owner decisions; a marker
 written into a tracked file by an agent never substitutes for one. The marker
@@ -39,9 +43,12 @@ blocker (missing measurement, unprovisioned cell, or undelivered implementation)
   owner `rustilio maintainers`, expiry `2027-01-25`), D-5 (promote the lane to
   blocking only on a recorded first green run on the provisioned host), D-6
   (keep the change active until a lane exists — nvdriver is the primary GPU
-  path), D-7 (no gap inventory now). The `BLOCKED: architect input` marker is
+  path), D-7 (no gap inventory now), D-8 (non-hardware gate debt carried under
+  the named classes, owner/expiry as D-4). The `BLOCKED: architect input` marker is
   void as a decision gate and is swept from every disposition row that carried
-  it. The `docs/BENCH.md` nvdriver rows carry owner/expiry and stay `NOT_RUN`.
+  it. The `docs/BENCH.md` rows the lane itself must produce carry owner/expiry
+  and stay `NOT_RUN`; the dev-cell fixture rows are measured and never
+  substituted for them.
 - **Provisioning contract** (`specs/nvdriver-ci-lane/spec.md`, MODIFIED
   `drv-lane-01`): a readiness record naming the watchdog, switched PDU, restart
   alerts, owner, window and recovery authority becomes part of the

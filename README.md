@@ -20,7 +20,7 @@ So the design has to separate at least three placement units — spine, expert b
 
 ## Quickstart
 
-Linux x86-64; the current toolchain is Rust `1.101.0` (latest stable), which is not an enforced minimum. The engine builds and runs recorded in `docs/BENCH.md` were built with `1.100.1`; the nvdriver module build that preceded them used `1.101.0`. No GPU, CUDA libraries or downloaded model is needed, and `--locked` uses the committed `Cargo.lock`.
+Linux x86-64; the current toolchain is Rust `1.101.0` (latest stable), which is not an enforced minimum. The engine builds and runs recorded in `docs/BENCH.md` were built with `1.100.1`; the nvdriver module measured in the bring-up window was built with `1.101.0`. No GPU, CUDA libraries or downloaded model is needed, and `--locked` uses the committed `Cargo.lock`.
 
 ```sh
 cargo test --locked

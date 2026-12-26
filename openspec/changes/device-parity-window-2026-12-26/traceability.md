@@ -4,10 +4,10 @@
 
 | Capability / requirement | Change | Where | Evidence for this window |
 | --- | --- | --- | --- |
-| device-qualification / "Device qualification follows recorded safety approval on a stock driver" | MODIFIED (two run classes; no new ids) | `specs/device-qualification/spec.md`; `docs/GPU-PLAN.md` | inspected (spec delta + plan amendment) — the delta is the proof of the rule change; the run evidence below is evidence, not a qualification |
-| gpu-cell-separation / gpu-cell-01..04 | unaffected, exercised | `openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md` | every row in `docs/BENCH.md` names cell A16 and its lane; the unrun nvdriver lane stays NOT_RUN (gpu-cell-04) |
-| p5-nvdriver-gate / p5-nv-01..05 | unaffected, NOT_RUN | `openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md` | this window feeds no P5 row; the supervised class may not be cited as a P5 control |
-| alternate-driver-support / drv-lane-* | unaffected | `openspec/changes/alternate-driver-support/` | no alternate-driver work in this window; nvdriver lane NOT_RUN |
+| device-qualification / "Device qualification follows recorded safety approval on a stock driver" | MODIFIED (three run classes; no new ids) | `specs/device-qualification/spec.md`; `docs/GPU-PLAN.md` | inspected (spec delta + plan amendment) — the delta is the proof of the rule change; the run evidence below is evidence, not a qualification |
+| gpu-cell-separation / gpu-cell-01..04 | unaffected, exercised | `openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md` | every row in `docs/BENCH.md` names cell A16 and its lane; no row is cross-credited between lanes (gpu-cell-04) |
+| p5-nvdriver-gate / p5-nv-01..05 | unaffected, NOT_RUN | `openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md` | this window's runs feed no P5 row; the supervised classes may not be cited as P5 controls |
+| alternate-driver-support / drv-lane-* | exercised | `openspec/changes/alternate-driver-support/` | the supervised bring-up window measured the nvdriver lane's fixture gate on this cell (`docs/BENCH.md`); the lane's own CI rows stay NOT_RUN |
 
 ## Evidence index
 

@@ -311,14 +311,15 @@ Hardware rows stay `NOT_RUN` under separate approvals. Three run classes exist
 - **Supervised driver bring-up windows** — owner-authorized, attended,
   single-device windows that may change the driver in use (install, load,
   exercise the stock fixture gate, replace). The only class permitted to touch
-  the driver; run under the same recorded readiness record, every
-  device-opening command bounded in the foreground (a timeout stops the window,
-  never retried), never rebooting, power-cycling, resetting through sysfs or
-  setpci, or tracing the replaced driver; the lane, module identity and rollback
-  path are named before the swap and the stock driver is restored and recorded
-  at close. Results are labelled measured for the cell and lane, never quoted as
-  performance or model parity, never a P5 row and never cross-credited
-  (D-REV-3).
+  the driver; run under the same recorded readiness record, with no display
+  session holding the device, no model-server ports bound, no model artifact
+  and no performance or model-parity claim, every device-opening command
+  bounded in the foreground (a timeout stops the window, never retried), never
+  rebooting, power-cycling, resetting through sysfs or setpci, or tracing the
+  replaced driver; the lane, module identity and rollback path are named before
+  the swap and the stock driver is restored and recorded at close. Results are
+  labelled measured for the cell and lane, never quoted as performance or model
+  parity, never a P5 row and never cross-credited (D-REV-3).
 
 The qualification and fixture-parity classes install, load, unload and reset
 nothing; they run on the pre-provisioned vendor driver exactly as provisioned.
@@ -418,10 +419,13 @@ confers no decision from any of them.
 
 ## Non-claims
 
-No nvdriver result on any GPU; no Rust-driver performance figure; no default
-selection; no reduced safety gate. No model run or Rust build is part of this
-document's action. PRs, CI and provisioning remain optional and later. This is an
-engineering plan in the repository, not a deployment.
+No Rust-driver performance figure; no default driver selection; no reduced
+safety gate. A measured nvdriver fixture-parity result exists on the dev cell
+(`docs/BENCH.md`, supervised bring-up window); it is not a P5 row, not
+qualification evidence, not a performance figure and not transferable to
+another cell or lane (D-REV-3). No model run or Rust build is part of this
+document's action. PRs, CI and provisioning remain optional and later. This is
+an engineering plan in the repository, not a deployment.
 
 See also: [product-accelerator sprint plan](../openspec/changes/product-accelerator/sprint-plan.md),
 [alternate-driver-support sprint plan](../openspec/changes/alternate-driver-support/sprint-plan.md).

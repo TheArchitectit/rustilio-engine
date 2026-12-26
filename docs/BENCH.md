@@ -25,7 +25,8 @@ A gate result is PASS, FAIL or NOT_RUN only.
 | Driver (stock lane) | 580.196.07, kind = proprietary | measured (`nvidia-smi` for the version; `check-cuda` reports the kind only, `driver=proprietary (proc_version)`) |
 | NVRTC toolkit | 12.4 (system) and 13.1 (second toolkit present) | measured (`check-cuda`; `ldconfig -p`) |
 | CUDA runtime version | NOT_RUN — the engine reads no CUDA runtime version (drv-sel-04); the field is recorded as absent, not defaulted | inspected |
-| Host class | dev host, attended, owner-supervised fixture-parity class | inspected (window record) |
+| Host class | dev host, attended, owner-supervised; the stock rows under the supervised fixture-parity class and the nvdriver fixture row under the supervised driver bring-up window | inspected (window records) |
+| Engine build toolchain | the recorded fixture rows were built with Rust `1.100.1` (cargo at that head); the nvdriver module measured above was built with Rust `1.101.0` (the module needs it — 1.100.0/1.100.1 kill rustc on the crate) | measured (`rustc --version` in each record; `docs/qa/2026-12-26-nvdriver-module-build-attempt.md`) |
 
 Idle reading after the window (`nvidia-smi`, measured): SM and graphics clocks
 at their idle floor, low-wattage draw well inside the board power limit, stable
@@ -44,7 +45,7 @@ atol = rtol = 1e-5.
 | Cell | Lane | Result | deltas | wall | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | A16 | stock | **PASS** | 14 fixture results, all `max_abs_delta=0.00000000e0` | 0.18 s / 0.19 s / 0.18 s (3 runs); re-measured at `05b6a12` 0.43 s / 0.19 s / 0.19 s, same PASS | measured |
-| A16 | nvdriver | **PASS** | 14 fixture results, all `max_abs_delta=0.00000000e0`; `driver=nvdriver (proc_version)` | 2.72 s cold / 0.16 s / 0.16 s (3 runs, binary built from `05b6a12`) | measured (supervised driver bring-up window; `docs/qa/2026-12-26-nvdriver-module-build-attempt.md`) |
+| A16 | nvdriver | **PASS** | 14 fixture results, all `max_abs_delta=0.00000000e0`; `driver=nvdriver (proc_version)` | 2.72 s cold / 0.16 s / 0.16 s (3 runs, binary built from `05b6a12`) | measured (supervised driver bring-up window; identity and timings in `docs/BENCH.md` itself and the gitignored `infra-info/` window record; the build attempt is `docs/qa/2026-12-26-nvdriver-module-build-attempt.md`) |
 
 ## Prepared-logit fixtures — inside `check-cuda 0`
 
@@ -76,7 +77,7 @@ preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
 | A16 | stock | real_pin_compiles_to_pinned_selection | libnvrtc 13.1.115 | PASS | measured |
 | A16 | stock | real_discovery_compiles_to_discovered_selection | libnvrtc 13.1.115 | PASS | measured |
 | A16 | stock | real_discovery_compiles_to_discovered_selection | libnvrtc 12.4.127 | FAIL — discovery selects the 13.1 toolkit on this host, so the 12.4 fixture cannot satisfy it (the test's own fail-closed guard) | measured |
-| A16 | nvdriver | both | — | NOT_RUN — the NVRTC paths were not run in the bring-up window (the window exercised the fixture gate only); they need the lane's pre-provisioned host | — |
+| A16 | nvdriver | both | — | NOT_RUN — the NVRTC paths were not run in the bring-up window (the window exercised the fixture gate only); owner `rustilio maintainers`, expiry `2027-01-25` (D-4) — they need the lane's pre-provisioned host | — |
 
 ## Model parity and transfer — the next rows
 
@@ -99,7 +100,7 @@ preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
 
 ## Window log
 
-- **2026-12-26 (binary alpha.10-equivalent, build tree `cb2b673`)** — first
+- **2026-12-26 (build tree `cb2b673`)** — first
   supervised fixture-parity window recorded in this document: stock fixture gate
   PASS and the prepared-logit fixtures on A16/stock, plus the NVRTC
   compile-success paths; nvdriver NOT_RUN. The tracked 2026-12-24
