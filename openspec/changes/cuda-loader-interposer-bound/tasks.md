@@ -92,7 +92,7 @@ with the named regression test
 `PreventionRegressionTests.test_interposer_recorder_is_test_isolated`. Measured
 cell: `docs/qa/2026-12-26-g0-cargo-cell.md`. Test line numbers cited earlier in
 this file predate the fix and the tree-wide rustfmt commit `0de3b73`; source
-ranges too — the two re-anchored ranges above carry both spellings; any other
+ranges too — the three re-anchored ranges above carry both spellings; any other
 cited range predates the 2026-12-26 rewrites. The
 proof-ledger rebuild in the record commit re-binds the changed sources. No row
 is ticked here.
