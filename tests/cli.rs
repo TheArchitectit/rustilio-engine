@@ -33,6 +33,7 @@ fn malformed_cli_request_fails_without_running_inference() {
 
 #[cfg(not(feature = "cuda"))]
 #[test]
+// spec: drv-sel-03
 fn cuda_is_explicitly_unavailable_in_cpu_only_build() {
     let out = invoke(&["check-cuda"]);
     assert!(!out.status.success());

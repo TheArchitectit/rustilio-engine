@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-26T05:45:16Z",
+ "generated": "2026-12-26T06:20:18Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -99,6 +99,13 @@
       "lines": [
        180
       ]
+     },
+     {
+      "path": "tests/cli.rs",
+      "sha256": "76e7a35764b16357ff2e449f23a91250bd0c2a33daeb20e6e40911de7abbe313",
+      "lines": [
+       36
+      ]
      }
     ]
    },
@@ -168,6 +175,17 @@
       "lines": [
        1
       ]
+     },
+     {
+      "path": "src/cuda_soname_tests.rs",
+      "sha256": "5c53e146a51c76423120705dc654121a4bcb38a981ea76e429191afb7fe67459",
+      "lines": [
+       58,
+       112,
+       143,
+       177,
+       231
+      ]
      }
     ]
    }
@@ -196,6 +214,15 @@
       "lines": [
        14
       ]
+     },
+     {
+      "path": "tests/preflight.rs",
+      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "lines": [
+       177,
+       193,
+       203
+      ]
      }
     ]
    },
@@ -207,6 +234,23 @@
       "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
       "lines": [
        14
+      ]
+     },
+     {
+      "path": "tests/preflight.rs",
+      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "lines": [
+       203,
+       251,
+       261
+      ]
+     },
+     {
+      "path": "tests/preflight_bin_test.rs",
+      "sha256": "da35269ed841d2ef4a868f9777544226c395b80002f60f26ed0bb62988c61114",
+      "lines": [
+       61,
+       77
       ]
      }
     ]
@@ -220,6 +264,23 @@
       "lines": [
        14
       ]
+     },
+     {
+      "path": "tests/preflight.rs",
+      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "lines": [
+       251,
+       293,
+       316,
+       332
+      ]
+     },
+     {
+      "path": "tests/preflight_bin_test.rs",
+      "sha256": "da35269ed841d2ef4a868f9777544226c395b80002f60f26ed0bb62988c61114",
+      "lines": [
+       61
+      ]
      }
     ]
    },
@@ -231,6 +292,20 @@
       "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
       "lines": [
        14
+      ]
+     },
+     {
+      "path": "tests/driver.rs",
+      "sha256": "ed67ad9c8ce9b421eaca2b6404d5803d71e5dce27fb0020075709d1ad416f0c8",
+      "lines": [
+       142
+      ]
+     },
+     {
+      "path": "tests/preflight.rs",
+      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "lines": [
+       217
       ]
      }
     ]
@@ -244,6 +319,25 @@
       "lines": [
        14
       ]
+     },
+     {
+      "path": "tests/preflight.rs",
+      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "lines": [
+       177,
+       193,
+       217,
+       227,
+       238,
+       251,
+       261,
+       293,
+       316,
+       332,
+       415,
+       457,
+       472
+      ]
      }
     ]
    },
@@ -255,6 +349,20 @@
       "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
       "lines": [
        15
+      ]
+     },
+     {
+      "path": "tests/preflight.rs",
+      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "lines": [
+       348
+      ]
+     },
+     {
+      "path": "tests/preflight_bin_test.rs",
+      "sha256": "da35269ed841d2ef4a868f9777544226c395b80002f60f26ed0bb62988c61114",
+      "lines": [
+       30
       ]
      }
     ]
@@ -268,6 +376,13 @@
       "lines": [
        15
       ]
+     },
+     {
+      "path": "tests/preflight.rs",
+      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "lines": [
+       415
+      ]
      }
     ]
    },
@@ -279,6 +394,14 @@
       "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
       "lines": [
        15
+      ]
+     },
+     {
+      "path": "tests/preflight.rs",
+      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "lines": [
+       293,
+       332
       ]
      }
     ]
@@ -292,6 +415,24 @@
       "lines": [
        15
       ]
+     },
+     {
+      "path": "tests/preflight.rs",
+      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "lines": [
+       177,
+       193,
+       203,
+       217,
+       251,
+       261,
+       293,
+       316,
+       332,
+       415,
+       457,
+       472
+      ]
      }
     ]
    },
@@ -303,6 +444,13 @@
       "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
       "lines": [
        15
+      ]
+     },
+     {
+      "path": "tests/preflight.rs",
+      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "lines": [
+       377
       ]
      }
     ]
@@ -520,6 +668,13 @@
       "sha256": "cb15cc8f47f5473fd2348545c1f8d0163bb594d6ab1cc934ec8c5a32ebb02b95",
       "lines": [
        23
+      ]
+     },
+     {
+      "path": "src/nvrtc_compat/pin_policy_tests.rs",
+      "sha256": "9d0393115d16810e6ba01ddc5ab6ed6fc42a947c0fc8ea412b99e071f0737f12",
+      "lines": [
+       16
       ]
      }
     ]

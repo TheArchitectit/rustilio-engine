@@ -49,3 +49,12 @@ A cell with no run SHALL be `NOT_RUN` for that cell regardless of the other cell
 
 - **WHEN** one cell has a recorded result and the other has none
 - **THEN** the unrun cell stays `NOT_RUN` for every gate that would apply to it
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| gpu-cell-01 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | NOT_RUN — needs an approved device run on a named cell (device execution not approved; hardware HOLD; GPU-08 cell question open with the architect) |
+| gpu-cell-02 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | NOT_RUN — no approved device result exists to evaluate cross-credit (device execution not approved; hardware HOLD) |
+| gpu-cell-03 | RECORD | `docs/GPU-PLAN.md`, `docs/review-2026/g1-platform-review.md` | NOT_RUN — prose rule with no executable surface; no approved device claim exists to evaluate (device execution not approved; hardware HOLD) |
+| gpu-cell-04 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | NOT_RUN — both cells have no run (device execution not approved; hardware HOLD) |

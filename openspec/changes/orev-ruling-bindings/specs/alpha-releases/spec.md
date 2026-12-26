@@ -23,3 +23,9 @@ The gate SHALL read the limit from the tracked `scripts/release-policy.json` key
 #### Scenario: no command-line override
 - **WHEN** the limit is set, missing or malformed in the policy file
 - **THEN** the gate uses that value or blocks; no argument changes it
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-rel-03 | DONE | `scripts/check-release.py` | `tests/test_release.py` |

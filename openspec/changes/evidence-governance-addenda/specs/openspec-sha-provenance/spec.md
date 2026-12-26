@@ -94,3 +94,13 @@ The proof ledger and `openspec/SHA-PROVENANCE.md` SHALL be regenerated in the sa
 
 - **WHEN** a pin bump changes the cited bytes without a ledger rebuild
 - **THEN** the change is rejected and the rebuild is required in the same diff
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| ops-sha-01 | RECORD | `openspec/SHA-PROVENANCE.md` | NOT_RUN — no executable provenance-record check exists; the AIGGP gate that would consume the manifest is not yet wired (enforcement is review-time) |
+| ops-sha-02 | RECORD | `openspec/SHA-PROVENANCE.md` | NOT_RUN — no executable full-SHA citation check exists; enforcement is review-time |
+| ops-sha-03 | RECORD | `.guardrails/openspec-proof-ledger.json` | NOT_RUN — no repo test asserts the proof-ledger contract; the proof gate is framework tooling in the untracked overlay and Wave 3.6 marker binding is open |
+| ops-sha-04 | RECORD | `.guardrails/gap-features.json`, `.guardrails/spec-dispositions.json` | NOT_RUN — no repo test asserts the GAP/absent semantics; the proof gate and its controls are framework tooling in the untracked overlay |
+| ops-sha-05 | RECORD | `openspec/SHA-PROVENANCE.md`, `.guardrails/openspec-proof-ledger.json` | NOT_RUN — no same-diff regeneration check exists in the tracked tree; Wave 5.11 is open and the regeneration tool is framework tooling in the untracked overlay |

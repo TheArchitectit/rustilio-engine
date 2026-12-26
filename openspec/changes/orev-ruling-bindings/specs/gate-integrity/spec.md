@@ -7,3 +7,9 @@ The definition of done SHALL count gate inputs held in the tracked tree. A `.dev
 #### Scenario: An overlay run is absent
 - **WHEN** the `.devgate/` overlay was not run for a handoff
 - **THEN** the tracked gate inputs remain the audited evidence, the optional row stays `NOT_RUN`, and the package can still meet its definition of done
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| gate-int-05 | RECORD | `openspec/SPRINTS.md` | NOT_RUN — prose definition-of-done rule with no executable surface (enforced by the tracked-input rule and the SPRINTS definition of done) |

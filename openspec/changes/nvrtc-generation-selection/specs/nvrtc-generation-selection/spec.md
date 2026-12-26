@@ -41,3 +41,12 @@ naming the blocker and SHALL NOT fall back to CPU.
 #### Scenario: all generations fail
 - **WHEN** every candidate fails to compile or load
 - **THEN** the command exits non-zero with the retained errors
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| nvrtc-sel-01 | PARTIAL | `src/nvrtc_compat/mod.rs` | NOT_RUN — no test asserts newest-rejected-then-next; builds paused (page-cache investigation); device rejection needs the GPU runner (not enrolled) |
+| nvrtc-sel-02 | DONE | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs`, `src/nvrtc_compat/mod.rs` (failing-pin refusal asserted directly; accepted-pinned-PTX consumption is ordering-only in `mod.rs` tests) |
+| nvrtc-sel-03 | PARTIAL | `src/cuda.rs` | NOT_RUN — needs the GPU runner (not enrolled); no test asserts the nvrtc=<major>.<minor> description |
+| nvrtc-sel-04 | DONE | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/mod.rs` |

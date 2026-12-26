@@ -201,10 +201,10 @@ records provenance, not proof.
 - It does **not** replace `.guardrails/openspec-proof-ledger.json`. That ledger
   exists and is the proof instrument: the enforced requirement -> source-file ->
   sha256 binding (schema `devgate.openspec-proof/v1`), verified entry-by-entry at
-  `--check`. It was rebuilt at the 2026-12-25 GAP-DRV-09 exit pass: 59
-  requirements, 27 proven, 32 unproven. The proof gate is ledger-backed and
-  honestly red on those 32 unproven requirements plus the unaccepted
-  `__gap-manifest__` (33 proof failures): a recorded absence is a gap record, not
+  `--check`. It was rebuilt at the 2026-12-26 task-5.9 exit pass: 62
+  requirements, 29 proven, 33 unproven. The proof gate is ledger-backed and
+  honestly red on those 33 unproven requirements plus the unaccepted
+  `__gap-manifest__` (34 proof failures): a recorded absence is a gap record, not
   a proof, so the seal instrument refuses to seal it. This file records which commit a package was
   authored at and which full SHAs it cites; it binds no requirement to its coded
   work and proves no requirement.

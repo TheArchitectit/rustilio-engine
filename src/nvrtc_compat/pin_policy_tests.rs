@@ -13,6 +13,7 @@ fn fake_compiled(path: &Path) -> Compiled {
     }
 }
 
+// spec: nvrtc-sel-02
 #[test]
 fn pinned_select_attempts_only_the_pin() {
     let pin = PathBuf::from("/fake/pin/libnvrtc.so");

@@ -89,3 +89,14 @@ The boundary gate SHALL run against the declared product-tiers boundary at `flee
 
 - **WHEN** a change proposes a `fleet-manager` manifest naming a license the architect has not chosen, or declaring a path that does not exist
 - **THEN** the proposal is rejected and the gate does not report green on it
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| gate-wire-01 | PARTIAL | `scripts/run-aiggp-gates.sh`, `.github/workflows/gates.yml` | NOT_RUN — needs the fleet CI runner (not enrolled: wired-unenrolled, no CI gate-report line exists); no executable test asserts the local 30-gate completeness |
+| gate-wire-02 | PARTIAL | `scripts/run-aiggp-gates.sh` | NOT_RUN — no executable conformance test asserts the gate-report contract; the fleet CI runner is not enrolled (wired-unenrolled) |
+| gate-wire-03 | PARTIAL | `scripts/run-aiggp-gates.sh` | NOT_RUN — the not-run monitor is framework-side (untracked overlay) and the fleet CI runner is not enrolled; no executable test asserts NOT_RUN reason handling |
+| gate-wire-04 | PARTIAL | `ops/ci/fleet-image/Containerfile` | NOT_RUN — the fleet runner image is not built at this head (build-hold; Wave 5.8 and 5.10); its fail-closed assertions run only at image build and no runner is enrolled |
+| gate-wire-05 | PARTIAL | `scripts/run-aiggp-gates.sh`, `fleet-manager/manifest.json` | NOT_RUN — the boundary gate is framework-side (untracked overlay) and the fleet CI runner is not enrolled; no executable test asserts the boundary declaration |
+

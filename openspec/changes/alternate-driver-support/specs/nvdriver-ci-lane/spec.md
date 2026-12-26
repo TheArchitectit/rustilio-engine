@@ -84,3 +84,15 @@ Before any nvdriver task relies on prior work or source claims, it SHALL discove
 
 - **WHEN** an exact run-start SHA is asserted
 - **THEN** the check fetches live identity without changing the local source and rejects a checkout already advanced past that SHA
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-lane-01 | PARTIAL | `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled` | NOT_RUN — needs the GPU runner (not enrolled); no pre-provisioned gpu-nvdriver host exists to run the lane preflight |
+| drv-lane-02 | DONE | `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled`, `.guardrails/prevention-rules/pattern-rules.json`, `tests/driver_lane_policy.rs` | `tests/driver_lane_policy.rs` (asserts the no-install/no-load half; the missing-prerequisite `NOT_RUN` half is structural review only) |
+| drv-lane-03 | PARTIAL | `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled` | NOT_RUN — needs the GPU runner (not enrolled); no lane run has produced an evidence record |
+| drv-lane-04 | DONE | `.guardrails/prevention-rules/pattern-rules.json`, `tests/driver_lane_policy.rs` | `tests/driver_lane_policy.rs` |
+| drv-lane-05 | PARTIAL | `openspec/gate-config.json`, `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled` | NOT_RUN — needs the GPU runner (not enrolled) and the open architect decision D-5 on lane promotion |
+| drv-lane-06 | DONE | `.guardrails/prevention-rules/pattern-rules.json`, `.gitleaks.toml`, `tests/driver_lane_policy.rs` | `tests/driver_lane_policy.rs` |
+| drv-lane-07 | DONE | `scripts/check-nvdriver.py` | `tests/test_nvdriver_sync.py`, `tests/test_nvdriver_redaction.py` |

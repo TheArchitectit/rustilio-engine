@@ -79,3 +79,14 @@ Every claim SHALL carry exactly one evidence class: measured, inspected, inferre
 
 - **WHEN** a document asserts an external fact without an evidence class
 - **THEN** it is labelled unverified or removed
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| ev-env-01 | RECORD | `CONTRIBUTING.md`, `docs/GPU-PLAN.md` | NOT_RUN — docs-only governance rule enforced at review; no executable test exists (the privacy sweep is procedure, not a test) |
+| ev-env-02 | RECORD | `CONTRIBUTING.md`, `ops/ci/GATES.md` | NOT_RUN — docs-only governance rule enforced at review; no executable test exists |
+| ev-env-03 | RECORD | `docs/ALPHA.md`, `docs/qa/2026-12-24-cuda-device-parity.md`, `docs/qa/2026-12-24-nvrtc-generation-selection.md` | NOT_RUN — docs-only labelling rule applied to retained records; no executable test exists |
+| ev-env-04 | RECORD | `docs/GPU-PLAN.md`, `CONTRIBUTING.md` | NOT_RUN — docs-only acceptance rule; no authorization reference exists and device evidence is hardware-gated; no executable test exists |
+| ev-env-05 | RECORD | `CONTRIBUTING.md`, `docs/GPU-PLAN.md` | NOT_RUN — docs-only vocabulary rule enforced at review; no executable test exists |
+

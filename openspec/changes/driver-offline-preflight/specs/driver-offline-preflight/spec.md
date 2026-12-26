@@ -179,3 +179,20 @@ Any stub or fixture on the preflight path that is not a fail-closed proof SHALL 
 
 - **WHEN** the static inventory records a candidate that is not a fail-closed proof
 - **THEN** it is removed or replaced before G0 can PASS
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-01 | PARTIAL | `src/driver/preflight.rs` | NOT_RUN — no test asserts the preflight-before-CUDA-init ordering or the no-init-after-refusal clause; both scenarios are structural review only, and builds are paused (page-cache investigation) |
+| drv-pf-02 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+| drv-pf-03 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
+| drv-pf-04 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
+| drv-pf-05 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/driver.rs` |
+| drv-pf-06 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+| drv-pf-07 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` |
+| drv-pf-08 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+| drv-pf-09 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+| drv-pf-10 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+| drv-pf-11 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+| drv-pf-12 | RECORD | `openspec/changes/driver-offline-preflight/tasks.md` | NOT_RUN — no executable surface: the static inventory and inspected removal are recorded in the package tasks (inspected, not measured) |

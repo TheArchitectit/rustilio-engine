@@ -11,3 +11,9 @@ The adapter SHALL accept `max_completion_tokens`, `max_tokens`, or both only whe
 #### Scenario: One budget or two equal budgets are accepted
 - **WHEN** a request supplies one valid budget from 1 to 32, or both spellings with the same value
 - **THEN** the completion uses that budget
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| chat-api-02 | DONE | `src/local_chat_api.rs` | `tests/local_chat_api.rs` |

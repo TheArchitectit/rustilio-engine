@@ -174,7 +174,7 @@ fn auto() -> std::result::Result<String, std::env::VarError> {
 
 // ---- drv-pf-02 s1: required kind is not present --------------------------------
 
-#[test]
+#[test] // spec: drv-pf-02, drv-pf-06, drv-pf-10
 fn known_kind_mismatch_refuses_at_driver_identity() {
     // drv-pf-02 s1: Wrong banner for the asserted kind, both directions.
     let proprietary = Fake::default().with_version(PROPRIETARY_BANNER);
@@ -190,7 +190,7 @@ fn known_kind_mismatch_refuses_at_driver_identity() {
 
 // ---- drv-pf-02 s2: marker wins over the shared prefix --------------------------
 
-#[test]
+#[test] // spec: drv-pf-02, drv-pf-06, drv-pf-10
 fn both_parts_banner_marker_wins_at_driver_identity() {
     // drv-pf-02 s2: the marker classifies nvdriver, so requiring proprietary
     // mismatches at the driver-identity stage -- the host is not trusted as
@@ -200,7 +200,7 @@ fn both_parts_banner_marker_wins_at_driver_identity() {
     assert!(text.contains(STAGE_DRIVER_IDENTITY), "{text}");
 }
 
-#[test]
+#[test] // spec: drv-pf-02, drv-pf-03, drv-pf-10
 fn marker_win_passes_identity_and_names_the_next_stage() {
     // drv-pf-02 s2 + drv-pf-03 s1: the same both-parts banner with a matching
     // assertion moves the refusal to the NEXT stage, which shows the identity
@@ -214,7 +214,7 @@ fn marker_win_passes_identity_and_names_the_next_stage() {
 
 // ---- drv-pf-05 s1: unreadable identity -----------------------------------------
 
-#[test]
+#[test] // spec: drv-pf-05, drv-pf-06, drv-pf-10
 fn unreadable_identity_refuses_at_identity() {
     // drv-pf-05 s1: no banner and no modules; a kind is required.
     let fake = Fake::default();
@@ -224,7 +224,7 @@ fn unreadable_identity_refuses_at_identity() {
 
 // ---- non-UTF-8 raw driver value ------------------------------------------------
 
-#[test]
+#[test] // spec: drv-pf-06
 fn non_utf8_driver_value_refuses_at_driver_identity() {
     // A non-UTF-8 RUSTILIO_CUDA_DRIVER is a hard error, never a silent Auto.
     let fake = Fake::default().with_version(PROPRIETARY_BANNER);
@@ -235,7 +235,7 @@ fn non_utf8_driver_value_refuses_at_driver_identity() {
 
 // ---- unparseable driver value: the parse-error arm -----------------------------
 
-#[test]
+#[test] // spec: drv-pf-06
 fn parse_error_refuses_at_driver_identity() {
     // An unrecognised RUSTILIO_CUDA_DRIVER refuses at the driver-identity stage
     // before the probe or any NVRTC work runs.
@@ -248,7 +248,7 @@ fn parse_error_refuses_at_driver_identity() {
 
 // ---- drv-pf-03 s1: empty candidate set -----------------------------------------
 
-#[test]
+#[test] // spec: drv-pf-03, drv-pf-04, drv-pf-06, drv-pf-10
 fn empty_candidate_set_refuses_at_generation() {
     // drv-pf-03 s1 / drv-pf-04: no pin and no resolvable generation.
     let fake = Fake::default().with_version(PROPRIETARY_BANNER);
@@ -258,7 +258,7 @@ fn empty_candidate_set_refuses_at_generation() {
 
 // ---- drv-pf-03 s1: every candidate fails ---------------------------------------
 
-#[test]
+#[test] // spec: drv-pf-03, drv-pf-06, drv-pf-10
 fn all_candidates_fail_names_every_path_and_blocker() {
     // drv-pf-03 s1: the refusal must name each candidate and its blocker. The
     // double's failure text has no path, so every path below is formatted by
@@ -290,7 +290,7 @@ fn all_candidates_fail_names_every_path_and_blocker() {
 
 // ---- drv-pf-04 s1 + drv-pf-09 s2: failing pin is first-only --------------------
 
-#[test]
+#[test] // spec: drv-pf-04, drv-pf-06, drv-pf-09, drv-pf-10
 fn failing_pin_refuses_at_pin_without_advancing() {
     // drv-pf-04 s1 / drv-pf-09 s2: a failing pin never advances to a discovered
     // candidate, even when one is present. The attempt log proves it. The
@@ -313,7 +313,7 @@ fn failing_pin_refuses_at_pin_without_advancing() {
 
 // ---- drv-pf-04: the pin refusal names the pin from the seam --------------------
 
-#[test]
+#[test] // spec: drv-pf-04, drv-pf-06, drv-pf-10
 fn pin_path_in_refusal_is_named_from_the_seam() {
     // drv-pf-04: the refusal names the pin path even when the seam error
     // carries no path of its own, and stays a Backend refusal for a foreign
@@ -329,7 +329,7 @@ fn pin_path_in_refusal_is_named_from_the_seam() {
 
 // ---- drv-pf-09 s1: stale pin ---------------------------------------------------
 
-#[test]
+#[test] // spec: drv-pf-04, drv-pf-06, drv-pf-09, drv-pf-10
 fn stale_pin_refuses_at_pin() {
     // drv-pf-09 s1: the pinned path no longer names a loadable component.
     let pin = PathBuf::from("/fake/stale/libnvrtc.so");
@@ -345,7 +345,7 @@ fn stale_pin_refuses_at_pin() {
 
 // ---- drv-pf-07: refusals carry no parity line ----------------------------------
 
-#[test]
+#[test] // spec: drv-pf-07
 fn refusals_carry_no_parity_line() {
     // drv-pf-07 (API half): a refusal's Display never embeds the stdout parity
     // line. The process half (tests/preflight_bin_test.rs) observes the
@@ -374,7 +374,7 @@ fn refusals_carry_no_parity_line() {
 
 // ---- drv-pf-11: a refusal is an error, never a substitute ----------------------
 
-#[test]
+#[test] // spec: drv-pf-11
 fn refusals_are_errors_never_a_substitute() {
     // drv-pf-11 (API half): every refusal is `Err`, never `Ok` and never any CPU
     // substitute value. The process half is main.rs's existing `Err -> ExitCode::
@@ -412,7 +412,7 @@ fn refusal(
 
 // ---- drv-pf-08: forced refusal without dispatch --------------------------------
 
-#[test]
+#[test] // spec: drv-pf-06, drv-pf-08, drv-pf-10
 fn failing_doubles_refuse_without_dispatch() {
     // drv-pf-08: use the failing doubles and assert the stage-named refusal. This
     // suite runs with no CUDA library and no device -- the doubles are the only
@@ -454,7 +454,7 @@ impl NvrtcSources for DriverNvrtc {
     }
 }
 
-#[test]
+#[test] // spec: drv-pf-06, drv-pf-10
 fn seam_error_outside_driver_backend_is_still_stage_prefixed() {
     // drv-pf-06: `NvrtcSources` is a public seam, so a `Shape` from `compile()`
     // must still carry the pin stage and be a refusal, never leak verbatim.
@@ -469,7 +469,7 @@ fn seam_error_outside_driver_backend_is_still_stage_prefixed() {
     }
 }
 
-#[test]
+#[test] // spec: drv-pf-06, drv-pf-10
 fn driver_variant_from_the_seam_is_forced_to_backend_at_both_nvrtc_stages() {
     // drv-pf-06: a seam returning `Error::Driver` must not preserve the Driver
     // family at an NVRTC stage. This pins the `staged_backend` force at both

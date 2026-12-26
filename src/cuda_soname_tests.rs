@@ -55,6 +55,7 @@ unsafe extern "C" fn failing_loader(name: *const c_char, flags: c_int) -> *mut c
 
 /// Every spelling the interposer can see maps to the stated decision: the
 /// exact unversioned final component aliases, everything else forwards.
+// spec: drv-sel-07
 #[test]
 fn driver_alias_decision_table_covers_exact_name_and_near_misses() {
     const TABLE: &[(&[u8], Option<&[u8]>)] = &[
@@ -108,6 +109,7 @@ fn driver_alias_decision_table_covers_exact_name_and_near_misses() {
 }
 
 /// The rewrite changes nothing except the final component.
+// spec: drv-sel-07
 #[test]
 fn driver_alias_preserves_the_directory_prefix_and_other_bytes() {
     let requested: &[u8] = b"/opt/vendor/lib64/libcuda.so";
@@ -138,6 +140,7 @@ fn alias_rewrite_counts_the_terminator_against_the_buffer() {
 /// exact flags; a failed alias open retries the original name; a near miss
 /// forwards directly; a null name forwards. The loader is a recording
 /// double standing in for control flow only -- no library loads.
+// spec: drv-sel-07
 #[test]
 fn interposer_forwards_the_alias_first_then_the_original_name() {
     let name = CString::new("libcuda.so").unwrap();
@@ -171,6 +174,7 @@ fn interposer_forwards_the_alias_first_then_the_original_name() {
 
 /// A path match is rewritten through the stack buffer: every byte before the
 /// final component (including non-UTF-8 bytes) is copied untouched.
+// spec: drv-sel-07
 #[test]
 fn interposer_preserves_the_directory_prefix_and_non_utf8_bytes() {
     let name = CString::new(b"/x/\xff/libcuda.so".to_vec()).unwrap();
@@ -224,6 +228,7 @@ fn anchor_call_sites_remain_at_the_cuda_entry_points() {
 /// The scan reads the module from this sibling file, and counts only a line
 /// whose first tokens are the attribute, so neither test prose nor a needle's
 /// own spelling can be evidence for itself.
+// spec: drv-sel-07
 #[test]
 fn exactly_one_symbol_is_interposed() {
     let source = include_str!("cuda_soname.rs");

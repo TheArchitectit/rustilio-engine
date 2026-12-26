@@ -139,6 +139,7 @@ fn parse_policy_defaults_to_auto_and_rejects_unknown_values() {
 }
 
 #[test]
+// spec: drv-pf-05
 fn enforce_fails_closed_only_when_an_assertion_was_made() {
     let unknown = classify(None, false, false);
     let nvdriver = classify(Some(NVDRIVER_BANNER), true, false);

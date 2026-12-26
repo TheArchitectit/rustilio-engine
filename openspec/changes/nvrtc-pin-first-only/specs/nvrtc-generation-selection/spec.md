@@ -28,3 +28,10 @@ When `RUSTILIO_NVRTC` is set the pinned library SHALL be the whole candidate set
 
 - **WHEN** `RUSTILIO_NVRTC` is unset
 - **THEN** the ordered newest-first discovery candidates are attempted in order, the next only after the previous PTX is rejected, and the first accepted PTX is used
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| nvrtc-sel-01 | PARTIAL | `src/nvrtc_compat/mod.rs` | NOT_RUN — no test asserts newest-rejected-then-next; builds paused (page-cache investigation); device rejection needs the GPU runner (not enrolled) |
+| nvrtc-sel-02 | DONE | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs`, `src/nvrtc_compat/mod.rs` (failing-pin refusal asserted directly; accepted-pinned-PTX consumption is ordering-only in `mod.rs` tests) |

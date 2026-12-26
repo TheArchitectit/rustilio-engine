@@ -27,6 +27,7 @@ fn auto() -> std::result::Result<String, std::env::VarError> {
     Err(std::env::VarError::NotPresent)
 }
 
+// spec: drv-pf-07
 #[test]
 fn parity_line_absent_from_stdout_on_refusal() {
     // drv-pf-07 (process half): the parity line is a `println!` on stdout
@@ -57,6 +58,7 @@ fn parity_line_absent_from_stdout_on_refusal() {
     }
 }
 
+// spec: drv-pf-03, drv-pf-04
 #[test]
 #[ignore = "requires a real NVRTC toolkit (libnvrtc) at RUSTILIO_NVRTC_FIXTURE for the compile-success path; doubles may not stand in for success (D-REV-2)"]
 fn real_pin_compiles_to_pinned_selection() {
@@ -72,6 +74,7 @@ fn real_pin_compiles_to_pinned_selection() {
     // No device-acceptance claim: this selection is dispatch-free (drv-pf-03 s2).
 }
 
+// spec: drv-pf-03
 #[test]
 #[ignore = "requires a real NVRTC toolkit (libnvrtc) at RUSTILIO_NVRTC_FIXTURE for the compile-success path; doubles may not stand in for success (D-REV-2)"]
 fn real_discovery_compiles_to_discovered_selection() {

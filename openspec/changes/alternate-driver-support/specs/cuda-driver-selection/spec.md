@@ -74,3 +74,14 @@ No selection, probe or failure path SHALL install, load, unload or reset a drive
 
 - **WHEN** selection or probe fails
 - **THEN** no driver package is installed, no kernel module is loaded or removed, no service is restarted and no device reset is issued
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-sel-01 | PARTIAL | `src/cuda.rs`, `src/driver.rs`, `src/driver/probe.rs` | NOT_RUN — no test asserts either scenario: the driver-library-absent diagnostic and the device-init/PTX/kernel failure stage diagnostics are untested; the device path needs the GPU runner (not enrolled) and builds are paused (page-cache investigation) |
+| drv-sel-02 | PARTIAL | `src/cuda.rs`, `src/driver.rs` | NOT_RUN — needs the GPU runner (not enrolled): no test asserts the no-visible-device or unsupported-compute-capability paths (no device seam exists; the preflight tests cover driver identity and NVRTC selection only); builds paused (page-cache investigation) |
+| drv-sel-03 | DONE | `src/main.rs` | `tests/cli.rs` |
+| drv-sel-04 | PARTIAL | `src/driver.rs`, `src/driver/probe.rs` | NOT_RUN — no test asserts the five observed device facts or a NOT_RUN fact report; doubles cannot stand in for an observed probe fact (D-REV-2), so this needs the GPU runner (not enrolled); builds paused (page-cache investigation) |
+| drv-sel-05 | PARTIAL | `src/cuda.rs` | NOT_RUN — no test asserts a probe that cannot initialize its device; the preflight-bin refusal test covers pre-kernel selection refusals under drv-pf-07 and never reaches the device probe, so the scenario's WHEN (probe failure) is unexercised; needs the GPU runner (not enrolled) or a probe seam; builds paused (page-cache investigation) |
+| drv-sel-06 | PARTIAL | `src/cuda.rs`, `src/driver.rs`, `src/driver/probe.rs` | NOT_RUN — no test drives a selection, probe or failure path to assert that no driver install, module load/unload, service restart or device reset is issued (the static lane policy test scans only workflows and scripts); builds paused (page-cache investigation) |

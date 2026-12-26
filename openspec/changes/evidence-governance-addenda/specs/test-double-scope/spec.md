@@ -64,3 +64,13 @@ A fixture that impersonates a runtime component — a driver, device, server, se
 
 - **WHEN** a fixture impersonates a runtime component to support a result
 - **THEN** it is listed for removal and the result it supported is no longer presented as evidence
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| td-01 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | NOT_RUN — no test audits test doubles; the prevention tests cover the failure registry and driver-marked workflows only, and Wave 3.1-3.2 is open |
+| td-02 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | NOT_RUN — no test audits test-double seams or production double selection; Wave 3.1-3.3 is open |
+| td-03 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | NOT_RUN — no test audits where doubles and fault fixtures live; Wave 3.1-3.3 is open |
+| td-04 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | NOT_RUN — no test audits whether a claim rests on a double; Wave 3.2 is open |
+| td-05 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | NOT_RUN — no test audits impersonating fixtures or their removal; Wave 3.1-3.2 is open |
