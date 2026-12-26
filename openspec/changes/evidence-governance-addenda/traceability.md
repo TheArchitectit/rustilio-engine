@@ -2,8 +2,13 @@
 
 Every state here is a plan state, not a result. This package runs no test and
 records no live PASS. Requirement IDs are the exact markers in the six spec
-deltas; task IDs refer to [`tasks.md`](tasks.md); the finding references are
-rows in [`findings-ledger.md`](findings-ledger.md).
+deltas; task IDs refer to [`tasks.md`](tasks.md); finding references are local
+rows reached through [`findings-ledger.md`](findings-ledger.md). By owner
+decision dated 2026-12-26 that path is a sanitized redirect: the detailed,
+append-only registry lives in gitignored `infra-info/failure-registry.md`.
+The machine-readable regression-pattern input `.guardrails/failure-registry.jsonl`
+is distinct and remains tracked; this relocation neither disables nor waives
+its gate.
 
 ## Marker plan
 

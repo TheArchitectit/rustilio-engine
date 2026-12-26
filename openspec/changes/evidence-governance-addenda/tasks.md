@@ -14,6 +14,13 @@ and SHA provenance current (D-REV-5). Finding identifiers refer to
 105 review findings and a separate post-review gate-validation section for the
 defects the 30-gate run found.
 
+**Owner-directed storage addendum (2026-12-26):** the detailed append-only
+ledger is now gitignored `infra-info/failure-registry.md`; the linked path is a
+sanitized redirect. The description above records the original authoring
+queue. Future findings append to the private record, historical task boxes do
+not change, and `.guardrails/failure-registry.jsonl` remains a distinct
+tracked regression-gate input, not a narrative failure log.
+
 ## Wave 1 — package and core re-documentation (this commit)
 
 - [x] 1.1 Author [`proposal.md`](proposal.md): why, scope, supersession, the

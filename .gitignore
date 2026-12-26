@@ -11,10 +11,14 @@ node_modules/
 # private paths. Same class as .devgate/: local-only, never committed (D-REV-1).
 /infra-info/
 
+# Detailed working failure registry — append-only local record, never
+# committed (owner decision 2026-12-26). The tracked OpenSpec path is a
+# sanitized redirect, not the registry itself.
+/infra-info/failure-registry.md
+
 # Secrets — before first gate run (forbidden-file check blocks tracked .env)
 .env
 .env.*
 !.env.example
 *.pem
 *.key
-
