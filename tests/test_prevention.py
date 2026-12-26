@@ -479,8 +479,12 @@ class PatternRuleGateTests(unittest.TestCase):
                 {"rule_id": "PREVENT-TST-002", "pattern": r"\b[Aa][Kk][Ii][Aa]\b",
                  "enabled": True, "severity": "warning"},
                 {"rule_id": "PREVENT-TST-006", "pattern": "foo",
-                 "forbidden_context": "bar", "enabled": True, "severity": "warning"}])
+                 "forbidden_context": "bar", "enabled": True, "severity": "warning"},
+                {"rule_id": "PREVENT-TST-007", "pattern": " ", "enabled": True,
+                 "severity": "warning"}])
             self.assertEqual([], pattern_rule_gate_errors(root))
+            root = self._root_with_rules(tmp, [{"rule_id": "PREVENT-029", "enabled": False}])
+            self.assertEqual([], pattern_rule_gate_errors(root))  # documented off-switch
 
     def test_pattern_must_be_a_non_empty_string(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -509,7 +513,8 @@ class PatternRuleGateTests(unittest.TestCase):
                   '{"rules": [{"rule_id": "PREVENT-TST-003", "pattern": 7}]}',
                   '{"rules": [{}]}', '{"rules": [{"rule_id": "X", "regex": "x"}]}',
                   '{"rules": [{"rule_id": "X", "pattern": "foo", "severity": "info"}]}',
-                  '{"rules": [{"rule_id": "X", "enabled": false, "pattern": "("}]}',
+                  '{"rules": [{"rule_id": "X", "pattern": "", "severity": "warning"}]}',
+                  '{"rules": [{"rule_id": "X", "pattern": "a{99999999999}", "severity": "warning"}]}',
                   '{"rules": [{"rule_id": "X", "forbidden_context": "safe", "severity": "warning"}]}',
                   '{"rules": [{"rule_id": "X", "pattern": "foo", "forbidden_context": 7, "severity": "warning"}]}',
                   '{"rules": [{"rule_id": "X", "pattern": "foo", "forbidden_context": "", "severity": "warning"}]}',

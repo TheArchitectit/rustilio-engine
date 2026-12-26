@@ -484,18 +484,6 @@ box open.
   same-diff regeneration (ledger rebuild + `spec_index.py --check` + CHECKSUMS
   refresh) with zero hash drift; task 5.11 is ticked (measured).
 
-## Dated corrections
-
-- 2026-12-26 — scope note for the 53-row era: the "53/53 rows" claims above
-  (the 5.1 recap, the 2.8 closure row and the 5.1 bullet) are the record of
-  the 2026-12-25 pass at
-  `0feaba0753ccb52d0b001f899c73848c39e49f7a` — 53 packages then, 8 pinned /
-  45 recorded-no-citations / 0 UNSET. `openspec/SHA-PROVENANCE.md` is a
-  living manifest: it now holds 62 packages (16 pinned / 46
-  recorded-no-citations, recounted from the table 2026-12-26). The rows
-  above stay as the record of their pass; this note is the scope correction
-  so those counts are never read as current.
-
 ### Refutation adjudications
 
 - **2.8 upheld** against the scope refuter. The refuter read ops-sha-01's "an
@@ -578,3 +566,14 @@ Independent post-commit audit of the PR #4 landing wave — merge `19e8f131d44d6
 **Ticks (owned by this audit).** Ticked `external-pr4-integration/tasks.md` rows: merge for credit (both rows), re-lay (all four rows: cuda_soname restore, local_chat restore, 5.11 ceremony, fmt-debt class), and the two fix-the-rest rows (claims relabel, adjudication correction). Left unticked: the SHA-PROVENANCE/registration row — its substance is completed in this very commit but the landing audit found the registration defective, so its tick is the next audit's adjudication of the regenerated manifest; the two follow-up rows (Q5_0 fixture hardening, `assert!` fmt class) stay open with named blockers.
 
 **Residuals recorded, not corrected.** DONE cells and the 29/62 proven count remain static bindings, not executed-test results (rustfmt and the pytest module are still absent from this toolchain, so `cargo fmt --check` and the three TEST-NOT-RUN rows stay NOT_RUN; builds themselves resumed 2026-12-26 — one transient rustc SIGSEGV in the linker on `tests/inkling2_static` cleared on rebuild). `tests/gguf.rs` sits at 2497/2500. `check-release`'s note-match red persists until the alpha.10 cut that follows this record. Refuted findings: none.
+
+## Dated corrections (2026-12-26)
+
+- Scope note for the 53-row era: the "53/53 rows" claims above (the 5.1
+  recap, the 2.8 closure row and the 5.1 bullet) are the record of the
+  2026-12-25 pass at `0feaba0753ccb52d0b001f899c73848c39e49f7a` — 53
+  packages then, 8 pinned / 45 recorded-no-citations / 0 UNSET.
+  `openspec/SHA-PROVENANCE.md` is a living manifest: it now holds 62
+  packages (16 pinned / 46 recorded-no-citations, recounted from the table
+  2026-12-26). The rows above stay as the record of their pass; this note is
+  the scope correction so those counts are never read as current.

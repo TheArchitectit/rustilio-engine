@@ -261,11 +261,18 @@ Gate: 3/3 green; evidence bundle complete. Artifact: QA note + bundle.
   (the gate list, the close-out sentence and the status table), in
   `sprint-plan.md`'s route row and in `sprints/01-research-and-wiring.md`'s
   gate list were true at their recorded close-out and stale as current-head
-  claims: `openspec validate --all --strict` reports 62/62 (62 packages) at
-  this head, after the four delta-free packages
+  claims. `openspec validate --all --strict` reports 62/62 at this head in two
+  steps: five delta-bearing packages landed since the 53-package close-out
+  (`cuda-loader-interposer-bound`, `driver-offline-preflight`,
+  `nvrtc-pin-first-only`, `orev-ruling-bindings`,
+  `device-parity-window-2026-12-26`), taking the suite to 58 passed / 4
+  failed; then the four packages that carry no spec delta of their own
   (`external-audit-wave3-corrections`, `external-audit-wave4-remediation`,
-  `review-wave2-corrections`, `external-pr4-integration`) gained
-  `skip_specs: true` metadata — they intentionally modify no specs. The
-  historical numbers (53/53 at the close-out, 52 packages at the original
-  recorded run) stay as the record of those runs; every current-head claim is
+  `review-wave2-corrections`, `external-pr4-integration`) gained the
+  validator's `skip_specs: true` remedy and closed that 4 to zero.
+  `external-audit-wave3-corrections`' added gate-integrity scenario lives in
+  the `product-evidence` spec package, not in its own specs directory (its
+  design.md records exactly that). The historical numbers (53/53 at the
+  close-out, 52 packages at the original recorded run, the 58/4 pre-fix
+  intermediate) stay as the record of those runs; every current-head claim is
   corrected inline to 62/62.

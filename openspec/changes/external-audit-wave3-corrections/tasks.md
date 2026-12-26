@@ -223,10 +223,12 @@ tree exits 0.
   - **A present-but-non-string `pattern`/`forbidden_context` was silently
     dropped (MEDIUM).** The field filter kept only non-empty strings and
     discarded any other present value without an error, while the scanner
-    coerces truthy values into different regexes and silently drops falsy
-    ones. A `pattern` that is null or mistyped is now named separately from a
-    missing one, and `forbidden_context` — optional, as the scanner's truthy
-    guard reads it — must, when present, be a non-empty string.
+    coerces a truthy value into a different regex and skips a falsy
+    `forbidden_context` entirely (dropping its suppression). A `pattern` that
+    is null or mistyped is now named separately from a missing one, and
+    `forbidden_context` — optional; an explicit JSON null means no context,
+    matching the scanner's truthy guard — must otherwise be a non-empty
+    string.
     Measured after the fix: the three shapes the audit proved pass-fail-open
     (`{"pattern":"foo","forbidden_context":7}`, the context-only rule,
     `{"pattern":null,"forbidden_context":"safe"}`) each fail closed by name;
@@ -256,3 +258,33 @@ tree exits 0.
   head). No task row changed state; the records dimension re-verified the
   ticked rows' claims and raised nothing. No requirement changed; no tagged
   block rewritten. gitleaks remains `NOT_RUN` (binary absent).
+
+- 2026-12-26 — post-commit audit of `11200f8` + `1284782`, 10 findings
+  raised, 8 confirmed, 2 refuted (both refuters each). Corrections landed
+  here:
+  - **`re.compile` surprises escaped as tracebacks (LOW).** The compile loop
+    caught only `re.error`/`TypeError`, so `OverflowError` (huge repetition
+    counts) and `RecursionError` (deeply nested groups) left the gate as a
+    crash instead of a named error. Both are now caught and named, and the
+    wrapper catches them as fail-closed lines too.
+  - **A whitespace-only `pattern` was rejected while the scanner runs it
+    (LOW).** Only the empty string becomes the match-everything group; `" "`
+    compiles to a real regex in both engines. The emptiness test is now
+    `== ""`, and a whitespace-only `forbidden_context` is still rejected
+    because that suppression would void nearly every hit.
+  - **The zero-compiled guard rejected the scanner's documented off-switch
+    (LOW; one of two refuters dissented).** A disable-only overlay (every
+    entry `enabled: false`) is how a bundled rule is turned off — the merge
+    keeps the bundled baseline — so the guard fired on a supported shape, not
+    on an inert rule. With the per-rule checks in place it had no other
+    reachable case; it is removed, and a disable-only overlay is pinned as a
+    passing test.
+  - **The previous record overstated the `forbidden_context` contract and the
+    falsy-value clause (two LOWs).** Explicit JSON null is accepted (the
+    truthy guard skips it) and a falsy `pattern` is coerced, not dropped; the
+    bullet is reworded accordingly.
+  Two findings were refuted: the falsy `forbidden_context` rejection (it is
+  the deliberate suppression-void fail-closed) and the scope note's 8-of-45
+  figure at the release SHA (it matches the 5.1 record). Measured after the
+  fix: suite green, gate line unchanged, the coercion and overflow shapes
+  fail closed by name. No task row changed state; no requirement changed.
