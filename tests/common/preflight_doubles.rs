@@ -1,9 +1,12 @@
 //! Injected doubles for the G0 preflight integration tests: a map-backed
 //! `ProbeSources` and a canned-failure-only `NvrtcSources`.
 //!
-//! Both inject failures and refusals ONLY: no double ever returns a canned
-//! `Ok` (D-REV-2). Kept in a shared module so `tests/preflight.rs` stays inside
-//! the size gate after rustfmt's call-wrapping.
+//! Both doubles answer only from what the test configured: the probe double
+//! returns the test's canned lines and nothing live, and the compile double
+//! NEVER returns `Ok` — every compile call is an injected failure or a
+//! no-canned-entry error (D-REV-2). Kept in a shared module so
+//! `tests/preflight.rs` stays inside the size gate after rustfmt's
+//! call-wrapping.
 
 use rustilio_engine::Error;
 use rustilio_engine::Result;

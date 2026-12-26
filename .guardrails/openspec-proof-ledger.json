@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-26T09:10:25Z",
+ "generated": "2026-12-26T09:26:11Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -217,11 +217,11 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "bef3a49b6588b8a4743d2f867b215304dfb198e261daacdda873df104daba19c",
       "lines": [
-       180,
-       206,
-       216
+       98,
+       124,
+       134
       ]
      }
     ]
@@ -238,11 +238,11 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "bef3a49b6588b8a4743d2f867b215304dfb198e261daacdda873df104daba19c",
       "lines": [
-       216,
-       267,
-       277
+       134,
+       185,
+       195
       ]
      },
      {
@@ -267,12 +267,12 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "bef3a49b6588b8a4743d2f867b215304dfb198e261daacdda873df104daba19c",
       "lines": [
-       267,
-       309,
-       332,
-       348
+       185,
+       227,
+       250,
+       266
       ]
      },
      {
@@ -303,9 +303,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "bef3a49b6588b8a4743d2f867b215304dfb198e261daacdda873df104daba19c",
       "lines": [
-       230
+       148
       ]
      }
     ]
@@ -322,21 +322,21 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "bef3a49b6588b8a4743d2f867b215304dfb198e261daacdda873df104daba19c",
       "lines": [
-       180,
-       206,
-       230,
-       240,
-       251,
-       267,
-       277,
-       309,
-       332,
-       348,
-       434,
-       476,
-       491
+       98,
+       124,
+       148,
+       158,
+       169,
+       185,
+       195,
+       227,
+       250,
+       266,
+       352,
+       394,
+       409
       ]
      }
     ]
@@ -353,9 +353,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "bef3a49b6588b8a4743d2f867b215304dfb198e261daacdda873df104daba19c",
       "lines": [
-       364
+       282
       ]
      },
      {
@@ -379,9 +379,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "bef3a49b6588b8a4743d2f867b215304dfb198e261daacdda873df104daba19c",
       "lines": [
-       434
+       352
       ]
      }
     ]
@@ -398,10 +398,10 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "bef3a49b6588b8a4743d2f867b215304dfb198e261daacdda873df104daba19c",
       "lines": [
-       309,
-       348
+       227,
+       266
       ]
      }
     ]
@@ -418,20 +418,20 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "bef3a49b6588b8a4743d2f867b215304dfb198e261daacdda873df104daba19c",
       "lines": [
-       180,
-       206,
-       216,
-       230,
-       267,
-       277,
-       309,
-       332,
-       348,
-       434,
-       476,
-       491
+       98,
+       124,
+       134,
+       148,
+       185,
+       195,
+       227,
+       250,
+       266,
+       352,
+       394,
+       409
       ]
      }
     ]
@@ -448,9 +448,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "bef3a49b6588b8a4743d2f867b215304dfb198e261daacdda873df104daba19c",
       "lines": [
-       396
+       314
       ]
      }
     ]

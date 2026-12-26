@@ -26,10 +26,12 @@ before the tree-wide pass. Its own ruling ("the vertical form cannot land …
 raising the override would waive a red gate") applies to this regression too:
 the caps stay, the override is not raised.
 
-Two incorrect fix attempts are recorded so the class is documented: rewriting
-call sites to single lines and an `asserted()` helper both round-trip through
+One incorrect fix attempt is recorded so the class is documented: rewriting
+the long fully-qualified call sites as single lines round-trips through
 `rustfmt` back to the wrapped form (`fn_call_width` = 60 re-splits them), so
-line-level tightening is not a fixpoint. Only a structural move is.
+line-level tightening at those sites is not a fixpoint. A binding-extract
+helper form is a fixpoint and is retained where it reads better (Ruling item
+3); the cap is held by the structural moves alone.
 
 ## Ruling (structural split; no red gate is waived)
 
@@ -43,7 +45,15 @@ line-level tightening is not a fixpoint. Only a structural move is.
    `ProbeSources`, `FakeNvrtc` over `NvrtcSources`, and the `PROC_VERSION`
    path constant) move to a new `tests/common/preflight_doubles.rs`, pulled in
    with `#[path]` from the integration test. Both doubles still inject
-   failures and refusals only — no canned `Ok` (D-REV-2), unchanged.
+   failures and refusals only — the compile double never returns a canned
+   `Ok` (D-REV-2), unchanged.
+3. **`tests/preflight.rs` parsed-env call sites** — the three long
+   `Ok("…".to_string())` arguments become `asserted("…")`, a one-line
+   binding-extract helper (`tests/preflight.rs:90-92`). `rustfmt` keeps this
+   form; it is fixpoint-safe and costs 3 lines the file does not need to
+   spare, so the helper line and its call sites are the readability half of
+   the ruling, documented here so the landed code is not mistaken for an
+   abandoned attempt.
 
 Measured after the split: `src/local_chat_api.rs` **1066/1150**,
 `src/local_chat_http.rs` **107**, `tests/preflight.rs` **432/500**,

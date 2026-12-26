@@ -2,9 +2,10 @@
 //!
 //! Every always-run test here proves a fail-closed refusal through an injected
 //! seam. The doubles (`Fake` for `ProbeSources`; `FakeNvrtc`, and the
-//! error-boundary `ShapeNvrtc`/`DriverNvrtc` for `NvrtcSources`) inject failures
-//! and refusals ONLY: no always-run test asserts a successful `Preflight`, and
-//! no double returns a canned `Ok` (D-REV-2). The compile-success scenarios and
+//! error-boundary `ShapeNvrtc`/`DriverNvrtc` for `NvrtcSources`) answer only
+//! from what the test configured: the compile double never returns `Ok`, and
+//! no always-run test asserts a successful `Preflight` (D-REV-2). The
+//! compile-success scenarios and
 //! the one process-boundary observation live in `tests/preflight_bin_test.rs`;
 //! the success cases are `#[ignore]`d, take the real toolkit from
 //! `RUSTILIO_NVRTC_FIXTURE` and go through the real `SystemNvrtcSources`.

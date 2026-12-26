@@ -112,6 +112,25 @@ test, recorded here rather than worked around; it does not weaken drv-pf-03,
 whose ordered-candidate refusal behaviour is covered by the fail-closed
 `FakeNvrtc` doubles and is green in the matrix above.
 
+## Post-split re-measure (repair commit 34cd629, measured)
+
+The fmt-debt repair split `local_chat_api.rs` -> `local_chat_http.rs` and
+`tests/preflight.rs` -> `tests/common/preflight_doubles.rs`. The whole matrix
+was re-run on that tree:
+
+- `cargo test --locked --features cuda --no-fail-fast` -> 77 passed / 0 failed
+  / 2 ignored (the cell table above is unchanged by the split).
+- `cargo test --locked --features cuda,local-chat-api --lib` -> 32 passed /
+  1 ignored (this is the feature set the split's new module compiles under).
+- `cargo clippy --locked --all-targets --features cuda,local-chat-api -- -D
+  warnings` -> clean; the cuda-only form clean.
+- `cargo fmt --all -- --check` -> clean.
+- `regression_check.py --pre-commit` over the repair diff -> 0 over hard limit;
+  line counts `src/local_chat_api.rs` 1066/1150, `src/local_chat_http.rs` 107,
+  `tests/preflight.rs` 432/500, `tests/common/preflight_doubles.rs` 105.
+- Proof ledger rebuilt on the same tree: 29/62 proven, the honest 34-failure
+  check (33 unproven + `__gap-manifest__`).
+
 ## What this cell does not prove
 
 No device dispatch, no driver-kind fact, no parity line, no baseline or
