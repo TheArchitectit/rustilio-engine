@@ -286,15 +286,17 @@ tree exits 0.
     falsy-value clause (two LOWs).** Explicit JSON null is accepted (the
     truthy guard skips it) and a falsy `pattern` is coerced, not dropped; the
     bullet is reworded accordingly.
-  - **Three documentation corrections landed in the same commit outside this
-    file.** The 53→62 two-step count note and its three inline rewrites in
-    `openspec/changes/alternate-driver-support/tasks.md` (with its
-    `sprint-plan.md` route row and `sprints/01-research-and-wiring.md` gate
-    list), the scenario-location attribution in that same dated note, and the
-    `openspec/changes/evidence-governance-addenda/tasks.md` scope note moved
-    to the file end so the 2026-12-25 audit's subsections stay contiguous.
-    The eight confirmed findings are these three plus the five itemised
-    above.
+  - **Three documentation corrections landed in the correction commit
+    outside this file.** The 53→62 two-step count-note rewrite in
+    `openspec/changes/alternate-driver-support/tasks.md` — reconciling the
+    three inline rewrites there and the `sprint-plan.md` route row and
+    `sprints/01-research-and-wiring.md` gate list that the audited commit
+    `1284782` had landed with a single-step note — the scenario-location
+    attribution added to that same dated note, and the
+    `openspec/changes/evidence-governance-addenda/tasks.md` scope note
+    (added in `1284782`) moved to the file end so the 2026-12-25 audit's
+    subsections stay contiguous. The eight confirmed findings are these
+    three plus the five itemised above.
   Two findings were refuted: the `forbidden_context` falsy-value rejection
   (deliberate strictness, not a suppression-void — JSON null is the one
   accepted no-context form and `''`/`false`/`0` fail closed; the
@@ -337,3 +339,23 @@ tree exits 0.
   No task row changed state; no tagged block rewritten; the
   `FAIL-DRV-INLINE-FLAG` registry row's errata list is unchanged. gitleaks
   remains `NOT_RUN` (binary absent).
+
+- 2026-12-26 — post-commit audit of `6c897f7`, 2 findings raised, 2
+  confirmed (both unrefuted by either refuter), none refuted. Both describe
+  one attribution defect in the itemisation bullet added by that commit: it
+  said the three documentation corrections "landed in the same commit"
+  while the history splits them — the three inline rewrites at
+  `openspec/changes/alternate-driver-support/tasks.md:71,76-78,104` and the
+  `sprint-plan.md:16` route row and `sprints/01-research-and-wiring.md:49`
+  gate line landed in the audited commit `1284782` (with a single-step
+  count note), while the correction commit `ec4baff` landed the two-step
+  note rewrite, the scenario-location attribution and the scope-note move
+  (the note itself added in `1284782`, only moved in `ec4baff`). The bullet
+  is reworded to split the attribution by commit. The audit's integrity
+  dimension upheld `6c897f7` otherwise: three files changed, no checkbox
+  changed state, no tagged block rewritten, no registry row edited, the
+  `tests/test_prevention.py` change comment-only, suite 20 tests and the
+  gate line unchanged; its cross-reference dimension upheld the
+  proposal.md/traceability.md citation and the `enabled !== false` + same-id
+  merge backing. No task row changed state; no requirement changed.
+  gitleaks remains `NOT_RUN` (binary absent).
