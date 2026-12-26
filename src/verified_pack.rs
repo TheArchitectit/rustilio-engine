@@ -265,7 +265,11 @@ mod tests {
         assert_eq!(pack.seek(SeekFrom::Start(5)).unwrap(), 5);
         let mut window = [0u8; 9];
         pack.read_exact(&mut window).unwrap();
-        assert_eq!(&window[..], &bytes[5..14], "seek+read must honour the offset");
+        assert_eq!(
+            &window[..],
+            &bytes[5..14],
+            "seek+read must honour the offset"
+        );
 
         std::fs::remove_dir_all(&dir).unwrap();
     }
@@ -292,7 +296,11 @@ mod tests {
 
         let mut c = [0u8; 4];
         first.read_exact(&mut c).unwrap();
-        assert_eq!(&c, &bytes[4..8], "the second cursor must not move the first");
+        assert_eq!(
+            &c,
+            &bytes[4..8],
+            "the second cursor must not move the first"
+        );
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

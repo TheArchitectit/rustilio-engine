@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-26T06:20:18Z",
+ "generated": "2026-12-26T06:44:40Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -639,7 +639,7 @@
      },
      {
       "path": "src/nvrtc_compat/mod.rs",
-      "sha256": "cb15cc8f47f5473fd2348545c1f8d0163bb594d6ab1cc934ec8c5a32ebb02b95",
+      "sha256": "68e16d6c1a9f63fa63364f07babd633322e8e62b348b3835de46996e5e1b36d4",
       "lines": [
        23
       ]
@@ -658,14 +658,14 @@
      },
      {
       "path": "src/nvrtc_compat/discovery.rs",
-      "sha256": "6023390bf8ed94f90c68af7ac856be79a46cd7178b06d85978e656bd4faf0451",
+      "sha256": "78826928fbccdcb9bb0ba5518813e20882453e6375a2b3dd731f330c766a5043",
       "lines": [
        6
       ]
      },
      {
       "path": "src/nvrtc_compat/mod.rs",
-      "sha256": "cb15cc8f47f5473fd2348545c1f8d0163bb594d6ab1cc934ec8c5a32ebb02b95",
+      "sha256": "68e16d6c1a9f63fa63364f07babd633322e8e62b348b3835de46996e5e1b36d4",
       "lines": [
        23
       ]
@@ -703,14 +703,14 @@
      },
      {
       "path": "src/nvrtc_compat/discovery.rs",
-      "sha256": "6023390bf8ed94f90c68af7ac856be79a46cd7178b06d85978e656bd4faf0451",
+      "sha256": "78826928fbccdcb9bb0ba5518813e20882453e6375a2b3dd731f330c766a5043",
       "lines": [
        6
       ]
      },
      {
       "path": "src/nvrtc_compat/mod.rs",
-      "sha256": "cb15cc8f47f5473fd2348545c1f8d0163bb594d6ab1cc934ec8c5a32ebb02b95",
+      "sha256": "68e16d6c1a9f63fa63364f07babd633322e8e62b348b3835de46996e5e1b36d4",
       "lines": [
        23
       ]
