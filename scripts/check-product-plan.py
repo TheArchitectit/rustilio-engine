@@ -3,8 +3,10 @@
 
 Read-only, stdlib-only. Checks required planning files, spec structure (ADDED
 Requirements, >=2 named SHALL requirements with >=2 WHEN/THEN scenarios each),
-sprint child ids (Pn.Na/b), unchecked tasks, traceability requirement and child
-coverage (no orphans), and resolvable local Markdown links. Missing files are
+sprint child ids (Pn.Na/b), task acceptance, traceability requirement and
+child coverage (no orphans), and resolvable local Markdown links. Proposed
+packages default to unchecked tasks; a declared sub-sprint may carry checked
+tasks only with an independent full-head acceptance marker. Missing files are
 reported as findings, never exceptions, so a change under concurrent writing
 yields a usable diagnostic. The tool never edits any file.
 Usage: python3 scripts/check-product-plan.py [CHANGE_DIR ...]
@@ -19,6 +21,12 @@ SCEN = re.compile(r"^####\s+Scenario:\s*(.+?)\s*$", re.M)
 ADDED = re.compile(r"^##\s+ADDED Requirements\s*$", re.M)
 CHILD = re.compile(r"^##\s+(P\d\.\d[ab])\b", re.M)
 CHILD_ANY = re.compile(r"P\d\.\d[ab]")
+AUDIT_ACCEPTANCE = re.compile(
+    r"^\*\*Audited sub-sprint acceptance:\*\*\s+(P\d\.\d[ab])\s+at\s+`[0-9a-f]{40}`\.",
+    re.M,
+)
+TASK_SECTION = re.compile(r"^##\s+(P\d\.\d[ab])\b.*?(?=^##\s+P\d\.\d[ab]\b|\Z)",
+                          re.M | re.S)
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 CHECKED = re.compile(r"^[ \t]*-\s*\[[xX]\]", re.M)
 OPEN = re.compile(r"^[ \t]*-\s*\[\s\]", re.M)
@@ -219,8 +227,17 @@ def validate_change(change_dir, spec):
 
     tasks = docs.get("tasks.md")
     if tasks is not None:
-        if CHECKED.search(tasks):
-            add("error", "TASK_CHECKED", "tasks.md", "a proposed task is marked complete")
+        # Proposed packages may accept one independently reviewed sub-sprint
+        # without publishing or archiving the whole package. Checking tasks
+        # outside such a named, full-head acceptance record remains an error.
+        accepted = {m.group(1) for m in AUDIT_ACCEPTANCE.finditer(tasks)}
+        unattested = TASK_SECTION.sub(
+            lambda m: "" if m.group(1) in accepted and m.group(1) in defined else m.group(0),
+            tasks,
+        )
+        if CHECKED.search(unattested):
+            add("error", "TASK_CHECKED", "tasks.md",
+                "a proposed task is marked complete without an audited sub-sprint and full head")
         if not OPEN.search(tasks):
             add("warn", "NO_OPEN_TASKS", "tasks.md", "no unchecked '- [ ]' task found")
 

@@ -69,3 +69,37 @@ in the tracked source are explicit unknowns, not invented identities or
 admission to execution. No whole-file digest is inferred from apparent size.
 The workload targets are dated before any result; the numeric sample floor
 remains the D-8 open `NOT_RUN`, not an invented pass threshold.
+
+## Audited sub-sprint lifecycle addendum (2026-12-26)
+
+The persisted P0.1a reviewer record accepted its document content but could
+not tick tasks 1.1–1.2: `scripts/check-product-plan.py` rejected every checked
+row in any proposed package. That behavior conflicts with this package's
+sprints, which independently accept P0.1a, P0.1b and then P0.2 work while the
+package as a whole remains proposed. It also created a false lead message and
+README anticipation of P0.1b acceptance before the corresponding files were
+written. The persisted audit, not an anticipated verdict, is authoritative.
+
+The existing offline structural check and its tests are therefore corrected,
+without adding a parallel package or changing any model/device gate. A checked
+task outside a declared sub-sprint remains `TASK_CHECKED`. A declared
+sub-sprint may be audited only when its `tasks.md` section carries the exact
+marker `**Audited sub-sprint acceptance:** P0.0a at \`<full-40-hex-head>\`.` —
+where `P0.0a` is replaced by the actual declared child ID. The marker is
+written by the independent reviewer only, after the sprint's pass conditions,
+and links the report in its accompanying text. It never publishes or archives
+a proposed package, turns a model/device `NOT_RUN` green or substitutes for
+report evidence. Negative tests retain the old default rejection and cover a
+different unreviewed sub-sprint beside a valid marker.
+
+Tagged alpha.16 is immutable. Its note's claim of P0.1a task acceptance and its
+anticipated P0.1b acceptance are superseded only by this addendum and the
+persisted auditor verdict: document content was reviewed, the old structural
+guard prevented P0.1a ticks, and P0.1b receives no tick without an accepted
+P0.1a. The note also predicts no recovered warning at five changes, but the
+actual tagged postcheck counts six and emits `release v0.1.0-alpha.16 recovered
+an overrun: window count=6 reached limit=5`. The tag remains at
+`ad72999e5832548b24ae3135ae0f267210585f1d`; neither text nor tag is rewritten.
+A stale generated `openspec/INDEX.md` at the tagged head is regenerated and
+re-checked, not omitted from the gate set. These errata do not claim that any
+P0.1b task is accepted.

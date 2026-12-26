@@ -459,3 +459,52 @@ tree exits 0.
   candidate-refusal sentence is a historical record of the pre-tag run.
   Correction to carry into the v0.1.0-alpha.16 note: when the window count
   equals the limit exactly, expect PASS count=0 with no recovered WARNING.
+
+- 2026-12-26 — P0.1a post-commit audit, session `rustilio-auditor`, pinned at
+  `1aac5bed7c49c221c7d9e123870ca863bf2b722b`. Verdict: **FAIL for task
+  acceptance; the corrected document content passes**. This reviewer did not
+  accept P0.1b. Measured `git rev-parse 188dfde` =
+  `188dfdea0f5a984d3d601fccac968eb017c4ef3e`; `git diff --name-only
+  188dfde..582794f` lists exactly nine snapshot paths and `--shortstat` totals
+  `9 files changed, 809 insertions(+)` with zero deletions. All four reference
+  rows and all nine snapshot rows were read against their cited sources;
+  supersession, drift labels and non-baseline separation hold, and the writer
+  left every task box unticked. The exact D-REV-1 sweep over all 115 added
+  lines found zero private paths, host/account tokens, serial/key or PCI/MAC
+  patterns. `NOT_RUN` occurs only as a gate disposition, never an evidence
+  class.
+  Two source-provenance statements were false: the llama.cpp functional sources
+  are linked on moving `master`, and Ollama's are on `main` plus the live docs
+  site (`docs/review-2026/engine-comparison.md:33-34,297-301`), not at their
+  release tags as `baseline-ledger.md:55-56` claimed. This audit corrected both
+  retrieval labels; `75e8274f7e14885d6dbd178e3e92b8e5c70a8804` carries those
+  corrections. Release tags and dates remain distinct from unpinned functional
+  documentation; no external fetch was performed.
+  Offline gates (evidence `measured` from the terminal): checksums 77/77 PASS;
+  spec-index regenerated and then PASS; version truth PASS; regression check
+  over `1aac5be^..1aac5be` 0 over hard limit, 0 scope gaps, 115 added prose
+  lines dispositioned; OpenSpec strict validation 63/63; product-plan 30/30 and
+  release 34/34 stdlib tests PASS; proof rebuild 29/62 and proof check exactly
+  34 failures (33 unproven plus the known missing acceptance claim), preserving
+  the honest-red baseline with no new failure. The rebuild changed only
+  `generated`; that timestamp was restored and the file is byte-identical to
+  its committed value. A pristine-clone release run at the later captured head
+  `bd983aa170100831eab208f59597e03005a8b4f1` printed `PASS count=4 limit=5`;
+  it is supplementary current-history evidence, not a claimed run at the pinned
+  audit head. Runs that used the wrong cwd were discarded rather than counted.
+  Remaining blocker: `scripts/check-product-plan.py:220-224` emits
+  `TASK_CHECKED` for **any** `[x]` while this package is proposed. Its pre-tick
+  run is 0 errors, so ticking 1.1–1.2 would create a new red result. This
+  prose-only audit cannot change that validator and does not waive it:
+  **no ticks were applied**. `traceability.md` therefore records content
+  verification, not completed task acceptance. P0.1b's required P0.1a
+  acceptance precondition is **not supplied by this audit: stop acceptance**.
+  Later commits landed during the review and asserted acceptance before this
+  record existed; they require their own audit and reconciliation. The mechanical
+  INDEX update names later artifacts without certifying them; their content,
+  README release prose and task state were not adjudicated here. During closure,
+  uncommitted replacements to the task validator also appeared. The last
+  measured intermediate had a checksum mismatch and `test_product_plan.py`
+  reported 32 tests with one failure; this audit did not use that unreviewed
+  replacement or waive either red result. It requires separate post-commit
+  review before it can change the acceptance disposition.

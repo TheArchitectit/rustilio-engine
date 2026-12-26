@@ -94,6 +94,29 @@ class ValidationTests(unittest.TestCase):
         self.edit("tasks.md", "- [ ] P1.1a.1", "  - [x] P1.1a.1")
         self.assert_code("TASK_CHECKED")
 
+    def test_audited_subsprint_can_check_its_tasks(self):
+        self.edit(
+            "tasks.md",
+            "## P1.1a — work\n\n",
+            "## P1.1a — work\n\n"
+            "**Audited sub-sprint acceptance:** P1.1a at "
+            "`0123456789abcdef0123456789abcdef01234567`.\n\n",
+        )
+        self.edit("tasks.md", "- [ ]", "- [x]")
+        self.assertEqual([], [f for f in self.findings() if f.level == "error"])
+
+    def test_attestation_does_not_cover_another_subsprint(self):
+        self.edit(
+            "tasks.md",
+            "## P1.1a — work\n\n",
+            "## P1.1a — work\n\n"
+            "**Audited sub-sprint acceptance:** P1.1a at "
+            "`0123456789abcdef0123456789abcdef01234567`.\n\n",
+        )
+        self.edit("tasks.md", "- [ ]", "- [x]")
+        self.edit("tasks.md", "- [ ] P1.2a.1", "- [x] P1.2a.1")
+        self.assert_code("TASK_CHECKED")
+
     def test_requirement_without_shall_rejected(self):
         self.edit("specs/artifact-lifecycle/spec.md", "SHALL", "must")
         self.assert_code("REQ_NO_SHALL")
