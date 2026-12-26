@@ -426,3 +426,36 @@ tree exits 0.
   timestamp drift, restored by the lead. Ticks applied: none — dev-cell
   hardware evidence does not deliver the unprovisioned CI lane, and no row
   otherwise newly satisfied its evidence requirement.
+
+- 2026-12-26 — third single-auditor pass, over `e86a8e5` (the 1.101.0 gate
+  measurement), `9004f13` (second-pass records) and `4270ea8` (Release
+  v0.1.0-alpha.15). Verdict PASS WITH FINDINGS. Every QA-note number in
+  `e86a8e5` was independently re-derived from the raw logs (44/0/0 default
+  across 41 suites, 77/0/2 cuda, 32 passed/1 ignored chat-api lib,
+  174/0/108 all-features, both clippy forms and the strict no-exception
+  form at zero warnings, fmt empty-log clean, release build green, NVRTC
+  13.1 both-pass and 12.4 pin-pass with the documented discovery host
+  conditionality); no live "unmeasured 1.101.0" clause survives and all 40
+  task-box states are unchanged. `9004f13` is strictly append-only
+  (16 + 18 added lines, 0 deleted) and its PROC-03 disposition citations
+  hold. alpha.15: one Latest-alpha heading, alpha.14 demoted with a
+  byte-identical body, lightweight tag resolving directly to `4270ea8`,
+  postcheck `PASS count=0 latest=v0.1.0-alpha.15`. Ticks: none. D-REV-1:
+  clean over all 144 added lines.
+- 2026-12-26 — **erratum for the tagged v0.1.0-alpha.15 note** (the tagged
+  block is never rewritten): its Verify line predicts `WARNING release
+  v0.1.0-alpha.15 recovered an overrun: window count=5 reached limit=5`,
+  which the gate does not emit. Mechanism, independently confirmed by the
+  audit: `recovered()` labels recovery only when `release.count > limit`
+  (`scripts/check-release.py:273-275`), while candidate refusal tests
+  `count >= limit` (`:341-343`) — a window of exactly 5 therefore refuses
+  candidate mode pre-tag (`count=5 … recover with v0.1.0-alpha.15 now,
+  without rewriting history`, verified by re-evaluating the gate's
+  functions) yet earns no recovery label post-tag. The correct expectation
+  is `python3 -B scripts/check-release.py` printing `PASS count=0
+  latest=v0.1.0-alpha.15` with **no** alpha.15 recovered-overrun WARNING.
+  Re-running candidate mode after the tag exists correctly reports the
+  out-of-sequence/next-alpha.16 error instead, so the Verify line's
+  candidate-refusal sentence is a historical record of the pre-tag run.
+  Correction to carry into the v0.1.0-alpha.16 note: when the window count
+  equals the limit exactly, expect PASS count=0 with no recovered WARNING.
