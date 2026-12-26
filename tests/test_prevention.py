@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY_REL = ".guardrails/failure-registry.jsonl"
 WORKFLOWS_REL = ".github/workflows"
+PATTERN_RULES_REL = ".guardrails/prevention-rules/pattern-rules.json"
 BASE = "c14714639a3c10e298026248d7d398d03fc423d7"  # fixed alpha base
 CORE_FIELDS = ("failure_id", "timestamp", "category", "severity", "error_message",
                "root_cause", "affected_files", "fix_commit", "regression_pattern",
@@ -58,6 +59,27 @@ def scan_driver_workflows(root) -> list[str]:
         if has_driver_marker(path.name, text):
             violations.append(f"{path.name}: alternate-driver/GPU-lane marker under .github/workflows/")
     return violations
+def rule_regex_errors(root) -> list[str]:
+    """Compile every enabled pattern rule; a rule that cannot compile is
+    silently skipped by its scanner (guardrails-scan.mjs catches the error),
+    which is why the gate compiles rules itself instead of trusting the scan.
+    """
+    rules_path = Path(root) / PATTERN_RULES_REL
+    data = json.loads(rules_path.read_text(encoding="utf-8"))
+    errors: list[str] = []
+    for rule in data.get("rules", []):
+        if rule.get("enabled") is False:
+            continue
+        rule_id = rule.get("rule_id", "PREVENT-?")
+        for field in ("pattern", "forbidden_context"):
+            value = rule.get(field)
+            if value is None:
+                continue
+            try:
+                re.compile(value)
+            except re.error as exc:
+                errors.append(f"{rule_id}: {field} is not a valid regex ({exc})")
+    return errors
 def parse_registry(text: str):
     rows, errors = [], []
     for lineno, raw in enumerate(text.splitlines(), 1):
@@ -293,6 +315,12 @@ class PreventionRegressionTests(unittest.TestCase):
     def test_disabled_template_is_allowed(self):
         body = "name: CUDA nvdriver acceptance\non:\n  push:\njobs: {}\n"
         self.assertEqual([], self._scan("cuda-nvdriver.yml.disabled", body))
+
+class PatternRuleTests(unittest.TestCase):
+    def test_every_enabled_pattern_rule_compiles(self):
+        errors = rule_regex_errors(ROOT)
+        self.assertEqual([], errors,
+                         "enabled pattern rule does not compile: " + "; ".join(errors))
 
 if __name__ == "__main__":
     sys.exit(main())

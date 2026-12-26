@@ -58,3 +58,7 @@ The definition of done SHALL count gate inputs held in the tracked tree. A `.dev
 #### Scenario: An overlay run is absent
 - **WHEN** the `.devgate/` overlay was not run for a handoff
 - **THEN** the tracked gate inputs remain the audited evidence, the optional row stays `NOT_RUN`, and the package can still meet its definition of done
+
+#### Scenario: An overlay run is present
+- **WHEN** the `.devgate/` overlay did run for a handoff and reports extra results
+- **THEN** those results are local supplementary evidence, recorded outside the definition-of-done inventory, and cannot upgrade a tracked `NOT_RUN` or `FAIL`

@@ -40,7 +40,7 @@
       "rule_id": "PREVENT-DRV-004",
       "name": "Private key material committed",
       "enabled": true,
-      "pattern": "-----BEGIN [A-Z ]*PRIVATE KEY-----|(?i)\\bAKIA[0-9A-Z]{16}\\b",
+      "pattern": "-----BEGIN [A-Z ]*PRIVATE KEY-----|\\b[Aa][Kk][Ii][Aa][0-9A-Z]{16}\\b",
       "forbidden_context": null,
       "message": "Key material in a source file",
       "severity": "critical",
