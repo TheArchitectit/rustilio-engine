@@ -55,6 +55,17 @@ response.
   `(?i:…)`); Python rejects a mid-pattern `(?i)`. The portable form uses no
   flags: `\b[Aa][Kk][Ii][Aa][0-9A-Z]{16}\b`. Recorded here because the
   document's proposed fix would still leave the rule dead in CI.
+- **2026-12-26, dated correction (PR #4 landing).** The "Issue #3's
+  reproduction" line above ("still live at HEAD") is stale: the clippy sites
+  died with the AUD-12 rewrite (`9423c4b`), `src/gguf.rs` gained `Q5_0` with
+  the byte-exact row-geometry test in PR #4, and the "merging needs the
+  architect's authorization" line below is superseded by the owner's
+  2026-12-26 merge-for-credit ruling. PR #4 is merged at `19e8f13` (second
+  parent `ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f`, kept as the credited
+  ancestor); the follow-up re-lay restores the Stamp + VerifiedPack chain and
+  the AUD-12 file over the superseded hunks and keeps the valid rustfmt
+  reshapes. The design.md claims of issue #3 are adjudicated in
+  `openspec/changes/external-pr4-integration/addendum-pr4-design-claims.md`.
 
 ## PR #4
 

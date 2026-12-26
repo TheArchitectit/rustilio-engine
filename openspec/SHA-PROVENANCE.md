@@ -73,7 +73,7 @@ records provenance, not proof.
 
 ## Summary
 
-60 packages: **13 pinned**, **47 recorded-no-citations**, **0 new-this-wave**.
+61 packages: **13 pinned**, **47 recorded-no-citations**, **1 new-this-wave**.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`,
   `cuda-loader-interposer-bound`, `driver-offline-preflight`,
@@ -109,6 +109,19 @@ records provenance, not proof.
 - `external-audit-wave4-remediation` resolves from `new-this-wave`: authored at
   `de5a05cc9d52fbd85519e543bbd17d80e3079e9e`, citing five full SHAs, so it
   records `pinned`.
+- `external-pr4-integration` is `new-this-wave`: its files land in the PR #4
+  landing commit, so it has no authored-at commit yet; the row names the base
+  the wave was cut from
+  (`3301950d7c202b0018e9d3ca28ac91b421ceb270`). Its `traceability.md` cites the
+  audited PR head `ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f` and the diff base
+  `67ed423f2c26b777378d154ad8b7bb226262e85a`, both full 40-character SHAs; the
+  row moves to `pinned` when the post-commit pass records the authored-at
+  commit.
+- `product-efficiency` advanced to the PR #4 merge commit
+  `19e8f131d44d60d749304a298872ee39763a2b96` (the merge took the contributor's
+  `design.md` correction; the claims adjudication that follows edits it again,
+  so the post-commit pass records the later authored-at). It still cites no
+  full 40-character SHA, so it stays `recorded-no-citations`.
 - `qwen36-local-chat-stream` flips `recorded-no-citations` to `pinned`: its
   last commit advanced to `cb3fcae823b72f1a28648f7c33bd7aa34e826c27` and its
   `design.md` cites `5bc3e238d916f48a861bac2f8a1990a0e9b7e98d`, the Unsloth
@@ -157,6 +170,7 @@ records provenance, not proof.
 | inkling2-packed-moe | c6e44992c2b6aafbca5fbcc030eeb73390097993 | 2026-12-22 | none | recorded-no-citations |
 | external-audit-wave3-corrections | 489347b5649ef88b686f322e96fae8de2f4b3448 | 2026-12-26 | none | recorded-no-citations |
 | external-audit-wave4-remediation | de5a05cc9d52fbd85519e543bbd17d80e3079e9e | 2026-12-26 | 46e1a493388d4b575e42c99e29f85b82e61024e5, 489347b5649ef88b686f322e96fae8de2f4b3448, 49e8740016b65bb93f36e2b62721f0b626a6209a, 84e7e6a6025f806738a262efa94eddcc01252930, 9423c4bc6a372b5aaaf5265a70184567881ba149 | pinned |
+| external-pr4-integration | 3301950d7c202b0018e9d3ca28ac91b421ceb270 | 2026-12-26 | 67ed423f2c26b777378d154ad8b7bb226262e85a, ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f | new-this-wave |
 | inkling2-raw-tokenizer | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 4dc94d6a8687b66997fa958204cf8f863efd9fd2 | pinned |
 | inkling2-repeat-entry-controller | 487e3ecfe3bf852f9617131de4fbc7dbc205c7e5 | 2026-12-22 | none | recorded-no-citations |
 | inkling2-sampled-output-head | 8ead60811a3b447ba7eca98deb4cc084f7a43b8c | 2026-12-22 | none | recorded-no-citations |
@@ -170,7 +184,7 @@ records provenance, not proof.
 | orev-ruling-bindings | afeffd2f0b81c77c24d93b2de7105b54081b4149 | 2026-12-25 | none | recorded-no-citations |
 | product-accelerator | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-core | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
-| product-efficiency | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
+| product-efficiency | 19e8f131d44d60d749304a298872ee39763a2b96 | 2026-12-26 | none | recorded-no-citations |
 | product-evidence | b0ea8a6bf6d6fc1b77a102087db1ad1ab83dcee8 | 2026-12-26 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e, 582794fc72b19f0fb77e66dae95a6e46bb49c48a | pinned |
 | product-loopback | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | none | recorded-no-citations |
 | product-measurement | a6aba72f9654be58d655c8beb643e0d9e24331f9 | 2026-12-25 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e | pinned |
