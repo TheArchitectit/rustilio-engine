@@ -44,19 +44,14 @@
 
 #![cfg(feature = "cuda")]
 
-use rustilio_engine::driver::ProbeSources;
 use rustilio_engine::driver::preflight::{
     NvrtcSources, STAGE_DRIVER_IDENTITY, STAGE_IDENTITY, STAGE_NVRTC_GENERATION, STAGE_NVRTC_PIN,
     preflight,
 };
 use rustilio_engine::{Error, Result};
-use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
-use std::io;
 use std::path::{Path, PathBuf};
 
-const PROC_VERSION: &str = "/proc/driver/nvidia/version";
 const MODULE_NVDRIVER: &str = "/sys/module/nvidia_rs";
 
 const NVDRIVER_BANNER: &str = "NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  580.178.04  Release Build  (nvdriver clean-room Rust)";
@@ -66,93 +61,11 @@ const PROPRIETARY_BANNER: &str =
 const BOTH_BANNER: &str =
     "NVRM version: NVIDIA UNIX Open Kernel Module  580.178.04 (nvdriver clean-room Rust)";
 
-// ---- ProbeSources double: map-backed, injects failures only --------------------
+// ---- doubles (shared module) ---------------------------------------------------
 
-#[derive(Default)]
-struct Fake {
-    files: BTreeMap<&'static str, &'static str>,
-    present: BTreeSet<&'static str>,
-}
-
-impl Fake {
-    fn with_version(mut self, line: &'static str) -> Self {
-        self.files.insert(PROC_VERSION, line);
-        self
-    }
-
-    fn with_module(mut self, path: &'static str) -> Self {
-        self.present.insert(path);
-        self
-    }
-}
-
-impl ProbeSources for Fake {
-    fn read_first_line(&self, path: &str) -> io::Result<String> {
-        self.files
-            .get(path)
-            .map(|text| {
-                text.lines()
-                    .next()
-                    .unwrap_or_default()
-                    .trim_end()
-                    .to_string()
-            })
-            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "missing"))
-    }
-
-    fn exists(&self, path: &str) -> bool {
-        self.present.contains(path)
-    }
-}
-
-// ---- NvrtcSources double: canned failures only, records every attempt ----------
-//
-// The failure text deliberately carries no candidate path: a refusal that names
-// a path can only have got it from `resolve_nvrtc`, which is exactly the
-// drv-pf-03/drv-pf-04 clause under test.
-
-#[derive(Default)]
-struct FakeNvrtc {
-    discovered: Vec<PathBuf>,
-    failures: BTreeMap<PathBuf, String>,
-    default_failure: Option<String>,
-    attempts: RefCell<Vec<PathBuf>>,
-}
-
-impl FakeNvrtc {
-    fn with_discovered(mut self, paths: Vec<PathBuf>) -> Self {
-        self.discovered = paths;
-        self
-    }
-
-    fn with_failure(mut self, path: PathBuf, text: &str) -> Self {
-        self.failures.insert(path, text.to_string());
-        self
-    }
-
-    fn attempts(&self) -> Vec<PathBuf> {
-        self.attempts.borrow().clone()
-    }
-}
-
-impl NvrtcSources for FakeNvrtc {
-    fn discovered(&self) -> Vec<PathBuf> {
-        self.discovered.clone()
-    }
-
-    fn compile(&self, path: &Path, _source: &str, _arch: &str) -> Result<()> {
-        self.attempts.borrow_mut().push(path.to_path_buf());
-        // Never a canned Ok: a missing entry is a clearly-labelled error, and the
-        // assertions for "must not be called" candidates are on `attempts`.
-        if let Some(text) = self.failures.get(path) {
-            return Err(Error::Backend(text.clone()));
-        }
-        if let Some(text) = &self.default_failure {
-            return Err(Error::Backend(text.clone()));
-        }
-        Err(Error::Backend("fake-nvrtc: no canned entry".into()))
-    }
-}
+#[path = "common/preflight_doubles.rs"]
+mod preflight_doubles;
+use preflight_doubles::{Fake, FakeNvrtc};
 
 // ---- helpers -------------------------------------------------------------------
 
@@ -175,6 +88,10 @@ fn auto() -> std::result::Result<String, std::env::VarError> {
     Err(std::env::VarError::NotPresent)
 }
 
+fn asserted(kind: &str) -> std::result::Result<String, std::env::VarError> {
+    Ok(kind.to_string())
+}
+
 // ---- drv-pf-02 s1: required kind is not present --------------------------------
 
 #[test] // spec: drv-pf-02, drv-pf-06, drv-pf-10
@@ -184,7 +101,7 @@ fn known_kind_mismatch_refuses_at_driver_identity() {
     let text = refusal_text(
         &proprietary,
         &FakeNvrtc::default(),
-        Ok("nvdriver".into()),
+        asserted("nvdriver"),
         None,
     );
     assert!(text.contains(STAGE_DRIVER_IDENTITY), "{text}");
@@ -195,7 +112,7 @@ fn known_kind_mismatch_refuses_at_driver_identity() {
     let text = refusal_text(
         &nvdriver,
         &FakeNvrtc::default(),
-        Ok("proprietary".into()),
+        asserted("proprietary"),
         None,
     );
     assert!(text.contains(STAGE_DRIVER_IDENTITY), "{text}");
@@ -403,7 +320,7 @@ fn refusals_are_errors_never_a_substitute() {
     let identity = refusal(
         &proprietary,
         &FakeNvrtc::default(),
-        Ok("nvdriver".into()),
+        asserted("nvdriver"),
         None,
     );
     assert!(matches!(&identity, Error::Driver(_)), "{identity:?}");

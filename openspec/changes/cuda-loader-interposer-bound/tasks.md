@@ -32,7 +32,7 @@ measured dispositions; the ticks remain the independent audit's to write.
 
 ## Validation
 
-- [ ] `cargo test --locked --features cuda` for the five `cuda_soname::tests`. Evidence: measured 2026-12-26 -- the lib target runs 17/17, and the recorder tests passed a 40-run parallel stress 40/40 after the race fix below (`docs/qa/2026-12-26-g0-cargo-cell.md`).
+- [ ] `cargo test --locked --features cuda` for the nine `cuda_soname` tests. Evidence: measured 2026-12-26 -- the lib target runs 17/17, and the recorder tests passed a 40-run parallel stress 40/40 after the race fix below (`docs/qa/2026-12-26-g0-cargo-cell.md`).
 - [ ] `cargo clippy --locked --features cuda` clean. Evidence: measured 2026-12-26 -- clean, and the CI-shaped `--all-targets -- -D warnings` form is clean as well.
 
 ## Notes

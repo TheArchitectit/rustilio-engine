@@ -12,7 +12,7 @@ use std::{
     net::{Ipv4Addr, SocketAddrV4, TcpListener},
     time::{SystemTime, UNIX_EPOCH},
 };
-use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
+use tiny_http::{Method, Request, Server};
 
 mod anthropic;
 
@@ -611,88 +611,10 @@ fn drive_stream(
     }
 }
 
-type JsonResponse = (u16, Value, Option<&'static str>);
-fn respond(req: Request, response: JsonResponse) -> ServeOutcome {
-    respond_with_id(req, response, None)
-}
-fn respond_with_id(
-    req: Request,
-    (status, body, stop): JsonResponse,
-    id: Option<&str>,
-) -> ServeOutcome {
-    let mut response = Response::from_string(body.to_string())
-        .with_status_code(StatusCode(status))
-        .with_header(header("Content-Type", "application/json"))
-        .with_header(header("Cache-Control", "no-store"))
-        .with_header(header("X-Content-Type-Options", "nosniff"));
-    if let Some(stop) = stop {
-        response = response.with_header(header("X-Rustilio-Stop-Reason", stop));
-    }
-    if status == 405 {
-        response = response.with_header(header("Allow", "POST"));
-    }
-    if let Some(id) = id {
-        response = response.with_header(header("request-id", id));
-    }
-    let _ = req.respond(response);
-    ServeOutcome::Json(status)
-}
-fn failure_description(err: Failure) -> (u16, &'static str, &'static str, &'static str) {
-    match err {
-        Failure::Invalid(msg) => (400, "invalid_request_error", "invalid_messages", msg),
-        Failure::Context => (
-            400,
-            "invalid_request_error",
-            "context_length_exceeded",
-            "The chat prompt leaves no context room for an answer.",
-        ),
-        Failure::Backend => (
-            503,
-            "server_error",
-            "inference_failed",
-            "The model could not complete the request.",
-        ),
-        Failure::UnsupportedOutput => (
-            502,
-            "server_error",
-            "unsupported_model_output",
-            "The model returned output outside the answer-only contract.",
-        ),
-        Failure::UnsupportedCount => (
-            501,
-            "server_error",
-            "unsupported_prompt_count",
-            "This backend does not support prompt counting.",
-        ),
-        Failure::UnsupportedStream => (
-            400,
-            "invalid_request_error",
-            "unsupported_chat_option",
-            "This backend does not support streaming.",
-        ),
-    }
-}
-fn failed(err: Failure) -> JsonResponse {
-    let (status, kind, code, msg) = failure_description(err);
-    error(status, kind, code, msg)
-}
-fn error(status: u16, kind: &str, code: &str, message: &str) -> JsonResponse {
-    (
-        status,
-        json!({"error":{"type":kind,"code":code,"message":message}}),
-        None,
-    )
-}
-fn finish_reason(stop: &Stop) -> (&'static str, &'static str) {
-    match stop {
-        Stop::Eos => ("stop", "eos"),
-        Stop::TokenLimit => ("length", "token_limit"),
-        Stop::ContextLimit => ("length", "context_limit"),
-    }
-}
-fn usage(prompt: usize, completion: usize) -> Value {
-    json!({"prompt_tokens":prompt,"completion_tokens":completion,"total_tokens":prompt+completion})
-}
+type JsonResponse = crate::local_chat_http::JsonResponse;
+use crate::local_chat_http::{
+    error, failed, finish_reason, one_header, respond, respond_with_id, usage,
+};
 
 struct EventWriter {
     req: Option<Request>,
@@ -833,15 +755,6 @@ impl Sse {
         }
     }
 }
-fn header(name: &str, value: &str) -> Header {
-    Header::from_bytes(name.as_bytes(), value.as_bytes()).expect("static response header")
-}
-fn one_header<'a>(req: &'a Request, name: &'static str) -> Option<&'a str> {
-    let mut matches = req.headers().iter().filter(|h| h.field.equiv(name));
-    let found = matches.next()?;
-    matches.next().is_none().then(|| found.value.as_str())
-}
-
 /// Open a whole packed artifact and authorize every later read of it: hashed
 /// once at startup, then re-checked against the recorded dev/inode and stamp.
 fn open_verified_pack(

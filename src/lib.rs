@@ -23,6 +23,8 @@ pub mod inkling2_text_output;
 pub mod inkling2_tokenizer;
 #[cfg(feature = "local-chat-api")]
 pub mod local_chat_api;
+#[cfg(feature = "local-chat-api")]
+mod local_chat_http;
 #[cfg(all(feature = "cuda", target_os = "linux"))]
 mod nvrtc_compat;
 pub mod pipeline;

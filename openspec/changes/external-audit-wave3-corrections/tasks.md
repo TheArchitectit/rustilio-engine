@@ -365,9 +365,9 @@ tree exits 0.
   2 confirmed (neither refuter refuted), none refuted. Both describe one
   defect: the alpha.13 note in `README.md` carries the owed correction to
   alpha.12's "three rules were silently inert" — the count is corrected to
-  two rewrite strings — but says "the tagged alpha.12 note above", while
-  the newest-first layout puts alpha.12 below (the alpha.6 record at
-  `README.md:110` uses "below" correctly). The note block is tagged and is
+  two rule_ids across three rewritten strings — but says "the tagged
+  alpha.12 note above", while the newest-first layout puts alpha.12 below
+  (the v0.1.0-alpha.7 note at `README.md:110` uses "below" correctly). The note block is tagged and is
   never rewritten post-tag: recorded here as erratum, and the
   v0.1.0-alpha.14 note carries the corrected "below" wording. The integrity
   dimension upheld both commits: README-only release commit, tag
