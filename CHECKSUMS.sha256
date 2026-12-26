@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-26T21:26:48Z
+# DevGate release checksums — generated 2026-12-26T21:33:44Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 0e89508dfa9957da4812d7621d4c7bdc07f94f2afca8a311c24d42bc78f2bd7e  scripts/check-inkling2-coda-head.sh
 e67da7844851836c0941a780b9c2b6ccda97701651ad61bf3223321958c38ac4  scripts/check-inkling2-coda-tail-static.sh
@@ -24,7 +24,7 @@ c18b95d9ce644735583972ade96f85c39d1e425431cae27d9a75f4a25a3336aa  scripts/check-
 59dc90858441f452833f006c6dd2f6251836f908b2698dce2809b6abe7fc4bd3  scripts/check-inkling2-tokenizer.sh
 514b9e46415e759aa82be516221607c0268938fc2bd984d3ed9595d11a36d50f  scripts/check-local.sh
 dba1789e492c94c650708e584bfde2f6aed6c4c9585b536092ad79f69ad348b3  scripts/check-nvdriver.py
-145894392b8e7a7e950c528aa3f1493d84ec692660506c00eb10b865347df71b  scripts/check-product-plan.py
+454a9bc7274b0cc5fb69462556e864c48335e3ed98a986cae954efde1428c7d0  scripts/check-product-plan.py
 2c205b03b5e9e6e39e735f956e933f67215000b6a472c083c3448afd892bb558  scripts/check-qwen36-base.sh
 b5eaac495493ecc421cd3f6ec49d4f0893de706d2aefa0aa7e48d23bc4efd8b1  scripts/check-qwen36-block.sh
 3f2ef807225bb0353fdfaf0c689d63282c54568a3ac1ac457030f40f73a37b67  scripts/check-qwen36-chat-continuation.sh

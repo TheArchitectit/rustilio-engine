@@ -230,14 +230,24 @@ def validate_change(change_dir, spec):
         # Proposed packages may accept one independently reviewed sub-sprint
         # without publishing or archiving the whole package. Checking tasks
         # outside such a named, full-head acceptance record remains an error.
-        accepted = {m.group(1) for m in AUDIT_ACCEPTANCE.finditer(tasks)}
+        accepted = set()
+        for section in TASK_SECTION.finditer(tasks):
+            if section.group(1) not in defined:
+                continue
+            if any(marker.group(1) == section.group(1)
+                   for marker in AUDIT_ACCEPTANCE.finditer(section.group(0))):
+                accepted.add(section.group(1))
         unattested = TASK_SECTION.sub(
-            lambda m: "" if m.group(1) in accepted and m.group(1) in defined else m.group(0),
+            lambda m: "" if m.group(1) in accepted else m.group(0),
             tasks,
         )
         if CHECKED.search(unattested):
             add("error", "TASK_CHECKED", "tasks.md",
                 "a proposed task is marked complete without an audited sub-sprint and full head")
+        for marker in AUDIT_ACCEPTANCE.finditer(tasks):
+            if marker.group(1) not in accepted:
+                add("error", "TASK_ACCEPTANCE_SCOPE", "tasks.md",
+                    "acceptance marker must name the sub-sprint whose section contains it")
         if not OPEN.search(tasks):
             add("warn", "NO_OPEN_TASKS", "tasks.md", "no unchecked '- [ ]' task found")
 
