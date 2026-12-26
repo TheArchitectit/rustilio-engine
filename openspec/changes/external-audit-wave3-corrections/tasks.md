@@ -207,3 +207,52 @@ tree exits 0.
     row's regression and point at the erratum for the gate-wiring regression.
   Suite size: `Ran 19 tests` `OK`, gate `PASS prevention gate: rows=2
   named_tests=2`; the gate module is 547 lines.
+
+- 2026-12-26 — post-commit audit of `395628e` + post-release audit of
+  v0.1.0-alpha.12 (`2b1f972`), 5 findings raised, 3 confirmed (neither of two
+  refuters dissented), 2 refuted (both refuters each). Corrections landed
+  here:
+  - **An enabled rule carrying only `forbidden_context` passed while the
+    scanner compiles it as match-everything (HIGH).** The gate required a
+    non-empty string `pattern` or `forbidden_context`, but the scanner compiles
+    `rule.pattern` unconditionally — a missing pattern becomes Node's
+    match-everything group — so a context-only rule would flag every scanned
+    line the suppression does not cover, while the gate certified it. Every
+    enabled rule must now carry a non-empty string `pattern`, and the named
+    error states the scanner contract.
+  - **A present-but-non-string `pattern`/`forbidden_context` was silently
+    dropped (MEDIUM).** The field filter kept only non-empty strings and
+    discarded any other present value without an error, while the scanner
+    coerces truthy values into different regexes and silently drops falsy
+    ones. A `pattern` that is null or mistyped is now named separately from a
+    missing one, and `forbidden_context` — optional, as the scanner's truthy
+    guard reads it — must, when present, be a non-empty string.
+    Measured after the fix: the three shapes the audit proved pass-fail-open
+    (`{"pattern":"foo","forbidden_context":7}`, the context-only rule,
+    `{"pattern":null,"forbidden_context":"safe"}`) each fail closed by name;
+    `python3 -B -m unittest tests.test_prevention` reports `Ran 20 tests`
+    `OK`; the gate prints `PASS prevention gate: rows=2 named_tests=2`; all
+    four invocation modes (suite, gate script, by-path suite, by-path script)
+    pass.
+  - **The alpha.12 release note miscounts the inert rules (MEDIUM).** Its
+    sentence reads "so three rules were silently inert"; only two rule_ids
+    carried the inline flag — `PREVENT-DRV-002` and `PREVENT-DRV-003` — across
+    the three rewritten strings the note names correctly in the next clause.
+    The note is a tagged block and is never rewritten (same disposition as the
+    alpha.11 tally): this record is the correction, the next release note
+    carries the corrected wording, and the `FAIL-DRV-INLINE-FLAG` registry
+    row's matching "all three rules were inert" phrasing joins that row's
+    errata list (the registry is append-only, so the row stands as published —
+    true values already listed above: 18 tests at that commit, a timestamp at
+    or before it, `PatternRuleGateTests.test_run_gate_reports_the_inert_rule`
+    as the gate-wiring regression, and two — not three — inert rules).
+  Two findings were raised and refuted during verification (both refuters
+  each) and are not acted on: the window holds `git rev-list --count
+  v0.1.0-alpha.11..v0.1.0-alpha.12` = 6 commits because the demoting release
+  commit is counted — the five-change cadence and `check-release`'s
+  count=0-at-release behavior are specified; and `2b1f972` writes four blank
+  lines before the demoted `## v0.1.0-alpha.11` heading where older demotions
+  use two — README spacing no gate reads (`check-release` PASS at the tagged
+  head). No task row changed state; the records dimension re-verified the
+  ticked rows' claims and raised nothing. No requirement changed; no tagged
+  block rewritten. gitleaks remains `NOT_RUN` (binary absent).

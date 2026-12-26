@@ -477,8 +477,25 @@ class PatternRuleGateTests(unittest.TestCase):
             self.assertEqual([], pattern_rule_gate_errors(tmp))
             root = self._root_with_rules(tmp, [
                 {"rule_id": "PREVENT-TST-002", "pattern": r"\b[Aa][Kk][Ii][Aa]\b",
-                 "enabled": True, "severity": "warning"}])
+                 "enabled": True, "severity": "warning"},
+                {"rule_id": "PREVENT-TST-006", "pattern": "foo",
+                 "forbidden_context": "bar", "enabled": True, "severity": "warning"}])
             self.assertEqual([], pattern_rule_gate_errors(root))
+
+    def test_pattern_must_be_a_non_empty_string(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root_with_rules(tmp, [
+                {"rule_id": "PREVENT-TST-004", "forbidden_context": "safe",
+                 "enabled": True, "severity": "warning"}])
+            errors = pattern_rule_gate_errors(root)
+            self.assertTrue(any("PREVENT-TST-004" in error and "pattern" in error
+                                and "fail closed" in error for error in errors), errors)
+            root = self._root_with_rules(tmp, [
+                {"rule_id": "PREVENT-TST-005", "pattern": "foo", "forbidden_context": 7,
+                 "enabled": True, "severity": "warning"}])
+            errors = pattern_rule_gate_errors(root)
+            self.assertTrue(any("PREVENT-TST-005" in error and "forbidden_context" in error
+                                and "fail closed" in error for error in errors), errors)
 
     def test_unreadable_rules_file_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -492,7 +509,11 @@ class PatternRuleGateTests(unittest.TestCase):
                   '{"rules": [{"rule_id": "PREVENT-TST-003", "pattern": 7}]}',
                   '{"rules": [{}]}', '{"rules": [{"rule_id": "X", "regex": "x"}]}',
                   '{"rules": [{"rule_id": "X", "pattern": "foo", "severity": "info"}]}',
-                  '{"rules": [{"rule_id": "X", "enabled": false, "pattern": "("}]}')
+                  '{"rules": [{"rule_id": "X", "enabled": false, "pattern": "("}]}',
+                  '{"rules": [{"rule_id": "X", "forbidden_context": "safe", "severity": "warning"}]}',
+                  '{"rules": [{"rule_id": "X", "pattern": "foo", "forbidden_context": 7, "severity": "warning"}]}',
+                  '{"rules": [{"rule_id": "X", "pattern": "foo", "forbidden_context": "", "severity": "warning"}]}',
+                  '{"rules": [{"rule_id": "X", "pattern": null, "forbidden_context": "safe", "severity": "warning"}]}')
         with tempfile.TemporaryDirectory() as tmp:
             root = self._root_with_rules(tmp, [])
             for shape in shapes:

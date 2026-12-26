@@ -65,6 +65,13 @@ def rule_regex_errors(root) -> list[str]:
     A present rules file must carry a non-empty list of rule objects; anything
     else would load zero rules and let the scanner run with no overlay at all,
     which is the silent-inert failure class this check exists to catch.
+
+    Per rule the contract mirrors the scanner's, fail closed: the scanner
+    compiles `rule.pattern` unconditionally, so every enabled rule must carry
+    a non-empty string pattern (a missing one becomes Node's match-everything
+    `/(?:)/`), and `forbidden_context` is optional but, when present, must be
+    a non-empty string — the scanner coerces any other truthy value into a
+    different regex and its falsy values silently drop the suppression.
     """
     rules_path = Path(root) / PATTERN_RULES_REL
     data = json.loads(rules_path.read_text(encoding="utf-8"))
@@ -82,14 +89,28 @@ def rule_regex_errors(root) -> list[str]:
         if rule.get("severity") not in ("critical", "error", "warning"):
             errors.append(f"{rule_id}: severity {rule.get('severity')!r} is not "
                           f"critical/error/warning; the scanner would drop this rule (fail closed)")
-        fields = [field for field in ("pattern", "forbidden_context")
-                  if isinstance(rule.get(field), str) and rule[field].strip()]
-        if not fields:
-            errors.append(f"{rule_id}: must carry a string pattern or forbidden_context; fail closed")
+        pattern = rule.get("pattern")
+        if not isinstance(pattern, str) or not pattern.strip():
+            if "pattern" not in rule:
+                errors.append(f"{rule_id}: pattern is missing; the scanner compiles it "
+                              f"unconditionally and a missing pattern matches every line (fail closed)")
+            elif rule["pattern"] is None:
+                errors.append(f"{rule_id}: pattern is null; the scanner would coerce it to a "
+                              f"different regex (fail closed)")
+            else:
+                errors.append(f"{rule_id}: pattern is present but not a non-empty string; the "
+                              f"scanner would coerce it to a different regex (fail closed)")
             continue
-        for field in fields:
+        context = rule.get("forbidden_context")
+        if context is not None and (not isinstance(context, str) or not context.strip()):
+            errors.append(f"{rule_id}: forbidden_context is present but not a non-empty string; "
+                          f"the scanner would coerce or drop it (fail closed)")
+            continue
+        for field, value in (("pattern", pattern), ("forbidden_context", context)):
+            if value is None:
+                continue
             try:
-                re.compile(rule[field])
+                re.compile(value)
                 compiled += 1
             except (re.error, TypeError) as exc:
                 errors.append(f"{rule_id}: {field} is not a valid regex ({exc})")
