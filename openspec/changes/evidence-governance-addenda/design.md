@@ -207,7 +207,7 @@ runner must `cd` to the repository root before invoking any gate; the subject it
 commits is then the tree the gates actually evaluate.
 
 The fleet runner image carries the full Rust and gate toolchain: pinned Rust
-1.100.1 with cargo, rustfmt and clippy and locked builds, plus Node, Python 3,
+1.101.0 with cargo, rustfmt and clippy and locked builds, plus Node, Python 3,
 pinned gitleaks, the openspec CLI and the AIGGP framework. A tool absent from
 the image makes the dependent gate `NOT_RUN` with the tool named; it never runs
 green on a partial toolchain.
@@ -310,7 +310,7 @@ change.
   Every gate in the AIGGP suite (30 gates) is wired both locally and on the CI
   runner infrastructure, each green, honestly failing with tracked debt, or
   `NOT_RUN` with a named reason — never silently dropped. The fleet runner image
-  carries the full Rust toolchain (pinned Rust 1.100.1, cargo, rustfmt, clippy,
+  carries the full Rust toolchain (pinned Rust 1.101.0, cargo, rustfmt, clippy,
   locked builds) plus the gate toolchain (Node, Python 3, pinned gitleaks, the
   openspec CLI and the AIGGP framework). Local gates are fixed first; CI wiring
   follows.

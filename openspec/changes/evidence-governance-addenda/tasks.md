@@ -248,7 +248,7 @@ the post-commit independent audit of `6f0f06f`.
   the 6f0f06f audit section at the end of this file). Row-state semantics are
   defined in `openspec/STATE-VOCABULARY.md`.
 - [ ] 5.10 Build the fleet runner image Containerfile carrying the full Rust
-  toolchain (pinned Rust 1.100.1, cargo, rustfmt, clippy, locked builds) and the
+  toolchain (pinned Rust 1.101.0, cargo, rustfmt, clippy, locked builds) and the
   gate toolchain (Node, Python 3, pinned gitleaks, the openspec CLI, the AIGGP
   framework), pinned so every platform resolves the same tools (`gate-wire-04`;
   D-REV-6).

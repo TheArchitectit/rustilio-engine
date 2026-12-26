@@ -38,4 +38,6 @@ gitignored window record; tracked documents carry the cell label only.
 No driver install, module load or device run is authorized here. The template
 stays inert and undispatchable. The G3 nvdriver experiment remains gated on
 the separate alternate-driver contract approval, which is absent. The BENCH.md
-nvdriver rows stay `NOT_RUN` until measured evidence exists.
+nvdriver rows carry the measured dev-cell bring-up-window results; they stay
+`NOT_RUN` for anything the lane itself must produce (the pre-provisioned host's
+runs, model parity, NVRTC) until that evidence exists.

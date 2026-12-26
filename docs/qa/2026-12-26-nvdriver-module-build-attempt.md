@@ -5,24 +5,32 @@ nvdriver lane can be exercised on this cell under the supervised driver
 bring-up window (`openspec/changes/device-parity-window-2026-12-26`, owner
 direction 2026-12-26: hardware test runs and benchmarks including nvdriver are
 part of the delivery process). Result: the module **builds green on the latest
-stable Rust toolchain (1.101.0)**; the toolchain the project pins (1.100.0, and
-1.100.1) dies inside the compiler on this crate. This note records what ran and
-what it showed.
+stable Rust toolchain (1.101.0)**; the toolchain the nvdriver clone pins
+(1.100.0, with 1.100.1 equally fatal) dies inside the compiler on this crate.
+This note records what ran and what it showed.
 
-No board identity, hostname or other fingerprint is in this note (D-REV-1); raw
-attempt logs, the ICE report and the gdb session stay in the gitignored window
-record.
+No board identity, hostname, personal absolute path or other fingerprint is in
+this note (D-REV-1). The raw attempt logs, the ICE report and the gdb session
+stay on this host outside the tree (most recent install log naming the module
+path is `/tmp/nvdriver-install2-20261226.log`; earlier files the same way); the
+run-start identity, attempts and measured results are in the gitignored
+internal window record, not here.
 
-Evidence classes: every row and claim below is `measured` unless it says
-otherwise; the root-cause reading is `inspected` (gdb) over the measured
-reproduction.
+Evidence classes: the attempt table rows are `measured` (what the commands
+printed); the root-cause reading is `inspected` (gdb) over the measured
+reproduction; the superseded host-instability reading was `inferred` and is
+withdrawn below.
 
 ## Source identity
 
-- Clone `/home/build-host/nvdriver` fast-forwarded 128 commits to the live tip
-  `47c14d466d0efdc86b2563f54b68635e00ce3f58` (branch `master`); tree clean.
-- Source integrity: `git hash-object --stdin` against the index blob for all
-  8,723 tracked files — 0 mismatches.
+- The dedicated clone (kept outside this repository) fast-forwarded 128
+  commits to the live tip `47c14d466d0efdc86b2563f54b68635e00ce3f58`
+  (branch `master`); no tracked-file edit was made.
+- Source integrity before the fast-forward: `git hash-object --stdin` against
+  the index blob for all 8,723 tracked files at that checkout — 0 mismatches.
+  The fast-forwarded tip `47c14d46` has 8,731 tracked files; the hash pass
+  covered the start-of-task identity, not the tip, and is not quoted as a tip
+  integrity claim.
 
 ## What ran
 
@@ -74,11 +82,12 @@ source change: no nvdriver file was edited, and the clone's pin is untouched.
 
 ## Standing consequence
 
-- The nvdriver module now exists on this host; the next step is the supervised
-  bring-up window (install and swap per the driver project's documented
-  installer, every device-opening command `timeout`-wrapped in the foreground;
-  a timeout kill stops the window and is never retried), then the
-  fixture-parity run on the nvdriver lane for the nvidia-vs-nvdriver bench pair.
-- The nvdriver BENCH and lane rows stay `NOT_RUN` until a measured run exists;
-  the lane still needs its pre-provisioned host for CI
-  (`openspec/changes/nvdriver-cell-provisioning`).
+- The nvdriver module builds on this host, and the supervised bring-up window
+  run after this note's first version took the GPU over with it: three
+  `check-cuda 0` runs exited 0 with `driver=nvdriver (proc_version)` and every
+  fixture delta zero (recorded in `docs/BENCH.md`). The installer needed
+  `GSP_RM_OBJECT` from an open kernel object for the Ada GSP boot ucode; the
+  proprietary object lacks the `kgspBinArchive*` symbols.
+- The lane rows stay `PARTIAL` until a green run on the pre-provisioned CI
+  host (`openspec/changes/nvdriver-cell-provisioning`); this dev-cell evidence
+  does not deliver the lane.

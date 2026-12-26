@@ -166,8 +166,9 @@ rules are in [`openspec/SPRINTS.md`](openspec/SPRINTS.md).
 
 ## Set up the repository
 
-The default path is Linux x86-64. The recorded runs use Rust `1.101.0`
-(latest stable); it is not an enforced minimum. No GPU, CUDA libraries or downloaded model is needed,
+The default path is Linux x86-64. The current toolchain is Rust `1.101.0`
+(latest stable); it is not an enforced minimum. The engine builds and runs
+recorded in `docs/BENCH.md` were built with `1.100.1`. No GPU, CUDA libraries or downloaded model is needed,
 and `--locked` uses the committed `Cargo.lock`.
 
 ```sh

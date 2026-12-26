@@ -40,8 +40,8 @@ HEAD is discovered symbolically on every run and there is no pin JSON.
 
 | Change | Plan | State |
 | --- | --- | --- |
-| `alternate-driver-support` | [`changes/alternate-driver-support/sprint-plan.md`](changes/alternate-driver-support/sprint-plan.md) | active; Sprint 01 DONE on historical green evidence (`828b9cd`), current-head Rust gate `NOT_RUN` (toolchain/compiler risk); owner decisions D-4..D-7 settled 2026-12-26 (see the plan's table); 02–06 proceed on their recorded gates |
-| `nvdriver-cell-provisioning` | [`changes/nvdriver-cell-provisioning/tasks.md`](changes/nvdriver-cell-provisioning/tasks.md) (no `sprint-plan.md`; the queue is `tasks.md`) | active; the named resume goal — a pre-provisioned nvdriver cell. Records the owner decisions D-4..D-7 settled 2026-12-26 (hardware `NOT_RUN` rows: owner `rustilio maintainers`, expiry `2027-01-25`; lane promotion only on a recorded first green run; keep active until a lane exists; no gap inventory), rules the `BLOCKED: architect input` marker void and sweeps it from every disposition row, fixes the unsatisfiable template host preflight and the missing `NOT_RUN` record step (driver audit items 1 and 9), and adds the readiness-record scenario to `drv-lane-01`; window rows open, the nvdriver `docs/BENCH.md` rows stay `NOT_RUN`; every task ticked only by the post-commit audit |
+| `alternate-driver-support` | [`changes/alternate-driver-support/sprint-plan.md`](changes/alternate-driver-support/sprint-plan.md) | active; Sprint 01 DONE on historical green evidence (`828b9cd`), current-head Rust gate `NOT_RUN` (toolchain/compiler risk); owner decisions D-4..D-8 settled 2026-12-26 (see the plan's table); 02–06 proceed on their recorded gates |
+| `nvdriver-cell-provisioning` | [`changes/nvdriver-cell-provisioning/tasks.md`](changes/nvdriver-cell-provisioning/tasks.md) (no `sprint-plan.md`; the queue is `tasks.md`) | active; the named resume goal — a pre-provisioned nvdriver cell. Records the owner decisions D-4..D-8 settled 2026-12-26 (hardware `NOT_RUN` rows: owner `rustilio maintainers`, expiry `2027-01-25`; lane promotion only on a recorded first green run; keep active until a lane exists; no gap inventory), rules the `BLOCKED: architect input` marker void and sweeps it from every disposition row, fixes the unsatisfiable template host preflight and the missing `NOT_RUN` record step (driver audit items 1 and 9), and adds the readiness-record scenario to `drv-lane-01`; window rows open, the nvdriver `docs/BENCH.md` rows stay `NOT_RUN`; every task ticked only by the post-commit audit |
 | `alpha-release-discipline` | [`changes/alpha-release-discipline/sprint-plan.md`](changes/alpha-release-discipline/sprint-plan.md) | active; offline release tooling only, not an authorized release |
 | `evidence-governance-addenda` | [`changes/evidence-governance-addenda/tasks.md`](changes/evidence-governance-addenda/tasks.md) (no `sprint-plan.md`; the queue is `tasks.md`) | active documentation; change #5 of release window #1, closed 2026-12-25. The release cut is DONE: tags `v0.1.0-alpha.1` (cadence) and `v0.1.0` (doc-version-01) are cut and pushed at the release commit `0feaba0753ccb52d0b001f899c73848c39e49f7a`. A release is REQUIRED before any further change package; release windows #2 and #3 are closed by `v0.1.0-alpha.2` and `v0.1.0-alpha.3`, and window #4 was closed by `v0.1.0-alpha.4` (postcheck at HEAD: `count=1 latest=v0.1.0-alpha.4 next=v0.1.0-alpha.5`), so window #5 is open under the standing cadence rule. Task 2.4 (this SPRINTS registration) is satisfied by this row, pending the post-commit audit tick; task 1.8 stays open pending the audit re-run (O-REV-2/5/6 are no longer named gaps: their ids and proof bindings land in `orev-ruling-bindings`) |
 | `driver-offline-preflight` | [`changes/driver-offline-preflight/tasks.md`](changes/driver-offline-preflight/tasks.md) (no `sprint-plan.md`; the queue is `tasks.md`) | active; addendum implemented -- `src/driver/preflight.rs` (the `NvrtcSources` seam and `SystemNvrtcSources`), its call site in `src/cuda.rs`, and `tests/preflight.rs` (fail-closed doubles) and `tests/preflight_bin_test.rs` (process-boundary parity observation plus the two `#[ignore]`d real-toolkit positive tests); every cargo-driven task still open and cargo validation `NOT_RUN` (builds paused: page-cache investigation) |
@@ -200,12 +200,19 @@ not done.
 
 ## Owner decisions
 
-| ID | Decision | Default | Blocks |
+D-4..D-8 are settled by the owner role (`rustilio maintainers`) on 2026-12-26;
+the `BLOCKED: architect input` marker once recorded on these rows is void as a
+decision gate (this is an AI-driven project and the owner settles owner
+decisions). The authoritative table is in
+`openspec/changes/alternate-driver-support/sprint-plan.md`.
+
+| ID | Decision | Settled 2026-12-26 | Blocks |
 | --- | --- | --- | --- |
-| D-4 | Owner and expiry of the hardware `NOT_RUN` row | anonymous → gate debt | Sprint 02/03 |
-| D-5 | Promote the nvdriver lane to blocking, and on which green run | advisory | Sprint 06 |
-| D-6 | Archive the change after research, or keep active until a lane exists | keep active | Sprint 06 |
-| D-7 | Add a gap inventory so the advisory gap scan speaks | no; honest "unknown scope" | optional |
+| D-4 | Owner and expiry of the hardware `NOT_RUN` row | owner `rustilio maintainers`, expiry `2027-01-25` | Sprint 02/03 |
+| D-5 | Promote the nvdriver lane to blocking, and on which green run | promote only on the recorded first green run | Sprint 06 |
+| D-6 | Archive the change after research, or keep active until a lane exists | keep active until a lane exists | Sprint 06 |
+| D-7 | Add a gap inventory so the advisory gap scan speaks | no inventory now | optional |
+| D-8 | Owner and expiry of the non-hardware gate-debt dispositions | owner `rustilio maintainers`, expiry `2027-01-25` | none (gate debt) |
 
 ## Review addenda (2026-12-25)
 

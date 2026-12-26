@@ -289,18 +289,18 @@ Pascal-versus-Ada comparison is never assembled from different cells.
 
 ## Hardware envelope for all device work
 
-Hardware rows stay `NOT_RUN` under separate approvals. Two run classes exist
-(`openspec/changes/device-parity-window-2026-12-26/`, the owner ruling of
+Hardware rows stay `NOT_RUN` under separate approvals. Three run classes exist
+(`openspec/changes/device-parity-window-2026-12-26/`, the owner rulings of
 2026-12-26):
 
 - **Qualification, model-workload and unattended runs** — every device run
-  other than a supervised fixture-parity device-lane check, including every run
-  feeding a P5 row or a model-parity, quality or performance claim — are
-  VFIO-only inside an isolated disposable guest on approved dedicated hardware,
-  with exactly one assigned GPU. Bare-metal qualification work is
-  forbidden; never use a desktop or shared system. Required before such a window
-  opens: verified watchdog, switched PDU, restart alerts, and a named owner with
-  window and recovery authority.
+  other than a supervised fixture-parity device-lane check or a supervised
+  driver bring-up window, including every run feeding a P5 row or a
+  model-parity, quality or performance claim — are VFIO-only inside an isolated
+  disposable guest on approved dedicated hardware, with exactly one assigned
+  GPU. Bare-metal qualification work is forbidden; never use a desktop or shared
+  system. Required before such a window opens: verified watchdog, switched PDU,
+  restart alerts, and a named owner with window and recovery authority.
 - **Supervised fixture-parity device-lane checks** — attended, owner-supervised,
   single-GPU runs of the stock fixture gate on the pre-provisioned stock driver,
   with no model artifact and no performance claim — may run on the dev host
@@ -308,9 +308,21 @@ Hardware rows stay `NOT_RUN` under separate approvals. Two run classes exist
   node present, no model-server ports bound, page-cache mitigation before any
   build, LLM stack off). Their results are labelled measured, name the cell and
   lane, never feed a P5 row and are never cross-credited between lanes (D-REV-3).
+- **Supervised driver bring-up windows** — owner-authorized, attended,
+  single-device windows that may change the driver in use (install, load,
+  exercise the stock fixture gate, replace). The only class permitted to touch
+  the driver; run under the same recorded readiness record, every
+  device-opening command bounded in the foreground (a timeout stops the window,
+  never retried), never rebooting, power-cycling, resetting through sysfs or
+  setpci, or tracing the replaced driver; the lane, module identity and rollback
+  path are named before the swap and the stock driver is restored and recorded
+  at close. Results are labelled measured for the cell and lane, never quoted as
+  performance or model parity, never a P5 row and never cross-credited
+  (D-REV-3).
 
-Neither class installs, loads, unloads or resets a driver or device; both run on
-the pre-provisioned vendor driver exactly as provisioned. Window detail — host identity,
+The qualification and fixture-parity classes install, load, unload and reset
+nothing; they run on the pre-provisioned vendor driver exactly as provisioned.
+Window detail — host identity,
 addresses, PCI topology, serials and absolute paths — is recorded in the external
 infra-info checkout or a gitignored local `infra-info/` drop, never in this tree
 (D-REV-1). Absent these, G2, G3, G5 and device execution under G6 are `NOT_RUN`;
@@ -353,11 +365,13 @@ boundary.
 
 ## What is not approved here
 
-This plan records priority only. It does not grant or imply: D-4 (hardware
-`NOT_RUN` owner/expiry), D-5 (lane promotion), D-6 (archive), D-LI-05 (GPU host,
+This plan records priority only. It does not grant or imply: D-LI-05 (GPU host,
 window, safety), D-LI-06 (GPU release envelope), or D-LI-07 (driver stays an
-independent HOLD) — all of which currently default to "no device run / keep
-HOLD". It does not approve the alternate-driver contract and confers no authority
+independent HOLD). D-4 (hardware `NOT_RUN` owner/expiry), D-5 (lane promotion),
+D-6 (archive) and D-8 (non-hardware gate-debt owner/expiry) are settled as
+recorded in `openspec/changes/alternate-driver-support/sprint-plan.md`; a
+settlement names an owner and an expiry, it does not open a gate. It does not
+approve the alternate-driver contract and confers no authority
 on that contract. A G3 pass does not lift the D-LI-07 HOLD; only a separate owner
 decision does. Enabling the inert workflow and any safety or provisioning change
 are separate reviewed steps.

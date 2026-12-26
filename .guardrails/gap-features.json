@@ -113,7 +113,7 @@
   },
   {
    "id": "gate-wire-04",
-   "absence": "evidence-governance-addenda: real image build not run ('The fleet image carries the Rust and gate toolchain', specs/aiggp-gate-wiring/spec.md). The fleet runner image (pinned Rust 1.100.1 + cargo/rustfmt/clippy + Node + Python 3 + pinned gitleaks + openspec CLI + AIGGP framework) is not built at this head; a gate whose tool is absent must report NOT_RUN. Build is Wave 5.8/5.10."
+   "absence": "evidence-governance-addenda: real image build not run ('The fleet image carries the Rust and gate toolchain', specs/aiggp-gate-wiring/spec.md). The fleet runner image (pinned Rust 1.101.0 + cargo/rustfmt/clippy + Node + Python 3 + pinned gitleaks + openspec CLI + AIGGP framework) is not built at this head; a gate whose tool is absent must report NOT_RUN. Build is Wave 5.8/5.10."
   },
   {
    "id": "gate-wire-05",

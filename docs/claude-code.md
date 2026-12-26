@@ -1,7 +1,8 @@
 # Verify a change with Claude Code
 
 This is the maintainer's pass over a change before handoff. The default path
-uses Linux x86-64; the recorded runs use Rust `1.100.1`, which is not an
+uses Linux x86-64; the current toolchain is Rust `1.101.0` (latest stable; the
+recorded engine runs were built with `1.100.1`), which is not an
 enforced minimum. No GPU, CUDA libraries or downloaded weights are needed.
 Dependencies are fetched on the first build; after that the path needs no
 network. Device and pinned-model steps are not part of this pass.

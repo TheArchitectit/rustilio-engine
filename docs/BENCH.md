@@ -18,7 +18,7 @@ A gate result is PASS, FAIL or NOT_RUN only.
 
 | Field | Value | Evidence |
 | --- | --- | --- |
-| Source revision (build tree) | `cb2b673`; `252f036` and `3b52a00` changed no compiled source (`git diff --name-only cb2b673..3b52a00` = README + openspec only), so the binary is alpha.10-equivalent | inspected |
+| Source revision (build tree) | `cb2b673` — the binary the first window's rows were measured with. Later commits changed no compiled source at the time of that window's record; the rows say which binary measured them | inspected |
 | Re-measure revision (stock fixture row) | `05b6a12` — the binary was rebuilt from this head's sources (`cargo build --features cuda --bin rustilio-engine`, `BUILD EXIT: 0`) and the stock `check-cuda 0` cell was re-run three times: all deltas `0.00000000e0`, 0.43 s cold / 0.19 s / 0.19 s wall | measured |
 | Build | `cargo build --features cuda --tests`, debug profile | measured (cargo) |
 | GPU | A16 cell, sm_89, 16 GiB | measured (`check-cuda`; exact board identity in the gitignored window record) |
@@ -44,7 +44,7 @@ atol = rtol = 1e-5.
 | Cell | Lane | Result | deltas | wall | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | A16 | stock | **PASS** | 14 fixture results, all `max_abs_delta=0.00000000e0` | 0.18 s / 0.19 s / 0.18 s (3 runs); re-measured at `05b6a12` 0.43 s / 0.19 s / 0.19 s, same PASS | measured |
-| A16 | nvdriver | **NOT_RUN** | — | — | blocker: no measured nvdriver run yet. The module builds green on the latest stable Rust (1.101.0 — the project pin 1.100.0 crashes the compiler on this crate) and awaits the supervised bring-up window (install/swap, bounded foreground commands) and the lane's pre-provisioned host for CI (`openspec/changes/nvdriver-cell-provisioning`; owner `rustilio maintainers`, expiry `2027-01-25` — D-4 settled 2026-12-26); `docs/qa/2026-12-26-nvdriver-module-build-attempt.md` | inspected (build log) |
+| A16 | nvdriver | **PASS** | 14 fixture results, all `max_abs_delta=0.00000000e0`; `driver=nvdriver (proc_version)` | 2.72 s cold / 0.16 s / 0.16 s (3 runs, binary built from `05b6a12`) | measured (supervised driver bring-up window; `docs/qa/2026-12-26-nvdriver-module-build-attempt.md`) |
 
 ## Prepared-logit fixtures — inside `check-cuda 0`
 
@@ -58,7 +58,7 @@ and does no comparison, so it is not the source of any parity row here.
 | A16 | stock | bigram | `max_abs_delta=0.00000000e0` | `[1, 2]` stop Eos | measured (`check-cuda 0`) |
 | A16 | stock | residual | `max_abs_delta=0.00000000e0` | `[2, 1]` stop Eos | measured (`check-cuda 0`) |
 | A16 | stock | contextual (3 prompts) | `max_abs_delta=0.00000000e0` each | `[1]`, `[2]`, `[1]` stop Eos | measured (`check-cuda 0`) |
-| A16 | nvdriver | bigram / residual / contextual | — | — | NOT_RUN, same blocker |
+| A16 | nvdriver | bigram / residual / contextual | `max_abs_delta=0.00000000e0` each | `[1, 2]`, `[2, 1]`, `[1]`, `[2]`, `[1]` stop Eos | measured (`check-cuda 0`) |
 
 Scope note: these are the stock gate's own fixtures — small, deterministic and
 byte-exact — so their deltas measure correctness, not speed. No throughput or
@@ -76,7 +76,7 @@ preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
 | A16 | stock | real_pin_compiles_to_pinned_selection | libnvrtc 13.1.115 | PASS | measured |
 | A16 | stock | real_discovery_compiles_to_discovered_selection | libnvrtc 13.1.115 | PASS | measured |
 | A16 | stock | real_discovery_compiles_to_discovered_selection | libnvrtc 12.4.127 | FAIL — discovery selects the 13.1 toolkit on this host, so the 12.4 fixture cannot satisfy it (the test's own fail-closed guard) | measured |
-| A16 | nvdriver | both | — | NOT_RUN, same blocker | — |
+| A16 | nvdriver | both | — | NOT_RUN — the NVRTC paths were not run in the bring-up window (the window exercised the fixture gate only); they need the lane's pre-provisioned host | — |
 
 ## Model parity and transfer — the next rows
 
@@ -84,7 +84,7 @@ preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
 | --- | --- | --- | --- |
 | A16 | stock | Real-model prefill/decode parity vs CPU reference (declared tolerance in the parity ledger) | NOT_RUN — needs an owned model artifact under a qualification envelope |
 | A16 | stock | Host↔device transfer bytes, counts, achieved bandwidth, run-to-run variance | NOT_RUN — same |
-| A16 | nvdriver | Every measurement above | NOT_RUN — no measured nvdriver run yet; the module builds green on the latest stable Rust (1.101.0) and awaits the supervised bring-up window, and the lane needs its pre-provisioned host for CI (the named resume goal; `openspec/changes/nvdriver-cell-provisioning`, owner `rustilio maintainers`, expiry `2027-01-25` — D-4 settled 2026-12-26) |
+| A16 | nvdriver | Every measurement above | NOT_RUN — needs an owned model artifact under a qualification envelope (never inside a bring-up window), and the lane's pre-provisioned host for CI (the named resume goal; `openspec/changes/nvdriver-cell-provisioning`, owner `rustilio maintainers`, expiry `2027-01-25` — D-4 settled 2026-12-26) |
 
 ## How a row is added
 
@@ -108,6 +108,12 @@ preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
   `openspec/changes/device-parity-window-2026-12-26/`.
 - **2026-12-26 (build tree `05b6a12`)** — the stock fixture gate re-run three
   times on the same cell with the binary rebuilt from this head's sources
-  (parity unchanged); the nvdriver module built green on the latest stable Rust
-  and awaits the supervised bring-up window
-  (`docs/qa/2026-12-26-nvdriver-module-build-attempt.md`).
+  (parity unchanged), then the first supervised driver bring-up window on this
+  cell: nvdriver's `nvidia_rs.ko` built on the latest stable Rust (1.101.0) and
+  installed, the GPU taken over, the same binary's fixture gate PASS three times
+  on the nvdriver lane (2.72 s cold / 0.16 s / 0.16 s, all deltas zero,
+  `driver=nvdriver (proc_version)`), and the stock driver restored and recorded
+  at close (`driver=proprietary (proc_version)` on the restored lane). Window
+  detail is in the gitignored record;
+  `docs/qa/2026-12-26-nvdriver-module-build-attempt.md` carries the build
+  attempt and the Ada firmware finding.

@@ -124,7 +124,7 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "hardware-hold",
-      "reason": "evidence-governance-addenda: hardware-blocked (every P5 qualification requires a current same-cell nvdriver PASS, additional to the stock P5.1a/P5.1b controls; architect ruling D-REV-4). No device execution is approved \u2014 no pre-provisioned gpu-nvdriver host and the alternate-driver contract/hardware approval are outstanding \u2014 so no current same-cell nvdriver PASS exists; the row is NOT_RUN until an approved device run produces and verifies it.",
+      "reason": "evidence-governance-addenda: hardware-blocked (every P5 qualification requires a current same-cell nvdriver PASS, additional to the stock P5.1a/P5.1b controls; architect ruling D-REV-4). No device execution is approved \u2014 no pre-provisioned gpu-nvdriver host and the alternate-driver contract/hardware approval are outstanding \u2014 so no current same-cell nvdriver PASS exists; the row is NOT_RUN until an approved device run produces and verifies it. This is a hardware NOT_RUN row settled under owner decision D-4: owner rustilio maintainers, expiry 2027-01-25.",
       "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
       "decision": "D-4"
     },
@@ -154,7 +154,7 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "hardware-hold",
-      "reason": "evidence-governance-addenda: hardware/approval-blocked (no P5 device execution occurs until the alternate-driver contract and the hardware are separately approved; until then each affected row is NOT_RUN; D-REV-4). No approval exists, so the row stays NOT_RUN; a required owner/expiry that is absent is recorded as 'settled by the owner (rustilio maintainers) on 2026-12-26' and is not invented.",
+      "reason": "evidence-governance-addenda: hardware/approval-blocked (no P5 device execution occurs until the alternate-driver contract and the hardware are separately approved; until then each affected row is NOT_RUN; D-REV-4). This is a hardware NOT_RUN row settled under owner decision D-4 (alternate-driver-support sprint-plan.md): owner rustilio maintainers, expiry 2027-01-25 (re-review or the first nvdriver cell window, whichever comes first).",
       "evidence": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
       "decision": "D-4"
     },
@@ -304,7 +304,7 @@
       "expiry": "2027-01-25",
       "recorded": "2026-12-25",
       "status": "build-hold",
-      "reason": "evidence-governance-addenda: real image build not run \u2014 the fleet runner image (pinned Rust 1.100.1 + cargo/rustfmt/clippy + Node + Python 3 + pinned gitleaks + the openspec CLI + the AIGGP framework) is not built at this head; a gate whose tool is absent must report NOT_RUN. Build is Wave 5.8/5.10.",
+      "reason": "evidence-governance-addenda: real image build not run \u2014 the fleet runner image (pinned Rust 1.101.0 + cargo/rustfmt/clippy + Node + Python 3 + pinned gitleaks + the openspec CLI + the AIGGP framework) is not built at this head; a gate whose tool is absent must report NOT_RUN. Build is Wave 5.8/5.10.",
       "evidence": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
       "decision": "D-8"
     },

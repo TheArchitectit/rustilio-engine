@@ -89,7 +89,7 @@ owner settles owner decisions; a marker never substitutes for one.
 | D-5 | Promote the lane to blocking, and on which green run | promote to blocking only on a recorded first green run on the provisioned host, decided and recorded by `rustilio maintainers`; until then the lane stays advisory |
 | D-6 | Archive after research or keep active until a lane exists | keep active until a lane exists — nvdriver is the primary GPU path for this project and the named resume goal is a working GPU on it |
 | D-7 | Whether to add a gap inventory so the advisory gap scan speaks | no inventory now; the advisory gap scan stays silent-until-inventoried, revisit only if the scan is promoted to blocking |
-| D-8 | Owner and expiry of the non-hardware gate-debt dispositions | owner `rustilio maintainers`, expiry `2027-01-25` on the same re-review basis; applied to every `.guardrails/spec-dispositions.json` row outside D-4's hardware scope (`docs-only-deliverable`, `record-deliverable`, `tooling-hold`, `build-hold`), settled by the maintainer 2026-12-26 |
+| D-8 | Owner and expiry of the non-hardware gate-debt dispositions | owner `rustilio maintainers`, expiry `2027-01-25` on the same re-review basis; applied to every `.guardrails/spec-dispositions.json` row outside D-4's hardware scope (`docs-only-deliverable`, `record-deliverable`, `tooling-hold`, `build-hold`, `open-gate-debt`), settled by the maintainer 2026-12-26 |
 
 D-1 (requirement IDs) is now adopted for this capability. D-2 (gate-config
 path) is now `openspec/gate-config.json` and stays advisory. D-3 (`.devgate`

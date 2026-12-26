@@ -29,7 +29,7 @@ FROM ${BASE_IMAGE}
 # --- Pinned inputs -----------------------------------------------------------
 # Each pin and its source are recorded in REQUIREMENTS.md. Values the tree does
 # not name are marked UNSET-OPERATOR and are the infrastructure operator's to set.
-ARG RUST_VERSION=1.100.1
+ARG RUST_VERSION=1.101.0
 ARG RUST_TARGET=x86_64-unknown-linux-gnu
 # Node/gitleaks/openspec pins are the versions recorded in the tracked research
 # doc (04-ci-runner-infra.md:126, 05-spec-guardrails-aiggp.md:933/940).

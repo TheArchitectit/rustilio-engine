@@ -21,8 +21,10 @@ not added for behavior with no test behind it.
 The three lane requirements without an executable test are `NOT_RUN` dispositions
 in `.guardrails/spec-dispositions.json`, each carrying owner `rustilio
 maintainers`, expiry `2027-01-25` and status `open-gate-debt` (recorded
-2026-12-25; owner and expiry settled by the owner on 2026-12-26 — decisions D-4
-and D-5, recorded in `sprint-plan.md`). The former
+2026-12-25; owner and expiry settled by the owner on 2026-12-26 — `drv-lane-01`
+and `drv-lane-03` under D-4, the hardware `NOT_RUN` rows, and `drv-lane-05`
+under D-8, the non-hardware gate-debt settlement; D-5 settles lane promotion,
+not owner or expiry; all recorded in `sprint-plan.md`). The former
 `BLOCKED: architect input (see evidence-governance-addenda)` marker on these
 rows is void as a decision gate: this is an AI-driven project and the owner
 settles owner decisions. Because the cell is still unprovisioned, no acceptance

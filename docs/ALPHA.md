@@ -79,9 +79,10 @@ state which measurements a future change actually re-ran.
 
 ## Run the default checks
 
-The default path is Linux x86-64. The recorded runs use Rust `1.100.1`; it is
-not an enforced minimum. No GPU or downloaded model is needed, and `--locked`
-uses the committed `Cargo.lock`. From the repository root:
+The default path is Linux x86-64. The current toolchain is Rust `1.101.0`
+(latest stable; the engine runs recorded in BENCH.md were built with `1.100.1`);
+it is not an enforced minimum. No GPU or downloaded model is needed, and
+`--locked` uses the committed `Cargo.lock`. From the repository root:
 
 ```sh
 cargo test --locked

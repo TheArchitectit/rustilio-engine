@@ -58,13 +58,14 @@ blocker (missing measurement, unprovisioned cell, or undelivered implementation)
   record, disposable single-GPU VFIO guest shape, rollback and power-cycle
   authority — the reviewed procedure the kit README demands, each row open
   until an executed window produces its evidence.
-- **`docs/BENCH.md`**: the nvdriver rows stay `NOT_RUN`; their blocker text
-  names this package and the D-4 owner/expiry.
+- **`docs/BENCH.md`**: the dev-cell bring-up-window rows are measured; rows the
+  lane itself must produce stay `NOT_RUN`, and their blocker text names this
+  package and the D-4 owner/expiry.
 
 ## Impact
 
 - Affected specs: `nvdriver-ci-lane` (one MODIFIED requirement; no new ids).
 - No device run, driver install or module load is authorized or performed by
-  this package; the nvdriver rows stay `NOT_RUN` until a measured cell exists.
+  this package; the lane's own rows stay `NOT_RUN` until its measured cell exists.
 - The separate alternate-driver contract approval required for the G3
   nvdriver experiment remains absent and unmodified.

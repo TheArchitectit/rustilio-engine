@@ -25,10 +25,10 @@ to guess.
 | Tool | Pin and source | Why it is here | Fail-closed assertion (Containerfile) |
 | --- | --- | --- | --- |
 | Base distro | Debian 13 (`ARG BASE_IMAGE=debian:13-slim`); digest is UNSET-OPERATOR | Root filesystem and apt source for the toolchain below | `test -r /etc/debian_version`; `/etc/debian_version` matches `13*` |
-| Rust toolchain | **1.100.1** — `README.md:23`, `CONTRIBUTING.md:169`, `docs/research/alternate-driver-support/04-ci-runner-infra.md:126` | Every `cargo` gate and the release build | `rustc --version` contains `rustc 1.100.1 ` |
-| rustfmt | component of 1.100.1 | `cargo fmt --all -- --check` | `rustup component list --installed` has `rustfmt-*` |
-| clippy | component of 1.100.1 | `cargo clippy ... -D warnings` | `rustup component list --installed` has `clippy-*` |
-| rust-src | component of 1.100.1 | `--all-features` build surface and no_std build paths in `cuda/` | `rustup component list --installed` has `rust-src` |
+| Rust toolchain | **1.101.0** (latest stable) — `README.md:23`, `CONTRIBUTING.md:169`, `openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md` | Every `cargo` gate and the release build | `rustc --version` contains `rustc 1.101.0 ` |
+| rustfmt | component of 1.101.0 | `cargo fmt --all -- --check` | `rustup component list --installed` has `rustfmt-*` |
+| clippy | component of 1.101.0 | `cargo clippy ... -D warnings` | `rustup component list --installed` has `clippy-*` |
+| rust-src | component of 1.101.0 | `--all-features` build surface and no_std build paths in `cuda/` | `rustup component list --installed` has `rust-src` |
 | Rust target | `x86_64-unknown-linux-gnu` | Default host target; the lane is Linux x86-64 | `rustc --print target-list` contains the target |
 | build-essential (`cc`, `make`, `ld`) | distro package (Debian) | Linking every crate; `cudarc`/`libloading` link C objects even without CUDA libs | `test -x "$(command -v cc)"` |
 | pkg-config | distro package | System-library discovery for build scripts | `test -x "$(command -v pkg-config)"` |
@@ -78,9 +78,10 @@ blocker.
 The architect asked specifically that the fleet image carry the engine's full
 Rust requirements. In full:
 
-- **Toolchain 1.100.1**, installed through rustup with an explicit toolchain
-  argument (not `stable`), and asserted in `rustc --version` at build time. The
-  recorded runs use 1.100.1 (`README.md:23`, `CONTRIBUTING.md:169`); it is a
+- **Toolchain 1.101.0** (latest stable), installed through rustup with an
+  explicit toolchain argument (not `stable`), and asserted in `rustc --version`
+  at build time. It matches the gate-wiring requirement
+  (`specs/aiggp-gate-wiring/spec.md`) and `README.md:23`; it is a
   working pin, not an enforced minimum.
 - **Components**: `rustfmt`, `clippy`, `rust-src`. `rustfmt` and `clippy` back
   the two lint-format gates; `rust-src` backs the all-features and no_std build
@@ -107,7 +108,7 @@ Rust requirements. In full:
 | --- | --- | --- |
 | Base image digest (`BASE_IMAGE`) | UNSET-OPERATOR | Pass a digest-pinned image (`debian@sha256:...`); this file pins the release (`13`) only |
 | `python3` version | UNSET-OPERATOR | Follows the base distro; pin the distro digest to pin it |
-| rustup-init version | UNSET-OPERATOR | Bootstrapped from `sh.rustup.rs`; the toolchain it installs is pinned to 1.100.1 and asserted |
+| rustup-init version | UNSET-OPERATOR | Bootstrapped from `sh.rustup.rs`; the toolchain it installs is pinned to 1.101.0 and asserted |
 | AIGGP clone commit integrity | Operator check | The build context `aiggp/` must be `git rev-parse HEAD` == `bf84edb05c5877e0add856210971ed1e63979251` before build; the Containerfile asserts the directory is present and non-empty, not its provenance |
 
 ## Notes on scope

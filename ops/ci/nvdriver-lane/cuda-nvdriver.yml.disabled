@@ -77,6 +77,11 @@ jobs:
           for field in watchdog power restart_alerts owner window recovery; do
             grep -qiE "^[[:space:]]*${field}:" "$readiness" \
               || not_run "readiness record lacks the $field field"
+            value="$(sed -nE "s/^[[:space:]]*${field}:[[:space:]]*//Ip" "$readiness" | head -1)"
+            case "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]' | tr -d ' ')" in
+              ""|todo|tbd|unset|unknown|none|no|false|0|n/a|pending|placeholder)
+                not_run "readiness record's $field field reads '$value' (empty or placeholder)" ;;
+            esac
           done
           mods="$(lsmod | awk 'NR>1 {print $1}')"
           echo "$mods" | grep -qx nvidia_rs \
@@ -89,31 +94,67 @@ jobs:
           for node in /dev/nvidiactl /dev/nvidia0 /dev/nvidia-uvm; do
             test -c "$node" || not_run "missing device node $node"
           done
-          # Stop conditions in the kernel log, fail closed: an unreadable log
-          # is NOT_RUN (the host's cleanliness cannot be proven), and the match
-          # reads a captured string through a here-string so a large ring
-          # buffer cannot turn the scan into a SIGPIPE miss.
+          # Stop conditions in the kernel log, fail closed: an unreadable or
+          # empty log is NOT_RUN (the host's cleanliness cannot be proven), and
+          # the match reads a captured string through a here-string so a large
+          # ring buffer cannot turn the scan into a SIGPIPE miss.
           dmesg_out=""
           dmesg_out="$(dmesg 2>&1)" \
             || not_run "kernel log unreadable; host stop conditions cannot be ruled out"
+          test -n "$dmesg_out" \
+            || not_run "kernel log is empty; host stop conditions cannot be ruled out"
           if grep -qiE 'Oops|Xid|Devinit DMA retained|GSP-RM not confirmed' <<<"$dmesg_out"; then
             not_run "host dmesg has a stop condition"
           fi
-          nvidia-smi -L
-          nvidia-smi --query-gpu=name,driver_version,compute_cap \
-            --format=csv,noheader | tee /tmp/gpu.txt
-          grep -q "${EXPECTED_COMPUTE_CAP}" /tmp/gpu.txt
-          awk -F, '{gsub(/ /,"",$2); print $2}' /tmp/gpu.txt \
-            | grep -q "^${DRIVER_PIN}"
+          # Device visibility and the driver pin, each recorded as NOT_RUN on
+          # its own failure (drv-lane-01) and compared by field, not by regex.
+          gpu_list=""
+          gpu_list="$(nvidia-smi -L 2>&1)" \
+            || not_run "nvidia-smi -L failed: $gpu_list"
+          test -n "$gpu_list" || not_run "no CUDA device is visible"
+          printf '%s\n' "$gpu_list"
+          gpu_row=""
+          gpu_row="$(nvidia-smi --query-gpu=name,driver_version,compute_cap \
+            --format=csv,noheader 2>&1)" \
+            || not_run "query-gpu failed: $gpu_row"
+          printf '%s\n' "$gpu_row" | tee /tmp/gpu.txt
+          gpu_cap="$(awk -F', *' '{print $3; exit}' <<<"$gpu_row" | tr -d ' ')"
+          test "$gpu_cap" = "$EXPECTED_COMPUTE_CAP" \
+            || not_run "compute capability observed '$gpu_cap', expected '$EXPECTED_COMPUTE_CAP'"
+          gpu_driver="$(awk -F', *' '{print $2; exit}' <<<"$gpu_row" | tr -d ' ')"
+          case "$gpu_driver" in
+            "${DRIVER_PIN}"*) ;;
+            *) not_run "driver version observed '$gpu_driver', expected prefix '$DRIVER_PIN'" ;;
+          esac
 
       - name: Toolchain probe
         run: |
           set -euo pipefail
-          rustc --version | grep -qx "rustc ${EXPECTED_RUST} (.*)"
-          cargo --version
-          cargo clippy --version
-          nvidia-smi --version
-          ldconfig -p | grep -E 'libcuda\.so\.1|libnvrtc\.so\.12'
+          not_run() {
+            {
+              echo "gate: NOT_RUN"
+              echo "owner: rustilio maintainers"
+              echo "reason: $1"
+              echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            } >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+            echo "::error::NOT_RUN: $1"
+            exit 1
+          }
+          rustc_out=""
+          rustc_out="$(rustc --version 2>&1)" || not_run "rustc not runnable: $rustc_out"
+          case "$rustc_out" in
+            "rustc ${EXPECTED_RUST} "*) ;;
+            *) not_run "toolchain observed '$rustc_out', expected rustc ${EXPECTED_RUST}" ;;
+          esac
+          echo "$rustc_out"
+          cargo --version || not_run "cargo not runnable"
+          cargo clippy --version || not_run "cargo clippy not runnable"
+          nvidia-smi --version || not_run "nvidia-smi not runnable (no userspace driver)"
+          libs="$(ldconfig -p 2>/dev/null || true)"
+          grep -q 'libcuda\.so\.1' <<<"$libs" \
+            || not_run "libcuda.so.1 is not in the loader cache (no CUDA userspace driver)"
+          grep -q 'libnvrtc\.so\.12' <<<"$libs" \
+            || not_run "libnvrtc.so.12 is not in the loader cache (no NVRTC)"
 
       - name: NVRTC loader/compile probe (not a Pascal proof)
         run: |
