@@ -48,7 +48,7 @@ A P5 or nvdriver-arm result SHALL be `PASS`, `FAIL` or `NOT_RUN`. `BLOCKED` SHAL
 ### Requirement: Execution stays on HOLD until separately approved
 <!-- id: p5-nv-04 -->
 
-No P5 device execution SHALL occur until the alternate-driver contract and the hardware are separately approved. Until then each affected row SHALL be `NOT_RUN`. A required owner or expiry that is absent SHALL be recorded as `BLOCKED: architect input (see evidence-governance-addenda)` and SHALL NOT be invented.
+No P5 device execution SHALL occur until the alternate-driver contract and the hardware are separately approved. Until then each affected row SHALL be `NOT_RUN`. A required owner or expiry that is absent SHALL be escalated to the owner named in the D-4 settlement (`openspec/changes/alternate-driver-support/sprint-plan.md`) and SHALL NOT be invented; the `BLOCKED: architect input` marker SHALL NOT be written, because the owner's 2026-12-26 ruling voids it as a decision gate.
 
 #### Scenario: Approval absent
 

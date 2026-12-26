@@ -165,13 +165,15 @@ The change is now executable without re-deriving the design:
 | `.../sprints/01..06-*.md` | self-contained per-sprint runbooks and commands |
 
 Sprint 01 is done. Sprints 02–06 are blocked on approved hardware, a dedicated
-GPU host/VM, or owner decisions D-4/D-5 — not on code. No agent should start a
+GPU host/VM, or the lane-promotion rule (D-5) — not on code. The owner decisions
+D-4..D-8 settled 2026-12-26 (`../sprint-plan.md`); no agent should start a
 sprint whose entry criteria are unmet; report `BLOCKED` with the named blocker.
 
 ## What is deliberately not claimed
 
 - No nvdriver + Pascal run exists. Hardware parity is `NOT_RUN` /
-  `BEHAVIOR-PENDING`, owner **TBD (D-4)**.
+  `BEHAVIOR-PENDING`, owner `rustilio maintainers`, expiry `2027-01-25`
+  (D-4 settled 2026-12-26).
 - The lane is not provisioned; its inventory entry is gated and disabled on
   [ci-node] (which has no GPU).
 - nvdriver's feature unlocks (P2P, BAR1, NVENC, ECC, tuning) do not help an
@@ -220,8 +222,8 @@ evidence list: [`01-nvdriver-platform.md`](01-nvdriver-platform.md) Sec.15 and
 
 | ID | Decision | Default |
 | --- | --- | --- |
-| D-4 | Owner and expiry of the hardware `NOT_RUN` row | anonymous → gate debt |
-| D-5 | Promote the nvdriver lane to blocking, and on which green run | advisory indefinitely |
+| D-4 | Owner and expiry of the hardware `NOT_RUN` row | settled 2026-12-26: owner `rustilio maintainers`, expiry `2027-01-25` |
+| D-5 | Promote the nvdriver lane to blocking, and on which green run | settled 2026-12-26: on a recorded first green run on the provisioned host |
 | D-6 | Archive this change after the research, or keep it active until a lane exists | keep active |
 | D-1 | Adopt `<!-- id: -->` markers for this capability (Phase 1) | **adopted for this capability**; other packages stay heading-only |
 | D-2 | Gate-config path, if Phase 2 is ever enabled | `openspec/gate-config.json` |

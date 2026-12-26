@@ -31,17 +31,24 @@ Rules:
   disposable guest on approved dedicated hardware, including the stock baseline
   and lane. Bare-metal qualification runs are forbidden. Require a verified
   watchdog, switched PDU, restart alerts, and a named owner with window and
-  recovery authority before opening a qualification window. The one exception is
-  the supervised fixture-parity class below, which runs attended on the dev host
-  under a run-start readiness record; switched-PDU reachability and
-  restart-counter alerts stay open and carried for that class, not its
-  prerequisites. No driver install or module load occurs outside the guest. The
-  alternate-driver contract requires separate user approval and does not have
-  it.
-- **Two-class device envelope.** A *supervised fixture-parity device-lane check*
-  is the one device class the envelope permits beyond ordinary runbook terms;
+  recovery authority before opening a qualification window. The supervised
+  fixture-parity class below and the supervised driver bring-up window class
+  (`openspec/changes/device-parity-window-2026-12-26/specs/device-qualification/spec.md`)
+  run attended on the dev host under a run-start readiness record; switched-PDU
+  reachability and restart-counter alerts stay open and carried for those
+  classes, not their prerequisites. No driver install or module load occurs in
+  any class except the supervised driver bring-up window, which is attended,
+  owner-authorized, single-device, restores the stock driver at close and may
+  never run with a model artifact or feed a P5, performance or model-parity
+  row. The alternate-driver contract requires separate user approval and does
+  not have it.
+- **Three-class device envelope.** A *supervised fixture-parity device-lane
+  check* is the device class the envelope permits beyond ordinary runbook terms;
   the supervised stock-lane window recorded in `docs/BENCH.md` is that class and
-  is not evidence for any row of this package. Every other device run is a
+  is not evidence for any row of this package. A *supervised driver bring-up
+  window* is the only class permitted to change the driver (the class that
+  measured the nvdriver fixture rows in `docs/BENCH.md`); it is not evidence for
+  any row of this package either. Every other device run is a
   *qualification run* — any run feeding a P5 gate row, a model-parity, quality or
   performance claim, every model-workload run and every unattended run — and
   begins only after a recorded safety approval names the approved host, work
@@ -307,8 +314,9 @@ Gate: 3/3 green; evidence bundle complete. Artifact: QA note + bundle.
   scans the inert relocated template and that the missing-prerequisite `NOT_RUN`
   half is neither asserted nor implemented, so `DONE` overclaimed. "no
   in-envelope device run" became "no qualification run" in `traceability.md`
-  (per the two-class envelope in the rules above; the supervised stock-lane
-  window in `docs/BENCH.md` is the other class and not evidence here). The three
+  (per the three-class envelope in the rules above; the supervised stock-lane
+  window and the supervised nvdriver bring-up window in `docs/BENCH.md` are the
+  two narrower classes and not evidence here). The three
   stale "dispatch-free G0 preflight … planned / does not exist yet" passages —
   task 2.4 here, `design.md`, and `sprints/02-proprietary-baseline.md` — now
   record the landed preflight and its measured offline matrix, while keeping

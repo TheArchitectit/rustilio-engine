@@ -92,7 +92,7 @@ jobs:
             || not_run "no readiness record supplied (set RUSTILIO_READINESS_RECORD)"
           test -r "$readiness" \
             || not_run "readiness record $readiness is not readable"
-          placeholder_tokens="|todo|tbd|tba|unset|unknown|none|no|false|0|na|n/a|null|nil|pending|placeholder|missing|absent|unconfigured|unverified|disabled|off|not|fill|fillme|xxx|temp|tobedone|later|"
+          placeholder_tokens="|todo|tbd|tbc|tba|unset|unknown|undefined|none|no|false|0|na|n/a|null|nil|pending|placeholder|missing|absent|unassigned|unconfigured|unverified|disabled|off|not|fill|fillme|xxx|temp|tobedone|tobedetermined|later|wip|awaiting|"
           for field in watchdog power restart_alerts owner window recovery; do
             grep -qiE "^[[:space:]]*${field}:" "$readiness" \
               || not_run "readiness record lacks the $field field"
@@ -102,13 +102,17 @@ jobs:
               }' "$readiness")" \
               || not_run "readiness record's $field field could not be read"
             # Normalize what YAML would read: lower-case, drop a trailing
-            # comment, drop quotes and punctuation-adjacent padding. Match the
-            # whole normalized string AND every whitespace-delimited word with
-            # its punctuation stripped against the placeholder list, so
-            # "TODO (fill in)", "(pending owner)", "- pending owner",
-            # "N/A owner", "rustilio TBD", "[TBD] maintainers" and a quoted
-            # "tbd." all reject, wherever the placeholder token sits.
-            value_lc="$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]' | tr -d '\t\r')"
+            # comment, drop quotes. Tabs and CR are handled as word
+            # separators, never deleted (deleting a tab would fuse
+            # "rustilio<TAB>TBD" into one token). Match the compact whole
+            # string, every whitespace-delimited word with its punctuation
+            # stripped, AND every punctuation-delimited word, so a
+            # placeholder anywhere in the value rejects whether it is
+            # separated by a space, a tab, a dash, a slash, a parenthesis or
+            # a comma: "TODO (fill in)", "(pending owner)", "- pending
+            # owner", "N/A owner", "rustilio TBD", "pending-owner",
+            # "fill_in", "[TBD] maintainers" and a quoted "tbd." all refuse.
+            value_lc="$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]' | tr -d '\r')"
             value_lc="${value_lc%%#*}"
             value_lc="$(printf '%s' "$value_lc" | tr -d '"'"'"'`')"
             whole="$(printf '%s' "$value_lc" | tr -cd 'a-z0-9')"
@@ -118,7 +122,23 @@ jobs:
             esac
             test -n "$whole" \
               || not_run "readiness record's $field field reads '$value' (empty or YAML null)"
-            words="$(printf '%s' "$value_lc" | tr -s ' \t' '\n')"
+            case "$placeholder_tokens" in
+              *"|$whole|"*)
+                not_run "readiness record's $field field reads '$value' (empty or placeholder)" ;;
+            esac
+            # Punctuation-delimited words: any run of non-alphanumerics
+            # separates ("pending-owner" -> pending + owner).
+            words="$(printf '%s' "$value_lc" | tr -cs 'a-z0-9' '\n')"
+            while IFS= read -r tok; do
+              test -n "$tok" || continue
+              case "$placeholder_tokens" in
+                *"|$tok|"*)
+                  not_run "readiness record's $field field reads '$value' (placeholder token '$tok')" ;;
+              esac
+            done <<<"$words"
+            # Whitespace-delimited words with interior punctuation stripped:
+            # keeps "N/A" -> na whole instead of the split n + a.
+            words="$(printf '%s' "$value_lc" | tr -s '[:space:]' '\n')"
             while IFS= read -r tok; do
               tok_alnum="$(printf '%s' "$tok" | tr -cd 'a-z0-9')"
               test -n "$tok_alnum" || continue
@@ -127,10 +147,6 @@ jobs:
                   not_run "readiness record's $field field reads '$value' (placeholder token '$tok')" ;;
               esac
             done <<<"$words"
-            case "$placeholder_tokens" in
-              *"|$whole|"*)
-                not_run "readiness record's $field field reads '$value' (empty or placeholder)" ;;
-            esac
           done
           mods="$(lsmod | awk 'NR>1 {print $1}')" \
             || not_run "cannot read the loaded module list (lsmod missing or failed)"
@@ -286,7 +302,7 @@ jobs:
             echo "- driver: $(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -1)"
             echo "- gpu: $(nvidia-smi -L 2>/dev/null | head -1)"
             if test -r "${ART}-check-cuda.log"; then
-              if grep -q 'max_abs_delta' "${ART}-check-cuda.log"; then
+              if grep -q 'prepared logits max_abs_delta' "${ART}-check-cuda.log"; then
                 echo "- device execution: occurred (fixture delta lines present in this run's check-cuda log)"
               else
                 echo "- device execution: not evidenced by this run's log (output produced, no fixture delta lines)"

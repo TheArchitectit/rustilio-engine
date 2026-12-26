@@ -36,9 +36,9 @@ to guess.
 | git | distro package | `cargo` git sources, the AIGGP clone context, the nvdriver check script's fetch | `test -x "$(command -v git)"` |
 | curl | distro package | rustup bootstrap, Node/gitleaks download at build time | `test -x "$(command -v curl)"` |
 | python3 + venv | distro `python3`, `python3-venv`; version UNSET-OPERATOR | The CPU oracle scripts run in a venv (`docs/qwen36-gguf.md:24-26`, `docs/smollm2.md:22-25`); the AIGGP suite calls python tools | `command -v python3`; `python3 -c 'import venv'` |
-| Node (LTS) | **20.20.2** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:126` | Runs the openspec CLI and the AIGGP `*.mjs` scanners | `node --version` equals `v20.20.2` |
-| gitleaks | **8.30.1** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:126`; `05-spec-guardrails-aiggp.md` (secret-validation, `gitleaks 8.30.1`) | The `secret-validation` gate scans the pushed range | `gitleaks version` equals `8.30.1` |
-| openspec CLI | **1.14.3** — `05-spec-guardrails-aiggp.md:933` (`@fission-ai/openspec@1.14.3`); `04-ci-runner-infra.md:126` | `openspec validate <change> --strict` / `openspec validate --all --strict` (`CONTRIBUTING.md`, sections "The method: OpenSpec first" and "A worked change: an 88-byte row across a page boundary") | `openspec --version` contains `1.14.3` |
+| Node (LTS) | **20.20.2** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:139-140` | Runs the openspec CLI and the AIGGP `*.mjs` scanners | `node --version` equals `v20.20.2` |
+| gitleaks | **8.30.1** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:139-140`; `05-spec-guardrails-aiggp.md` (secret-validation, `gitleaks 8.30.1`) | The `secret-validation` gate scans the pushed range | `gitleaks version` equals `8.30.1` |
+| openspec CLI | **1.14.3** — `05-spec-guardrails-aiggp.md:933` (`@fission-ai/openspec@1.14.3`); `04-ci-runner-infra.md:139-140` | `openspec validate <change> --strict` / `openspec validate --all --strict` (`CONTRIBUTING.md`, sections "The method: OpenSpec first" and "A worked change: an 88-byte row across a page boundary") | `openspec --version` contains `1.14.3` |
 | AIGGP framework | commit **bf84edb05c5877e0add856210971ed1e63979251** — `CONTRIBUTING.md`, section "Optional: the guardrail tooling" | DevGate gate tooling (`guardrails-scan.mjs`, `regression_check.py`, `silent-success-scan.sh`) | `/opt/devgate` exists and is non-empty; `COPY aiggp/` from the context |
 | runner user / PATH | `runner` (uid/gid 1001), `CARGO_HOME`/`RUSTUP_HOME` under `/home/runner`, `.cargo/bin` first in `PATH` | Jobs run unprivileged; `cargo` must resolve for `runner` | `cargo`/`rustc` resolve on `PATH`; `settings.toml` and `cargo/bin` exist |
 | WORKDIR | `/work`, owned by `runner` | Matches the runner work-dir convention | `install -d` then `WORKDIR /work` |
@@ -70,7 +70,7 @@ The suite runs on the same image. It needs the tools above plus the framework at
 - The framework at `/opt/devgate` (commit above) is the DevGate tooling itself.
 
 A missing tool makes its gate `NOT_RUN` with a named blocker, not a pass or
-waiver (`CONTRIBUTING.md`). Building this image is how the operator removes the
+waiver (`CONTRIBUTING.md`, section "Optional: the guardrail tooling"). Building this image is how the operator removes the
 blocker.
 
 ## Rust requirements

@@ -3,9 +3,11 @@
 **Status:** offline work is done and recorded 2026-12-22
 (`docs/qa/2026-12-22-resident-activations.md`). The hardware exit gate — an
 approved device run with actual metrics and zero exit — is **NOT_RUN**; blocker:
-hardware hold / decision D-4 open. The checked boxes record offline CPU,
-tooling and compilation work; they do not satisfy the device exit. No owner or
-expiry is recorded here.
+the hardware hold and the absent alternate-driver contract approval; a
+qualification run needs recorded safety approval on an approved host. The D-4
+settlement (owner `rustilio maintainers`, expiry `2027-01-25`, settled
+2026-12-26) owns the row. The checked boxes record offline CPU,
+tooling and compilation work; they do not satisfy the device exit.
 
 ## 1. Plan and CPU oracle
 - [x] Reproduce Drop 02 gates against its pinned commit.

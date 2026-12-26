@@ -7,7 +7,7 @@
 | device-qualification / "Device qualification follows recorded safety approval on a stock driver" | MODIFIED (three run classes; no new ids) | `specs/device-qualification/spec.md`; `docs/GPU-PLAN.md` | inspected (spec delta + plan amendment) — the delta is the proof of the rule change; the run evidence below is evidence, not a qualification |
 | gpu-cell-separation / gpu-cell-01..04 | unaffected, exercised | `openspec/changes/evidence-governance-addenda/specs/gpu-cell-separation/spec.md` | every row in `docs/BENCH.md` names cell A16 and its lane; no row is cross-credited between lanes (gpu-cell-04) |
 | p5-nvdriver-gate / p5-nv-01..05 | unaffected, NOT_RUN | `openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md` | this window's runs feed no P5 row; the supervised classes may not be cited as P5 controls |
-| alternate-driver-support / drv-lane-* | unaffected | `openspec/changes/alternate-driver-support/` | the supervised bring-up window measured the nvdriver fixture gate on this cell (`docs/BENCH.md`); it ran no lane job and installs nothing the lane contract may check — the lane's own rows stay NOT_RUN and are never credited from this window |
+| alternate-driver-support / drv-lane-* | unaffected | `openspec/changes/alternate-driver-support/` | the supervised bring-up window measured the nvdriver fixture gate on this cell (`docs/BENCH.md`) by installing and loading the driver on the dev host — exactly what the lane contract forbids the lane to do — and ran no lane job; the lane's own rows stay NOT_RUN and are never credited from this window |
 
 ## Evidence index
 

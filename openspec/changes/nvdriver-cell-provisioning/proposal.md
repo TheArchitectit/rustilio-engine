@@ -26,8 +26,8 @@ requires (driver audit item 9).
 Owner decision D-4 was open ("name the owner and expiry for the hardware
 `NOT_RUN` row", `docs/GPU-PLAN.md`, section "Plan amendments and ratified
 requirements", item 2): the hardware `NOT_RUN` dispositions
-carry the `BLOCKED: architect input (see evidence-governance-addenda)` marker
-with no owner or expiry. The owner settles it in this package (2026-12-26):
+had carried the `BLOCKED: architect input (see evidence-governance-addenda)`
+marker with no owner or expiry. The owner settles it in this package (2026-12-26):
 owner `rustilio maintainers`, expiry `2027-01-25` (re-review or the first
 nvdriver cell window, whichever comes first). The owner also settles D-5, D-6,
 D-7 and D-8 the same day (`alternate-driver-support/sprint-plan.md`), and rules the

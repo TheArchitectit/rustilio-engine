@@ -95,10 +95,12 @@ Cut from `9b3367cf03e8d9568f65b9f7b8795dea8050c319` (the 2026-12-26 label and
 closure corrections commit); registered `new-this-wave` in
 `openspec/SHA-PROVENANCE.md` against that base.
 
-The two device classes (a supervised fixture-parity device-lane check and a
-qualification run) are defined in
+The three device classes (a qualification run, a supervised fixture-parity
+device-lane check and a supervised driver bring-up window) are defined in
 `openspec/changes/device-parity-window-2026-12-26/specs/device-qualification/spec.md`
-and carried in `openspec/changes/alternate-driver-support/tasks.md`. Every
-window row above is a qualification-class run: full envelope, stock
-pre-provisioned driver, no driver install/load/reset outside the disposable
-guest, and a recorded safety approval first.
+and carried in `openspec/changes/alternate-driver-support/tasks.md`. Every row
+noted as a qualification-class run above is one: full envelope, stock
+pre-provisioned driver, no driver install/load/reset, and a recorded safety
+approval first. The lane's own window must obey the qualification class; the
+measured dev-cell nvdriver rows come from the supervised driver bring-up
+window and deliver no lane row.

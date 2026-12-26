@@ -219,7 +219,8 @@ neither the matrix nor the historical function qualifies the 16 GiB Ada target.
 
 **G2 — stock Pascal baseline (alternate-driver-support sprint 02).** This is the
 research-control cell (D-REV-3): the research baseline on the proprietary Pascal
-path, after D-4 names the hardware `NOT_RUN` owner and expiry. It is **not**
+path, after the D-4 settlement (owner `rustilio maintainers`, expiry
+`2027-01-25`) plus an approved host and safety approval. It is **not**
 P5.1a: P5.1a is the product stock fixture, independent after all P0 and D-LI-05
 on a separately approved host. A G2 pass does not discharge P5.1a and a P5.1a
 pass does not discharge G2; they are different cells and gates. Pass: exit 0 and

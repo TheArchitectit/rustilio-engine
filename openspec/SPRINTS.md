@@ -25,8 +25,9 @@ instruction. Enabling or scheduling the workflow is a separate reviewed step.
 
 Decided GPU priority, not execution approval: the [GPU plan](../docs/GPU-PLAN.md)
 makes Rust `nvdriver` the lead engineering target under the unchanged userspace,
-with the stock driver kept as the control. No D-4/D-5 or D-LI-05/07 decision
-changes and no hardware step is approved. The alternate driver requires a
+with the stock driver kept as the control. Owner decisions D-4..D-8 settled
+2026-12-26 (see the Owner decisions table below and the lane sprint-plan); no
+D-LI-05/07 decision changes and no hardware step is approved. The alternate driver requires a
 separate contract approval it does not have. Under D-REV-4 (below) a same-cell
 nvdriver PASS is a hard requirement of every P5 qualification, in addition to the
 stock P5.1a/b controls; execution stays blocked until the contract and hardware

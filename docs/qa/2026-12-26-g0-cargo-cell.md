@@ -14,14 +14,16 @@ touched, and no parity claim is made.
 ## Toolchain cell (measured)
 
 ```text
-rustc 1.100.1 (20ddd0171 2026-11-25)     # the CI-pinned toolchain
+rustc 1.100.1 (20ddd0171 2026-11-25)     # the recorded run toolchain (the pin at the time)
 cargo 1.100.1 (3acc79c0c 2026-11-05)
 clippy 0.1.100 (20ddd01716 2026-11-25)
 rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
 ```
 
-The `rustfmt` and `clippy` components were added to the pinned 1.100.1
-toolchain for this cell; `rustfmt` had been absent, which is why the formatting
+The `rustfmt` and `clippy` components were added to the then-pinned 1.100.1
+toolchain for this cell (dated note 2026-12-26: the project toolchain is now
+Rust `1.101.0`; 1.100.1 is the toolchain these results were measured with, not
+the current pin); `rustfmt` had been absent, which is why the formatting
 gate had never been run there. `1.97.1` is also installed; the two toolchains
 agree on every result below except where stated.
 

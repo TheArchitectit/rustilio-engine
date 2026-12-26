@@ -4,7 +4,7 @@ The post-commit independent audit owns every tick. Six boxes are checked, all
 written by the independent audits: three on inspected evidence (static
 inventory, stub removal, ledger rebuild) and three on the measured cell (the
 offline test matrix, clippy, and the cell record — the 2026-12-26 tick write). The cargo-evidence pause is over as of
-2026-12-26: the pinned 1.100.1 toolchain ran the full matrix on this host
+2026-12-26: the recorded 1.100.1 toolchain ran the full matrix on this host
 (77 passed / 0 failed / 2 ignored, clippy both forms clean, fmt clean), and the
 measured cell is recorded in `docs/qa/2026-12-26-g0-cargo-cell.md`; the current
 toolchain is Rust `1.101.0` and this matrix has not been re-run under it. The rows
@@ -43,7 +43,7 @@ audit closes them. The ticks are the audit's to write.
 
 ## Post-commit audit gaps (2026-12-25, corrections recorded; rows stay open)
 
-- [ ] Route the explicit `compile-ptx` path through the preflight. Implemented on code at this commit: `compile_ada_ptx` (`src/cuda.rs:31`) runs the preflight first after the soname anchor (`src/cuda.rs:36-41`), before the pin attempt (`src/cuda.rs:42-44`) and before its multi-toolkit/no-pin arm reaches `CudaContext::new(0)` (`src/cuda.rs:52`) and `ctx.load_module` through `nvrtc_compat::select` (`src/cuda.rs:62-66`), so drv-pf-01 now covers that explicit CUDA request. The unreachable empty-candidate arm is deleted; the preflight owns that refusal. Code and tests are statically reviewed. Evidence: measured 2026-12-26 — the full matrix including the `preflight` targets runs green on the pinned toolchain (`docs/qa/2026-12-26-g0-cargo-cell.md`).
+- [ ] Route the explicit `compile-ptx` path through the preflight. Implemented on code at this commit: `compile_ada_ptx` (`src/cuda.rs:31`) runs the preflight first after the soname anchor (`src/cuda.rs:36-41`), before the pin attempt (`src/cuda.rs:42-44`) and before its multi-toolkit/no-pin arm reaches `CudaContext::new(0)` (`src/cuda.rs:52`) and `ctx.load_module` through `nvrtc_compat::select` (`src/cuda.rs:62-66`), so drv-pf-01 now covers that explicit CUDA request. The unreachable empty-candidate arm is deleted; the preflight owns that refusal. Code and tests are statically reviewed. Evidence: measured 2026-12-26 — the full matrix including the `preflight` targets runs green on the recorded toolchain (`docs/qa/2026-12-26-g0-cargo-cell.md`).
 - [ ] Give drv-pf-07 an observing test. Implemented on code at this commit: a process-level test drives the built binary with an unparseable `RUSTILIO_CUDA_DRIVER` and asserts the `CUDA parity PASS` line is absent from stdout and stderr while the process exits non-zero. The `compile-ptx` arm forces the env parse and also names `preflight/driver-identity`; the `check-cuda` arm observes only a process-boundary refusal with no parity line, because `Cuda::new`'s library-presence gate (`src/cuda.rs:87`) precedes the preflight on a host without libcuda. The old `refusals_carry_no_parity_line` Display assertion stays as the API half and is no longer the observation. Evidence: measured 2026-12-26 — `preflight_bin_test`'s process test passes in the matrix run (`docs/qa/2026-12-26-g0-cargo-cell.md`).
 - [ ] Name the pin and each candidate path in NVRTC refusals. Implemented on code at this commit: `resolve_nvrtc` formats the pinned path into the pin-stage refusal and each ordered candidate path with its blocker into the generation-stage refusal, and both refusals are variant-forced to `Error::Backend` through `staged_backend`, so a seam error variant cannot change the family. Evidence: measured 2026-12-26 — the pin-naming tests pass in the matrix run (`docs/qa/2026-12-26-g0-cargo-cell.md`).
 - [ ] Close the post-commit audit residuals recorded in `traceability.md`. Resolved on code at this commit: the exact pin-stage prefix assertion in drv-pf-06s2, the always-run driver-string parse-error arm test, the preflight spec tags drv-pf-10..12, the `staged()` NVRTC variant invariant (via `staged_backend`, pinned at both NVRTC stages by a fail-closed `DriverNvrtc` double), the path-free `FakeNvrtc` so named paths can only come from `resolve_nvrtc`, the coverage map naming the isolating pin-naming test, the ignored discovery test asserting the selected candidate canonicalizes to the fixture, the corrected tests header, the two `#[ignore]`d compile-success tests moved with the process test into `tests/preflight_bin_test.rs` (keeping `tests/preflight.rs` under the touched-file size limit), and the rebuilt proof ledger. Evidence: measured 2026-12-26 -- every residual's
@@ -60,7 +60,7 @@ single-toolkit cell (`docs/qa/2026-12-26-g0-cargo-cell.md`).
 
 ## Re-adjudication (2026-12-26) — cargo pause over, table states re-derived
 
-With the full matrix measured on the pinned toolchain
+With the full matrix measured on the recorded toolchain
 (`docs/qa/2026-12-26-g0-cargo-cell.md`), the closure table in
 `specs/driver-offline-preflight/spec.md` was re-derived row by row. No box in
 this file is ticked by this section; the only code change it rests on is
