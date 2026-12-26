@@ -226,9 +226,12 @@ tree exits 0.
     coerces a truthy value into a different regex and skips a falsy
     `forbidden_context` entirely (dropping its suppression). A `pattern` that
     is null or mistyped is now named separately from a missing one, and
-    `forbidden_context` — optional; an explicit JSON null means no context,
-    matching the scanner's truthy guard — must otherwise be a non-empty
-    string.
+    `forbidden_context` — optional; an explicit JSON null is the one accepted
+    no-context form (the scanner's truthy guard skips it and every other
+    falsy value too), while `''`, `false` and `0` fail closed rather than
+    being coerced or silently treated as absent; any other present value must
+    be a non-blank string (a whitespace-only suppression would void nearly
+    every hit).
     Measured after the fix: the three shapes the audit proved pass-fail-open
     (`{"pattern":"foo","forbidden_context":7}`, the context-only rule,
     `{"pattern":null,"forbidden_context":"safe"}`) each fail closed by name;
@@ -272,19 +275,65 @@ tree exits 0.
     compiles to a real regex in both engines. The emptiness test is now
     `== ""`, and a whitespace-only `forbidden_context` is still rejected
     because that suppression would void nearly every hit.
-  - **The zero-compiled guard rejected the scanner's documented off-switch
+  - **The zero-compiled guard rejected the scanner's supported off shape
     (LOW; one of two refuters dissented).** A disable-only overlay (every
-    entry `enabled: false`) is how a bundled rule is turned off — the merge
-    keeps the bundled baseline — so the guard fired on a supported shape, not
-    on an inert rule. With the per-rule checks in place it had no other
-    reachable case; it is removed, and a disable-only overlay is pinned as a
-    passing test.
+    entry `enabled: false`) is the supported off shape for a bundled rule —
+    the same-id merge replacement plus the scanner's `enabled !== false`
+    filter — so the guard fired on a supported shape, not on an inert rule.
+    With the per-rule checks in place it had no other reachable case; it is
+    removed, and a disable-only overlay is pinned as a passing test.
   - **The previous record overstated the `forbidden_context` contract and the
     falsy-value clause (two LOWs).** Explicit JSON null is accepted (the
     truthy guard skips it) and a falsy `pattern` is coerced, not dropped; the
     bullet is reworded accordingly.
-  Two findings were refuted: the falsy `forbidden_context` rejection (it is
-  the deliberate suppression-void fail-closed) and the scope note's 8-of-45
-  figure at the release SHA (it matches the 5.1 record). Measured after the
-  fix: suite green, gate line unchanged, the coercion and overflow shapes
-  fail closed by name. No task row changed state; no requirement changed.
+  - **Three documentation corrections landed in the same commit outside this
+    file.** The 53→62 two-step count note and its three inline rewrites in
+    `openspec/changes/alternate-driver-support/tasks.md` (with its
+    `sprint-plan.md` route row and `sprints/01-research-and-wiring.md` gate
+    list), the scenario-location attribution in that same dated note, and the
+    `openspec/changes/evidence-governance-addenda/tasks.md` scope note moved
+    to the file end so the 2026-12-25 audit's subsections stay contiguous.
+    The eight confirmed findings are these three plus the five itemised
+    above.
+  Two findings were refuted: the `forbidden_context` falsy-value rejection
+  (deliberate strictness, not a suppression-void — JSON null is the one
+  accepted no-context form and `''`/`false`/`0` fail closed; the
+  suppression-void rationale names only the whitespace-only shape, which
+  stays rejected) and the scope note's 8-of-45 figure at the release SHA (it
+  matches the 5.1 record). Measured after the fix: suite green, gate line
+  unchanged, the coercion and overflow shapes fail closed by name. No task
+  row changed state; no requirement changed.
+
+- 2026-12-26 — post-commit audit of `ec4baff`, 5 findings raised, 5
+  confirmed (four unrefuted by either refuter; one with one of two refuters
+  dissenting), none refuted by both. All five are record-level; no code
+  defect and no requirement change. The audit re-measured and upheld the
+  underlying counts: 53 packages at the release SHA (8 pinned / 45
+  recorded-no-citations), the five delta-bearing packages and the 58/4
+  pre-fix intermediate at `11200f8`, 62/62 at `ec4baff`, and the gate's
+  measured shapes (explicit null accepted; `''`, `' '`, `false` and `0`
+  rejected). Corrections landed here and in
+  `openspec/changes/alternate-driver-support/tasks.md`:
+  - The previous record's "8 confirmed" itemised only five; the three
+    documentation corrections it landed outside this file are now named in
+    the added bullet above.
+  - The `forbidden_context` contract sentence said "non-empty string" where
+    the gate requires non-blank, and called the explicit-null acceptance a
+    match for "the scanner's truthy guard" although that guard skips every
+    falsy value; the sentence now names null as the one accepted no-context
+    form and `''`/`false`/`0` as fail-closed.
+  - The refuted falsy-value finding's rationale conflated falsy values with
+    the whitespace-only suppression-void shape; it is reworded to deliberate
+    strictness with the whitespace-only shape named separately.
+  - "Documented off-switch" was an uncited adjective — no DevGate document
+    names the disable-only overlay as the off switch; it is now the
+    supported off shape backed by the `enabled !== false` filter and same-id
+    merge replacement, and the matching comment in
+    `tests/test_prevention.py` is aligned.
+  - The dated note in `alternate-driver-support/tasks.md` cited "its
+    design.md records exactly that" for the scenario location; the location
+    is recorded in the package's `proposal.md` and `traceability.md`
+    (design.md's own wording untouched).
+  No task row changed state; no tagged block rewritten; the
+  `FAIL-DRV-INLINE-FLAG` registry row's errata list is unchanged. gitleaks
+  remains `NOT_RUN` (binary absent).

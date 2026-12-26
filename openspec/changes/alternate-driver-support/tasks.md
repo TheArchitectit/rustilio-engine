@@ -272,7 +272,7 @@ Gate: 3/3 green; evidence bundle complete. Artifact: QA note + bundle.
   validator's `skip_specs: true` remedy and closed that 4 to zero.
   `external-audit-wave3-corrections`' added gate-integrity scenario lives in
   the `product-evidence` spec package, not in its own specs directory (its
-  design.md records exactly that). The historical numbers (53/53 at the
+  proposal.md and traceability.md record exactly that). The historical numbers (53/53 at the
   close-out, 52 packages at the original recorded run, the 58/4 pre-fix
   intermediate) stay as the record of those runs; every current-head claim is
   corrected inline to 62/62.

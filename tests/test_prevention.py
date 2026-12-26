@@ -484,7 +484,7 @@ class PatternRuleGateTests(unittest.TestCase):
                  "severity": "warning"}])
             self.assertEqual([], pattern_rule_gate_errors(root))
             root = self._root_with_rules(tmp, [{"rule_id": "PREVENT-029", "enabled": False}])
-            self.assertEqual([], pattern_rule_gate_errors(root))  # documented off-switch
+            self.assertEqual([], pattern_rule_gate_errors(root))  # supported off shape
 
     def test_pattern_must_be_a_non_empty_string(self):
         with tempfile.TemporaryDirectory() as tmp:
