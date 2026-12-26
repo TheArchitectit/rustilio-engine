@@ -25,11 +25,31 @@ fn take_calls() -> Vec<(Option<CString>, c_int)> {
     std::mem::take(&mut *CALLS.lock().unwrap())
 }
 
+/// The non-null sentinel handle the accepting doubles return and the tests
+/// compare against. Never dereferenced; `null_mut` stays reserved for the
+/// failure path.
+fn sentinel_handle() -> *mut c_void {
+    std::ptr::dangling_mut::<c_void>()
+}
+
+/// Held for the whole of each loader-recording test and released when that
+/// test ends. The harness runs tests on parallel threads while the recorder
+/// above is process-global, so unserialized tests interleave their pushes
+/// and drains (measured: 13 of 40 parallel runs failed with cross-test
+/// payloads). Acquisition also drains residue a previously failed test left
+/// behind, so a panic in one test cannot pollute the next.
+fn isolated() -> std::sync::MutexGuard<'static, ()> {
+    static SERIAL: Mutex<()> = Mutex::new(());
+    let guard = SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    take_calls();
+    guard
+}
+
 /// Answers the versioned name only, so a match proves the alias is tried
 /// first and a mismatch proves the direct forward.
 unsafe extern "C" fn accepting_loader(name: *const c_char, flags: c_int) -> *mut c_void {
     match record(name, flags) {
-        Some(name) if name.as_bytes() == b"libcuda.so.1" => 1 as *mut c_void,
+        Some(name) if name.as_bytes() == b"libcuda.so.1" => sentinel_handle(),
         _ => std::ptr::null_mut(),
     }
 }
@@ -42,7 +62,7 @@ unsafe extern "C" fn accepting_path_alias_loader(name: *const c_char, flags: c_i
         bytes == b"libcuda.so.1" || bytes.ends_with(b"/libcuda.so.1")
     });
     if answered {
-        1 as *mut c_void
+        sentinel_handle()
     } else {
         std::ptr::null_mut()
     }
@@ -143,9 +163,10 @@ fn alias_rewrite_counts_the_terminator_against_the_buffer() {
 // spec: drv-sel-07
 #[test]
 fn interposer_forwards_the_alias_first_then_the_original_name() {
+    let _guard = isolated();
     let name = CString::new("libcuda.so").unwrap();
     let handle = interposed_open(accepting_loader, name.as_ptr(), 0x102);
-    assert_eq!(handle, 1 as *mut c_void);
+    assert_eq!(handle, sentinel_handle());
     assert_eq!(
         take_calls(),
         vec![(Some(CString::new("libcuda.so.1").unwrap()), 0x102)]
@@ -177,9 +198,10 @@ fn interposer_forwards_the_alias_first_then_the_original_name() {
 // spec: drv-sel-07
 #[test]
 fn interposer_preserves_the_directory_prefix_and_non_utf8_bytes() {
+    let _guard = isolated();
     let name = CString::new(b"/x/\xff/libcuda.so".to_vec()).unwrap();
     let handle = interposed_open(accepting_path_alias_loader, name.as_ptr(), 0x7);
-    assert_eq!(handle, 1 as *mut c_void);
+    assert_eq!(handle, sentinel_handle());
     assert_eq!(
         take_calls(),
         vec![(
@@ -193,10 +215,11 @@ fn interposer_preserves_the_directory_prefix_and_non_utf8_bytes() {
 /// one byte more forwards the original name and the alias is never tried.
 #[test]
 fn interposer_forwards_unchanged_when_the_alias_exceeds_the_stack_bound() {
+    let _guard = isolated();
     let max_dir = ALIAS_BUFFER_BYTES - DRIVER_ALIAS.len() - 1;
     let fits = CString::new(format!("{}/libcuda.so", "a".repeat(max_dir - 1))).unwrap();
     let handle = interposed_open(accepting_path_alias_loader, fits.as_ptr(), 0x3);
-    assert_eq!(handle, 1 as *mut c_void);
+    assert_eq!(handle, sentinel_handle());
     let calls = take_calls();
     assert_eq!(calls.len(), 1, "the alias is opened alone");
     let called = calls[0].0.as_ref().expect("a name was passed");
