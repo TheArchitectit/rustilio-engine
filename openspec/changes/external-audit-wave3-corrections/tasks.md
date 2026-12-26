@@ -408,3 +408,21 @@ tree exits 0.
   the gate-summary claims. Ticks applied: none — no commit in the pair made
   any task row genuinely complete, and no NOT_RUN or hardware-pending
   evidence was promoted. No task files were edited by the audit.
+
+- 2026-12-26 — follow-up single-auditor pass over `7227c40` (Release
+  v0.1.0-alpha.14), `c64272e` (the nvdriver re-verification record) and
+  `8fcd5f6` (the audit/registry records). Verdict PASS WITH FINDINGS,
+  process-only: exactly one `## Latest alpha:` heading remains, the demoted
+  alpha.13 body is byte-identical to its tagged text, the release-note
+  spot-checks all trace to the named commits, the lightweight tag resolves
+  directly to `7227c40`, the tagged postcheck PASSes with the labelled
+  window-count-28 recovery warning and the following HEAD correctly counts
+  `count=2`. The public hardware claims in `c64272e` trace line-by-line to
+  the three `check-cuda` logs (byte-identical outputs, 14 zero deltas and
+  five EOS-terminated generations each) and the gitignored measured record;
+  the both-addenda check is strictly append-only (25 + 24 added lines, 0
+  deleted); no refuter verdicts were invented; D-REV-1 passed on all 165
+  added lines. The sole finding is the audit-generated proof-ledger
+  timestamp drift, restored by the lead. Ticks applied: none — dev-cell
+  hardware evidence does not deliver the unprovisioned CI lane, and no row
+  otherwise newly satisfied its evidence requirement.

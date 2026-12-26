@@ -399,3 +399,19 @@ New row:
 | Finding | Severity | Location | Issue | Disposition | Coverage |
 | --- | --- | --- | --- | --- | --- |
 | PROC-07 | MAJOR | workstream: release cadence | Window #14 ran to 28 counted changes against limit=5 during the automatic post-commit audit-correction cascade before any tag closed it; the gate's candidate refusal was the designed recovery stop | closed by the maintainer-authorized lightweight tag `v0.1.0-alpha.14` at `7227c40` (postcheck PASS `count=0`, labelled `recovered an overrun: window count=28 reached limit=5`); no history rewritten, no gate waived | release tags close windows before further change packages; every audit outcome leads to a commit, never an unbounded correction cascade without a cut |
+
+### 2026-12-26 (later) — PROC-03 documentation disposition and the 1.101.0 matrix (append-only)
+
+- **PROC-03 documentation disposition → satisfied.** The main documentation
+  already names the current stable toolchain: `docs/ALPHA.md:82`,
+  `CONTRIBUTING.md:169` and `docs/claude-code.md:4-7` state Rust 1.101.0
+  (latest stable, not an enforced minimum). The previously unmeasured
+  1.101.0 engine matrix is now measured green end-to-end on that toolchain
+  (`docs/qa/2026-12-26-stable-1101-matrix.md`; the strict no-exception
+  clippy condition in the alternate-driver-support tasks is satisfied
+  without any code edit).
+- **1.101.0 engine gates, second recording.** Same day's measured record:
+  44/0/0 default, 174/0/108 all-features, 77/0/2 cuda matrix,
+  32 passed/1 ignored chat-api lib, clippy/fmt/release green. This is the
+  closure recording for the caveat the alpha.14 note's `44040e6`/`2b4b855`
+  toolchain sentences left open.
