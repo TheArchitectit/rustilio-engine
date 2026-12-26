@@ -94,18 +94,26 @@ cargo build --locked --release --all-features
 openspec validate --all --strict          # 63/63 at the current head (53/53 when recorded; corrected 2026-12-26)
 ```
 
-On this host the Rust commands above are `NOT_RUN` under the current toolchain
-(Rust 1.101.0): no measured 1.101.0 cell exists here. The recorded cargo cell
-(`docs/qa/2026-12-26-g0-cargo-cell.md`) ran the full matrix under the recorded
-1.100.1 toolchain; the 1.101.0 engine matrix is unmeasured. `openspec validate
+On this host the Rust commands above are now **measured green** under the
+current toolchain (Rust 1.101.0), closing the previously unmeasured 1.101.0
+engine matrix: `docs/qa/2026-12-26-stable-1101-matrix.md` records the full
+gate set of 2026-12-26 (default 44 passed / 0 failed / 0 ignored;
+all-features 174 passed / 0 failed / 108 ignored; `--features cuda`
+77 passed / 0 failed / 2 ignored; `cuda,local-chat-api --lib` 32 passed /
+1 ignored; both recorded clippy forms clean; `cargo fmt --all -- --check`
+clean; `cargo build --locked --release --all-features` green). The recorded
+cargo cell (`docs/qa/2026-12-26-g0-cargo-cell.md`) remains the 1.100.1
+measurement of the same matrix. `openspec validate
 --all --strict` passed at the close-out (53/53 at that head; 52 packages
 at the original recorded run; corrected 2026-12-26 — "at the current head"
-was stale, the count is 63/63 at this head). Run the Rust gates on a host with a trusted
-toolchain; the `-A clippy::needless_range_loop` exception covers only the
-pre-existing `src/strata_native_index/gqa.rs:148` on rustc 1.97.1. Whether that
-lint fires under the current toolchain is unmeasured: run there without `-A`
-and require zero warnings; if it fires, re-derive the exception on measured
-evidence rather than assuming. Do not edit pre-existing code to silence a local-only lint.
+was stale, the count is 63/63 at this head). The
+`-A clippy::needless_range_loop` exception covers only the pre-existing
+`src/strata_native_index/gqa.rs:148` on rustc 1.97.1; under 1.101.0 the lint
+does not fire — measured 2026-12-26 with the strict all-features clippy run
+**without** `-A` returning zero warnings, the exact condition this section
+asked for, so no re-derived exception and no pre-existing code edit were
+needed. On a 1.97.1 host the historical exception and its original
+measurement still apply.
 
 (b) DevGate gates — run with a physical `.devgate/` at the repository root:
 
@@ -127,7 +135,7 @@ pass. `NOT_RUN` is not green and must never be reported as a pass.
 | Sprint | State | Exit gate |
 | --- | --- | --- |
 | 00 Provenance gate | WIRED — no live PASS recorded in this change's committed evidence | A recorded `PASS` line from a live refresh and an `--expect` handoff |
-| 01 Research and wiring | DONE on historical green evidence (`828b9cd`); the 1.101.0 engine matrix is unmeasured (the recorded 1.100.1 matrix is green) | Historical Sprint 01 gates green at their recorded head; OpenSpec 63/63 at the current head (53/53 at the recorded close-out; corrected 2026-12-26); the recorded 1.100.1 full matrix is green on this host (`docs/qa/2026-12-26-g0-cargo-cell.md`) and the 1.101.0 engine matrix is unmeasured |
+| 01 Research and wiring | DONE on historical green evidence (`828b9cd`); the 1.101.0 engine matrix is measured green (2026-12-26, `docs/qa/2026-12-26-stable-1101-matrix.md`; the recorded 1.100.1 matrix is also green) | Historical Sprint 01 gates green at their recorded head; OpenSpec 63/63 at the current head (53/53 at the recorded close-out; corrected 2026-12-26); the recorded 1.100.1 full matrix is green on this host (`docs/qa/2026-12-26-g0-cargo-cell.md`) and the 1.101.0 full gate set is measured green at the current head |
 | 02 Proprietary Pascal baseline | BLOCKED — needs approved hardware access | `CUDA parity PASS` on sm_61 under the proprietary driver in the approved VFIO guest |
 | 03 VFIO nvdriver experiment | BLOCKED on G1 PASS, 02 PASS and unapproved alternate contract | H1 PASS, or FAIL at a documented boundary; a boundary is never green |
 | 04 Lane provisioning | BLOCKED on 03 + infra owner | Runner online with only `gpu-nvdriver` |
@@ -176,8 +184,8 @@ evidence until its note exists.
 Verification (re-run, do not trust this list):
 
 ```sh
-# The recorded 1.100.1 matrix is green on this host; re-run on the current
-# 1.101.0 toolchain to close the unmeasured 1.101.0 engine matrix.
+# The recorded 1.100.1 matrix is green on this host, and the current 1.101.0
+# toolchain re-run is measured green 2026-12-26 (docs/qa/2026-12-26-stable-1101-matrix.md).
 cargo test --locked --test driver --test driver_lane_policy   # 16 + 4
 # DevGate-only: run with the physical .devgate/ at the repository root; otherwise
 # record NOT_RUN with the blocker.

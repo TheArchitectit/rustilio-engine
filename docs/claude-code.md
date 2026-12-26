@@ -2,7 +2,8 @@
 
 This is the maintainer's pass over a change before handoff. The default path
 uses Linux x86-64; the current toolchain is Rust `1.101.0` (latest stable; the
-recorded engine runs were built with `1.100.1`), which is not an
+full engine gate set is measured green on it — `qa/2026-12-26-stable-1101-matrix.md`
+— and the earlier `1.100.1` runs remain recorded), which is not an
 enforced minimum. No GPU, CUDA libraries or downloaded weights are needed.
 Dependencies are fetched on the first build; after that the path needs no
 network. Device and pinned-model steps are not part of this pass.

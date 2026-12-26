@@ -1,8 +1,8 @@
 # Sprint plan — alternate-driver-support
 
 **State:** active. Sprint 00 is wired (no live PASS recorded in this change's
-committed evidence); 01 is DONE on historical green evidence (`828b9cd`) with the
-current-head Rust gate `NOT_RUN` because the 1.101.0 engine matrix is unmeasured (the recorded 1.100.1 matrix is green); 02–06 are blocked on
+committed evidence); 01 is DONE on historical green evidence (`828b9cd`) and the
+current-head Rust gates are measured green on Rust 1.101.0 (2026-12-26, `docs/qa/2026-12-26-stable-1101-matrix.md`), closing the previously unmeasured 1.101.0 engine matrix (the recorded 1.100.1 matrix is also green); 02–06 are blocked on
 hardware, infra, or an owner decision.
 **Work queue:** [`tasks.md`](tasks.md). A checked box there is the only
 completion truth. This file is the route and the handoff map.
@@ -67,9 +67,10 @@ completion truth. This file is the route and the handoff map.
   `spec_traceability.py --require-dispositions`). The diff base is `6c90caa`;
   `--all` differs in semantics from the diff gate (old `915/900` pre-existing),
   and this head has 8 unresolved scanner findings, so those gates are not
-  green. Rust gates are `NOT_RUN` on the 1.101.0 toolchain this host now carries
-  (`docs/qa/2026-12-26-g0-cargo-cell.md` is green on the recorded 1.100.1);
-  the 1.101.0 engine matrix is the unmeasured item.
+  green. Rust gates are measured green on the 1.101.0 toolchain this host
+  carries (2026-12-26, `docs/qa/2026-12-26-stable-1101-matrix.md`;
+  `docs/qa/2026-12-26-g0-cargo-cell.md` remains green on the recorded 1.100.1),
+  so the 1.101.0 engine matrix is no longer an unmeasured item.
 - The writer of a sprint is not its only validator. At sprint end, run the
   independent audit role (fresh session) against the produced artifacts and the
   gate commands. The audit reports `PASS`, `PASS WITH FINDINGS`, or `FAIL`.

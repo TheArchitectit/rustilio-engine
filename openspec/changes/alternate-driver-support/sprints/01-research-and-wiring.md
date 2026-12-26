@@ -38,7 +38,7 @@ run-start SHA is refreshed and recorded separately, never taken from this base.
 
 ## Verification (re-run; do not trust this list)
 
-Rust re-runs are `NOT_RUN` only because the 1.101.0 engine matrix is unmeasured (the recorded 1.100.1 matrix is green); the OpenSpec
+Rust re-runs are measured green on the current 1.101.0 toolchain (2026-12-26, `docs/qa/2026-12-26-stable-1101-matrix.md`: default 44/0/0, all-features 174 passed / 0 failed / 108 ignored, both clippy forms plus the strict no-exception form clean, fmt clean, release build green; the recorded 1.100.1 matrix is also green); the OpenSpec
 CLI is present:
 
 ```sh
