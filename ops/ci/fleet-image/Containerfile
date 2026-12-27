@@ -22,6 +22,11 @@
 # TheArchitectit/AIGGP-Agentic-Framework at AIGGP_COMMIT (below). The framework
 # is never vendored into the engine tree (PREVENT-SUB-001); it is copied in from
 # the build context and kept out of version control.
+#
+# The build context MUST also contain `runner/`: the registered actions-runner
+# directory (config.sh, run.sh, bin/) for the runner identity this image serves,
+# taken from the operator's runner store (e.g. /var/lib/devgate/runner-<ver>).
+# Each fleet host builds its own image with its own registration.
 
 ARG BASE_IMAGE=debian:13-slim
 FROM ${BASE_IMAGE}
@@ -68,6 +73,7 @@ RUN set -eux; \
         git \
         curl \
         xz-utils \
+        libicu-dev \
         python3 \
         python3-venv; \
     rm -rf /var/lib/apt/lists/*
@@ -136,6 +142,10 @@ RUN set -eux; \
     rm -f /tmp/rustup-init.sh; \
     chown -R runner:runner /home/runner/.cargo /home/runner/.rustup
 
+# --- runner payload ----------------------------------------------------------
+COPY runner/ /home/runner/
+RUN chown -R runner:runner /home/runner
+
 # --- WORKDIR -----------------------------------------------------------------
 RUN set -eux; \
     install -d -o runner -g runner /work
@@ -169,7 +179,17 @@ RUN set -eux; \
     test -x "$(command -v gitleaks)"; \
     test -d /opt/devgate; \
     node -e "const ts = require('/opt/devgate/node_modules/typescript'); \
-        if (typeof ts.createSourceFile !== 'function' || !ts.ScriptTarget) process.exit(1)"
+        if (typeof ts.createSourceFile !== 'function' || !ts.ScriptTarget) process.exit(1)"; \
+    ldconfig -p | grep -q 'libicu'
+
+# --- The runner listener must actually start ---------------------------------
+# The .NET listener FailFasts without an ICU package (observed 2026-12-27 when
+# the actions-runner base stopped shipping one). A smoke start catches that at
+# build time instead of a crash-looping service.
+RUN set -eux; \
+    out="$(timeout 8 /home/runner/bin/Runner.Listener --version 2>&1 || true)"; \
+    printf '%s' "$out" | grep -vq 'Couldn.t find a valid ICU'; \
+    printf '%s' "$out" | grep -vq 'FailFast'
 
 # --- No kernel / DKMS / module content --------------------------------------
 RUN set -eux; \
