@@ -1,0 +1,17 @@
+{
+  "set": "P0.1a",
+  "claim_id": "claim-20261227T000000Z",
+  "agent": "claude-code",
+  "operator": "TheArchitectit",
+  "branch": "work/openspec-p01-baseline",
+  "base": "research/alternate-driver-support",
+  "started_at": "2026-12-27T00:00:00Z",
+  "status": "complete",
+  "blocker": null,
+  "reviewer": "independent-audit-session",
+  "reviewer_note": "openspec/changes/product-evidence/reviews/2026-12-27-p01a.md",
+  "evidence": [
+    "openspec/changes/product-evidence/ledger.md"
+  ],
+  "notes": "Recorded after the fact so the claim index and the map agree. The ledger pin is public history; the pre-scrub labels are historical only."
+}
