@@ -229,7 +229,10 @@ text decoder blocks.
 
 Finding: 27 of the 34 touched requirements carried no `<!-- id: -->` marker and
 no `#### Closure` table, contrary to this addendum's "one requirement with one
-id". For those packages the split-off requirements were given slug-scheme ids;
+id". Of the seven that did carry both, only five are in the queued 22
+(`drv-pf-04`, `gate-wire-05`, `product-measurement-02/03/04`); the other two
+(`drv-sel-07`, `ops-sha-04`) are not queued. For the marker-less packages the
+split-off requirements were given slug-scheme ids;
 the original requirements keep their headings and were **not** given invented
 id markers (O-REV-7 mints new ids; it does not re-register existing
 requirements), and no closure row was invented. The audit therefore counts
