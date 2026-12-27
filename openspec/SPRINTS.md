@@ -277,6 +277,12 @@ Owner rulings (engineering owner, 2026-12-25):
   candidate mode. An over-limit batch is refused, not warned.
 - **O-REV-6** — Token-budget conflict behavior follows the code: a conflicting
   `max_completion_tokens` / `max_tokens` pair is rejected.
+- **O-REV-7** (settles X-01) — Requirement id convention: new ids follow the
+  recorded D-1 scheme (one prefix per the change slug, two-digit index), as the
+  2026-12-27 registration pass applied it. The legacy hand-clipped ids
+  (`drv-sel`, `drv-pf`, `drv-lane`, `td`, `ev-env`, `gate-wire`, `ops-sha`,
+  `p5-nv`, `gpu-cell`, `nvrtc-sel`, `gate-int`, …) stay grandfathered and are
+  not renamed. Owner ruling 2026-12-27. X-02 (D-REV-2 scope) remains open.
 
 ## Starting a new active change
 

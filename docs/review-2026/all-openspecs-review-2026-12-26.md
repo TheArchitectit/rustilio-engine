@@ -159,6 +159,10 @@ nvdriver cell.
 18. **Systemic LOW housekeeping wave** — the remaining packages share "no ids,
     recorded-no-citations, unregistered"; batch into one addendum once the
     owner settles X-01 (id convention) and X-02 (D-REV-2 scope).
+    *Settled 2026-12-27 (owner ruling O-REV-7): X-01 is closed — new ids follow
+    the recorded D-1 change-slug scheme, legacy hand-clipped ids stay
+    grandfathered. X-02 remains open; the housekeeping wave's id and
+    registration half is unblocked.*
 
 ## How this record is consumed
 
