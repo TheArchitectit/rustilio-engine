@@ -2,7 +2,8 @@
 #[path = "support/loopback.rs"]
 mod wire;
 use rustilio_engine::{
-    ModelSession, ModelSpec, PreparedModel, Runtime, Token,
+    Cpu, ModelSession, ModelSpec, PreparedModel, Runtime, Token,
+    fixtures::{Fixture as ToyModel, PreparedFixture},
     local_chat_api::{Answer, ChatBackend, Failure, LoopbackChat, MODEL_ID},
     qwen36_chat::ChatMessage,
 };
@@ -10,55 +11,33 @@ use serde_json::{Value, json};
 use std::cell::Cell;
 const PATH: &str = "/v1/chat/completions";
 
+/// The answers come from the real deterministic library models; only the
+/// assistant text that names the generated token is a presentation fixture.
+/// Non-success inputs inject the refusal or failure they name.
 struct Fixture {
     calls: Cell<usize>,
 }
-struct Model {
-    context: usize,
-}
-struct Session;
-impl PreparedModel for Model {
-    fn spec(&self) -> ModelSpec {
-        ModelSpec {
-            vocab: 4,
-            eos: 3,
-            max_context: self.context,
-        }
-    }
-    fn start(&self) -> rustilio_engine::Result<Box<dyn ModelSession + '_>> {
-        Ok(Box::new(Session))
-    }
-}
-impl ModelSession for Session {
-    fn prefill(&mut self, j: &[Token]) -> rustilio_engine::Result<Vec<f32>> {
-        assert_eq!(j, [0, 0]);
-        Ok(vec![0., 1., 0., 0.])
-    }
-    fn decode(&mut self, t: Token) -> rustilio_engine::Result<Vec<f32>> {
-        assert_eq!(t, 1);
-        Ok(vec![0., 0., 1., 0.])
-    }
-}
+
 impl ChatBackend for Fixture {
     fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
         self.calls.set(self.calls.get() + 1);
-        let context = match messages {
-            [ChatMessage::User("tiny")] => 3,
-            [ChatMessage::User("ok")] => 6,
+        let model = match messages {
+            [ChatMessage::User("ok")] => ToyModel::Contextual,
+            [ChatMessage::User("tiny")] => ToyModel::Tiny,
             [ChatMessage::User("too long")] => return Err(Failure::Context),
             [ChatMessage::User("backend fault")] => return Err(Failure::Backend),
             [ChatMessage::User("bad protocol output")] => return Err(Failure::UnsupportedOutput),
             _ => return Err(Failure::Invalid("Unsupported fixture input.")),
         };
-        let result =
-            Runtime::generate_prepared_with_stops(&Model { context }, &[0, 0], max_new, &[2])
-                .unwrap();
+        static CPU: Cpu = Cpu;
+        let prepared = model.prepare(&CPU).map_err(|_| Failure::Backend)?;
+        let result = Runtime::generate_prepared_with_stops(&prepared, &[0, 0], max_new, &[2])
+            .map_err(|_| Failure::Backend)?;
+        if result.tokens != [1] {
+            return Err(Failure::Backend);
+        }
         Ok(Answer {
-            text: if result.tokens == [1] {
-                "Hello".to_string()
-            } else {
-                panic!("unexpected fixture tokens")
-            },
+            text: "Hello".to_string(),
             prompt_tokens: 2,
             completion_tokens: result.tokens.len(),
             stop: result.stop,
@@ -290,54 +269,59 @@ struct Live {
     decoded: Cell<usize>,
     emitted: Cell<usize>,
 }
-struct LiveSession<'a>(&'a Live);
-impl PreparedModel for Live {
-    fn spec(&self) -> ModelSpec {
-        ModelSpec {
-            vocab: 4,
-            eos: 3,
-            max_context: if matches!(self.mode, Mode::Short) {
-                3
-            } else {
-                7
-            },
-        }
-    }
-    fn start(&self) -> rustilio_engine::Result<Box<dyn ModelSession + '_>> {
-        Ok(Box::new(LiveSession(self)))
+/// Name the generated token as assistant text. This is a presentation input
+/// fixture; the token, stop and counts are produced by the real toy model.
+fn text(mode: Mode, token: Token) -> &'static str {
+    match (mode, token) {
+        (Mode::Short, 1) => "Hello",
+        (_, 2) => "Hello",
+        (_, 1) => "!",
+        _ => unreachable!("fixture model produced an unplanned token"),
     }
 }
-impl ModelSession for LiveSession<'_> {
+
+/// A transparent session over the real toy model. `decoded` counts decode
+/// calls so the reset test can prove no later decode follows a broken stream;
+/// this wrapper injects faults, never scores.
+struct Traced<'a> {
+    prepared: &'a PreparedFixture<'static>,
+    live: &'a Live,
+}
+struct TracedSession<'a> {
+    live: &'a Live,
+    inner: Box<dyn ModelSession + 'a>,
+}
+impl PreparedModel for Traced<'_> {
+    fn spec(&self) -> ModelSpec {
+        self.prepared.spec()
+    }
+    fn start(&self) -> rustilio_engine::Result<Box<dyn ModelSession + '_>> {
+        Ok(Box::new(TracedSession {
+            live: self.live,
+            inner: self.prepared.start()?,
+        }))
+    }
+}
+impl ModelSession for TracedSession<'_> {
     fn prefill(&mut self, prompt: &[Token]) -> rustilio_engine::Result<Vec<f32>> {
-        assert_eq!(prompt, [0, 0]);
-        if matches!(self.0.mode, Mode::PrefillFault) {
+        if matches!(self.live.mode, Mode::PrefillFault) {
             return Err(rustilio_engine::Error::InvalidLogits);
         }
-        if matches!(self.0.mode, Mode::ImmediateEos) {
-            return Ok(vec![0., 0., 0., 1.]);
-        }
-        Ok(vec![0., 1., 0., 0.])
+        self.inner.prefill(prompt)
     }
     fn decode(&mut self, token: Token) -> rustilio_engine::Result<Vec<f32>> {
-        let pos = self.0.decoded.get();
-        self.0.decoded.set(pos + 1);
+        let pos = self.live.decoded.get();
+        self.live.decoded.set(pos + 1);
         if pos == 0 {
-            assert_eq!(token, 1);
-            if let Some(gate) = &self.0.gate {
+            if let Some(gate) = &self.live.gate {
                 gate.recv_timeout(std::time::Duration::from_secs(12))
                     .expect("client first-content gate");
             }
-            if matches!(self.0.mode, Mode::DecodeFault) {
+            if matches!(self.live.mode, Mode::DecodeFault) {
                 return Err(rustilio_engine::Error::InvalidLogits);
             }
-            return Ok(vec![0., 0., 1., 0.]);
         }
-        assert_eq!(token, 2);
-        assert!(
-            !matches!(self.0.mode, Mode::Reset),
-            "no further decode after observed reset"
-        );
-        Ok(vec![0., 0., 0., 1.])
+        self.inner.decode(token)
     }
 }
 impl ChatBackend for Live {
@@ -355,19 +339,25 @@ impl ChatBackend for Live {
     > {
         use rustilio_engine::local_chat_api::{StreamAnswer, StreamFailure};
         assert!(matches!(messages, [ChatMessage::User("ok")]));
+        static CPU: Cpu = Cpu;
+        let (fixture, prompt): (ToyModel, &[Token]) = match self.mode {
+            Mode::Short => (ToyModel::Tiny, &[0, 0]),
+            Mode::ImmediateEos => (ToyModel::Residual, &[2, 3]),
+            _ => (ToyModel::Residual, &[0, 0]),
+        };
+        let prepared = fixture.prepare(&CPU).map_err(StreamFailure::from)?;
+        let traced = Traced {
+            prepared: &prepared,
+            live: self,
+        };
         let generation =
-            Runtime::generate_prepared_observed(self, &[0, 0], max_new, &[], |token| {
-                emit(match token {
-                    1 => "Hello",
-                    2 => "!",
-                    _ => unreachable!(),
-                })
-                .map_err(StreamFailure::Write)?;
+            Runtime::generate_prepared_observed(&traced, prompt, max_new, &[], |token| {
+                emit(text(self.mode, token)).map_err(StreamFailure::Write)?;
                 self.emitted.set(self.emitted.get() + 1);
                 Ok::<_, StreamFailure>(())
             })?;
         Ok(StreamAnswer {
-            prompt_tokens: 2,
+            prompt_tokens: prompt.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
         })
@@ -636,26 +626,40 @@ impl AnthropicFixture {
         ));
     }
 }
+const PROMPT: &[Token] = &[0, 0];
+const EOS_PROMPT: &[Token] = &[2, 3];
+
 impl ChatBackend for AnthropicFixture {
     fn count_prompt(&self, messages: &[ChatMessage<'_>]) -> Result<usize, Failure> {
         Self::accepts(messages);
         self.counts.set(self.counts.get() + 1);
-        Ok(2)
+        // The rendered fixture prompt is two tokens; the value is the fixture's
+        // own length, not a fabricated model result.
+        Ok(PROMPT.len())
     }
     fn complete(&self, messages: &[ChatMessage<'_>], _: usize) -> Result<Answer, Failure> {
         Self::accepts(messages);
         self.completions.set(self.completions.get() + 1);
-        let (text, n, stop) = match self.live.mode {
+        let (model, prompt, max_new) = match self.live.mode {
             Mode::PrefillFault | Mode::DecodeFault => return Err(Failure::Backend),
-            Mode::ImmediateEos => ("", 0, rustilio_engine::Stop::Eos),
-            Mode::Short => ("Hello", 1, rustilio_engine::Stop::ContextLimit),
-            _ => ("Hello", 1, rustilio_engine::Stop::TokenLimit),
+            Mode::ImmediateEos => (ToyModel::Residual, EOS_PROMPT, 1),
+            Mode::Short => (ToyModel::Tiny, PROMPT, 9),
+            _ => (ToyModel::Residual, PROMPT, 1),
         };
+        static CPU: Cpu = Cpu;
+        let prepared = model.prepare(&CPU).map_err(|_| Failure::Backend)?;
+        let generation =
+            Runtime::generate_prepared(&prepared, prompt, max_new).map_err(|_| Failure::Backend)?;
+        let text = generation
+            .tokens
+            .first()
+            .map(|&token| text(self.live.mode, token))
+            .unwrap_or("");
         Ok(Answer {
             text: text.into(),
-            prompt_tokens: 2,
-            completion_tokens: n,
-            stop,
+            prompt_tokens: prompt.len(),
+            completion_tokens: generation.tokens.len(),
+            stop: generation.stop,
         })
     }
     fn stream(

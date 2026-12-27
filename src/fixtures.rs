@@ -16,6 +16,10 @@ pub enum Fixture {
     Bigram,
     Residual,
     Contextual,
+    /// The contextual scoring rule with a three-token context. It is a real
+    /// deterministic model used to exercise the request-boundary limit without
+    /// shrinking a mock's specification.
+    Tiny,
 }
 
 #[derive(Clone, Copy)]
@@ -54,6 +58,19 @@ impl Fixture {
             Self::Bigram => "bigram",
             Self::Residual => "residual",
             Self::Contextual => "contextual",
+            Self::Tiny => "tiny",
+        }
+    }
+
+    /// The model-scope specification. Every fixture shares the vocabulary and
+    /// EOS; `Tiny` carries a three-token context for boundary coverage.
+    pub fn model_spec(self) -> ModelSpec {
+        ModelSpec {
+            max_context: match self {
+                Self::Tiny => 3,
+                _ => SPEC.max_context,
+            },
+            ..SPEC
         }
     }
 
@@ -68,7 +85,7 @@ impl Fixture {
                 Layer::AddInput,
                 Layer::Linear(Projection::ResidualHead.weights()?),
             ],
-            Self::Contextual => &[Layer::Linear(Projection::ContextHead.weights()?)],
+            Self::Contextual | Self::Tiny => &[Layer::Linear(Projection::ContextHead.weights()?)],
         };
         Ok(PreparedFixture {
             model: self,
@@ -93,7 +110,7 @@ impl FixtureRunner for Unprepared<'_> {
         let project = |key: Projection, vector: &[f32]| self.0.matvec(key.weights()?, vector);
         match fixture {
             Fixture::Bigram => project(Projection::Bigram, input),
-            Fixture::Contextual => project(Projection::ContextHead, input),
+            Fixture::Contextual | Fixture::Tiny => project(Projection::ContextHead, input),
             Fixture::Residual => {
                 let mut hidden = project(Projection::Up, input)?;
                 for value in &mut hidden {
@@ -156,7 +173,7 @@ impl<R: FixtureRunner> FixtureSession<R> {
                 const EMBED: [[f32; 2]; 4] = [[-1., -1.], [0., 2.], [2., 0.], [0., 2.]];
                 &EMBED[token as usize]
             }
-            Fixture::Contextual => match token {
+            Fixture::Contextual | Fixture::Tiny => match token {
                 // BOS predicts 1 or 2 depending on parity of earlier 1s. Other tokens predict EOS.
                 BOS if self.odd_ones => &[0., 1., 0.],
                 BOS => &[1., 0., 0.],
@@ -188,7 +205,7 @@ impl<R: FixtureRunner> ModelSession for FixtureSession<R> {
 
 impl Model for Fixture {
     fn spec(&self) -> ModelSpec {
-        SPEC
+        self.model_spec()
     }
     fn start<'a>(&'a self, backend: &'a dyn Backend) -> Result<Box<dyn ModelSession + 'a>> {
         Ok(Box::new(FixtureSession::new(*self, Unprepared(backend))))
@@ -200,7 +217,7 @@ impl Model for Fixture {
 
 impl PreparedModel for PreparedFixture<'_> {
     fn spec(&self) -> ModelSpec {
-        SPEC
+        self.model.model_spec()
     }
     fn start(&self) -> Result<Box<dyn ModelSession + '_>> {
         Ok(Box::new(FixtureSession::new(
