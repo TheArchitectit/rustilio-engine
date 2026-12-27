@@ -1,4 +1,4 @@
-// spec: drv-sel-07
+// spec: drv-sel-07, cuda-loader-interposer-bound-01, cuda-loader-interposer-bound-02
 //! Interposed `dlopen` so an unversioned `libcuda.so` lookup binds the real
 //! driver soname `libcuda.so.1`.
 //!
