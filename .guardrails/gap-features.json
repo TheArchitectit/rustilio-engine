@@ -202,6 +202,14 @@
     "sha256": "9bddef06a374b2b72111af92691db10944a1c2a48d77dbfaac9cb86cd043593c"
    },
    "note": "document-side binding registered 2026-12-27: the RECORD-state requirement's closure cell names this document, which states the rule and names the requirement id (F8); the citation is not circular (F3). Added under the manifest's 2026-12-27 scope extension beyond the original six evidence-governance deltas."
+  },
+  {
+   "id": "inkling2-global-prelude-02",
+   "implementation": {
+    "path": "docs/inkling2-global-prelude.md",
+    "sha256": "950ca1084e26500173cbee42cfc2b8842486a7b8ab37f93e7d036fd0d593b826"
+   },
+   "note": "document-side binding registered 2026-12-27: the RECORD-state requirement's closure cell names this document, which states the rule and names the requirement id (F8); the citation is not circular (F3). Added under the manifest's 2026-12-27 scope extension beyond the original six evidence-governance deltas."
   }
  ]
 }

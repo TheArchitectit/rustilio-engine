@@ -8,4 +8,6 @@ On `[10, 50, 4096, 8901, 50]`, all 240 ordered expert selections and 69,120 hidd
 
 **Unadjusted intermediate evidence:** the full chain has two key short-convolution elements outside that same criterion, worst absolute error 0.053139. In the largest case the prior raw K projections 3.929688692 and 3.929646024 are on opposite sides of BF16 midpoint 3.9296875. The stored values differ by one BF16 step; the dynamic tap amplifies that difference. Providing the same independent upstream inputs directly to the global operator passes the unchanged K-convolution bound, worst absolute error 0.0005881. In the chained trace, after accounting only for the measured BF16 history differences at the two failed elements, the largest residual is 0.0001116. The full chain's two raw intermediate mismatches are not claimed to pass. Value convolution, dynamic tap projections, attention, routing, MLP and final outputs pass without correction.
 
+Requirement id: inkling2-global-prelude-02 (registered 2026-12-27).
+
 Run `PYTHON=<python with gguf and numpy> bash scripts/check-inkling2-global.sh`. It rebuilds independent GGUF/FP64 NumPy references from exact ranges. No loop-visit, tokenizer, full logits, generation, whole-file startup, native `.strata`, actual upstream execution, or GPU proof is included.
