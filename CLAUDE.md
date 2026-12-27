@@ -226,3 +226,7 @@ work also lands it. The default sequence, after the wrapped pre-push gates run:
    commits, pushes, cadence tags, verification and the audit — is the agent's
    own job. Documentation and README-only updates are pushed directly, with no
    pull request.
+
+## Fix-commit verification (2026-12-27, PROC-11)
+
+A fix commit's message is written only after the fix is verified ON DISK: write the file first, then every fix assertion re-reads the file from disk, then the message names what was read back. An in-memory assertion is not a verification.
