@@ -14,6 +14,23 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
 
 **Status: alpha.** It is not yet a supported model runner, and it makes no speed or fit claim. The full 10.47 GB model pack has never been run end to end.
 
+### Where the work stands (2026-12-27)
+
+- The engine's CUDA fixture kernels run on the 16 GiB Ada qualification cell:
+  three fixtures generate and stop at real EOS on the `cuda` backend.
+- The real-toolkit NVRTC pair passes 2/2 on both installed toolkits (CUDA 13.x
+  and the 12.4 pin) after the discovery assertion was made requirement-
+  conformant on a multi-toolkit host.
+- The owned portfolio is measured: 13 of 16 manifest rows digested (455.8 GB
+  whole-file SHA-256, per-shard joins recorded); the three compact decoders are
+  absent and unmeasured.
+- The first workload contract ran and recorded **FAIL**: no servable path for
+  the owned model families (the runtime is pinned to one prototype pack). The
+  corpus is frozen and the independent CPU reference produced its numbers on
+  the same artifact (reference-side only; not an engine claim).
+- The engine still runs no owned model end-to-end. The full 10.47 GB pack has
+  still never been run. No speed or fit claim is made.
+
 To try it, [run three CPU fixtures](#quickstart) from a clean checkout. No GPU or model download needed.
 
 ## Where the ideas come from

@@ -126,3 +126,20 @@ check-local owns the release cadence (O-REV-5: an over-limit batch is refused),
 the floors and the fixtures; the suite owns the AIGGP gates. One checkout per
 session: never share a checkout with another session, and verify every push by
 the ref's new sha.
+
+## README and release cadence (2026-12-27)
+
+The README is a standing deliverable, not a one-time write. Two rules:
+
+1. **At every release cut** (the O-REV-5 cadence: when the window reaches its
+   limit, the release closes it), update the README's status and
+   reference-check lines to the measured state of that window — what ran, what
+   failed, what is measured. The release note's README summary is mandatory
+   (the alpha-releases requirement), and the cut and the README update land in
+   the same commit. README and documentation-only updates are pushed directly
+   (no pull request).
+2. **At every measured milestone** (a contract execution, a device-cell result,
+   a portfolio measurement), add a dated line to the README's status section
+   before the milestone's evidence is cited anywhere else. Claims stay scoped:
+   a reference-side number is a reference-side number; the README makes no
+   speed or fit claim the engine has not measured itself.
