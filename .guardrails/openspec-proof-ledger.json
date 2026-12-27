@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T18:06:23Z",
+ "generated": "2026-12-27T18:18:32Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -61,7 +61,7 @@
      },
      {
       "path": "scripts/run-aiggp-gates.sh",
-      "sha256": "355fef4c9ff3892ff32594763546421352a298bd2f679626a0af3602971cb3bb",
+      "sha256": "9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957",
       "lines": [
        2
       ]
@@ -82,7 +82,7 @@
     "sources": [
      {
       "path": "scripts/run-aiggp-gates.sh",
-      "sha256": "355fef4c9ff3892ff32594763546421352a298bd2f679626a0af3602971cb3bb",
+      "sha256": "9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957",
       "lines": [
        2
       ]
@@ -102,7 +102,7 @@
     "sources": [
      {
       "path": "scripts/run-aiggp-gates.sh",
-      "sha256": "355fef4c9ff3892ff32594763546421352a298bd2f679626a0af3602971cb3bb",
+      "sha256": "9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957",
       "lines": [
        2
       ]
@@ -131,7 +131,15 @@
    },
    "gate-wire-05": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/run-aiggp-gates.sh",
+      "sha256": "9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957",
+      "lines": [
+       2
+      ]
+     }
+    ]
    }
   },
   "alpha-releases": {
@@ -170,67 +178,195 @@
    },
    "alpha-release-discipline-06": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-07": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-08": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-09": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-10": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-11": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-12": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-13": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-14": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-15": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-16": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-17": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-18": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-19": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-20": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-21": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-22": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
@@ -242,13 +378,29 @@
    },
    "alpha-release-discipline-24": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    }
   },
   "anthropic-local-messages": {
    "qwen36-anthropic-local-messages-01": {
     "spec": "openspec/changes/qwen36-anthropic-local-messages/specs/anthropic-local-messages/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/local_chat_api/anthropic.rs",
+      "sha256": "8f5cd582a63c3ffa228e4553ea1ba4cc9e5afa7e3b4823f51c12e289df517298",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "artifact-lifecycle": {
@@ -320,11 +472,27 @@
   "cuda-driver-selection": {
    "cuda-loader-interposer-bound-01": {
     "spec": "openspec/changes/cuda-loader-interposer-bound/specs/cuda-driver-selection/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/cuda_soname.rs",
+      "sha256": "3c6dc1b0f468b3f2e6e8d9889cff005cc6298bdff65b8be5e8196ae2110c4c71",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "cuda-loader-interposer-bound-02": {
     "spec": "openspec/changes/cuda-loader-interposer-bound/specs/cuda-driver-selection/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/cuda_soname.rs",
+      "sha256": "3c6dc1b0f468b3f2e6e8d9889cff005cc6298bdff65b8be5e8196ae2110c4c71",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "drv-sel-01": {
     "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
@@ -452,7 +620,7 @@
     "sources": [
      {
       "path": "src/cuda_soname.rs",
-      "sha256": "5561a01386be9dea43cf679e2f1f312c0d7d82dc2f4c6c8bc1dc3349067d8eac",
+      "sha256": "3c6dc1b0f468b3f2e6e8d9889cff005cc6298bdff65b8be5e8196ae2110c4c71",
       "lines": [
        1
       ]
@@ -975,83 +1143,195 @@
   "inkling2-coda-continuation": {
    "inkling2-coda-continuation-01": {
     "spec": "openspec/changes/inkling2-coda-continuation/specs/inkling2-coda-continuation/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/coda_entry.rs",
+      "sha256": "4399988765babb20fc3e63989660090a2b670958721102550049afe98119e887",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-coda-entry": {
    "inkling2-coda-entry-01": {
     "spec": "openspec/changes/inkling2-coda-entry/specs/inkling2-coda-entry/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/coda_entry.rs",
+      "sha256": "4399988765babb20fc3e63989660090a2b670958721102550049afe98119e887",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-coda-exit": {
    "inkling2-coda-exit-01": {
     "spec": "openspec/changes/inkling2-coda-exit/specs/inkling2-coda-exit/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/coda_entry.rs",
+      "sha256": "4399988765babb20fc3e63989660090a2b670958721102550049afe98119e887",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-coda-head-link": {
    "inkling2-coda-head-link-01": {
     "spec": "openspec/changes/inkling2-coda-head-link/specs/inkling2-coda-head-link/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/coda_entry.rs",
+      "sha256": "4399988765babb20fc3e63989660090a2b670958721102550049afe98119e887",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-coda-q8": {
    "inkling2-coda-q8-01": {
     "spec": "openspec/changes/inkling2-coda-q8/specs/inkling2-coda-q8/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/coda_entry.rs",
+      "sha256": "4399988765babb20fc3e63989660090a2b670958721102550049afe98119e887",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-coda-tail-static": {
    "inkling2-coda-tail-static-01": {
     "spec": "openspec/changes/inkling2-coda-tail-static/specs/inkling2-coda-tail-static/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/coda_entry.rs",
+      "sha256": "4399988765babb20fc3e63989660090a2b670958721102550049afe98119e887",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-first-core-global": {
    "inkling2-first-core-global-01": {
     "spec": "openspec/changes/inkling2-first-core-global/specs/inkling2-first-core-global/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/layer_zero.rs",
+      "sha256": "f7d18b53ba7665c17f4fdc40f8197b1fba12e872c81d08e85c13d34a1b8b3832",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-first-core-static": {
    "inkling2-first-core-static-01": {
     "spec": "openspec/changes/inkling2-first-core-static/specs/inkling2-first-core-static/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/layer_zero.rs",
+      "sha256": "f7d18b53ba7665c17f4fdc40f8197b1fba12e872c81d08e85c13d34a1b8b3832",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-first-core-visit": {
    "inkling2-first-core-visit-01": {
     "spec": "openspec/changes/inkling2-first-core-visit/specs/inkling2-first-core-visit/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/layer_zero.rs",
+      "sha256": "f7d18b53ba7665c17f4fdc40f8197b1fba12e872c81d08e85c13d34a1b8b3832",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-first-pass-completion": {
    "inkling2-first-pass-completion-01": {
     "spec": "openspec/changes/inkling2-first-pass-completion/specs/inkling2-first-pass-completion/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/layer_zero.rs",
+      "sha256": "f7d18b53ba7665c17f4fdc40f8197b1fba12e872c81d08e85c13d34a1b8b3832",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-first-swa": {
    "inkling2-first-swa-01": {
     "spec": "openspec/changes/inkling2-first-swa/specs/inkling2-first-swa/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/swa.rs",
+      "sha256": "b81d20ca5e15eabada4e7a84d971a9ae470e48c8cf21df8ef46a4a13c1e3027b",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "inkling2-first-swa-02": {
     "spec": "openspec/changes/inkling2-first-swa/specs/inkling2-first-swa/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/swa.rs",
+      "sha256": "b81d20ca5e15eabada4e7a84d971a9ae470e48c8cf21df8ef46a4a13c1e3027b",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-full-output-head": {
    "inkling2-full-output-head-01": {
     "spec": "openspec/changes/inkling2-full-output-head/specs/inkling2-full-output-head/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/output_head.rs",
+      "sha256": "b8cb92cd949aa1e80018dc0e12dcdfe57980b4f5f5a69c1d390eea44f49efa03",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-global-prelude": {
    "inkling2-global-prelude-01": {
     "spec": "openspec/changes/inkling2-global-prelude/specs/inkling2-global-prelude/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/layer_zero.rs",
+      "sha256": "f7d18b53ba7665c17f4fdc40f8197b1fba12e872c81d08e85c13d34a1b8b3832",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "inkling2-global-prelude-02": {
     "spec": "openspec/changes/inkling2-global-prelude/specs/inkling2-global-prelude/spec.md",
@@ -1061,87 +1341,223 @@
   "inkling2-layer-zero": {
    "inkling2-layer-zero-01": {
     "spec": "openspec/changes/inkling2-layer-zero/specs/inkling2-layer-zero/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/layer_zero.rs",
+      "sha256": "f7d18b53ba7665c17f4fdc40f8197b1fba12e872c81d08e85c13d34a1b8b3832",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "inkling2-layer-zero-02": {
     "spec": "openspec/changes/inkling2-layer-zero/specs/inkling2-layer-zero/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/layer_zero.rs",
+      "sha256": "f7d18b53ba7665c17f4fdc40f8197b1fba12e872c81d08e85c13d34a1b8b3832",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-packed-moe": {
    "inkling2-packed-moe-01": {
     "spec": "openspec/changes/inkling2-packed-moe/specs/inkling2-packed-moe/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/gguf.rs",
+      "sha256": "19b37b1985e5956d698296fc89e503206b729333366a3f07cd8ac5bbf0bb60dc",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "inkling2-packed-moe-02": {
     "spec": "openspec/changes/inkling2-packed-moe/specs/inkling2-packed-moe/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2.rs",
+      "sha256": "586b3ef52646238cc67cf294e0ad29e54388e3bc9d7b4bd91c7eba5fd0a2a3e0",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-raw-tokenizer": {
    "inkling2-raw-tokenizer-01": {
     "spec": "openspec/changes/inkling2-raw-tokenizer/specs/inkling2-raw-tokenizer/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2_tokenizer.rs",
+      "sha256": "6f450bffb62be09e4fc5717173f540eb1fb8e3ae920e4ec09b0578d066a87518",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "inkling2-raw-tokenizer-02": {
     "spec": "openspec/changes/inkling2-raw-tokenizer/specs/inkling2-raw-tokenizer/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2_tokenizer.rs",
+      "sha256": "6f450bffb62be09e4fc5717173f540eb1fb8e3ae920e4ec09b0578d066a87518",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "inkling2-raw-tokenizer-03": {
     "spec": "openspec/changes/inkling2-raw-tokenizer/specs/inkling2-raw-tokenizer/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2_tokenizer.rs",
+      "sha256": "6f450bffb62be09e4fc5717173f540eb1fb8e3ae920e4ec09b0578d066a87518",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-repeat-entry-controller": {
    "inkling2-repeat-entry-controller-01": {
     "spec": "openspec/changes/inkling2-repeat-entry-controller/specs/inkling2-repeat-entry-controller/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/repeat_entry.rs",
+      "sha256": "b3dd204234defdbb105b0b6ec60c5574155ce1e7a0664dcc4322234382c6899f",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-sampled-output-head": {
    "inkling2-sampled-output-head-01": {
     "spec": "openspec/changes/inkling2-sampled-output-head/specs/inkling2-sampled-output-head/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/output_head.rs",
+      "sha256": "b8cb92cd949aa1e80018dc0e12dcdfe57980b4f5f5a69c1d390eea44f49efa03",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-second-core-block-boundary": {
    "inkling2-second-core-block-boundary-01": {
     "spec": "openspec/changes/inkling2-second-core-block-boundary/specs/inkling2-second-core-block-boundary/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/layer_zero.rs",
+      "sha256": "f7d18b53ba7665c17f4fdc40f8197b1fba12e872c81d08e85c13d34a1b8b3832",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-static-prelude": {
    "inkling2-static-prelude-01": {
     "spec": "openspec/changes/inkling2-static-prelude/specs/inkling2-static-prelude/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/layer_zero.rs",
+      "sha256": "f7d18b53ba7665c17f4fdc40f8197b1fba12e872c81d08e85c13d34a1b8b3832",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "inkling2-static-prelude-02": {
     "spec": "openspec/changes/inkling2-static-prelude/specs/inkling2-static-prelude/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2/layer_zero.rs",
+      "sha256": "f7d18b53ba7665c17f4fdc40f8197b1fba12e872c81d08e85c13d34a1b8b3832",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-text-chat-prompt": {
    "inkling2-text-chat-prompt-01": {
     "spec": "openspec/changes/inkling2-text-chat-prompt/specs/inkling2-text-chat-prompt/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2_text_chat.rs",
+      "sha256": "0b570ae0defab94648430aafec7e64307444fd3b4812e941395485af8f443eef",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "inkling2-text-chat-prompt-02": {
     "spec": "openspec/changes/inkling2-text-chat-prompt/specs/inkling2-text-chat-prompt/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2_text_chat.rs",
+      "sha256": "0b570ae0defab94648430aafec7e64307444fd3b4812e941395485af8f443eef",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "inkling2-text-chat-prompt-03": {
     "spec": "openspec/changes/inkling2-text-chat-prompt/specs/inkling2-text-chat-prompt/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2_text_chat.rs",
+      "sha256": "0b570ae0defab94648430aafec7e64307444fd3b4812e941395485af8f443eef",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-text-output-dialect": {
    "inkling2-text-output-dialect-01": {
     "spec": "openspec/changes/inkling2-text-output-dialect/specs/inkling2-text-output-dialect/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2_text_output.rs",
+      "sha256": "bb38834b24513e5955c45db538098fae1daaaa46753020ac162b2100e8086ea4",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "inkling2-text-output-dialect-02": {
     "spec": "openspec/changes/inkling2-text-output-dialect/specs/inkling2-text-output-dialect/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/inkling2_text_output.rs",
+      "sha256": "bb38834b24513e5955c45db538098fae1daaaa46753020ac162b2100e8086ea4",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "local-chat-api": {
@@ -1159,11 +1575,27 @@
    },
    "qwen36-local-chat-api-01": {
     "spec": "openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/local_chat_api.rs",
+      "sha256": "62f5bfeda66c89ce55de5cd2f4d4a7c8eb5e0e44ff3600f255bb75e4077eb912",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "qwen36-local-chat-api-02": {
     "spec": "openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/local_chat_api.rs",
+      "sha256": "62f5bfeda66c89ce55de5cd2f4d4a7c8eb5e0e44ff3600f255bb75e4077eb912",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "qwen36-local-chat-api-03": {
     "spec": "openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md",
@@ -1173,7 +1605,15 @@
   "local-chat-stream": {
    "qwen36-local-chat-stream-01": {
     "spec": "openspec/changes/qwen36-local-chat-stream/specs/local-chat-stream/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/local_chat_api.rs",
+      "sha256": "62f5bfeda66c89ce55de5cd2f4d4a7c8eb5e0e44ff3600f255bb75e4077eb912",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "matched-benchmark": {
@@ -1464,7 +1904,15 @@
   "qwen36-block": {
    "qwen36-decoder-block-01": {
     "spec": "openspec/changes/qwen36-decoder-block/specs/qwen36-block/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen36_block.rs",
+      "sha256": "cd1d93efb5eabde36d6aefa4203e5dac899ac4eb47a1070cd9546e2e649b3eac",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "qwen36-chat": {
@@ -1474,7 +1922,15 @@
    },
    "qwen36-packed-text-chat-02": {
     "spec": "openspec/changes/qwen36-packed-text-chat/specs/qwen36-chat/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen36_chat.rs",
+      "sha256": "5c9e8954800e461ced4c2bb936d6b77cad4cc4b68c145d887fdccc45685d1413",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "qwen36-packed-text-chat-03": {
     "spec": "openspec/changes/qwen36-packed-text-chat/specs/qwen36-chat/spec.md",
@@ -1484,27 +1940,67 @@
   "qwen36-chat-generation": {
    "qwen36-chat-continuation-01": {
     "spec": "openspec/changes/qwen36-chat-continuation/specs/qwen36-chat-generation/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen36_generate.rs",
+      "sha256": "bccfb39efc476e959c1e33b0bbeec45a235a1948cab4ab04d10491249ae33d26",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "qwen36-generation": {
    "qwen36-greedy-generation-01": {
     "spec": "openspec/changes/qwen36-greedy-generation/specs/qwen36-generation/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen36_generate.rs",
+      "sha256": "bccfb39efc476e959c1e33b0bbeec45a235a1948cab4ab04d10491249ae33d26",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "qwen36-gguf-probe": {
    "qwen36-gguf-foundation-01": {
     "spec": "openspec/changes/qwen36-gguf-foundation/specs/qwen36-gguf-probe/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/gguf.rs",
+      "sha256": "19b37b1985e5956d698296fc89e503206b729333366a3f07cd8ac5bbf0bb60dc",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "qwen36-gguf-foundation-02": {
     "spec": "openspec/changes/qwen36-gguf-foundation/specs/qwen36-gguf-probe/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen36.rs",
+      "sha256": "cc4e7014f3c5f6107b97954b7406966e23e6c555730c1f7c15ee7a7aebf6b7f5",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "qwen36-gguf-foundation-03": {
     "spec": "openspec/changes/qwen36-gguf-foundation/specs/qwen36-gguf-probe/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen36.rs",
+      "sha256": "cc4e7014f3c5f6107b97954b7406966e23e6c555730c1f7c15ee7a7aebf6b7f5",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "qwen36-gguf-foundation-04": {
     "spec": "openspec/changes/qwen36-gguf-foundation/specs/qwen36-gguf-probe/spec.md",
@@ -1514,31 +2010,71 @@
   "qwen36-memory": {
    "qwen36-file-backed-01": {
     "spec": "openspec/changes/qwen36-file-backed/specs/qwen36-memory/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen36_block.rs",
+      "sha256": "cd1d93efb5eabde36d6aefa4203e5dac899ac4eb47a1070cd9546e2e649b3eac",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "qwen36-operators": {
    "qwen36-attention-recurrence-01": {
     "spec": "openspec/changes/qwen36-attention-recurrence/specs/qwen36-operators/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen36_operators.rs",
+      "sha256": "5c63791900e8e7f50a5ec9b73e3c5a82b44ea5e79af3ec4ecaf79c2fabfd5c84",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "qwen36-prefix": {
    "qwen36-four-block-stack-01": {
     "spec": "openspec/changes/qwen36-four-block-stack/specs/qwen36-prefix/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen36_block.rs",
+      "sha256": "cd1d93efb5eabde36d6aefa4203e5dac899ac4eb47a1070cd9546e2e649b3eac",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "qwen36-streamed-base": {
    "qwen36-streamed-base-01": {
     "spec": "openspec/changes/qwen36-streamed-base/specs/qwen36-streamed-base/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen36_block.rs",
+      "sha256": "cd1d93efb5eabde36d6aefa4203e5dac899ac4eb47a1070cd9546e2e649b3eac",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "qwen36-vocab": {
    "qwen36-vocabulary-head-01": {
     "spec": "openspec/changes/qwen36-vocabulary-head/specs/qwen36-vocab/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen36_head.rs",
+      "sha256": "36233708f2d7008e8c62e27ba0cd4f0682b09ef32a7e298bdd8c3ba8e2ce6c88",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "release-evidence": {
@@ -1660,7 +2196,15 @@
   "resident-fp32-pipeline": {
    "session-resident-activations-01": {
     "spec": "openspec/changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/pipeline.rs",
+      "sha256": "6fb6e904260476532bedaf7f74a466eec2f038ae44588c947f3cfb2ddc9b3987",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "session-resident-activations-02": {
     "spec": "openspec/changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md",
@@ -1696,17 +2240,41 @@
   "smollm2-cpu": {
    "smollm2-cpu-01": {
     "spec": "openspec/changes/smollm2-cpu/specs/smollm2-cpu/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/smollm2.rs",
+      "sha256": "2002cd4bf3c03dc36e630d06ee1654c7080408e571f7d02521059fe4cc22b34d",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "smollm2-cpu-02": {
     "spec": "openspec/changes/smollm2-cpu/specs/smollm2-cpu/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/smollm2.rs",
+      "sha256": "2002cd4bf3c03dc36e630d06ee1654c7080408e571f7d02521059fe4cc22b34d",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "standard-sdk-interop": {
    "qwen36-standard-sdk-interop-01": {
     "spec": "openspec/changes/qwen36-standard-sdk-interop/specs/standard-sdk-interop/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/local_chat_api.rs",
+      "sha256": "62f5bfeda66c89ce55de5cd2f4d4a7c8eb5e0e44ff3600f255bb75e4077eb912",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "test-double-scope": {
@@ -1789,7 +2357,7 @@
  },
  "summary": {
   "total": 254,
-  "proven": 40,
-  "unproven": 214
+  "proven": 111,
+  "unproven": 143
  }
 }
