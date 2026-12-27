@@ -13,7 +13,11 @@
   },
   {
    "id": "ev-env-02",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('Evidence records carry no host identifiers', specs/evidence-envelope/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash. The D-REV-1 sweep in this change replaced hostname/username/absolute-path identifiers with host-class placeholders across docs/qa/, docs/review-2026/ and the research set (e.g. the CI-node hostname -> [ci-node], the secondary-host identifier -> [host-2], the workstation hostname -> [workstation]); placeholdered machine-topology/hardware-inventory identifiers in the research set (PCI BDFs -> [BDF-0]/[BDF-1] and PCI device IDs -> [pci-id-0]/[pci-id-1], server model / CPU model / RAM / GPU marketing names -> class references, host kernel string -> [host-kernel]); and preserved the unredacted originals in the local gitignored infra-info drop. The task-2.1 checkbox stays unticked until the post-commit independent audit verifies the sweep; wholesale archival record moves to the external infra-info checkout remain under 2.1."
+   "implementation": {
+    "path": "tests/evidence_envelope_policy.rs",
+    "sha256": "de51885e752ac66147d6f3299a33a6cefae4fda860a3a4ab0cbb25a57faa7dc6"
+   },
+   "note": "gap closed 2026-12-27: the enforcing policy test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only governance rule ('Evidence records carry no host identifiers', specs/evidence-envelope/spec.md). The rule is recorded in the spec and design."
   },
   {
    "id": "ev-env-03",
@@ -85,7 +89,11 @@
   },
   {
    "id": "td-04",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('No claim may rest on a double': success/parity/throughput/quality/acceptance claims need a real run on the exact cell, specs/test-double-scope/spec.md; D-REV-2). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+   "implementation": {
+    "path": "tests/claim_double_policy.rs",
+    "sha256": "5f68c15a6d3ef3517e5bb5390a5b3490b5e1c1186729d6abf8415b329a9acf35"
+   },
+   "note": "gap closed 2026-12-27: the enforcing policy test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only governance rule ('No claim may rest on a double': success/parity/throughput/quality/acceptance claims need a real run on the exact cell, spec"
   },
   {
    "id": "td-05",
@@ -97,7 +105,11 @@
   },
   {
    "id": "ops-sha-02",
-   "absence": "evidence-governance-addenda: docs-only citation convention ('Evidence citations are pinned to full SHAs': full 40-hex commit SHA, never a moving branch/tag or HEAD-resolving relative link; the P0-01 lesson, specs/openspec-sha-provenance/spec.md). Recorded in the spec; no coded implementation exists to hash; enforced at review, and the ops-sha-01 manifest pins full SHAs."
+   "implementation": {
+    "path": "tests/citation_policy.rs",
+    "sha256": "62ae4cd9bc14aeae32c25de1d5ae1e26b0f8c08461dbac59a8b8a4e23d0ff5f3"
+   },
+   "note": "gap closed 2026-12-27: the enforcing policy test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only citation convention ('Evidence citations are pinned to full SHAs': full 40-hex commit SHA, never a moving branch/tag or HEAD-resolving relati"
   },
   {
    "id": "ops-sha-03",
@@ -133,7 +145,11 @@
   },
   {
    "id": "gate-wire-04",
-   "absence": "evidence-governance-addenda: real image build not run ('The fleet image carries the Rust and gate toolchain', specs/aiggp-gate-wiring/spec.md). The fleet runner image (pinned Rust 1.100.1 + cargo/rustfmt/clippy + Node + Python 3 + pinned gitleaks + openspec CLI + AIGGP framework) is not built at this head; a gate whose tool is absent must report NOT_RUN. Build is Wave 5.8/5.10."
+   "implementation": {
+    "path": "tests/fleet_image_policy.rs",
+    "sha256": "262800e9e05c1b67490949da167d4439befd463e0124370ff40c1a32f1cc1a24"
+   },
+   "note": "gap closed 2026-12-27: the enforcing policy test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: real image build not run ('The fleet image carries the Rust and gate toolchain', specs/aiggp-gate-wiring/spec.md). The fleet runner image (pinned Rust "
   },
   {
    "id": "gate-wire-05",
