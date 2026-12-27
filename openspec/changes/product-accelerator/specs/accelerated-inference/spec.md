@@ -6,12 +6,19 @@
 ## ADDED Requirements
 
 ### Requirement: Backends are explicitly selected and each is qualified on its own cell
+<!-- id: product-accelerator-09 -->
 
 The engine SHALL expose one runtime contract that every accelerator backend implements, and SHALL select a backend only from an explicit request or build feature. A failed or unavailable accelerator SHALL return an error and SHALL NOT silently run the request on another backend, device or driver.
 
 #### Scenario: Failure — accelerator unavailable
 - **WHEN** the requested accelerator cannot be built, initialized or executed
 - **THEN** the request fails with a backend error and no CPU, second device or alternate-driver result is substituted
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-09 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
 
 ### Requirement: Each backend is qualified on its own cell with no substitute
 <!-- id: product-accelerator-01 -->
@@ -23,6 +30,7 @@ Every backend SHALL be qualified on its own cell with no cross-credit (D-REV-3),
 - **THEN** the result is produced by that backend and reports the backend and device identity used
 
 ### Requirement: Real-model device parity precedes any acceleration claim
+<!-- id: product-accelerator-10 -->
 
 An accelerator SHALL be described as supporting a model only after that model's real prefill and decode produce matching output on the qualified device. A repeat run of the same artifact on the same cell SHALL produce exact deterministic token streams, the same stops and EOS.
 
@@ -33,6 +41,12 @@ An accelerator SHALL be described as supporting a model only after that model's 
 #### Scenario: Normal — same-artifact repeat is deterministic
 - **WHEN** the same artifact runs again on the same cell
 - **THEN** its token streams, stops and EOS are exactly deterministic
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-10 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
 
 ### Requirement: Device parity is judged within a predeclared tolerance
 <!-- id: product-accelerator-02 -->
@@ -62,6 +76,8 @@ The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status 
 - **THEN** the parity row is NOT_RUN with `BLOCKED: architect input (see evidence-governance-addenda)` and no tolerance is invented
 
 ### Requirement: Accelerator data transfer is measured for each cell
+<!-- id: product-accelerator-11 -->
+
 A transfer result SHALL record host-to-device and device-to-host bytes, operation counts, elapsed time, achieved bandwidth and run-to-run variance for the declared cell; it SHALL NOT substitute vendor peak bandwidth or an unmeasured estimate.
 
 #### Scenario: Normal — measured transfer
@@ -72,7 +88,15 @@ A transfer result SHALL record host-to-device and device-to-host bytes, operatio
 - **WHEN** a document reports only vendor peak or an unmeasured estimate
 - **THEN** it is labelled inferred or unverified and is not a measured transfer result
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-11 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
 ### Requirement: Multi-device split requires an explicit plan and rollback
+<!-- id: product-accelerator-12 -->
+
 Any multi-device execution SHALL be preceded by a written split plan naming the placement, peer-access assumptions, failure handling and a rollback to the single-device or CPU reference path; the engine SHALL fail closed rather than silently change placement.
 
 #### Scenario: Normal — split plan declared
@@ -83,7 +107,15 @@ Any multi-device execution SHALL be preceded by a written split plan naming the 
 - **WHEN** the planned split cannot be established or a device fails mid-run
 - **THEN** the run stops with a placement error and the declared rollback is followed explicitly, not by silent fallback
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-12 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
 ### Requirement: Gate dispositions and model-status notes use separate vocabularies
+<!-- id: product-accelerator-13 -->
+
 A gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry. A note about a model or plan that has no passing observed run yet SHALL use the separate non-gate label BEHAVIOR-PENDING, which SHALL NOT be recorded as a gate value or as an evidence class. Evidence classes SHALL remain measured, inspected, inferred or unverified (p5-nv-03; O-REV-4).
 
 #### Scenario: Normal — pending model
@@ -93,3 +125,9 @@ A gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status ma
 #### Scenario: Failure — label used as a gate value
 - **WHEN** BEHAVIOR-PENDING is entered in a gate-result field or used as an evidence class
 - **THEN** it is rejected and the row is recorded as NOT_RUN
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-13 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |

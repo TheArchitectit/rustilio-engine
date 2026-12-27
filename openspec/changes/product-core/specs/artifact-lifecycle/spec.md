@@ -1,6 +1,8 @@
 ## ADDED Requirements
 
 ### Requirement: Checked ingest and stable artifact identity
+<!-- id: product-core-02 -->
+
 Before an artifact is admitted, the engine SHALL validate its manifest, tensor table, shard coverage and byte ranges, and SHALL bind it to `(dev, ino, len, mtime, ctime, whole-file SHA-256, header-coverage state)`; every later read SHALL use the descriptor verified at ingest, and a path reopen resolving to another inode SHALL be rejected even when size and timestamps match.
 
 #### Scenario: Complete artifact with hardlink aliases
@@ -11,7 +13,15 @@ Before an artifact is admitted, the engine SHALL validate its manifest, tensor t
 - **WHEN** a reopen resolves to a different inode, a shard is missing, or coverage is partial
 - **THEN** ingest fails closed, no artifact is registered, and a partial set is never reported as a complete base
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-core-02 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
 ### Requirement: Shard joins and tensor-level type truth
+<!-- id: product-core-03 -->
+
 For a sharded or mixed-type artifact the engine SHALL join shards by declared index and SHALL check every tensor's dtype, shape, offset and span against the tensor table; filename and `general.file_type` SHALL be advisory. The engine SHALL report discrepancies without reinterpreting bytes or silently changing precision. Contradictions between the checked tensor directory and a required per-tensor manifest or shard declaration SHALL reject the artifact.
 
 #### Scenario: Mixed-type shard set
@@ -22,7 +32,15 @@ For a sharded or mixed-type artifact the engine SHALL join shards by declared in
 - **WHEN** a tensor's dtype or shape contradicts the required per-tensor manifest or another shard
 - **THEN** the join fails with the tensor name and both facts, and no tensor from that artifact executes
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-core-03 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
 ### Requirement: One adapter contract and transactional load
+<!-- id: product-core-04 -->
+
 GGUF and native adapters SHALL produce the same checked artifact view for the runtime, SHALL keep container parsing and family layout inside the adapter, and SHALL publish a prepared model only after identity, shards, tensors and the resource budget pass; any failure SHALL drop staged state so that a retry starts from no registered artifact and no reusable partial buffers.
 
 #### Scenario: Same model through both containers
@@ -33,7 +51,15 @@ GGUF and native adapters SHALL produce the same checked artifact view for the ru
 - **WHEN** a check fails after some staging has occurred
 - **THEN** the transaction rolls back, no artifact is executable, and the failure names the stage and the offending fact
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-core-04 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
 ### Requirement: Absent component tables are declared dependencies, not inferred omissions
+<!-- id: product-core-05 -->
+
 For an artifact whose tensor table lacks a component the graph may require, the engine SHALL record the absence as an explicit dependency state, SHALL NOT infer that the missing tables are optional, scrap or supplied by a nearby file, and SHALL bind a companion set only when a manifest proves its shard index, tensor names, shapes, dtypes and identity against the base. A companion the base requires but no manifest supplies SHALL fail ingest closed.
 
 #### Scenario: Absent tables with no proven companion
@@ -47,3 +73,9 @@ For an artifact whose tensor table lacks a component the graph may require, the 
 #### Scenario: Missing or unproven required companion
 - **WHEN** the base requires a companion and it is absent, unpaired or fails its check
 - **THEN** ingest fails closed before any tensor is read for the run, names the base identity and the missing or mismatched component, and does not discard the unpaired companion as scrap
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-core-05 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |

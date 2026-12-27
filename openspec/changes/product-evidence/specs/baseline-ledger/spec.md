@@ -6,6 +6,7 @@
 ## ADDED Requirements
 
 ### Requirement: Baseline ledger pins the immutable evidence tree and separates reference provenance from snapshots
+<!-- id: product-evidence-08 -->
 
 The P0 baseline ledger SHALL name one immutable evidence tree, `188dfdea0f5a984d3d601fccac968eb017c4ef3e`, with its full commit identity, and SHALL record the exact paths and revisions read for every fact. The ledger SHALL NOT treat `582794fc72b19f0fb77e66dae95a6e46bb49c48a`, a snapshot document, a branch tip or an uncommitted working tree as the baseline.
 
@@ -16,6 +17,12 @@ The P0 baseline ledger SHALL name one immutable evidence tree, `188dfdea0f5a984d
 #### Scenario: A docs-only tree or snapshot is offered as baseline
 - **WHEN** a request cites `582794fc72b19f0fb77e66dae95a6e46bb49c48a`, a historical snapshot, a branch tip or the working tree as the baseline
 - **THEN** the ledger records it as evidence or drift, leaves the `188dfdea0f5a984d3d601fccac968eb017c4ef3e` pin unchanged, and the dependent gate stays `NOT_RUN` until a new dated ledger entry is approved
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-08 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
 
 ### Requirement: Every ledger reference carries one evidence class
 <!-- id: product-evidence-01 -->
@@ -36,12 +43,19 @@ The ledger SHALL cite repo-relative paths only; host names, account names, absol
 - **THEN** the row is invalid; the class is corrected to the controlled vocabulary and the operational detail is moved to infra-info before the ledger is accepted
 
 ### Requirement: Portfolio manifest and workload contracts declare identity, coverage, quality and performance before results
+<!-- id: product-evidence-09 -->
 
 The portfolio manifest SHALL give each candidate a stable identity `(dev, ino, len, mtime/ctime, whole-file SHA-256 where available, header-coverage state)` and SHALL state apparent size, declared geometry, aliases, unknown fields and admissibility.
 
 #### Scenario: A complete candidate enters a workload contract
 - **WHEN** a candidate has a stable identity, the required whole-file verification and declared quality and performance targets
 - **THEN** the contract row is admissible for the named workload and its evidence class, coverage state, `declared_at` and minimum sample count are recorded
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-09 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
 
 ### Requirement: Workload contracts declare their targets and sample count before results
 <!-- id: product-evidence-03 -->

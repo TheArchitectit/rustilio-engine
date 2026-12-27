@@ -3,6 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Packed tensors are addressed by checked physical ranges
+<!-- id: product-efficiency-01 -->
 
 The engine SHALL address every packed tensor through an immutable descriptor declaring quant/dtype, block size, shape, byte offset, byte length and alignment, and SHALL validate range, overlap, alignment and hash against the inspected file before the tensor is read.
 
@@ -14,7 +15,14 @@ The engine SHALL address every packed tensor through an immutable descriptor dec
 - **WHEN** a descriptor points outside the file, overlaps another tensor, or fails its declared alignment
 - **THEN** ingest fails before any tensor read and names the descriptor, range and failed check
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-efficiency-01 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
 ### Requirement: Each packed operator matches its declared quantization
+<!-- id: product-efficiency-02 -->
 
 An operator SHALL decode only the quant family and block layout its capability declares, SHALL match an independent CPU oracle within the declared tolerance on pinned ranges before graph use, and SHALL refuse a tensor whose bytes cannot produce the declared layout.
 
@@ -26,7 +34,14 @@ An operator SHALL decode only the quant family and block layout its capability d
 - **WHEN** a tensor's label names a quant type its inspected block layout cannot produce
 - **THEN** the operator returns a capability error and does not reinterpret or silently convert the bytes
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-efficiency-02 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
 ### Requirement: Operator scratch is bounded and declared
+<!-- id: product-efficiency-03 -->
 
 Every packed operator SHALL declare its maximum scratch bytes for a given shape, and the engine SHALL allocate within that declaration and the supplied tier budget, failing before allocation or weight read when either is exceeded.
 
@@ -37,3 +52,9 @@ Every packed operator SHALL declare its maximum scratch bytes for a given shape,
 #### Scenario: Scratch exceeds budget
 - **WHEN** a shape requires more scratch than the declared bound or the tier budget allows
 - **THEN** the call fails before allocating or reading weights and reports requested and available bytes
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-efficiency-03 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |

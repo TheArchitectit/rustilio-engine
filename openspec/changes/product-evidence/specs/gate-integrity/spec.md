@@ -6,6 +6,7 @@
 ## ADDED Requirements
 
 ### Requirement: Every gate is PASS, FAIL or NOT_RUN with scoped ownership and captured evidence
+<!-- id: product-evidence-10 -->
 
 A gate record SHALL use a tri-state result and contain a gate id, head, command or check, environment, result in `{PASS, FAIL, NOT_RUN}` and evidence path. Every `NOT_RUN` row SHALL name an owner role and a reason (its blocker) and SHALL record an expiry, all on `NOT_RUN` rows and on no other row; a `PASS` or `FAIL` row SHALL carry no owner, blocker or expiry, and no row SHALL carry an invented owner, blocker or expiry.
 
@@ -16,6 +17,12 @@ A gate record SHALL use a tri-state result and contain a gate id, head, command 
 #### Scenario: A pass or fail row carries invented ownership
 - **WHEN** a `PASS` or `FAIL` row carries an owner role, blocker or expiry, or any row carries a value that was not supplied by the owner named
 - **THEN** the record is invalid; owner, blocker and expiry belong only to `NOT_RUN` rows and are never invented
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-10 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
 
 ### Requirement: A NOT_RUN row is blocked or placeholder and never a pass
 <!-- id: product-evidence-05 -->
@@ -45,6 +52,8 @@ Where a required owner role or expiry is not yet supplied, the `NOT_RUN` row SHA
 - **THEN** its `PASS` evidence is inspected evidence — a reviewer attestation naming the reviewer session, the pinned head and the reviewed artifacts — and SHALL NOT be recorded as captured runtime output; a `FAIL` adds a written diagnosis, and a missing attestation or diagnosis makes the record invalid
 
 ### Requirement: Gate evidence is reproducible at the handed-off head and never weakened
+<!-- id: product-evidence-11 -->
+
 A gate record SHALL bind its command or check, head and environment, and a result from another head or environment SHALL be stale. After a `FAIL`, an agent SHALL NOT retry until green, skip, weaken or edit the gate without a recorded disposition; a changed gate SHALL be a new record with a stated reason.
 
 #### Scenario: Output names a different head
@@ -55,18 +64,45 @@ A gate record SHALL bind its command or check, head and environment, and a resul
 - **WHEN** a failing gate is retried, skipped or relaxed without a recorded disposition
 - **THEN** the gate record is invalid and the original failure remains visible
 
-### Requirement: Safety and support-claim bounds are recorded before execution
-The package SHALL record that LLMs are off, that P0 performs no device or driver action, no negative test on a device, no model read or run and no download, and that any future hardware or live-model experiment requires separate authorization. A support claim SHALL name the exact tested cell: model identity, quant, backend, OS and driver, settings and input. Metadata, headers, historical snapshots, prototype slices and unexecuted targets SHALL be labelled non-supporting.
+#### Closure
 
-#### Scenario: A support claim lacks a tested cell
-- **WHEN** a document claims support from headers, an upstream release, a historical snapshot or a prototype slice
-- **THEN** the claim is rejected as non-supporting and recorded as an open gap
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-11 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
+### Requirement: Safety and support-claim bounds are recorded before execution
+<!-- id: product-evidence-12 -->
+
+The package SHALL record that LLMs are off, that P0 performs no device or driver action, no negative test on a device, no model read or run and no download, and that any future hardware or live-model experiment requires separate authorization. Metadata, headers, historical snapshots, prototype slices and unexecuted targets SHALL be labelled non-supporting.
 
 #### Scenario: An experiment would touch hardware or a live model
 - **WHEN** a task would load a driver or device or run a model
 - **THEN** it is outside P0, stays `NOT_RUN`, and needs a separately recorded authorization before it can be planned
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-12 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
+### Requirement: A support claim names the exact tested cell
+<!-- id: product-evidence-13 -->
+
+A support claim SHALL name the exact tested cell: model identity, quant, backend, OS and driver, settings and input.
+
+#### Scenario: A support claim lacks a tested cell
+- **WHEN** a document claims support from headers, an upstream release, a historical snapshot or a prototype slice
+- **THEN** the claim is rejected as non-supporting and recorded as an open gap
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-13 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
 ### Requirement: A gate result rests on real behavior, never on a double
+<!-- id: product-evidence-14 -->
+
 No gate result SHALL rest on a test double for a success, parity, throughput, quality or acceptance claim. A test double SHALL be admissible only as evidence of fail-closed, refusal, negative or error-boundary behavior, and the record SHALL name the behavior proven. Every other double used as evidence SHALL be removed or replaced before the result is accepted.
 
 #### Scenario: A success claim rests on a double
@@ -77,7 +113,15 @@ No gate result SHALL rest on a test double for a success, parity, throughput, qu
 - **WHEN** a double proves that an unknown or over-budget input is refused, or another negative or error-boundary behavior
 - **THEN** the result is admissible as negative evidence only, labelled as such, and is not used for any success claim
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-14 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
 ### Requirement: The definition of done counts tracked gate inputs only
+<!-- id: product-evidence-15 -->
+
 The definition of done SHALL count gate inputs held in the tracked tree. A `.devgate/` overlay run SHALL be an optional local extra: its absence SHALL be recorded `NOT_RUN` in the optional local-extras table, outside the definition-of-done gate inventory, and SHALL be neither a pass nor a blocker to done. An overlay run that is present is local supplementary evidence and SHALL NOT upgrade a tracked `NOT_RUN` or `FAIL`.
 
 #### Scenario: An overlay run is absent
@@ -87,3 +131,9 @@ The definition of done SHALL count gate inputs held in the tracked tree. A `.dev
 #### Scenario: An overlay run is present
 - **WHEN** the `.devgate/` overlay did run for a handoff and reports extra results
 - **THEN** those results are local supplementary evidence, recorded outside the definition-of-done inventory, and cannot upgrade a tracked `NOT_RUN` or `FAIL`
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-15 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |

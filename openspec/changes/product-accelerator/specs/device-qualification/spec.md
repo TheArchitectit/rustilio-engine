@@ -6,6 +6,7 @@
 ## ADDED Requirements
 
 ### Requirement: Device qualification follows recorded safety approval on a stock driver
+<!-- id: product-accelerator-14 -->
 
 A qualification run SHALL begin only after a recorded safety approval names the approved host, work window, power-cycle authority, watchdog, restart alert and the single-GPU VFIO-only disposable-guest envelope; it SHALL use the pre-provisioned stock vendor driver and SHALL NOT install, load, unload or reset a driver or device.
 
@@ -16,6 +17,12 @@ A qualification run SHALL begin only after a recorded safety approval names the 
 #### Scenario: Failure — approval absent or envelope outside the safety approval
 - **WHEN** the approval, window or power-cycle authority is missing, or the run is not inside the approved single-GPU VFIO-only disposable guest
 - **THEN** the run stops before any GPU step, records NOT_RUN with the blocker, refuses bare-metal or multi-GPU execution, and leaves the host unchanged
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-14 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
 
 ### Requirement: Device execution stays single-GPU inside a VFIO-only guest
 <!-- id: product-accelerator-05 -->
@@ -36,6 +43,8 @@ It SHALL execute the stock fixture gate before any model or performance step. Th
 - **THEN** calibration is blocked before device assignment, the original result is preserved and no model or performance step is dispatched
 
 ### Requirement: Every qualification cell records device and environment identity
+<!-- id: product-accelerator-15 -->
+
 A result SHALL record ordinal, name, compute capability, UUID or PCI address, driver version and kind, runtime, toolkit version, source revision, commands and exit status; any unreadable field SHALL be NOT_RUN and SHALL NOT be defaulted.
 
 #### Scenario: Normal — identity recorded
@@ -46,7 +55,15 @@ A result SHALL record ordinal, name, compute capability, UUID or PCI address, dr
 - **WHEN** one identity field cannot be read
 - **THEN** it is reported NOT_RUN with its blocker and the result is not a qualified cell
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-15 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
 ### Requirement: The alternate kernel driver requires its own approval and cell
+<!-- id: product-accelerator-16 -->
+
 The alternate kernel driver SHALL remain a separately approved track with its own contract, hardware and qualification cell; it SHALL NOT be installed, built or loaded by this package, and a stock PASS SHALL NOT be read as approval for it. Its approval SHALL NOT be inferred from, and its evidence SHALL NOT replace, the stock P5.1a and P5.1b controls.
 
 #### Scenario: Normal — separate approval recorded
@@ -57,13 +74,26 @@ The alternate kernel driver SHALL remain a separately approved track with its ow
 - **WHEN** a document treats a stock PASS as approval for the alternate arm, or drops the stock controls because the arm is approved
 - **THEN** the claim is rejected and the affected row returns to NOT_RUN with the blocker named
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-16 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
 ### Requirement: Every P5 qualification requires a same-cell alternate-driver pass alongside stock controls
+<!-- id: product-accelerator-17 -->
 
 Every P5 qualification SHALL require a current same-cell nvdriver PASS in addition to the stock P5.1a and P5.1b controls, which SHALL never be replaced (D-REV-4; p5-nv-01, p5-nv-02). "Current" means the run-start identity was verified at the evidence write and the handoff; a frozen SHA or an earlier run is not current.
 
 #### Scenario: Normal — both arms pass on one cell
 - **WHEN** the stock control and the same-cell nvdriver fixture both PASS on the same cell
 - **THEN** the row may pass on that cell only, with no cross-credit between arms
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-17 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
 
 ### Requirement: The two driver arms never cross-credit
 <!-- id: product-accelerator-07 -->
