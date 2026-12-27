@@ -60,8 +60,9 @@ The contract has exactly two classes of input, and they never mix.
 
 At this revision **no Class R row is populated**: there is no approved GPU host
 or window (D-LI-05 undecided) and P3.2a is docs-only. Every real-cell budget row
-in the budget worksheet is `NOT_RUN` with a named blocker, owner and expiry. The
-only worked numbers in this slice are Class D, and they are labelled `inferred`
+in the budget worksheet is `NOT_RUN` with a named blocker, owner and expiry. The worked numbers in this slice are Class D except the measured
+identity facts (the manifest `st_size` and identity tuples); the rest are
+labelled `inferred`
 arithmetic over inspected/measured inputs.
 
 This two-class split responds to finding P3.2-01 (a docs-only exercise must not
