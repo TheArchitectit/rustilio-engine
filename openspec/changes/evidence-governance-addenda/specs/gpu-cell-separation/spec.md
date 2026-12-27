@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: Two qualification cells are defined
@@ -15,6 +17,13 @@ The hardware programme SHALL use two cells with separate gates: a Pascal GP102 r
 - **WHEN** a hardware claim does not name its cell
 - **THEN** it is recorded `NOT_RUN`
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| gpu-cell-01 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | NOT_RUN — needs an approved device run on a named cell (device execution not approved; hardware HOLD; GPU-08 cell question open with the architect) |
+
+
 ### Requirement: Cells are never cross-credited
 <!-- id: gpu-cell-02 -->
 
@@ -30,6 +39,13 @@ A result in one cell SHALL NOT be cited, transferred or accepted as evidence for
 - **WHEN** a comparison samples results from both cells
 - **THEN** the comparison is rejected and neither cell's row is advanced by it
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| gpu-cell-02 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | NOT_RUN — no approved device result exists to evaluate cross-credit (device execution not approved; hardware HOLD) |
+
+
 ### Requirement: Every hardware claim names its cell
 <!-- id: gpu-cell-03 -->
 
@@ -39,6 +55,13 @@ Any hardware statement — supported, verified, parity or performance — SHALL 
 
 - **WHEN** a document or record states a hardware capability without naming the cell
 - **THEN** the statement is relabelled or withdrawn
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| gpu-cell-03 | RECORD | `docs/GPU-PLAN.md`, `docs/review-2026/g1-platform-review.md` | NOT_RUN — prose rule with no executable surface; no approved device claim exists to evaluate (device execution not approved; hardware HOLD) |
+
 
 ### Requirement: A cell with no run does not inherit status
 <!-- id: gpu-cell-04 -->
@@ -50,11 +73,9 @@ A cell with no run SHALL be `NOT_RUN` for that cell regardless of the other cell
 - **WHEN** one cell has a recorded result and the other has none
 - **THEN** the unrun cell stays `NOT_RUN` for every gate that would apply to it
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gpu-cell-01 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | NOT_RUN — needs an approved device run on a named cell (device execution not approved; hardware HOLD; GPU-08 cell question open with the architect) |
-| gpu-cell-02 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | NOT_RUN — no approved device result exists to evaluate cross-credit (device execution not approved; hardware HOLD) |
-| gpu-cell-03 | RECORD | `docs/GPU-PLAN.md`, `docs/review-2026/g1-platform-review.md` | NOT_RUN — prose rule with no executable surface; no approved device claim exists to evaluate (device execution not approved; hardware HOLD) |
 | gpu-cell-04 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | NOT_RUN — both cells have no run (device execution not approved; hardware HOLD) |
+

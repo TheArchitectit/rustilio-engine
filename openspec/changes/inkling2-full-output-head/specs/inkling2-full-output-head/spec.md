@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: All unpadded Inkling output scores
@@ -15,8 +17,9 @@ For a valid normalized activation and finite checked intermediates, the operator
 - **WHEN** the final weight tile cannot be read after valid earlier tiles
 - **THEN** the operator SHALL return an error without returning intermediate scores or a greedy token.
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | inkling2-full-output-head-01 | PARTIAL | `src/inkling2/output_head.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; review and exact-tree acceptance gates open (task 1.3); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+

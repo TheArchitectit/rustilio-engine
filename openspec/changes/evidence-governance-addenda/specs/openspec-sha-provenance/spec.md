@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: Every openspec package carries a provenance record
@@ -20,6 +22,13 @@ Every openspec change package SHALL carry a SHA provenance record: the authored-
 - **WHEN** the release commit does not exist yet
 - **THEN** the entry records `UNSET` with the reason and is completed at the release commit, not filled with a guessed value
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| ops-sha-01 | RECORD | `openspec/SHA-PROVENANCE.md` | NOT_RUN — no executable provenance-record check exists; the AIGGP gate that would consume the manifest is not yet wired (enforcement is review-time) |
+
+
 ### Requirement: Evidence citations are pinned to full SHAs
 <!-- id: ops-sha-02 -->
 
@@ -39,6 +48,13 @@ A citation of committed work SHALL use a full 40-hex commit SHA. A moving refere
 
 - **WHEN** a citation carries an abbreviated SHA where the full SHA is obtainable
 - **THEN** the full SHA is required; the abbreviation is not a pin
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| ops-sha-02 | RECORD | `openspec/SHA-PROVENANCE.md` | `tests/citation_policy.rs` (`provenance_manifest_pin_columns_are_full_sha`: every manifest Last-commit and cited-evidence value is a full 40-hex SHA and the summary counts agree; `provenance_and_device_records_cite_no_abbreviated_sha`: every commit-shaped backticked token in the provenance record and the QA device records is a full 40-hex SHA; `no_abbreviated_sha_is_offered_as_a_pin`: an explicit pin predicate across the package/QA markdown and the manifest names a full SHA, with a detector self-test). Does NOT cover: free-form historical references in package prose outside the two named surfaces; a relative link that resolves to HEAD; or resolution of a cited SHA against the commit graph — those stay review-enforced. The 2026-12-24 device record's source revision is now described, not pasted, because its abbreviated object is not present in this checkout |
+
 
 ### Requirement: The proof ledger binds requirement to source sha256
 <!-- id: ops-sha-03 -->
@@ -60,6 +76,13 @@ Where coded work exists for a requirement, the requirement SHALL be bound to its
 - **WHEN** a package introduces its own digest scheme in place of the proof ledger
 - **THEN** the scheme is rejected and the framework's proof ledger is the only format used
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| ops-sha-03 | RECORD | `.guardrails/openspec-proof-ledger.json` | NOT_RUN — no repo test asserts the proof-ledger contract; the proof gate is framework tooling in the untracked overlay and Wave 3.6 marker binding is open |
+
+
 ### Requirement: Docs-only work records an explicit absence, not a proof
 <!-- id: ops-sha-04 -->
 
@@ -74,6 +97,13 @@ A requirement with no coded work — documentation-only or record-only content �
 
 - **WHEN** a recorded absence is counted as a proof of completion
 - **THEN** the claim is rejected; an absence proves nothing
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| ops-sha-04 | RECORD | `.guardrails/gap-features.json`, `.guardrails/spec-dispositions.json` | NOT_RUN — no repo test asserts the GAP/absent semantics; the proof gate and its controls are framework tooling in the untracked overlay |
+
 
 ### Requirement: Regeneration keeps ledgers and provenance current
 <!-- id: ops-sha-05 -->
@@ -95,12 +125,9 @@ The proof ledger and `openspec/SHA-PROVENANCE.md` SHALL be regenerated in the sa
 - **WHEN** a pin bump changes the cited bytes without a ledger rebuild
 - **THEN** the change is rejected and the rebuild is required in the same diff
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| ops-sha-01 | RECORD | `openspec/SHA-PROVENANCE.md` | NOT_RUN — no executable provenance-record check exists; the AIGGP gate that would consume the manifest is not yet wired (enforcement is review-time) |
-| ops-sha-02 | RECORD | `openspec/SHA-PROVENANCE.md` | `tests/citation_policy.rs` (`provenance_manifest_pin_columns_are_full_sha`: every manifest Last-commit and cited-evidence value is a full 40-hex SHA and the summary counts agree; `provenance_and_device_records_cite_no_abbreviated_sha`: every commit-shaped backticked token in the provenance record and the QA device records is a full 40-hex SHA; `no_abbreviated_sha_is_offered_as_a_pin`: an explicit pin predicate across the package/QA markdown and the manifest names a full SHA, with a detector self-test). Does NOT cover: free-form historical references in package prose outside the two named surfaces; a relative link that resolves to HEAD; or resolution of a cited SHA against the commit graph — those stay review-enforced. The 2026-12-24 device record's source revision is now described, not pasted, because its abbreviated object is not present in this checkout |
-| ops-sha-03 | RECORD | `.guardrails/openspec-proof-ledger.json` | NOT_RUN — no repo test asserts the proof-ledger contract; the proof gate is framework tooling in the untracked overlay and Wave 3.6 marker binding is open |
-| ops-sha-04 | RECORD | `.guardrails/gap-features.json`, `.guardrails/spec-dispositions.json` | NOT_RUN — no repo test asserts the GAP/absent semantics; the proof gate and its controls are framework tooling in the untracked overlay |
 | ops-sha-05 | RECORD | `openspec/SHA-PROVENANCE.md`, `.guardrails/openspec-proof-ledger.json` | NOT_RUN — no same-diff regeneration check exists in the tracked tree; Wave 5.11 is open and the regeneration tool is framework tooling in the untracked overlay |
+

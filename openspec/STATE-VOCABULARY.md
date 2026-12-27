@@ -1,8 +1,13 @@
 # Requirement-state vocabulary
 
-Every series closure table (`openspec/changes/*/specs/*/spec.md`, appended after
-the scenarios) carries one row per requirement id with the columns
-`Requirement | State | Implementation | Verification`. This document defines the
+Every series closure table (`openspec/changes/*/specs/*/spec.md`) lives in a
+`#### Closure` mini-table directly under the `### Requirement:` block it
+describes — inside that block, after its scenarios — and carries one row per
+requirement id with the columns
+`Requirement | State | Implementation | Verification`. The `## Closure`
+section is retired: the validator does not carry it into a main spec by
+archive, so the rows live where they are carried (2026-12-27, change
+`validator-conformance-corrections` D1). This document defines the
 three state words, what each cell may contain per state, and what `DONE` does
 not mean. It is the reference the `implementation_audit.py` completion gate and
 the post-commit independent audit adjudicate against.

@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: Multi-generation compilation
@@ -13,6 +15,13 @@ companion `nvrtc-pin-first-only` package).
 - **WHEN** the newest NVRTC emits PTX the driver rejects
 - **THEN** the next installed generation is tried and the accepted one is used
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| nvrtc-sel-01 | PARTIAL | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs` (`unpinned_select_tries_the_next_candidate_after_a_failure`: newest-first compile order, the next candidate compiled only after the previous failure, every blocker retained). Does NOT cover the driver-rejection-then-acceptance half: a double may not supply a compiled PTX or an accepted candidate (td-01), so that half needs a real compiler and device and is `NOT_RUN` |
+
+
 ### Requirement: Explicit override
 
 An explicit `RUSTILIO_NVRTC` library path SHALL be tried before discovery.
@@ -21,6 +30,13 @@ An explicit `RUSTILIO_NVRTC` library path SHALL be tried before discovery.
 #### Scenario: operator override
 - **WHEN** the variable names a loadable NVRTC
 - **THEN** it is the first candidate compiled
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| nvrtc-sel-02 | DONE | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs`, `src/nvrtc_compat/mod.rs` (failing-pin refusal asserted directly; accepted-pinned-PTX consumption is ordering-only in `mod.rs` tests) |
+
 
 ### Requirement: Observed toolkit
 
@@ -32,6 +48,13 @@ loaded PTX.
 - **WHEN** a module loads
 - **THEN** `check-cuda` reports `nvrtc=<major>.<minor>`
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| nvrtc-sel-03 | PARTIAL | `src/cuda.rs` | `src/cuda.rs` (`cuda::tests::description_reports_the_nvrtc_generation`: asserts the `nvrtc=<major>.<minor>` rendering built from the selected toolkit version; a real module load is device-gated) |
+
+
 ### Requirement: Fail closed
 
 No candidate, no compiling toolkit or no loadable PTX SHALL return an error
@@ -42,11 +65,9 @@ naming the blocker and SHALL NOT fall back to CPU.
 - **WHEN** every candidate fails to compile or load
 - **THEN** the command exits non-zero with the retained errors
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| nvrtc-sel-01 | PARTIAL | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs` (`unpinned_select_tries_the_next_candidate_after_a_failure`: newest-first compile order, the next candidate compiled only after the previous failure, every blocker retained). Does NOT cover the driver-rejection-then-acceptance half: a double may not supply a compiled PTX or an accepted candidate (td-01), so that half needs a real compiler and device and is `NOT_RUN` |
-| nvrtc-sel-02 | DONE | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs`, `src/nvrtc_compat/mod.rs` (failing-pin refusal asserted directly; accepted-pinned-PTX consumption is ordering-only in `mod.rs` tests) |
-| nvrtc-sel-03 | PARTIAL | `src/cuda.rs` | `src/cuda.rs` (`cuda::tests::description_reports_the_nvrtc_generation`: asserts the `nvrtc=<major>.<minor>` rendering built from the selected toolkit version; a real module load is device-gated) |
 | nvrtc-sel-04 | DONE | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/mod.rs` |
+

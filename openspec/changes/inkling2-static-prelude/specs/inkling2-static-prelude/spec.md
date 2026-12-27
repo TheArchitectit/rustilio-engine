@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: Depth mixing across packed static layers
@@ -8,6 +10,13 @@ The Inkling static prelude SHALL run physical layers zero through four and prese
 - **WHEN** exact pinned embeddings and packed weights are processed through five static layers over several token positions
 - **THEN** the attention and MLP depth scores, real selected experts and resulting hidden activations agree with the independent oracle within declared tolerances
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-static-prelude-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; every task box is checked but no promotion review record exists; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+
+
 ### Requirement: Atomic static prelude step
 <!-- id: inkling2-static-prelude-02 -->
 The Inkling static prelude SHALL stage all five layers for a token before committing any new K/V or short-convolution state.
@@ -16,9 +25,9 @@ The Inkling static prelude SHALL stage all five layers for a token before commit
 - **WHEN** a required tensor range is denied after earlier layers stage the token
 - **THEN** no layer advances and the restored range yields the same output as an uninterrupted reference traversal
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-static-prelude-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; every task box is checked but no promotion review record exists; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
 | inkling2-static-prelude-02 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the atomic-stage half is asserted only in the ignored real-range test; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+

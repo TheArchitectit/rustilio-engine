@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: First core pass second block boundary
@@ -16,8 +18,9 @@ The bounded CPU traversal SHALL execute physical layer 12 with three attention i
 - **WHEN** a required final layer-16 convolution range fails to read
 - **THEN** all seventeen staged states remain uncommitted for that token and retry matches an uninterrupted traversal
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | inkling2-second-core-block-boundary-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; exact cumulative import, local and real range gates open (task 4); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+

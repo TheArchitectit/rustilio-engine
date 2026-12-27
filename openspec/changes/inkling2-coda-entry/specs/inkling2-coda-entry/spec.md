@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: Controlled Inkling first coda visit
@@ -20,8 +22,9 @@ The physical layer-18 adapter SHALL perform sliding attention on the four-state 
 - **WHEN** a predecessor row has the wrong shape or has nonfinite values
 - **THEN** the isolated adapter SHALL reject it before requesting packed bytes or modifying state.
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | inkling2-coda-entry-01 | PARTIAL | `src/inkling2/coda_entry.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review and exact-tree acceptance gates open (task 1.3); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+

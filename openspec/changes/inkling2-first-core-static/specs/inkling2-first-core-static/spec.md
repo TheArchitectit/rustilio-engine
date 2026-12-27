@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: Bounded first-pass physical static core segment
@@ -12,8 +14,9 @@ The adapter SHALL execute physical layers 7 through 10 on the first pass using t
 - **WHEN** a required final layer-ten range is denied
 - **THEN** no staged state is committed across the eleven layers and retry matches an uninterrupted traversal
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | inkling2-first-core-static-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; local suite and cumulative package import open (task 4); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+

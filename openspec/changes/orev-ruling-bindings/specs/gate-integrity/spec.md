@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## MODIFIED Requirements
 
 ### Requirement: The definition of done counts tracked gate inputs only
@@ -8,8 +10,9 @@ The definition of done SHALL count gate inputs held in the tracked tree. A `.dev
 - **WHEN** the `.devgate/` overlay was not run for a handoff
 - **THEN** the tracked gate inputs remain the audited evidence, the optional row stays `NOT_RUN`, and the package can still meet its definition of done
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | gate-int-05 | RECORD | `openspec/SPRINTS.md` | NOT_RUN — prose definition-of-done rule with no executable surface (enforced by the tracked-input rule and the SPRINTS definition of done) |
+

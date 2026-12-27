@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: Atomic controlled coda and head
@@ -20,8 +22,9 @@ The Rust coda/head step SHALL stage every coda layer and final depth mix before 
 - **WHEN** full vocabulary scores are not requested
 - **THEN** depth mix and normalization SHALL complete without reading projection rows.
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | inkling2-coda-head-link-01 | PARTIAL | `src/inkling2/coda_entry.rs`, `src/inkling2/output_head.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review and exact isolated/cumulative gates open (task 1.3); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+

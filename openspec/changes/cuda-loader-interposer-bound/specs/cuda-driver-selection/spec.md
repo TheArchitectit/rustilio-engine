@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: The global loader interposition is bounded to one exact name
@@ -34,8 +36,9 @@ shows only the intended name changes and passes near misses through.
 - **WHEN** the always-run test module runs with no device, driver or real library
 - **THEN** it asserts the intended redirect and every named near miss against the real decision rule and confirms only the intended name changes
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | drv-sel-07 | DONE | `src/cuda_soname.rs` | `src/cuda_soname_tests.rs` |
+

@@ -1,5 +1,7 @@
 # Resource accounting
 
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
+
 ## ADDED Requirements
 
 ### Requirement: Tier budgets close before allocation
@@ -27,6 +29,13 @@ For every planned run the engine SHALL compute, per GPU, RAM and SSD tier, usabl
 - **WHEN** logical referenced bytes are compared against a physical tier budget, or the weights term uses apparent size
 - **THEN** the closure is invalid and is recomputed from peak physical resident bytes per pool
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-measurement-03 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no budget/demand closure implementation exists; the worked fit and overcommit cases (task 2.7) are not recorded; review-enforced |
+
+
 ### Requirement: Accounting separates physical occupancy from logical demand
 <!-- id: product-measurement-04 -->
 
@@ -47,9 +56,9 @@ Counters SHALL report per-tier physical bytes, logical referenced bytes, bytes r
 - **WHEN** CPU and GPU demands fit separately but their simultaneous allocations exceed one shared pool, or page sharing cannot be proven and the conservative total exceeds capacity
 - **THEN** admission fails before allocation, even if summing nominal tier capacities would appear to fit
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-measurement-03 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no budget/demand closure implementation exists; the worked fit and overcommit cases (task 2.7) are not recorded; review-enforced |
 | product-measurement-04 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no occupancy counter or hardlink dedupe implementation exists; review-enforced; counter ownership is later path work |
+

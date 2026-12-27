@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: One preflight before CUDA initialization
@@ -15,6 +17,13 @@ The engine SHALL expose a single dispatch-free offline preflight that unifies th
 - **WHEN** the preflight returns a refusal
 - **THEN** the request exits non-zero and no CUDA initialization or dispatch occurs
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-01 | PARTIAL | `src/driver/preflight.rs` | `tests/preflight_ordering.rs` (`preflight_is_announced_before_the_first_context_open`: `Cuda::new`'s traced seam records the preflight before the first context open, and records no context open after a preflight refusal; the recorder delegates to the real preflight and the real context open, so no double stands in for either). Does NOT cover: stream creation, module load, launch or transfer ordering (only the first context open is traced); the device-index and library-presence gates (they run before the seam); the pass branch on a host whose real preflight refuses |
+
+
 ### Requirement: Kernel-driver identity refusal
 
 The preflight SHALL refuse when the observed kernel-driver identity does not satisfy the operator's `RUSTILIO_CUDA_DRIVER` assertion, distinguishing the nvdriver marker from the shared version prefix before classifying.
@@ -29,6 +38,13 @@ The preflight SHALL refuse when the observed kernel-driver identity does not sat
 
 - **WHEN** the banner carries both the nvdriver marker and the shared version prefix
 - **THEN** the marker wins and the host is not misclassified as proprietary
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-02 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+
 
 ### Requirement: NVRTC generation selection refusal
 
@@ -45,6 +61,13 @@ The preflight SHALL refuse, with no device dispatch, when no ordered NVRTC candi
 - **WHEN** an ordered NVRTC candidate compiles the kernel source
 - **THEN** the preflight produces no NVRTC-generation refusal and makes no device-acceptance claim
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-03 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
+
+
 ### Requirement: Explicit pin ordering and fallback decision
 
 The preflight SHALL order an explicit `RUSTILIO_NVRTC` pin as the first candidate and never re-sort it (`nvrtc-sel-02`), SHALL refuse at the NVRTC-pin stage when the pinned candidate fails to load or compile rather than advancing to a discovered candidate, exactly as the offline `compile_ada_ptx` (`src/cuda.rs:42-44`) does and as the runtime `select` now also does (the former divergent runtime fallthrough was the recorded gap `GAP-DRV-07`; its exit is implemented on code and recorded in the companion `nvrtc-pin-first-only` package), and SHALL refuse rather than guess a PTX ISA when no pin is set and no generation is resolvable.
@@ -59,6 +82,13 @@ The preflight SHALL order an explicit `RUSTILIO_NVRTC` pin as the first candidat
 
 - **WHEN** no pin is set and no generation can be resolved or compiled
 - **THEN** the preflight fails closed naming the blocker rather than guessing a PTX ISA
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-04 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
+
 
 ### Requirement: Unknown or mismatched identity refusal
 
@@ -75,6 +105,13 @@ The preflight SHALL refuse an explicit requirement against an unknown identity o
 - **WHEN** the policy requires the unknown kind
 - **THEN** it is rejected as an internal error and never treated as satisfied
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-05 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/driver.rs` |
+
+
 ### Requirement: Stage-named refusal error
 
 Every preflight refusal SHALL carry a stable stage name from the fixed set (`preflight/driver-identity`, `preflight/nvrtc-generation`, `preflight/nvrtc-pin`, `preflight/identity`) so the failure states where it occurred.
@@ -89,6 +126,13 @@ Every preflight refusal SHALL carry a stable stage name from the fixed set (`pre
 
 - **WHEN** a pin-stage refusal is produced
 - **THEN** the error names exactly `preflight/nvrtc-pin`
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-06 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+
 
 ### Requirement: No parity line on refusal
 
@@ -105,6 +149,13 @@ A preflight refusal SHALL emit no parity line, so a refusal cannot be read as a 
 - **WHEN** the identity stage refuses
 - **THEN** the refusal output carries no CUDA parity PASS line
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-07 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` |
+
+
 ### Requirement: No device dispatch on refusal
 
 A preflight refusal SHALL perform no device dispatch -- no context, stream, module load, kernel launch or transfer -- and SHALL be reachable with no CUDA library and no device.
@@ -119,6 +170,13 @@ A preflight refusal SHALL perform no device dispatch -- no context, stream, modu
 
 - **WHEN** the preflight refuses after the library-presence gate
 - **THEN** no context, stream, module load, launch or transfer occurs
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-08 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` (the no-library/no-device half is asserted by failing_doubles_refuse_without_dispatch; the after-the-library-gate no-context/stream/module-launch/transfer half is structural review only, per the file's coverage map at :27) |
+
 
 ### Requirement: A stale pinned fixture is never accepted
 
@@ -135,6 +193,13 @@ The preflight SHALL refuse a pinned path that no longer names a loadable compone
 - **WHEN** a forced-negative double presents a stale pin
 - **THEN** the result is a refusal, never a resolved selection (fail-closed doubles only, drv-pf-10)
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-09 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+
+
 ### Requirement: Doubles are fail-closed only and behind the seam
 
 Each forced-negative path that its seam covers SHALL be exercised under `tests/` behind the injected seam for the surface it covers -- `ProbeSources` for driver-identity refusals -- and a test double SHALL be used only to prove fail-closed, refusal or error-boundary behaviour, never a success, parity or acceptance path. The injectable candidate seam `NvrtcSources` is added, and the NVRTC-pin and NVRTC-generation forced-negative paths sit behind it.
@@ -149,6 +214,13 @@ Each forced-negative path that its seam covers SHALL be exercised under `tests/`
 
 - **WHEN** a passing path is proposed to be exercised through a double
 - **THEN** it is rejected and the path is `NOT_RUN` until exercised on the real component
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-10 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` (the forced-negative-through-the-seam half is asserted; the success-through-a-double rejection and its NOT_RUN policy are structural review only, per :31) |
+
 
 ### Requirement: Explicit CUDA never falls back to CPU
 
@@ -165,6 +237,13 @@ An explicit CUDA request that the preflight refuses SHALL exit non-zero, and the
 - **WHEN** the preflight refuses an explicit CUDA request
 - **THEN** the process exits non-zero and the CPU backend is neither selected nor run for it
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-pf-11 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` (the API Err/no-substitute half is asserted by refusals_are_errors_never_a_substitute; the process exit-non-zero half is asserted by parity_line_absent_from_stdout_on_refusal in the process-boundary test tests/preflight_bin_test.rs:45-48, which is the existing drv-pf-07 marker test and carries no drv-pf-11 whole-token marker; only the no-CPU-substitute clause is structural review) |
+
+
 ### Requirement: Non-fail-closed stubs and fixtures are removed before PASS
 
 Any stub or fixture on the preflight path that is not a fail-closed proof SHALL be removed or replaced before G0 can PASS; the static inventory of candidates is recorded before implementation.
@@ -180,19 +259,9 @@ Any stub or fixture on the preflight path that is not a fail-closed proof SHALL 
 - **WHEN** the static inventory records a candidate that is not a fail-closed proof
 - **THEN** it is removed or replaced before G0 can PASS
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| drv-pf-01 | PARTIAL | `src/driver/preflight.rs` | `tests/preflight_ordering.rs` (`preflight_is_announced_before_the_first_context_open`: `Cuda::new`'s traced seam records the preflight before the first context open, and records no context open after a preflight refusal; the recorder delegates to the real preflight and the real context open, so no double stands in for either). Does NOT cover: stream creation, module load, launch or transfer ordering (only the first context open is traced); the device-index and library-presence gates (they run before the seam); the pass branch on a host whose real preflight refuses |
-| drv-pf-02 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
-| drv-pf-03 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
-| drv-pf-04 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
-| drv-pf-05 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/driver.rs` |
-| drv-pf-06 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
-| drv-pf-07 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` |
-| drv-pf-08 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` (the no-library/no-device half is asserted by failing_doubles_refuse_without_dispatch; the after-the-library-gate no-context/stream/module-launch/transfer half is structural review only, per the file's coverage map at :27) |
-| drv-pf-09 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
-| drv-pf-10 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` (the forced-negative-through-the-seam half is asserted; the success-through-a-double rejection and its NOT_RUN policy are structural review only, per :31) |
-| drv-pf-11 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` (the API Err/no-substitute half is asserted by refusals_are_errors_never_a_substitute; the process exit-non-zero half is asserted by parity_line_absent_from_stdout_on_refusal in the process-boundary test tests/preflight_bin_test.rs:45-48, which is the existing drv-pf-07 marker test and carries no drv-pf-11 whole-token marker; only the no-CPU-substitute clause is structural review) |
 | drv-pf-12 | RECORD | `openspec/changes/driver-offline-preflight/tasks.md` | NOT_RUN — no executable surface: the static inventory and inspected removal are recorded in the package tasks (inspected, not measured) |
+

@@ -1,5 +1,7 @@
 # Matched benchmark
 
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
+
 ## ADDED Requirements
 
 ### Requirement: Measurement cells are declared before execution
@@ -16,6 +18,13 @@ A benchmark result SHALL be comparable only when its cell key and run manifest w
 
 - **WHEN** the manifest is absent, edited after the first sample, or the observed cell differs from the declared key
 - **THEN** the result is non-comparable and is excluded from any target or release gate
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-measurement-01 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no pre-run manifest writer or cell ledger exists; the definition is review-enforced by the independent benchmark auditor and no review record exists |
+
 
 ### Requirement: Reported performance and quality are distribution-aware and honest
 <!-- id: product-measurement-02 -->
@@ -63,9 +72,9 @@ A baseline reference SHALL be a reproduced same-cell measurement. A reproduced u
 - **WHEN** the baseline reference comes from a reproduced upstream implementation rather than an in-house cell
 - **THEN** it is labelled `reproduced upstream` and is not reported as an in-house baseline
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-measurement-01 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no pre-run manifest writer or cell ledger exists; the definition is review-enforced by the independent benchmark auditor and no review record exists |
 | product-measurement-02 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no percentile/stop-reason recorder or page-cache inspection surface exists; review-enforced, no review record; the numeric sample floor stays BLOCKED: architect input |
+

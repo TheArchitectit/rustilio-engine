@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## MODIFIED Requirements
 
 ### Requirement: The cadence limit fails closed at the threshold
@@ -24,8 +26,9 @@ The gate SHALL read the limit from the tracked `scripts/release-policy.json` key
 - **WHEN** the limit is set, missing or malformed in the policy file
 - **THEN** the gate uses that value or blocks; no argument changes it
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | alpha-rel-03 | DONE | `scripts/check-release.py` | `tests/test_release.py` |
+

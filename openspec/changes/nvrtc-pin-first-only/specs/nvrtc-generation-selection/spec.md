@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## MODIFIED Requirements
 
 ### Requirement: Multi-generation compilation
@@ -8,6 +10,13 @@ With no explicit pin set, the CUDA backend SHALL attempt each discoverable NVRTC
 #### Scenario: newer toolkit rejected
 - **WHEN** no pin is set and the newest NVRTC emits PTX the driver rejects
 - **THEN** the next installed generation is tried and the accepted one is used
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| nvrtc-sel-01 | PARTIAL | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs` (`unpinned_select_tries_the_next_candidate_after_a_failure`: with no pin, newest-first compile order, the next candidate compiled only after the previous failure, every blocker retained). Does NOT cover the driver-rejection-then-acceptance half: a double may not supply a compiled PTX or an accepted candidate (td-01), so that half needs a real compiler and device and is `NOT_RUN` |
+
 
 ### Requirement: Explicit override
 
@@ -29,9 +38,9 @@ When `RUSTILIO_NVRTC` is set the pinned library SHALL be the whole candidate set
 - **WHEN** `RUSTILIO_NVRTC` is unset
 - **THEN** the ordered newest-first discovery candidates are attempted in order, the next only after the previous PTX is rejected, and the first accepted PTX is used
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| nvrtc-sel-01 | PARTIAL | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs` (`unpinned_select_tries_the_next_candidate_after_a_failure`: with no pin, newest-first compile order, the next candidate compiled only after the previous failure, every blocker retained). Does NOT cover the driver-rejection-then-acceptance half: a double may not supply a compiled PTX or an accepted candidate (td-01), so that half needs a real compiler and device and is `NOT_RUN` |
 | nvrtc-sel-02 | DONE | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs`, `src/nvrtc_compat/mod.rs` (failing-pin refusal asserted directly; accepted-pinned-PTX consumption is ordering-only in `mod.rs` tests) |
+

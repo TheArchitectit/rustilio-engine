@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: First-pass global core visit with three depth entries
@@ -13,8 +15,9 @@ The bounded CPU proof SHALL execute physical layer 11 on the first pass using in
 - **WHEN** the final convolution range of physical layer 11 fails to read
 - **THEN** no staged layer state advances for that token and retry matches an uninterrupted traversal
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | inkling2-first-core-global-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; exact cumulative tree, guarded import and real range proof open (task 4); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+

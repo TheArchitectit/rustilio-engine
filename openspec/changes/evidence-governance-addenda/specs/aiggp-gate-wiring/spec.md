@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: The full gate suite runs locally and in CI
@@ -20,6 +22,13 @@ Every gate in the AIGGP suite (`openspec-gate-suite.json`, 30 gates) SHALL be wi
 - **WHEN** a gate that exists in the suite produces no result
 - **THEN** the run fails and the missing gate is named; a silent drop is never accepted
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| gate-wire-01 | PARTIAL | `scripts/run-aiggp-gates.sh`, `scripts/check-local.sh`, `.github/workflows/gates.yml` | `tests/test_gate_wiring.py` (`test_ci_workflow_wires_the_suite_checks`: fetch-depth 0, the Python floor runner, the slice-ledger check, `DEVGATE_ROOT: .devgate`, the suite script, and the `secrets.TOPOLOGY_DENYLIST` temp-file handoff; `test_local_check_runs_the_same_suite_checks`: the local script runs the same floors, ledger, suite and Rust gates; the existing absent-framework tests assert every declared gate reports `NOT_RUN` with a named reason, never a silent drop). Does NOT cover: that the suite actually executes on the enrolled fleet runner — that half is CI run evidence (a real gate-report line from the runner), not this test; these tests read the wiring and run the absent-framework path, they do not execute the 30 gates on hardware |
+
+
 ### Requirement: Every gate reports the uniform gate-report contract
 <!-- id: gate-wire-02 -->
 
@@ -40,6 +49,13 @@ Every gate SHALL terminate with a `gate-report: <name> <result> — <N> checked;
 - **WHEN** a gate prints a success message with no `gate-report` line or no checked count
 - **THEN** the report is rejected as non-conforming
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| gate-wire-02 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` (`test_every_gate_report_matches_the_uniform_contract`: uniform `gate-report: <name> <result> — <N> checked; … (subject sha256:…, standard sha256:…)` shape, zero checked ⇒ NOT_RUN; asserts the absent-framework run, OK/FAIL lines need the enrolled runner) |
+
+
 ### Requirement: NOT_RUN names its reason instead of a silent drop
 <!-- id: gate-wire-03 -->
 
@@ -55,6 +71,13 @@ A gate a repository cannot run SHALL report `NOT_RUN` with a named reason; it SH
 - **WHEN** a gate is skipped with no reason
 - **THEN** the run fails the not-run monitor; an unnamed skip is never accepted
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| gate-wire-03 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` (`test_absent_framework_reports_every_gate_with_a_named_reason`: every declared gate plus rust-warnings reported NOT_RUN naming DEVGATE_ROOT, no silent drop, no placeholder reason; the framework not-run-monitor itself is an untracked overlay) |
+
+
 ### Requirement: The fleet image carries the Rust and gate toolchain
 <!-- id: gate-wire-04 -->
 
@@ -69,6 +92,13 @@ The fleet runner image SHALL carry the full Rust toolchain requirements (pinned 
 
 - **WHEN** a gate's tool is absent from the image
 - **THEN** that gate reports `NOT_RUN` naming the missing tool, and no other gate is affected
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| gate-wire-04 | PARTIAL | `ops/ci/fleet-image/Containerfile` | `tests/fleet_image_policy.rs` (`every_contract_row_has_a_fail_closed_assertion`: all 21 contract-table rows in `ops/ci/fleet-image/REQUIREMENTS.md` map to a fail-closed Containerfile assertion and an unmapped row fails; `containerfile_pins_match_the_requirement_versions`: base image, Rust 1.100.1, Node 20.20.2, gitleaks 8.30.1 and its sha256, openspec 1.14.3, typescript 5.9.3, the Rust target, the AIGGP commit and `BASE_IMAGE` match REQUIREMENTS.md; `the_image_carries_the_rust_gate_surface`: the explicit toolchain and every component are installed). Does NOT cover: it does not build the image — that the image resolves these tools is proven by build/CI evidence (a built tag and its gate-report lines), not this static check; the UNSET-OPERATOR rows are the operator's to pin |
+
 
 ### Requirement: The boundary gate runs against the declared product-tiers boundary
 <!-- id: gate-wire-05 -->
@@ -90,13 +120,9 @@ The boundary gate SHALL run against the declared product-tiers boundary at `flee
 - **WHEN** a change proposes a `fleet-manager` manifest naming a license the architect has not chosen, or declaring a path that does not exist
 - **THEN** the proposal is rejected and the gate does not report green on it
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gate-wire-01 | PARTIAL | `scripts/run-aiggp-gates.sh`, `scripts/check-local.sh`, `.github/workflows/gates.yml` | `tests/test_gate_wiring.py` (`test_ci_workflow_wires_the_suite_checks`: fetch-depth 0, the Python floor runner, the slice-ledger check, `DEVGATE_ROOT: .devgate`, the suite script, and the `secrets.TOPOLOGY_DENYLIST` temp-file handoff; `test_local_check_runs_the_same_suite_checks`: the local script runs the same floors, ledger, suite and Rust gates; the existing absent-framework tests assert every declared gate reports `NOT_RUN` with a named reason, never a silent drop). Does NOT cover: that the suite actually executes on the enrolled fleet runner — that half is CI run evidence (a real gate-report line from the runner), not this test; these tests read the wiring and run the absent-framework path, they do not execute the 30 gates on hardware |
-| gate-wire-02 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` (`test_every_gate_report_matches_the_uniform_contract`: uniform `gate-report: <name> <result> — <N> checked; … (subject sha256:…, standard sha256:…)` shape, zero checked ⇒ NOT_RUN; asserts the absent-framework run, OK/FAIL lines need the enrolled runner) |
-| gate-wire-03 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` (`test_absent_framework_reports_every_gate_with_a_named_reason`: every declared gate plus rust-warnings reported NOT_RUN naming DEVGATE_ROOT, no silent drop, no placeholder reason; the framework not-run-monitor itself is an untracked overlay) |
-| gate-wire-04 | PARTIAL | `ops/ci/fleet-image/Containerfile` | `tests/fleet_image_policy.rs` (`every_contract_row_has_a_fail_closed_assertion`: all 21 contract-table rows in `ops/ci/fleet-image/REQUIREMENTS.md` map to a fail-closed Containerfile assertion and an unmapped row fails; `containerfile_pins_match_the_requirement_versions`: base image, Rust 1.100.1, Node 20.20.2, gitleaks 8.30.1 and its sha256, openspec 1.14.3, typescript 5.9.3, the Rust target, the AIGGP commit and `BASE_IMAGE` match REQUIREMENTS.md; `the_image_carries_the_rust_gate_surface`: the explicit toolchain and every component are installed). Does NOT cover: it does not build the image — that the image resolves these tools is proven by build/CI evidence (a built tag and its gate-report lines), not this static check; the UNSET-OPERATOR rows are the operator's to pin |
 | gate-wire-05 | PARTIAL | `scripts/run-aiggp-gates.sh`, `fleet-manager/manifest.json` | NOT_RUN — the boundary gate is framework-side (untracked overlay) and the fleet CI runner is not enrolled; no executable test asserts the boundary declaration |
 

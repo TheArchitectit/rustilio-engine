@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: Sensitive operational data is never tracked
@@ -20,6 +22,13 @@ Tracked files SHALL carry only sanitized text: no hostnames, usernames, personal
 - **WHEN** the local `infra-info/` drop holds operational detail
 - **THEN** it is excluded by a tracked ignore rule and its contents are never quoted into tracked text
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| ev-env-01 | RECORD | `CONTRIBUTING.md`, `docs/GPU-PLAN.md` | `tests/test_topology_hygiene.py` (`test_host_identifiers_in_content_and_file_names_are_detected_and_redacted`, `test_local_infra_drop_is_ignored_and_not_scanned`: hostname/private address/DNS/node detected in content and in file names, values redacted, an ignored local infra-info drop not scanned; review-time sanitization and the external infrastructure checkout are procedure, not covered) |
+
+
 ### Requirement: Evidence records carry no host identifiers
 <!-- id: ev-env-02 -->
 
@@ -34,6 +43,13 @@ Every tracked evidence record SHALL identify its environment by host class and a
 
 - **WHEN** a writer cites a local digest, log or checkout location
 - **THEN** the tracked text describes the location without reproducing the absolute path
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| ev-env-02 | RECORD | `CONTRIBUTING.md`, `ops/ci/GATES.md` | `tests/evidence_envelope_policy.rs` (`evidence_records_carry_no_host_identifier`, `evidence_records_cite_no_personal_absolute_path`, `detector_catches_each_identifier_class`: the QA, benchmark, release and gate-ledger surfaces carry no placeholder deny-list host identifier class and no personal absolute path, and a failure names the rule kind and file, never the value). Does NOT cover: the real operator deny-list (gitignored, absent from the tree by design), serials or usernames outside the fixture, or the positive clause that a record names its host class and authorization reference — presence needs review, a scan proves only absence |
+
 
 ### Requirement: Out-of-envelope results are labelled history
 <!-- id: ev-env-03 -->
@@ -50,6 +66,13 @@ A result produced outside the approved execution envelope SHALL be retained only
 - **WHEN** tracked text treats a retained out-of-envelope record as accepted
 - **THEN** the claim is rejected and the record keeps its history label
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| ev-env-03 | RECORD | `docs/ALPHA.md`, `docs/qa/2026-12-24-cuda-device-parity.md`, `docs/qa/2026-12-24-nvrtc-generation-selection.md` | NOT_RUN — docs-only labelling rule applied to retained records; no executable test exists |
+
+
 ### Requirement: Accepted device evidence names host class and authorization
 <!-- id: ev-env-04 -->
 
@@ -64,6 +87,13 @@ A device result SHALL be accepted only when it names the host class, the recorde
 
 - **WHEN** the record names the authorization reference, the cell and the run-start identity
 - **THEN** the result may be accepted without any host identifier
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| ev-env-04 | RECORD | `docs/GPU-PLAN.md`, `CONTRIBUTING.md` | NOT_RUN — docs-only acceptance rule; no authorization reference exists and device evidence is hardware-gated; no executable test exists |
+
 
 ### Requirement: One evidence class per claim
 <!-- id: ev-env-05 -->
@@ -80,13 +110,9 @@ Every claim SHALL carry exactly one evidence class: measured, inspected, inferre
 - **WHEN** a document asserts an external fact without an evidence class
 - **THEN** it is labelled unverified or removed
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| ev-env-01 | RECORD | `CONTRIBUTING.md`, `docs/GPU-PLAN.md` | `tests/test_topology_hygiene.py` (`test_host_identifiers_in_content_and_file_names_are_detected_and_redacted`, `test_local_infra_drop_is_ignored_and_not_scanned`: hostname/private address/DNS/node detected in content and in file names, values redacted, an ignored local infra-info drop not scanned; review-time sanitization and the external infrastructure checkout are procedure, not covered) |
-| ev-env-02 | RECORD | `CONTRIBUTING.md`, `ops/ci/GATES.md` | `tests/evidence_envelope_policy.rs` (`evidence_records_carry_no_host_identifier`, `evidence_records_cite_no_personal_absolute_path`, `detector_catches_each_identifier_class`: the QA, benchmark, release and gate-ledger surfaces carry no placeholder deny-list host identifier class and no personal absolute path, and a failure names the rule kind and file, never the value). Does NOT cover: the real operator deny-list (gitignored, absent from the tree by design), serials or usernames outside the fixture, or the positive clause that a record names its host class and authorization reference — presence needs review, a scan proves only absence |
-| ev-env-03 | RECORD | `docs/ALPHA.md`, `docs/qa/2026-12-24-cuda-device-parity.md`, `docs/qa/2026-12-24-nvrtc-generation-selection.md` | NOT_RUN — docs-only labelling rule applied to retained records; no executable test exists |
-| ev-env-04 | RECORD | `docs/GPU-PLAN.md`, `CONTRIBUTING.md` | NOT_RUN — docs-only acceptance rule; no authorization reference exists and device evidence is hardware-gated; no executable test exists |
 | ev-env-05 | RECORD | `CONTRIBUTING.md`, `docs/GPU-PLAN.md` | NOT_RUN — docs-only vocabulary rule enforced at review; no executable test exists |
 

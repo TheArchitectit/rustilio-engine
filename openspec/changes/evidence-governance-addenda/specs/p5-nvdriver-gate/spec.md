@@ -1,3 +1,5 @@
+
+<!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
 ## ADDED Requirements
 
 ### Requirement: Every P5 qualification requires a current same-cell nvdriver PASS
@@ -20,6 +22,13 @@ Every P5 qualification SHALL require a current nvdriver `PASS` recorded on the s
 - **WHEN** a document states a present-tense measured accelerator capability
 - **THEN** it is supported only by a fresh same-cell nvdriver `PASS`, or it is relabelled `NOT_RUN` or unverified
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| p5-nv-01 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | NOT_RUN — prose rule (the deliverable includes a same-cell nvdriver `PASS` that does not exist yet): needs an approved same-cell nvdriver device run (no pre-provisioned gpu-nvdriver host; alternate-driver contract and hardware unapproved; hardware HOLD) |
+
+
 ### Requirement: Stock controls are never replaced or waived
 <!-- id: p5-nv-02 -->
 
@@ -29,6 +38,13 @@ The stock P5.1a fixture control and the P5.1b calibration control SHALL remain m
 
 - **WHEN** a record offers an nvdriver result in place of a stock control, or waives a stock control
 - **THEN** the record is rejected and the stock control row keeps its own status
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| p5-nv-02 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | NOT_RUN — prose rule with no executable surface; no approved P5 device run exists (device execution not approved; hardware HOLD) |
+
 
 ### Requirement: The result is tri-state
 <!-- id: p5-nv-03 -->
@@ -45,6 +61,13 @@ A P5 or nvdriver-arm result SHALL be `PASS`, `FAIL` or `NOT_RUN`. `BLOCKED` SHAL
 - **WHEN** `BEHAVIOR-PENDING` is recorded as a gate result
 - **THEN** the record is rejected and replaced with a tri-state result or a `NOT_RUN` disposition
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| p5-nv-03 | RECORD | `openspec/changes/product-accelerator/specs/accelerated-inference/spec.md`, `openspec/changes/product-accelerator/specs/device-qualification/spec.md` | NOT_RUN — prose rule with no executable surface; no P5 or nvdriver-arm result exists (device execution not approved; hardware HOLD) |
+
+
 ### Requirement: Execution stays on HOLD until separately approved
 <!-- id: p5-nv-04 -->
 
@@ -54,6 +77,13 @@ No P5 device execution SHALL occur until the alternate-driver contract and the h
 
 - **WHEN** the alternate-driver contract or the hardware approval is missing
 - **THEN** the row is `NOT_RUN` and no device step is dispatched
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| p5-nv-04 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | NOT_RUN — prose HOLD rule with no executable surface: alternate-driver contract and hardware approval absent (D-REV-4 hardware HOLD; owner/expiry BLOCKED: architect input (see evidence-governance-addenda)) |
+
 
 ### Requirement: Failure of the nvdriver arm stops the P5 row
 <!-- id: p5-nv-05 -->
@@ -65,12 +95,9 @@ A `FAIL` or `NOT_RUN` of the nvdriver arm SHALL stop the P5 row. The row SHALL N
 - **WHEN** the nvdriver arm records `FAIL` or `NOT_RUN`
 - **THEN** the P5 row stops and no stock-only pass is recorded
 
-## Closure
+#### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| p5-nv-01 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | NOT_RUN — prose rule (the deliverable includes a same-cell nvdriver `PASS` that does not exist yet): needs an approved same-cell nvdriver device run (no pre-provisioned gpu-nvdriver host; alternate-driver contract and hardware unapproved; hardware HOLD) |
-| p5-nv-02 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | NOT_RUN — prose rule with no executable surface; no approved P5 device run exists (device execution not approved; hardware HOLD) |
-| p5-nv-03 | RECORD | `openspec/changes/product-accelerator/specs/accelerated-inference/spec.md`, `openspec/changes/product-accelerator/specs/device-qualification/spec.md` | NOT_RUN — prose rule with no executable surface; no P5 or nvdriver-arm result exists (device execution not approved; hardware HOLD) |
-| p5-nv-04 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | NOT_RUN — prose HOLD rule with no executable surface: alternate-driver contract and hardware approval absent (D-REV-4 hardware HOLD; owner/expiry BLOCKED: architect input (see evidence-governance-addenda)) |
 | p5-nv-05 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | NOT_RUN — prose rule with no executable surface; no nvdriver arm run exists to fail (device execution not approved; hardware HOLD) |
+
