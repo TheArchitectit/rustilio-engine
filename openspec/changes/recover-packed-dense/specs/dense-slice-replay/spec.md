@@ -2,6 +2,8 @@
 
 <!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
 
+<!-- validator-conformance-corrections (2026-12-27): SPLIT-NEEDED requirements split into one-behavior requirements per O-REV-7; new ids continue the package slug scheme. -->
+
 ## ADDED Requirements
 
 ### Requirement: Packed codec rows match pinned geometry and reference bits
@@ -54,17 +56,26 @@ The FFN replay SHALL produce bitwise-identical `gate` and `up` results at every 
 
 ### Requirement: Text, head and ring boundaries fail closed
 
-The text adapter SHALL assert every config value against the pinned target table, SHALL accept raw token ids only within the model vocabulary, and SHALL require exactly one finite hidden vector of the configured width. The head SHALL bind only a projection whose weight shape is exactly `[vocab, hidden]` and SHALL accept output from it only when that output is exactly `vocab` finite logits, with the runtime's lowest-id tie-break.
+The text adapter SHALL assert every config value against the pinned target table, SHALL accept raw token ids only within the model vocabulary, and SHALL require exactly one finite hidden vector of the configured width.
 
 #### Scenario: Config or tokenizer disagrees
 - **WHEN** a config value differs from the pinned target, automatic specials are requested, an id is outside the vocabulary or a prompt is empty or over the caller's limit
 - **THEN** the adapter refuses before scoring and does not substitute a default
 
+### Requirement: The head binds only an exact [vocab, hidden] projection
+<!-- id: recover-packed-dense-01 -->
+
+The head SHALL bind only a projection whose weight shape is exactly `[vocab, hidden]` and SHALL accept output from it only when that output is exactly `vocab` finite logits, with the runtime's lowest-id tie-break.
+
 #### Scenario: Head input, projection or logits disagree
 - **WHEN** the hidden input is short, doubled or non-finite, the projection weight shape is not exactly `[vocab, hidden]`, or the projection returns fewer or more than `vocab` logits, a non-finite logit, or a transposed shape
 - **THEN** the adapter refuses before scoring; it never pads, truncates, reshapes or rescales to fit, and a logit-vector fault is reported as the runtime's logits error
 
+### Requirement: The async ring bounds occupancy and emits in source order
+<!-- id: recover-packed-dense-02 -->
+
+The async ring SHALL bound occupancy and emit in source order even when completions arrive out of order.
+
 #### Scenario: Out-of-order completions
 - **WHEN** ring completions arrive newest-first, middle-first or in a seeded order
 - **THEN** emission remains byte-identical in source order, a full ring refuses further admission, and a slot is reused only after its chunk drains
-- **AND** The async ring SHALL bound occupancy and emit in source order even when completions arrive out of order.

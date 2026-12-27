@@ -1,17 +1,22 @@
 
 <!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
 
+<!-- validator-conformance-corrections (2026-12-27): SPLIT-NEEDED requirements split into one-behavior requirements per O-REV-7; new ids continue the package slug scheme. -->
+
 ## ADDED Requirements
 
 ### Requirement: Pinned Qwen3.6 plain-text chat requests
 
-The checked Qwen3.6 CPU model SHALL offer a typed text-only chat prompt matching the pinned packed Jinja for the supported subset. It SHALL preserve the existing raw completion path and reject malformed or unsupported content without silently changing its meaning.
+The checked Qwen3.6 CPU model SHALL offer a typed text-only chat prompt matching the pinned packed Jinja for the supported subset.
 
 #### Scenario: Render and encode known accepted histories
 - **WHEN** valid typed messages and thinking options are provided
 - **THEN** the rendered bytes and tokenizer IDs match independent evaluation of the exact packed template
 
-**Tokenizer evidence.** Rust and the Python reference both invoke the same upstream Tokenizers implementation, so agreement on rendered bytes and token IDs is wired evidence only. This requirement needs an independent tokenizer oracle before any PASS, and it is NOT_RUN until one exists.
+### Requirement: The chat adapter preserves the raw completion path and rejects malformed input
+<!-- id: qwen36-packed-text-chat-01 -->
+
+It SHALL preserve the existing raw completion path and reject malformed or unsupported content without silently changing its meaning. **Tokenizer evidence.** Rust and the Python reference both invoke the same upstream Tokenizers implementation, so agreement on rendered bytes and token IDs is wired evidence only. This requirement needs an independent tokenizer oracle before any PASS, and it is NOT_RUN until one exists.
 
 #### Scenario: Keep protocol control separate from text
 - **WHEN** input includes reserved delimiter text, an invalid role order, or mismatched template identity
