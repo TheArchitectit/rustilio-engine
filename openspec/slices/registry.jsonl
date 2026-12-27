@@ -1,0 +1,20 @@
+{"id": "SL-0001", "alias": "P0.1a", "change": "product-evidence", "depends_on": [], "integration": "research/alternate-driver-support", "baseline": {"state": "accepted", "commit": "1c138bc84bfbcafa3a6ccc56f1bfb440c55cd2ee", "note": "openspec/changes/product-evidence/reviews/2026-12-27-p01a.md"}}
+{"id": "SL-0002", "alias": "P0.1b", "change": "product-evidence", "depends_on": ["SL-0001"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0003", "alias": "P0.2a", "change": "product-evidence", "depends_on": ["SL-0001"], "integration": "research/alternate-driver-support", "baseline": {"state": "accepted", "commit": "1c138bc84bfbcafa3a6ccc56f1bfb440c55cd2ee", "note": "openspec/changes/product-evidence/reviews/2026-12-27-p02a.md"}}
+{"id": "SL-0004", "alias": "P0.2b", "change": "product-evidence", "depends_on": ["SL-0002", "SL-0003"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0005", "alias": "P1.1", "change": "product-core", "depends_on": ["SL-0001", "SL-0002", "SL-0003", "SL-0004"], "integration": "research/alternate-driver-support", "blocked_on": ["D-LI-03"]}
+{"id": "SL-0006", "alias": "P1.2", "change": "product-core", "depends_on": ["SL-0005", "SL-0011"], "integration": "research/alternate-driver-support", "blocked_on": ["D-LI-02"]}
+{"id": "SL-0007", "alias": "P2.1", "change": "product-loopback", "depends_on": ["SL-0006", "SL-0011"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0008", "alias": "P2.2", "change": "product-loopback", "depends_on": ["SL-0006", "SL-0011", "SL-0007"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0009", "alias": "P3.1a", "change": "product-measurement", "depends_on": ["SL-0001", "SL-0002", "SL-0003", "SL-0004"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0010", "alias": "P3.1b", "change": "product-measurement", "depends_on": ["SL-0006", "SL-0009"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0011", "alias": "P3.2a", "change": "product-measurement", "depends_on": ["SL-0001", "SL-0002", "SL-0003", "SL-0004"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0012", "alias": "P3.2b", "change": "product-measurement", "depends_on": ["SL-0006", "SL-0011", "SL-0013"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0013", "alias": "P4.1", "change": "product-efficiency", "depends_on": ["SL-0005", "SL-0009", "SL-0011"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0014", "alias": "P4.2", "change": "product-efficiency", "depends_on": ["SL-0006", "SL-0013", "SL-0011"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0015", "alias": "P5.1a", "change": "product-accelerator", "depends_on": ["SL-0001", "SL-0002", "SL-0003", "SL-0004"], "integration": "research/alternate-driver-support", "blocked_on": ["D-LI-05"]}
+{"id": "SL-0016", "alias": "P5.1b", "change": "product-accelerator", "depends_on": ["SL-0015", "SL-0005", "SL-0006", "SL-0011", "SL-0013"], "integration": "research/alternate-driver-support", "blocked_on": ["calibration-backend"]}
+{"id": "SL-0017", "alias": "P5.2", "change": "product-accelerator", "depends_on": ["SL-0016", "SL-0006", "SL-0013", "SL-0014"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0018", "alias": "P6.1", "change": "product-release", "depends_on": ["SL-0001", "SL-0002", "SL-0003", "SL-0004", "SL-0005", "SL-0006", "SL-0007", "SL-0008", "SL-0009", "SL-0010", "SL-0011", "SL-0012", "SL-0013", "SL-0014"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0019", "alias": "P6.2a", "change": "product-release", "depends_on": ["SL-0018"], "integration": "research/alternate-driver-support"}
+{"id": "SL-0020", "alias": "P6.2b", "change": "product-release", "depends_on": ["SL-0019"], "integration": "research/alternate-driver-support"}
