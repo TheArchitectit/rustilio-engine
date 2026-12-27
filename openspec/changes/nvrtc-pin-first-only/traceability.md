@@ -65,3 +65,17 @@ cargo-driven proof `NOT_RUN`.
   discovered candidates newest-first, lazily, exactly as before; the list is
   now built as `order_candidates(None, discover())` so one `RUSTILIO_NVRTC`
   read decides the policy for the whole selection.
+
+## Archive-refused delta (validator-conformance-corrections D4)
+
+The pinned openspec 1.14.3 validator reports `[INFO] nvrtc-generation-selection/spec.md:
+Archive would refuse this delta: nvrtc-generation-selection: target spec does
+not exist; only ADDED requirements are allowed for new specs` because no
+archived main spec exists at HEAD. Disposition: **recorded pairing, not a
+conversion**. `nvrtc-sel-01` and `nvrtc-sel-02` are defined by the
+`nvrtc-generation-selection` package
+(`openspec/changes/nvrtc-generation-selection/specs/nvrtc-generation-selection/spec.md`,
+ADDED); this delta deliberately carries their post-exit text and is a genuine
+MODIFIED rendition (the first-only policy). The `## MODIFIED Requirements`
+header and every requirement word stay unchanged. The delta becomes archivable
+after the owning `nvrtc-generation-selection` package is archived first.

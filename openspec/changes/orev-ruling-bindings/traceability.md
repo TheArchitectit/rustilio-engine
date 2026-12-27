@@ -69,3 +69,22 @@ line that called the three a named gap are corrected to point here.
   line.
 - **not-a-tick.** The three task groups record the id assignments and bindings
   at this commit. Every checkbox stays with the post-commit audit.
+
+## Archive-refused deltas (validator-conformance-corrections D4)
+
+The pinned openspec 1.14.3 validator reports `[INFO] ... Archive would refuse
+this delta: <capability>: target spec does not exist; only ADDED requirements
+are allowed for new specs` for `alpha-releases`, `gate-integrity` and
+`local-chat-api`. Each is dispositioned as a **recorded pairing**, not a
+conversion: the requirement already exists in another package, so the delta is
+a genuine MODIFIED rendition and its operation header stays `## MODIFIED
+Requirements`.
+
+| This delta | Restated from | Disposition |
+| --- | --- | --- |
+| `gate-int-05` | `product-evidence` (`gate-integrity`) | pairing recorded above; archive INFO recorded, header unchanged |
+| `alpha-rel-03` | `alpha-release-discipline` (`alpha-releases`) | pairing recorded above; archive INFO recorded, header unchanged |
+| `chat-api-02` | `qwen36-local-chat-api` (`local-chat-api`) | pairing recorded above; archive INFO recorded, header unchanged |
+
+No requirement text or id is altered by this disposition. The package becomes
+archivable when the paired source package is archived first.

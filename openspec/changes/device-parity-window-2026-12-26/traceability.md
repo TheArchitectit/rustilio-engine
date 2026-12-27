@@ -26,3 +26,17 @@
 
 - Switched-PDU reachability and restart-counter alerts — named blockers for the first *qualification* window; not required for the supervised class.
 - nvdriver cell provisioning — the named resume goal before any public opening.
+
+## Archive-refused delta (validator-conformance-corrections D4)
+
+The pinned openspec 1.14.3 validator reports `[INFO] device-qualification/spec.md:
+Archive would refuse this delta: device-qualification: target spec does not
+exist; only ADDED requirements are allowed for new specs` because no archived
+main spec exists at HEAD. Disposition: **recorded pairing, not a conversion**.
+The requirement "Device qualification follows recorded safety approval on a
+stock driver" is defined by the `product-accelerator` package
+(`openspec/changes/product-accelerator/specs/device-qualification/spec.md`,
+ADDED); this delta is its genuine MODIFIED rendition (it adds the supervised
+fixture-parity device-lane class and rewrites the run envelope). The `##
+MODIFIED Requirements` header and every requirement word stay unchanged. The
+delta becomes archivable after `product-accelerator` is archived first.
