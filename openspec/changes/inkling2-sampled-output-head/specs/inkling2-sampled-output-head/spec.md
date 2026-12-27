@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Isolated Inkling output depth and sampled logits
+<!-- id: inkling2-sampled-output-head-01 -->
 
 The head SHALL bind checked external Inkling-2-Mini F32 query and normalizer tensors and Q8_0 output rows. For model-range finite inputs with finite FP32 intermediates it SHALL compute the five-state output depth mix and normalize it, and score bounded contiguous unpadded rows in order using BF16-expanded weights and the output softcap.
 
@@ -13,3 +14,9 @@ The head SHALL bind checked external Inkling-2-Mini F32 query and normalizer ten
 
 - **WHEN** a request includes padded IDs, a malformed span or state, unavailable bytes, overflowing FP32 intermediates or an invalid backend result
 - **THEN** the isolated operation SHALL fail without returning scores; invalid span, shape or nonfinite input values SHALL fail before requesting packed bytes.
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-sampled-output-head-01 | PARTIAL | `src/inkling2/output_head.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review and exact-tree gates open (task 1.3); cargo builds paused (page-cache investigation) |

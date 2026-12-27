@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Bounded first-pass physical static core segment
+<!-- id: inkling2-first-core-static-01 -->
 The adapter SHALL execute physical layers 7 through 10 on the first pass using the earlier two bank entries and the evolving current state without crossing into the first global core layer or reading repeat-pass controller tensors.
 
 #### Scenario: Three-entry queries remain distinct across real layer visits
@@ -10,3 +11,9 @@ The adapter SHALL execute physical layers 7 through 10 on the first pass using t
 #### Scenario: Fault in the last static visit
 - **WHEN** a required final layer-ten range is denied
 - **THEN** no staged state is committed across the eleven layers and retry matches an uninterrupted traversal
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-first-core-static-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; local suite and cumulative package import open (task 4); cargo builds paused (page-cache investigation) |

@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: All unpadded Inkling output scores
+<!-- id: inkling2-full-output-head-01 -->
 
 For a valid normalized activation and finite checked intermediates, the operator SHALL return exactly one softcapped score per unpadded token ID in ascending ID order, plus the shared greedy selection. The operator SHALL request weights in bounded tiles and SHALL NOT request padded output rows.
 
@@ -13,3 +14,9 @@ For a valid normalized activation and finite checked intermediates, the operator
 
 - **WHEN** the final weight tile cannot be read after valid earlier tiles
 - **THEN** the operator SHALL return an error without returning intermediate scores or a greedy token.
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-full-output-head-01 | PARTIAL | `src/inkling2/output_head.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; review and exact-tree acceptance gates open (task 1.3); cargo builds paused (page-cache investigation) |

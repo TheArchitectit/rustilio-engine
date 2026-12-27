@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T16:42:11Z",
+ "generated": "2026-12-27T16:42:27Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -601,28 +601,178 @@
    }
   },
   "graph-state": {},
-  "inkling2-coda-continuation": {},
-  "inkling2-coda-entry": {},
-  "inkling2-coda-exit": {},
-  "inkling2-coda-head-link": {},
-  "inkling2-coda-q8": {},
-  "inkling2-coda-tail-static": {},
-  "inkling2-first-core-global": {},
-  "inkling2-first-core-static": {},
-  "inkling2-first-core-visit": {},
-  "inkling2-first-pass-completion": {},
-  "inkling2-first-swa": {},
-  "inkling2-full-output-head": {},
-  "inkling2-global-prelude": {},
-  "inkling2-layer-zero": {},
-  "inkling2-packed-moe": {},
-  "inkling2-raw-tokenizer": {},
-  "inkling2-repeat-entry-controller": {},
-  "inkling2-sampled-output-head": {},
-  "inkling2-second-core-block-boundary": {},
-  "inkling2-static-prelude": {},
-  "inkling2-text-chat-prompt": {},
-  "inkling2-text-output-dialect": {},
+  "inkling2-coda-continuation": {
+   "inkling2-coda-continuation-01": {
+    "spec": "openspec/changes/inkling2-coda-continuation/specs/inkling2-coda-continuation/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-coda-entry": {
+   "inkling2-coda-entry-01": {
+    "spec": "openspec/changes/inkling2-coda-entry/specs/inkling2-coda-entry/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-coda-exit": {
+   "inkling2-coda-exit-01": {
+    "spec": "openspec/changes/inkling2-coda-exit/specs/inkling2-coda-exit/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-coda-head-link": {
+   "inkling2-coda-head-link-01": {
+    "spec": "openspec/changes/inkling2-coda-head-link/specs/inkling2-coda-head-link/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-coda-q8": {
+   "inkling2-coda-q8-01": {
+    "spec": "openspec/changes/inkling2-coda-q8/specs/inkling2-coda-q8/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-coda-tail-static": {
+   "inkling2-coda-tail-static-01": {
+    "spec": "openspec/changes/inkling2-coda-tail-static/specs/inkling2-coda-tail-static/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-first-core-global": {
+   "inkling2-first-core-global-01": {
+    "spec": "openspec/changes/inkling2-first-core-global/specs/inkling2-first-core-global/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-first-core-static": {
+   "inkling2-first-core-static-01": {
+    "spec": "openspec/changes/inkling2-first-core-static/specs/inkling2-first-core-static/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-first-core-visit": {
+   "inkling2-first-core-visit-01": {
+    "spec": "openspec/changes/inkling2-first-core-visit/specs/inkling2-first-core-visit/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-first-pass-completion": {
+   "inkling2-first-pass-completion-01": {
+    "spec": "openspec/changes/inkling2-first-pass-completion/specs/inkling2-first-pass-completion/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-first-swa": {
+   "inkling2-first-swa-01": {
+    "spec": "openspec/changes/inkling2-first-swa/specs/inkling2-first-swa/spec.md",
+    "sources": []
+   },
+   "inkling2-first-swa-02": {
+    "spec": "openspec/changes/inkling2-first-swa/specs/inkling2-first-swa/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-full-output-head": {
+   "inkling2-full-output-head-01": {
+    "spec": "openspec/changes/inkling2-full-output-head/specs/inkling2-full-output-head/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-global-prelude": {
+   "inkling2-global-prelude-01": {
+    "spec": "openspec/changes/inkling2-global-prelude/specs/inkling2-global-prelude/spec.md",
+    "sources": []
+   },
+   "inkling2-global-prelude-02": {
+    "spec": "openspec/changes/inkling2-global-prelude/specs/inkling2-global-prelude/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-layer-zero": {
+   "inkling2-layer-zero-01": {
+    "spec": "openspec/changes/inkling2-layer-zero/specs/inkling2-layer-zero/spec.md",
+    "sources": []
+   },
+   "inkling2-layer-zero-02": {
+    "spec": "openspec/changes/inkling2-layer-zero/specs/inkling2-layer-zero/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-packed-moe": {
+   "inkling2-packed-moe-01": {
+    "spec": "openspec/changes/inkling2-packed-moe/specs/inkling2-packed-moe/spec.md",
+    "sources": []
+   },
+   "inkling2-packed-moe-02": {
+    "spec": "openspec/changes/inkling2-packed-moe/specs/inkling2-packed-moe/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-raw-tokenizer": {
+   "inkling2-raw-tokenizer-01": {
+    "spec": "openspec/changes/inkling2-raw-tokenizer/specs/inkling2-raw-tokenizer/spec.md",
+    "sources": []
+   },
+   "inkling2-raw-tokenizer-02": {
+    "spec": "openspec/changes/inkling2-raw-tokenizer/specs/inkling2-raw-tokenizer/spec.md",
+    "sources": []
+   },
+   "inkling2-raw-tokenizer-03": {
+    "spec": "openspec/changes/inkling2-raw-tokenizer/specs/inkling2-raw-tokenizer/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-repeat-entry-controller": {
+   "inkling2-repeat-entry-controller-01": {
+    "spec": "openspec/changes/inkling2-repeat-entry-controller/specs/inkling2-repeat-entry-controller/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-sampled-output-head": {
+   "inkling2-sampled-output-head-01": {
+    "spec": "openspec/changes/inkling2-sampled-output-head/specs/inkling2-sampled-output-head/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-second-core-block-boundary": {
+   "inkling2-second-core-block-boundary-01": {
+    "spec": "openspec/changes/inkling2-second-core-block-boundary/specs/inkling2-second-core-block-boundary/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-static-prelude": {
+   "inkling2-static-prelude-01": {
+    "spec": "openspec/changes/inkling2-static-prelude/specs/inkling2-static-prelude/spec.md",
+    "sources": []
+   },
+   "inkling2-static-prelude-02": {
+    "spec": "openspec/changes/inkling2-static-prelude/specs/inkling2-static-prelude/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-text-chat-prompt": {
+   "inkling2-text-chat-prompt-01": {
+    "spec": "openspec/changes/inkling2-text-chat-prompt/specs/inkling2-text-chat-prompt/spec.md",
+    "sources": []
+   },
+   "inkling2-text-chat-prompt-02": {
+    "spec": "openspec/changes/inkling2-text-chat-prompt/specs/inkling2-text-chat-prompt/spec.md",
+    "sources": []
+   },
+   "inkling2-text-chat-prompt-03": {
+    "spec": "openspec/changes/inkling2-text-chat-prompt/specs/inkling2-text-chat-prompt/spec.md",
+    "sources": []
+   }
+  },
+  "inkling2-text-output-dialect": {
+   "inkling2-text-output-dialect-01": {
+    "spec": "openspec/changes/inkling2-text-output-dialect/specs/inkling2-text-output-dialect/spec.md",
+    "sources": []
+   },
+   "inkling2-text-output-dialect-02": {
+    "spec": "openspec/changes/inkling2-text-output-dialect/specs/inkling2-text-output-dialect/spec.md",
+    "sources": []
+   }
+  },
   "local-chat-api": {
    "chat-api-02": {
     "spec": "openspec/changes/orev-ruling-bindings/specs/local-chat-api/spec.md",
@@ -965,8 +1115,8 @@
   "text-contract": {}
  },
  "summary": {
-  "total": 66,
+  "total": 98,
   "proven": 40,
-  "unproven": 26
+  "unproven": 58
  }
 }

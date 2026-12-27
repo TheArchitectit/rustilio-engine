@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: First-pass global core visit with three depth entries
+<!-- id: inkling2-first-core-global-01 -->
 The bounded CPU proof SHALL execute physical layer 11 on the first pass using independent global Q, K and V depth queries, separate causal history, and the unchanged three-entry MLP bank. It SHALL NOT begin a repeat pass or access its controller tensors.
 
 #### Scenario: Independent global branch evidence
@@ -11,3 +12,9 @@ The bounded CPU proof SHALL execute physical layer 11 on the first pass using in
 #### Scenario: A late fault in the global core visit
 - **WHEN** the final convolution range of physical layer 11 fails to read
 - **THEN** no staged layer state advances for that token and retry matches an uninterrupted traversal
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-first-core-global-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; exact cumulative tree, guarded import and real range proof open (task 4); cargo builds paused (page-cache investigation) |

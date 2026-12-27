@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Controlled Inkling first coda visit
+<!-- id: inkling2-coda-entry-01 -->
 
 The physical layer-18 adapter SHALL perform sliding attention on the four-state depth mixture, preserve the previous current row as a new depth snapshot without adding it to the post-attention residual, and use the resulting five-state mixture for the MoE branch.
 
@@ -18,3 +19,9 @@ The physical layer-18 adapter SHALL perform sliding attention on the four-state 
 
 - **WHEN** a predecessor row has the wrong shape or has nonfinite values
 - **THEN** the isolated adapter SHALL reject it before requesting packed bytes or modifying state.
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-coda-entry-01 | PARTIAL | `src/inkling2/coda_entry.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review and exact-tree acceptance gates open (task 1.3); cargo builds paused (page-cache investigation) |

@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Token-aware text and reasoning
+<!-- id: inkling2-text-output-dialect-01 -->
 
 The engine SHALL produce typed visible-text and reasoning deltas from a per-reply Inkling token stream. Only recognized genuine special IDs SHALL act as protocol markers in supported phases. Ordinary text that spells a marker SHALL stay in its current lane.
 
@@ -20,6 +21,7 @@ The engine SHALL produce typed visible-text and reasoning deltas from a per-repl
 - **THEN** deltas SHALL match the checked incremental decoder's deferral and the server's no-flush close behavior.
 
 ### Requirement: Stop and failure boundaries
+<!-- id: inkling2-text-output-dialect-02 -->
 
 The engine SHALL distinguish a real model stop token from ordinary data spelling the same marker. Finishing SHALL close only the single reply parser. The text-only adapter SHALL not buffer or emit a structured invocation payload.
 
@@ -37,3 +39,10 @@ The engine SHALL distinguish a real model stop token from ordinary data spelling
 
 - **WHEN** an incomplete ordinary character is followed by a genuine nonterminal marker eligible in the current phase
 - **THEN** its replacement SHALL remain in the previous lane and SHALL NOT hide the control ID. This is a RUSTILIO invariant separate from upstream parity.
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-text-output-dialect-01 | PARTIAL | `src/inkling2_text_output.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review of the exact candidate and the clean-tree check/hash record are open (tasks 3-4); cargo builds paused (page-cache investigation) |
+| inkling2-text-output-dialect-02 | PARTIAL | `src/inkling2_text_output.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the stop/failure invariants are asserted only in the ignored real-range tests; cargo builds paused (page-cache investigation) |

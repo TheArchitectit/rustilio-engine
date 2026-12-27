@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Bounded Inkling GGUF indexing
+<!-- id: inkling2-packed-moe-01 -->
 The shared GGUF reader SHALL accept NVFP4 tag 40 with 64-value 36-byte blocks while retaining alignment, bounds and overlap checks on all tensor extents.
 
 #### Scenario: Second actual release-listed family
@@ -12,6 +13,7 @@ The shared GGUF reader SHALL accept NVFP4 tag 40 with 64-value 36-byte blocks wh
 - **THEN** indexing fails before decoding tensor payloads
 
 ### Requirement: Checked Inkling routed expert transform
+<!-- id: inkling2-packed-moe-02 -->
 The Inkling operator SHALL require validated metadata, tensor shapes, physical kinds and finite input before producing a bias-corrected top-k SiTU expert output using the shared backend.
 
 #### Scenario: Actual layer-zero routed experts
@@ -21,3 +23,10 @@ The Inkling operator SHALL require validated metadata, tensor shapes, physical k
 #### Scenario: Missing selected payload
 - **WHEN** a required tensor range is unavailable in the range corpus
 - **THEN** validation fails rather than substituting sparse bytes
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-packed-moe-01 | PARTIAL | `src/gguf.rs`, `src/inkling2.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; every task box is checked but no promotion review record exists; cargo builds paused (page-cache investigation) |
+| inkling2-packed-moe-02 | PARTIAL | `src/inkling2.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the routed-expert half is asserted only in the ignored real-range test; cargo builds paused (page-cache investigation) |

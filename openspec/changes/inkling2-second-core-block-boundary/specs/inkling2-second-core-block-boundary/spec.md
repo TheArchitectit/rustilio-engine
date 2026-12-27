@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: First core pass second block boundary
+<!-- id: inkling2-second-core-block-boundary-01 -->
 The bounded CPU traversal SHALL execute physical layer 12 with three attention inputs and four MLP depth inputs. It SHALL save the incoming layer-11 output at the boundary rather than adding it directly to the outgoing attention branch.
 
 #### Scenario: New retained bank entry at layer 12
@@ -14,3 +15,9 @@ The bounded CPU traversal SHALL execute physical layer 12 with three attention i
 #### Scenario: Late fault in the second block boundary visit
 - **WHEN** a required final layer-16 convolution range fails to read
 - **THEN** all seventeen staged states remain uncommitted for that token and retry matches an uninterrupted traversal
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-second-core-block-boundary-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; exact cumulative import, local and real range gates open (task 4); cargo builds paused (page-cache investigation) |

@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Final global coda visit
+<!-- id: inkling2-coda-exit-01 -->
 
 Layer 23 SHALL use independent Q/K/V depth mixtures, global attention with dynamic K/V taps, unchanged bank entries and the existing additive residual with unscaled Q8_0 expert storage.
 
@@ -13,3 +14,9 @@ Layer 23 SHALL use independent Q/K/V depth mixtures, global attention with dynam
 
 - **WHEN** the query has the wrong shape or the final convolution cannot be read
 - **THEN** binding or stepping SHALL reject the request, and a failed step SHALL not advance the global visit and SHALL allow a bitwise matching retry.
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-coda-exit-01 | PARTIAL | `src/inkling2/coda_entry.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review and exact isolated/cumulative gates open (task 1.3); cargo builds paused (page-cache investigation) |

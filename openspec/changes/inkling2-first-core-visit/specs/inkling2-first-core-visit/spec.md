@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: First packed loop visit extends the prelude
+<!-- id: inkling2-first-core-visit-01 -->
 The engine SHALL execute physical layer six on the first pass with no cross-pass controller input, using the exact packed SWA, routed experts and learned two-entry then three-entry depth mixtures.
 
 #### Scenario: First pass enters a depth block boundary
@@ -10,3 +11,9 @@ The engine SHALL execute physical layer six on the first pass with no cross-pass
 #### Scenario: Last range is missing
 - **WHEN** the layer-six step fails after the six prelude layers have staged their work
 - **THEN** no layer advances and retry matches an uninterrupted traversal
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-first-core-visit-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; every task box is checked but no promotion review record exists; cargo builds paused (page-cache investigation) |

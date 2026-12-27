@@ -1,6 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Interior layer-19 coda residual
+<!-- id: inkling2-coda-continuation-01 -->
 
 The physical layer-19 adapter SHALL keep the four earlier bank states, mix those states plus the current row for attention, add the current row to the attention output, and mix the same bank plus that residual for the routed MLP.
 
@@ -13,3 +14,9 @@ The physical layer-19 adapter SHALL keep the four earlier bank states, mix those
 
 - **WHEN** a late read fails after attention and MLP staging
 - **THEN** the isolated layer-19 position SHALL not advance, and retry on valid bytes SHALL reproduce the tested uninterrupted results bitwise.
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| inkling2-coda-continuation-01 | PARTIAL | `src/inkling2/coda_entry.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review and exact source-tree gates open (task 1.3); cargo builds paused (page-cache investigation) |
