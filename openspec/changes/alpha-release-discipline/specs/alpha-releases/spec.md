@@ -7,13 +7,13 @@
 ## ADDED Requirements
 
 ### Requirement: Release gate runs offline on committed HEAD
+<!-- id: alpha-release-discipline-06 -->
 
 The release gate SHALL be a local Python 3.11+ standard-library and Git script at `scripts/check-release.py` that runs without network, cargo, CI, device or service access, and by default SHALL evaluate the committed HEAD tree rather than the working tree. It SHALL refuse to evaluate when tracked files have uncommitted or staged changes, when the repository is shallow, or when the fixed base commit is absent.
 
 #### Scenario: committed HEAD with a clean tracked tree
 - **WHEN** the tracked working tree and index match HEAD and the repository has full history
 - **THEN** the gate evaluates HEAD and prints the computed release count in its summary
-- **AND** It SHALL print a human-readable summary, exit 0 on PASS and nonzero when blocked, and write no release state.
 
 #### Scenario: dirty tracked work
 - **WHEN** a tracked file is modified, staged or deleted without a commit
@@ -25,7 +25,33 @@ The release gate SHALL be a local Python 3.11+ standard-library and Git script a
 
 No JSON report or set of exit codes beyond PASS and blocked is promised.
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-06 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
+### Requirement: The release gate reports PASS and blocked without writing release state
+<!-- id: alpha-release-discipline-07 -->
+
+It SHALL print a human-readable summary, exit 0 on PASS and nonzero when blocked, and write no release state.
+
+#### Scenario: committed HEAD with a clean tracked tree
+- **WHEN** the tracked working tree and index match HEAD and the repository has full history
+- **THEN** the gate evaluates HEAD and prints the computed release count in its summary
+
+#### Scenario: dirty tracked work
+- **WHEN** a tracked file is modified, staged or deleted without a commit
+- **THEN** the gate exits nonzero before counting, names the dirty paths and writes no release state
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-07 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
 ### Requirement: Release cadence counts nonempty first-parent changes
+<!-- id: alpha-release-discipline-08 -->
 
 The gate SHALL count only first-parent diffs after the fixed base `c14714639a3c10e298026248d7d398d03fc423d7`, SHALL treat that base as zero releases, SHALL count each merge commit once, and SHALL exclude only commits whose entire change is an automated log-only update under `docs/qa/automated-runs/` or a README change confined to the dedicated release-note section, with everything outside that section byte-identical to the first parent.
 
@@ -44,11 +70,32 @@ The gate SHALL count only first-parent diffs after the fixed base `c14714639a3c1
 #### Scenario: empty release window
 - **WHEN** a release window, including the first one from the base, has no counted change
 - **THEN** the gate is blocked rather than accepting a tag with nothing behind it
-- **AND** Every release window, including the first, SHALL contain at least one counted change; a candidate release SHALL have a substantive change since the last release.
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-08 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
+### Requirement: Every released window carries at least one counted change
+<!-- id: alpha-release-discipline-09 -->
+
+Every release window, including the first, SHALL contain at least one counted change; a candidate release SHALL have a substantive change since the last release.
+
+#### Scenario: empty release window
+- **WHEN** a release window, including the first one from the base, has no counted change
+- **THEN** the gate is blocked rather than accepting a tag with nothing behind it
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-09 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
 
 ### Requirement: The cadence limit fails closed at the threshold
+<!-- id: alpha-release-discipline-10 -->
 
-The gate SHALL read the limit from the tracked `scripts/release-policy.json` key `max_changes`, a positive integer with no default and no command-line override; an absent, malformed, boolean or non-positive value SHALL block the gate instead of falling back silently. It SHALL evaluate every window, not only the first. The limit SHALL block in every mode, including candidate mode: an open window, or a candidate batch, that reaches the limit SHALL be refused, not warned.
+The gate SHALL read the limit from the tracked `scripts/release-policy.json` key `max_changes`, a positive integer with no default and no command-line override; an absent, malformed, boolean or non-positive value SHALL block the gate instead of falling back silently. The limit SHALL block in every mode, including candidate mode: an open window, or a candidate batch, that reaches the limit SHALL be refused, not warned.
 
 #### Scenario: limit reached in the open window
 - **WHEN** the current count is at or above `max_changes` and no validated tag closes the window, in default or candidate mode
@@ -66,14 +113,48 @@ The gate SHALL read the limit from the tracked `scripts/release-policy.json` key
 - **WHEN** a window already closed by a validated tag contains more counted changes than the limit
 - **THEN** the gate records a labelled overdue-recovery notice and leaves every commit object unchanged; the notice documents released history and does not let any pending over-limit batch pass
 
-A window already closed by a validated tag is checked, and any over-limit release there is recorded as a labelled overdue-recovery notice, because a released window cannot be rewritten; that notice never lets a pending over-limit batch pass.
-- **AND** It SHALL never rebase, reset, amend or rewrite history.
-
 #### Scenario: no command-line override
 - **WHEN** the limit is set, missing or malformed in the policy file
 - **THEN** the gate uses that value or blocks; no argument changes it
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-10 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
+### Requirement: The cadence limit is evaluated for every window
+<!-- id: alpha-release-discipline-11 -->
+
+It SHALL evaluate every window, not only the first.
+
+#### Scenario: limit reached in the open window
+- **WHEN** the current count is at or above `max_changes` and no validated tag closes the window, in default or candidate mode
+- **THEN** the gate is blocked and names the count, the limit and the missing release
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-11 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
+### Requirement: A closed over-limit window is recorded without rewriting history
+<!-- id: alpha-release-discipline-12 -->
+
+A window already closed by a validated tag is checked, and any over-limit release there is recorded as a labelled overdue-recovery notice, because a released window cannot be rewritten; that notice never lets a pending over-limit batch pass. It SHALL never rebase, reset, amend or rewrite history.
+
+#### Scenario: closed window over the limit is recorded, not passed
+- **WHEN** a window already closed by a validated tag contains more counted changes than the limit
+- **THEN** the gate records a labelled overdue-recovery notice and leaves every commit object unchanged; the notice documents released history and does not let any pending over-limit batch pass
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-12 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
 ### Requirement: Alpha identities are contiguous first-parent tags
+<!-- id: alpha-release-discipline-13 -->
 
 The gate SHALL accept only local Git tags named `v0.1.0-alpha.N` with N starting at 1 and increasing by one, placed on commits in the first-parent line after the base and reachable from HEAD, and SHALL reject a gap, duplicate, off-line placement or out-of-order tag. It SHALL validate every tag after the base, not only the latest.
 
@@ -85,19 +166,67 @@ The gate SHALL accept only local Git tags named `v0.1.0-alpha.N` with N starting
 - **WHEN** a number is missing, repeated, or attached to a commit outside the first-parent line
 - **THEN** the gate is blocked and names the offending tag
 
-It SHALL read the complete local tag set and SHALL NOT infer or fabricate an absent release; full history and the complete local tag set are prerequisites, and the gate SHALL NOT claim to know a remote tag set.
-
 #### Scenario: version and plan separation
 - **WHEN** the gate validates alpha tags
 - **THEN** it requires `Cargo.toml` at HEAD to remain at `0.1.0` and changes no P6 task or gate state
-- **AND** These development labels SHALL remain separate from the unchanged crate version `0.1.0`, from P6 planning and from any GitHub release.
 
 #### Scenario: HEAD matches the latest tag
 - **WHEN** at least one validated tag exists
 - **THEN** the HEAD README release block equals the latest tagged section; before the first tag it is absent, except in candidate preview
-- **AND** At HEAD, the README release block SHALL equal the latest tagged section, or be absent before the first tag, except in candidate preview.
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-13 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
+### Requirement: Alpha tag validation reads the complete local tag set
+<!-- id: alpha-release-discipline-14 -->
+
+It SHALL read the complete local tag set and SHALL NOT infer or fabricate an absent release; full history and the complete local tag set are prerequisites, and the gate SHALL NOT claim to know a remote tag set.
+
+#### Scenario: contiguous tags
+- **WHEN** tags `v0.1.0-alpha.1` through `v0.1.0-alpha.N` exist on first-parent commits after the base
+- **THEN** the gate accepts the sequence, validates every tag and reports the highest as the latest release
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-14 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
+### Requirement: Alpha development labels stay separate from the crate version and planning
+<!-- id: alpha-release-discipline-15 -->
+
+These development labels SHALL remain separate from the unchanged crate version `0.1.0`, from P6 planning and from any GitHub release.
+
+#### Scenario: version and plan separation
+- **WHEN** the gate validates alpha tags
+- **THEN** it requires `Cargo.toml` at HEAD to remain at `0.1.0` and changes no P6 task or gate state
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-15 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
+### Requirement: The HEAD README release block matches the latest tag
+<!-- id: alpha-release-discipline-16 -->
+
+At HEAD, the README release block SHALL equal the latest tagged section, or be absent before the first tag, except in candidate preview.
+
+#### Scenario: HEAD matches the latest tag
+- **WHEN** at least one validated tag exists
+- **THEN** the HEAD README release block equals the latest tagged section; before the first tag it is absent, except in candidate preview
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-16 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
 
 ### Requirement: Each release records a distinct README summary on its tagged commit
+<!-- id: alpha-release-discipline-17 -->
 
 The gate SHALL require the tagged commit's README to contain exactly one level 2 heading of the form `## Latest alpha: v0.1.0-alpha.N`, followed by exactly two plain lines `Changed: ...` and `Verify: ...` with a blank line between them so Markdown renders them as separate lines, and SHALL require that section to change against the first parent and to differ from the previous release's summary.
 
@@ -108,14 +237,46 @@ The gate SHALL require the tagged commit's README to contain exactly one level 2
 #### Scenario: placeholder, cosmetic or recycled summary
 - **WHEN** the section is unchanged, version-only, a placeholder, or repeats an earlier Changed text
 - **THEN** the gate is blocked and names the rejected line
-- **AND** It SHALL reject placeholder, cosmetic, version-only or recycled text; an automated pass SHALL NOT replace human review.
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-17 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
+### Requirement: The README summary check rejects placeholder, cosmetic or recycled text
+<!-- id: alpha-release-discipline-18 -->
+
+It SHALL reject placeholder, cosmetic, version-only or recycled text; an automated pass SHALL NOT replace human review.
+
+#### Scenario: placeholder, cosmetic or recycled summary
+- **WHEN** the section is unchanged, version-only, a placeholder, or repeats an earlier Changed text
+- **THEN** the gate is blocked and names the rejected line
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-18 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
+### Requirement: The README carries no release heading before the first tag
+<!-- id: alpha-release-discipline-19 -->
+
+Before the first tag the README SHALL contain no release heading.
 
 #### Scenario: no heading before the first release
 - **WHEN** no alpha tag exists
 - **THEN** the README contains no `## Latest alpha:` heading and the gate reports zero releases
-- **AND** Before the first tag the README SHALL contain no release heading.
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-19 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
 
 ### Requirement: Candidate mode validates committed HEAD without writes
+<!-- id: alpha-release-discipline-20 -->
+
 The gate SHALL accept `--candidate v0.1.0-alpha.N`, SHALL validate the committed HEAD and a prospective next release section against the count, numbering and README rules, SHALL refuse a candidate at or above the limit rather than warn, SHALL write no file, tag, reference, index or reset, and SHALL report a pass that only permits a separately authorized tagging step. It SHALL promise only exit 0 for a pass and nonzero for a block.
 
 #### Scenario: valid candidate
@@ -130,7 +291,14 @@ The gate SHALL accept `--candidate v0.1.0-alpha.N`, SHALL validate the committed
 - **WHEN** the requested candidate is out of sequence, already tagged, at or above the limit, or its README section fails validation
 - **THEN** the gate refuses the candidate without writing or tagging
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-20 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
 ### Requirement: Recorded failures are committed append-only in a reviewed change
+<!-- id: alpha-release-discipline-21 -->
 
 The gate SHALL NOT write the failure registry. When a real defect is fixed, a maintainer SHALL append one newline-terminated row to the tracked `.guardrails/failure-registry.jsonl` in the same reviewed change as the fix, commit it, and never edit an earlier row.
 
@@ -141,6 +309,12 @@ The gate SHALL NOT write the failure registry. When a real defect is fixed, a ma
 #### Scenario: new failure recorded
 - **WHEN** a maintainer fixes a defect in a reviewed change
 - **THEN** one new row with all required fields and a previously unused failure_id is committed, and no earlier byte changes
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-21 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
 
 ### Requirement: A recorded failure row uses the AIGGP shape with unique identifiers
 <!-- id: alpha-release-discipline-01 -->
@@ -161,12 +335,19 @@ The gate SHALL run `python3 -B tests/test_prevention.py`, which SHALL fail when 
 - **THEN** the gate is blocked
 
 ### Requirement: The first recorded failure prevents reactivation
+<!-- id: alpha-release-discipline-22 -->
 
 The first registry row SHALL record the alpha-entry observation: an unsafe alternate-driver workflow draft was moved outside active workflows at `461c9ca` and now sits at `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled`; the recorded evidence proves only that workflow's location history, not that it could be dispatched.
 
 #### Scenario: moved draft stays inert
 - **WHEN** the prevention test checks the workflows directory at HEAD
 - **THEN** no workflow file carrying the disabled lane's markers is present and the check passes
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-22 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
 
 ### Requirement: The lane reactivation check is a static, scoped workflow scan
 <!-- id: alpha-release-discipline-03 -->
@@ -187,8 +368,9 @@ The regression SHALL prevent reactivation only and SHALL NOT be reported as fixi
 - **THEN** it reports only that reactivation is blocked, and the underlying safety defects remain recorded and unfixed
 
 ### Requirement: Local tooling and tests add no release
+<!-- id: alpha-release-discipline-23 -->
 
-This package SHALL cover local tooling, tests and documentation only: the release gate, its tracked policy file, the prevention test, the release guide and the `scripts/check-local.sh` wiring, plus the six OpenSpec files. It SHALL NOT create a tag, cut a release, dispatch a workflow, access the network, run cargo or a device, or perform GitHub publication, and SHALL NOT claim external enforcement. Its documents SHALL NOT contain private project names, hostnames, usernames or absolute paths.
+This package SHALL cover local tooling, tests and documentation only: the release gate, its tracked policy file, the prevention test, the release guide and the `scripts/check-local.sh` wiring, plus the six OpenSpec files. Its documents SHALL NOT contain private project names, hostnames, usernames or absolute paths.
 
 #### Scenario: tooling-only package
 - **WHEN** the package is written
@@ -197,6 +379,31 @@ This package SHALL cover local tooling, tests and documentation only: the releas
 #### Scenario: no external enforcement claim
 - **WHEN** the package describes the gate
 - **THEN** it states the gate is local and advisory to the tagging decision and claims no remote or third-party enforcement
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-23 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
+### Requirement: Local tooling creates no release and claims no external enforcement
+<!-- id: alpha-release-discipline-24 -->
+
+It SHALL NOT create a tag, cut a release, dispatch a workflow, access the network, run cargo or a device, or perform GitHub publication, and SHALL NOT claim external enforcement.
+
+#### Scenario: tooling-only package
+- **WHEN** the package is written
+- **THEN** no ref, tag, release, workflow or build output changes
+
+#### Scenario: no external enforcement claim
+- **WHEN** the package describes the gate
+- **THEN** it states the gate is local and advisory to the tagging decision and claims no remote or third-party enforcement
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| alpha-release-discipline-24 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
 
 ### Requirement: The local gate wiring calls the release gate first
 <!-- id: alpha-release-discipline-05 -->
