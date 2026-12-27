@@ -87,6 +87,14 @@ DEFAULT_GATES=(pattern-scan semantic-scan secret-scan topology-hygiene
     proof-negative-control traceability spec-state spec-index gap-scan
     id-inventory checksums completion-audit openspec-validate)
 GATE_IDS=("${DEFAULT_GATES[@]}")
+# Repo-local gate (AIGGP upstream candidate, like slice_ledger.py): the
+# compiler-warnings gate is proven in this repository first and moves to the
+# framework's suite once it earns its place. It scans the rustc, clippy and
+# rustdoc diagnostics across the feature profiles CI does not enforce.
+# Appended before the framework check so the absent-framework path below names
+# it too: a gate this script owns must never be dropped from the report
+# (gate-wire-03).
+GATE_IDS+=(rust-warnings)
 
 DASH=$(printf '\342\200\224')   # em dash, ASCII source (charset gate scans .sh)
 FAILED=0
@@ -114,13 +122,10 @@ if [ -f "$SUITE" ]; then
     elif [ "${#GATE_IDS[@]}" -ne 31 ]; then
         echo "run-aiggp-gates: note: suite declares ${#GATE_IDS[@]} gates (this script expects 31)" >&2
     fi
+    # The mapfile replaced the list, so the repo-local gate appended above is
+    # re-added here; the suite does not carry it yet.
+    GATE_IDS+=(rust-warnings)
 fi
-
-# Repo-local gate (AIGGP upstream candidate, like slice_ledger.py): the
-# compiler-warnings gate is proven in this repository first and moves to the
-# framework's suite once it earns its place. It scans the rustc, clippy and
-# rustdoc diagnostics across the feature profiles CI does not enforce.
-GATE_IDS+=(rust-warnings)
 
 # pattern-scan, semantic-scan, regression and failure-registry derive their
 # project root from the framework layout (projectRootFor/project_root_for), with
