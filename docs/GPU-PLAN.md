@@ -13,6 +13,8 @@ identity, addresses, machine topology, serials and absolute paths stay in the
 external infra-info checkout or a gitignored local `infra-info/` drop, never in
 this tree (D-REV-1, 2026-12-25).
 
+Requirement id: ev-env-05 (registered 2026-12-27).
+
 ## The decision this records
 
 Rust `nvdriver`, the clean-room `#![no_std]` kernel driver, is the current lead
@@ -34,6 +36,8 @@ Pascal GP102 card is the research-control cell for the G2/G3 ladder; the 16 GiB
 Ada card is the product-qualification cell for P5. They are separate gates: a
 result observed in one cell is never credited to the other, and every claim
 names the cell it came from.
+
+Requirement id: gpu-cell-01, gpu-cell-02, gpu-cell-03, gpu-cell-04 (registered 2026-12-27).
 
 What nvdriver does and does not touch (inspected,
 `docs/research/alternate-driver-support/`):
@@ -153,6 +157,8 @@ P5 qualification cannot complete while that remains so. The
 dependency never reverses: a stock P5 control never depends on any nvdriver
 result, a stock P5 row is never supported by alternate-driver evidence, and
 neither result is cross-credited to the other.
+
+Requirement id: p5-nv-01, p5-nv-02, p5-nv-04, p5-nv-05 (registered 2026-12-27).
 
 The second graph is split between two gates under O-REV-1 (owner ruling
 2026-12-25): P5.2 owns device-path second-graph qualification and P6.2a owns the

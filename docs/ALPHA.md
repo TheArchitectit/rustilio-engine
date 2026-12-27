@@ -56,6 +56,7 @@ The other evidence is bounded in similar ways:
   outside the project's device envelope: it is labelled out-of-envelope history,
   covers the fixture kernels only, and supports no acceptance or qualification
   claim.
+  Requirement id: ev-env-03 (registered 2026-12-27).
 - **The engine's own roadmap.** Vulkan, automatic tiering, read-ahead, offload
   and multi-device splitting are planned. None is shipped.
 

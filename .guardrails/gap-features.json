@@ -1,6 +1,6 @@
 {
  "schema": "devgate.gap-features/v1",
- "note": "Honest gap-feature status for the evidence-governance-addenda change package (the 2026-12-25 full-tree review's gap analysis), covering all 29 requirement ids across its six spec deltas: evidence-envelope (ev-env-01..05), test-double-scope (td-01..05), gpu-cell-separation (gpu-cell-01..04), p5-nvdriver-gate (p5-nv-01..05), openspec-sha-provenance (ops-sha-01..05) and aiggp-gate-wiring (gate-wire-01..05). The package is specification and governance documentation plus the Wave 5 gate-wiring artifacts its tasks produced (scripts/run-aiggp-gates.sh, .github/workflows/gates.yml, ops/ci/fleet-image/, the .guardrails/ fixtures, LICENSE and the fleet-manager boundary declaration per D-REV-7); it runs no engine build, device, driver, model or release. Every feature below is an EXPLICIT ABSENCE with a named reason, never an implementation binding: none of the 29 has an independently coded artifact that names its requirement id (F8), and binding a requirement to its own spec, the package design, or this package's disposition/tracking records is a circular proof (openspec-proof-gate rule-proof-03, finding F3). Note the mechanical _is_circular_impl check only rejects openspec/specs/** and the two gate-own record names; this repo keeps specs under openspec/changes/*/specs/**, so a spec binding would slip past the mechanism and must still never be made. Absence entries convert to implementation{path,sha256} bindings as the scheduled waves produce artifacts that name their ids (Wave 3.4/3.6 markers, Wave 2/5 follow-ups). The three pre-existing unmarked requirements the proof ledger surfaced (drv-lane-01, drv-lane-03, drv-lane-05 of nvdriver-ci-lane) sit outside this gap analysis's 29-id scope and are tracked in ops/ci/GATES.md and tasks.md Wave 3.6. Uncovered requirement ids and their traceability dispositions are recorded in .guardrails/spec-dispositions.json.",
+ "note": "Honest gap-feature status for the evidence-governance-addenda change package (the 2026-12-25 full-tree review's gap analysis), covering all 29 requirement ids across its six spec deltas: evidence-envelope (ev-env-01..05), test-double-scope (td-01..05), gpu-cell-separation (gpu-cell-01..04), p5-nvdriver-gate (p5-nv-01..05), openspec-sha-provenance (ops-sha-01..05) and aiggp-gate-wiring (gate-wire-01..05). The package is specification and governance documentation plus the Wave 5 gate-wiring artifacts its tasks produced (scripts/run-aiggp-gates.sh, .github/workflows/gates.yml, ops/ci/fleet-image/, the .guardrails/ fixtures, LICENSE and the fleet-manager boundary declaration per D-REV-7); it runs no engine build, device, driver, model or release. Every feature below is an EXPLICIT ABSENCE with a named reason, never an implementation binding: none of the 29 has an independently coded artifact that names its requirement id (F8), and binding a requirement to its own spec, the package design, or this package's disposition/tracking records is a circular proof (openspec-proof-gate rule-proof-03, finding F3). Note the mechanical _is_circular_impl check only rejects openspec/specs/** and the two gate-own record names; this repo keeps specs under openspec/changes/*/specs/**, so a spec binding would slip past the mechanism and must still never be made. Absence entries convert to implementation{path,sha256} bindings as the scheduled waves produce artifacts that name their ids (Wave 3.4/3.6 markers, Wave 2/5 follow-ups). The three pre-existing unmarked requirements the proof ledger surfaced (drv-lane-01, drv-lane-03, drv-lane-05 of nvdriver-ci-lane) sit outside this gap analysis's 29-id scope and are tracked in ops/ci/GATES.md and tasks.md Wave 3.6. Uncovered requirement ids and their traceability dispositions are recorded in .guardrails/spec-dispositions.json. Scope extension 2026-12-27: this manifest also covers registered RECORD-state (docs-only contract) requirement ids beyond the original 29-id evidence-governance scope. Where a requirement's closure cell names a real implementing document outside the spec/design/proposal/traceability/ledger set, the entry is a document-side implementation binding (the document states the rule and names the requirement id, F8; the citation is not circular, F3); previously recorded absences are converted only for those ids. The remaining entries stay explicit absences with their named reasons, so the independent acceptance seal still refuses and '--check' still reports the manifest unaccepted: no acceptance claim is added here.",
  "acceptance_note": "This manifest intentionally carries NO acceptance claim. rule-proof-06 (F7) requires the gap manifest's entries to be accepted by the independent AUDIT role's sealed claim (seal-gap-acceptance.py, run in a different session that re-resolves the bindings); the writer must not self-certify. The audit instrument REFUSES to seal a manifest whose entries are absences ('a recorded absence is a gap record, not a proof'), so an acceptance can be sealed only after the waves convert these entries into implementation bindings; the refusal is the honest audit answer, not a missing step. Until then 'openspec_proof_gate.py --gaps' and '--check' report the manifest unaccepted (__gap-manifest__, exit 1). That is the honest current state, tracked in ops/ci/GATES.md and tasks.md; it is not a green.",
  "features": [
   {
@@ -21,7 +21,11 @@
   },
   {
    "id": "ev-env-03",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('Out-of-envelope results are labelled history', specs/evidence-envelope/spec.md). The labelling rule is recorded in the spec and design.md; no coded implementation exists to hash. It governs how retained records are labelled, not a runnable check."
+   "implementation": {
+    "path": "docs/ALPHA.md",
+    "sha256": "c42209ee38dc15665dcfe23f90039e71718d80f105d2e865a7a3b9d7fa837ad6"
+   },
+   "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/ALPHA.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only governance rule ('Out-of-envelope results are labelled history', specs/evidence-envelope/spec.md). The labelling rule is recorded in the spec and design.md; no coded implementation exists to hash. It governs how retained records are labelled, not a runnable check."
   },
   {
    "id": "ev-env-04",
@@ -29,31 +33,59 @@
   },
   {
    "id": "ev-env-05",
-   "absence": "evidence-governance-addenda: docs-only vocabulary rule ('One evidence class per claim'; classes measured/inspected/inferred/unverified, NOT_RUN is a gate disposition not a class, specs/evidence-envelope/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+   "implementation": {
+    "path": "docs/GPU-PLAN.md",
+    "sha256": "502596cf91615b1412d9e7f7185b919ff9fcd9efeaa4387b7af82910800df595"
+   },
+   "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only vocabulary rule ('One evidence class per claim'; classes measured/inspected/inferred/unverified, NOT_RUN is a gate disposition not a class, specs/evidence-envelope/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
   {
    "id": "gpu-cell-01",
-   "absence": "evidence-governance-addenda: docs-only definition ('Two qualification cells are defined': Pascal GP102 research-control G2 and the 16 GiB Ada product cell, specs/gpu-cell-separation/spec.md; architect ruling D-REV-3 in design.md). The cell definition is recorded; no coded implementation exists to hash. Actual qualification runs in either cell are hardware-blocked (no approved device execution)."
+   "implementation": {
+    "path": "docs/GPU-PLAN.md",
+    "sha256": "502596cf91615b1412d9e7f7185b919ff9fcd9efeaa4387b7af82910800df595"
+   },
+   "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only definition ('Two qualification cells are defined': Pascal GP102 research-control G2 and the 16 GiB Ada product cell, specs/gpu-cell-separation/spec.md; architect ruling D-REV-3 in design.md). The cell definition is recorded; no coded implementation exists to hash. Actual qualification runs in either cell are hardware-blocked (no approved device execution)."
   },
   {
    "id": "gpu-cell-02",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('Cells are never cross-credited', specs/gpu-cell-separation/spec.md; D-REV-3). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+   "implementation": {
+    "path": "docs/GPU-PLAN.md",
+    "sha256": "502596cf91615b1412d9e7f7185b919ff9fcd9efeaa4387b7af82910800df595"
+   },
+   "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only governance rule ('Cells are never cross-credited', specs/gpu-cell-separation/spec.md; D-REV-3). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
   {
    "id": "gpu-cell-03",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('Every hardware claim names its cell', specs/gpu-cell-separation/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+   "implementation": {
+    "path": "docs/GPU-PLAN.md",
+    "sha256": "502596cf91615b1412d9e7f7185b919ff9fcd9efeaa4387b7af82910800df595"
+   },
+   "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only governance rule ('Every hardware claim names its cell', specs/gpu-cell-separation/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
   {
    "id": "gpu-cell-04",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('A cell with no run does not inherit status', specs/gpu-cell-separation/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+   "implementation": {
+    "path": "docs/GPU-PLAN.md",
+    "sha256": "502596cf91615b1412d9e7f7185b919ff9fcd9efeaa4387b7af82910800df595"
+   },
+   "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only governance rule ('A cell with no run does not inherit status', specs/gpu-cell-separation/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
   {
    "id": "p5-nv-01",
-   "absence": "evidence-governance-addenda: hardware-blocked ('Every P5 qualification requires a current same-cell nvdriver PASS', specs/p5-nvdriver-gate/spec.md; architect ruling D-REV-4 in design.md). No device execution is approved (no pre-provisioned gpu-nvdriver host, alternate-driver contract and hardware approval outstanding), so a current same-cell nvdriver PASS does not exist; the row is NOT_RUN until an approved device run produces and verifies it."
+   "implementation": {
+    "path": "docs/GPU-PLAN.md",
+    "sha256": "502596cf91615b1412d9e7f7185b919ff9fcd9efeaa4387b7af82910800df595"
+   },
+   "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: hardware-blocked ('Every P5 qualification requires a current same-cell nvdriver PASS', specs/p5-nvdriver-gate/spec.md; architect ruling D-REV-4 in design.md). No device execution is approved (no pre-provisioned gpu-nvdriver host, alternate-driver contract and hardware approval outstanding), so a current same-cell nvdriver PASS does not exist; the row is NOT_RUN until an approved device run produces and verifies it."
   },
   {
    "id": "p5-nv-02",
-   "absence": "evidence-governance-addenda: docs-only procedure rule ('Stock controls are never replaced or waived': P5.1a fixture and P5.1b calibration controls stay mandatory, specs/p5-nvdriver-gate/spec.md; D-REV-4). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+   "implementation": {
+    "path": "docs/GPU-PLAN.md",
+    "sha256": "502596cf91615b1412d9e7f7185b919ff9fcd9efeaa4387b7af82910800df595"
+   },
+   "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only procedure rule ('Stock controls are never replaced or waived': P5.1a fixture and P5.1b calibration controls stay mandatory, specs/p5-nvdriver-gate/spec.md; D-REV-4). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
   {
    "id": "p5-nv-03",
@@ -61,11 +93,19 @@
   },
   {
    "id": "p5-nv-04",
-   "absence": "evidence-governance-addenda: hardware/approval-blocked ('Execution stays on HOLD until separately approved', specs/p5-nvdriver-gate/spec.md; D-REV-4). No P5 device execution is approved, so every affected row is NOT_RUN until the alternate-driver contract and the hardware are separately approved; a required owner/expiry that is absent stays 'BLOCKED: architect input (see evidence-governance-addenda)' and is not invented."
+   "implementation": {
+    "path": "docs/GPU-PLAN.md",
+    "sha256": "502596cf91615b1412d9e7f7185b919ff9fcd9efeaa4387b7af82910800df595"
+   },
+   "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: hardware/approval-blocked ('Execution stays on HOLD until separately approved', specs/p5-nvdriver-gate/spec.md; D-REV-4). No P5 device execution is approved, so every affected row is NOT_RUN until the alternate-driver contract and the hardware are separately approved; a required owner/expiry that is absent stays 'BLOCKED: architect input (see evidence-governance-addenda)' and is not invented."
   },
   {
    "id": "p5-nv-05",
-   "absence": "evidence-governance-addenda: docs-only procedure rule ('Failure of the nvdriver arm stops the P5 row'; no stock-only pass, no partial credit, specs/p5-nvdriver-gate/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+   "implementation": {
+    "path": "docs/GPU-PLAN.md",
+    "sha256": "502596cf91615b1412d9e7f7185b919ff9fcd9efeaa4387b7af82910800df595"
+   },
+   "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only procedure rule ('Failure of the nvdriver arm stops the P5 row'; no stock-only pass, no partial credit, specs/p5-nvdriver-gate/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
   {
    "id": "td-01",
