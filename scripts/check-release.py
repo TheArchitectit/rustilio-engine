@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# spec: alpha-release-discipline-06, alpha-release-discipline-07, alpha-release-discipline-08, alpha-release-discipline-09, alpha-release-discipline-10, alpha-release-discipline-11, alpha-release-discipline-12, alpha-release-discipline-13, alpha-release-discipline-14, alpha-release-discipline-15, alpha-release-discipline-16, alpha-release-discipline-17, alpha-release-discipline-18, alpha-release-discipline-19, alpha-release-discipline-20, alpha-release-discipline-21, alpha-release-discipline-24
 """Offline alpha release cadence gate: local, read-only, stdlib plus Git.
 
 Measures substantive first-parent changes after the fixed alpha base, validates
