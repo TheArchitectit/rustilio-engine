@@ -16,10 +16,10 @@
 
 #![cfg(feature = "cuda")]
 
-use rustilio_engine::driver::preflight::{
-    STAGE_DRIVER_IDENTITY, NvrtcSelection, NvrtcSources, SystemNvrtcSources, preflight,
-};
 use rustilio_engine::driver::SystemSources;
+use rustilio_engine::driver::preflight::{
+    NvrtcSelection, NvrtcSources, STAGE_DRIVER_IDENTITY, SystemNvrtcSources, preflight,
+};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -68,8 +68,13 @@ fn real_pin_compiles_to_pinned_selection() {
     let pin = std::env::var_os("RUSTILIO_NVRTC_FIXTURE")
         .map(PathBuf::from)
         .expect("RUSTILIO_NVRTC_FIXTURE must point at a real libnvrtc");
-    let pf = preflight(&SystemSources, &SystemNvrtcSources, auto(), Some(pin.clone()))
-        .expect("the real pinned toolkit must compile the kernel source");
+    let pf = preflight(
+        &SystemSources,
+        &SystemNvrtcSources,
+        auto(),
+        Some(pin.clone()),
+    )
+    .expect("the real pinned toolkit must compile the kernel source");
     assert_eq!(pf.nvrtc(), &NvrtcSelection::Pinned(pin));
     // No device-acceptance claim: this selection is dispatch-free (drv-pf-03 s2).
 }

@@ -201,7 +201,9 @@ mod tests {
     }
 
     fn content(len: usize) -> Vec<u8> {
-        (0..len).map(|i| (i.wrapping_mul(31) ^ 0x5a) as u8).collect()
+        (0..len)
+            .map(|i| (i.wrapping_mul(31) ^ 0x5a) as u8)
+            .collect()
     }
 
     fn recorded(file: &std::fs::File) -> (u64, u64) {

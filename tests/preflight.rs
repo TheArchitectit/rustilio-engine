@@ -44,11 +44,11 @@
 
 #![cfg(feature = "cuda")]
 
+use rustilio_engine::driver::ProbeSources;
 use rustilio_engine::driver::preflight::{
-    STAGE_DRIVER_IDENTITY, STAGE_IDENTITY, STAGE_NVRTC_GENERATION, STAGE_NVRTC_PIN, NvrtcSources,
+    NvrtcSources, STAGE_DRIVER_IDENTITY, STAGE_IDENTITY, STAGE_NVRTC_GENERATION, STAGE_NVRTC_PIN,
     preflight,
 };
-use rustilio_engine::driver::ProbeSources;
 use rustilio_engine::{Error, Result};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -63,7 +63,8 @@ const NVDRIVER_BANNER: &str = "NVRM version: NVIDIA UNIX Open Kernel Module for 
 const PROPRIETARY_BANNER: &str =
     "NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.196.11  Sat Nov 14 01:55:18 UTC 2026";
 // Carries BOTH the shared prefix and the nvdriver marker; the marker must win.
-const BOTH_BANNER: &str = "NVRM version: NVIDIA UNIX Open Kernel Module  580.178.04 (nvdriver clean-room Rust)";
+const BOTH_BANNER: &str =
+    "NVRM version: NVIDIA UNIX Open Kernel Module  580.178.04 (nvdriver clean-room Rust)";
 
 // ---- ProbeSources double: map-backed, injects failures only --------------------
 
@@ -163,7 +164,9 @@ fn refusal_text(
     pin: Option<PathBuf>,
 ) -> String {
     match preflight(sources, nvrtc, raw, pin) {
-        Ok(pf) => panic!("preflight returned a success ({pf:?}); a forced-negative must refuse (drv-pf-11)"),
+        Ok(pf) => panic!(
+            "preflight returned a success ({pf:?}); a forced-negative must refuse (drv-pf-11)"
+        ),
         Err(err) => err.to_string(),
     }
 }
@@ -178,13 +181,23 @@ fn auto() -> std::result::Result<String, std::env::VarError> {
 fn known_kind_mismatch_refuses_at_driver_identity() {
     // drv-pf-02 s1: Wrong banner for the asserted kind, both directions.
     let proprietary = Fake::default().with_version(PROPRIETARY_BANNER);
-    let text = refusal_text(&proprietary, &FakeNvrtc::default(), Ok("nvdriver".into()), None);
+    let text = refusal_text(
+        &proprietary,
+        &FakeNvrtc::default(),
+        Ok("nvdriver".into()),
+        None,
+    );
     assert!(text.contains(STAGE_DRIVER_IDENTITY), "{text}");
 
     let nvdriver = Fake::default()
         .with_version(NVDRIVER_BANNER)
         .with_module(MODULE_NVDRIVER);
-    let text = refusal_text(&nvdriver, &FakeNvrtc::default(), Ok("proprietary".into()), None);
+    let text = refusal_text(
+        &nvdriver,
+        &FakeNvrtc::default(),
+        Ok("proprietary".into()),
+        None,
+    );
     assert!(text.contains(STAGE_DRIVER_IDENTITY), "{text}");
 }
 
@@ -243,7 +256,10 @@ fn parse_error_refuses_at_driver_identity() {
     let err = refusal(&fake, &FakeNvrtc::default(), Ok("cuda".into()), None);
     assert!(matches!(&err, Error::Driver(_)), "{err:?}");
     let text = err.to_string();
-    assert!(text.starts_with(&format!("{STAGE_DRIVER_IDENTITY}: ")), "{text}");
+    assert!(
+        text.starts_with(&format!("{STAGE_DRIVER_IDENTITY}: ")),
+        "{text}"
+    );
 }
 
 // ---- drv-pf-03 s1: empty candidate set -----------------------------------------
@@ -351,8 +367,8 @@ fn refusals_carry_no_parity_line() {
     // line. The process half (tests/preflight_bin_test.rs) observes the
     // stdout/stderr of the built binary, which is the only place it can appear.
     let nvrtc_empty = FakeNvrtc::default();
-    let all_fail = FakeNvrtc::default()
-        .with_discovered(vec![PathBuf::from("/fake/rt/libnvrtc.so.12")]);
+    let all_fail =
+        FakeNvrtc::default().with_discovered(vec![PathBuf::from("/fake/rt/libnvrtc.so.12")]);
     let pin = PathBuf::from("/fake/pin/libnvrtc.so");
     let pin_fail = FakeNvrtc::default().with_failure(pin.clone(), "pin rejected");
 
@@ -367,7 +383,10 @@ fn refusals_carry_no_parity_line() {
         refusal_text(&proprietary, &pin_fail, auto(), Some(pin)),
     ];
     for text in texts {
-        assert!(!text.contains("CUDA parity PASS"), "parity line leaked: {text}");
+        assert!(
+            !text.contains("CUDA parity PASS"),
+            "parity line leaked: {text}"
+        );
         assert!(text.contains("preflight/"), "{text}");
     }
 }
@@ -480,7 +499,10 @@ fn driver_variant_from_the_seam_is_forced_to_backend_at_both_nvrtc_stages() {
     // `Backend` is asserted by variant, so the seam's `Driver` did not survive.
     assert!(matches!(&pin_err, Error::Backend(_)), "{pin_err:?}");
     let pin_text = pin_err.to_string();
-    assert!(pin_text.starts_with(&format!("{STAGE_NVRTC_PIN}: ")), "{pin_text}");
+    assert!(
+        pin_text.starts_with(&format!("{STAGE_NVRTC_PIN}: ")),
+        "{pin_text}"
+    );
     assert!(pin_text.contains(pin.to_str().unwrap()), "{pin_text}");
 
     let generation = refusal(&fake, &DriverNvrtc, auto(), None);

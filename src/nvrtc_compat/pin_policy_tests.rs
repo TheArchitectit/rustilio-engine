@@ -45,7 +45,10 @@ fn pinned_select_attempts_only_the_pin() {
     let Error::Backend(text) = err else {
         panic!("pin refusal must be a backend error");
     };
-    assert!(text.contains(pin.to_str().unwrap()), "names the pin: {text}");
+    assert!(
+        text.contains(pin.to_str().unwrap()),
+        "names the pin: {text}"
+    );
     assert!(
         text.contains("discovered candidates were not tried"),
         "states discovery was not tried: {text}"
