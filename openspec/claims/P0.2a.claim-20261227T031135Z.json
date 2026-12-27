@@ -1,0 +1,15 @@
+{
+  "set": "P0.2a",
+  "claim_id": "claim-20261227T031135Z",
+  "agent": "antigravity-c858a078",
+  "operator": "drwhofan2k18-pixel",
+  "branch": "work/p02a-gate-schema",
+  "base": "research/alternate-driver-support",
+  "started_at": "2026-12-27T03:11:35Z",
+  "status": "claimed",
+  "blocker": null,
+  "reviewer": null,
+  "reviewer_note": null,
+  "evidence": [],
+  "notes": ""
+}
