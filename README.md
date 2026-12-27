@@ -153,7 +153,13 @@ historical `scripts/nvdriver/` harnesses from that tag or its research parent:
 even dry runs can probe the host and GPU. Use current `main`, where the scripts
 only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
 
-## Latest alpha: v0.1.0-alpha.18
+## Latest alpha: v0.1.0-alpha.19
+
+Changed: Close the rebuild-freshness window at the designed cadence stop (the fmt fix brought the count to five; nothing rewritten). Land the paired live-rebuild policy: `scripts/rebuild.py` wraps every rebuild with a run-start nvdriver identity and `--verify-only` handoff on an explicit per-session clone, the official live stable Rust manifest with distinct rustc and Cargo identities (`RUST_VERSION`, `RUST_COMMIT`, `CARGO_COMMIT`, exact `RUSTUP_TOOLCHAIN`), a unique target directory and compiler-substitution refusal; the Cargo build commit is read from `pkg.cargo.version`, never rustc's commit. CI clones the canonical upstream per job through `vars.RUSTILIO_UPSTREAM_URL` (wired-unenrolled), and the fleet image takes per-run Rust identity args with no permanent Rust pin. Product inference is GPU-only on open GGUF with the CPU side test-phase only (D-LI-06 resolved for the GPU requirement; O-REV-1 split: P5.2 device-path second graph, P6.2a a separate GPU product-path release-envelope rerun against the independent CPU oracle, no cross-credit). Collaboration and rebuild documentation updated; derived artifacts regenerated (proof ledger 115/255 proven with 140 unproven debt rows, INDEX, CHECKSUMS, floors, gap-feature bindings, SHA-provenance). No device, model or driver qualification is claimed; no fleet image build or runner enrollment occurred.
+
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.19`; `openspec validate --all --strict` 63 passed; `tests/test_rebuild.py` 18 OK, `test_gate_wiring.py` 8 OK, `test_nvdriver*` 67 OK, prevention gate 5/5, slice-ledger 23 checked at tip 61cf58f9. The wrapped gate ran nvdriver run-start/handoff PASS at `f8fcb105` and rust stable 1.101.0 before `cargo fmt --check` caught the one defect this window fixed. The product-plan checker stays at its inherited red baseline; completion-audit and proof-gate debts are not certified by this cut. This is a maintainer-authorized local lightweight tag without a GitHub Release object or history rewrite.
+
+## v0.1.0-alpha.18
 
 Changed: Recover the overdue window after alpha.17 (37 counted changes before integration, limit five). Integrate the shared claim workflow and historical approvals on main. All 20 slices target main; P0.1b remains under review, not accepted. The two historical approvals cover documentation only. Preserve the process registry and bind three corrections to named prevention checks. No device, model or driver qualification is claimed.
 
