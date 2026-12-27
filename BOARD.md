@@ -10,7 +10,7 @@
 | SL-0006 | P1.2 | proposed |  |  |  | SL-0005, D-LI-02 |
 | SL-0007 | P2.1 | proposed |  |  |  | SL-0006 |
 | SL-0008 | P2.2 | proposed |  |  |  | SL-0006, SL-0007 |
-| SL-0009 | P3.1a | claimed | writer-p31a-2026-12-27 |  | 2026-12-27T22:02:51Z |  |
+| SL-0009 | P3.1a | in_review | writer-p31a-2026-12-27 |  | 2026-12-27T22:02:51Z |  |
 | SL-0010 | P3.1b | proposed |  |  |  | SL-0006, SL-0009 |
 | SL-0011 | P3.2a | accepted | writer-p32a-2026-12-27 |  | 2026-12-27T22:02:57Z |  |
 | SL-0012 | P3.2b | proposed |  |  |  | SL-0006, SL-0013 |
