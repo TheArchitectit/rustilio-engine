@@ -344,6 +344,19 @@ Owner rulings (engineering owner, 2026-12-25):
   establish identity on arrival. Upstream model and family names are cited as
   public artifact names; fine-tune label variants stay out of evidence records
   (D-REV-1). Owner ruling 2026-12-27.
+- **O-REV-11** (early-testing GPU cell, 2026-12-27) — The GA107M laptop cell
+  (NVIDIA GeForce RTX 3050 Ti Laptop GPU, 4096 MiB VRAM, driver 620.85.02,
+  CUDA toolkit 13.5.79) is approved as the **early-testing GPU cell** — a third
+  cell class alongside the 16 GiB Ada product-qualification cell (O-REV-9) and
+  the Pascal GP102 research-control cell (G2, D-REV-3). The cells are never
+  cross-credited. Owner intent on file: "a laptop we can use for additional GPU
+  testing, and in fact it might be a better device to use for early testing".
+  Authorized on this cell: stock-driver measurement, fixture kernels, real-
+  toolkit NVRTC tests, and engine bring-up work. NOT authorized: alternate-
+  driver loading (no host mutation, drv-sel-06), any P5 qualification claim
+  (that stays on the Ada cell under a supervised window), and any capacity or
+  fit claim beyond this cell's own measurements. Evidence records use the
+  host-class label "the GA107M early-testing cell" (D-REV-1).
 
 ## Starting a new active change
 
