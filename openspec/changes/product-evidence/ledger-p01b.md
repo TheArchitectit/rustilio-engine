@@ -208,6 +208,10 @@ revision. Host, user and private paths are omitted by design.
 
 ### 6.4 Validation (after the P0.1b files were added)
 
+Run at the P0.1b evidence head `682f582` (the ASCII/index follow-up to
+the declaration commit `674000e`); the final slice head adds only this
+validation note.
+
 - `openspec --version` (the pinned 1.14.3 installation, not the PATH
   installation) -> `1.14.3`
 - `openspec validate --all --strict` (pinned 1.14.3) ->
