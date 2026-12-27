@@ -194,6 +194,14 @@
   {
    "id": "gate-wire-05",
    "absence": "evidence-governance-addenda: boundary instance green under D-REV-7, suite-wide enforcement unbound ('Structurally inapplicable gates report NOT_RUN, never faked', specs/aiggp-gate-wiring/spec.md). The boundary gate runs against the real empty product-tiers declaration (fleet-manager/manifest.json; BSD-3-Clause per D-REV-7; separate_grant false; lead-verified green in the 2026-12-25 close-out run) and no license is named that the architect did not choose. Suite-wide enforcement that structurally-inapplicable gates report NOT_RUN rather than faked green is the runner/monitor behavior demonstrated in that run; marker binding is Wave 3.6/5.9."
+  },
+  {
+   "id": "device-parity-window-2026-12-26-01",
+   "implementation": {
+    "path": "docs/BENCH.md",
+    "sha256": "9bddef06a374b2b72111af92691db10944a1c2a48d77dbfaac9cb86cd043593c"
+   },
+   "note": "document-side binding registered 2026-12-27: the RECORD-state requirement's closure cell names this document, which states the rule and names the requirement id (F8); the citation is not circular (F3). Added under the manifest's 2026-12-27 scope extension beyond the original six evidence-governance deltas."
   }
  ]
 }

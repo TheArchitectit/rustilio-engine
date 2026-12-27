@@ -6,6 +6,8 @@ a comparison is never assembled from different cells. Rows are added as windows
 run; see `openspec/changes/device-parity-window-2026-12-26/` for this window's
 record and `docs/GPU-PLAN.md` for the hardware envelope each run class obeys.
 
+Requirement id: device-parity-window-2026-12-26-01 (registered 2026-12-27).
+
 Cells: **A16** = the 16 GiB Ada product-qualification cell. Lanes: **stock** =
 the vendor's proprietary kernel driver; **nvdriver** = the NVIDIA open kernel
 module driver.
