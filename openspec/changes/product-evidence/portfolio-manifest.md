@@ -55,6 +55,9 @@ An owned asset is `(dev, ino, len, mtime/ctime, whole-file SHA-256 where
 measured, header-coverage state)`.
 
 - `len` and the header-coverage state are recorded from the tracked source.
+  Rows upgraded by a measured ingest (first-measurement semantics, D-LI-03 as
+  amended 2026-12-27) carry the measured `dev`/`ino`/`len`/`mtime`/`ctime` and
+  the established whole-file SHA-256; M-13 is the first such row.
 - `dev`, `ino`, `mtime` and `ctime` are **not present in the tracked source**.
   They are recorded as `unavailable-in-tracked-source`, never inferred from a
   path, a filename, a size or an alias.
@@ -89,7 +92,7 @@ backing files, never one budget because their sizes agree.
 | M-10 | compact Qwen3 | Qwen3-class decoder, 28 blocks / 32k | Dense calibration | 1 backing file | 0.64 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
 | M-11 | compact Qwen3 | Qwen3-class decoder, 36 blocks / 262k | Dense calibration | 1 backing file | 2.50 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
 | M-12 | compact Qwen3 | Qwen3-class decoder, 28 blocks / 40k | Dense calibration | 1 backing file | 1.36 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
-| M-13 | Qwen3.8 2B | Qwen3.8 2B Q6_K | Hybrid calibration isolator | 1 backing file | 1.61 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-13 | Qwen3.8 2B | Qwen3.8 2B Q6_K | Hybrid calibration isolator | 1 backing file | 1,606,323,584 B (measured) | 66305 | 18874384 | mtime 2026-09-04T22:06:59Z; ctime 2026-09-11T04:54:06Z | `0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df` (whole-file, measured 2026-12-27) | digested |
 | M-14 | Flash-Next | Flash-Next 3-shard set A | Beyond memory | 3 shards (one 3-file set) | 94,525,391,424 B (44,866,868,384 + 11,258,338,528 + 38,400,184,512) | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
 | M-15 | Flash-Next | Flash-Next 3-shard set B | Beyond memory | 3 shards (one 3-file set) | 93,944,958,144 B (44,896,015,360 + 17,048,788,992 + 32,000,153,792) | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
 | M-16 | DeepSeek | DeepSeek-V4.1-Flash full 3-shard set | Beyond memory | 3 shards (one 3-file set) | 116,838,698,912 B | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate; `engram_embd` component absent |

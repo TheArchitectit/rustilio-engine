@@ -109,6 +109,29 @@ The authorization does not permit a download or acquisition; it covers an
 already-owned object. It does not authorize a model run, a device run or a
 release claim.
 
+**Amendment 2026-12-27 (owner; the human has delegated plan adjustment).**
+Condition 2 as first written — "an expected whole-file SHA-256 declared before
+the ingest" — made ingest impossible by construction: the tracked records
+carry no expected digest and only a full read can establish one. It is amended
+to first-measurement semantics: the first full read of a named, locally-owned
+object **establishes** its identity tuple and whole-file SHA-256, recorded with
+the exact command, tool and revision; every later measurement of that object
+must match the established digest, and a mismatch is a FAIL recorded
+immediately (no retry-to-pass). Conditions 1 and 3 and the non-permissions
+above stand unchanged. The "zero of the 16 manifest rows qualify" consequence
+above is superseded by this semantics.
+
+**First authorized ingest under the amendment (M-13, 2026-12-27).** The named
+owned object of row M-13 (Qwen3.8 2B Q6_K, the hybrid calibration isolator) was
+read whole and digested: identity tuple `(dev 66305, ino 18874384, len
+1,606,323,584 B, mtime 2026-09-04T22:06:59Z, ctime 2026-09-11T04:54:06Z)`,
+whole-file SHA-256
+`0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df`,
+established by a streaming SHA-256 read (Python hashlib, 8 MiB chunks) of the
+object as it exists in the operator's local model store (path not recorded —
+D-REV-1). The manifest row moves to `digested`. No model was loaded and no
+device run occurred.
+
 ## 5. Not ratified by this record
 
 - D-LI-04 (admission and context tier), D-LI-05 (GPU host, window and safety),
