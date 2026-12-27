@@ -92,7 +92,7 @@ The preflight SHALL order an explicit `RUSTILIO_NVRTC` pin as the first candidat
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| drv-pf-04 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
+| drv-pf-04 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_error_boundary.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
 
 ### Requirement: Unknown or mismatched identity refusal
 
@@ -135,7 +135,7 @@ Every preflight refusal SHALL carry a stable stage name from the fixed set (`pre
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| drv-pf-06 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
+| drv-pf-06 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_error_boundary.rs` |
 
 
 ### Requirement: No parity line on refusal
@@ -223,7 +223,7 @@ Each forced-negative path that its seam covers SHALL be exercised under `tests/`
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| drv-pf-10 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` (the forced-negative-through-the-seam half is asserted; the success-through-a-double rejection and its NOT_RUN policy are structural review only, per :31) |
+| drv-pf-10 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_error_boundary.rs` (the forced-negative-through-the-seam half is asserted; the success-through-a-double rejection and its NOT_RUN policy are structural review only, per :31) |
 
 
 ### Requirement: Explicit CUDA never falls back to CPU
