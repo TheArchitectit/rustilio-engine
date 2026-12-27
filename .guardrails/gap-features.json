@@ -210,6 +210,14 @@
     "sha256": "950ca1084e26500173cbee42cfc2b8842486a7b8ab37f93e7d036fd0d593b826"
    },
    "note": "document-side binding registered 2026-12-27: the RECORD-state requirement's closure cell names this document, which states the rule and names the requirement id (F8); the citation is not circular (F3). Added under the manifest's 2026-12-27 scope extension beyond the original six evidence-governance deltas."
+  },
+  {
+   "id": "qwen36-gguf-foundation-04",
+   "implementation": {
+    "path": "openspec/changes/qwen36-gguf-foundation/tolerances.md",
+    "sha256": "7df0ec9d91e5fcfbf60299fefd824cd50b00226cb472ebc9058ce62809894421"
+   },
+   "note": "document-side binding registered 2026-12-27: the RECORD-state requirement's closure cell names this document, which states the rule and names the requirement id (F8); the citation is not circular (F3). Added under the manifest's 2026-12-27 scope extension beyond the original six evidence-governance deltas."
   }
  ]
 }

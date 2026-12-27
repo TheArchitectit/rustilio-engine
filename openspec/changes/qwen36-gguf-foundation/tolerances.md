@@ -4,6 +4,8 @@ Required tracked artifact. Every numerical "matches an oracle" requirement in th
 
 Revision: `2026-12-25a`.
 
+Requirement id: qwen36-gguf-foundation-04 (registered 2026-12-27).
+
 | Gate | Owning capability | Independent oracle | Approved tolerance | Disposition |
 | --- | --- | --- | --- | --- |
 | Recurrent mixer output, state and convolution history; attention output and cached rows | qwen36-operators | FP64 NumPy over verified packed ranges | BLOCKED: architect input (see evidence-governance-addenda) | NOT_RUN |
