@@ -1,9 +1,11 @@
 # Tasks
 
-No box is checked. This package implements and re-documents the bounded loader
-interposition in this wave; the post-commit independent audit owns every tick.
-Heavy Rust builds are paused on this host (page-cache investigation), so no
-cargo-driven proof was executed and no row may be closed by plan text.
+No row here is ticked by a change commit. This package implements and
+re-documents the bounded loader interposition in this wave; the post-commit
+independent audit owns every tick. Heavy Rust builds were paused on this host
+(page-cache investigation); they have resumed and the cargo rows below were
+measured on 2026-12-27 (base `9d4428710bf331ca5786827c2b0e24ece7e019a0`), but
+no row may be closed by plan text.
 
 ## Bound the interposition
 
@@ -31,8 +33,8 @@ cargo-driven proof was executed and no row may be closed by plan text.
 
 ## Validation
 
-- [ ] `cargo test --locked --features cuda` for the five `cuda_soname::tests`. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
-- [ ] `cargo clippy --locked --features cuda` clean. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
+- [ ] `cargo test --locked --features cuda` for the five `cuda_soname::tests`. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0` (rustc/cargo 1.100.1): the lib test binary ran 18 tests, all ok; the five named tests are `driver_alias_decision_table_covers_exact_name_and_near_misses`, `driver_alias_preserves_the_directory_prefix_and_other_bytes`, `interposer_forwards_the_alias_first_then_the_original_name`, `anchor_call_sites_remain_at_the_cuda_entry_points` and `exactly_one_symbol_is_interposed`, each `... ok`. Whole run: 93 passed, 0 failed, 2 ignored (the two fixture-gated real-toolkit tests in `tests/preflight_bin_test.rs`). The audit owns the tick.
+- [ ] `cargo clippy --locked --features cuda` clean. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0`: finished with no warning and no error. The audit owns the tick.
 
 ## Notes
 

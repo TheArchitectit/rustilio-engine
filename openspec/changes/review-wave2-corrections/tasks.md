@@ -1,8 +1,10 @@
 # Tasks
 
-No box is checked. The post-commit independent audit owns every tick. Heavy
-Rust builds are paused on this host (page-cache investigation), so the
-strengthened Rust test is `NOT_RUN` and no row may lean on it.
+No row here is ticked by a change commit. The post-commit independent audit
+owns every tick. Heavy Rust builds were paused on this host (page-cache
+investigation); they have resumed and the strengthened Rust test was measured
+on 2026-12-27 (base `9d4428710bf331ca5786827c2b0e24ece7e019a0`), so the rows
+below record that measurement but no row may lean on a tick it did not earn.
 
 ## Driver-doc corrections (D1, D3)
 
@@ -21,7 +23,7 @@ strengthened Rust test is `NOT_RUN` and no row may lean on it.
 
 ## Budget acceptance (D5, chat-api-02)
 
-- [x] Add the acceptance-scenario requests to `loopback_chat_has_structured_stops_usage_and_errors`: `max_tokens` alone and an equal `max_completion_tokens`/`max_tokens` pair both answer 200 with the budget-1 usage; the fixture call counts become 5 and 8. Evidence: inspected (code change); the test is `NOT_RUN` until compiled.
+- [x] Add the acceptance-scenario requests to `loopback_chat_has_structured_stops_usage_and_errors`: `max_tokens` alone and an equal `max_completion_tokens`/`max_tokens` pair both answer 200 with the budget-1 usage; the fixture call counts become 5 and 8. Evidence: inspected (code change); measured 2026-12-27 -- the test passes under `cargo test --locked --features local-chat-api --test local_chat_api` (10 passed, 0 failed, 2 ignored).
 
 ## Registration and rebuild
 
@@ -32,8 +34,8 @@ strengthened Rust test is `NOT_RUN` and no row may lean on it.
 ## Validation
 
 - [x] `python3 -B tests/test_release.py` passes with the boundary test. Evidence needed: measured.
-- [ ] `cargo test --locked --features cuda` for the strengthened Rust test. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
-- [ ] `cargo clippy --locked --features cuda` clean. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
+- [ ] `cargo test --locked --features cuda` for the strengthened Rust test. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0` (rustc/cargo 1.100.1): that command runs 93 tests with 0 failed and 2 ignored, but `tests/local_chat_api.rs` is `#![cfg(feature = "local-chat-api")]`, so that feature set compiles none of its tests -- the command does not exercise the strengthened test. The test was measured with the feature that owns it: `cargo test --locked --features local-chat-api --test local_chat_api` -> 10 passed, 0 failed, 2 ignored, including `loopback_chat_has_structured_stops_usage_and_errors ... ok`. The audit owns the tick.
+- [ ] `cargo clippy --locked --features cuda` clean. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0`: finished with no warning and no error. The audit owns the tick.
 
 ## Notes
 
