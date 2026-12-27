@@ -10,6 +10,7 @@ Placeholder paths only; nothing here needs cargo or a GPU.
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -167,6 +168,81 @@ class GateWiring(unittest.TestCase):
         # The CI job must set the framework root and call this exact script.
         self.assertRegex(gates, re.compile(r"DEVGATE_ROOT:\s*\.devgate"))
         self.assertRegex(gates, re.compile(r"bash scripts/run-aiggp-gates\.sh"))
+
+
+HOLD = ("NOT_RUN HOLD: historical nvdriver evidence script; execution is not "
+        "dispatched (recover from the merge parent only)\n")
+
+NVD_SCRIPTS = (
+    ROOT / "scripts" / "nvdriver" / "sprint02-baseline.sh",
+    ROOT / "scripts" / "nvdriver" / "sprint03-evidence.sh",
+)
+
+NVD_ARGS = (
+    (),
+    ("--dry-run",),
+    ("--out", "--run"),
+    ("--out", "bundle", "--run"),
+    ("--run",),
+)
+
+
+class NvdriverEvidenceInert(unittest.TestCase):
+    """The recovered sprint harnesses are inert notices. Only the replacement
+    files are executed here; the merge-parent bodies are never run. Empty PATH
+    and a temp cwd prove nothing external is resolved and nothing is written."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.bash = shutil.which("bash")
+        assert cls.bash, "bash is required for the nvdriver regression"
+
+    def run_script(self, path, args):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = subprocess.run(
+                [self.bash, str(path), *args], capture_output=True, text=True,
+                env={"PATH": ""}, cwd=tmp, timeout=60,
+            )
+            leftovers = sorted(p.name for p in Path(tmp).iterdir())
+        return run, leftovers
+
+    def assert_hold(self, run, leftovers, label):
+        self.assertEqual(run.returncode, 3, f"{label}: {run.stderr!r}")
+        self.assertEqual(run.stderr, HOLD, f"{label}: not the fixed notice")
+        self.assertEqual(run.stdout, "", f"{label}: stdout must stay silent")
+        self.assertEqual(leftovers, [], f"{label}: wrote output files")
+
+    def test_each_harness_holds_for_every_invocation(self):
+        for path in NVD_SCRIPTS:
+            for args in NVD_ARGS:
+                with self.subTest(script=path.name, args=args):
+                    run, leftovers = self.run_script(path, args)
+                    self.assert_hold(run, leftovers, f"{path.name} {args}")
+
+    def test_library_holds_when_sourced_by_an_old_caller(self):
+        lib = ROOT / "scripts" / "nvdriver" / "evidence-lib.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            run = subprocess.run(
+                [self.bash, "-c", '. "$1"; printf "AFTER:%s\\n" "$?"',
+                 "old-caller", str(lib)],
+                capture_output=True, text=True, env={"PATH": ""}, cwd=tmp,
+                timeout=60,
+            )
+            leftovers = sorted(p.name for p in Path(tmp).iterdir())
+        self.assertEqual(run.returncode, 3, run.stderr)
+        self.assertEqual(run.stderr, HOLD)
+        self.assertEqual(run.stdout, "", "sourcing the old library must not continue")
+        self.assertEqual(leftovers, [])
+
+    def test_replacements_carry_no_capture_or_argument_handling(self):
+        for path in NVD_SCRIPTS + (ROOT / "scripts" / "nvdriver" / "evidence-lib.sh",):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(script=path.name):
+                for banned in ("$1", "$@", "case ", "getopts", "hostname",
+                               "nvidia-smi", "nvidia", "uname", "dmesg", "lspci",
+                               "mkdir", "cargo", "git ", "sha256sum", ".sh\"",
+                               '"$0"', "BASH_SOURCE"):
+                    self.assertNotIn(banned, text)
 
 
 if __name__ == "__main__":
