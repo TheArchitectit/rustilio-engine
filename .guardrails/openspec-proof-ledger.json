@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T12:39:13Z",
+ "generated": "2026-12-27T12:39:28Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -919,7 +919,15 @@
    },
    "td-04": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/claim_double_policy.rs",
+      "sha256": "5f68c15a6d3ef3517e5bb5390a5b3490b5e1c1186729d6abf8415b329a9acf35",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "td-05": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
@@ -930,7 +938,7 @@
  },
  "summary": {
   "total": 62,
-  "proven": 38,
-  "unproven": 24
+  "proven": 39,
+  "unproven": 23
  }
 }
