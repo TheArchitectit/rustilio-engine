@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T20:12:23Z",
+ "generated": "2026-12-27T20:18:36Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -1660,7 +1660,7 @@
     "sources": [
      {
       "path": "tests/driver_lane_policy.rs",
-      "sha256": "3a96e536a6579a1f5a4f50a0cd85c639b665faee6744164d998cf6586b02bfaf",
+      "sha256": "056e5ab7b3d238026b45c7bdff7ca3cafe426b75ca1bdb1c5598ca57d2c6cde8",
       "lines": [
        1
       ]
@@ -1676,7 +1676,7 @@
     "sources": [
      {
       "path": "tests/driver_lane_policy.rs",
-      "sha256": "3a96e536a6579a1f5a4f50a0cd85c639b665faee6744164d998cf6586b02bfaf",
+      "sha256": "056e5ab7b3d238026b45c7bdff7ca3cafe426b75ca1bdb1c5598ca57d2c6cde8",
       "lines": [
        1
       ]
@@ -1692,7 +1692,7 @@
     "sources": [
      {
       "path": "tests/driver_lane_policy.rs",
-      "sha256": "3a96e536a6579a1f5a4f50a0cd85c639b665faee6744164d998cf6586b02bfaf",
+      "sha256": "056e5ab7b3d238026b45c7bdff7ca3cafe426b75ca1bdb1c5598ca57d2c6cde8",
       "lines": [
        1
       ]
