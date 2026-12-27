@@ -3,22 +3,22 @@
 | Slice | Alias | State | Holder | Job | Since (UTC) | Waiting on |
 | --- | --- | --- | --- | --- | --- | --- |
 | SL-0001 | P0.1a | accepted |  |  |  |  |
-| SL-0002 | P0.1b | claimed | claude-day-2026-12-27 |  | 2026-12-27T18:01:56Z |  |
+| SL-0002 | P0.1b | in_review | claude-day-2026-12-27 |  | 2026-12-27T18:01:56Z |  |
 | SL-0003 | P0.2a | accepted |  |  |  |  |
 | SL-0004 | P0.2b | proposed |  |  |  | SL-0002 |
 | SL-0005 | P1.1 | proposed |  |  |  | SL-0002, SL-0004, D-LI-03 |
 | SL-0006 | P1.2 | proposed |  |  |  | SL-0005, SL-0011, D-LI-02 |
 | SL-0007 | P2.1 | proposed |  |  |  | SL-0006, SL-0011 |
-| SL-0008 | P2.2 | proposed |  |  |  | SL-0006, SL-0011, SL-0007 |
-| SL-0009 | P3.1a | proposed |  |  |  | SL-0002, SL-0004 |
-| SL-0010 | P3.1b | proposed |  |  |  | SL-0006, SL-0009 |
-| SL-0011 | P3.2a | proposed |  |  |  | SL-0002, SL-0004 |
+| SL-0008 | P2.2 | proposed |  |  |  | SL-0006, SL-0007, SL-0011 |
+| SL-0009 | P3.1a | proposed |  |  |  | SL-0002 |
+| SL-0010 | P3.1b | proposed |  |  |  | SL-0006, SL-0009, SL-0011 |
+| SL-0011 | P3.2a | proposed |  |  |  | SL-0002 |
 | SL-0012 | P3.2b | proposed |  |  |  | SL-0006, SL-0011, SL-0013 |
 | SL-0013 | P4.1 | proposed |  |  |  | SL-0005, SL-0009, SL-0011 |
-| SL-0014 | P4.2 | proposed |  |  |  | SL-0006, SL-0013, SL-0011 |
-| SL-0015 | P5.1a | proposed |  |  |  | SL-0002, SL-0004, D-LI-05 |
+| SL-0014 | P4.2 | proposed |  |  |  | SL-0006, SL-0011, SL-0013 |
+| SL-0015 | P5.1a | proposed |  |  |  | D-LI-05 |
 | SL-0016 | P5.1b | proposed |  |  |  | SL-0015, SL-0005, SL-0006, SL-0011, SL-0013, calibration-backend |
 | SL-0017 | P5.2 | proposed |  |  |  | SL-0016, SL-0006, SL-0013, SL-0014 |
-| SL-0018 | P6.1 | proposed |  |  |  | SL-0002, SL-0004, SL-0005, SL-0006, SL-0007, SL-0008, SL-0009, SL-0010, SL-0011, SL-0012, SL-0013, SL-0014 |
+| SL-0018 | P6.1 | proposed |  |  |  | SL-0002, SL-0004, SL-0005, SL-0006, SL-0007, SL-0008, SL-0009, SL-0010, SL-0011, SL-0012, SL-0013, SL-0014, SL-0017 |
 | SL-0019 | P6.2a | proposed |  |  |  | SL-0018 |
 | SL-0020 | P6.2b | proposed |  |  |  | SL-0019 |
