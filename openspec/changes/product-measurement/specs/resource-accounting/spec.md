@@ -27,7 +27,7 @@ For every planned run the engine SHALL compute, per GPU, RAM and SSD tier, usabl
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-measurement-03 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no budget/demand closure implementation exists; the worked fit and overcommit cases (task 2.7) are not recorded; review-enforced |
+| product-measurement-03 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no budget/demand closure implementation exists; the worked fit and overcommit cases (task 2.7) are recorded in `evidence/p32a/worked-cases.md` (2026-12-27); review-enforced |
 
 ### Requirement: Demand and the weights term are physical resident bytes
 <!-- id: product-measurement-11 -->
@@ -43,7 +43,7 @@ Demand SHALL be the peak physical resident bytes per pool at each declared step;
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-measurement-11 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no budget/demand closure implementation exists; the worked fit and overcommit cases (task 2.7) are not recorded; review-enforced |
+| product-measurement-11 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no budget/demand closure implementation exists; the worked fit and overcommit cases (task 2.7) are recorded in `evidence/p32a/worked-cases.md` (2026-12-27); review-enforced |
 
 ### Requirement: Usable capacity is observed, not nameplate
 <!-- id: product-measurement-12 -->
@@ -59,7 +59,7 @@ For a real measurement cell, usable capacity SHALL be observed, not nameplate. A
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-measurement-12 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no budget/demand closure implementation exists; the worked fit and overcommit cases (task 2.7) are not recorded; review-enforced |
+| product-measurement-12 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no budget/demand closure implementation exists; the worked fit and overcommit cases (task 2.7) are recorded in `evidence/p32a/worked-cases.md` (2026-12-27); review-enforced |
 
 ### Requirement: Accounting separates physical occupancy from logical demand
 <!-- id: product-measurement-04 -->
