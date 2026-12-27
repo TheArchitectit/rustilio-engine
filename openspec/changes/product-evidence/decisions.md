@@ -24,7 +24,7 @@ A later owner decision supersedes a value here only through a new dated entry in
 this file. A session, writer or reviewer cannot substitute a model, a threshold,
 a corpus, a tolerance or a candidate silently.
 
-## 2. D-LI-01 — ratified yardsticks and envelope
+## 2. D-LI-01 - ratified yardsticks and envelope
 
 The yardsticks are the H-DD table at
 `openspec/changes/local-inference-2026/design.md:231-242` (the table body
@@ -47,8 +47,8 @@ not restate them with different numbers.
 | H-DD-12 | Fresh install from a versioned artifact; start, status, stop and restart without manual file edits; no weights shipped | P6.1 packaging |
 
 **Hardware envelope:** the design's hypothesised envelope at
-`design.md:225-227` — one 16 GiB discrete GPU, 64 GiB host RAM and local NVMe,
-with the model's declared context tier — is ratified as the envelope. The
+`design.md:225-227` - one 16 GiB discrete GPU, 64 GiB host RAM and local NVMe,
+with the model's declared context tier - is ratified as the envelope. The
 **measured cell** is the 16 GiB Ada product-qualification cell of owner ruling
 O-REV-9 (`openspec/SPRINTS.md`, owner rulings 2026-12-27). That cell's envelope
 is consistent with the `<= 15.0 GiB` GPU peak in H-DD-01. The Pascal
@@ -70,7 +70,7 @@ still undecided), and does not ratify any contract-local target, tolerance,
 corpus or candidate fit. H-DD-10 and H-DD-11 remain expansion yardsticks and do
 not feed the P6.1 gate.
 
-## 3. D-LI-02 — ratified primary and second graph
+## 3. D-LI-02 - ratified primary and second graph
 
 - **Primary daily target:** Qwen4-35B-A3B, manifest row M-01.
 - **Preferred second graph:** Muse 1.5 30B, manifest rows M-02..M-06. The
@@ -84,7 +84,7 @@ not feed the P6.1 gate.
   completeness, fit, pairing or support claim. Both candidates remain
   header-coverage rows with incomplete identity tuples.
 
-## 4. D-LI-03 — conditional ingest authorization
+## 4. D-LI-03 - conditional ingest authorization
 
 The authorization is **conditional on the object's identity**:
 

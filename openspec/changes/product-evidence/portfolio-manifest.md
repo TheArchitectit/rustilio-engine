@@ -1,4 +1,4 @@
-# Portfolio manifest — product evidence (P0.1b)
+# Portfolio manifest - product evidence (P0.1b)
 
 **Status:** P0.1b working record; documentation only. No row is admitted to
 execution or to a workload claim. Independent audit not yet performed. No task
@@ -58,7 +58,7 @@ measured, header-coverage state)`.
 - `dev`, `ino`, `mtime` and `ctime` are **not present in the tracked source**.
   They are recorded as `unavailable-in-tracked-source`, never inferred from a
   path, a filename, a size or an alias.
-- The whole-file SHA-256 is **unverified for every row**. No digest is invented.
+- The whole-file SHA-256 is **not measured for any row**. No digest is invented.
 - A same-size different-inode asset is not a match. Hardlink aliases collapse to
   one backing-file identity for storage accounting, not to one runtime
   allocation.
@@ -68,7 +68,7 @@ requires for authorized whole-artifact ingest. Every row stops at its
 header-coverage label. No row is complete, fit, paired or usable, and no row is
 promoted to a daily target by this manifest.
 
-## 3. Identity, size and coverage — one row per owned asset
+## 3. Identity, size and coverage - one row per owned asset
 
 Scope: the eight named families of the owned portfolio. A multi-shard set is one
 asset; its member shards are named because each is a separate backing file, but
@@ -77,22 +77,22 @@ backing files, never one budget because their sizes agree.
 
 | Row | Family | Asset (member) | Role | Backing files / aliases | `len` (apparent, as recorded) | `dev` | `ino` | `mtime`/`ctime` | Whole-file SHA-256 | Header-coverage state |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| M-01 | Qwen4 | Qwen4-35B-A3B base | Primary daily (D-LI-02) | 1 backing file; 3 hardlink aliases collapsed | 38,576,714,016 B | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-02 | Muse | Muse 1.5 30B, variant 1 (declared file_type 15) | Second graph (Muse preferred, D-LI-02) | 1 backing file | 16.94 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-03 | Muse | Muse 1.5 30B, variant 2 (declared file_type 30) | Second graph | 1 backing file | 15.22 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-04 | Muse | Muse duplicate replica (~same size as M-03; variant assignment unrecorded) | None; distinct replica | 1 backing file, distinct inode from M-03 | ~15.2 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-05 | Muse | Muse 1.5 30B, variant 3 (declared file_type 20) | Second graph | 1 backing file | 11.51 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-06 | Muse | Muse 1.5 30B, variant 4 (declared file_type 20) | Second graph | 1 backing file | 8.71 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-07 | Inkling | Inkling-2-Mini GGUF | Second graph (alternative) | 1 backing file | 16.53 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-08 | Inkling | Inkling-2-Mini native STRATA pack | Second graph (alternative container) | 1 backing file | 19.37 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-09 | Ling | Ling-3.0-tiny | Small hybrid MoE isolator | 1 backing file | 8.41 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-10 | compact Qwen3 | Qwen3-class decoder, 28 blocks / 32k | Dense calibration | 1 backing file | 0.64 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-11 | compact Qwen3 | Qwen3-class decoder, 36 blocks / 262k | Dense calibration | 1 backing file | 2.50 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-12 | compact Qwen3 | Qwen3-class decoder, 28 blocks / 40k | Dense calibration | 1 backing file | 1.36 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-13 | Qwen3.8 2B | Qwen3.8 2B Q6_K | Hybrid calibration isolator | 1 backing file | 1.61 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-14 | Flash-Next | Flash-Next 3-shard set A | Beyond memory | 3 shards (one 3-file set) | 94,525,391,424 B (44,866,868,384 + 11,258,338,528 + 38,400,184,512) | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-15 | Flash-Next | Flash-Next 3-shard set B | Beyond memory | 3 shards (one 3-file set) | 93,944,958,144 B (44,896,015,360 + 17,048,788,992 + 32,000,153,792) | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate |
-| M-16 | DeepSeek | DeepSeek-V4.1-Flash full 3-shard set | Beyond memory | 3 shards (one 3-file set) | 116,838,698,912 B | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | unverified | header-coverage candidate; `engram_embd` component absent |
+| M-01 | Qwen4 | Qwen4-35B-A3B base | Primary daily (D-LI-02) | 1 backing file; 3 hardlink aliases collapsed | 38,576,714,016 B | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-02 | Muse | Muse 1.5 30B, variant 1 (declared file_type 15) | Second graph (Muse preferred, D-LI-02) | 1 backing file | 16.94 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-03 | Muse | Muse 1.5 30B, variant 2 (declared file_type 30) | Second graph | 1 backing file | 15.22 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-04 | Muse | Muse duplicate replica (~same size as M-03; variant assignment unrecorded) | None; distinct replica | 1 backing file, distinct inode from M-03 | ~15.2 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-05 | Muse | Muse 1.5 30B, variant 3 (declared file_type 20) | Second graph | 1 backing file | 11.51 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-06 | Muse | Muse 1.5 30B, variant 4 (declared file_type 20) | Second graph | 1 backing file | 8.71 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-07 | Inkling | Inkling-2-Mini GGUF | Second graph (alternative) | 1 backing file | 16.53 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-08 | Inkling | Inkling-2-Mini native STRATA pack | Second graph (alternative container) | 1 backing file | 19.37 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-09 | Ling | Ling-3.0-tiny | Small hybrid MoE isolator | 1 backing file | 8.41 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-10 | compact Qwen3 | Qwen3-class decoder, 28 blocks / 32k | Dense calibration | 1 backing file | 0.64 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-11 | compact Qwen3 | Qwen3-class decoder, 36 blocks / 262k | Dense calibration | 1 backing file | 2.50 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-12 | compact Qwen3 | Qwen3-class decoder, 28 blocks / 40k | Dense calibration | 1 backing file | 1.36 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-13 | Qwen3.8 2B | Qwen3.8 2B Q6_K | Hybrid calibration isolator | 1 backing file | 1.61 GB apparent | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-14 | Flash-Next | Flash-Next 3-shard set A | Beyond memory | 3 shards (one 3-file set) | 94,525,391,424 B (44,866,868,384 + 11,258,338,528 + 38,400,184,512) | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-15 | Flash-Next | Flash-Next 3-shard set B | Beyond memory | 3 shards (one 3-file set) | 93,944,958,144 B (44,896,015,360 + 17,048,788,992 + 32,000,153,792) | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate |
+| M-16 | DeepSeek | DeepSeek-V4.1-Flash full 3-shard set | Beyond memory | 3 shards (one 3-file set) | 116,838,698,912 B | unavailable-in-tracked-source | unavailable-in-tracked-source | unavailable-in-tracked-source | not measured | header-coverage candidate; `engram_embd` component absent |
 
 Rows: **16** asset rows covering the eight named families. All 16 are
 header-coverage candidates. **0** are digested. None is complete, fit, paired or
@@ -100,8 +100,9 @@ usable.
 
 `len` is apparent size. Decimal GB values keep the source's precision and are
 not converted to exact bytes. Exact byte lengths for M-01, M-14, M-15 and M-16
-come from the packed-span arithmetic in `local-models.md` §2.1. M-04 is an
-approximate recorded size and is labelled approximate. The three hardlink
+come from the packed-span arithmetic in `local-models.md` Sec. 2.1. M-04 is an
+approximate recorded size and is labelled approximate. The Muse file-type-to-size
+mapping is the source order, not a tensor-level verification. The three hardlink
 aliases of M-01 are one backing file, but each runtime allocation still counts
 separately; a hardlink is not a free copy on a device.
 
@@ -117,8 +118,8 @@ work, not completeness, fit or usable context.
 | M-03 | Same declared family geometry as M-02 | Not admitted; distinct backing file. |
 | M-04 | Same declared family geometry as M-02 (variant unrecorded) | Not admitted; separate replica on a distinct inode; charge separately, never merge with M-03. |
 | M-05 | Same declared family geometry as M-02 | Not admitted; identity incomplete. |
-| M-06 | Same declared family geometry as M-02 | Not admitted; identity incomplete; the smallest recorded variant is still above a 16 GiB envelope as a whole file, which is arithmetic, not a fit result. |
-| M-07 | `inkling2_loop`; 24 blocks; ctx 1,048,576; 128 experts / 8 active; sliding window 1,024; stored vocab 201,024 rows vs 200,058 text token IDs; IDs 200,058–201,023 are 966 reserved padding rows; head emits 200,058 scores | Not admitted; identity incomplete; loop/SWA graph, no SSM inference. |
+| M-06 | Same declared family geometry as M-02 | Not admitted; identity incomplete. It is named in the second-graph contract because it has the largest apparent headroom for KV, state and scratch on a 16 GiB cell; apparent size is arithmetic, not a fit result, and allocation may fail. |
+| M-07 | `inkling2_loop`; 24 blocks; ctx 1,048,576; 128 experts / 8 active; sliding window 1,024; stored vocab 201,024 rows vs 200,058 text token IDs; IDs 200,058-201,023 are 966 reserved padding rows; head emits 200,058 scores | Not admitted; identity incomplete; loop/SWA graph, no SSM inference. |
 | M-08 | Native STRATA pack; same declared family as M-07; index is not verified against shards | Not admitted; native-container install and index fidelity unproven. |
 | M-09 | `bailingmoe3`; 24 blocks; ctx 131,072; 128 experts / 8 active; vocab 157,184; 24 KV heads; SSM roles present | Not admitted; hybrid roles unproven. |
 | M-10 | `qwen3`; 28 blocks; ctx 32,768; kv 2 | Not admitted; identity incomplete. |
@@ -127,15 +128,15 @@ work, not completeness, fit or usable context.
 | M-13 | `qwen35`; 25 blocks; ctx 262,144; SSM inner 2,048; 8 Q / 2 KV; nextn 1 | Not admitted; not a compact Qwen3 and not the 27B hybrid. |
 | M-14 | `qwen4exp`; 48 blocks; ctx 262,144; 512 experts / 10 active; emb 2,560; SSM inner 6,144; declared `general.file_type` 28 (mixed); 1,224 tensors; per-layer token lookup 38,400,184,320 B | Not admitted; shard join unproven; beyond a 16 GiB envelope by design. |
 | M-15 | `qwen4exp`; 48 blocks; ctx 262,144; 512 experts / 10 active; emb 2,560; SSM inner 6,144; declared `general.file_type` 23 (mixed); 1,224 tensors; per-layer token lookup 32,000,153,600 B | Not admitted; shard join unproven; beyond a 16 GiB envelope by design. |
-| M-16 | `deepseek41`; 40 blocks; ctx 1,048,576; YaRN ×16; 384 experts / 6 active; indexer head 32; dspark 128 / 3; engram vocab 16,000,000; 1,042 tensors; engram gate/kv present (334,397,440 B), no `engram_embd` tables | Not admitted; engram semantics blocked while `engram_embd` is absent; beyond a 16 GiB envelope by design. |
+| M-16 | `deepseek41`; 40 blocks; ctx 1,048,576; YaRN x16; 384 experts / 6 active; indexer head 32; dspark 128 / 3; engram vocab 16,000,000; 1,042 tensors; engram gate/kv present (334,397,440 B), no `engram_embd` tables | Not admitted; engram semantics blocked while `engram_embd` is absent; beyond a 16 GiB envelope by design. |
 
 ## 5. Aliases, duplicates and unknown fields
 
 | Item | Recorded fact | Disposition |
 | --- | --- | --- |
-| Qwen4 base aliases | One 38,576,714,016 B backing file with three hardlink aliases to one inode (`local-models.md` §2.1) | Collapsed to one storage row (M-01). Deduplicate by device/inode, not by path. Record every actual runtime allocation. |
-| Muse duplicate | Muse IQ4_XS appears twice on distinct inodes at ~15.2 GB (`local-models.md` §4) | M-03 and M-04 are separate backing files and separate allocations; equal size is not identity. |
-| Muse ladder | Four declared-file-type variants 15 / 30 / 20 / 20 at 16.94 / 15.22 / 11.51 / 8.71 GB; quant scheme names are filename labels | Four variant rows plus one duplicate row. No tensor-level quant verification exists. |
+| Qwen4 base aliases | One 38,576,714,016 B backing file with three hardlink aliases to one inode (`local-models.md` Sec. 2.1) | Collapsed to one storage row (M-01). Deduplicate by device/inode, not by path. Record every actual runtime allocation. |
+| Muse duplicate | Muse IQ4_XS appears twice on distinct inodes at ~15.2 GB (`local-models.md` Sec. 4) | M-03 and M-04 are separate backing files and separate allocations; equal size is not identity. |
+| Muse ladder | Four declared-file-type variants 15 / 30 / 20 / 20 at 16.94 / 15.22 / 11.51 / 8.71 GB, in source order; the mapping is not a tensor-level check and quant scheme names are filename labels | Four variant rows plus one duplicate row. No tensor-level quant verification exists. |
 | Inkling containers | GGUF 16.53 GB and native STRATA 19.37 GB are two files, not interchangeable identities | Both rows are owned; a run uses one container, so the two are not added to one resident budget. |
 | Flash-Next sets | Two 3-shard sets with distinct sizes and tensor counts | Separate assets; no claim that either set's shards join. Dense/expert split packs are conversion carriers, not bases; Set B is not a quantized substitute for Set A. |
 | DeepSeek sets | Full 3-shard set (M-16) is one base; the 2-of-5 fragment is a different identity | The 2-of-5 set is rejected as a base in [rejected-assets.md](rejected-assets.md). |
@@ -151,7 +152,7 @@ manifest budget rows and must not be cited as a base.
 | --- | --- | --- | --- |
 | Qwen4 | Derived 23.58 GB dense-trunk pack | Derived carrier | Rejected as a base in [rejected-assets.md](rejected-assets.md); research only. |
 | Qwen4 | MTP heads (2.79 GB shared, 4.14 GB standalone Q8_0, 0.89 GB head) | Sidecars, unpaired | No pairing claim; adding or removing a drafter must not change target output. |
-| Muse | 8 dflash drafters (~1.01–5.56 GB each), clip projectors (BF16 3.85 GB, Q8_0 2.06 GB), tokenizer sidecars | Sidecars, unpaired | Projector family ties are name-only; no projector-drafter-base pair is admitted. |
+| Muse | 8 dflash drafters (~1.01-5.56 GB each), clip projectors (BF16 3.85 GB, Q8_0 2.06 GB), tokenizer sidecars | Sidecars, unpaired | Projector family ties are name-only; no projector-drafter-base pair is admitted. |
 | Inkling | Vision pack 0.64 GB; DFlash2 0.55 GB; DSpark 0.50 GB; HF tokenizer 26 MB | Sidecars, unpaired | Vision is a separate graph; projector tie by name only. |
 | Ling | DSpark 0.60 GB (vocab 157,184); EAGLE3 1.47 GB (vocab 248,320) | Sidecars, unpaired | DSpark vocab matches Ling but no pairing is claimed; EAGLE3 must not pair with Ling. |
 | Qwen3.8 2B | No sidecar in the owned set | None recorded | No pairing claim. |

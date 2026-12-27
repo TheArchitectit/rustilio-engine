@@ -9,7 +9,7 @@ base, a workload candidate or a support claim. No model was read or run.
 `c60d54507345ee33f3cfeec5b720d2f775ec5632`), and the owned-portfolio table in
 [`../local-inference-2026/design.md`](../local-inference-2026/design.md) (blob
 `3ae67e9a4f331576fbbf5fdec6e6428e5bb18381`). See
-[portfolio-manifest.md](portfolio-manifest.md) §1 for the measured post-pin
+[portfolio-manifest.md](portfolio-manifest.md) Sec. 1 for the measured post-pin
 provenance correction: none of these paths exists at the baseline pin.
 
 **Binding rule:** none of the assets below may be cited as a base, a completeness
@@ -18,18 +18,18 @@ be promoted by a filename, a size, a tensor count, an alias or a later result.
 
 ---
 
-## 1. DeepSeek five-shard partial set (2 of 5) — partial, rejected as a base
+## 1. DeepSeek five-shard partial set (2 of 5) - partial, rejected as a base
 
 | Field | Record |
 | --- | --- |
-| Identity | A second 5-shard DeepSeek set with only shards 4 and 5 present; shards 1–3 absent. State: **partial**. `dev`/`ino`: unavailable-in-tracked-source for each present shard; the two present shards are on distinct inodes. |
+| Identity | A second 5-shard DeepSeek set with only shards 4 and 5 present; shards 1-3 absent. State: **partial**. `dev`/`ino`: unavailable-in-tracked-source for each present shard; the two present shards are on distinct inodes. |
 | `len` (apparent) | 161.28 GB recorded; the two present shards are 80,641,295,280 B and 80,643,503,220 B (sum 161,284,798,500 B, arithmetic; approximate GB value is the source's). |
 | Content | Each present shard is one `engram_embd.weight` table: `blk.1` and `blk.14`, type 14 (`Q6_K`). The set has no dense trunk, attention stack or complete shard chain. |
-| Why rejected as a base | Two embedding tables are not a model. Shards 1–3 are absent, so no base, fit, pairing or usable-context claim is possible. The set is not counted in the owned-portfolio footprint. |
+| Why rejected as a base | Two embedding tables are not a model. Shards 1-3 are absent, so no base, fit, pairing or usable-context claim is possible. The set is not counted in the owned-portfolio footprint. |
 | Permitted use | **External table companion only** to the complete full 3-shard set (M-16), and only after a proven manifest binds exact identities and shows the tables are optional or compatible. A companion relation is not a standalone base, and no pairing is claimed here. |
-| Whole-file SHA-256 | Unverified; no digest is inferred from the recorded sizes. |
+| Whole-file SHA-256 | Not measured; no digest is inferred from the recorded sizes. |
 
-## 2. Prototype Qwen3.6-35B pin — absent, historical oracle only
+## 2. Prototype Qwen3.6-35B pin - absent, historical oracle only
 
 | Field | Record |
 | --- | --- |
@@ -39,7 +39,7 @@ be promoted by a filename, a size, a tensor count, an alias or a later result.
 | Permitted use | Historical comparison only. The owned Qwen3.6 **27B** hybrid set (18.50 GB) is a different identity and is **not** a substitute for the 35B pin; it needs its own manifest row and its own contract before any use. |
 | Whole-file SHA-256 | Not available; the sparse carrier is not authenticated end-to-end. |
 
-## 3. Derived dense-trunk carrier — derived, rejected as a base
+## 3. Derived dense-trunk carrier - derived, rejected as a base
 
 | Field | Record |
 | --- | --- |

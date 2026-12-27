@@ -1,4 +1,4 @@
-# P0.1b ledger entry — pin restatement, history and inspection record
+# P0.1b ledger entry - pin restatement, history and inspection record
 
 **Status:** P0.1b working record; documentation only. This is the P0.1b extension
 to the accepted P0.1a ledger (SL-0001, integration
@@ -42,14 +42,14 @@ Consequence: the review and planning documents are **post-pin evidence**, not
 baseline facts. `local-models.md` still carries the header "Repo-relative
 citations are read at baseline `188dfde`", which is wrong about its own
 provenance; the correction is recorded here and in
-[portfolio-manifest.md](portfolio-manifest.md) §1, and the source file is left
+[portfolio-manifest.md](portfolio-manifest.md) Sec. 1, and the source file is left
 unchanged in this slice so the owning review line can apply it. The pin is
 unchanged and no review fact is relabelled as baseline.
 
 Pinned architecture context comes from `docs/architecture.md`, which exists at
 the baseline. The portfolio facts are `inspected` at the post-pin blobs above.
 
-## 3. Historical refs — history, not merge candidates
+## 3. Historical refs - history, not merge candidates
 
 | Ref | Tip and date | Role and why it is history |
 | --- | --- | --- |
@@ -134,7 +134,7 @@ claims about the content of each branch hunk. The two **X** rows are the only
 explicit content exclusions; every other path is governed by the current
 main-line file and a fresh re-author if a change is still needed.
 
-## 5. Snapshot index — why each snapshot is history
+## 5. Snapshot index - why each snapshot is history
 
 All nine snapshot documents were added by the docs-only successor `258b785` and
 were read at the audit-only tree `6a8ef2c` (2026-12-25T03:25:32Z), where their
@@ -145,10 +145,10 @@ current branch.
 
 | Snapshot | Scope | Why it is history | Treatment |
 | --- | --- | --- | --- |
-| `logs0.md` | queue-wave2 automated runs, indices 0–13 | Run logs from an off-baseline branch, added post-pin | Off-HEAD evidence; not baseline |
-| `logs1.md` | queue-wave2 automated runs, indices 14–27 | Same off-baseline run record | Off-HEAD evidence; not baseline |
-| `logs2.md` | queue-wave2 automated runs, indices 28–41 | Same off-baseline run record; the llama.cpp pin here is a review observation | Off-HEAD evidence; not baseline |
-| `logs3.md` | queue-wave2 Wave 4/5 logs, items 33d–39 | Same off-baseline run record | Off-HEAD evidence; not baseline |
+| `logs0.md` | queue-wave2 automated runs, indices 0-13 | Run logs from an off-baseline branch, added post-pin | Off-HEAD evidence; not baseline |
+| `logs1.md` | queue-wave2 automated runs, indices 14-27 | Same off-baseline run record | Off-HEAD evidence; not baseline |
+| `logs2.md` | queue-wave2 automated runs, indices 28-41 | Same off-baseline run record; the llama.cpp pin here is a review observation | Off-HEAD evidence; not baseline |
+| `logs3.md` | queue-wave2 Wave 4/5 logs, items 33d-39 | Same off-baseline run record | Off-HEAD evidence; not baseline |
 | `logs4.md` | queue-wave2 item 39 tail | Same off-baseline run record | Off-HEAD evidence; not baseline |
 | `queues.md` | openspec run/overnight queue docs | Queue documents for off-baseline branches, added post-pin | Off-HEAD evidence; not baseline |
 | `research.md` | research documents | Research notes from off-baseline branches | Off-HEAD evidence; not baseline |
@@ -168,40 +168,40 @@ revision. Host, user and private paths are omitted by design.
 ### 6.1 Pin and provenance
 
 - `git show -s --format='%H %T %cI %s' 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`
-  → `1ad0c7c… fadc8872… 2026-12-25T02:15:35Z Wire the AIGGP gate overlay and register the size policy`
+  -> `1ad0c7c... fadc8872... 2026-12-25T02:15:35Z Wire the AIGGP gate overlay and register the size policy`
 - `git show -s --format='%H %T %cI %s' 258b785db9ba3a2cedd95996c3157655021e5675`
-  → `258b785… 2ffc8446… 2026-12-25T03:03:07Z Add precommit review snapshots with verified HEAD distinctions`
+  -> `258b785... 2ffc8446... 2026-12-25T03:03:07Z Add precommit review snapshots with verified HEAD distinctions`
 - `git show -s --format='%H %T %cI %s' 6a8ef2c7143326d79bc1732b2d65b370d5ff9371`
-  → `6a8ef2c… 383927b4… 2026-12-25T03:25:32Z Audit the 293 baseline documents and distinguish gaps from execution evidence`
-- `git cat-file -t 188dfde` → fatal: not a valid object name (pre-scrub id is retired)
-- `git cat-file -e 1ad0c7c:<path>` for the four post-pin paths in §2 → exit 128
+  -> `6a8ef2c... 383927b4... 2026-12-25T03:25:32Z Audit the 293 baseline documents and distinguish gaps from execution evidence`
+- `git cat-file -t 188dfde` -> fatal: not a valid object name (pre-scrub id is retired)
+- `git cat-file -e 1ad0c7c:<path>` for the four post-pin paths in Sec. 2 -> exit 128
   for each
-- `git rev-parse 1ad0c7c:<path>` / `HEAD:<path>` → blob ids recorded in §2
-- `git log --diff-filter=A --format='%H %cI %s' -- <path>` → the addition
-  commits in §2
-- `git show --stat --oneline 258b785…` → nine snapshot files, 809 insertions
-- `git show --stat --oneline 6a8ef2c…` → seven audit files, 1,208 insertions
+- `git rev-parse 1ad0c7c:<path>` / `HEAD:<path>` -> blob ids recorded in Sec. 2
+- `git log --diff-filter=A --format='%H %cI %s' -- <path>` -> the addition
+  commits in Sec. 2
+- `git show --stat --oneline 258b785...` -> nine snapshot files, 809 insertions
+- `git show --stat --oneline 6a8ef2c...` -> seven audit files, 1,208 insertions
 
 ### 6.2 Overlap
 
 - `git diff --name-only 1ad0c7c origin/work/queue-wave2 | LC_ALL=C sort`
 - `git diff --name-only 1ad0c7c origin/work/openspec-automated-run | LC_ALL=C sort`
 - `git diff --name-only 1ad0c7c origin/work/openspec-overnight | LC_ALL=C sort`
-- `comm -12` pairwise, then `sort -u` → 48 shared paths in §4
-- `git log -1 --format='%H %cI %s' origin/work/<branch>` for the three tips in §3
-- `git log -1 --format='%H %cI %s' 37d35e86` → earlier queue-wave2 tip named in
+- `comm -12` pairwise, then `sort -u` -> 48 shared paths in Sec. 4
+- `git log -1 --format='%H %cI %s' origin/work/<branch>` for the three tips in Sec. 3
+- `git log -1 --format='%H %cI %s' 37d35e86` -> earlier queue-wave2 tip named in
   the P0.1a ledger
 
 ### 6.3 Inventory reads
 
-- `git show 1820a6f:docs/review-2026/local-models.md` (blob `9af7285…`), sections
+- `git show 1820a6f:docs/review-2026/local-models.md` (blob `9af7285...`), sections
   2, 2.1, 3, 4 and 7
-- `git show 1820a6f:docs/review-2026/gaps.md` (blob `c60d545…`), the portfolio
+- `git show 1820a6f:docs/review-2026/gaps.md` (blob `c60d545...`), the portfolio
   table and GAP-001/GAP-002
-- `git show 1820a6f:docs/review-2026/platform-charter.md` (blob `d294ebb…`),
+- `git show 1820a6f:docs/review-2026/platform-charter.md` (blob `d294ebb...`),
   workload rows
 - `git show 1820a6f:openspec/changes/local-inference-2026/design.md` (blob
-  `3ae67e9…`), the owned-portfolio table and `design.md:225-262`
+  `3ae67e9...`), the owned-portfolio table and `design.md:225-262`
 - `git show 1820a6f:openspec/SPRINTS.md`, owner ruling O-REV-9 and D-REV-3
 - `git show 1820a6f:openspec/changes/product-evidence/specs/baseline-ledger/spec.md`
   and the two child briefs, for the contract shape
@@ -209,14 +209,14 @@ revision. Host, user and private paths are omitted by design.
 ### 6.4 Validation (after the P0.1b files were added)
 
 - `openspec --version` (the pinned 1.14.3 installation, not the PATH
-  installation) → `1.14.3`
-- `openspec validate --all --strict` (pinned 1.14.3) →
+  installation) -> `1.14.3`
+- `openspec validate --all --strict` (pinned 1.14.3) ->
   `63 passed, 0 failed (63 items)`
 - `DEVGATE_ROOT=<AIGGP framework checkout>/.devgate bash scripts/run-aiggp-gates.sh`
-  → 24 OK, 2 FAIL (`proof-gate`, `completion-audit`), 6 NOT_RUN; the two FAILs
+  -> 24 OK, 2 FAIL (`proof-gate`, `completion-audit`), 6 NOT_RUN; the two FAILs
   are the tracked reds, with no new FAIL
 - `python3 <topology-hygiene helper> --tree --repo . --denylist <denylist>`
-  → clean (0 findings) on the P0.1b drafts; matched values are never printed
+  -> clean (0 findings) on the P0.1b drafts; matched values are never printed
 
 ## 7. What this ledger entry does not establish
 

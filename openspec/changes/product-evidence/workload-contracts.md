@@ -1,4 +1,4 @@
-# P0.1b workload contracts — targets declared before results
+# P0.1b workload contracts - targets declared before results
 
 **Status:** P0.1b working record; documentation only. Every contract below is
 declared before any result. No contract has run. The execution gate for each is
@@ -25,9 +25,10 @@ action. A contract is a declaration, not a measurement. No row here is a result.
      position; top-1 token identical at every matched position. A non-finite
      value is FAIL regardless of the numeric bound.
    - Task quality: 6 of 6 exact normalized answers on the fixed short set
-     `S-6` (§A.1), where normalization is trim, case-fold and collapse internal
-     whitespace, and a JSON answer is compared as parsed value.
-   - Tool quality: 20 of 20 structured calls in the fixed suite `T-20` (§A.2)
+     `S-6` (Sec. A.1), where normalization is trim, case-fold and collapse runs of
+     spaces/tabs (not newlines); S-4 compares its three lines exactly in order,
+     and S-5 compares the parsed JSON value.
+   - Tool quality: 20 of 20 structured calls in the fixed suite `T-20` (Sec. A.2)
      parse with exact argument fidelity and the correct stop token; malformed
      input produces the declared error shape with zero crash and zero hang.
      Where a family has no declared tool template, the row is `NOT_APPLICABLE`,
@@ -51,7 +52,7 @@ action. A contract is a declaration, not a measurement. No row here is a result.
    template and settings. Its revision and result are recorded before the
    runtime result is unsealed. A missing reference is a workflow blocker: the
    contract stays `NOT_RUN`, never `PASS`.
-7. **Corpus freeze.** The corpus is fixed by construction in §A. No prompt,
+7. **Corpus freeze.** The corpus is fixed by construction in Sec. A. No prompt,
    seed, template, stop set or ordering changes after a result. The materialized
    corpus must be hashed (SHA-256 over the materialized fixture files and the
    rendered prompts) and the hash recorded before the first run. That freeze is
@@ -65,7 +66,7 @@ action. A contract is a declaration, not a measurement. No row here is a result.
 
 ## 2. Contract records
 
-### WC-01 — Primary daily
+### WC-01 - Primary daily
 
 | Field | Value |
 | --- | --- |
@@ -75,18 +76,18 @@ action. A contract is a declaration, not a measurement. No row here is a result.
 | Footprint | 38,576,714,016 B apparent; 16.04 GiB non-expert total including the 14.08 GB per-layer table; 2.925 GiB other packed spans |
 | Context floor / ceiling | 8,192 / 32,768 tokens (declared context 1,048,576 is not usable-context evidence) |
 | Precision | Declared GGUF file type plus filename; tensor-level layout unverified |
-| Quality target | 100% exact tokens, stops and EOS on `C-DAILY-1` vs an independent same-artifact reference; logits tolerance §1.2; task 6/6 on `S-6`; tools 20/20 on `T-20`; every EOS fixture reaches real model EOS with `finish_reason: stop` |
+| Quality target | 100% exact tokens, stops and EOS on `C-DAILY-1` vs an independent same-artifact reference; logits tolerance Sec. 1.2; task 6/6 on `S-6`; tools 20/20 on `T-20`; every EOS fixture reaches real model EOS with `finish_reason: stop` |
 | Performance target | H-DD-01: 8,192-token prefill plus 512-token decode; GPU peak `<= 15.0 GiB`; host RSS `<= 52 GiB`; measured plan within `+/-5%` of declared. H-DD-02: prefill `>= 150 tok/s` median at 8k and `>= 60 tok/s` at 32k. H-DD-03: TTFT p95 `<= 60 s` at 8k and `<= 540 s` at 32k. H-DD-08: 60 min, 200 sequential requests, zero failed, RSS growth `<= 2%`, no undeclared fd or thread growth. H-DD-09: p95 cancel-to-stop `<= 1 s`, no cross-session leak. Daily decode is **not** H-DD-04: median decode `>=` the matched owned Qwen4 baseline median at 8k and 32k, p10 `>= 90%` of baseline p10, no TTFT regression; the absolute floor is `BLOCKED` until that matched reference exists. |
 | Feasibility (not a daily target) | H-DD-04: `>= 12 tok/s` median, p10 `>= 9 tok/s` over `>= 20` samples; an early feasibility hypothesis only, never the daily-driver target |
 | Minimum sample count | `BLOCKED: architect input (see evidence-governance-addenda)`; H-DD-04's `>= 20` applies only to its feasibility check |
-| Corpus | `C-DAILY-1`: `S-6` (§A.1), `T-20` (§A.2), and the 8k/32k long-context construction (§A.3). Fixed by construction; freeze hash `NOT_RUN` |
+| Corpus | `C-DAILY-1`: `S-6` (Sec. A.1), `T-20` (Sec. A.2), and the 8k/32k long-context construction (Sec. A.3). Fixed by construction; freeze hash `NOT_RUN` |
 | Reference | Independent same-artifact reference at a pinned revision, same quant, tokenizer, template and greedy settings; selection and revision recorded before the run; availability `NOT_RUN` |
 | Sidecar pairing | Unpaired. Qwen4 MTP heads are not admitted; adding or removing a drafter must not change target output. |
 | Owner / expiry | evidence writer (P0.1b) / `2027-03-31` |
 | `declared_at` | 2026-12-27 |
-| Result | `NOT_RUN` — no corpus, reference or run |
+| Result | `NOT_RUN` - no corpus, reference or run |
 
-### WC-02 — Second graph
+### WC-02 - Second graph
 
 | Field | Value |
 | --- | --- |
@@ -96,17 +97,17 @@ action. A contract is a declaration, not a measurement. No row here is a result.
 | Footprint | 8.71 GB apparent; 52 blocks; 32 Q / 2 KV; emb 6,656 |
 | Context floor / ceiling | 4,096 / 4,096 tokens (H-DD-11 is a 4k cell; a higher cell is a separate contract) |
 | Precision | Declared file type plus filename; tensor-level layout unverified |
-| Quality target | 100% exact tokens, stops and EOS at 4k on `C-SECOND-1` vs an independent same-artifact reference; logits tolerance §1.2; task 6/6 on `S-6`; tool 20/20 on `T-20` where a tool template is declared, otherwise `NOT_APPLICABLE`; real EOS; 30 min sustaining; zero cross-session leak |
+| Quality target | 100% exact tokens, stops and EOS at 4k on `C-SECOND-1` vs an independent same-artifact reference; logits tolerance Sec. 1.2; task 6/6 on `S-6`; tool 20/20 on `T-20` where a tool template is declared, otherwise `NOT_APPLICABLE`; real EOS; 30 min sustaining; zero cross-session leak |
 | Performance target | H-DD-11's sustaining requirement: 30 minutes, zero failed requests, zero cross-session state or output leak in an interleaved pair. Prefill, TTFT and decode are recorded descriptively from raw samples; a comparative claim needs a matched reference. A numeric throughput floor is `BLOCKED: architect input` and is not invented here. |
 | Minimum sample count | `BLOCKED: architect input (see evidence-governance-addenda)` |
-| Corpus | `C-SECOND-1`: `S-6` (§A.1), `T-20` (§A.2) where applicable, and the 4k long-context construction (§A.3). Fixed by construction; freeze hash `NOT_RUN` |
+| Corpus | `C-SECOND-1`: `S-6` (Sec. A.1), `T-20` (Sec. A.2) where applicable, and the 4k long-context construction (Sec. A.3). Fixed by construction; freeze hash `NOT_RUN` |
 | Reference | Independent same-artifact reference; Muse support in any candidate reference is unverified; availability `NOT_RUN` |
 | Sidecar pairing | Unpaired. Eight dflash drafters and the clip projectors are not paired; projector co-residency is claimed only after a manifest binds identities. |
 | Owner / expiry | evidence writer (P0.1b) / `2027-03-31` |
 | `declared_at` | 2026-12-27 |
-| Result | `NOT_RUN` — no corpus, reference or run |
+| Result | `NOT_RUN` - no corpus, reference or run |
 
-### WC-03 — Calibration
+### WC-03 - Calibration
 
 | Field | Value |
 | --- | --- |
@@ -116,17 +117,17 @@ action. A contract is a declaration, not a measurement. No row here is a result.
 | Footprint | 1.61 GB apparent; 25 blocks; ctx 262,144; SSM inner 2,048; 8 Q / 2 KV |
 | Context floor / ceiling | 2,048 / 4,096 tokens (contract-local calibration cell; declared context is not usable-context evidence) |
 | Precision | Q6_K is the declared label; tensor-level verification is P1.1 work |
-| Quality target | 100% exact tokens, stops and EOS on `C-CAL-1` vs an independent same-artifact CPU reference; logits tolerance §1.2; task 6/6 on `S-6`; tool 20/20 on `T-20` where a template exists, otherwise `NOT_APPLICABLE`; real EOS |
+| Quality target | 100% exact tokens, stops and EOS on `C-CAL-1` vs an independent same-artifact CPU reference; logits tolerance Sec. 1.2; task 6/6 on `S-6`; tool 20/20 on `T-20` where a template exists, otherwise `NOT_APPLICABLE`; real EOS |
 | Performance target | The 4,096-token calibration cell completes without error and its raw prefill, TTFT and decode samples are recorded. A single sample is smoke. No throughput target is claimed until the architect sample floor is supplied; the parity target is the correctness gate. |
 | Minimum sample count | `BLOCKED: architect input (see evidence-governance-addenda)` |
-| Corpus | `C-CAL-1`: `S-6` (§A.1), `T-20` (§A.2) where applicable, and the 4k long-context construction (§A.3). Fixed by construction; freeze hash `NOT_RUN` |
+| Corpus | `C-CAL-1`: `S-6` (Sec. A.1), `T-20` (Sec. A.2) where applicable, and the 4k long-context construction (Sec. A.3). Fixed by construction; freeze hash `NOT_RUN` |
 | Reference | Independent same-artifact CPU reference (P1.2 CPU oracle or an independent implementation); availability `NOT_RUN` |
 | Sidecar pairing | Unpaired; no sidecar is admitted for M-13. |
 | Owner / expiry | evidence writer (P0.1b) / `2027-03-31` |
 | `declared_at` | 2026-12-27 |
-| Result | `NOT_RUN` — no corpus, reference or run |
+| Result | `NOT_RUN` - no corpus, reference or run |
 
-### WC-04 — Beyond memory
+### WC-04 - Beyond memory
 
 | Field | Value |
 | --- | --- |
@@ -136,15 +137,15 @@ action. A contract is a declaration, not a measurement. No row here is a result.
 | Footprint | 94,525,391,424 B apparent; per-layer token lookup 38,400,184,320 B; routed-expert span 50,646,220,800 B; dense core 4,792,532,480 B. These are across-layer packed spans including padding, not resident bytes. |
 | Context floor / ceiling | 4,096 / 4,096 tokens (H-DD-10 is a 4k cell; a higher cell is a separate contract) |
 | Precision | Declared `general.file_type` 28 (mixed type), not a single quant label; tensor-level layout unverified |
-| Quality target | 100% exact tokens, stops and EOS at 4k on `C-BEYOND-1` vs an independent same-artifact reference; logits tolerance §1.2; task 6/6 on `S-6`; tool 20/20 on `T-20` where a template exists, otherwise `NOT_APPLICABLE`; real EOS |
+| Quality target | 100% exact tokens, stops and EOS at 4k on `C-BEYOND-1` vs an independent same-artifact reference; logits tolerance Sec. 1.2; task 6/6 on `S-6`; tool 20/20 on `T-20` where a template exists, otherwise `NOT_APPLICABLE`; real EOS |
 | Performance target | H-DD-10: the 4k cell completes under a declared plan; read-ahead on/off paired samples exist; no silent precision change; an over-budget request fails before allocation. Numeric latency and throughput floors are `BLOCKED: architect input` and are not invented here. |
 | Minimum sample count | `BLOCKED: architect input (see evidence-governance-addenda)` |
-| Corpus | `C-BEYOND-1`: `S-6` (§A.1), `T-20` (§A.2) where applicable, and the 4k long-context construction (§A.3). Fixed by construction; freeze hash `NOT_RUN` |
+| Corpus | `C-BEYOND-1`: `S-6` (Sec. A.1), `T-20` (Sec. A.2) where applicable, and the 4k long-context construction (Sec. A.3). Fixed by construction; freeze hash `NOT_RUN` |
 | Reference | Independent same-artifact reference; support for a 512-expert mixed-type set in any candidate reference is unverified; availability `NOT_RUN` |
 | Sidecar pairing | Unpaired. Conversion fragments are carriers, not bases. |
 | Owner / expiry | evidence writer (P0.1b) / `2027-03-31` |
 | `declared_at` | 2026-12-27 |
-| Result | `NOT_RUN` — no corpus, reference or run |
+| Result | `NOT_RUN` - no corpus, reference or run |
 
 ## 3. Execution gate summary
 
@@ -159,7 +160,7 @@ No gate here is green by absence. Each blocker is the same named pair: the
 materialized corpus hash and an independent same-artifact reference are absent
 at this revision. Owner role: model-integration role; expiry `2027-03-31`.
 
-## Appendix A — fixed corpus construction
+## Appendix A - fixed corpus construction
 
 The corpus is fixed by the text and rules in this appendix. The committed
 contract file is the authority; materializing it into fixture files and hashing
@@ -229,7 +230,7 @@ use the same tokenizer and template or the cell is non-comparative and `NOT_RUN`
 | WC-03 | `C-CAL-1` | `S-6`; `T-20` where applicable; long-context at 4,096 |
 | WC-04 | `C-BEYOND-1` | `S-6`; `T-20` where applicable; long-context at 4,096; read-ahead on/off paired samples |
 
-## Appendix B — predeclared tolerances at a glance
+## Appendix B - predeclared tolerances at a glance
 
 | Quantity | Tolerance | Applies to | Change rule |
 | --- | --- | --- | --- |
