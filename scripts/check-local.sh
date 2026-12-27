@@ -2,6 +2,7 @@
 # Deterministic local gate; this does not report hardware acceptance.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+python3 -B scripts/check-openspec-sync.py --repo .
 cargo fmt --all -- --check
 cargo test --locked
 cargo test --locked --all-features

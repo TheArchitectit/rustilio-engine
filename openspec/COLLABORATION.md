@@ -146,6 +146,39 @@ In the same diff as the evidence:
 A plan document is not a completion claim. A missing child file is a planning
 gap, not permission to collapse the capability.
 
+## Map synchronization rules
+
+The maps are the contract. They must agree with the work at all times, and the
+agreement is machine-checked.
+
+1. **MUST** claim a set before working on it. The claim record is created by
+   `scripts/claim-set.sh` and committed before any other change.
+2. **MUST** keep `sets.md`, the claim record, `tasks.md` and `traceability.md`
+   in the same diff as the evidence they describe. A state change without its
+   evidence is a finding.
+3. **MUST** check a task box only with a linked evidence artifact and a
+   recorded reviewer verdict. The writer does not audit their own work.
+4. **MUST** mark a set `complete` only when its claim carries `reviewer_note`
+   and `evidence`, and the route and traceability rows are updated.
+5. **MUST** name a blocker, an owner role and an expiry on any `blocked` claim.
+6. **MUST NOT** leave two live claims on one set. If a set is abandoned, the
+   claim moves to `abandoned` and the record stays.
+7. **MUST NOT** edit a claim that is not yours, and **MUST NOT** mark a set
+   `complete` while any of its task boxes are unchecked.
+8. **MUST** run the sync gate before pushing:
+
+   ```sh
+   python3 scripts/check-openspec-sync.py --repo .
+   ```
+
+   It emits the uniform `gate-report: openspec-sync ...` line and fails on any
+   drift between the sets index, the claims and the maps. The local gate
+   (`scripts/check-local.sh`) runs it, and CI runs it on the default branch
+   once the maps are there.
+
+A missing map is `NOT_RUN` with a reason, never a silent pass. If the check
+disagrees with reality, fix the record; do not weaken the check.
+
 ## Roles
 
 | Role | Responsibility |
