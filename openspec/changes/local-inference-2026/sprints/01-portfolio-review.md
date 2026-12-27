@@ -11,7 +11,7 @@ authorized by this package. It is the runbook for a future writer and auditor.
 **Queue:** [`../tasks.md`](../tasks.md) Sprint 01.
 **Total effort (hypothesis):** 3.0 writer-days plus 1.0 independent-audit day.
 **Entry:** the parent package is reviewed and this brief is separately
-authorized. The planning baseline `188dfde` is available; no artifact ingest,
+authorized. The planning baseline `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` is available; no artifact ingest,
 model load, hardware window or download is needed for either sub-sprint.
 
 ## Sprint goal
@@ -26,13 +26,13 @@ only; neither changes source, runs a model or touches a device.
 **Roles:** evidence writer (ledger, manifest, contracts); independent auditor
 (re-derives the file and snapshot facts); owner for D-LI-01..04 ratifications.
 **Effort:** 1.5 writer-days; 0.5 audit day.
-**Entry:** parent package reviewed; `188dfde` and `582794f` available; the
+**Entry:** parent package reviewed; `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` and `258b785db9ba3a2cedd95996c3157655021e5675` available; the
 review-2026 portfolio documents available. No acquisition or execution
 authorized.
 
 **Steps**
 
-1. Pin `188dfde` as the planning baseline and record `582794f` as review
+1. Pin `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` as the planning baseline and record `258b785db9ba3a2cedd95996c3157655021e5675` as review
    documentation only. List every historical ref inspected with its role
    (history, not merge candidate) and its date.
 2. Record the overlapping-file set and per-file disposition. State explicitly

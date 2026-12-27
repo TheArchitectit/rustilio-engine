@@ -1,6 +1,6 @@
 # Inkling-2 (inkling-b) semantic audit
 
-Pinned HEAD `188dfdea0f5a984d3d601fccac968eb017c4ef3e`. Read-only audit of 88 paths:
+Pinned HEAD `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`. Read-only audit of 88 paths:
 14 `docs/inkling2-*.md` and 74 files across 16 `openspec/changes/inkling2-*` packages.
 Method: full text read via `git show HEAD:<path>`; sampled source/tests/TSV/scripts;
 no command executed, no citation fetched, no proof re-run. States used: consistent /

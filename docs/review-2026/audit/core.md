@@ -1,5 +1,5 @@
 # Core docs audit — core, reference, operator queue, SDK
-Pin: `188dfdea0f5a984d3d601fccac968eb017c4ef3e` (`research/alternate-driver-support`), read-only via `git show HEAD`. 32 core paths reviewed. `HEAD` throughout means that pinned revision, not any later revision. No network/hardware/tests/builds used; only on-disk text inspected.
+Pin: `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` (`research/alternate-driver-support`), read-only via `git show HEAD`. 32 core paths reviewed. `HEAD` throughout means that pinned revision, not any later revision. No network/hardware/tests/builds used; only on-disk text inspected.
 
 ## Summary
 The core corpus is conservative and evidence-labelled: it consistently separates offline compilation from device execution, separates package presence from support, and avoids parity claims. That discipline is the strongest part. The actionable problems are structural, not rhetorical:

@@ -1,9 +1,13 @@
 # Tasks — product evidence (P0)
 
+The four checked rows below reproduce only the independent approvals at
+`1c138bc84bfbcafa3a6ccc56f1bfb440c55cd2ee`. The stronger requirements on
+`main` remain mandatory; verify them in the still-open P0 exit review.
+
 ## P0.1a — pin and provenance
 
-- [ ] 1.1 Create the baseline ledger record with the full `188dfde` identity, the `582794f` docs-only distinction, the excluded working-tree drift, one controlled evidence class per row (measured, inspected, inferred or unverified; not `NOT_RUN`), and repo-relative paths only with operational detail held in infra-info.
-- [ ] 1.2 Record reference provenance for Strata v0.2.38, Basalt v0.11.0 and the llama.cpp and Ollama references, and index every `docs/review-2026/snapshots/*` file as non-baseline evidence with supersession.
+- [x] 1.1 Create the baseline ledger record with the full `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` identity, the `258b785db9ba3a2cedd95996c3157655021e5675` docs-only distinction, and the excluded working-tree drift. Evidence: [ledger.md](ledger.md) Sec. 1–2; independent audit PASS, [review note](reviews/2026-12-27-p01a.md).
+- [x] 1.2 Record reference provenance for Strata v0.2.38, Basalt v0.11.0 and the llama.cpp and Ollama references, and index every `docs/review-2026/snapshots/*` file as non-baseline evidence with supersession. Evidence: [ledger.md](ledger.md) Sec. 3–4; independent audit PASS, [review note](reviews/2026-12-27-p01a.md).
 
 ## P0.1b — portfolio manifest and workload contracts
 
@@ -12,11 +16,14 @@
 
 ## P0.2a — tri-state gate schema
 
-- [ ] 2.1 Define the tri-state gate record and rejection cases for blank, `SKIP`, `PASS` without output, stale head and retry-to-green; scope blocker, owner role and expiry to `NOT_RUN` rows, and define command output and reviewer attestation as the two `PASS` shapes.
-- [ ] 2.2 Record the head, command and environment binding, the no-weakening rule, the double boundary (negative evidence only) and the tracked-input definition of done in the gate contract.
+- [x] 2.1 Define the tri-state gate record and rejection cases for blank, `SKIP`, `PASS` without output, stale head and retry-to-green. Evidence: [gate-contract.md](gate-contract.md) Sec. 1 and Sec. 4; independent audit PASS, [review note](reviews/2026-12-27-p02a.md).
+- [x] 2.2 Record the head, command and environment binding and the no-weakening rule in the gate contract. Evidence: [gate-contract.md](gate-contract.md) Sec. 2 and Sec. 3; independent audit PASS, [review note](reviews/2026-12-27-p02a.md).
 
 ## P0.2b — gate inventory, safety and review
 
 - [ ] 2.3 Seed the P0 gate inventory with every current result as `NOT_RUN` and a named blocker, owner role and expiry, never inventing any of them.
 - [ ] 2.4 Record safety bounds and the support-claim matrix: LLMs off, no device or driver action, no negative test on a device, no model read or run, no download, and rows for metadata, snapshot, prototype and measured cell.
-- [ ] 2.5 Have an independent reviewer audit every spec scenario, then update traceability with exact requirement names, tasks, evidence and open gaps.
+- [ ] 2.5 Before P0 exit, reconcile the historical contracts with the current specs:
+  enforce one controlled evidence class per row (measured, inspected, inferred or unverified; not `NOT_RUN`), repo-relative paths only and operational detail in infra-info;
+  scope blocker, owner role and expiry to `NOT_RUN` rows, define command output and reviewer attestation as the two `PASS` shapes, and enforce the double boundary (negative evidence only) and tracked-input definition of done.
+  Have an independent reviewer audit every spec scenario, then update traceability with exact requirement names, tasks, evidence and open gaps.

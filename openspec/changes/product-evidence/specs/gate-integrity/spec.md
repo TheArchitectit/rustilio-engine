@@ -33,6 +33,10 @@ Where a required owner role or expiry is not yet supplied, the `NOT_RUN` row SHA
 - **WHEN** a result is blank, marked `SKIP`, or marked `PASS` without the evidence its gate type requires at the recorded head (captured command output for a runtime gate, a reviewer attestation for a documentation-review gate)
 - **THEN** the gate record is invalid and the package result is `FAIL` or `NOT_RUN`, never `PASS`
 
+#### Scenario: Owner not supplied
+- **WHEN** a blocked check has no assigned owner role or expiry
+- **THEN** use the architect-input placeholder and leave the gate NOT_RUN
+
 ### Requirement: A PASS records the evidence its gate type produces
 <!-- id: product-evidence-06 -->
 
@@ -42,6 +46,10 @@ Where a required owner role or expiry is not yet supplied, the `NOT_RUN` row SHA
 - **WHEN** the gate is a documentation review with no executable command
 - **THEN** its `PASS` evidence is inspected evidence — a reviewer attestation naming the reviewer session, the pinned head and the reviewed artifacts — and SHALL NOT be recorded as captured runtime output; a `FAIL` adds a written diagnosis, and a missing attestation or diagnosis makes the record invalid
 
+#### Scenario: Runtime output missing
+- **WHEN** a reviewer attests that a runtime command passed without captured output
+- **THEN** reject the PASS rather than substitute review for execution
+
 ### Requirement: A FAIL retains its evidence and a written diagnosis
 <!-- id: product-evidence-07 -->
 
@@ -50,6 +58,10 @@ Where a required owner role or expiry is not yet supplied, the `NOT_RUN` row SHA
 #### Scenario: A documentation-review gate passes or fails
 - **WHEN** the gate is a documentation review with no executable command
 - **THEN** its `PASS` evidence is inspected evidence — a reviewer attestation naming the reviewer session, the pinned head and the reviewed artifacts — and SHALL NOT be recorded as captured runtime output; a `FAIL` adds a written diagnosis, and a missing attestation or diagnosis makes the record invalid
+
+#### Scenario: Runtime failure diagnosed
+- **WHEN** a runtime check returns an error
+- **THEN** preserve the original output and diagnosis even if later work succeeds
 
 ### Requirement: Gate evidence is reproducible at the handed-off head and never weakened
 <!-- id: product-evidence-11 -->
@@ -79,6 +91,10 @@ The package SHALL record that LLMs are off, that P0 performs no device or driver
 - **WHEN** a task would load a driver or device or run a model
 - **THEN** it is outside P0, stays `NOT_RUN`, and needs a separately recorded authorization before it can be planned
 
+#### Scenario: Proposed negative device test
+- **WHEN** a refusal test would open a device
+- **THEN** stop before execution and test only the offline rejection path
+
 #### Closure
 
 | Requirement | State | Implementation | Verification |
@@ -93,6 +109,10 @@ A support claim SHALL name the exact tested cell: model identity, quant, backend
 #### Scenario: A support claim lacks a tested cell
 - **WHEN** a document claims support from headers, an upstream release, a historical snapshot or a prototype slice
 - **THEN** the claim is rejected as non-supporting and recorded as an open gap
+
+#### Scenario: Cell differs
+- **WHEN** only the quant or driver differs from a measured cell
+- **THEN** withhold support for the new cell until independently measured
 
 #### Closure
 

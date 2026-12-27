@@ -16,7 +16,7 @@ was re-run (read-only audit).
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-36.md` | DONE, ticked | Dense text scaffold: pinned config table (Glimmer 52L/13 full/6656/19968/vocab 202048; Qwen 64L/48 delta/5120/17408/248320), raw-tokenizer and head-shape contracts. Tokenizer artifact, EOS id, context length = **NOT_RUN/invented nowhere**. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-37.md` | DONE (harness); real run NOT_RUN | Data-gated layer-0 FFN gate: manifest format, SHA-256 range pins, streamed pass, `#[ignore]` opt-in. Codec coverage only f32/q8_0/q4_k/q2_0; enumerates the real pack type inventory as the next blocker. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-38.md` | BLOCKED, unticked | First pass. Correct conflict set (6 paths, add/add), 14 workflow-lint findings, openspec union 42/42. Claims dispatch unavailable — **later disproved**. |
-| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-38-recheck.md` | BLOCKED, refreshed | Adds the lock-race incident (a second invocation committed `1f389e6` and deleted the live lock). Corrects first pass: `workflow_dispatch` **is** available (run `51683259435`). |
+| `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-38-recheck.md` | BLOCKED, refreshed | Adds the lock-race incident (a second invocation committed `8e64142c8e390198a21db8e67c0c1085fb237e49` and deleted the live lock). Corrects first pass: `workflow_dispatch` **is** available (run `51683259435`). |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-38-recheck-2.md` | BLOCKED, no change | Re-measured; adds that the one-line `as_chunks` rewrite compiles on host rustc 1.97.1. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-38-recheck-3.md` | BLOCKED, no change | Same disposition; no owner decision landed. |
 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-38-recheck-4.md` | BLOCKED; blocker #4 WRONG | Fifth pass re-asserts "dispatch path is still closed" — contradicted by its own cited run and by passes 2/5/6. Treat as obsolete. |
@@ -27,8 +27,8 @@ was re-run (read-only audit).
 
 ## Critical divergences
 
-1. **None of this work is on `HEAD`.** `HEAD` = `188dfde` (3 commits past merge
-   base `94789b7`); `gh/queue-wave2` = 72 commits past it. Absent on `HEAD`:
+1. **None of this work is on `HEAD`.** `HEAD` = `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` (3 commits past merge
+   base `c4059b55cb74f056844e89f515a4beab4d4f2f66`); `gh/queue-wave2` = 72 commits past it. Absent on `HEAD`:
    `src/quant_codecs.rs`, `ffn_shard.rs`, `shard_manifest.rs`, `dense_text.rs`,
    `openspec/AUTOMATED-RUN-QUEUE.md`, all `docs/qa/automated-runs/`, and every
    `docs/research/*` doc these logs cite (`dense-targets.md`,
@@ -65,7 +65,7 @@ was re-run (read-only audit).
   else") point the other way. This needs one written rule, because two agents
   reading the same contract reached opposite conclusions.
 - **Lock concurrency.** `RUNNER-CONTRACT.md` step 1 assumes one runner per
-  worktree; a second invocation deleted the live lock and committed `1f389e6`
+  worktree; a second invocation deleted the live lock and committed `8e64142c8e390198a21db8e67c0c1085fb237e49`
   into the same tree. The "younger than 2 hours → exit" rule never fired. Until
   fixed, run logs can be silently interleaved.
 - **Tag coverage trap.** Items 33a–33d are ticked as "decoders", but on tip

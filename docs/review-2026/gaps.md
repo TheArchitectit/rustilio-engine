@@ -14,11 +14,11 @@ Evidence labels used on each row:
 
 Cross-references to the current snapshots live in `docs/review-2026/snapshots/` (`logs0..4`, `queues`, `research`, `spec-diffs`, `wave`).
 
-Proposed sprint map (P = zero-based phase index; `.x` = child slug). These child changes are proposed under `openspec/changes/<slug>` with parent `local-inference-2026`; none exist at `188dfde`.
+Proposed sprint map (P = zero-based phase index; `.x` = child slug). These child changes are proposed under `openspec/changes/<slug>` with parent `local-inference-2026`; none exist at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`.
 
 | Phase | Child paths | Scope |
 | --- | --- | --- |
-| P0 product-evidence | `product-evidence/baseline-ledger` (.1), `product-evidence/gate-integrity` (.2) | Portfolio manifest and workload contracts including quality and performance targets declared before results; reference provenance; tri-state gates; safety. Pin `188dfde` against historical snapshots. |
+| P0 product-evidence | `product-evidence/baseline-ledger` (.1), `product-evidence/gate-integrity` (.2) | Portfolio manifest and workload contracts including quality and performance targets declared before results; reference provenance; tri-state gates; safety. Pin `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` against historical snapshots. |
 | P1 product-core | `product-core/artifact-lifecycle` (.1), `product-core/graph-state` (.2) | Checked ingest and stable identity, shard joins, tensor-level types vs labels, native and GGUF adapter contract; immutable model vs request state, operator capability matching, independent CPU oracle, transaction/rollback, two graph contracts (primary hybrid plus a materially different contrast graph). |
 | P2 product-loopback | `product-loopback/text-contract` (.1), `product-loopback/request-lifecycle` (.2) | Template, stops, reasoning, structured tools and malformed inputs; SSE/JSON differential tests; API/SDK limits; overlap/cancellation/backpressure, per-session isolation, bounded scheduler. |
 | P3 product-measurement | `product-measurement/matched-benchmark` (.1), `product-measurement/resource-accounting` (.2) | Baselines and methodology declared before runs, cold/warm pages, prefill/TTFT/actual decode, percentiles, comparable cells and quality; concrete resource algebra per tier and state, memory/IO counters, physical vs logical, long-context steps, fail before allocation. |
@@ -214,7 +214,7 @@ claim (D-REV-2, 2026-12-25).
 - **Observed impact:** the two lines forked at `94789b7` and diverge in opposite directions (HEAD split `nvrtc_compat.rs` into a module dir and added `cuda_soname.rs`; wave2 changed 135 files and never rebased). `nvrtc_compat.rs` is add/add-deleted on HEAD. Item 38 would be a 23-file/2-module move, not a formality; the wave's checked `tasks.md` state contradicts HEAD's unchecked state. **No automatic merge is safe.**
 - **Owner / sprint:** integration lead → P0 `.1 baseline-ledger` (record only).
 - **Fix / exit gate:** keep the wave as a read-only snapshot and record; this register proposes no rebase, replay, cherry-pick or merge. A future separately authorized change would need its own per-file disposition; none is requested here. Three overlaps are CUDA/NVRTC path (`src/cuda.rs`, `src/main.rs`, `src/nvrtc_compat.rs`) and six are stock or gate files; only the driver-policy conflicts are driver-specific. Exit: the snapshot stays labelled history and no merge or replay is claimed.
-- **Stale decisions to retire:** item-16 "propose the queue edit" (landed at tip); "zero source bytes since 46a2fa9" (false at tip); "dispatch structurally closed" (false); "one-line `as_chunks` allow" (eight-site, disproved); "no GPU on a CPU host" (retracted); "62/67 covered" means 62 test markers, not 62 verified behaviours (`snapshots/queues.md`).
+- **Stale decisions to retire:** item-16 "propose the queue edit" (landed at tip); "zero source bytes since 4780c247bbdad709e1384cc27ea1ed7d059163e8" (false at tip); "dispatch structurally closed" (false); "one-line `as_chunks` allow" (eight-site, disproved); "no GPU on a CPU host" (retracted); "62/67 covered" means 62 test markers, not 62 verified behaviours (`snapshots/queues.md`).
 
 ### GAP-GUARD-01 — Guardrail notes (S3, inspected)
 - **Location:** `.guardrails/scope.json` (overlay replaces `skip_dirs`), `.guardrails/spec-dispositions.json`, `docs/research/alternate-driver-support/01-...md` and `05-...md` (`PREVENT-DRV-003` allow annotations only on HEAD).
@@ -223,7 +223,7 @@ claim (D-REV-2, 2026-12-25).
 - **Fix / exit gate:** keep HEAD's annotated docs; confirm `skip_dirs` parity with the `.devgate` baseline. Exit: a gate run shows the expected findings with zero new FPs from prose.
 
 ### GAP-TRANS-01 — Transport notes (S3, inspected)
-- **Location:** `docs/qwen36-local-stream.md` (SSE HTTP/1.1 only, raw chunk framing, reset semantics), `src/local_chat_api.rs` (serial handler), commit `95aaa03` ("Unify stream and JSON transport gates; pin pack reads to the authorized file").
+- **Location:** `docs/qwen36-local-stream.md` (SSE HTTP/1.1 only, raw chunk framing, reset semantics), `src/local_chat_api.rs` (serial handler), commit `dafc569d29eeb46866a3b0d7011708c91bda7711` ("Unify stream and JSON transport gates; pin pack reads to the authorized file").
 - **Observed impact:** SSE and JSON share one admission path and one stop header is dropped on the stream; only HTTP/1.1 is accepted; a write error stops future decode but does not preempt an in-flight CPU decode. These are deliberate, but the preemption and overload gaps bound any service claim.
 - **Owner / sprint:** serving → P2 `.2`.
 - **Fix / exit gate:** document the preemption/overload boundary; test or scope it. Exit: the transport limits are stated in the contract and not contradicted by evidence.

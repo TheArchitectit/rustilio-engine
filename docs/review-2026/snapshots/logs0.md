@@ -3,8 +3,8 @@
 Sanitized 2026-12-25 (D-REV-1): host identity and absolute paths removed; unredacted copy in the local infra-info drop.
 
 Partition: `gh/queue-wave2` automated-runs, log indices 0–13 (sorted) = **14 unique docs**.
-Baseline HEAD: `188dfdea0f5a984d3d601fccac968eb017c4ef3e` (none of these paths exist on HEAD).
-Branch tip snapshot read: `gh/queue-wave2` = `b0d89fc9332c7e9480080389a2ffbf58f4b8e965` (41 commits after lane base `46a2fa9`).
+Baseline HEAD: `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` (none of these paths exist on HEAD).
+Branch tip snapshot read: `gh/queue-wave2` = `37d35e86c7cc61e5f2b6fb68b9ecd8dab94c5fe6` (41 commits after lane base `4780c247bbdad709e1384cc27ea1ed7d059163e8`).
 All 14 docs are **off-HEAD, branch-only**; `openspec/AUTOMATED-RUN-QUEUE.md` and `RUNNER-CONTRACT.md` likewise live only on the branch.
 
 ## What this partition contains
@@ -21,7 +21,7 @@ Two blocks, very different value:
 - **F2 fixed** — an unloadable candidate was dropped silently (`no toolkit produced PTX` with no detail); now retained as `<path>: not loadable as NVRTC (no nvrtcVersion)`.
 - **F3 open on the branch (recorded, not changed)** — branch discovery omits `/opt/cuda/lib64`, so this host reports zero candidates while `ldconfig` resolves `libnvrtc.so.12` there. Widening the discovery list "changes selection on every host" and was deliberately deferred to a separate owner-reviewed item; the documented override covers it today. **Closed on current HEAD** (`discovery.rs:137-152` seeds `/opt/cuda` and `/usr/local/cuda`); see the snapshot-vs-HEAD note below.
 - NVRTC unit tests grew 3→7 (override precedence, override/dedup interaction, version order, exact report text for populated/empty inventory).
-- **Snapshot vs current HEAD (do not conflate):** this item-15 doc is a **snapshot-only inventory** of the branch's pre-hardening selector. The *branch edits* it records (a monolithic `src/nvrtc_compat.rs` plus matching `cuda.rs`/`main.rs` hunks) are branch-only, but the *files themselves* are present and have evolved on current HEAD `188dfde`: `src/main.rs` and `src/cuda.rs` exist, and `src/nvrtc_compat.rs` was split into `src/nvrtc_compat/{mod,discovery}.rs`. HEAD's `src/nvrtc_compat/discovery.rs:68-85` already prepends the override after newest-first ordering (F1) and `:137-152` already seeds the `/opt/cuda` and `/usr/local/cuda` roots (F3). Verify the branch docs against HEAD; do not state that the source files are absent from HEAD.
+- **Snapshot vs current HEAD (do not conflate):** this item-15 doc is a **snapshot-only inventory** of the branch's pre-hardening selector. The *branch edits* it records (a monolithic `src/nvrtc_compat.rs` plus matching `cuda.rs`/`main.rs` hunks) are branch-only, but the *files themselves* are present and have evolved on current HEAD `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`: `src/main.rs` and `src/cuda.rs` exist, and `src/nvrtc_compat.rs` was split into `src/nvrtc_compat/{mod,discovery}.rs`. HEAD's `src/nvrtc_compat/discovery.rs:68-85` already prepends the override after newest-first ordering (F1) and `:137-152` already seeds the `/opt/cuda` and `/usr/local/cuda` roots (F3). Verify the branch docs against HEAD; do not state that the source files are absent from HEAD.
 
 ### F-B: the item-16 recheck loop is a resource sink, already resolved at branch tip
 The 13 recheck logs all report: row **16 NOT_RUN**, then rows **16/38/39** as the only unticked rows, "queue unedited", ~45–60 min cadence, `HEAD == origin/work/queue-wave2` each time, one markdown file per run, **zero source bytes** (e.g. `recheck-10` cites `git diff --stat 46a2fa9..HEAD` = 11 files +1576/−0, all run logs). Each log restates the same derivation and each **proposes but refuses to apply** a one-line queue edit (moving 16 to owner-gated), because moving a row out of candidate state is an owner policy edit.
@@ -34,12 +34,12 @@ Every recheck log asserts `git diff --stat 46a2fa9..HEAD -- src Cargo.toml .gith
 ### F-D: stale / repeated-but-narrower claims (treat as unverified at tip)
 - Device availability: `recheck-11` onwards establish `/dev/nvidia*` nodes exist and `lspci` shows two Pascal cards (`the GP102 cell [pci-id-0]`, `the GP104 cell [pci-id-1]`, `recheck-21`); `recheck-17` correctly retracts an earlier "no GPU on CPU host" framing. Node presence ≠ working `cuInit` — the logs say so and claim no identity/capability/driver values. Good discipline; do not upgrade these to device results.
 - Toolchain: host `rustc 1.97.1`, `clippy 0.1.97`; lane `clippy 0.1.100`. The host clippy **cannot even name** `chunks_exact_to_as_chunks`, so no local gate reproduces the lane red. `Cargo.toml` has no `rust-version` (lane/host unpinned) — the root cause of the version-skew red.
-- Lane run `51683259435` (`workflow_dispatch`, `headSha 46a2fa9` = branch base, step "Clippy (one documented suppression, see header)") stayed the only run, red, `1m38s`, `2026-12-24T23:04:58Z`; `gh pr checks 2` reports none. Cited SHAs `f4e7b28` (recheck-21 view) exist but are behind tip `b0d89fc`.
+- Lane run `51683259435` (`workflow_dispatch`, `headSha 4780c247bbdad709e1384cc27ea1ed7d059163e8` = branch base, step "Clippy (one documented suppression, see header)") stayed the only run, red, `1m38s`, `2026-12-24T23:04:58Z`; `gh pr checks 2` reports none. Cited SHAs `eced4512ca4dbbcadf330d37af5ed51f8cb6adfa` (recheck-21 view) exist but are behind tip `37d35e86c7cc61e5f2b6fb68b9ecd8dab94c5fe6`.
 - No approvals anywhere: multiple logs grep for an owner item-16 confirmation artifact and find only the gating text (`AUTOMATED-RUN-QUEUE.md:21,48,62`; `RUNNER-CONTRACT.md:24`). No assumed approval is warranted.
 
 ### Obsolete instructions to retire
 - The `recheck-10…21` "propose the one-line queue edit" paragraph is obsolete — the edit landed at tip. Do not re-propose it; instead confirm 16/38 stay `[~]`.
-- The repeated "zero source bytes since 46a2fa9" line should be dropped or scoped to `src/` only (F-C).
+- The repeated "zero source bytes since 4780c247bbdad709e1384cc27ea1ed7d059163e8" line should be dropped or scoped to `src/` only (F-C).
 - "No GPU on a CPU host" framing (pre-`recheck-17`) is retracted in-partition; do not resurrect it.
 
 ### Product implications
@@ -55,8 +55,8 @@ Every recheck log asserts `git diff --stat 46a2fa9..HEAD -- src Cargo.toml .gith
 | 2 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-2.md` | NOT_RUN (dup) | 3rd item-16 record; first states Wave 2–5 exhausted; no matrix file. |
 | 3 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-10.md` | NOT_RUN (dup) | 11th record; carries ready-to-apply queue-policy diff (not applied then). |
 | 4 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-11.md` | NOT_RUN (dup) | 12th; notes `/dev/nvidia*` nodes present; `rust-version` absent. |
-| 5 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-12.md` | NOT_RUN (dup) | 13th; `origin/main` advanced `fed1fd5`, seen not analysed. |
-| 6 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-13.md` | NOT_RUN (dup) | 14th; lane red on `headSha 46a2fa9`; ~1927 insertions of logs, 0 source. |
+| 5 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-12.md` | NOT_RUN (dup) | 13th; `origin/main` advanced `1ca0548a42cb8e37f30d71d1c3a0c0219dda302a`, seen not analysed. |
+| 6 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-13.md` | NOT_RUN (dup) | 14th; lane red on `headSha 4780c247bbdad709e1384cc27ea1ed7d059163e8`; ~1927 insertions of logs, 0 source. |
 | 7 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-14.md` | NOT_RUN (dup) | 15th; quotes gate grep lines; PR #1→main, #2→research branch. |
 | 8 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-15.md` | NOT_RUN (dup) | 16th; `gh run list` single red run; `git diff … src …` empty at its HEAD. |
 | 9 | `gh/queue-wave2:docs/qa/automated-runs/2026-12-24-item-16-recheck-16.md` | NOT_RUN (dup) | 17th; records row 40 ticked; kernel names `matvec_f32/relu_f32/add_input_f32`. |
@@ -69,7 +69,7 @@ Every recheck log asserts `git diff --stat 46a2fa9..HEAD -- src Cargo.toml .gith
 Sampling: item-15 and rechecks 2,10–21 read in full or to tail; rechecks 12–20 read to header + measured-facts tables (bodies are near-identical by design). All 14 accounted for; none sampled blind.
 
 ## Limitations
-- This partition is a **frozen snapshot** of an automation loop; the branch tip `b0d89fc` post-dates and partially resolves it (F-B/F-C), so several per-log claims are stale at the tip and were flagged, not corrected in place (existing files untouched).
-- HEAD `188dfde` is a different tree from the branch these logs describe: source citations in item-15 are branch-local, and the files they name exist on HEAD in split/hardened form (`src/nvrtc_compat/` module dir, `discovery.rs:68-85,137-152`). Treat the log cells as snapshot-only unless re-read against HEAD.
+- This partition is a **frozen snapshot** of an automation loop; the branch tip `37d35e86c7cc61e5f2b6fb68b9ecd8dab94c5fe6` post-dates and partially resolves it (F-B/F-C), so several per-log claims are stale at the tip and were flagged, not corrected in place (existing files untouched).
+- HEAD `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` is a different tree from the branch these logs describe: source citations in item-15 are branch-local, and the files they name exist on HEAD in split/hardened form (`src/nvrtc_compat/` module dir, `discovery.rs:68-85,137-152`). Treat the log cells as snapshot-only unless re-read against HEAD.
 - No device, driver, lane, or test command was run here (read-only audit); all gate claims are quoted from the logs, not re-verified. The "22 records" total is from log self-counting, not an independent tally of the whole branch.
 - `docs/review-2026/snapshots/logs0.md` is the only file written; no existing file was modified.

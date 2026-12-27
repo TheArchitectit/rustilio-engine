@@ -1,9 +1,9 @@
-# Legacy crosswalk — the 41 legacy OpenSpec packages at `188dfde`
+# Legacy crosswalk — the 41 legacy OpenSpec packages at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`
 
-**Baseline:** immutable commit `188dfde` (`188dfdea0f5a984d3d601fccac968eb017c4ef3e`,
+**Baseline:** immutable commit `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` (`1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`,
 "Wire the AIGGP gate overlay and register the size policy"). The next commit
-(`582794f`, "Add precommit review snapshots with verified HEAD distinctions") is
-snapshot reports only, so every legacy fact below is read from `188dfde` with
+(`258b785db9ba3a2cedd95996c3157655021e5675`, "Add precommit review snapshots with verified HEAD distinctions") is
+snapshot reports only, so every legacy fact below is read from `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` with
 read-only `git show` / `ls-tree` / `grep`.
 
 **Scope of this document:** documentation and planning only. It maps the 41
@@ -12,7 +12,7 @@ proposed target parent `local-inference-2026` and its 14 child paths. It is not
 sign-off, not a re-validation run, and not a release claim. No package is closed
 here; every row names what must be re-earned.
 
-**Proposed target map (none of these paths exist at `188dfde`):**
+**Proposed target map (none of these paths exist at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`):**
 
 | Child | Purpose |
 | --- | --- |
@@ -36,7 +36,7 @@ here; every row names what must be re-earned.
 
 - **measured historically** — a recorded run exists in a `docs/qa/` note, read
   as a document; not re-executed for this review.
-- **inspected** — a source file, test, oracle or spec was read at `188dfde`;
+- **inspected** — a source file, test, oracle or spec was read at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`;
   existence and shape are true, behaviour is not asserted.
 - **derived** — a mapping or count inferred from file names/headings; reproducible
   with the commands in *Method*.
@@ -46,14 +46,14 @@ here; every row names what must be re-earned.
 **Method (read-only, reproducible):**
 
 ```
-git ls-tree --name-only 188dfde openspec/changes/           # 41 packages
-git ls-tree -r --name-only 188dfde | grep '/spec\.md$'      # 42 specs
-git grep -hE '^### Requirement:' 188dfde -- 'openspec/changes/*/specs/*/spec.md' | wc -l   # 71
-git grep -hE '^#### Scenario:' 188dfde -- 'openspec/changes/*/specs/*/spec.md' | wc -l    # 125
-git show 188dfde:<pkg>/tasks.md                             # checkbox counts
+git ls-tree --name-only 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5 openspec/changes/           # 41 packages
+git ls-tree -r --name-only 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5 | grep '/spec\.md$'      # 42 specs
+git grep -hE '^### Requirement:' 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5 -- 'openspec/changes/*/specs/*/spec.md' | wc -l   # 71
+git grep -hE '^#### Scenario:' 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5 -- 'openspec/changes/*/specs/*/spec.md' | wc -l    # 125
+git show 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5:<pkg>/tasks.md                             # checkbox counts
 ```
 
-**Reconciled counts at `188dfde` (derived):**
+**Reconciled counts at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` (derived):**
 
 - 41 legacy packages, 42 spec files, 71 requirements, 125 scenarios.
 - 221 task checkboxes: 140 checked, 81 open.
@@ -86,7 +86,7 @@ historical check is never a release claim.
 ### 1.2 Inkling2 packed-operator rows (19)
 
 All 19 map to `P4.1 packed-operators`. Each row's test and script exist at
-`188dfde`; the hold is always "re-run the named test plus per-layer check on the
+`1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`; the hold is always "re-run the named test plus per-layer check on the
 pinned external GGUF at the new head; do not restate the historical oracle as a
 release claim." `acceptance` there is operator acceptance, not product quality.
 
@@ -153,7 +153,7 @@ These prototype Qwen3.6-35B packages are bounded CPU oracle material. The owned 
 Keyed by the **exact requirement heading**. Real ids are cited only where the
 source already carries them (`drv-sel-*`, `drv-lane-*`, `nvrtc-sel-*`); the rest
 keep their heading as the sole key — no new ids are minted. A named test is a
-test that exists at `188dfde`; where it does not fully cover the requirement, an
+test that exists at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`; where it does not fully cover the requirement, an
 explicit **proposed falsification** is given instead of guessing a test name.
 "Evidence" states what currently exists, never that it passes.
 
@@ -337,7 +337,7 @@ change and explicitly says it is the only routed one.
 
 ## 4. What carries forward vs what must be re-earned
 
-**Retained (inspected at `188dfde`):** source modules under `src/`, the 30+
+**Retained (inspected at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`):** source modules under `src/`, the 30+
 tests under `tests/`, the `scripts/*-oracle.py` and `*-ranges.tsv` independent
 references, the pinned per-layer check scripts, and the `docs/qa/` records. These
 are building blocks, not claims.
@@ -345,7 +345,7 @@ are building blocks, not claims.
 **Selective revalidation for any 2026 release claim:**
 
 - Re-run the named test and its check script at the new head before any package
-  is quoted as working. A green run on `188dfde` is stale by the repo's own rule
+  is quoted as working. A green run on `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` is stale by the repo's own rule
   ("run gates at the head you push").
 - Re-verify every pinned artifact that is present (GGUF, tokenizer, and the
   SmolLM2 checkpoint if supplied) and its hash at that head; no acquisition or
@@ -364,8 +364,8 @@ are building blocks, not claims.
   `finish_reason: length`/`TokenLimit`); neither reaches EOS or proves product
   output.
 - **Driver-specific vs stock:** F1–F9 and H1–H6 gate the alternate-driver lane's independent HOLD, which is not P5.1 (the stock P5.1a fixture or the P5.1b calibration); they do not gate stock CPU or the proprietary-CUDA fixture path. H1 is independently blocked. Never test negatives on a device: run refusal cases off-device against fakes, never on a device even for a guest.
-- **Merge:** 9 paths overlap between the 23-file `94789b7→188dfde` set and
-  the 135-file `94789b7→gh/queue-wave2` set; 3 overlaps are CUDA/NVRTC
+- **Merge:** 9 paths overlap between the 23-file `c4059b55cb74f056844e89f515a4beab4d4f2f66→1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` set and
+  the 135-file `c4059b55cb74f056844e89f515a4beab4d4f2f66→gh/queue-wave2` set; 3 overlaps are CUDA/NVRTC
   (`src/cuda.rs`, `src/main.rs`, `src/nvrtc_compat.rs`) and 6 are stock/gate.
   The wave stays a read-only snapshot; no replay, rebase, cherry-pick or merge
   is proposed. Driver policy wins only on policy overlap if a future authorized

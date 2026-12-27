@@ -15,6 +15,7 @@ scanner silently skips a rule that fails to compile). It never dispatches or
 touches the network, and leaves the underlying safety defects open.
 """
 from __future__ import annotations
+import hashlib
 import json
 import os
 import re
@@ -105,6 +106,29 @@ def pattern_errors(pattern, where: str) -> list[str]:
     if compiled.search("") is not None:
         return [f"{where}: regression_pattern is vacuous (matches an empty line)"]
     return []
+def process_rows(disk, rows):
+    """Join the frozen legacy prefix to mandatory, separately validated corrections."""
+    lines = disk.splitlines(keepends=True)
+    if hashlib.sha256(b"".join(lines[:5])).hexdigest() != (
+            "838f146dc38e540e76855774483354c8cf645958cc3fea9f127d9e3eb54ccc05"):
+        return rows, []  # strict validation: no other legacy shape is accepted
+    errors, result = [], []
+    for n, row in rows:
+        if not 3 <= n <= 5:
+            result.append((n, row))
+            continue
+        fid = row["failure_id"]
+        matches = [r for i, r in rows if i > 5 and r.get("corrects") == fid]
+        digest = hashlib.sha256(lines[n-1].rstrip(b"\n")).hexdigest()
+        if (len(matches) != 1 or matches[0].get("original_sha256") != digest
+                or matches[0].get("failure_id") != "FAIL-" + fid):
+            errors.append(f"{fid}: missing, duplicate or unbound correction")
+            continue
+        fields = ("failure_id", "category", "fix_commit", *EXTRA_FIELDS)
+        repaired = dict(row, **{k: matches[0].get(k) for k in fields})
+        errors.extend(validate_rows([(n, repaired)]))
+    return result, errors
+
 def validate_rows(rows) -> list[str]:
     errors, seen = [], set()
     for lineno, row in rows:
@@ -238,6 +262,8 @@ def run_gate(root, *, base: str = BASE, registry_path=None, test_cases=None):
         return 1, ["FAIL prevention gate: registry is not valid UTF-8"]
     rows, parse_errors = parse_registry(text)
     errors.extend(parse_errors)
+    rows, migration_errors = process_rows(disk, rows)
+    errors.extend(migration_errors)
     errors.extend(validate_rows(rows))
     for lineno, row in rows:
         spec = row.get("spec_path")
@@ -270,7 +296,7 @@ def run_gate(root, *, base: str = BASE, registry_path=None, test_cases=None):
         return 1, ["FAIL prevention gate: " + "; ".join(errors)]
     return 0, [
         f"PASS prevention gate: rows={len(rows)} named_tests={executed} registry=AIGGP append_only=clean",
-        "  scope: blocks reactivation of an alternate-driver/GPU-lane workflow only;"
+        "  scope: checks workflow reactivation, rule compilation and written process guards;"
         " underlying safety defects remain open"]
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
@@ -283,6 +309,18 @@ def main(argv=None) -> int:
     code, lines = run_gate(ROOT)
     print("\n".join(lines))
     return code
+class ProcessRuleTests(unittest.TestCase):
+    def setUp(self):
+        self.rules = " ".join((ROOT / "CLAUDE.md").read_text().split())
+    def test_claim(self):
+        self.assertIn("Before changing anything for a slice: bash scripts/claim-set.sh", self.rules)
+        self.assertIn("Slice: SL-nnnn", self.rules)
+    def test_gates(self):
+        self.assertIn('bash scripts/check-local.sh && DEVGATE_ROOT="$PWD/.devgate" bash scripts/run-aiggp-gates.sh', self.rules)
+    def test_checkout(self):
+        self.assertIn("never share a checkout with another session", self.rules)
+        self.assertIn("verify every push by the ref's new sha", self.rules)
+
 class PreventionRegressionTests(unittest.TestCase):
     def test_no_driver_marked_workflow_under_actions(self):
         violations = scan_driver_workflows(ROOT)

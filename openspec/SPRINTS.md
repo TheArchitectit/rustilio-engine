@@ -136,8 +136,8 @@ not done.
 
 ## Rules
 
-1. **One branch per sprint**, `work/<change>-sprint-<NN>`, off the change
-   branch unless the lead says otherwise.
+1. **One checkout per session**. [Claim one slice](COLLABORATION.md) from
+   `origin/main`; integrate only to `main`. Keep the live event log separate.
 2. **All device work is VFIO-only.** Stock baselines, experiments and lane runs
    require an isolated disposable guest on approved dedicated hardware with
    exactly one assigned GPU; bare-metal device work is forbidden. Before a

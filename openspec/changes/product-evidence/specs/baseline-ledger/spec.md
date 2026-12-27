@@ -8,15 +8,15 @@
 ### Requirement: Baseline ledger pins the immutable evidence tree and separates reference provenance from snapshots
 <!-- id: product-evidence-08 -->
 
-The P0 baseline ledger SHALL name one immutable evidence tree, `188dfdea0f5a984d3d601fccac968eb017c4ef3e`, with its full commit identity, and SHALL record the exact paths and revisions read for every fact. The ledger SHALL NOT treat `582794fc72b19f0fb77e66dae95a6e46bb49c48a`, a snapshot document, a branch tip or an uncommitted working tree as the baseline.
+The P0 baseline ledger SHALL name one immutable evidence tree, `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`, with its full commit identity, and SHALL record the exact paths and revisions read for every fact. The ledger SHALL NOT treat `258b785db9ba3a2cedd95996c3157655021e5675`, a snapshot document, a branch tip or an uncommitted working tree as the baseline.
 
 #### Scenario: Pinned baseline is reproducible
 - **WHEN** a P0 gate or downstream plan reads the ledger
-- **THEN** it finds `188dfdea0f5a984d3d601fccac968eb017c4ef3e` with the full commit identity, the reviewed paths and one evidence class per reference or snapshot, and can reproduce which tree each fact came from
+- **THEN** it finds `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` with the full commit identity, the reviewed paths and one evidence class per reference or snapshot, and can reproduce which tree each fact came from
 
 #### Scenario: A docs-only tree or snapshot is offered as baseline
-- **WHEN** a request cites `582794fc72b19f0fb77e66dae95a6e46bb49c48a`, a historical snapshot, a branch tip or the working tree as the baseline
-- **THEN** the ledger records it as evidence or drift, leaves the `188dfdea0f5a984d3d601fccac968eb017c4ef3e` pin unchanged, and the dependent gate stays `NOT_RUN` until a new dated ledger entry is approved
+- **WHEN** a request cites `258b785db9ba3a2cedd95996c3157655021e5675`, a historical snapshot, a branch tip or the working tree as the baseline
+- **THEN** the ledger records it as evidence or drift, leaves the `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` pin unchanged, and the dependent gate stays `NOT_RUN` until a new dated ledger entry is approved
 
 #### Closure
 
@@ -33,6 +33,10 @@ It SHALL label each external reference, historical snapshot, branch tip and work
 - **WHEN** a row carries an evidence class outside `measured`, `inspected`, `inferred` and `unverified`, uses `NOT_RUN` as an evidence class, or carries a host name, account name, absolute private path, serial or topology detail
 - **THEN** the row is invalid; the class is corrected to the controlled vocabulary and the operational detail is moved to infra-info before the ledger is accepted
 
+#### Scenario: Distinct evidence classes
+- **WHEN** a reference combines a measurement with an inference
+- **THEN** split it into two labelled rows, keeping the path and revision on both
+
 ### Requirement: The ledger cites repo-relative paths only
 <!-- id: product-evidence-02 -->
 
@@ -42,6 +46,10 @@ The ledger SHALL cite repo-relative paths only; host names, account names, absol
 - **WHEN** a row carries an evidence class outside `measured`, `inspected`, `inferred` and `unverified`, uses `NOT_RUN` as an evidence class, or carries a host name, account name, absolute private path, serial or topology detail
 - **THEN** the row is invalid; the class is corrected to the controlled vocabulary and the operational detail is moved to infra-info before the ledger is accepted
 
+#### Scenario: Private source location
+- **WHEN** verification needs an absolute operational path
+- **THEN** keep the path in private records and cite only a repository-relative artifact
+
 ### Requirement: Portfolio manifest and workload contracts declare identity, coverage, quality and performance before results
 <!-- id: product-evidence-09 -->
 
@@ -50,6 +58,10 @@ The portfolio manifest SHALL give each candidate a stable identity `(dev, ino, l
 #### Scenario: A complete candidate enters a workload contract
 - **WHEN** a candidate has a stable identity, the required whole-file verification and declared quality and performance targets
 - **THEN** the contract row is admissible for the named workload and its evidence class, coverage state, `declared_at` and minimum sample count are recorded
+
+#### Scenario: Alias counted twice
+- **WHEN** two paths share the same device and inode
+- **THEN** record the alias and count one asset, not two independent candidates
 
 #### Closure
 
@@ -65,6 +77,10 @@ Each workload contract SHALL declare its quality target, performance target and 
 #### Scenario: A complete candidate enters a workload contract
 - **WHEN** a candidate has a stable identity, the required whole-file verification and declared quality and performance targets
 - **THEN** the contract row is admissible for the named workload and its evidence class, coverage state, `declared_at` and minimum sample count are recorded
+
+#### Scenario: Targets declared late
+- **WHEN** a target or sample floor is supplied after results
+- **THEN** reject the run as qualification evidence and predeclare the next contract
 
 ### Requirement: A single sample or a bare header is not performance evidence
 <!-- id: product-evidence-04 -->
