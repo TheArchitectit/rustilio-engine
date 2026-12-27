@@ -116,6 +116,12 @@ if [ -f "$SUITE" ]; then
     fi
 fi
 
+# Repo-local gate (AIGGP upstream candidate, like slice_ledger.py): the
+# compiler-warnings gate is proven in this repository first and moves to the
+# framework's suite once it earns its place. It scans the rustc, clippy and
+# rustdoc diagnostics across the feature profiles CI does not enforce.
+GATE_IDS+=(rust-warnings)
+
 # pattern-scan, semantic-scan, regression and failure-registry derive their
 # project root from the framework layout (projectRootFor/project_root_for), with
 # no --repo switch. If DEVGATE_ROOT is not REPO/.devgate they would evaluate
@@ -238,6 +244,8 @@ for id in "${GATE_IDS[@]}"; do
         spec-index) run_one "$id" "$REPO" "$SCRIPTS/spec_index.py" "" python3 "$SCRIPTS/spec_index.py" --repo "$REPO" --check ;;
         gap-scan) run_one "$id" "$REPO" "$SCRIPTS/spec_gap_scan.py" "" python3 "$SCRIPTS/spec_gap_scan.py" --root "$REPO" ;;
         id-inventory) run_one "$id" "$DEVGATE_ROOT" "$SCRIPTS/spec_id_inventory.py" "" python3 "$SCRIPTS/spec_id_inventory.py" ;;
+        rust-warnings) run_one "$id" "$REPO" "$REPO/scripts/gate-rust-warnings.py" "" \
+            python3 "$REPO/scripts/gate-rust-warnings.py" --repo "$REPO" --reporter "$REPORTER" ;;
         checksums) run_one "$id" "$REPO" "$SCRIPTS/gen-checksums.py" "" python3 "$SCRIPTS/gen-checksums.py" verify --repo "$REPO" ;;
         completion-audit) run_one "$id" "$REPO" "$SCRIPTS/implementation_audit.py" \
             's/.*implementation-audit: ([0-9]+) requirement.*/\1/p' python3 "$SCRIPTS/implementation_audit.py" --root "$REPO" --report ;;
