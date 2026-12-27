@@ -35,7 +35,7 @@ Stop if artifact identity, independent parity or the declared memory budget fail
 ## Scope and validation limitations
 
 - **Coverage:** 293 baseline paths at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` verified exactly once in the audit tables, plus 164 distinct docs across 3 other snapshots. Sampling is declared per report; CLI/box-checking is not semantic proof.
-- **Secrets:** the baseline `258b785db9ba3a2cedd95996c3157655021e5675` secret scan flags four tokenizer SHA literals in tree and history (8 findings). Open item, not waived.
+- **Secrets:** the review snapshot `258b785db9ba3a2cedd95996c3157655021e5675` secret scan flags four tokenizer SHA literals in tree and history (8 findings). Open item, not waived.
 - **Toolchain:** default `1.100.1` lacks `rustfmt`/`clippy`; the fallback `rustfmt 1.97.1` diffs in NVRTC. At audit-only `6a8ef2c7143326d79bc1732b2d65b370d5ff9371` the identical source tree isolates 44 pass on the default; all-features `rustc` SIGSEGV during compilation, against an earlier working-tree 134 pass / 102 ignored. **Rust builds on hold; no waiver; no GPU or LLM runs.** No newer outcome is assumed.
 - **Post-public hygiene (2026-12-26):** the history scrub was executed and the repository is public. The rewritten heads and tags are clean against the deny-list; the three old pull-request refs remain the accepted residual until purged. The baseline ids in this review were remapped to the public history.
 
