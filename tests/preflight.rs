@@ -1,11 +1,13 @@
 //! Forced-negative integration tests for the G0 dispatch-free preflight.
 //!
 //! Every always-run test here proves a fail-closed refusal through an injected
-//! seam. The doubles (`Fake` for `ProbeSources`; `FakeNvrtc`, and the
-//! error-boundary `ShapeNvrtc`/`DriverNvrtc` for `NvrtcSources`) inject failures
-//! and refusals ONLY: no always-run test asserts a successful `Preflight`, and
-//! no double returns a canned `Ok` (D-REV-2). The compile-success scenarios and
-//! the one process-boundary observation live in `tests/preflight_bin_test.rs`;
+//! seam. The doubles (`Fake` for `ProbeSources`; `FakeNvrtc` for `NvrtcSources`,
+//! plus the error-boundary `ShapeNvrtc`/`DriverNvrtc` in
+//! `tests/preflight_error_boundary.rs`) inject failures and refusals ONLY: no
+//! always-run test asserts a successful `Preflight`, and no double returns a
+//! canned `Ok` (D-REV-2). The shared doubles live in
+//! `tests/support/preflight_doubles.rs`. The compile-success scenarios and the
+//! one process-boundary observation live in `tests/preflight_bin_test.rs`;
 //! the success cases are `#[ignore]`d, take the real toolkit from
 //! `RUSTILIO_NVRTC_FIXTURE` and go through the real `SystemNvrtcSources`.
 //!
@@ -19,11 +21,11 @@
 //! - drv-pf-02s2 `both_parts_banner_marker_wins_at_driver_identity`.
 //! - drv-pf-03s1 `empty_candidate_set_refuses_at_generation` and `all_candidates_fail_names_every_path_and_blocker` (the double's failure text carries no path, so the named paths come from `resolve_nvrtc`).
 //! - drv-pf-03s2 `real_discovery_compiles_to_discovered_selection` (#[ignore], `tests/preflight_bin_test.rs`); the selected path must canonicalize to the fixture key, so another installed toolkit cannot satisfy it.
-//! - drv-pf-04s1 `failing_pin_refuses_at_pin_without_advancing` and `pin_path_in_refusal_is_named_from_the_seam`.
+//! - drv-pf-04s1 `failing_pin_refuses_at_pin_without_advancing` and `pin_path_in_refusal_is_named_from_the_seam` (`tests/preflight_error_boundary.rs`).
 //! - drv-pf-04s2 "no pin and no generation" is `empty_candidate_set_refuses_at_generation`; pin-compiles is `real_pin_compiles_to_pinned_selection` (#[ignore]).
 //! - drv-pf-05s1 `unreadable_identity_refuses_at_identity`.
 //! - drv-pf-05s2 structural: `Require(Unknown)` rejected at `enforce()` in `tests/driver.rs`; `parse_policy` can never construct it.
-//! - drv-pf-06s1 stage names asserted across every refusal test above; `driver_variant_from_the_seam_is_forced_to_backend_at_both_nvrtc_stages` pins the variant invariant.
+//! - drv-pf-06s1 stage names asserted across every refusal test above; `driver_variant_from_the_seam_is_forced_to_backend_at_both_nvrtc_stages` (`tests/preflight_error_boundary.rs`) pins the variant invariant.
 //! - drv-pf-06s2 `failing_pin_refuses_at_pin_without_advancing` asserts the exact `preflight/nvrtc-pin: ` prefix and the pin path; `real_pin_compiles_to_pinned_selection` is the #[ignore]d compile-success path and produces no refusal.
 //! - drv-pf-07s1/s2 `parity_line_absent_from_stdout_on_refusal` (`tests/preflight_bin_test.rs`) runs the built binary: a bogus `RUSTILIO_CUDA_DRIVER` exits nonzero with no `CUDA parity PASS` on stdout or stderr, and the explicit compile-ptx request names `preflight/driver-identity`; `refusals_carry_no_parity_line` is the API half (a refusal text never embeds the line).
 //! - drv-pf-08s1 `failing_doubles_refuse_without_dispatch` (no library, no device).
@@ -47,136 +49,19 @@
 
 #![cfg(feature = "cuda")]
 
-use rustilio_engine::driver::ProbeSources;
-use rustilio_engine::driver::preflight::{
-    NvrtcSources, STAGE_DRIVER_IDENTITY, STAGE_IDENTITY, STAGE_NVRTC_GENERATION, STAGE_NVRTC_PIN,
-    preflight,
+#[path = "support/preflight_doubles.rs"]
+mod doubles;
+
+use doubles::{
+    BOTH_BANNER, Fake, FakeNvrtc, MODULE_NVDRIVER, NVDRIVER_BANNER, PROPRIETARY_BANNER, auto,
+    refusal, refusal_text,
 };
-use rustilio_engine::{Error, Result};
-use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet};
+use rustilio_engine::Error;
+use rustilio_engine::driver::preflight::{
+    STAGE_DRIVER_IDENTITY, STAGE_IDENTITY, STAGE_NVRTC_GENERATION, STAGE_NVRTC_PIN,
+};
 use std::ffi::OsString;
-use std::io;
-use std::path::{Path, PathBuf};
-
-const PROC_VERSION: &str = "/proc/driver/nvidia/version";
-const MODULE_NVDRIVER: &str = "/sys/module/nvidia_rs";
-
-const NVDRIVER_BANNER: &str = "NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  580.178.04  Release Build  (nvdriver clean-room Rust)";
-const PROPRIETARY_BANNER: &str =
-    "NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.196.11  Sat Nov 14 01:55:18 UTC 2026";
-// Carries BOTH the shared prefix and the nvdriver marker; the marker must win.
-const BOTH_BANNER: &str =
-    "NVRM version: NVIDIA UNIX Open Kernel Module  580.178.04 (nvdriver clean-room Rust)";
-
-// ---- ProbeSources double: map-backed, injects failures only --------------------
-
-#[derive(Default)]
-struct Fake {
-    files: BTreeMap<&'static str, &'static str>,
-    present: BTreeSet<&'static str>,
-}
-
-impl Fake {
-    fn with_version(mut self, line: &'static str) -> Self {
-        self.files.insert(PROC_VERSION, line);
-        self
-    }
-
-    fn with_module(mut self, path: &'static str) -> Self {
-        self.present.insert(path);
-        self
-    }
-}
-
-impl ProbeSources for Fake {
-    fn read_first_line(&self, path: &str) -> io::Result<String> {
-        self.files
-            .get(path)
-            .map(|text| {
-                text.lines()
-                    .next()
-                    .unwrap_or_default()
-                    .trim_end()
-                    .to_string()
-            })
-            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "missing"))
-    }
-
-    fn exists(&self, path: &str) -> bool {
-        self.present.contains(path)
-    }
-}
-
-// ---- NvrtcSources double: canned failures only, records every attempt ----------
-//
-// The failure text deliberately carries no candidate path: a refusal that names
-// a path can only have got it from `resolve_nvrtc`, which is exactly the
-// drv-pf-03/drv-pf-04 clause under test.
-
-#[derive(Default)]
-struct FakeNvrtc {
-    discovered: Vec<PathBuf>,
-    failures: BTreeMap<PathBuf, String>,
-    default_failure: Option<String>,
-    attempts: RefCell<Vec<PathBuf>>,
-}
-
-impl FakeNvrtc {
-    fn with_discovered(mut self, paths: Vec<PathBuf>) -> Self {
-        self.discovered = paths;
-        self
-    }
-
-    fn with_failure(mut self, path: PathBuf, text: &str) -> Self {
-        self.failures.insert(path, text.to_string());
-        self
-    }
-
-    fn attempts(&self) -> Vec<PathBuf> {
-        self.attempts.borrow().clone()
-    }
-}
-
-impl NvrtcSources for FakeNvrtc {
-    fn discovered(&self) -> Vec<PathBuf> {
-        self.discovered.clone()
-    }
-
-    fn compile(&self, path: &Path, _source: &str, _arch: &str) -> Result<()> {
-        self.attempts.borrow_mut().push(path.to_path_buf());
-        // Never a canned Ok: a missing entry is a clearly-labelled error, and the
-        // assertions for "must not be called" candidates are on `attempts`.
-        if let Some(text) = self.failures.get(path) {
-            return Err(Error::Backend(text.clone()));
-        }
-        if let Some(text) = &self.default_failure {
-            return Err(Error::Backend(text.clone()));
-        }
-        Err(Error::Backend("fake-nvrtc: no canned entry".into()))
-    }
-}
-
-// ---- helpers -------------------------------------------------------------------
-
-/// Run the preflight and require a refusal, returning its display text.
-fn refusal_text(
-    sources: &Fake,
-    nvrtc: &impl NvrtcSources,
-    raw: std::result::Result<String, std::env::VarError>,
-    pin: Option<PathBuf>,
-) -> String {
-    match preflight(sources, nvrtc, raw, pin) {
-        Ok(pf) => panic!(
-            "preflight returned a success ({pf:?}); a forced-negative must refuse (drv-pf-11)"
-        ),
-        Err(err) => err.to_string(),
-    }
-}
-
-fn auto() -> std::result::Result<String, std::env::VarError> {
-    Err(std::env::VarError::NotPresent)
-}
+use std::path::PathBuf;
 
 // ---- drv-pf-02 s1: required kind is not present --------------------------------
 
@@ -318,22 +203,6 @@ fn failing_pin_refuses_at_pin_without_advancing() {
     assert_eq!(nvrtc.attempts(), vec![pin], "the pin is first-only");
 }
 
-// ---- drv-pf-04: the pin refusal names the pin from the seam --------------------
-
-#[test] // spec: drv-pf-04, drv-pf-06, drv-pf-10
-fn pin_path_in_refusal_is_named_from_the_seam() {
-    // drv-pf-04: the refusal names the pin path even when the seam error
-    // carries no path of its own, and stays a Backend refusal for a foreign
-    // variant (ShapeNvrtc).
-    let pin = PathBuf::from("/fake/pin/libnvrtc.so");
-    let fake = Fake::default().with_version(PROPRIETARY_BANNER);
-    let err = refusal(&fake, &ShapeNvrtc, auto(), Some(pin.clone()));
-    assert!(matches!(&err, Error::Backend(_)), "{err:?}");
-    let text = err.to_string();
-    assert!(text.starts_with(&format!("{STAGE_NVRTC_PIN}: ")), "{text}");
-    assert!(text.contains(pin.to_str().unwrap()), "{text}");
-}
-
 // ---- drv-pf-09 s1: stale pin ---------------------------------------------------
 
 #[test] // spec: drv-pf-04, drv-pf-06, drv-pf-09, drv-pf-10
@@ -408,18 +277,6 @@ fn refusals_are_errors_never_a_substitute() {
     assert!(matches!(&pin_err, Error::Backend(_)), "{pin_err:?}");
 }
 
-fn refusal(
-    sources: &Fake,
-    nvrtc: &impl NvrtcSources,
-    raw: std::result::Result<String, std::env::VarError>,
-    pin: Option<PathBuf>,
-) -> Error {
-    match preflight(sources, nvrtc, raw, pin) {
-        Ok(pf) => panic!("a refusal path returned Ok ({pf:?}) (drv-pf-11)"),
-        Err(err) => err,
-    }
-}
-
 // ---- drv-pf-08: forced refusal without dispatch --------------------------------
 
 #[test] // spec: drv-pf-06, drv-pf-08, drv-pf-10
@@ -432,75 +289,4 @@ fn failing_doubles_refuse_without_dispatch() {
     let fake = Fake::default().with_version(PROPRIETARY_BANNER);
     let text = refusal_text(&fake, &FakeNvrtc::default(), Ok("nvdriver".into()), None);
     assert!(text.contains(STAGE_DRIVER_IDENTITY), "{text}");
-}
-
-// ---- error-boundary doubles: the seam may return any Error variant -------------
-
-struct ShapeNvrtc;
-
-impl NvrtcSources for ShapeNvrtc {
-    fn discovered(&self) -> Vec<PathBuf> {
-        Vec::new()
-    }
-
-    fn compile(&self, _path: &Path, _source: &str, _arch: &str) -> Result<()> {
-        // An error-boundary double: a variant the production impl never returns.
-        Err(Error::Shape("forced error-boundary shape"))
-    }
-}
-
-/// Returns `Error::Driver`, the variant the old `staged()` preserved at NVRTC
-/// stages. Both NVRTC stages must still yield a stage-prefixed `Error::Backend`.
-struct DriverNvrtc;
-
-impl NvrtcSources for DriverNvrtc {
-    fn discovered(&self) -> Vec<PathBuf> {
-        // Non-empty so the generation stage reaches `compile()`.
-        vec![PathBuf::from("/fake/rt/libnvrtc.so.12")]
-    }
-
-    fn compile(&self, _path: &Path, _source: &str, _arch: &str) -> Result<()> {
-        Err(Error::Driver("forced driver-variant boundary".into()))
-    }
-}
-
-#[test] // spec: drv-pf-06, drv-pf-10
-fn seam_error_outside_driver_backend_is_still_stage_prefixed() {
-    // drv-pf-06: `NvrtcSources` is a public seam, so a `Shape` from `compile()`
-    // must still carry the pin stage and be a refusal, never leak verbatim.
-    let fake = Fake::default().with_version(PROPRIETARY_BANNER);
-    let pin = PathBuf::from("/fake/pin/libnvrtc.so");
-    match preflight(&fake, &ShapeNvrtc, auto(), Some(pin)) {
-        Ok(pf) => panic!("a Shape boundary must refuse ({pf:?})"),
-        Err(err) => {
-            assert!(matches!(err, Error::Backend(_)), "{err:?}");
-            assert!(err.to_string().starts_with(STAGE_NVRTC_PIN), "{err}");
-        }
-    }
-}
-
-#[test] // spec: drv-pf-06, drv-pf-10
-fn driver_variant_from_the_seam_is_forced_to_backend_at_both_nvrtc_stages() {
-    // drv-pf-06: a seam returning `Error::Driver` must not preserve the Driver
-    // family at an NVRTC stage. This pins the `staged_backend` force at both
-    // stages, which the old `staged()` composition would fail for Driver.
-    let fake = Fake::default().with_version(PROPRIETARY_BANNER);
-    let pin = PathBuf::from("/fake/pin/libnvrtc.so");
-    let pin_err = refusal(&fake, &DriverNvrtc, auto(), Some(pin.clone()));
-    // `Backend` is asserted by variant, so the seam's `Driver` did not survive.
-    assert!(matches!(&pin_err, Error::Backend(_)), "{pin_err:?}");
-    let pin_text = pin_err.to_string();
-    assert!(
-        pin_text.starts_with(&format!("{STAGE_NVRTC_PIN}: ")),
-        "{pin_text}"
-    );
-    assert!(pin_text.contains(pin.to_str().unwrap()), "{pin_text}");
-
-    let generation = refusal(&fake, &DriverNvrtc, auto(), None);
-    assert!(matches!(&generation, Error::Backend(_)), "{generation:?}");
-    let generation_text = generation.to_string();
-    assert!(
-        generation_text.starts_with(&format!("{STAGE_NVRTC_GENERATION}: ")),
-        "{generation_text}"
-    );
 }

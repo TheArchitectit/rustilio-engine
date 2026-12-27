@@ -262,10 +262,14 @@ fn doubles_implement_a_seam_the_production_type_exposes() {
         driver_double.contains("impl ProbeSources for Fake"),
         "the probe double must implement the production seam, not a parallel interface"
     );
-    let nvrtc_double = fs::read_to_string(root().join("tests/preflight.rs")).expect("preflight.rs");
-    for name in ["FakeNvrtc", "ShapeNvrtc", "DriverNvrtc"] {
+    for (path, name) in [
+        ("tests/support/preflight_doubles.rs", "FakeNvrtc"),
+        ("tests/preflight_error_boundary.rs", "ShapeNvrtc"),
+        ("tests/preflight_error_boundary.rs", "DriverNvrtc"),
+    ] {
+        let text = fs::read_to_string(root().join(path)).expect(path);
         assert!(
-            nvrtc_double.contains(&format!("impl NvrtcSources for {name}")),
+            text.contains(&format!("impl NvrtcSources for {name}")),
             "{name} must implement NvrtcSources"
         );
     }

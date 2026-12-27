@@ -705,6 +705,12 @@ impl EventWriter {
             out: None,
         }
     }
+    /// The admitted writer, or a broken pipe before `start`.
+    fn out(&mut self) -> io::Result<&mut Box<dyn Write + Send>> {
+        self.out
+            .as_mut()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::BrokenPipe, "stream writer after start"))
+    }
     /// True on admission. There is no successful transition after a write error.
     fn start(&mut self) -> io::Result<bool> {
         let Some(req) = self.req.take() else {
@@ -725,22 +731,12 @@ impl EventWriter {
         } else {
             format!("data: {data}\n\n")
         };
-        let Some(out) = self.out.as_mut() else {
-            return Err(io::Error::new(
-                io::ErrorKind::BrokenPipe,
-                "stream writer after start",
-            ));
-        };
+        let out = self.out()?;
         write!(out, "{:x}\r\n{frame}\r\n", frame.len())?;
         out.flush()
     }
     fn end_http(&mut self) -> io::Result<()> {
-        let Some(out) = self.out.as_mut() else {
-            return Err(io::Error::new(
-                io::ErrorKind::BrokenPipe,
-                "stream writer after start",
-            ));
-        };
+        let out = self.out()?;
         out.write_all(b"0\r\n\r\n")?;
         out.flush()
     }
@@ -1020,7 +1016,6 @@ mod tests {
     fn answer_only_rejects_control_and_reserved_rows() {
         assert!(TEXT_IDS.contains(&0));
         assert!(TEXT_IDS.contains(&248043));
-        // Control rows, never content.
         assert!(!TEXT_IDS.contains(&248044));
         assert!(!TEXT_IDS.contains(&248069));
         // Reserved output rows without raw-tokenizer entries.

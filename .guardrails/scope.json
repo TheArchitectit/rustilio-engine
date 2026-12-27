@@ -65,6 +65,10 @@
   "not implementation)."
  ],
  "size_overrides": {
+  "scripts/slice_ledger.py": {
+   "hard": 525,
+   "reason": "The porting spec constrains this tool to ONE stdlib file ('One stdlib file. rustilio gets it first') and its bytes were verified against the appendix hash at creation. Splitting breaks the one-file porting constraint and compacting silently rewrites a verified artifact, so a reasoned 500 -> 525 override is the honest fix (validator-conformance-corrections D3, 2026-12-27)."
+  },
   "src/strata_native_index/first_local_visit.rs": {
    "hard": 6200,
    "reason": "Pre-existing debt predating gate wiring (2026-12-25); split into per-phase visit modules is the named follow-up review."
