@@ -9,7 +9,7 @@
 # The suite is DATA at $DEVGATE_ROOT/.guardrails/openspec-gate-suite.json and its
 # gate list is read from there when present. DEVGATE_ROOT points at an AIGGP
 # framework checkout; the default is $REPO/.devgate (the untracked overlay,
-# PREVENT-SUB-001). No framework there = all 30 gates NOT_RUN, named reason.
+# PREVENT-SUB-001). No framework there = all 31 gates NOT_RUN, named reason.
 #
 # REPO defaults to this script's git toplevel. AIGGP_REPO overrides it, for the
 # handoff case where this copy of the script sits outside the checkout that owns
@@ -29,6 +29,9 @@
 #  * boundary: runs against the declared product-tiers boundary
 #    (fleet-manager/manifest.json, BSD-3-Clause per D-REV-7); no skip.
 #  * secret-scan: NOT_RUN when gitleaks is not on PATH (named reason).
+#  * topology-hygiene: runs the framework gate in --suite mode with the deny-list
+#    outside the tree (TOPOLOGY_DENYLIST). No list is NOT_RUN with a named
+#    blocker; a list that is named but broken is FAIL, not NOT_RUN.
 #  * openspec-validate: the suite's openspec-validate.sh is not shipped; run the
 #    openspec CLI (validate --all --strict) when on PATH, else NOT_RUN.
 #  * rules-check, negative-controls, proof-negative-control, id-inventory are
@@ -76,7 +79,8 @@ REPORTER="$DEVGATE_ROOT/scripts/gate_report.py"
 SUITE="$DEVGATE_ROOT/.guardrails/openspec-gate-suite.json"
 SCRIPTS="$DEVGATE_ROOT/scripts"
 
-DEFAULT_GATES=(pattern-scan semantic-scan secret-scan silent-success regression
+DEFAULT_GATES=(pattern-scan semantic-scan secret-scan topology-hygiene
+    silent-success regression
     artifact-hygiene baseline-ownership boundary charset corruption encoding
     exec-bits manifest-join version-truth failure-registry not-run-monitor
     negative-controls rules-check allowlist-health evidence-claim proof-gate
@@ -105,10 +109,10 @@ fi
 if [ -f "$SUITE" ]; then
     mapfile -t GATE_IDS < <(python3 -c 'import json,sys; print("\n".join(g["id"] for g in json.load(open(sys.argv[1]))["gates"]))' "$SUITE" 2>/dev/null)
     if [ "${#GATE_IDS[@]}" -eq 0 ]; then
-        echo "run-aiggp-gates: could not read $SUITE; using the built-in 30-gate list" >&2
+        echo "run-aiggp-gates: could not read $SUITE; using the built-in 31-gate list" >&2
         GATE_IDS=("${DEFAULT_GATES[@]}")
-    elif [ "${#GATE_IDS[@]}" -ne 30 ]; then
-        echo "run-aiggp-gates: note: suite declares ${#GATE_IDS[@]} gates (schema says 30)" >&2
+    elif [ "${#GATE_IDS[@]}" -ne 31 ]; then
+        echo "run-aiggp-gates: note: suite declares ${#GATE_IDS[@]} gates (this script expects 31)" >&2
     fi
 fi
 
@@ -206,6 +210,11 @@ for id in "${GATE_IDS[@]}"; do
             else
                 skip_gate "$id" "gitleaks pinned release not installed" "$SCRIPTS/secret-scan.sh"
             fi ;;
+        topology-hygiene)
+            # exit 2 (unusable list) has no report line; map it to FAIL.
+            run_one "$id" "$REPO" "$SCRIPTS/topology_hygiene.py" "" env TOPOLOGY_EXTERNAL_ONLY=1 \
+                bash -c 'python3 -B "$1" --repo "$2" --tree --suite; rc=$?; [ "$rc" -eq 2 ] && rc=1; exit "$rc"' \
+                _ "$SCRIPTS/topology_hygiene.py" "$REPO" ;;
         silent-success) run_one "$id" "$DEVGATE_ROOT" "$SCRIPTS/silent-success-scan.sh" "" env SILENT_SUCCESS_SCAN_ROOT="$REPO" bash "$SCRIPTS/silent-success-scan.sh" ;;
         regression) run_one "$id" "$REPO" "$SCRIPTS/regression_check.py" "" python3 "$SCRIPTS/regression_check.py" --all ;;
         artifact-hygiene) run_one "$id" "$REPO" "$SCRIPTS/artifact_hygiene.py" "" python3 "$SCRIPTS/artifact_hygiene.py" --repo "$REPO" --audit ;;

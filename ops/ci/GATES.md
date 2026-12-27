@@ -21,7 +21,7 @@ wired-but-not-yet-enrolled on CI. It is a wiring contract, not gate proof.
 
 ## The suite
 
-The 30-gate suite is DATA at `$DEVGATE_ROOT/.guardrails/openspec-gate-suite.json`
+The 31-gate suite is DATA at `$DEVGATE_ROOT/.guardrails/openspec-gate-suite.json`
 (schema `aiggp-gate-suite/v1`). Every gate terminates with a report line:
 
 ```
@@ -71,7 +71,7 @@ then the full AIGGP suite:
 6. `DEVGATE_ROOT=/opt/devgate bash scripts/run-aiggp-gates.sh`
 
 The image and workflow are written in parallel with this document; the local
-invocation and the exact 30 gates are the same script the fleet invokes.
+invocation and the exact 31 gates are the same script the fleet invokes.
 
 ### Known layout limitation of `DEVGATE_ROOT=/opt/devgate`
 
@@ -139,6 +139,7 @@ known to stay NOT_RUN or FAIL even after enrollment, the named reason is given.
 | 28 | checksums | FAIL 688 at run 2; **OK after end-of-diff generation** — 77 digests, `gen-checksums VERIFY OK` | wired-unenrolled | generated over the git index (`gen-checksums.py generate --repo .`) after staging, then verified; the run-2 FAIL is kept here because it is what that run honestly reported |
 | 29 | completion-audit | FAIL 46 — "46 requirement(s), 83 scenario(s) — 0 named test(s)" | wired-unenrolled | the closure rows landed in `6f0f06f`; the gate stays red on the 43 non-DONE rows plus framework-convention findings (see the completion-audit disposition) |
 | 30 | openspec-validate | OK 53 | wired-unenrolled | runs via the openspec CLI (`openspec validate --all --strict`); the suite's `openspec-validate.sh` is not shipped |
+| 31 | topology-hygiene | added 2026-12-26, after these runs | wired-unenrolled | needs an AIGGP checkout at `3990af58` or later (the image pin predates it); this workflow carries no secrets, so here it reports NOT_RUN (no deny-list) and the `topology-hygiene` workflow does the enforcing |
 
 Counts above are the lead's, quoted as-is. The checksums row flipped from FAIL to
 OK inside this change (end-of-diff generation, 77 digests verified), and the

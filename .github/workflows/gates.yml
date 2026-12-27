@@ -2,7 +2,7 @@
 #
 # AIGGP gate suite on the rustilio fleet runner (schema aiggp-gate-suite/v1).
 #
-# This workflow wires the same 30-gate suite that scripts/run-aiggp-gates.sh runs
+# This workflow wires the same 31-gate suite that scripts/run-aiggp-gates.sh runs
 # locally onto the self-hosted CPU gate runner. It executes the Rust build/test
 # gates the fleet image's toolchain serves, then the full AIGGP suite against the
 # framework checkout the image ships at /opt/devgate.
