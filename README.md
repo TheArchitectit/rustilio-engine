@@ -21,7 +21,7 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
 - The real-toolkit NVRTC pair passes 2/2 on both installed toolkits (CUDA 13.x
   and the 12.4 pin) after the discovery assertion was made requirement-
   conformant on a multi-toolkit host.
-- The owned portfolio is measured: 13 of 16 manifest rows digested (455.8 GB
+- The owned portfolio is measured: 13 of 16 manifest rows digested (457.4 GB across 18 backing files,
   whole-file SHA-256, per-shard joins recorded); the three compact decoders are
   absent and unmeasured.
 - The first workload contract ran and recorded **FAIL**: no servable path for

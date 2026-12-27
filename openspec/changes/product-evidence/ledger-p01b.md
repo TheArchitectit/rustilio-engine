@@ -8,7 +8,7 @@ move it.
 **Authoring tip:** `1820a6faa7e6a807beddfc1f2e8f2354fb57dbc2`
 (2026-12-27T18:10:41Z, subject "CLAUDE.md: close the process gaps the compliance
 review found"). This tip is drift evidence, not the baseline.
-**Scope:** the corpus freeze only; the first execution is recorded in decisions.md section 6, no download, no hardware, driver, device or CI
+**Scope:** the corpus freeze only; the first execution is recorded in decisions.md section 7, no download, no hardware, driver, device or CI
 action. Every fact names a path and a revision. A document is not a measurement.
 
 ## 1. Baseline revision
@@ -219,8 +219,9 @@ validation note.
 - `DEVGATE_ROOT=<AIGGP framework checkout>/.devgate bash scripts/run-aiggp-gates.sh`
   -> 24 OK, 2 FAIL (`proof-gate`, `completion-audit`), 6 NOT_RUN in the writer's
   environment; the independent audit measured 28 OK / 2 FAIL / 2 NOT_RUN with
-  `typescript` and `pytest` present (the NOT_RUN difference is tool presence,
-  F6). The two FAILs are the tracked reds in both, with no new FAIL
+  `typescript` and `pytest` present. The NOT_RUN difference is attributed to
+  the gate environment (the audit's NOT_RUNs were `topology-hygiene` and
+  `spec-state`, F6/N4); the cause is recorded as attributed, not proven. The two FAILs are the tracked reds in both, with no new FAIL
 - `python3 <topology-hygiene helper> --tree --repo . --denylist <denylist>`
   -> clean (0 findings) on the P0.1b drafts; matched values are never printed
 

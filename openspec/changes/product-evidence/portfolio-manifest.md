@@ -12,7 +12,7 @@ no pin of its own; the dated P0.1b ledger entry is
 document is not a measurement. Under the D-LI-03 amendment a separate pass
 streamed whole-file bytes of named, locally-owned objects solely to establish
 their identity tuples and SHA-256 digests (rows M-01..M-09 and M-14..M-16;
-M-13 was measured earlier); no weights were loaded or interpreted, nothing was
+M-13 was measured earlier; the owner record is decisions.md section 7); no weights were loaded or interpreted, nothing was
 downloaded or run, and no device, driver or CI action was taken.
 
 ## 1. Provenance and the post-pin correction
@@ -149,7 +149,7 @@ work, not completeness, fit or usable context.
 
 | Item | Recorded fact | Disposition |
 | --- | --- | --- |
-| Qwen4 base aliases | One 38,576,714,016 B backing file with three hardlink aliases to one inode (`local-models.md` Sec. 2.1) | Collapsed to one storage row (M-01). Deduplicate by device/inode, not by path. Record every actual runtime allocation. |
+| Qwen4 base aliases | One 38,576,714,016 B backing file with three names on one inode (nlink 3) (`local-models.md` Sec. 2.1) | Collapsed to one storage row (M-01). Deduplicate by device/inode, not by path. Record every actual runtime allocation. |
 | Muse duplicate | Muse IQ4_XS appears twice on distinct inodes at ~15.2 GB (`local-models.md` Sec. 4) | M-03 and M-04 are separate backing files and separate allocations; equal size is not identity. Their measured digests agree (byte-identical replica), which does not merge the two allocations. |
 | Muse ladder | Four declared-file-type variants 15 / 30 / 20 / 20 at 16.94 / 15.22 / 11.51 / 8.71 GB, in source order; the mapping is not a tensor-level check and quant scheme names are filename labels | Four variant rows plus one duplicate row. No tensor-level quant verification exists. |
 | Inkling containers | GGUF 16.53 GB and native STRATA 19.37 GB are two files, not interchangeable identities | Both rows are owned; a run uses one container, so the two are not added to one resident budget. |

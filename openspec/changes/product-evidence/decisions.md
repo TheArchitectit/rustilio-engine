@@ -191,7 +191,7 @@ The human delegated the owner role for D-LI-01..03 to this session on
 strengthening, weakening or extending them. The record is dated 2026-12-27 and
 is superseded only by a later dated owner entry.
 
-## 6. Owner record: the WC-03 execution scope (audit finding F1, 2026-12-27)
+## 7. Owner record: the WC-03 execution scope (audit finding F1, 2026-12-27)
 
 The P0.1 brief is documents-only ("neither changes source, runs a model or
 touches a device"; "no acquisition or execution authorized"). The WC-03 first

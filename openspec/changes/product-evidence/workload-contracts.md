@@ -9,7 +9,7 @@ target.
 **Package:** `product-evidence` under `local-inference-2026`.
 **Entry dependency:** P0.1b manifest [portfolio-manifest.md](portfolio-manifest.md)
 and the D-LI ratifications in [decisions.md](decisions.md).
-**Scope:** the corpus freeze only; the first execution is recorded in decisions.md section 6 as a measurement-program act, no download, no hardware, driver, device or CI
+**Scope:** the corpus freeze only; the first execution is recorded in decisions.md section 7 as a measurement-program act, no download, no hardware, driver, device or CI
 action. A contract is a declaration, not a measurement. No row here is a result.
 
 ---
@@ -63,8 +63,9 @@ action. A contract is a declaration, not a measurement. No row here is a result.
    named assignee. Execution owner: model-integration role (unnamed). Expiry for
    every contract: `2027-03-31`; after that date the contract is re-declared or
    superseded, never silently extended.
-9. **Evidence vocabulary.** The contract is `inspected` (a document). No field
-   is `measured`; `NOT_RUN` is a gate disposition, never an evidence class.
+9. **Evidence vocabulary.** The contract is `inspected` (a document). Identity
+   fields are `measured` where a whole-file digest exists (the D-LI-03 amendment);
+   `NOT_RUN` is a gate disposition, never an evidence class.
 
 ## 2. Contract records
 

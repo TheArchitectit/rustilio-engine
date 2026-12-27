@@ -71,3 +71,15 @@ nothing else. Execution records live under
 - **The long-context prompt is built once.** For tier 4,096 the rule gives
   `i = 1..237`; the rendered prompt is 4,082 tokens and adding line 238 would
   reach 4,100. Expected answer: `237`.
+
+
+## Ordering evidence (added 2026-12-27; this file is not in SHA256SUMS)
+
+The corpus was frozen before the first run: the contract `declared_at` is
+2026-12-27T18:23:44Z and the first run is recorded at 2026-12-27T18:50:59Z,
+and every rendered prompt id in the run record equals the frozen ids.
+Honest caveat (audit F5): the freeze hash itself first appears in the run
+commit, so the ordering rests on the prompt-id equality and the recorded
+timestamps, not on a hash published earlier. `freeze.json` is frozen
+byte-for-byte and covered by SHA256SUMS; this note is deliberately outside
+the digest set so the freeze never moves again.
