@@ -1,0 +1,18 @@
+# Placeholder deny-list for the ev-env-02 evidence-envelope policy test.
+#
+# Every value is a documentation placeholder (RFC 5737 addresses, example
+# domains, synthetic names), never real infrastructure. Format:
+#   <kind> <value>
+# Kinds: literal, dns, ipv4_cidr, path, user, serial.
+# The policy test asserts the evidence-record surfaces contain none of these
+# classes; a failure names the kind and location, never the matched value.
+literal runner-01
+literal qa-host-01.example
+literal build-node-7
+dns corp.example
+ipv4_cidr 192.0.2.0/24
+ipv4_cidr 198.51.100.0/24
+path /home/operator-name/
+path /Users/operator-name/
+user operator-name
+serial SERIAL-EXAMPLE-0001
