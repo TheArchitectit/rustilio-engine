@@ -200,16 +200,16 @@ mod tests {
 
     #[test]
     fn complete_vocabulary_visits_contiguous_tiles_and_favors_the_lower_tied_id() {
+        // Input fixture: the full vocabulary's score table. The closure below
+        // slices that table; it fabricates no collaborator result and returns
+        // the data the function is defined over.
+        let mut fixture = vec![0.0_f32; 200_058];
+        fixture[454] = 30.0;
+        fixture[455] = 30.0;
         let mut called = Vec::new();
         let scores = collect_vocabulary_scores(|first, count| {
             called.push((first, count));
-            let mut tile = vec![0.0; count as usize];
-            for tied in [454, 455] {
-                if (first..first + count).contains(&tied) {
-                    tile[(tied - first) as usize] = 30.0;
-                }
-            }
-            Ok(tile)
+            Ok(fixture[first as usize..(first + count) as usize].to_vec())
         })
         .unwrap();
         assert_eq!(called.len(), 440);
