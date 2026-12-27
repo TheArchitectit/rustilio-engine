@@ -5,7 +5,11 @@
  "features": [
   {
    "id": "ev-env-01",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('Sensitive operational data is never tracked', specs/evidence-envelope/spec.md). The placement rule (sensitive data -> infra-info; tracked text and filenames carry only sanitized text) is recorded in the spec and design.md. No coded implementation exists to hash; enforcement is review-time. The D-REV-1 placement sweep in this change replaced hostname/username/absolute-path identifiers with host-class placeholders across docs/qa/, docs/review-2026/ and the research set (e.g. the CI-node hostname -> [ci-node], the secondary-host identifier -> [host-2], the workstation hostname -> [workstation]); placeholdered machine-topology/hardware-inventory identifiers in the research set (PCI BDFs -> [BDF-0]/[BDF-1] and PCI device IDs -> [pci-id-0]/[pci-id-1], server model / CPU model / RAM / GPU marketing names -> class references, host kernel string -> [host-kernel]); and preserved the unredacted originals in the local gitignored infra-info drop. The task-2.1 checkbox stays unticked until the post-commit independent audit verifies the sweep; wholesale archival record moves to the external infra-info checkout remain under 2.1. Marker binding is Wave 3.4."
+   "implementation": {
+    "path": "tests/test_topology_hygiene.py",
+    "sha256": "e814d289163ec4215a5603a0ed7d21da2fb84990ca691a3a2a5bfcd63afeb8d7"
+   },
+   "note": "gap closed 2026-12-27: the enforcing test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only governance rule ('Sensitive operational data is never tracked', specs/evidence-envelope/spec.md). The placement rule (sensitive data -> infra"
   },
   {
    "id": "ev-env-02",
@@ -65,11 +69,19 @@
   },
   {
    "id": "td-02",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('Doubles sit behind a real injected seam', as the ProbeSources seam in src/driver.rs; production cannot select a double, specs/test-double-scope/spec.md; D-REV-2). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+   "implementation": {
+    "path": "tests/double_scope_policy.rs",
+    "sha256": "e878e6b56de31d7b64536a1df798ea16b54c682a49066d4b8c8928cccac5fea5"
+   },
+   "note": "gap closed 2026-12-27: the enforcing test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only governance rule ('Doubles sit behind a real injected seam', as the ProbeSources seam in src/driver.rs; production cannot select a double, spe"
   },
   {
    "id": "td-03",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('Doubles live only under tests/'; never in src/, a shipped binary, an operator surface or a claim, specs/test-double-scope/spec.md; D-REV-2). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+   "implementation": {
+    "path": "tests/double_scope_policy.rs",
+    "sha256": "e878e6b56de31d7b64536a1df798ea16b54c682a49066d4b8c8928cccac5fea5"
+   },
+   "note": "gap closed 2026-12-27: the enforcing test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only governance rule ('Doubles live only under tests/'; never in src/, a shipped binary, an operator surface or a claim, specs/test-double-scope/s"
   },
   {
    "id": "td-04",
@@ -105,11 +117,19 @@
   },
   {
    "id": "gate-wire-02",
-   "absence": "evidence-governance-addenda: conformance demonstrated locally, unbound ('Every gate reports the uniform gate-report contract', specs/aiggp-gate-wiring/spec.md). The runner executes every gate, refuses to drop one silently, and the not-run-monitor's NOT_RUN rows all carried named reasons in the 2026-12-25 close-out run (ops/ci/GATES.md). Suite-wide conformance enforcement is demonstrated but not marker-bound (Wave 3.6); the requirement is unproven until the markers bind the enforcing tooling."
+   "implementation": {
+    "path": "tests/test_gate_wiring.py",
+    "sha256": "0f6aa9e12abdc329e7c7ed1f9993569a1ac6ee208a811a7e4a51f29ea8c4da7c"
+   },
+   "note": "gap closed 2026-12-27: the enforcing test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: conformance demonstrated locally, unbound ('Every gate reports the uniform gate-report contract', specs/aiggp-gate-wiring/spec.md). The runner executes"
   },
   {
    "id": "gate-wire-03",
-   "absence": "evidence-governance-addenda: monitor behavior demonstrated locally, unbound ('NOT_RUN names its reason instead of a silent drop', specs/aiggp-gate-wiring/spec.md). The runner emits gate-fleet.tsv and runs not-run-monitor last against it; the 2026-12-25 close-out run exercised both (named NOT_RUN rows: secret-scan gitleaks-absent, failure-registry rel-fixcommit-02, spec-state no-published-specs; ops/ci/GATES.md). Marker binding is Wave 3.6; the CI half stays wired-unenrolled."
+   "implementation": {
+    "path": "tests/test_gate_wiring.py",
+    "sha256": "0f6aa9e12abdc329e7c7ed1f9993569a1ac6ee208a811a7e4a51f29ea8c4da7c"
+   },
+   "note": "gap closed 2026-12-27: the enforcing test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: monitor behavior demonstrated locally, unbound ('NOT_RUN names its reason instead of a silent drop', specs/aiggp-gate-wiring/spec.md). The runner emits"
   },
   {
    "id": "gate-wire-04",
