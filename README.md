@@ -137,6 +137,13 @@ A gate that cannot run reports `NOT_RUN` with its blocker, never PASS. Enforceme
 
 See the [contributing guide](CONTRIBUTING.md), the [documentation index](docs/README.md) and the [architecture notes](docs/architecture.md). Earlier alpha notes are in [docs/release-notes.md](docs/release-notes.md).
 
+## Integration safety note
+
+At alpha.18, P0.1b was **claimed**, not submitted or accepted. Do not run the
+historical `scripts/nvdriver/` harnesses from that tag or its research parent:
+even dry runs can probe the host and GPU. Use current `main`, where the scripts
+only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
+
 ## Latest alpha: v0.1.0-alpha.18
 
 Changed: Recover the overdue window after alpha.17 (37 counted changes before integration, limit five). Integrate the shared claim workflow and historical approvals on main. All 20 slices target main; P0.1b remains under review, not accepted. The two historical approvals cover documentation only. Preserve the process registry and bind three corrections to named prevention checks. No device, model or driver qualification is claimed.

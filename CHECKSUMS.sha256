@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-27T20:23:21Z
+# DevGate release checksums — generated 2026-12-27T20:40:54Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 0e89508dfa9957da4812d7621d4c7bdc07f94f2afca8a311c24d42bc78f2bd7e  scripts/check-inkling2-coda-head.sh
 e67da7844851836c0941a780b9c2b6ccda97701651ad61bf3223321958c38ac4  scripts/check-inkling2-coda-tail-static.sh
@@ -67,9 +67,9 @@ ab14c3b9fa0a2e1964f8aa805954578377f023802ed133f184f0ff2cca351ccb  scripts/inklin
 e2f4e2584bca3e942447c6b09c66aae288f41d89207fa8caf6fe09b5ab606299  scripts/inkling2-text-chat-oracle.py
 57d6de96edb224994af8fc5d4e89da76a40696ef2c375e729ea86042a86e19de  scripts/inkling2-text-output-oracle.py
 58e23a0fc9ed0bb5d123b8197828ffa31814af3ef45a6447e5e3773b33121faa  scripts/inkling2-tokenizer-oracle.py
-dcb07332424e15a9f48090d4a6d29fadd9617c1e9073169a535ce9e541f6eb18  scripts/nvdriver/evidence-lib.sh
-133788c1da375a942a1f326ddf336e4d2bd28eec6cb6212c0be37cecc55258b4  scripts/nvdriver/sprint02-baseline.sh
-bdb55670500b6a6a15ecf2051eb248486923e2c747315b3e3429126f6a94a4fd  scripts/nvdriver/sprint03-evidence.sh
+9f9231cd4c08f9256a1b101a9ad1085fd63432c6384e7f5de10e9b0087561f30  scripts/nvdriver/evidence-lib.sh
+1611582603df0c61b4e449ec8b4ca66df19f22ff3de86e2d6ba1185523764305  scripts/nvdriver/sprint02-baseline.sh
+9e6a47a3ebfc851f4c2ac54bbe85b2aa5b8ba879b87100b6a3c03daa7729cfec  scripts/nvdriver/sprint03-evidence.sh
 94be196d9634a733743957897eaf10b7264590fc4dc8d06615d7bb6972ef765b  scripts/qwen36-answer-oracle.py
 fe8158633e91351a5a050c13c0a4108b3f2f3396c4b79e42d080c62ac80e437f  scripts/qwen36-base-oracle.py
 a49b58e8053a833419d2bc0e5e0c7514edda954ec921e011911837dfce96fc2e  scripts/qwen36-block-oracle.py
