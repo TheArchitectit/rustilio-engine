@@ -58,7 +58,7 @@ real-toolkit compile-success tests remain `NOT_RUN`.
   the device-acceptance half stays in `Cuda::new` and is not claimed here.
 - **nvrtc-discovery-not-behind-seam** -- CLOSED by the 2026-12-25
   implementation. The `NvrtcSources` seam (`src/driver/preflight.rs:39-57`,
-  passed at `src/cuda.rs:96`) puts NVRTC candidate discovery and compilation
+  passed at `src/cuda.rs:134-138`) puts NVRTC candidate discovery and compilation
   behind an injectable interface, with `SystemNvrtcSources` as the only
   OS-touching implementation; the NVRTC-pin and NVRTC-generation
   forced-negative rows sit behind it. The rows stay open for the independent
@@ -91,10 +91,10 @@ real-toolkit compile-success tests remain `NOT_RUN`, and the matching rows in
 - **preflight-not-on-compile-ptx-path** -- fixed on code at this commit; proof
   measured 2026-12-27. The explicit `compile-ptx` command reaches
   `compile_ada_ptx` (`src/main.rs:415`); the preflight now runs first there
-  after the soname anchor (`src/cuda.rs:36-41`), before the pin attempt
-  (`src/cuda.rs:42-44`) and the multi-toolkit/no-pin arm that reaches
-  `CudaContext::new(0)` (`src/cuda.rs:52`) and `ctx.load_module` through
-  `nvrtc_compat::select` (`src/cuda.rs:62-66`). drv-pf-01's "before any CUDA
+  after the soname anchor (`src/cuda.rs:54-61`), before the pin attempt
+  (`src/cuda.rs:63-64`) and the multi-toolkit/no-pin arm that reaches
+  `CudaContext::new(0)` (`src/cuda.rs:73`) and `ctx.load_module` through
+  `nvrtc_compat::select` (`src/cuda.rs:84-88`). drv-pf-01's "before any CUDA
   initialization" therefore covers that explicit CUDA request too, and the
   design sentence was rewritten to the post-fix truth in the 2026-12-25 #2
   addendum.
@@ -106,7 +106,7 @@ real-toolkit compile-success tests remain `NOT_RUN`, and the matching rows in
   PASS` line on stdout or stderr and a non-zero exit. The `compile-ptx` arm
   forces the env parse and names `preflight/driver-identity`; the `check-cuda`
   arm is a process-boundary refusal with no parity line, not a proof of the env
-  parse, because `Cuda::new`'s library-presence gate (`src/cuda.rs:87`)
+  parse, because `Cuda::new`'s library-presence gate (`src/cuda.rs:108`)
   precedes the preflight on a host without libcuda. The forced refusal is
   fail-closed only (D-REV-2), and the in-process assertion stays as the API
   half.

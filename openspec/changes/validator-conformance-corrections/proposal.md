@@ -53,7 +53,7 @@ weakened. Specifically:
   one-file tool (its identity is the appendix hash) — it gets a reasoned
   per-file size override, the mechanism the size policy provides. The two Rust
   files are split or trimmed below their limits, behavior unchanged.
-- The four archive-refused deltas are dispositioned per package (convert to
+- The five archive-refused deltas are dispositioned per package (convert to
   ADDED where the target never existed, or record the refusal) — no invented
   requirements.
 

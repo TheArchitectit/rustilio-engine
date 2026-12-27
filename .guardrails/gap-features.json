@@ -75,7 +75,7 @@
    "id": "td-02",
    "implementation": {
     "path": "tests/double_scope_policy.rs",
-    "sha256": "e878e6b56de31d7b64536a1df798ea16b54c682a49066d4b8c8928cccac5fea5"
+    "sha256": "f85a6c7b64aeac2826c839c3a23f02f826e8433b244245fdcdaf742df8642216"
    },
    "note": "gap closed 2026-12-27: the enforcing test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only governance rule ('Doubles sit behind a real injected seam', as the ProbeSources seam in src/driver.rs; production cannot select a double, spe"
   },
@@ -83,7 +83,7 @@
    "id": "td-03",
    "implementation": {
     "path": "tests/double_scope_policy.rs",
-    "sha256": "e878e6b56de31d7b64536a1df798ea16b54c682a49066d4b8c8928cccac5fea5"
+    "sha256": "f85a6c7b64aeac2826c839c3a23f02f826e8433b244245fdcdaf742df8642216"
    },
    "note": "gap closed 2026-12-27: the enforcing test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only governance rule ('Doubles live only under tests/'; never in src/, a shipped binary, an operator surface or a claim, specs/test-double-scope/s"
   },

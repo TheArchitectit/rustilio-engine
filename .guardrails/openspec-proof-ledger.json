@@ -1,9 +1,54 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T16:42:27Z",
+ "generated": "2026-12-27T18:06:23Z",
  "requirements": {
-  "accelerated-inference": {},
+  "accelerated-inference": {
+   "product-accelerator-01": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   },
+   "product-accelerator-02": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   },
+   "product-accelerator-03": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   },
+   "product-accelerator-04": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   },
+   "product-accelerator-09": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   },
+   "product-accelerator-10": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   },
+   "product-accelerator-11": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   },
+   "product-accelerator-12": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   },
+   "product-accelerator-13": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   }
+  },
   "aiggp-gate-wiring": {
+   "evidence-governance-addenda-01": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+    "sources": []
+   },
+   "evidence-governance-addenda-02": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+    "sources": []
+   },
    "gate-wire-01": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
     "sources": [
@@ -102,13 +147,185 @@
       ]
      }
     ]
+   },
+   "alpha-release-discipline-01": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-02": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-03": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-04": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-05": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-06": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-07": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-08": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-09": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-10": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-11": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-12": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-13": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-14": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-15": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-16": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-17": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-18": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-19": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-20": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-21": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-22": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-23": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
+   },
+   "alpha-release-discipline-24": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": []
    }
   },
-  "anthropic-local-messages": {},
-  "artifact-lifecycle": {},
-  "baseline-ledger": {},
-  "cpu-verifier-replay": {},
+  "anthropic-local-messages": {
+   "qwen36-anthropic-local-messages-01": {
+    "spec": "openspec/changes/qwen36-anthropic-local-messages/specs/anthropic-local-messages/spec.md",
+    "sources": []
+   }
+  },
+  "artifact-lifecycle": {
+   "product-core-02": {
+    "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
+    "sources": []
+   },
+   "product-core-03": {
+    "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
+    "sources": []
+   },
+   "product-core-04": {
+    "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
+    "sources": []
+   },
+   "product-core-05": {
+    "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
+    "sources": []
+   }
+  },
+  "baseline-ledger": {
+   "product-evidence-01": {
+    "spec": "openspec/changes/product-evidence/specs/baseline-ledger/spec.md",
+    "sources": []
+   },
+   "product-evidence-02": {
+    "spec": "openspec/changes/product-evidence/specs/baseline-ledger/spec.md",
+    "sources": []
+   },
+   "product-evidence-03": {
+    "spec": "openspec/changes/product-evidence/specs/baseline-ledger/spec.md",
+    "sources": []
+   },
+   "product-evidence-04": {
+    "spec": "openspec/changes/product-evidence/specs/baseline-ledger/spec.md",
+    "sources": []
+   },
+   "product-evidence-08": {
+    "spec": "openspec/changes/product-evidence/specs/baseline-ledger/spec.md",
+    "sources": []
+   },
+   "product-evidence-09": {
+    "spec": "openspec/changes/product-evidence/specs/baseline-ledger/spec.md",
+    "sources": []
+   }
+  },
+  "cpu-verifier-replay": {
+   "recover-cpu-verification-01": {
+    "spec": "openspec/changes/recover-cpu-verification/specs/cpu-verifier-replay/spec.md",
+    "sources": []
+   },
+   "recover-cpu-verification-02": {
+    "spec": "openspec/changes/recover-cpu-verification/specs/cpu-verifier-replay/spec.md",
+    "sources": []
+   },
+   "recover-cpu-verification-03": {
+    "spec": "openspec/changes/recover-cpu-verification/specs/cpu-verifier-replay/spec.md",
+    "sources": []
+   },
+   "recover-cpu-verification-04": {
+    "spec": "openspec/changes/recover-cpu-verification/specs/cpu-verifier-replay/spec.md",
+    "sources": []
+   },
+   "recover-cpu-verification-05": {
+    "spec": "openspec/changes/recover-cpu-verification/specs/cpu-verifier-replay/spec.md",
+    "sources": []
+   }
+  },
   "cuda-driver-selection": {
+   "cuda-loader-interposer-bound-01": {
+    "spec": "openspec/changes/cuda-loader-interposer-bound/specs/cuda-driver-selection/spec.md",
+    "sources": []
+   },
+   "cuda-loader-interposer-bound-02": {
+    "spec": "openspec/changes/cuda-loader-interposer-bound/specs/cuda-driver-selection/spec.md",
+    "sources": []
+   },
    "drv-sel-01": {
     "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
     "sources": [
@@ -254,8 +471,78 @@
     ]
    }
   },
-  "dense-slice-replay": {},
-  "device-qualification": {},
+  "dense-slice-replay": {
+   "recover-packed-dense-01": {
+    "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
+    "sources": []
+   },
+   "recover-packed-dense-02": {
+    "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
+    "sources": []
+   },
+   "recover-packed-dense-03": {
+    "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
+    "sources": []
+   },
+   "recover-packed-dense-04": {
+    "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
+    "sources": []
+   },
+   "recover-packed-dense-05": {
+    "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
+    "sources": []
+   },
+   "recover-packed-dense-06": {
+    "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
+    "sources": []
+   },
+   "recover-packed-dense-07": {
+    "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
+    "sources": []
+   },
+   "recover-packed-dense-08": {
+    "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
+    "sources": []
+   }
+  },
+  "device-qualification": {
+   "device-parity-window-2026-12-26-01": {
+    "spec": "openspec/changes/device-parity-window-2026-12-26/specs/device-qualification/spec.md",
+    "sources": []
+   },
+   "product-accelerator-05": {
+    "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
+    "sources": []
+   },
+   "product-accelerator-06": {
+    "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
+    "sources": []
+   },
+   "product-accelerator-07": {
+    "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
+    "sources": []
+   },
+   "product-accelerator-08": {
+    "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
+    "sources": []
+   },
+   "product-accelerator-14": {
+    "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
+    "sources": []
+   },
+   "product-accelerator-15": {
+    "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
+    "sources": []
+   },
+   "product-accelerator-16": {
+    "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
+    "sources": []
+   },
+   "product-accelerator-17": {
+    "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
+    "sources": []
+   }
+  },
   "driver-offline-preflight": {
    "drv-pf-01": {
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
@@ -288,10 +575,10 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
+      "sha256": "9ab5f30a20643b92b4e89dd2abc4d9fd554f2963e473963412aee3faf21bb43c",
       "lines": [
-       183,
-       209
+       68,
+       94
       ]
      }
     ]
@@ -308,15 +595,15 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
+      "sha256": "9ab5f30a20643b92b4e89dd2abc4d9fd554f2963e473963412aee3faf21bb43c",
       "lines": [
-       258,
-       268
+       143,
+       153
       ]
      },
      {
       "path": "tests/preflight_bin_test.rs",
-      "sha256": "8039b38b5c53f911e433c6d04cdbda6429e54ff710d3f7f68d9209f31155927b",
+      "sha256": "bd4862cea0e6fe035eca186cf4cf79c2601d988b4bd7b360ab39c6a3bd88d88d",
       "lines": [
        61,
        82
@@ -336,19 +623,25 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
+      "sha256": "9ab5f30a20643b92b4e89dd2abc4d9fd554f2963e473963412aee3faf21bb43c",
       "lines": [
-       258,
-       300,
-       323,
-       339
+       143,
+       185,
+       208
       ]
      },
      {
       "path": "tests/preflight_bin_test.rs",
-      "sha256": "8039b38b5c53f911e433c6d04cdbda6429e54ff710d3f7f68d9209f31155927b",
+      "sha256": "bd4862cea0e6fe035eca186cf4cf79c2601d988b4bd7b360ab39c6a3bd88d88d",
       "lines": [
        61
+      ]
+     },
+     {
+      "path": "tests/preflight_error_boundary.rs",
+      "sha256": "1cd51a249377371ba69241b368f5a15a91f77e5bd40ef6610ca8b3109b86fbeb",
+      "lines": [
+       52
       ]
      }
     ]
@@ -372,9 +665,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
+      "sha256": "9ab5f30a20643b92b4e89dd2abc4d9fd554f2963e473963412aee3faf21bb43c",
       "lines": [
-       221
+       106
       ]
      }
     ]
@@ -391,21 +684,27 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
+      "sha256": "9ab5f30a20643b92b4e89dd2abc4d9fd554f2963e473963412aee3faf21bb43c",
       "lines": [
-       183,
-       209,
-       221,
-       231,
-       242,
-       258,
-       268,
-       300,
-       323,
-       339,
-       425,
-       467,
-       482
+       68,
+       94,
+       106,
+       116,
+       127,
+       143,
+       153,
+       185,
+       208,
+       282
+      ]
+     },
+     {
+      "path": "tests/preflight_error_boundary.rs",
+      "sha256": "1cd51a249377371ba69241b368f5a15a91f77e5bd40ef6610ca8b3109b86fbeb",
+      "lines": [
+       52,
+       66,
+       81
       ]
      }
     ]
@@ -422,14 +721,14 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
+      "sha256": "9ab5f30a20643b92b4e89dd2abc4d9fd554f2963e473963412aee3faf21bb43c",
       "lines": [
-       355
+       224
       ]
      },
      {
       "path": "tests/preflight_bin_test.rs",
-      "sha256": "8039b38b5c53f911e433c6d04cdbda6429e54ff710d3f7f68d9209f31155927b",
+      "sha256": "bd4862cea0e6fe035eca186cf4cf79c2601d988b4bd7b360ab39c6a3bd88d88d",
       "lines": [
        30
       ]
@@ -448,9 +747,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
+      "sha256": "9ab5f30a20643b92b4e89dd2abc4d9fd554f2963e473963412aee3faf21bb43c",
       "lines": [
-       425
+       282
       ]
      }
     ]
@@ -467,10 +766,10 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
+      "sha256": "9ab5f30a20643b92b4e89dd2abc4d9fd554f2963e473963412aee3faf21bb43c",
       "lines": [
-       300,
-       339
+       185,
+       208
       ]
      }
     ]
@@ -487,19 +786,25 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
+      "sha256": "9ab5f30a20643b92b4e89dd2abc4d9fd554f2963e473963412aee3faf21bb43c",
       "lines": [
-       183,
-       209,
-       221,
-       258,
-       268,
-       300,
-       323,
-       339,
-       425,
-       467,
-       482
+       68,
+       94,
+       106,
+       143,
+       153,
+       185,
+       208,
+       282
+      ]
+     },
+     {
+      "path": "tests/preflight_error_boundary.rs",
+      "sha256": "1cd51a249377371ba69241b368f5a15a91f77e5bd40ef6610ca8b3109b86fbeb",
+      "lines": [
+       52,
+       66,
+       81
       ]
      }
     ]
@@ -516,9 +821,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
+      "sha256": "9ab5f30a20643b92b4e89dd2abc4d9fd554f2963e473963412aee3faf21bb43c",
       "lines": [
-       387
+       256
       ]
      }
     ]
@@ -575,10 +880,59 @@
     "sources": []
    }
   },
-  "expansion-qualification": {},
+  "expansion-qualification": {
+   "product-release-01": {
+    "spec": "openspec/changes/product-release/specs/expansion-qualification/spec.md",
+    "sources": []
+   },
+   "product-release-02": {
+    "spec": "openspec/changes/product-release/specs/expansion-qualification/spec.md",
+    "sources": []
+   },
+   "product-release-03": {
+    "spec": "openspec/changes/product-release/specs/expansion-qualification/spec.md",
+    "sources": []
+   }
+  },
   "gate-integrity": {
    "gate-int-05": {
     "spec": "openspec/changes/orev-ruling-bindings/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-05": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-06": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-07": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-10": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-11": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-12": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-13": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-14": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-15": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
     "sources": []
    }
   },
@@ -600,7 +954,24 @@
     "sources": []
    }
   },
-  "graph-state": {},
+  "graph-state": {
+   "product-core-01": {
+    "spec": "openspec/changes/product-core/specs/graph-state/spec.md",
+    "sources": []
+   },
+   "product-core-06": {
+    "spec": "openspec/changes/product-core/specs/graph-state/spec.md",
+    "sources": []
+   },
+   "product-core-07": {
+    "spec": "openspec/changes/product-core/specs/graph-state/spec.md",
+    "sources": []
+   },
+   "product-core-08": {
+    "spec": "openspec/changes/product-core/specs/graph-state/spec.md",
+    "sources": []
+   }
+  },
   "inkling2-coda-continuation": {
    "inkling2-coda-continuation-01": {
     "spec": "openspec/changes/inkling2-coda-continuation/specs/inkling2-coda-continuation/spec.md",
@@ -779,21 +1150,62 @@
     "sources": [
      {
       "path": "tests/local_chat_api.rs",
-      "sha256": "2fbf742a12c815fa2f69c7942ded98407da57ece8fa57aca06a1d9774c6b36b8",
+      "sha256": "45b731c99458541334ad16957724280c48d38cd41147bb5aed35dafc10c97115",
       "lines": [
-       72
+       51
       ]
      }
     ]
+   },
+   "qwen36-local-chat-api-01": {
+    "spec": "openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md",
+    "sources": []
+   },
+   "qwen36-local-chat-api-02": {
+    "spec": "openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md",
+    "sources": []
+   },
+   "qwen36-local-chat-api-03": {
+    "spec": "openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md",
+    "sources": []
    }
   },
-  "local-chat-stream": {},
+  "local-chat-stream": {
+   "qwen36-local-chat-stream-01": {
+    "spec": "openspec/changes/qwen36-local-chat-stream/specs/local-chat-stream/spec.md",
+    "sources": []
+   }
+  },
   "matched-benchmark": {
    "product-measurement-01": {
     "spec": "openspec/changes/product-measurement/specs/matched-benchmark/spec.md",
     "sources": []
    },
    "product-measurement-02": {
+    "spec": "openspec/changes/product-measurement/specs/matched-benchmark/spec.md",
+    "sources": []
+   },
+   "product-measurement-05": {
+    "spec": "openspec/changes/product-measurement/specs/matched-benchmark/spec.md",
+    "sources": []
+   },
+   "product-measurement-06": {
+    "spec": "openspec/changes/product-measurement/specs/matched-benchmark/spec.md",
+    "sources": []
+   },
+   "product-measurement-07": {
+    "spec": "openspec/changes/product-measurement/specs/matched-benchmark/spec.md",
+    "sources": []
+   },
+   "product-measurement-08": {
+    "spec": "openspec/changes/product-measurement/specs/matched-benchmark/spec.md",
+    "sources": []
+   },
+   "product-measurement-09": {
+    "spec": "openspec/changes/product-measurement/specs/matched-benchmark/spec.md",
+    "sources": []
+   },
+   "product-measurement-10": {
     "spec": "openspec/changes/product-measurement/specs/matched-benchmark/spec.md",
     "sources": []
    }
@@ -1025,23 +1437,240 @@
     "sources": []
    }
   },
-  "packed-operators": {},
-  "parity-evidence": {},
-  "qwen36-block": {},
-  "qwen36-chat": {},
-  "qwen36-chat-generation": {},
-  "qwen36-generation": {},
-  "qwen36-gguf-probe": {},
-  "qwen36-memory": {},
-  "qwen36-operators": {},
-  "qwen36-prefix": {},
-  "qwen36-streamed-base": {},
-  "qwen36-vocab": {},
-  "release-evidence": {},
-  "release-readiness": {},
-  "request-lifecycle": {},
-  "residency-policy": {},
-  "resident-fp32-pipeline": {},
+  "packed-operators": {
+   "product-efficiency-01": {
+    "spec": "openspec/changes/product-efficiency/specs/packed-operators/spec.md",
+    "sources": []
+   },
+   "product-efficiency-02": {
+    "spec": "openspec/changes/product-efficiency/specs/packed-operators/spec.md",
+    "sources": []
+   },
+   "product-efficiency-03": {
+    "spec": "openspec/changes/product-efficiency/specs/packed-operators/spec.md",
+    "sources": []
+   }
+  },
+  "parity-evidence": {
+   "strata-parity-baseline-01": {
+    "spec": "openspec/changes/strata-parity-baseline/specs/parity-evidence/spec.md",
+    "sources": []
+   },
+   "strata-parity-baseline-02": {
+    "spec": "openspec/changes/strata-parity-baseline/specs/parity-evidence/spec.md",
+    "sources": []
+   }
+  },
+  "qwen36-block": {
+   "qwen36-decoder-block-01": {
+    "spec": "openspec/changes/qwen36-decoder-block/specs/qwen36-block/spec.md",
+    "sources": []
+   }
+  },
+  "qwen36-chat": {
+   "qwen36-packed-text-chat-01": {
+    "spec": "openspec/changes/qwen36-packed-text-chat/specs/qwen36-chat/spec.md",
+    "sources": []
+   },
+   "qwen36-packed-text-chat-02": {
+    "spec": "openspec/changes/qwen36-packed-text-chat/specs/qwen36-chat/spec.md",
+    "sources": []
+   },
+   "qwen36-packed-text-chat-03": {
+    "spec": "openspec/changes/qwen36-packed-text-chat/specs/qwen36-chat/spec.md",
+    "sources": []
+   }
+  },
+  "qwen36-chat-generation": {
+   "qwen36-chat-continuation-01": {
+    "spec": "openspec/changes/qwen36-chat-continuation/specs/qwen36-chat-generation/spec.md",
+    "sources": []
+   }
+  },
+  "qwen36-generation": {
+   "qwen36-greedy-generation-01": {
+    "spec": "openspec/changes/qwen36-greedy-generation/specs/qwen36-generation/spec.md",
+    "sources": []
+   }
+  },
+  "qwen36-gguf-probe": {
+   "qwen36-gguf-foundation-01": {
+    "spec": "openspec/changes/qwen36-gguf-foundation/specs/qwen36-gguf-probe/spec.md",
+    "sources": []
+   },
+   "qwen36-gguf-foundation-02": {
+    "spec": "openspec/changes/qwen36-gguf-foundation/specs/qwen36-gguf-probe/spec.md",
+    "sources": []
+   },
+   "qwen36-gguf-foundation-03": {
+    "spec": "openspec/changes/qwen36-gguf-foundation/specs/qwen36-gguf-probe/spec.md",
+    "sources": []
+   },
+   "qwen36-gguf-foundation-04": {
+    "spec": "openspec/changes/qwen36-gguf-foundation/specs/qwen36-gguf-probe/spec.md",
+    "sources": []
+   }
+  },
+  "qwen36-memory": {
+   "qwen36-file-backed-01": {
+    "spec": "openspec/changes/qwen36-file-backed/specs/qwen36-memory/spec.md",
+    "sources": []
+   }
+  },
+  "qwen36-operators": {
+   "qwen36-attention-recurrence-01": {
+    "spec": "openspec/changes/qwen36-attention-recurrence/specs/qwen36-operators/spec.md",
+    "sources": []
+   }
+  },
+  "qwen36-prefix": {
+   "qwen36-four-block-stack-01": {
+    "spec": "openspec/changes/qwen36-four-block-stack/specs/qwen36-prefix/spec.md",
+    "sources": []
+   }
+  },
+  "qwen36-streamed-base": {
+   "qwen36-streamed-base-01": {
+    "spec": "openspec/changes/qwen36-streamed-base/specs/qwen36-streamed-base/spec.md",
+    "sources": []
+   }
+  },
+  "qwen36-vocab": {
+   "qwen36-vocabulary-head-01": {
+    "spec": "openspec/changes/qwen36-vocabulary-head/specs/qwen36-vocab/spec.md",
+    "sources": []
+   }
+  },
+  "release-evidence": {
+   "local-inference-2026-01": {
+    "spec": "openspec/changes/local-inference-2026/specs/release-evidence/spec.md",
+    "sources": []
+   },
+   "local-inference-2026-02": {
+    "spec": "openspec/changes/local-inference-2026/specs/release-evidence/spec.md",
+    "sources": []
+   },
+   "local-inference-2026-03": {
+    "spec": "openspec/changes/local-inference-2026/specs/release-evidence/spec.md",
+    "sources": []
+   },
+   "local-inference-2026-04": {
+    "spec": "openspec/changes/local-inference-2026/specs/release-evidence/spec.md",
+    "sources": []
+   },
+   "local-inference-2026-05": {
+    "spec": "openspec/changes/local-inference-2026/specs/release-evidence/spec.md",
+    "sources": []
+   },
+   "local-inference-2026-06": {
+    "spec": "openspec/changes/local-inference-2026/specs/release-evidence/spec.md",
+    "sources": []
+   },
+   "local-inference-2026-07": {
+    "spec": "openspec/changes/local-inference-2026/specs/release-evidence/spec.md",
+    "sources": []
+   },
+   "local-inference-2026-08": {
+    "spec": "openspec/changes/local-inference-2026/specs/release-evidence/spec.md",
+    "sources": []
+   },
+   "local-inference-2026-09": {
+    "spec": "openspec/changes/local-inference-2026/specs/release-evidence/spec.md",
+    "sources": []
+   },
+   "local-inference-2026-10": {
+    "spec": "openspec/changes/local-inference-2026/specs/release-evidence/spec.md",
+    "sources": []
+   },
+   "local-inference-2026-11": {
+    "spec": "openspec/changes/local-inference-2026/specs/release-evidence/spec.md",
+    "sources": []
+   }
+  },
+  "release-readiness": {
+   "product-release-04": {
+    "spec": "openspec/changes/product-release/specs/release-readiness/spec.md",
+    "sources": []
+   },
+   "product-release-05": {
+    "spec": "openspec/changes/product-release/specs/release-readiness/spec.md",
+    "sources": []
+   },
+   "product-release-06": {
+    "spec": "openspec/changes/product-release/specs/release-readiness/spec.md",
+    "sources": []
+   },
+   "product-release-07": {
+    "spec": "openspec/changes/product-release/specs/release-readiness/spec.md",
+    "sources": []
+   }
+  },
+  "request-lifecycle": {
+   "product-loopback-01": {
+    "spec": "openspec/changes/product-loopback/specs/request-lifecycle/spec.md",
+    "sources": []
+   },
+   "product-loopback-02": {
+    "spec": "openspec/changes/product-loopback/specs/request-lifecycle/spec.md",
+    "sources": []
+   },
+   "product-loopback-03": {
+    "spec": "openspec/changes/product-loopback/specs/request-lifecycle/spec.md",
+    "sources": []
+   }
+  },
+  "residency-policy": {
+   "product-efficiency-04": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": []
+   },
+   "product-efficiency-05": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": []
+   },
+   "product-efficiency-06": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": []
+   },
+   "product-efficiency-07": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": []
+   },
+   "product-efficiency-08": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": []
+   },
+   "product-efficiency-09": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": []
+   },
+   "product-efficiency-10": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": []
+   },
+   "product-efficiency-11": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": []
+   },
+   "product-efficiency-12": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": []
+   }
+  },
+  "resident-fp32-pipeline": {
+   "session-resident-activations-01": {
+    "spec": "openspec/changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md",
+    "sources": []
+   },
+   "session-resident-activations-02": {
+    "spec": "openspec/changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md",
+    "sources": []
+   },
+   "session-resident-activations-03": {
+    "spec": "openspec/changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md",
+    "sources": []
+   }
+  },
   "resource-accounting": {
    "product-measurement-03": {
     "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
@@ -1050,20 +1679,47 @@
    "product-measurement-04": {
     "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
     "sources": []
+   },
+   "product-measurement-11": {
+    "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
+    "sources": []
+   },
+   "product-measurement-12": {
+    "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
+    "sources": []
+   },
+   "product-measurement-13": {
+    "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
+    "sources": []
    }
   },
-  "smollm2-cpu": {},
-  "standard-sdk-interop": {},
+  "smollm2-cpu": {
+   "smollm2-cpu-01": {
+    "spec": "openspec/changes/smollm2-cpu/specs/smollm2-cpu/spec.md",
+    "sources": []
+   },
+   "smollm2-cpu-02": {
+    "spec": "openspec/changes/smollm2-cpu/specs/smollm2-cpu/spec.md",
+    "sources": []
+   }
+  },
+  "standard-sdk-interop": {
+   "qwen36-standard-sdk-interop-01": {
+    "spec": "openspec/changes/qwen36-standard-sdk-interop/specs/standard-sdk-interop/spec.md",
+    "sources": []
+   }
+  },
   "test-double-scope": {
    "td-01": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
     "sources": [
      {
       "path": "tests/double_scope_policy.rs",
-      "sha256": "e878e6b56de31d7b64536a1df798ea16b54c682a49066d4b8c8928cccac5fea5",
+      "sha256": "f85a6c7b64aeac2826c839c3a23f02f826e8433b244245fdcdaf742df8642216",
       "lines": [
        1,
-       127
+       129,
+       203
       ]
      }
     ]
@@ -1073,11 +1729,11 @@
     "sources": [
      {
       "path": "tests/double_scope_policy.rs",
-      "sha256": "e878e6b56de31d7b64536a1df798ea16b54c682a49066d4b8c8928cccac5fea5",
+      "sha256": "f85a6c7b64aeac2826c839c3a23f02f826e8433b244245fdcdaf742df8642216",
       "lines": [
        1,
-       235,
-       274
+       299,
+       342
       ]
      }
     ]
@@ -1087,10 +1743,10 @@
     "sources": [
      {
       "path": "tests/double_scope_policy.rs",
-      "sha256": "e878e6b56de31d7b64536a1df798ea16b54c682a49066d4b8c8928cccac5fea5",
+      "sha256": "f85a6c7b64aeac2826c839c3a23f02f826e8433b244245fdcdaf742df8642216",
       "lines": [
        1,
-       201
+       265
       ]
      }
     ]
@@ -1112,11 +1768,28 @@
     "sources": []
    }
   },
-  "text-contract": {}
+  "text-contract": {
+   "product-loopback-04": {
+    "spec": "openspec/changes/product-loopback/specs/text-contract/spec.md",
+    "sources": []
+   },
+   "product-loopback-05": {
+    "spec": "openspec/changes/product-loopback/specs/text-contract/spec.md",
+    "sources": []
+   },
+   "product-loopback-06": {
+    "spec": "openspec/changes/product-loopback/specs/text-contract/spec.md",
+    "sources": []
+   },
+   "product-loopback-07": {
+    "spec": "openspec/changes/product-loopback/specs/text-contract/spec.md",
+    "sources": []
+   }
+  }
  },
  "summary": {
-  "total": 98,
+  "total": 254,
   "proven": 40,
-  "unproven": 58
+  "unproven": 214
  }
 }

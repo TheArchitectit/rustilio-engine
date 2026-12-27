@@ -37,13 +37,13 @@ three-argument shape, recorded in the addendum section below.
   canonicalizes the discovered candidate paths on the host filesystem.
 - It runs before `CudaContext::new` on both explicit CUDA entry points and
   before any dispatch there. In `Cuda::new` the call site is the former
-  `resolve_from` position (`src/cuda.rs:94-99`), broadened to the unified
-  preflight; the library-presence gate (`src/cuda.rs:87`) still outranks
+  `resolve_from` position (`src/driver/probe.rs:56`), broadened to the unified
+  preflight; the library-presence gate (`src/cuda.rs:108`) still outranks
   identity. In the explicit `compile-ptx` command the preflight is the first
-  operation after the soname anchor in `compile_ada_ptx` (`src/cuda.rs:31-41`),
-  before the pin attempt (`src/cuda.rs:42-44`) and before its
-  multi-toolkit/no-pin arm reaches `CudaContext::new(0)` (`src/cuda.rs:52`) and
-  the module load through `nvrtc_compat::select` (`src/cuda.rs:62-66`), so
+  operation after the soname anchor in `compile_ada_ptx` (`src/cuda.rs:52-61`),
+  before the pin attempt (`src/cuda.rs:63-64`) and before its
+  multi-toolkit/no-pin arm reaches `CudaContext::new(0)` (`src/cuda.rs:73`) and
+  the module load through `nvrtc_compat::select` (`src/cuda.rs:84-88`), so
   drv-pf-01 covers that explicit CUDA request too. The 2026-12-25 #2 addendum
   records that fix.
 - It never selects a backend. Selection stays explicit in the build; the
@@ -75,11 +75,11 @@ never a value that a caller can mistake for a resolved preflight.
    (`src/nvrtc_compat/mod.rs:241`) compiles candidates in order and, once a
    CUDA context exists, keeps the first PTX the device accepts; the generation
    that produced the loaded module is reported in `Cuda::description`
-   (`src/cuda.rs:132`). The preflight proves only the dispatch-free half: it
+   (`src/cuda.rs:183`). The preflight proves only the dispatch-free half: it
    refuses when no ordered candidate compiles the kernel source. The
    device-acceptance half -- whether the driver accepts an emitted PTX through
-   `ctx.load_module` (`src/cuda.rs:114`) -- needs a device, stays in `Cuda::new`
-   after `CudaContext::new` (`src/cuda.rs:100`), and is the named gap
+   `ctx.load_module` (`src/cuda.rs:155`) -- needs a device, stays in `Cuda::new`
+   after `CudaContext::new` (`src/cuda.rs:141`), and is the named gap
    `device-acceptance-not-in-G0`; the preflight makes no claim about it.
 3. **Explicit pin and fallback decision.** A pinned `RUSTILIO_NVRTC`
    (`ENV_NVRTC`, `src/nvrtc_compat/discovery.rs:14`; `override_path`,
@@ -87,9 +87,9 @@ never a value that a caller can mistake for a resolved preflight.
    preflight reuses the offline compile path, whose one pin policy is
    first-only: a pinned candidate that fails to load or compile fails closed
    naming the pin, with no advance to a discovered candidate, exactly as the
-   offline `compile_ada_ptx` (`src/cuda.rs:42-44`) calls `compile_with(&pinned)?`.
+   offline `compile_ada_ptx` (`src/cuda.rs:63-64`) calls `compile_with(&pinned)?`.
    With no pin and no resolvable generation it refuses rather than guessing a
-   PTX ISA (`src/cuda.rs:45-47`, `no_usable_ptx`,
+   PTX ISA (`src/nvrtc_compat/mod.rs:333`, `no_usable_ptx`,
    `src/nvrtc_compat/mod.rs:329`). Historically the runtime
    `nvrtc_compat::select` advanced past a rejected override to the next ordered
    candidate, so the override behaved differently in the offline and runtime
@@ -155,7 +155,7 @@ only OS-touching implementation wrapping the existing `nvrtc_compat` discovery
 and compile functions. The entry point (`:107-112`) takes `nvrtc: &impl
 NvrtcSources`, and `resolve_nvrtc` (`:142-174`) drives both the pin and the
 generation stage through it. `Cuda::new` passes `&SystemNvrtcSources`
-(`src/cuda.rs:96`).
+(`src/cuda.rs:134-138`).
 
 The scenarios force a fixed resolution of the two refusal families' overlapping
 prose. A parse error and a known-versus-known mismatch resolve to
@@ -177,7 +177,7 @@ device's actual architecture is compiled after `CudaContext::new` in `select()`,
 which is the `device-acceptance-not-in-G0` gap restated below.
 
 The pin policy is first-only, following the offline `compile_ada_ptx` code
-intent (`src/cuda.rs:42-44`, the pinned library compiled alone with no
+intent (`src/cuda.rs:63-64`, the pinned library compiled alone with no
 fallback). At the time of this addendum the runtime `select()` still fell
 through past a rejected override; the 2026-12-25 addendum #3 below records that
 it now enforces the same first-only policy, with the GAP-DRV-07 exit on code
@@ -255,14 +255,14 @@ touches the `D-LI-07` HOLD.
   historical and invalidated for current use; this package makes no current
   nvdriver behaviour claim.
 - **device-acceptance-not-in-G0.** Whether the driver accepts a compiled PTX is
-  observable only after `CudaContext::new` (`src/cuda.rs:100`) and
-  `ctx.load_module` (`src/cuda.rs:114`), which is a device dispatch. G0 is
+  observable only after `CudaContext::new` (`src/cuda.rs:141`) and
+  `ctx.load_module` (`src/cuda.rs:155`), which is a device dispatch. G0 is
   dispatch-free, so drv-pf-03 is scoped to the dispatch-free compile refusal and
   the device-acceptance half is deferred to the gate where a device exists. The
   preflight does not claim it.
 - **nvrtc-discovery-not-behind-seam** -- CLOSED by the 2026-12-25
   implementation. The `NvrtcSources` seam (`src/driver/preflight.rs:39-57`,
-  passed at `src/cuda.rs:96`) puts NVRTC candidate discovery and compilation
+  passed at `src/cuda.rs:134-138`) puts NVRTC candidate discovery and compilation
   behind an injectable interface, so the NVRTC-pin and NVRTC-generation
   forced-negative rows no longer depend on a future seam. See the addendum
   above.
@@ -280,7 +280,7 @@ are the implemented contract stated here; they were measured 2026-12-27
 and the two `#[ignore]`d real-toolkit compile-success tests remain `NOT_RUN`.
 
 **(a) The explicit `compile-ptx` command is routed through the preflight.**
-The gap was that `compile_ada_ptx` (`src/cuda.rs:31`) reached
+The gap was that `compile_ada_ptx` (`src/cuda.rs:52`) reached
 `CudaContext::new(0)` and the module load with no preflight, so drv-pf-01 was
 false for that explicit CUDA request. The implemented contract: the preflight
 call heads `compile_ada_ptx`, after the soname anchor and before the pin
@@ -305,7 +305,7 @@ stderr while the process exits non-zero. Only the `compile-ptx` arm asserts the
 refusal stage: its preflight runs after only the soname anchor, so the
 `RUSTILIO_CUDA_DRIVER` parse is forced. The `check-cuda` arm is a
 process-boundary refusal with no parity line, not proof of the env parse,
-because `Cuda::new`'s library-presence gate (`src/cuda.rs:87`) precedes the
+because `Cuda::new`'s library-presence gate (`src/cuda.rs:108`) precedes the
 preflight and this host has no CUDA library. The forced refusal is a
 fail-closed input only (D-REV-2); it stands in for no success or parity result.
 The in-process text assertion stays as the API half, not the observation.
@@ -367,7 +367,7 @@ advance past a rejected pin. A pinned compile failure or device PTX rejection re
 fact that discovery was not tried. Unpinned order, the `no_usable_ptx` wording
 and the empty-candidate refusal text are byte-identical to before. Module doc
 (`:11-14`), `select` doc (`:228-240`) and the runtime call-site comment
-(`src/cuda.rs:106-112`) state the single policy. An always-run `#[cfg(test)]`
+(`src/cuda.rs:148-152`) state the single policy. An always-run `#[cfg(test)]`
 seam test (`src/nvrtc_compat/pin_policy_tests.rs`, declared at `:336-337`)
 proves first-only and unpinned iteration with fake closures, no real NVRTC and
 no device.

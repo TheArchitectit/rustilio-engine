@@ -41,7 +41,7 @@ ticks. Every evidence line names the validator version that produced it
 
 ## D4 — Archive-refused deltas
 
-- [x] 4.1 Disposition the four MODIFIED-without-target deltas per D4 (convert to
+- [x] 4.1 Disposition the five MODIFIED-without-target deltas per D4 (convert to
   ADDED where the requirement is new in substance, else record the pairing).
   Evidence needed: the four INFO lines resolved or explicitly recorded; no
   requirement text altered.

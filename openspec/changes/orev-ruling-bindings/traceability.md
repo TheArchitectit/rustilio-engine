@@ -37,7 +37,7 @@ disposition changes: a row closes only on its measured evidence, and
   the first line of `TestCountingAndLimits.test_threshold_refused_in_default_and_candidate_modes`
   (def at `:272`), which asserts the threshold refusal in both default and
   candidate mode.
-- **`chat-api-02` marker:** `// spec: chat-api-02` (`tests/local_chat_api.rs:72`),
+- **`chat-api-02` marker:** `// spec: chat-api-02` (`tests/local_chat_api.rs:51`),
   directly above the `#[test]` of `loopback_chat_has_structured_stops_usage_and_errors`
   (fn at `:74`), which sets `both["max_tokens"] = json!(99)` (`:124`) against the
   body's `max_completion_tokens` — the conflicting pair the requirement rejects

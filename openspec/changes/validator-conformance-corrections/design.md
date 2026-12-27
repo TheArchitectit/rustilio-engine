@@ -57,9 +57,12 @@ reasoned per-file overrides (`gate_common.load_size_overrides`).
 
 ## D4 — Archive-refused deltas
 
-Four deltas carry MODIFIED operations against specs that do not exist at HEAD
-(`gate-integrity`, `device-qualification`, `local-chat-api`,
-`nvrtc-generation-selection` renditions). Archiving would refuse them. Each is
+Five deltas carry MODIFIED operations against specs that do not exist at HEAD
+(`gate-integrity`, `local-chat-api`, `alpha-releases` in `orev-ruling-bindings`,
+`device-qualification` in `device-parity-window`, and the
+`nvrtc-generation-selection` rendition in `nvrtc-pin-first-only`). Archiving
+would refuse them. (An earlier count of four missed the `alpha-releases`
+rendition; the pinned validator names five.) Each is
 dispositioned in its own task: where the requirement text is new in substance,
 convert the operation to ADDED (same id, same text); where the target genuinely
 exists elsewhere, record the pairing. No requirement text changes.

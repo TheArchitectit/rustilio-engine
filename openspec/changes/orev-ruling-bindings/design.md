@@ -51,7 +51,7 @@ body paragraph and before its first scenario, matching
 | Id | Source marker | Test |
 | --- | --- | --- |
 | `alpha-rel-03` | `tests/test_release.py:273` | `TestCountingAndLimits.test_threshold_refused_in_default_and_candidate_modes` (def at `:272`) refuses the threshold in default **and** candidate mode |
-| `chat-api-02` | `tests/local_chat_api.rs:72` | `loopback_chat_has_structured_stops_usage_and_errors` (fn at `:74`) sets `both["max_tokens"] = json!(99)` (`:124`) against the body's `max_completion_tokens`, the conflicting pair the requirement rejects |
+| `chat-api-02` | `tests/local_chat_api.rs:51` | `loopback_chat_has_structured_stops_usage_and_errors` (fn at `:74`) sets `both["max_tokens"] = json!(99)` (`:124`) against the body's `max_completion_tokens`, the conflicting pair the requirement rejects |
 | `gate-int-05` | none | no executable surface (see below) |
 
 The Python bound test needs no compilation and ran this wave:
