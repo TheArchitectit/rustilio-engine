@@ -1,9 +1,11 @@
 # Tasks
 
-No box is checked. This package assigns three requirement ids and two source
-markers in this wave; the post-commit independent audit owns every tick. Heavy
-Rust builds are paused on this host (page-cache investigation), so no
-cargo-driven proof was executed and no row may be closed by plan text.
+No box is checked by a change commit. This package assigns three requirement
+ids and two source markers in this wave; the post-commit independent audit owns
+every tick. Heavy Rust builds were paused on this host (page-cache
+investigation); they have resumed and both bound tests were measured on
+2026-12-27 (base `9d4428710bf331ca5786827c2b0e24ece7e019a0`), so no row may be
+closed by plan text.
 
 ## Assign ids in verbatim MODIFIED deltas
 
@@ -14,7 +16,7 @@ cargo-driven proof was executed and no row may be closed by plan text.
 ## Bind two requirements to source markers
 
 - [x] Add `# spec: alpha-rel-03` (`tests/test_release.py:273`, the first line of `test_threshold_refused_in_default_and_candidate_modes`) binding the cadence refusal in default and candidate mode. Evidence: measured (`python3 -B tests/test_release.py` -> 33 tests OK, 2026-12-25, including the bound test's refusal asserts in both modes); the marker is the only line added.
-- [ ] Add `// spec: chat-api-02` (`tests/local_chat_api.rs:72`, directly above the `#[test]` of `loopback_chat_has_structured_stops_usage_and_errors`) binding the conflicting `max_completion_tokens`/`max_tokens` pair the test rejects. Evidence: inspected (marker is the only line added); the bound test is `NOT_RUN` until compiled (Rust builds are paused; the Python suite needs no compilation).
+- [ ] Add `// spec: chat-api-02` (`tests/local_chat_api.rs:72`, directly above the `#[test]` of `loopback_chat_has_structured_stops_usage_and_errors`) binding the conflicting `max_completion_tokens`/`max_tokens` pair the test rejects. Evidence: inspected (marker is the only line added); measured 2026-12-27 -- the bound test passes under `cargo test --locked --features local-chat-api --test local_chat_api` (10 passed, 0 failed, 2 ignored).
 - [x] Leave `gate-int-05` with no source marker and record the named reason "no executable surface; enforced by the tracked-input rule and the SPRINTS definition of done". Evidence: inspected (procedural requirement has no executable surface).
 
 ## Reconcile the addenda, SPRINTS and provenance
@@ -32,8 +34,8 @@ cargo-driven proof was executed and no row may be closed by plan text.
 
 ## Validation
 
-- [ ] `cargo test --locked --features cuda` for the two bound tests. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
-- [ ] `cargo clippy --locked --features cuda` clean. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
+- [ ] `cargo test --locked --features cuda` for the two bound tests. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0`: `alpha-rel-03`'s Python bound test passes (`python3 -B tests/test_release.py` -> 34 tests OK); `chat-api-02`'s Rust bound test passes under `cargo test --locked --features local-chat-api --test local_chat_api` (10 passed, 0 failed, 2 ignored). The named `--features cuda` command runs 93 tests with 0 failed and 2 ignored but compiles no `tests/local_chat_api.rs` test (`#![cfg(feature = "local-chat-api")]`), so the feature that owns the test is the measurement above. The audit owns the tick.
+- [ ] `cargo clippy --locked --features cuda` clean. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0`: finished with no warning and no error. The audit owns the tick.
 
 ## Notes
 
