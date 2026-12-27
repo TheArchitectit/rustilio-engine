@@ -105,7 +105,7 @@ P1.2.
 | D-LI-01 | Ratify or replace H-DD-01..12 and the hardware envelope | Hypotheses remain unratified; no release claim | Feasibility only (H-DD-04); P6.1 (H-DD-01..03, 05..09, 12); P6.2a (H-DD-11); P6.2b (H-DD-10) |
 | D-LI-02 | Ratify Qwen4 as primary daily target and Muse or Inkling as second graph | Qwen4 primary, Muse preferred second; no substitution without record | P1.2, P4.2, P6.1, P6.2a |
 | D-LI-03 | Authorize whole-artifact ingest and digest for a named owned object | Header-coverage only; stop at sparse evidence | P1.1 full gate |
-| D-LI-04 | Ratify admission and context tier (8k primary / 32k stress hypothesis) | No admission contract; P2 stays not run | P2 (P2.1, P2.2) |
+| D-LI-04 | Ratify admission and context tier (8k primary / 32k stress) — **RATIFIED 2026-12-27** (owner) | No admission contract; P2 stays not run | P2 (P2.1, P2.2) |
 | D-LI-05 | Approve GPU host, window and safety prerequisites | No device run; the P5.1a and P5.1b rows stay NOT_RUN | P5.1a, P5.1b |
 | D-LI-06 | Decide whether a release claim includes a GPU envelope (resolved 2026-12-27 for the GPU requirement only) | Resolved: product inference is GPU-only on open GGUF, so every release claim includes the GPU envelope and measured P5 including the same-cell P5.2 primary is required before P6.1; the CPU is a test-phase oracle only, with no CPU product backend, serving or fallback (RAM/SSD staging allowed) | P6.1 scope |
 | D-LI-07 | Confirm the alternate kernel driver stays an independent HOLD | HOLD, not required, no driver work | Nothing |
