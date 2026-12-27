@@ -1,14 +1,13 @@
 use rustilio_engine::Error;
 use rustilio_engine::driver::{
-    DriverKind, DriverPolicy, DriverSource, ProbeSources, classify, detect, enforce, parse_policy,
-    resolve_from,
+    DriverKind, DriverPolicy, DriverSource, ProbeSources, SystemSources, classify, detect, enforce,
+    parse_policy, resolve_from,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::io;
 
 const PROC_VERSION: &str = "/proc/driver/nvidia/version";
-const MODULE_NVDRIVER: &str = "/sys/module/nvidia_rs";
 const MODULE_PROPRIETARY: &str = "/sys/module/nvidia/initstate";
 
 const NVDRIVER_BANNER: &str = "NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  580.178.04  Release Build  (nvdriver clean-room Rust)";
@@ -24,11 +23,6 @@ struct Fake {
 impl Fake {
     fn with_version(mut self, line: &'static str) -> Self {
         self.files.insert(PROC_VERSION, line);
-        self
-    }
-
-    fn with_module(mut self, path: &'static str) -> Self {
-        self.present.insert(path);
         self
     }
 }
@@ -182,15 +176,6 @@ fn disagreement_note_survives_a_capped_banner() {
 }
 
 #[test]
-fn resolve_from_reads_the_injected_sources_not_the_host() {
-    let fake = Fake::default()
-        .with_version(NVDRIVER_BANNER)
-        .with_module(MODULE_NVDRIVER);
-    let info = resolve_from(&fake, Ok("nvdriver".into())).unwrap();
-    assert_eq!(info.kind(), DriverKind::Nvdriver);
-}
-
-#[test]
 fn resolve_from_rejects_a_forced_mismatch() {
     let fake = Fake::default().with_version(PROPRIETARY_BANNER);
     assert!(matches!(
@@ -207,10 +192,16 @@ fn resolve_from_treats_a_non_utf8_value_as_an_error_not_auto() {
 }
 
 #[test]
-fn resolve_from_unset_value_is_auto() {
-    let fake = Fake::default().with_version(PROPRIETARY_BANNER);
-    let info = resolve_from(&fake, Err(std::env::VarError::NotPresent)).unwrap();
-    assert_eq!(info.kind(), DriverKind::Proprietary);
+fn resolve_from_unset_value_is_auto_on_the_real_sources() {
+    // td-01: the success path is driven through the real SystemSources, not a
+    // double. An unset assertion is Auto, which never refuses, so the result is
+    // Ok on every host; the observed kind stays host-dependent by design.
+    let info = resolve_from(&SystemSources, Err(std::env::VarError::NotPresent))
+        .expect("an unset assertion (Auto) must never refuse on the real sources");
+    assert!(matches!(
+        info.kind(),
+        DriverKind::Proprietary | DriverKind::Nvdriver | DriverKind::Unknown
+    ));
 }
 
 #[test]

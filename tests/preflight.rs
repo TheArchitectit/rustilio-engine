@@ -16,7 +16,7 @@
 //! - drv-pf-01s2 the same ordering test asserts no context open follows a
 //!   preflight refusal; the API half is `refusals_are_errors_never_a_substitute`.
 //! - drv-pf-02s1 `known_kind_mismatch_refuses_at_driver_identity`.
-//! - drv-pf-02s2 `both_parts_banner_marker_wins_at_driver_identity` and `marker_win_passes_identity_and_names_the_next_stage`.
+//! - drv-pf-02s2 `both_parts_banner_marker_wins_at_driver_identity`.
 //! - drv-pf-03s1 `empty_candidate_set_refuses_at_generation` and `all_candidates_fail_names_every_path_and_blocker` (the double's failure text carries no path, so the named paths come from `resolve_nvrtc`).
 //! - drv-pf-03s2 `real_discovery_compiles_to_discovered_selection` (#[ignore], `tests/preflight_bin_test.rs`); the selected path must canonicalize to the fixture key, so another installed toolkit cannot satisfy it.
 //! - drv-pf-04s1 `failing_pin_refuses_at_pin_without_advancing` and `pin_path_in_refusal_is_named_from_the_seam`.
@@ -214,18 +214,6 @@ fn both_parts_banner_marker_wins_at_driver_identity() {
     let fake = Fake::default().with_version(BOTH_BANNER);
     let text = refusal_text(&fake, &FakeNvrtc::default(), Ok("proprietary".into()), None);
     assert!(text.contains(STAGE_DRIVER_IDENTITY), "{text}");
-}
-
-#[test] // spec: drv-pf-02, drv-pf-03, drv-pf-10
-fn marker_win_passes_identity_and_names_the_next_stage() {
-    // drv-pf-02 s2 + drv-pf-03 s1: the same both-parts banner with a matching
-    // assertion moves the refusal to the NEXT stage, which shows the identity
-    // stage did not refuse. The pass itself is an inference from a refusal and
-    // is not claimed as success evidence from a double (D-REV-2).
-    let fake = Fake::default().with_version(BOTH_BANNER);
-    let text = refusal_text(&fake, &FakeNvrtc::default(), Ok("nvdriver".into()), None);
-    assert!(text.contains(STAGE_NVRTC_GENERATION), "{text}");
-    assert!(!text.contains(STAGE_DRIVER_IDENTITY), "{text}");
 }
 
 // ---- drv-pf-05 s1: unreadable identity -----------------------------------------

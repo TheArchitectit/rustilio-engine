@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T06:22:50Z",
+ "generated": "2026-12-27T06:24:50Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -242,11 +242,10 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
+      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
       "lines": [
        183,
-       209,
-       219
+       209
       ]
      }
     ]
@@ -263,11 +262,10 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
+      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
       "lines": [
-       219,
-       270,
-       280
+       258,
+       268
       ]
      },
      {
@@ -292,12 +290,12 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
+      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
       "lines": [
-       270,
-       312,
-       335,
-       351
+       258,
+       300,
+       323,
+       339
       ]
      },
      {
@@ -321,16 +319,16 @@
      },
      {
       "path": "tests/driver.rs",
-      "sha256": "ed67ad9c8ce9b421eaca2b6404d5803d71e5dce27fb0020075709d1ad416f0c8",
+      "sha256": "6aea817c977e7a3aab00a6aec4274b0d586f794bce3ace279a152bd48a0bb623",
       "lines": [
-       142
+       136
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
+      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
       "lines": [
-       233
+       221
       ]
      }
     ]
@@ -347,21 +345,21 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
+      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
       "lines": [
        183,
        209,
-       233,
-       243,
-       254,
-       270,
-       280,
-       312,
-       335,
-       351,
-       437,
-       479,
-       494
+       221,
+       231,
+       242,
+       258,
+       268,
+       300,
+       323,
+       339,
+       425,
+       467,
+       482
       ]
      }
     ]
@@ -378,9 +376,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
+      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
       "lines": [
-       367
+       355
       ]
      },
      {
@@ -404,9 +402,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
+      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
       "lines": [
-       437
+       425
       ]
      }
     ]
@@ -423,10 +421,10 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
+      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
       "lines": [
-       312,
-       351
+       300,
+       339
       ]
      }
     ]
@@ -443,20 +441,19 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
+      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
       "lines": [
        183,
        209,
-       219,
-       233,
-       270,
-       280,
-       312,
-       335,
-       351,
-       437,
-       479,
-       494
+       221,
+       258,
+       268,
+       300,
+       323,
+       339,
+       425,
+       467,
+       482
       ]
      }
     ]
@@ -473,9 +470,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
+      "sha256": "e144af269ba85a99df4cb8ad2fb65c1d2424c86cc3d3ab694a5542a104992f36",
       "lines": [
-       399
+       387
       ]
      }
     ]
@@ -680,9 +677,9 @@
      },
      {
       "path": "src/nvrtc_compat/pin_policy_tests.rs",
-      "sha256": "60bff822c1fcc5fee7c5da46aaa44c6a4a95ca320fe0dbf1fa6ea7f8c3fbbb66",
+      "sha256": "7a19f5b0bc7121dd2ec124eaad8f819aa5882b21a1e273ce6f26108b7252fb5a",
       "lines": [
-       66
+       68
       ]
      }
     ]
@@ -713,9 +710,9 @@
      },
      {
       "path": "src/nvrtc_compat/pin_policy_tests.rs",
-      "sha256": "60bff822c1fcc5fee7c5da46aaa44c6a4a95ca320fe0dbf1fa6ea7f8c3fbbb66",
+      "sha256": "7a19f5b0bc7121dd2ec124eaad8f819aa5882b21a1e273ce6f26108b7252fb5a",
       "lines": [
-       16
+       12
       ]
      }
     ]
@@ -828,18 +825,27 @@
   "test-double-scope": {
    "td-01": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/double_scope_policy.rs",
+      "sha256": "e878e6b56de31d7b64536a1df798ea16b54c682a49066d4b8c8928cccac5fea5",
+      "lines": [
+       1,
+       127
+      ]
+     }
+    ]
    },
    "td-02": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
     "sources": [
      {
       "path": "tests/double_scope_policy.rs",
-      "sha256": "9bee34c1a3b682e5128190bd90967078f8875ad4883a20cf9d52cb6d7e0eb892",
+      "sha256": "e878e6b56de31d7b64536a1df798ea16b54c682a49066d4b8c8928cccac5fea5",
       "lines": [
        1,
-       117,
-       156
+       235,
+       274
       ]
      }
     ]
@@ -849,10 +855,10 @@
     "sources": [
      {
       "path": "tests/double_scope_policy.rs",
-      "sha256": "9bee34c1a3b682e5128190bd90967078f8875ad4883a20cf9d52cb6d7e0eb892",
+      "sha256": "e878e6b56de31d7b64536a1df798ea16b54c682a49066d4b8c8928cccac5fea5",
       "lines": [
        1,
-       83
+       201
       ]
      }
     ]
@@ -870,7 +876,7 @@
  },
  "summary": {
   "total": 62,
-  "proven": 34,
-  "unproven": 28
+  "proven": 35,
+  "unproven": 27
  }
 }

@@ -76,15 +76,18 @@ carries two always-run unit tests in `src/nvrtc_compat/pin_policy_tests.rs`, no
 
 - `pinned_select_attempts_only_the_pin` -- passes the pin and a discovered
   candidate to the seam with a compile closure that records every attempted
-  path and fails, and a `try_ptx` that would accept. Asserts the attempt list is
-  exactly `[pin]` and the refusal names the pin, "discovered candidates were
-  not tried" and "first-only pin policy".
-- `unpinned_select_starts_at_first_and_stops_on_accept` -- with `pinned: None`,
-  asserts the first candidate is attempted, accepted and returned with no
-  second attempt.
+  path and fails, and a `try_ptx` that panics if reached. Asserts the attempt
+  list is exactly `[pin]` and the refusal names the pin, "discovered candidates
+  were not tried" and "first-only pin policy".
+- `unpinned_select_tries_the_next_candidate_after_a_failure` -- with
+  `pinned: None`, injects a compile failure for each candidate and asserts the
+  compile order is newest first, then the next, with both blockers retained.
 
-The fake closures prove the control flow only (D-REV-2 fail-closed framing):
-they stand in for no real-library selection and no device acceptance.
+The fake closures inject failures only (td-01, D-REV-2): no always-run test
+asserts a compiled PTX or an accepted candidate. The driver-rejection-then-
+acceptance half needs a real compiler and a real device and is `NOT_RUN`; the
+success-yielding companion test this section previously named was removed under
+td-01.
 
 ## Documentation alignment
 

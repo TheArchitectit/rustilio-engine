@@ -13,7 +13,7 @@ cargo-driven proof was executed and no row may be closed by plan text.
 
 ## Always-run seam test
 
-- [ ] Add `src/nvrtc_compat/pin_policy_tests.rs` (86 lines) with `pinned_select_attempts_only_the_pin` and the companion `unpinned_select_starts_at_first_and_stops_on_accept`, declared `#[cfg(test)] mod pin_policy_tests` in `src/nvrtc_compat/mod.rs:336-337`, no `#[ignore]`, no real library and no device. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
+- [ ] Add `src/nvrtc_compat/pin_policy_tests.rs` with `pinned_select_attempts_only_the_pin` and the companion `unpinned_select_tries_the_next_candidate_after_a_failure`, declared `#[cfg(test)] mod pin_policy_tests` in `src/nvrtc_compat/mod.rs:336-337`, no `#[ignore]`, no real library and no device. Both double closures inject failures only (td-01); the success-yielding acceptance companion was removed under td-01 and the driver-rejection-then-acceptance half is `NOT_RUN`. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
 
 ## Addendum and gap record
 

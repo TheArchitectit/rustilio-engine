@@ -164,7 +164,7 @@ explicit **proposed falsification** is given instead of guessing a test name.
 | `drv-sel-01` Explicit CUDA request fails closed | `tests/driver.rs::enforce_fails_closed_only_when_an_assertion_was_made`, `tests/cli.rs::cuda_is_explicitly_unavailable_in_cpu_only_build` | inspected (policy tests; no CUDA-failure hardware run) |
 | `drv-sel-02` CPU is never substituted for an unavailable CUDA backend | `tests/driver.rs::resolve_from_rejects_a_forced_mismatch`, `tests/cli.rs::cuda_is_explicitly_unavailable_in_cpu_only_build` | inspected |
 | `drv-sel-03` Selection is explicit in the build | `tests/cli.rs::cuda_is_explicitly_unavailable_in_cpu_only_build`, `native_text_requires_both_features` | inspected |
-| `drv-sel-04` Probe reports only observed runtime facts | `tests/driver.rs` (`detect_uses_only_the_first_banner_line`, `resolve_from_reads_the_injected_sources_not_the_host`, `unrecognised_banner_is_unknown_not_guessed`, `detail_strips_control_bytes_not_just_newlines`) | inspected (16 injected-source unit cases) |
+| `drv-sel-04` Probe reports only observed runtime facts | `tests/driver.rs` (`detect_uses_only_the_first_banner_line`, `resolve_from_unset_value_is_auto_on_the_real_sources`, `unrecognised_banner_is_unknown_not_guessed`, `detail_strips_control_bytes_not_just_newlines`) | inspected (injected-source and real-source unit cases) |
 | `drv-sel-05` Probe failure is distinguishable from parity failure | No dedicated test. Proposed falsification: force a probe error and assert no `CUDA parity PASS` line is emitted. | inspected source ordering (`check_cuda`) — unverified end-to-end |
 | `drv-sel-06` Selection performs no host driver mutation | `tests/driver_lane_policy.rs::workflows_and_scripts_never_install_or_load_a_driver` | inspected |
 

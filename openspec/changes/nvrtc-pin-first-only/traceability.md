@@ -10,10 +10,10 @@ row would need to close, and no row is closed by plan text.
 
 | Requirement | Task rows | Evidence class needed | Disposition |
 | --- | --- | --- | --- |
-| nvrtc-sel-01 multi-generation compilation, no-pin scope | `select` unpinned branch; `unpinned_select_starts_at_first_and_stops_on_accept` | measured (`cargo test --locked --features cuda`) | open |
+| nvrtc-sel-01 multi-generation compilation, no-pin scope | `select` unpinned branch; `unpinned_select_tries_the_next_candidate_after_a_failure` | measured (`cargo test --locked --features cuda`); compile-failure ordering only, the driver-acceptance half is `NOT_RUN` | open |
 | nvrtc-sel-02 explicit override, first-only in both paths | runtime `select` branch; seam attempt list from `pinned`; pinned refusal | measured (`cargo test --locked --features cuda`) | open |
 | nvrtc-sel-02 pinned-failure scenario | pinned refusal row; `pinned_select_attempts_only_the_pin` | measured (offline seam test) | open |
-| nvrtc-sel-02 unpinned-iteration scenario | `unpinned_select_starts_at_first_and_stops_on_accept` | measured (offline seam test) | open |
+| nvrtc-sel-02 unpinned-iteration scenario | `unpinned_select_tries_the_next_candidate_after_a_failure` | measured (offline seam test); compile-failure ordering only | open |
 
 The exit is implemented on code at this commit, but no disposition changes: a
 row closes only on its measured evidence, and builds-paused leaves every
@@ -33,7 +33,8 @@ cargo-driven proof `NOT_RUN`.
   byte-identical to before.
 - **Doc alignment:** module doc (`src/nvrtc_compat/mod.rs:11-14`), `select` doc
   (`:228-240`), runtime call-site comment (`src/cuda.rs:106-112`).
-- **Tests:** `src/nvrtc_compat/pin_policy_tests.rs` (86 lines), declared at
+- **Tests:** `src/nvrtc_compat/pin_policy_tests.rs` (two failure-only seam
+  tests), declared at
   `src/nvrtc_compat/mod.rs:336-337`.
 
 ## Named gaps

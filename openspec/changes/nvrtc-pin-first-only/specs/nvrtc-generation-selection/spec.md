@@ -33,5 +33,5 @@ When `RUSTILIO_NVRTC` is set the pinned library SHALL be the whole candidate set
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| nvrtc-sel-01 | PARTIAL | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs` (`unpinned_select_tries_the_next_candidate_after_a_rejection`: with no pin, newest-first, the next candidate compiled only after the injected `try_ptx` rejection, the accepted PTX used; a real driver rejection is device-gated) |
+| nvrtc-sel-01 | PARTIAL | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs` (`unpinned_select_tries_the_next_candidate_after_a_failure`: with no pin, newest-first compile order, the next candidate compiled only after the previous failure, every blocker retained). Does NOT cover the driver-rejection-then-acceptance half: a double may not supply a compiled PTX or an accepted candidate (td-01), so that half needs a real compiler and device and is `NOT_RUN` |
 | nvrtc-sel-02 | DONE | `src/nvrtc_compat/mod.rs` | `src/nvrtc_compat/pin_policy_tests.rs`, `src/nvrtc_compat/mod.rs` (failing-pin refusal asserted directly; accepted-pinned-PTX consumption is ordering-only in `mod.rs` tests) |
