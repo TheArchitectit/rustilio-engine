@@ -12,6 +12,14 @@ else
   exit 2
 fi
 
+if [[ -f scripts/check-openspec-sync.py ]]; then
+  sync_rc=0
+  python3 -B scripts/check-openspec-sync.py --repo . || sync_rc=$?
+  if [[ $sync_rc -ne 0 && $sync_rc -ne 3 ]]; then
+    exit "$sync_rc"
+  fi
+fi
+
 cargo fmt --all -- --check
 cargo test --locked
 cargo test --locked --all-features

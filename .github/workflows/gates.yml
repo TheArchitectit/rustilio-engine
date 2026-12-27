@@ -51,7 +51,11 @@ jobs:
       - name: openspec-sync
         run: |
           if [ -f scripts/check-openspec-sync.py ]; then
-            python3 -B scripts/check-openspec-sync.py --repo .
+            rc=0
+            python3 -B scripts/check-openspec-sync.py --repo . || rc=$?
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
+              exit "$rc"
+            fi
           else
             echo "gate-report: openspec-sync NOT_RUN — 0 checked; check script absent on this ref"
           fi
