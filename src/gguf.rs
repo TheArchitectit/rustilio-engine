@@ -1,3 +1,4 @@
+// spec: inkling2-packed-moe-01, qwen36-gguf-foundation-01
 //! Bounded little-endian GGUF v3 indexing and a small checked GGML row reader.
 use crate::{Backend, Error, Matrix, PreparedMatvec, Result};
 use candle_core::quantized::{GgmlDType, ggml_file::qtensor_from_ggml};
