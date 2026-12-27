@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T21:21:20Z",
+ "generated": "2026-12-27T21:48:55Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -122,7 +122,7 @@
     "sources": [
      {
       "path": "tests/fleet_image_policy.rs",
-      "sha256": "d3f18075c7bc42acbe92fbdd34a88109a6216a4af515024aeb9243c24eeee2f8",
+      "sha256": "a02f5e73f049250685f4dadbdd4652da92bbe9ffee3e6d65f31e5ec4d6d10953",
       "lines": [
        1
       ]
