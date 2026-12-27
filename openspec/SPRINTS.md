@@ -357,6 +357,22 @@ Owner rulings (engineering owner, 2026-12-25):
   (that stays on the Ada cell under a supervised window), and any capacity or
   fit claim beyond this cell's own measurements. Evidence records use the
   host-class label "the GA107M early-testing cell" (D-REV-1).
+- **O-REV-12** (standard support class, 2026-12-27) — The GA107M-class laptop
+  GPU (the GeForce RTX 3050 Ti Laptop / 4 GiB class of entry NVIDIA laptop
+  graphics, the class in wide global use) is adopted as a **standard support
+  class** of the engine, on the owner's rationale: "likely a lot of this class
+  laptops in use globally". The engine's beyond-card design is the main fit for
+  this class — an 8 GB-class model on a 4 GB card is the mainstream case, not
+  the edge case. Consequences, all forward-looking and none a claim:
+  the workload contracts gain a standard-laptop class (small owned families:
+  M-13 Qwen3.8 2B, the compact decoders when sourced, the IQ2/IQ3 builds) with
+  its own envelope and cells; the measurement lanes record the class as
+  `GA107M standard-laptop` cell labels; and the README may claim standard-
+  laptop support only after this class's own measurements exist (no fit, speed
+  or support claim ahead of measurement — the standing rule). The class joins
+  the cell taxonomy beside the Ada qualification cell, the Pascal G2 control
+  cell and the GA107M early-testing cell (O-REV-9/11, D-REV-3); cells are never
+  cross-credited.
 
 ## Starting a new active change
 
