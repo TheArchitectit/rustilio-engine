@@ -22,6 +22,8 @@ fi
 
 python3 -B scripts/slice_ledger.py check
 
+python3 -B tests/gen_floors.py
+
 cargo fmt --all -- --check
 cargo test --locked
 cargo test --locked --all-features

@@ -1,9 +1,11 @@
 {
   "test_nvdriver_redaction": 7,
   "test_nvdriver_sync": 60,
+  "test_openspec_sync": 11,
   "test_prevention": 6,
   "test_prevention_gate": 15,
   "test_product_plan": 30,
   "test_release": 31,
+  "test_slice_ledger": 13,
   "test_topology_hygiene": 9
 }
