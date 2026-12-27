@@ -172,7 +172,9 @@ Header split metadata (bounded read) declares `split.count` 3 with `split.no` 0,
 
 ## 5. Not ratified by this record
 
-- D-LI-04 (admission and context tier), D-LI-05 (GPU host, window and safety),
+- D-LI-05 (GPU host, window and safety — the cells are approved under O-REV-9/11/12;
+  the P5 window question stays open), D-LI-05b note: D-LI-04 (admission and context
+  tier) is RATIFIED 2026-12-27 (8k primary / 32k stress) and is not in this list,
   D-LI-06 (GPU envelope in a release claim), D-LI-07 (alternate-driver HOLD),
   D-LI-08 (expansion order), D-LI-09 (packaging and redistribution) and D-LI-10
   (parent active/archive) remain **undecided**.
