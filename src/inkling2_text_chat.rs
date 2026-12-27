@@ -1,3 +1,4 @@
+// spec: inkling2-text-chat-prompt-01, inkling2-text-chat-prompt-02, inkling2-text-chat-prompt-03
 //! Text-only prompt construction for the pinned Inkling-2-Mini assets.
 //!
 //! This module does not select a model, execute a prompt, or apply a tool or

@@ -1,3 +1,4 @@
+// spec: inkling2-first-core-global-01, inkling2-first-core-static-01, inkling2-first-core-visit-01, inkling2-first-pass-completion-01, inkling2-global-prelude-01, inkling2-layer-zero-01, inkling2-layer-zero-02, inkling2-second-core-block-boundary-01, inkling2-static-prelude-01, inkling2-static-prelude-02
 //! Checked physical Inkling prelude layers and their causal state transaction.
 //! The first layer, static segment, isolated global layer, and complete prelude
 //! can be tested together without entering the loop or creating a model session.

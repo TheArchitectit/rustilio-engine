@@ -1,3 +1,4 @@
+// spec: inkling2-full-output-head-01, inkling2-sampled-output-head-01
 //! Isolated Inkling-2-Mini CPU-layout output operators for the external GGUF.
 //!
 //! Inputs are caller-supplied output-depth states, not a coda or generation session.

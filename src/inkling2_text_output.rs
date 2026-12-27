@@ -1,3 +1,4 @@
+// spec: inkling2-text-output-dialect-01, inkling2-text-output-dialect-02
 //! Token-aware text and reasoning events for one Inkling-2-Mini reply.
 //!
 //! This adapter parses the tested text-only subset. It does not serve an API,

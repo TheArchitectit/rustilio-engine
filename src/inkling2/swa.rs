@@ -1,3 +1,4 @@
+// spec: inkling2-first-swa-01, inkling2-first-swa-02
 //! Packed Inkling-2 Mini static sliding and bounded global prelude and core attention.
 //!
 //! No model/session interface: a successful step returns the attention branch,

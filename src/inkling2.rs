@@ -1,3 +1,4 @@
+// spec: inkling2-packed-moe-02
 //! Checked Inkling-2 Mini routed MLP transform from packed external GGUF weights.
 //!
 //! The caller supplies one already-normalized activation. This is not a full

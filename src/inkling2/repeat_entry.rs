@@ -1,3 +1,4 @@
+// spec: inkling2-repeat-entry-controller-01
 //! Stateless first repeat-entry messages and four folded layer-six controllers.
 //! This does not run attention, open a second-pass cache, or produce a token.
 use super::{

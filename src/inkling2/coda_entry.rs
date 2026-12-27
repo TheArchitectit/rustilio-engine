@@ -1,3 +1,4 @@
+// spec: inkling2-coda-continuation-01, inkling2-coda-entry-01, inkling2-coda-exit-01, inkling2-coda-head-link-01, inkling2-coda-q8-01, inkling2-coda-tail-static-01
 //! Controlled Inkling coda visits for physical layers 18 through 23.
 //! This operator accepts explicit predecessor banks and does not run repeated passes.
 use super::{
