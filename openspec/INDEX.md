@@ -48,7 +48,7 @@ Every published capability and requirement is linked to its canonical specificat
 
 ## Active changes
 
-62 active changes are cataloged from their change directories.
+63 active changes are cataloged from their change directories.
 
 | Change | Links |
 |---|---|
@@ -114,6 +114,7 @@ Every published capability and requirement is linked to its canonical specificat
 | Session-resident FP32 activations (`session-resident-activations`) | [proposal](changes/session-resident-activations/proposal.md) · [tasks](changes/session-resident-activations/tasks.md) · [design](changes/session-resident-activations/design.md) · [traceability](changes/session-resident-activations/traceability.md) · [delta: resident-fp32-pipeline/spec](changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md) |
 | First real checkpoint on the shared engine (`smollm2-cpu`) | [proposal](changes/smollm2-cpu/proposal.md) · [tasks](changes/smollm2-cpu/tasks.md) · [design](changes/smollm2-cpu/design.md) · [traceability](changes/smollm2-cpu/traceability.md) · [delta: smollm2-cpu/spec](changes/smollm2-cpu/specs/smollm2-cpu/spec.md) |
 | Establish full Strata parity as a program (`strata-parity-baseline`) | [proposal](changes/strata-parity-baseline/proposal.md) · [tasks](changes/strata-parity-baseline/tasks.md) · [design](changes/strata-parity-baseline/design.md) · [traceability](changes/strata-parity-baseline/traceability.md) · [delta: parity-evidence/spec](changes/strata-parity-baseline/specs/parity-evidence/spec.md) |
+| Proposal: validator-conformance corrections (`validator-conformance-corrections`) | [proposal](changes/validator-conformance-corrections/proposal.md) · [tasks](changes/validator-conformance-corrections/tasks.md) · [design](changes/validator-conformance-corrections/design.md) · [traceability](changes/validator-conformance-corrections/traceability.md) · [OpenSpec metadata](changes/validator-conformance-corrections/.openspec.yaml) |
 
 ## Archived changes
 

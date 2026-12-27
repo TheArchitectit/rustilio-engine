@@ -1,0 +1,8 @@
+schema: spec-driven
+created: 2026-12-27
+# Structural conformance corrections across existing packages (the
+# external-audit-wave3-corrections model): no requirement of this package's own
+# is added, removed or restated — the work edits existing deltas' structure
+# (closure-row placement, scenario extraction), file sizes and four
+# operation-type dispositions, each with attribution in the edited file.
+skip_specs: true
