@@ -1,4 +1,5 @@
 {
+  "test_gate_wiring": 3,
   "test_nvdriver_redaction": 7,
   "test_nvdriver_sync": 60,
   "test_openspec_sync": 11,

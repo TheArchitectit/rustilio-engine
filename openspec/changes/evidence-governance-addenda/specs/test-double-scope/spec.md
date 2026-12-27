@@ -69,8 +69,8 @@ A fixture that impersonates a runtime component — a driver, device, server, se
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| td-01 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | NOT_RUN — no test audits test doubles; the prevention tests cover the failure registry and driver-marked workflows only, and Wave 3.1-3.2 is open |
-| td-02 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | NOT_RUN — no test audits test-double seams or production double selection; Wave 3.1-3.3 is open |
-| td-03 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | NOT_RUN — no test audits where doubles and fault fixtures live; Wave 3.1-3.3 is open |
+| td-01 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | NOT_RUN — doubles still demonstrate passing paths (the driver probe fake yields a successful resolve; the NVRTC fake compile returns Ok), so no test can assert the refusal-only rule until Wave 3.1-3.2 converts them |
+| td-02 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` (`doubles_implement_a_seam_the_production_type_exposes`, `production_cannot_select_a_double`: the ProbeSources/NvrtcSources seams exist in src and the doubles implement those exact traits; no production file names a double; covers the preflight seams, not every seam in the tree) |
+| td-03 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` (`every_double_type_is_defined_under_tests`: no double type under src, every double type under tests, fault fixtures under tests; the test-only fake functions in cfg(test) modules under src are outside the assertion and stay open) |
 | td-04 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | NOT_RUN — no test audits whether a claim rests on a double; Wave 3.2 is open |
 | td-05 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | NOT_RUN — no test audits impersonating fixtures or their removal; Wave 3.1-3.2 is open |

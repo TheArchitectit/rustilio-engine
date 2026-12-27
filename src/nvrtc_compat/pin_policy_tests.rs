@@ -59,6 +59,60 @@ fn pinned_select_attempts_only_the_pin() {
     );
 }
 
+/// nvrtc-sel-01: the newest candidate is tried first; when its PTX is rejected
+/// the next candidate is compiled and its accepted PTX is the one used. The
+/// rejection is injected through `try_ptx` (the device-load seam), so no GPU is
+/// needed to prove the ordering; a real driver rejection is device-gated.
+// spec: nvrtc-sel-01
+#[test]
+fn unpinned_select_tries_the_next_candidate_after_a_rejection() {
+    let newest = PathBuf::from("/disc/a/libnvrtc.so.13");
+    let older = PathBuf::from("/disc/b/libnvrtc.so.12");
+    let candidates = vec![newest.clone(), older.clone()];
+    let mut compiled: Vec<PathBuf> = Vec::new();
+    let mut tried: Vec<PathBuf> = Vec::new();
+    let (winner, used) = {
+        let mut compile = |path: &Path, _source: &str, _arch: &str| {
+            compiled.push(path.to_owned());
+            Ok::<_, Error>(fake_compiled(path))
+        };
+        let mut try_ptx = |candidate: &Compiled| {
+            tried.push(candidate.path.clone());
+            if candidate.path == newest {
+                // The newest toolkit emits a PTX ISA this driver rejects.
+                Err("driver rejected PTX: unsupported PTX version".to_owned())
+            } else {
+                Ok(candidate.ptx.clone())
+            }
+        };
+        select_from(
+            &candidates,
+            "void k() {}",
+            "compute_89",
+            &mut compile,
+            &mut try_ptx,
+            None,
+        )
+        .expect("the older candidate is accepted after the newest is rejected")
+    };
+    assert_eq!(
+        compiled,
+        vec![newest.clone(), older.clone()],
+        "compiles newest first, then the next generation"
+    );
+    assert_eq!(
+        tried,
+        vec![newest.clone(), older.clone()],
+        "tries the next candidate only after the newest is rejected"
+    );
+    assert_eq!(winner.path, older, "the accepted candidate is the one used");
+    assert_eq!(
+        used,
+        fake_compiled(&older).ptx,
+        "the accepted PTX, not the rejected one, is returned"
+    );
+}
+
 #[test]
 fn unpinned_select_starts_at_first_and_stops_on_accept() {
     let first = PathBuf::from("/disc/a/libnvrtc.so.13");

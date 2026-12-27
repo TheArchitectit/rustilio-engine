@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T05:58:59Z",
+ "generated": "2026-12-27T06:07:27Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -10,11 +10,29 @@
    },
    "gate-wire-02": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/test_gate_wiring.py",
+      "sha256": "068ada3b063a8a21bc9577cd950f1545ab1e1c11b23668c7f76058e5a043d38a",
+      "lines": [
+       8,
+       99
+      ]
+     }
+    ]
    },
    "gate-wire-03": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/test_gate_wiring.py",
+      "sha256": "068ada3b063a8a21bc9577cd950f1545ab1e1c11b23668c7f76058e5a043d38a",
+      "lines": [
+       8,
+       73
+      ]
+     }
+    ]
    },
    "gate-wire-04": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
@@ -50,7 +68,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
+      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
       "lines": [
        2
       ]
@@ -76,7 +94,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
+      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
       "lines": [
        2
       ]
@@ -133,7 +151,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
+      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
       "lines": [
        2
       ]
@@ -145,7 +163,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
+      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
       "lines": [
        2
       ]
@@ -471,7 +489,16 @@
   "evidence-envelope": {
    "ev-env-01": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/test_topology_hygiene.py",
+      "sha256": "e814d289163ec4215a5603a0ed7d21da2fb84990ca691a3a2a5bfcd63afeb8d7",
+      "lines": [
+       80,
+       100
+      ]
+     }
+    ]
    },
    "ev-env-02": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
@@ -632,9 +659,9 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
+      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
       "lines": [
-       106
+       127
       ]
      },
      {
@@ -642,6 +669,13 @@
       "sha256": "68e16d6c1a9f63fa63364f07babd633322e8e62b348b3835de46996e5e1b36d4",
       "lines": [
        23
+      ]
+     },
+     {
+      "path": "src/nvrtc_compat/pin_policy_tests.rs",
+      "sha256": "60bff822c1fcc5fee7c5da46aaa44c6a4a95ca320fe0dbf1fa6ea7f8c3fbbb66",
+      "lines": [
+       66
       ]
      }
     ]
@@ -651,9 +685,9 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
+      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
       "lines": [
-       106
+       127
       ]
      },
      {
@@ -672,7 +706,7 @@
      },
      {
       "path": "src/nvrtc_compat/pin_policy_tests.rs",
-      "sha256": "6efd3a0cc45cdfa08df0f4a0cbf2a78d30c6538333400ff0c1f9ffb142830541",
+      "sha256": "60bff822c1fcc5fee7c5da46aaa44c6a4a95ca320fe0dbf1fa6ea7f8c3fbbb66",
       "lines": [
        16
       ]
@@ -684,9 +718,11 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
+      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
       "lines": [
-       106
+       28,
+       127,
+       455
       ]
      }
     ]
@@ -696,9 +732,9 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c1cbb51a0474adcef31745b672a9cf39692aa6b269d9e65eb081b1910cbf171e",
+      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
       "lines": [
-       106
+       127
       ]
      },
      {
@@ -789,11 +825,30 @@
    },
    "td-02": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/double_scope_policy.rs",
+      "sha256": "9bee34c1a3b682e5128190bd90967078f8875ad4883a20cf9d52cb6d7e0eb892",
+      "lines": [
+       1,
+       117,
+       156
+      ]
+     }
+    ]
    },
    "td-03": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/double_scope_policy.rs",
+      "sha256": "9bee34c1a3b682e5128190bd90967078f8875ad4883a20cf9d52cb6d7e0eb892",
+      "lines": [
+       1,
+       83
+      ]
+     }
+    ]
    },
    "td-04": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
@@ -808,7 +863,7 @@
  },
  "summary": {
   "total": 62,
-  "proven": 29,
-  "unproven": 33
+  "proven": 34,
+  "unproven": 28
  }
 }

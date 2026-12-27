@@ -84,7 +84,7 @@ Every claim SHALL carry exactly one evidence class: measured, inspected, inferre
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| ev-env-01 | RECORD | `CONTRIBUTING.md`, `docs/GPU-PLAN.md` | NOT_RUN — docs-only governance rule enforced at review; no executable test exists (the privacy sweep is procedure, not a test) |
+| ev-env-01 | RECORD | `CONTRIBUTING.md`, `docs/GPU-PLAN.md` | `tests/test_topology_hygiene.py` (`test_host_identifiers_in_content_and_file_names_are_detected_and_redacted`, `test_local_infra_drop_is_ignored_and_not_scanned`: hostname/private address/DNS/node detected in content and in file names, values redacted, an ignored local infra-info drop not scanned; review-time sanitization and the external infrastructure checkout are procedure, not covered) |
 | ev-env-02 | RECORD | `CONTRIBUTING.md`, `ops/ci/GATES.md` | NOT_RUN — docs-only governance rule enforced at review; no executable test exists |
 | ev-env-03 | RECORD | `docs/ALPHA.md`, `docs/qa/2026-12-24-cuda-device-parity.md`, `docs/qa/2026-12-24-nvrtc-generation-selection.md` | NOT_RUN — docs-only labelling rule applied to retained records; no executable test exists |
 | ev-env-04 | RECORD | `docs/GPU-PLAN.md`, `CONTRIBUTING.md` | NOT_RUN — docs-only acceptance rule; no authorization reference exists and device evidence is hardware-gated; no executable test exists |

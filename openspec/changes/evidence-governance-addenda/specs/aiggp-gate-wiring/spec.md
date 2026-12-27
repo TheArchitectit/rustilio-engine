@@ -95,8 +95,8 @@ The boundary gate SHALL run against the declared product-tiers boundary at `flee
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | gate-wire-01 | PARTIAL | `scripts/run-aiggp-gates.sh`, `.github/workflows/gates.yml` | NOT_RUN — needs the fleet CI runner (not enrolled: wired-unenrolled, no CI gate-report line exists); no executable test asserts the local 30-gate completeness |
-| gate-wire-02 | PARTIAL | `scripts/run-aiggp-gates.sh` | NOT_RUN — no executable conformance test asserts the gate-report contract; the fleet CI runner is not enrolled (wired-unenrolled) |
-| gate-wire-03 | PARTIAL | `scripts/run-aiggp-gates.sh` | NOT_RUN — the not-run monitor is framework-side (untracked overlay) and the fleet CI runner is not enrolled; no executable test asserts NOT_RUN reason handling |
+| gate-wire-02 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` (`test_every_gate_report_matches_the_uniform_contract`: uniform `gate-report: <name> <result> — <N> checked; … (subject sha256:…, standard sha256:…)` shape, zero checked ⇒ NOT_RUN; asserts the absent-framework run, OK/FAIL lines need the enrolled runner) |
+| gate-wire-03 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` (`test_absent_framework_reports_every_gate_with_a_named_reason`: every declared gate plus rust-warnings reported NOT_RUN naming DEVGATE_ROOT, no silent drop, no placeholder reason; the framework not-run-monitor itself is an untracked overlay) |
 | gate-wire-04 | PARTIAL | `ops/ci/fleet-image/Containerfile` | NOT_RUN — the fleet runner image is not built at this head (build-hold; Wave 5.8 and 5.10); its fail-closed assertions run only at image build and no runner is enrolled |
 | gate-wire-05 | PARTIAL | `scripts/run-aiggp-gates.sh`, `fleet-manager/manifest.json` | NOT_RUN — the boundary gate is framework-side (untracked overlay) and the fleet CI runner is not enrolled; no executable test asserts the boundary declaration |
 

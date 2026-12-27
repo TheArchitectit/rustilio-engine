@@ -19,6 +19,27 @@ fn cuda_error(stage: &'static str) -> impl FnOnce(cudarc::driver::DriverError) -
     move |err| Error::Backend(format!("CUDA {stage}: {err:?}"))
 }
 
+/// Render `Cuda::description` from the loaded module's identity.
+///
+/// The NVRTC pair is the generation that produced the accepted PTX (the
+/// `compiled.version` `select` returned), not whichever toolkit is newest:
+/// `check-cuda` reports it as `nvrtc=<major>.<minor>` (nvrtc-sel-03). Kept as a
+/// pure function so the string is asserted without a device or a module load.
+// spec: nvrtc-sel-03
+fn describe_device(
+    device: usize,
+    name: &str,
+    capability: (i32, i32),
+    driver: &str,
+    nvrtc: (i32, i32),
+) -> String {
+    let (major, minor) = capability;
+    let (nvrtc_major, nvrtc_minor) = nvrtc;
+    format!(
+        "device {device}: {name}, sm_{major}{minor}, driver={driver}, nvrtc={nvrtc_major}.{nvrtc_minor}"
+    )
+}
+
 /// Compile the exact launch kernels for the Ada parity target.
 ///
 /// This emits the candidate the runtime selection policy would use first
@@ -129,9 +150,12 @@ impl Cuda {
             matvec,
             relu,
             add_input,
-            description: format!(
-                "device {device}: {name}, sm_{major}{minor}, driver={}, nvrtc={nvrtc_major}.{nvrtc_minor}",
-                pre.driver().summary()
+            description: describe_device(
+                device,
+                &name,
+                (major, minor),
+                &pre.driver().summary(),
+                (nvrtc_major, nvrtc_minor),
             ),
         })
     }
@@ -419,3 +443,29 @@ impl PipelineWorkspace for CudaWorkspace<'_> {
 
 // The `dlopen` alias decision table lives in `cuda_soname`'s test module
 // (`cuda_soname::tests`), next to the helper and the bound it documents.
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// nvrtc-sel-03: `check-cuda` reports the generation that produced the
+    /// loaded PTX as `nvrtc=<major>.<minor>`. This asserts the rendered string
+    /// and both version components; the real module load that supplies the
+    /// pair is device-gated and is not covered here.
+    // spec: nvrtc-sel-03
+    #[test]
+    fn description_reports_the_nvrtc_generation() {
+        let text = describe_device(
+            0,
+            "NVIDIA GeForce RTX 4090",
+            (8, 9),
+            "proprietary (proc_version)",
+            (12, 4),
+        );
+        assert!(text.contains("nvrtc=12.4"), "major.minor form: {text}");
+        // The pair is rendered whole at the end of the line: a major-only
+        // truncation would fail the exact suffix.
+        let other = describe_device(1, "NVIDIA A100", (8, 0), "nvdriver (proc_version)", (10, 3));
+        assert!(other.ends_with(", nvrtc=10.3"), "major.minor form: {other}");
+    }
+}

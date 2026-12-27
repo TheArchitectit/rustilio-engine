@@ -77,6 +77,44 @@ class Gate(unittest.TestCase):
         for value in ("runner-01", "192.0.2.9", "db.corp.example", "build-node-3"):
             self.assertNotIn(value, run.stdout + run.stderr)
 
+    # spec: ev-env-01
+    def test_host_identifiers_in_content_and_file_names_are_detected_and_redacted(self):
+        """A tracked hostname, private address, DNS name or node name fails the
+        gate in CONTENT and in the FILE NAME, and no matched value is echoed."""
+        host_name = "logs/192.0.2.7_runner-01_build-node-3_db.corp.example"
+        self.commit(host_name, "clean body\n")
+        self.commit("notes.md", "host db.corp.example is runner-01\n"
+                                "addr 192.0.2.7 on build-node-3\n")
+        run = self.gate("--tree")
+        out = run.stdout + run.stderr
+        self.assertEqual(run.returncode, 1, out)
+        for rule in ("runner", "private-net", "internal-dns", "node"):
+            with self.subTest(rule=rule, where="file name"):
+                self.assertRegex(out, rf"rule={re.escape(rule)} .*\(name\)")
+            with self.subTest(rule=rule, where="content"):
+                self.assertRegex(out, rf"rule={re.escape(rule)} notes\.md:\d+")
+        # Redaction: the gate names the rule and the line, never the value.
+        for value in ("192.0.2.7", "runner-01", "build-node-3", "db.corp.example"):
+            self.assertNotIn(value, out)
+
+    # spec: ev-env-01
+    def test_local_infra_drop_is_ignored_and_not_scanned(self):
+        """The local `infra-info/` drop is excluded by a TRACKED ignore rule and
+        its contents are never scanned or quoted into the report."""
+        self.commit(".gitignore", "infra-info/\n")
+        drop = self.repo / "infra-info" / "hosts.md"
+        drop.parent.mkdir()
+        drop.write_text("host db.corp.example addr 192.0.2.7 runner-01 build-node-3\n",
+                        encoding="utf-8")
+        self.assertEqual(git(self.repo, "check-ignore", "infra-info/hosts.md"),
+                         "infra-info/hosts.md")
+        self.assertEqual(git(self.repo, "ls-files"), ".gitignore\nREADME.md")
+        run = self.gate("--tree")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("OK: no deny-list matches", run.stdout)
+        for value in ("db.corp.example", "192.0.2.7", "runner-01", "build-node-3"):
+            self.assertNotIn(value, run.stdout + run.stderr)
+
     def test_history_keeps_what_the_tree_dropped(self):
         base = git(self.repo, "rev-parse", "HEAD")
         self.commit("n.md", "runner-01\n")
