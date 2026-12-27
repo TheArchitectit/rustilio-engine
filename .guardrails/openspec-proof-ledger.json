@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-26T08:00:39Z",
+ "generated": "2026-12-27T05:58:59Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -31,7 +31,7 @@
     "sources": [
      {
       "path": "tests/test_release.py",
-      "sha256": "3b047423e09becfe8b45bc0078bc999299af7ea3a67b1c0a85819158dc9e007b",
+      "sha256": "59b9e1597fdd0bde7a471dbc765e46e9e4eed45394d1c8624e78015e9df0164f",
       "lines": [
        273,
        355
@@ -178,13 +178,13 @@
      },
      {
       "path": "src/cuda_soname_tests.rs",
-      "sha256": "5c53e146a51c76423120705dc654121a4bcb38a981ea76e429191afb7fe67459",
+      "sha256": "d5e30ee4f0a6086659c7bc4a78a03a0d5c292a2c72d6215c1fa4e9234cbf4ac3",
       "lines": [
-       58,
-       112,
-       143,
-       177,
-       231
+       74,
+       131,
+       162,
+       197,
+       253
       ]
      }
     ]
@@ -198,7 +198,7 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
       ]
@@ -210,18 +210,18 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
       "lines": [
-       177,
-       193,
-       203
+       180,
+       206,
+       216
       ]
      }
     ]
@@ -231,26 +231,26 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
       "lines": [
-       203,
-       251,
-       261
+       216,
+       267,
+       277
       ]
      },
      {
       "path": "tests/preflight_bin_test.rs",
-      "sha256": "da35269ed841d2ef4a868f9777544226c395b80002f60f26ed0bb62988c61114",
+      "sha256": "8039b38b5c53f911e433c6d04cdbda6429e54ff710d3f7f68d9209f31155927b",
       "lines": [
        61,
-       77
+       82
       ]
      }
     ]
@@ -260,24 +260,24 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
       "lines": [
-       251,
-       293,
-       316,
-       332
+       267,
+       309,
+       332,
+       348
       ]
      },
      {
       "path": "tests/preflight_bin_test.rs",
-      "sha256": "da35269ed841d2ef4a868f9777544226c395b80002f60f26ed0bb62988c61114",
+      "sha256": "8039b38b5c53f911e433c6d04cdbda6429e54ff710d3f7f68d9209f31155927b",
       "lines": [
        61
       ]
@@ -289,7 +289,7 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
       ]
@@ -303,9 +303,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
       "lines": [
-       217
+       230
       ]
      }
     ]
@@ -315,28 +315,28 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
       "lines": [
-       177,
-       193,
-       217,
-       227,
-       238,
+       180,
+       206,
+       230,
+       240,
        251,
-       261,
-       293,
-       316,
+       267,
+       277,
+       309,
        332,
-       415,
-       457,
-       472
+       348,
+       434,
+       476,
+       491
       ]
      }
     ]
@@ -346,21 +346,21 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
       "lines": [
-       348
+       364
       ]
      },
      {
       "path": "tests/preflight_bin_test.rs",
-      "sha256": "da35269ed841d2ef4a868f9777544226c395b80002f60f26ed0bb62988c61114",
+      "sha256": "8039b38b5c53f911e433c6d04cdbda6429e54ff710d3f7f68d9209f31155927b",
       "lines": [
        30
       ]
@@ -372,16 +372,16 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
       "lines": [
-       415
+       434
       ]
      }
     ]
@@ -391,17 +391,17 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
       "lines": [
-       293,
-       332
+       309,
+       348
       ]
      }
     ]
@@ -411,27 +411,27 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
       "lines": [
-       177,
-       193,
-       203,
-       217,
-       251,
-       261,
-       293,
-       316,
+       180,
+       206,
+       216,
+       230,
+       267,
+       277,
+       309,
        332,
-       415,
-       457,
-       472
+       348,
+       434,
+       476,
+       491
       ]
      }
     ]
@@ -441,16 +441,16 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
       ]
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "8712273e97402b7b09d1852498ee91d80668607f98e3ed5c3e6d2f643444e9d8",
+      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
       "lines": [
-       377
+       396
       ]
      }
     ]
@@ -460,7 +460,7 @@
     "sources": [
      {
       "path": "src/driver/preflight.rs",
-      "sha256": "cf9d4c4b410322400c8f2620b31df667c6843bf21f368d27d592b044e0ea84ea",
+      "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
       ]
@@ -672,7 +672,7 @@
      },
      {
       "path": "src/nvrtc_compat/pin_policy_tests.rs",
-      "sha256": "9d0393115d16810e6ba01ddc5ab6ed6fc42a947c0fc8ea412b99e071f0737f12",
+      "sha256": "6efd3a0cc45cdfa08df0f4a0cbf2a78d30c6538333400ff0c1f9ffb142830541",
       "lines": [
        16
       ]
