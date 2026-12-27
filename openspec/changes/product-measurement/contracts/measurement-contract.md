@@ -34,8 +34,9 @@ as SL-0001:
 | Evidence tree | `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`; tree `fadc8872b0e10858efb96555345068954fee97d8`; 2026-12-25 02:15:35Z | The immutable P0.1 baseline |
 | Docs-only successor | `258b785db9ba3a2cedd95996c3157655021e5675`; tree `2ffc8446403a1d22cc9d2a7122e740ae07e8c273` | Snapshot/review evidence only; **not** baseline |
 
-The P0.1b portfolio manifest was accepted as SL-0002 at integration
-`1c138bc84bfbcafa3a6ccc56f1bfb440c55cd2ee`; its own provenance statement says it
+The P0.1b portfolio manifest was accepted as SL-0002 at
+`87b52e4873914743192588f0c2b6be2e1fe49a1e` (`1c138bc84bfbcafa3a6ccc56f1bfb440c55cd2ee`
+is SL-0001's integration); its own provenance statement says it
 restates no pin. The inherited facts are `inspected`; a document is not a
 measurement. This contract re-derives no pin, moves no pin and treats no review
 document, working tree or snapshot as baseline.
