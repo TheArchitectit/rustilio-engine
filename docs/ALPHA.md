@@ -5,6 +5,11 @@ line `f077294` and the research line `1425ee1`; `f077294` is not the merged
 head. This page is a starting guide, not a release notice and not a scope
 expansion. It approves no sprint, task or decision.
 
+Product inference is GPU-only on open GGUF weights, with RAM and SSD as staging
+tiers inside a run. Every CPU result on this page is test-phase evidence
+(fixtures, prototypes or the independent oracle), not a product backend,
+serving mode or fallback.
+
 ## Where the work starts
 
 The first milestone is to define and review the P0 evidence in the proposed
@@ -80,15 +85,17 @@ state which measurements a future change actually re-ran.
 
 ## Run the default checks
 
-The default path is Linux x86-64. The recorded runs use Rust `1.100.1`; it is
-not an enforced minimum. No GPU or downloaded model is needed, and `--locked`
-uses the committed `Cargo.lock`. From the repository root:
+The default path is Linux x86-64. The recorded runs used Rust `1.100.1`; it is
+not a pin or an enforced minimum — every rebuild takes the live identities
+through the wrapper. No GPU or downloaded model is needed, and `--locked` uses
+the committed `Cargo.lock`. From the repository root, after the
+[per-session setup](../CONTRIBUTING.md#before-every-rebuild):
 
 ```sh
-cargo test --locked
-cargo run --locked -- run cpu bigram
-cargo run --locked -- run cpu residual
-cargo run --locked -- run cpu contextual
+python3 -B scripts/rebuild.py -- cargo test --locked
+python3 -B scripts/rebuild.py -- cargo run --locked -- run cpu bigram
+python3 -B scripts/rebuild.py -- cargo run --locked -- run cpu residual
+python3 -B scripts/rebuild.py -- cargo run --locked -- run cpu contextual
 ```
 
 Expected fixture tokens: `bigram` -> `[1, 2]`, `residual` -> `[2, 1]`,
@@ -121,3 +128,8 @@ workflow under `.github/workflows/` regardless of its trigger; only a relocated
 `.yml.disabled` template outside that directory is allowed. Promotion is a
 separate reviewed decision owned by the sprint registry; see the lane note in
 [`ops/ci/nvdriver-lane/README.md`](../ops/ci/nvdriver-lane/README.md).
+
+CI is wired but unenrolled and unproven: it runs the exact current toolchain
+preinstalled in the image (`RUST_VERSION`, rustc `RUST_COMMIT`, Cargo
+`CARGO_COMMIT`) and installs nothing.
+A green workflow is not evidence until a real run's report lines are recorded.

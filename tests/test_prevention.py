@@ -316,7 +316,7 @@ class ProcessRuleTests(unittest.TestCase):
         self.assertIn("Before changing anything for a slice: bash scripts/claim-set.sh", self.rules)
         self.assertIn("Slice: SL-nnnn", self.rules)
     def test_gates(self):
-        self.assertIn('bash scripts/check-local.sh && DEVGATE_ROOT="$PWD/.devgate" bash scripts/run-aiggp-gates.sh', self.rules)
+        self.assertIn('bash scripts/check-local.sh && DEVGATE_ROOT="$PWD/.devgate" python3 -B scripts/rebuild.py -- bash scripts/run-aiggp-gates.sh', self.rules)
     def test_checkout(self):
         self.assertIn("never share a checkout with another session", self.rules)
         self.assertIn("verify every push by the ref's new sha", self.rules)

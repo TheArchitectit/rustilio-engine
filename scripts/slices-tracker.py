@@ -41,6 +41,8 @@ REBUILD_NOTE = (
     "artifact edges at the owner's direction. SL-0009 (P3.1a), SL-0011 (P3.2a) and "
     "SL-0015 (P5.1a) no longer carry the blanket all-P0 edge; see `dep_notes` in "
     "`registry.jsonl` and the plan revision note in the umbrella `sprint-plan.md`."
+    " GPU-only release readiness (SL-0018) also requires the measured P5.2"
+    " device path (SL-0017); CPU fixtures cannot satisfy this dependency."
 )
 
 REQ_ROW = re.compile(r"^\|\s*(product-[a-z0-9]+-\d+)\s*\|\s*[^|]*\|\s*(SL-\d{4})\s*\|")

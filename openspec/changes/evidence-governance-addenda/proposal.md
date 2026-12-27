@@ -54,8 +54,9 @@ fixed contract instead of re-litigating each point.
     format (D-REV-5).
   - `aiggp-gate-wiring` (`gate-wire-01..05`): the full 30-gate suite runs
     locally and in CI; the uniform gate-report contract; `NOT_RUN` with a named
-    reason instead of a silent drop; the fleet image carries the Rust and gate
-    toolchain; the boundary gate runs against the declared product-tiers
+    reason instead of a silent drop; the fleet image carries the Rust toolchain
+    at the exact per-run stable identity plus the gate toolchain; the boundary
+    gate runs against the declared product-tiers
     boundary (BSD-3-Clause per D-REV-7, declared empty), and a gate whose premise
     truly does not exist reports `NOT_RUN`, never faked (D-REV-6).
 - Add `findings-ledger.md`: one row per finding from the review digest, each
@@ -85,9 +86,9 @@ alternate-driver contract and the hardware are separately approved.
 | D-REV-3 | Pascal GP102 is the research-control cell (G2); the 16 GiB Ada card is the product-qualification cell; never cross-credited | architect | 2026-12-25 |
 | D-REV-4 | A current same-cell nvdriver PASS is a hard requirement of every P5 qualification, additional to the stock controls | architect | 2026-12-25 |
 | D-REV-5 | Every openspec package carries SHA provenance (authored-at tree SHA + pinned full-SHA citations), tracked in `openspec/SHA-PROVENANCE.md` and enforced by the framework's sha256 proof ledger | architect | 2026-12-25 |
-| D-REV-6 | Every gate in the AIGGP suite is wired locally and in CI (green, honest debt, or NOT_RUN with a named reason); the fleet image carries the full Rust and gate toolchain | architect | 2026-12-25 |
+| D-REV-6 | Every gate in the AIGGP suite is wired locally and in CI (green, honest debt, or NOT_RUN with a named reason); the fleet image carries the full Rust toolchain at the exact per-run stable identity and the gate toolchain | architect | 2026-12-25 |
 | D-REV-7 | BSD 3-Clause applied project-wide (LICENSE, Cargo.toml, CONTRIBUTING); the product-tiers boundary is declared empty at `fleet-manager/manifest.json` | architect | 2026-12-25 |
-| O-REV-1 | P5.2 owns device-path second-graph qualification; P6.2a owns the release-envelope (CPU/runtime) one; no cross-credit | engineering owner | 2026-12-25 |
+| O-REV-1 | P5.2 owns device-path second-graph qualification; P6.2a owns its own release-envelope GPU product-path second-graph qualification against the independent CPU oracle; no cross-credit. GPU-only product inference on open GGUF; the CPU side is a test phase only, never a product backend, serving path or fallback | engineering owner | 2026-12-25 |
 | O-REV-2 | The definition of done counts tracked gate inputs only; `.devgate/` runs are optional local extras | engineering owner | 2026-12-25 |
 | O-REV-3 | Docs-only P3.2 exercises use labelled nameplate-plus-margin inputs and never claim observed capacity | engineering owner | 2026-12-25 |
 | O-REV-4 | Evidence classes are exactly measured, inspected, inferred and unverified; NOT_RUN is a disposition | engineering owner | 2026-12-25 |

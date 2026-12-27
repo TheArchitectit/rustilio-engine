@@ -11,10 +11,14 @@ Expansion qualification SHALL run one distinct second graph through the same req
 - **WHEN** the chosen graph produces oracle-matched tokens and completes quality, tool and error cases through the shared contract
 - **THEN** that graph may pass its own expansion gate
 
-P6.2a SHALL be the release-envelope second-graph qualification (CPU/runtime contract plus resource evidence); it SHALL consume nothing from the P5.2 device-path second-graph qualification as credit and SHALL re-run what its own gate names, and where a device claim is made P6.2b SHALL additionally require the P5 rows (O-REV-1).
+P6.2a SHALL be a separate release-envelope rerun on the GPU product path against the independent CPU oracle, with resource evidence; it SHALL consume nothing from the P5.2 device-path second-graph qualification as credit, none SHALL cross back, and it SHALL re-run what its own gate names; P6.2b SHALL additionally require the P5 rows for its device inference tracks (O-REV-1).
 #### Scenario: Forked runtime or header-only pairing
 - **WHEN** the graph needs a separate runtime path, or is paired to drafters or vision by filename or directory proximity
 - **THEN** qualification stops and the graph remains unqualified
+
+#### Scenario: P5.2 second graph offered as credit
+- **WHEN** a P5.2 device-path second-graph result is offered as P6.2a evidence
+- **THEN** the credit is refused and P6.2a reruns its own release envelope against the CPU oracle
 
 #### Closure
 

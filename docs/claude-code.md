@@ -1,31 +1,36 @@
 # Verify a change with Claude Code
 
 This is the maintainer's pass over a change before handoff. The default path
-uses Linux x86-64; the recorded runs use Rust `1.100.1`, which is not an
-enforced minimum. No GPU, CUDA libraries or downloaded weights are needed.
-Dependencies are fetched on the first build; after that the path needs no
-network. Device and pinned-model steps are not part of this pass.
+uses Linux x86-64; the recorded runs used Rust `1.100.1`, which is not a pin or
+an enforced minimum — every rebuild takes the current official stable Rust and
+latest canonical nvdriver identities through the wrapper. No GPU, CUDA
+libraries or downloaded weights are needed. Dependencies are fetched on the
+first build; after that the path needs no network. Device and pinned-model
+steps are not part of this pass. The CPU path is the test phase only; product
+inference is GPU-only on open GGUF.
 
 ## Default check, no hardware
 
 Use a clean checkout of the commit under review, with full Git history, tags
-and Python 3.11+. For a pending tag, follow the [candidate procedure](RELEASING.md).
-From the repository root:
+and Python 3.11+, plus the [per-session clone, writable toolchain and
+`NVDRIVER_SOURCE` setup](../CONTRIBUTING.md#before-every-rebuild). For a pending
+tag, follow the [candidate procedure](RELEASING.md). From the repository root:
 
 ```sh
-bash scripts/check-local.sh
+python3 -B scripts/rebuild.py -- bash scripts/check-local.sh
 ```
 
 That script runs the release gate, formatting, both test suites, Clippy with
-warnings denied, an optimized all-feature build, and the three CPU fixtures. It
-is broader than the CPU fixtures but runs no device command. If you need the
-pieces apart:
+warnings denied, an optimized all-feature build, and the three CPU fixtures;
+it wraps that cargo sequence itself, so the wrapper is invoked once around the
+script. It is broader than the CPU fixtures but runs no device command. If you
+need the pieces apart, wrap each run:
 
 ```sh
-cargo test --locked
-cargo run --locked -- run cpu bigram
-cargo run --locked -- run cpu residual
-cargo run --locked -- run cpu contextual
+python3 -B scripts/rebuild.py -- cargo test --locked
+python3 -B scripts/rebuild.py -- cargo run --locked -- run cpu bigram
+python3 -B scripts/rebuild.py -- cargo run --locked -- run cpu residual
+python3 -B scripts/rebuild.py -- cargo run --locked -- run cpu contextual
 ```
 
 `--locked` uses the committed `Cargo.lock`. The fixtures should print
@@ -42,11 +47,14 @@ python3 -B tests/test_product_plan.py
 
 ## What each result means
 
-A green local gate is a statement about this commit on this toolchain. It is not
+A green local gate is a statement about this commit on the identities the
+wrapper recorded at run start and re-verified after the command. It is not
 hardware acceptance and not a support claim. Run the gate at the head you hand
-off: a pass from an earlier commit is stale. Label every nontrivial claim in the
-change as inspected, measured, inferred or unverified, with the command or path
-that produced it.
+off: a pass from an earlier commit is stale. The nvdriver check names the source
+tree only; the source, an installed module and the running module are distinct.
+Label every nontrivial claim in the change as inspected, measured, inferred or
+unverified, with the command or path that produced it. CI is wired but
+unproven; a green workflow is not evidence until its report lines exist.
 
 ## Device and model evidence
 

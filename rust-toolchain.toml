@@ -1,3 +1,7 @@
+# spec: drv-lane-08
+# Track the current stable channel. scripts/rebuild.py refreshes it locally
+# before every rebuild and CI verifies the preinstalled RUSTUP_TOOLCHAIN; never
+# pin an exact release here.
 [toolchain]
-channel = "1.100.1"
+channel = "stable"
 components = ["rustfmt", "clippy"]

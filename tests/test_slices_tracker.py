@@ -66,6 +66,32 @@ class Generator(unittest.TestCase):
         for sid in reg:
             self.assertTrue(req_map.get(sid), "%s owns no requirement" % sid)
 
+    def test_release_slice_requires_measured_p5(self):
+        # GPU-only product inference (D-LI-06 resolved for the GPU requirement):
+        # P6.1 (SL-0018) consumes P5.2 (SL-0017), which carries P5.1b and P5.1a.
+        reg, _ = tracker.load_registry(tracker.REGISTRY)
+        release = reg["SL-0018"]
+        self.assertIn("SL-0017", release["depends_on"])
+        self.assertIn("P5.2", release["dep_notes"]["SL-0017"])
+        self.assertEqual(set(release["dep_notes"]), set(release["depends_on"]))
+        closure, stack = set(), ["SL-0018"]
+        while stack:
+            sid = stack.pop()
+            if sid in closure:
+                continue
+            closure.add(sid)
+            stack.extend(reg[sid].get("depends_on", []))
+        for sid in ("SL-0015", "SL-0016", "SL-0017"):
+            self.assertIn(sid, closure)
+        # every pre-existing release edge and accepted state is preserved
+        self.assertEqual(
+            [d for d in release["depends_on"] if d != "SL-0017"],
+            ["SL-%04d" % i for i in range(1, 15)])
+        self.assertEqual(reg["SL-0001"]["baseline"]["state"], "accepted")
+        self.assertEqual(reg["SL-0003"]["baseline"]["state"], "accepted")
+        for sid in ("SL-0015", "SL-0016", "SL-0017"):
+            self.assertNotIn("baseline", reg[sid], "%s gained a baseline state" % sid)
+
     def test_ready_matches_tool_semantics(self):
         reg = {
             "SL-1": {"id": "SL-1", "alias": "A", "change": "x", "depends_on": []},

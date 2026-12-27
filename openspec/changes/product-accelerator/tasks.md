@@ -24,12 +24,12 @@ All tasks are proposed and unchecked; none has executed.
 - [ ] 3.1 Specify the backend contract, explicit selection and identity report.
 - [ ] 3.2 Prove a CPU-only build rejects an accelerator request without substitution (off-device).
 - [ ] 3.3 Prove failure paths with injected seams; never trigger a negative test on a device.
-- [ ] 3.4 Gate real-model parity for the primary model (the calibration model was gated in P5.1b); the second graph is gated separately in 3.5.
-- [ ] 3.5 Gate the device-path second-graph qualification on the same runtime and record it separately; release-envelope second-graph qualification is product-release P6.2a, and neither cross-credits.
+- [ ] 3.4 Gate real-model parity for the primary model (the calibration model was gated in P5.1b); this same-cell P5.2 primary qualification is mandatory before P6.1 (D-LI-06 resolved). The second graph is gated separately in 3.5.
+- [ ] 3.5 Gate the device-path second-graph qualification on the same runtime and record it separately; P6.2a is a separate release-envelope rerun on the GPU product path against the independent CPU oracle, and neither cross-credits (O-REV-1).
 - [ ] 3.6 Measure host-to-device and device-to-host transfer per cell: bytes, counts, bandwidth, variance.
 
 ## P5.2b — split plan and rollback
 
-- [ ] 4.1 Write the split plan: placement, peer-access assumptions, failure handling and single-device/CPU rollback.
+- [ ] 4.1 Write the split plan: placement, peer-access assumptions, failure handling and a single-device rollback (the CPU oracle is the test-phase reference of record, never a product fallback).
 - [ ] 4.2 Record the split NOT_RUN with a named blocker, owner and expiry until single-device evidence exists.
 - [ ] 4.3 Keep the alternate kernel driver a separately approved track whose current same-cell PASS is required by every P5 qualification in addition to the stock controls (never replacing them), and keep the ~94 GB / 116.84 GB packs separate 2/5 admission rejects, not cells or P5 tasks; DeepSeek 116.84 GB requires an engram manifest and Ling 8.41 GB is a MoE isolation test, not beyond memory.

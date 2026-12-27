@@ -3,16 +3,18 @@
 #
 # AIGGP gate suite on the rustilio fleet runner (schema aiggp-gate-suite/v1).
 #
-# This workflow wires the same 31-gate suite that scripts/run-aiggp-gates.sh runs
-# locally onto the self-hosted CPU gate runner. It executes the Rust build/test
-# gates the fleet image's toolchain serves, then the full AIGGP suite against the
-# framework checkout the image ships at /opt/devgate.
+# This workflow wires the same gate suite that scripts/run-aiggp-gates.sh runs
+# locally onto the self-hosted CPU gate runner. The guarded rebuild step
+# (scripts/rebuild.py --ci) verifies the preinstalled RUSTUP_TOOLCHAIN and
+# exports its identities and a unique CARGO_TARGET_DIR, then runs one bash -e
+# sequence holding the Rust build/test gates and the full AIGGP suite against
+# the framework checkout the image ships at /opt/devgate. It installs nothing.
 #
 # Runner contract (docs/research/alternate-driver-support/04-ci-runner-infra.md,
 # section 1.1): the rustilio lane carries the labels self-hosted, Linux, X64,
 # the RUSTILIO_GATE_RUNNER variable, fleet. runs-on below lists that documented set. It is the CPU
-# gate label — no card, no device work, no secrets, no deploy. See ops/ci/GATES.md
-# for the reviewed wiring contract and the per-gate local/CI status.
+# gate label — no card, no device work, no secrets beyond the topology deny-list,
+# no deploy. See ops/ci/GATES.md for the reviewed wiring contract.
 #
 # Honesty rules carried from the suite contract:
 #  * Every gate terminates with a "gate-report: <name> <result> — <N> checked; ..."
@@ -50,6 +52,18 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      # Each job gets its own clean full upstream source clone outside the
+      # engine tree. The configured URL is validated by rebuild.py against the
+      # canonical upstream; no shared checkout or private host path is stored
+      # here. This is source-only, never a driver build, install or load.
+      - name: Prepare per-job upstream source
+        run: |
+          source="$RUNNER_TEMP/upstream-source"
+          test ! -e "$source"
+          test -n "${{ vars.RUSTILIO_UPSTREAM_URL }}"
+          git clone --quiet "${{ vars.RUSTILIO_UPSTREAM_URL }}" "$source"
+          printf 'RUSTILIO_SOURCE=%s\n' "$source" >> "$GITHUB_ENV"
+
       # The repo-local framework overlay (PREVENT-SUB-001): run-aiggp-gates.sh
       # derives the layout repo from DEVGATE_ROOT/.., so the framework must sit
       # at $REPO/.devgate for the four layout-rooted scanners (pattern-scan,
@@ -79,30 +93,15 @@ jobs:
       - name: python test floors
         run: python3 -B tests/gen_floors.py
 
-      - name: cargo fmt
-        run: cargo fmt --all -- --check
-
-      - name: cargo test
-        run: cargo test --locked
-
-      - name: cargo test (all features)
-        run: cargo test --locked --all-features
-
-      - name: cargo clippy
-        run: cargo clippy --locked --all-targets --all-features -- -D warnings
-
-      - name: cargo build (release, all features)
-        run: cargo build --locked --release --all-features
-
-      # The suite is DATA at $DEVGATE_ROOT/.guardrails/openspec-gate-suite.json;
-      # the fleet image ships the framework checkout at /opt/devgate and the
-      # overlay step above copies it to $REPO/.devgate (the layout the four
-      # layout-rooted scanners need). No output is written into the repository:
-      # per-gate logs and the fleet report land in a fresh /tmp directory owned
-      # by the script. The deny-list arrives as the same secret the
-      # topology-hygiene workflow enforces with — it is materialized to a temp
-      # file for this step only, never committed, never echoed.
-      - name: AIGGP gate suite
+      # The guarded run: rebuild.py --ci verifies the preinstalled toolchain
+      # (RUSTUP_TOOLCHAIN, no installs, no update), records the engine HEAD and
+      # upstream tip, and rechecks both ends after the sequence. AIGGP is DATA at
+      # $DEVGATE_ROOT/.guardrails/openspec-gate-suite.json; no output is written
+      # into the repository: per-gate logs and the fleet report land in a fresh
+      # /tmp directory owned by the script. The deny-list arrives as the same
+      # secret the topology-hygiene workflow enforces with — it is materialized
+      # to a temp file for this step only, never committed, never echoed.
+      - name: guarded rebuild and gate suite
         env:
           DEVGATE_ROOT: .devgate
           TOPOLOGY_DENYLIST_JSON: ${{ secrets.TOPOLOGY_DENYLIST }}
@@ -112,4 +111,11 @@ jobs:
             trap 'rm -f "$TOPOLOGY_DENYLIST"' EXIT
             printf '%s' "$TOPOLOGY_DENYLIST_JSON" > "$TOPOLOGY_DENYLIST"
           fi
-          bash scripts/run-aiggp-gates.sh
+          python3 -B scripts/rebuild.py --ci --source "$RUSTILIO_SOURCE" -- bash -e -c '
+          cargo fmt --all -- --check
+          cargo test --locked
+          cargo test --locked --all-features
+          cargo clippy --locked --all-targets --all-features -- -D warnings
+          cargo build --locked --release --all-features
+          DEVGATE_ROOT=.devgate bash scripts/run-aiggp-gates.sh
+          '

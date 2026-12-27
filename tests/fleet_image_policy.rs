@@ -1,6 +1,6 @@
 // spec: gate-wire-04
-//! Policy test for `gate-wire-04`: the fleet runner image carries the pinned
-//! Rust and gate toolchain.
+//! Policy test for `gate-wire-04`: the fleet runner image carries the full
+//! per-run Rust toolchain (no permanent version pin) and the gate toolchain.
 //!
 //! The implementer is `ops/ci/fleet-image/REQUIREMENTS.md` (the pin contract)
 //! plus `ops/ci/fleet-image/Containerfile` (the build). Neither is a scanned
@@ -92,11 +92,21 @@ fn required_assertions(tool: &str) -> Option<&'static [&'static str]> {
             "13*",
         ]
     } else if tool.starts_with("rust toolchain") {
-        &["ARG RUST_VERSION=1.100.1", "rustc ${RUST_VERSION} "]
+        &[
+            "ARG RUST_VERSION",
+            "ARG RUST_COMMIT",
+            "ARG CARGO_COMMIT",
+            "'[0-9]+\\.[0-9]+\\.[0-9]+'",
+            "'[0-9a-f]{40}'",
+            "release: ${RUST_VERSION}",
+            "commit-hash: ${RUST_COMMIT}",
+            "commit-hash: ${CARGO_COMMIT}",
+            "ENV RUSTUP_TOOLCHAIN=${RUST_VERSION}-${RUST_TARGET}",
+        ]
     } else if tool.starts_with("rustfmt") {
-        &["--component rustfmt", "grep -q '^rustfmt-'"]
+        &["--component rustfmt", "grep -q '^rustfmt-'", "rustfmt --version"]
     } else if tool.starts_with("clippy") {
-        &["--component clippy", "grep -q '^clippy-'"]
+        &["--component clippy", "grep -q '^clippy-'", "cargo clippy --version"]
     } else if tool.starts_with("rust-src") {
         &["--component rust-src", "grep -q '^rust-src'"]
     } else if tool.starts_with("rust target") {
@@ -170,7 +180,6 @@ fn required_assertions(tool: &str) -> Option<&'static [&'static str]> {
 /// The version pins the contract names, and where the Containerfile must carry
 /// the same value.
 const PIN_PAIRS: &[(&str, &str, &str)] = &[
-    ("**1.100.1**", "RUST_VERSION", "1.100.1"),
     ("**20.20.2**", "NODE_VERSION", "20.20.2"),
     ("**8.30.1**", "GITLEAKS_VERSION", "8.30.1"),
     ("**1.14.3**", "OPENSPEC_VERSION", "1.14.3"),
@@ -222,6 +231,63 @@ fn every_contract_row_has_a_fail_closed_assertion() {
 }
 
 #[test]
+fn rust_toolchain_is_a_per_run_build_arg_not_a_pin() {
+    let requirements = read("ops/ci/fleet-image/REQUIREMENTS.md");
+    let containerfile = read("ops/ci/fleet-image/Containerfile");
+    for line in containerfile.lines() {
+        let line = line.trim();
+        assert!(
+            !line.starts_with("ARG RUST_VERSION=")
+                && !line.starts_with("ARG RUST_COMMIT=")
+                && !line.starts_with("ARG CARGO_COMMIT="),
+            "the Rust toolchain must have no default: {line:?}"
+        );
+    }
+    for needle in ["ARG RUST_VERSION", "ARG RUST_COMMIT", "ARG CARGO_COMMIT"] {
+        assert!(
+            containerfile.contains(needle),
+            "the Containerfile no longer accepts {needle:?}"
+        );
+    }
+    for needle in ["**1.100.1**", "pinned Rust 1.100.1", "1.100.1"] {
+        assert!(
+            !requirements.contains(needle),
+            "REQUIREMENTS.md still pins the Rust version with {needle:?}"
+        );
+    }
+    for needle in ["RUST_VERSION", "RUST_COMMIT", "per-run"] {
+        assert!(
+            requirements.contains(needle),
+            "REQUIREMENTS.md does not name the per-run identity {needle:?}"
+        );
+    }
+}
+
+#[test]
+fn build_arguments_are_validated_before_interpolation() {
+    let containerfile = read("ops/ci/fleet-image/Containerfile");
+    let version_check = containerfile
+        .find("printf '%s' \"${RUST_VERSION}\"")
+        .expect("the version is validated as a shell variable");
+    let commit_check = containerfile
+        .find("printf '%s' \"${RUST_COMMIT}\"")
+        .expect("the rustc commit is validated as a shell variable");
+    let cargo_check = containerfile
+        .find("printf '%s' \"${CARGO_COMMIT}\"")
+        .expect("Cargo's own build commit is validated as a shell variable");
+    let install = containerfile
+        .find("--default-toolchain ${RUST_VERSION}")
+        .expect("the toolchain install uses the per-run version");
+    assert!(version_check < install, "validate RUST_VERSION before interpolation");
+    assert!(commit_check < install, "validate RUST_COMMIT before interpolation");
+    assert!(cargo_check < install, "validate CARGO_COMMIT before interpolation");
+    assert!(
+        !containerfile.contains("cargo -Vv | grep -qx \"commit-hash: ${RUST_COMMIT}\""),
+        "Cargo's build commit is distinct from rustc's commit"
+    );
+}
+
+#[test]
 fn containerfile_pins_match_the_requirement_versions() {
     let requirements = read("ops/ci/fleet-image/REQUIREMENTS.md");
     let containerfile = read("ops/ci/fleet-image/Containerfile");
@@ -253,6 +319,10 @@ fn the_image_carries_the_rust_gate_surface() {
         "--component rustfmt",
         "--component clippy",
         "--component rust-src",
+        "ENV RUSTUP_TOOLCHAIN=${RUST_VERSION}-${RUST_TARGET}",
+        "release: ${RUST_VERSION}",
+        "commit-hash: ${RUST_COMMIT}",
+        "commit-hash: ${CARGO_COMMIT}",
     ] {
         assert!(
             containerfile.contains(needle),

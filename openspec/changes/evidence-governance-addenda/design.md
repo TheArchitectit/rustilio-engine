@@ -103,14 +103,20 @@ Two gates had been assigned the same second-graph obligation:
 
 - **P5.2** owns device-path second-graph qualification. It records its
   device-cell evidence and, with no device claim, stays `NOT_RUN`.
-- **P6.2a** owns release-envelope second-graph qualification: the CPU and
-  runtime contract that any platform claim requires.
+- **P6.2a** owns a separate release-envelope second-graph qualification on the
+  GPU product path against the independent CPU oracle.
 
 Each gate records its own evidence. Neither cross-credits the other: a P5.2
-device result does not satisfy P6.2a's envelope contract, and a P6.2a CPU
-contract result does not satisfy P5.2's device qualification. The split also
-bounds the P1.2b question: the graph chosen for P1.2b supplies the runtime
+device result does not satisfy P6.2a's envelope contract, and a P6.2a
+release-envelope result does not satisfy P5.2's device qualification. The split
+also bounds the P1.2b question: the graph chosen for P1.2b supplies the runtime
 contract that P6.2a consumes, but its oracle evidence is not cited in P5.2.
+
+Product inference is GPU-only on an open GGUF; the CPU side is a test phase only
+(fixtures, prototypes and the independent oracle), with no CPU product backend,
+serving path or fallback (RAM/SSD staging is allowed). P6.2a therefore executes
+the GPU product path and keeps its CPU oracle evidence test-phase only; it still
+cross-credits nothing with P5.2.
 
 ## Definition of done: tracked inputs only
 
@@ -206,11 +212,18 @@ invoked from the wrong directory therefore scopes the wrong tree and yields
 runner must `cd` to the repository root before invoking any gate; the subject it
 commits is then the tree the gates actually evaluate.
 
-The fleet runner image carries the full Rust and gate toolchain: pinned Rust
-1.100.1 with cargo, rustfmt and clippy and locked builds, plus Node, Python 3,
-pinned gitleaks, the openspec CLI and the AIGGP framework. A tool absent from
-the image makes the dependent gate `NOT_RUN` with the tool named; it never runs
-green on a partial toolchain.
+The fleet runner image carries the full Rust and gate toolchain at the exact
+per-run official stable identity: numeric `RUST_VERSION`, rustc `RUST_COMMIT`
+and Cargo's distinct `CARGO_COMMIT` resolved by `scripts/rebuild.py` and passed
+with `--build-arg RUST_VERSION --build-arg RUST_COMMIT --build-arg
+CARGO_COMMIT` (no defaults, no permanent version). The build validates all
+three args before interpolation, asserts rustc and Cargo against their own
+identities, and sets `RUSTUP_TOOLCHAIN` to the exact installed toolchain. It
+retains cargo, rustfmt, clippy, rust-src and locked builds, plus Node, Python 3,
+pinned gitleaks, the openspec CLI and the AIGGP framework. A tool absent from the
+image makes the dependent gate `NOT_RUN` with the tool named; it never runs
+green on a partial toolchain, and no image build has been run at this head
+(`NOT_RUN`).
 
 A gate whose premise does not exist here reports `NOT_RUN` with its reason and
 is never made green by fabricating inputs. The boundary gate runs against the
@@ -310,10 +323,12 @@ change.
   Every gate in the AIGGP suite (30 gates) is wired both locally and on the CI
   runner infrastructure, each green, honestly failing with tracked debt, or
   `NOT_RUN` with a named reason — never silently dropped. The fleet runner image
-  carries the full Rust toolchain (pinned Rust 1.100.1, cargo, rustfmt, clippy,
-  locked builds) plus the gate toolchain (Node, Python 3, pinned gitleaks, the
-  openspec CLI and the AIGGP framework). Local gates are fixed first; CI wiring
-  follows.
+  carries the full Rust toolchain at the exact per-run official stable identity
+  (numeric `RUST_VERSION`, rustc `RUST_COMMIT` and Cargo `CARGO_COMMIT` build
+  args, no defaults and no permanent pin; cargo, rustfmt, clippy, rust-src,
+  locked builds) plus the gate toolchain
+  (Node, Python 3, pinned gitleaks, the openspec CLI and the AIGGP framework).
+  Local gates are fixed first; CI wiring follows.
 - **D-REV-7 — BSD 3-Clause applied project-wide; the product-tiers boundary is
   declared empty.** The architect's ruling, "bsd 3 yes apply it" (2026-12-25),
   authorizes and applies the BSD 3-Clause License project-wide. It supersedes
@@ -329,9 +344,11 @@ change.
 ### Engineering-owner rulings (2026-12-25)
 
 - **O-REV-1 — Second-graph split.** P5.2 owns device-path second-graph
-  qualification; P6.2a owns release-envelope second-graph qualification
-  (CPU/runtime contract). Each records its own evidence; neither cross-credits
-  the other. With no device claim the P5.2 row stays `NOT_RUN`.
+  qualification; P6.2a owns its own release-envelope GPU product-path
+  second-graph qualification against the independent CPU oracle. The CPU side is
+  test infrastructure only, never a product backend or fallback. Each records
+  its own evidence; neither cross-credits the other. With no device claim the
+  P5.2 row stays `NOT_RUN`.
 - **O-REV-2 — Tracked-only done.** The definition of done counts tracked gate
   inputs only. `.devgate/` overlay runs are optional local extras; their
   absence is a `NOT_RUN` row, never a pass and never a blocker to done.

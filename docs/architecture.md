@@ -5,6 +5,11 @@ checkpoint. This page follows a request from the command line to a token and
 stops exactly where the code stops today. It describes the alpha merge
 `461c9ca`; the lineage and scope sit at the end.
 
+Product inference is GPU-only on open GGUF weights, with RAM and SSD as staging
+tiers inside a run. The CPU backends and adapters described here belong to the
+test phase — fixtures, prototypes and the independent oracle — and are not a
+product backend, serving mode or fallback.
+
 ## The loop in one pass
 
 [`src/main.rs`](../src/main.rs) parses a command. For the CPU fixtures it builds
@@ -41,7 +46,7 @@ state: a last-token index and, for the contextual model, the parity of earlier
 a checked `Pipeline`. Preparation uploads or copies weights once; each request
 gets a workspace that owns its mutable buffers.
 
-- `Cpu` supplies the FP32 reference for the fixture kernels. Model adapters also need independent oracles.
+- `Cpu` supplies the test-phase FP32 reference for the fixture kernels and the independent model oracles; it is never a product fallback.
 - `Cuda` in [`src/cuda.rs`](../src/cuda.rs) uploads weights at preparation,
   allocates one output per linear layer at `start`, keeps intermediate
   activations on one stream, and synchronizes before returning host logits.
@@ -83,10 +88,10 @@ loop.
 
 | Path | State today |
 | --- | --- |
-| CPU fixtures | Tested. Deterministic tokens and stops, asserted in `tests/cli.rs`. |
-| SmolLM2 135M, CPU | Bounded bring-up. Raw text matches an independent FP32 oracle. |
-| Qwen3.6, CPU, file-backed | Bounded. Index, MoE slice, operators, a short greedy continuation, a chat template, loopback JSON/SSE and SDK fixtures on pinned ranges. |
-| Inkling native, CPU | Bounded scalar path. A pinned short prompt decodes `pip install`; metadata and sampled rows are checked against tagged C++. |
+| CPU fixtures | Test phase. Deterministic tokens and stops, asserted in `tests/cli.rs`. |
+| SmolLM2 135M, CPU | Test-phase bounded bring-up. Raw text matches an independent FP32 oracle. |
+| Qwen3.6, CPU, file-backed | Test-phase bounded work. Index, MoE slice, operators, a short greedy continuation, a chat template, loopback JSON/SSE and SDK fixtures on pinned ranges. |
+| Inkling native, CPU | Test-phase bounded scalar path. A pinned short prompt decodes `pip install`; metadata and sampled rows are checked against tagged C++. |
 | CUDA fixtures | Out-of-envelope history: a fixture-kernel device run recorded 2026-12-24 on a stock NVIDIA driver, from a bare-metal host outside the device envelope; supports no acceptance claim. Fixture kernels only, at `atol=rtol=1e-5`. |
 | Vulkan, tiering, read-ahead, offload, multi-device | Planned. No shipped code, no device evidence. |
 
@@ -96,11 +101,12 @@ fixture result does not become a model result. See
 
 ## Scope and lineage
 
-The goal is efficient inference for large models on lower-end consumer
-hardware: keep hot data in fast memory, tier the rest across GPU memory, RAM and
-SSD, read ahead before a tensor is needed, and move weights or compute when one
+The goal is efficient GPU inference on open GGUF weights for lower-end consumer
+hardware: keep hot data in fast GPU memory, tier the rest across RAM and SSD,
+read ahead before a tensor is needed, and move weights or compute when one
 device cannot hold the run. Multi-device splitting is a later step. That is the
-design goal, not shipped behavior.
+design goal, not shipped behavior. The CPU path exists for the test phase —
+fixtures, prototypes and the independent oracle — and is not a serving target.
 
 The engine owns execution and placement within a run. Request routing, model
 cascades and agent orchestration belong to separate projects. Those projects can

@@ -83,12 +83,17 @@ A gate a repository cannot run SHALL report `NOT_RUN` with a named reason; it SH
 ### Requirement: The fleet image carries the Rust and gate toolchain
 <!-- id: gate-wire-04 -->
 
-The fleet runner image SHALL carry the full Rust toolchain requirements (pinned Rust 1.100.1, cargo, rustfmt, clippy, locked builds) plus the gate toolchain (Node, Python 3, pinned gitleaks, the openspec CLI and the AIGGP framework). The image SHALL be pinned so every platform resolves the same tools, and a tool that is absent from the image SHALL cause the dependent gate to report `NOT_RUN` with the tool named, never to run green.
+The fleet runner image SHALL carry the full per-run stable Rust toolchain and the gate toolchain. It SHALL require numeric `RUST_VERSION` plus full rustc `RUST_COMMIT` and Cargo `CARGO_COMMIT` args, retain non-Rust pins, validate args before interpolation, assert the respective tool identities, and name an absent tool in a `NOT_RUN` gate.
 
 #### Scenario: Image provides the toolchain
 
-- **WHEN** the fleet runner image is built
-- **THEN** it carries pinned Rust 1.100.1 with cargo, rustfmt and clippy, plus Node, Python 3, pinned gitleaks, the openspec CLI and the AIGGP framework
+- **WHEN** the fleet runner image is built with the current run's `--build-arg RUST_VERSION --build-arg RUST_COMMIT --build-arg CARGO_COMMIT`
+- **THEN** it carries that exact stable Rust with cargo, rustfmt, clippy and rust-src, plus Node, Python 3, pinned gitleaks, the openspec CLI and the AIGGP framework
+
+#### Scenario: Build args are missing or mismatched
+
+- **WHEN** any build arg is malformed, or rustc/Cargo `commit-hash:` does not match its respective 40-hex arg
+- **THEN** the image build fails closed instead of producing a runner with another toolchain
 
 #### Scenario: Toolchain is incomplete
 
@@ -99,7 +104,7 @@ The fleet runner image SHALL carry the full Rust toolchain requirements (pinned 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gate-wire-04 | PARTIAL | `ops/ci/fleet-image/Containerfile` | `tests/fleet_image_policy.rs` (`every_contract_row_has_a_fail_closed_assertion`: all 21 contract-table rows in `ops/ci/fleet-image/REQUIREMENTS.md` map to a fail-closed Containerfile assertion and an unmapped row fails; `containerfile_pins_match_the_requirement_versions`: base image, Rust 1.100.1, Node 20.20.2, gitleaks 8.30.1 and its sha256, openspec 1.14.3, typescript 5.9.3, the Rust target, the AIGGP commit and `BASE_IMAGE` match REQUIREMENTS.md; `the_image_carries_the_rust_gate_surface`: the explicit toolchain and every component are installed). Does NOT cover: it does not build the image — that the image resolves these tools is proven by build/CI evidence (a built tag and its gate-report lines), not this static check; the UNSET-OPERATOR rows are the operator's to pin |
+| gate-wire-04 | PARTIAL | `ops/ci/fleet-image/Containerfile`, `scripts/rebuild.py` | `tests/fleet_image_policy.rs` binds all 21 contract rows to fail-closed assertions; no defaults exist for `RUST_VERSION`, rustc `RUST_COMMIT` or Cargo `CARGO_COMMIT`, validation precedes install, and rustc/Cargo assert their own identities while non-Rust pins stay unchanged. `tests/test_rebuild.py` proves exact rustc/Cargo/toolchain/target exports. Does NOT cover: image build is `NOT_RUN`; actual tool resolution and CI require a built image and its gate-report lines, not static checks |
 
 ### Requirement: The boundary gate runs against the declared product-tiers boundary
 <!-- id: gate-wire-05 -->

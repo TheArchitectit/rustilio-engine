@@ -130,7 +130,7 @@ claimable and reviewable on this scope alone.
 
 - **Owned requirements:** product-accelerator-09, product-accelerator-01, product-accelerator-11, product-accelerator-12
 - **Owned tasks:** 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 4.1, 4.2, 4.3
-- **Acceptance rows:** CPU-only build rejects without substitution; primary-model parity exact within tolerance; transfer reports bytes, counts, bandwidth and variance; second graph labelled separately; split plan and rollback recorded before execution with a NOT_RUN split.
+- **Acceptance rows:** GPU-only selection rejects a CPU-only build without substitution; primary-model parity exact within tolerance and this same-cell P5.2 primary qualification is mandatory before P6.1; transfer reports bytes, counts, bandwidth and variance; second graph labelled separately as a device-path result with no P6.2a credit; split plan and single-device rollback recorded before execution with a NOT_RUN split.
 - **Consumed artifacts:** SL-0016 P5.1b PASS; SL-0006 CPU parity; SL-0013 packed operators; SL-0014 residency plan.
 
 ## SL-0018 (P6.1) — package: product-release
@@ -138,13 +138,13 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-release-04, product-release-05, product-release-06, product-release-07
 - **Owned tasks:** 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 2.4
 - **Acceptance rows:** candidate has pinned identity, complete manifest and tested controls; every quality, tool, error, sustained-performance and envelope gate PASS on the declared cell; any missing measured cell or failed gate stops the track as NOT_RUN with cell, blocker, owner and expiry.
-- **Consumed artifacts:** all P0–P4 evidence: SL-0001…SL-0014 (see `dep_notes` in the registry); P5 only if a device envelope is claimed.
+- **Consumed artifacts:** all P0–P4 evidence: SL-0001…SL-0014 (see `dep_notes` in the registry); measured P5 through SL-0017 (P5.2, which carries SL-0016 and SL-0015) is mandatory before P6.1 because product inference is GPU-only on open GGUF (D-LI-06 resolved for the GPU requirement); the CPU is a test-phase oracle only, with no CPU product backend, serving or fallback.
 
 ## SL-0019 (P6.2a) — package: product-release
 
 - **Owned requirements:** product-release-01, product-release-03
 - **Owned tasks:** 3.1, 3.2, 3.3, 3.4
-- **Acceptance rows:** one second graph passes the shared request, operator and backend contracts with an independent CPU oracle and its own gate; no forked generation loop or model-specific placement; per-graph verdict transfers to no other family or container.
+- **Acceptance rows:** one second graph passes the shared request, operator and backend contracts in a separate release-envelope rerun on the GPU product path compared against the independent CPU oracle, with its own gate; no forked generation loop or model-specific placement; no credit from the P5.2 device-path second graph and no cross-credit back (O-REV-1); per-graph verdict transfers to no other family or container.
 - **Consumed artifacts:** SL-0018 P6.1 release candidate and measured core evidence.
 
 ## SL-0020 (P6.2b) — package: product-release

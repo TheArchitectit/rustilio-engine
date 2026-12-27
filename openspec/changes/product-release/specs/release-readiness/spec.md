@@ -2,13 +2,16 @@
 ### Requirement: Daily-use release requires a complete owned model and measured envelope
 <!-- id: product-release-04 -->
 
-The release gate SHALL name one complete owned candidate with device, inode, length, whole-file hash and header-coverage state, and SHALL require actual P0-P4 measurements for its declared context and envelope. Header metadata alone SHALL NOT satisfy fit, completeness, sidecar pairing or usable-context requirements.
+The release gate SHALL name one complete owned candidate with device, inode, length, whole-file hash and header-coverage state, and SHALL require actual P0-P4 measurements plus measured P5 including the same-cell P5.2 primary; product inference is GPU-only on open GGUF and the CPU is an oracle only, with no CPU product backend, serving or fallback. Header metadata alone SHALL NOT satisfy fit, completeness, sidecar pairing or usable context.
 #### Scenario: Complete candidate and measurements
-- **WHEN** the Qwen4 35B-A3B candidate identity, complete header coverage, declared context and actual P0-P4 measurements are present
+- **WHEN** the Qwen4 35B-A3B candidate identity, complete header coverage, declared context, actual P0-P4 measurements and the measured P5 result including the same-cell P5.2 primary are present
 - **THEN** the candidate may enter the daily-use quality, tool, error and performance gates
 #### Scenario: Header-only or missing evidence
-- **WHEN** any identity field, completeness state, context measurement or envelope measurement is absent
-- **THEN** the gate records `NOT_RUN` with the missing cell, blocker, owner and expiry (a `BLOCKED` workflow status maps to `NOT_RUN`), and the candidate is not described as daily usable
+- **WHEN** any identity field, completeness state, context measurement, envelope measurement or the measured P5 result is absent
+- **THEN** the gate records `NOT_RUN` with the missing cell, blocker, owner and expiry (a `BLOCKED` workflow status maps to `NOT_RUN`), and the candidate is not described as daily usable or released
+#### Scenario: GPU P5 path absent
+- **WHEN** no qualified GPU backend or no same-cell P5.2 primary result exists
+- **THEN** the gate is `NOT_RUN` and no CPU or CPU-only release is claimed
 
 #### Closure
 

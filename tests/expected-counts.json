@@ -1,13 +1,13 @@
 {
-  "test_gate_wiring": 3,
+  "test_gate_wiring": 8,
   "test_nvdriver_redaction": 7,
   "test_nvdriver_sync": 60,
   "test_openspec_sync": 11,
-  "test_prevention": 6,
+  "test_prevention": 22,
   "test_prevention_gate": 15,
-  "test_product_plan": 30,
-  "test_release": 31,
-  "test_slice_ledger": 13,
-  "test_slices_tracker": 4,
-  "test_topology_hygiene": 9
+  "test_product_plan": 31,
+  "test_release": 34,
+  "test_slice_ledger": 14,
+  "test_slices_tracker": 5,
+  "test_topology_hygiene": 11
 }

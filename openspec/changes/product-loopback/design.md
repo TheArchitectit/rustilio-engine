@@ -20,6 +20,6 @@ Admission consumes the resource contract declared in P3.2a and decides before al
 
 ## Decisions and tradeoffs
 - Strict rejection over silent coercion: fewer accepted requests, but no hidden behavior.
-- Bounded serial fallback stays the default until the scheduler proves isolation and backpressure; the scheduler is not a throughput claim.
+- Bounded serial serving on the GPU product path stays the default until the scheduler proves isolation and backpressure; the CPU is a test-phase oracle only, never a serving backend or fallback (D-LI-06 resolved for the GPU requirement); the scheduler is not a throughput claim.
 - One pack-scoped contract per graph, not a universal "OpenAI-compatible" claim.
 - No speculative, driver or device work in P2; verifier-only drafting and expansion are separately gated (P6.2).

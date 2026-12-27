@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-27T20:40:54Z
+# DevGate release checksums — generated 2026-12-27T21:21:20Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 0e89508dfa9957da4812d7621d4c7bdc07f94f2afca8a311c24d42bc78f2bd7e  scripts/check-inkling2-coda-head.sh
 e67da7844851836c0941a780b9c2b6ccda97701651ad61bf3223321958c38ac4  scripts/check-inkling2-coda-tail-static.sh
@@ -22,7 +22,7 @@ fb989bf886aa01157f0a333d4085ebeddae8bed1c281846d120fef404c2fa3fc  scripts/check-
 61591b2a0a1c14cf1aaff5c2e3e10c8b28d9fe1c927e646698c4bdabe2980066  scripts/check-inkling2-text-chat.sh
 c18b95d9ce644735583972ade96f85c39d1e425431cae27d9a75f4a25a3336aa  scripts/check-inkling2-text-output.sh
 59dc90858441f452833f006c6dd2f6251836f908b2698dce2809b6abe7fc4bd3  scripts/check-inkling2-tokenizer.sh
-312270e6b5af007eb9367e2a44d76e288e2461f0eb874248ec32540eeab9600d  scripts/check-local.sh
+eb28dcde316c83343a41810e7500c8cc28d6a6c6524a1b7018dfd822788f8133  scripts/check-local.sh
 dba1789e492c94c650708e584bfde2f6aed6c4c9585b536092ad79f69ad348b3  scripts/check-nvdriver.py
 b9760d6e1790d07df1ccc917ca8e6ca52b98a1050aba4b972a5dc66604866e42  scripts/check-openspec-sync.py
 67226b8efbc0172613b723de3606aae49fb79287d1256695e400a9496ffb9111  scripts/check-product-plan.py
@@ -84,7 +84,7 @@ e7609355e103046274db9e49b093f1bc226173271c2b52ad0d521c3d4e10d25a  scripts/qwen36
 17878de52e8befc786ef36fc50c2f5f9bf9eb293474dec8a0342495f76ef4edb  scripts/release_notes.py
 9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957  scripts/run-aiggp-gates.sh
 321107ce9c623c61a269d27cce3fd26afe72bda6ba42a9aa38c0ddc2ea73bacb  scripts/slice_ledger.py
-73ffa2cf73e3e24b6d4c1510f51b4e37ce904b0395659a2501665a1168c8bd84  scripts/slices-tracker.py
+53c1b64dcafad4d56f98878245449ae8689ecff66c1fdd1025d90130ad952927  scripts/slices-tracker.py
 0a75e9dcf4d11aff15011920a1cdb4ede9b4546971a1d10f108458cf970260aa  scripts/smollm2-oracle.py
 752413ee80b108fede21c2abc30171df50f7d7783c54f3153e5afc38030aebc5  scripts/topology_hygiene.py
 0ee06d1102824d0f8b27e31c5b3a062dea89420d52ba9158a918426d75369d56  scripts/wc03-calibration-corpus.py

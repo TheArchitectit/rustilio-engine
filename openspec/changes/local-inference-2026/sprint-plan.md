@@ -36,8 +36,8 @@ child file is a planning gap, not permission to collapse the capability.
 | 09 | P4.2 | `residency-policy` | [`../product-efficiency/sprint-plan.md`](../product-efficiency/sprint-plan.md) | [`../product-efficiency/sprints/02-residency-policy.md`](../product-efficiency/sprints/02-residency-policy.md) | [`../product-efficiency/specs/residency-policy/spec.md`](../product-efficiency/specs/residency-policy/spec.md) | P1.2, P4.1, P3.2a | Exercised tier plan and read-ahead |
 | 10 | P5.1a | `device-qualification` (stock fixture) | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/01-device-qualification.md`](../product-accelerator/sprints/01-device-qualification.md) | [`../product-accelerator/specs/device-qualification/spec.md`](../product-accelerator/specs/device-qualification/spec.md) | P0.2a gate schema, D-LI-05 | Stock fixture matches CPU on a qualified device |
 | 10 | P5.1b | `device-qualification` (calibration parity) | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/01-device-qualification.md`](../product-accelerator/sprints/01-device-qualification.md) | [`../product-accelerator/specs/device-qualification/spec.md`](../product-accelerator/specs/device-qualification/spec.md) | P5.1a PASS, P1.1, P1.2 CPU reference, P3.2a, P4.1 plus calibration backend | Real calibration path matches its CPU reference |
-| 11 | P5.2 | `accelerated-inference` | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/02-accelerated-inference.md`](../product-accelerator/sprints/02-accelerated-inference.md) | [`../product-accelerator/specs/accelerated-inference/spec.md`](../product-accelerator/specs/accelerated-inference/spec.md) | P5.1b PASS, P4, P1.2 | General backend coverage (not interchangeable; no second userspace backend to select); rollback, transfer, split plan and primary |
-| 12 | P6.1 | `release-readiness` | [`../product-release/sprint-plan.md`](../product-release/sprint-plan.md) | [`../product-release/sprints/01-release-readiness.md`](../product-release/sprints/01-release-readiness.md) | [`../product-release/specs/release-readiness/spec.md`](../product-release/specs/release-readiness/spec.md) | P0–P4 measurements, P5 if claimed | PASS on every ratified threshold; otherwise FAIL/NOT_RUN |
+| 11 | P5.2 | `accelerated-inference` | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/02-accelerated-inference.md`](../product-accelerator/sprints/02-accelerated-inference.md) | [`../product-accelerator/specs/accelerated-inference/spec.md`](../product-accelerator/specs/accelerated-inference/spec.md) | P5.1b PASS, P4, P1.2 | General backend coverage (not interchangeable; no second userspace backend to select); rollback, transfer, split plan and the same-cell primary qualification, mandatory before P6.1 |
+| 12 | P6.1 | `release-readiness` | [`../product-release/sprint-plan.md`](../product-release/sprint-plan.md) | [`../product-release/sprints/01-release-readiness.md`](../product-release/sprints/01-release-readiness.md) | [`../product-release/specs/release-readiness/spec.md`](../product-release/specs/release-readiness/spec.md) | P0–P4 measurements; measured P5 including the same-cell P5.2 primary (D-LI-06 resolved: GPU-only product inference) | PASS on every ratified threshold; otherwise FAIL/NOT_RUN |
 | 13 | P6.2 | `expansion-qualification` | [`../product-release/sprint-plan.md`](../product-release/sprint-plan.md) | [`../product-release/sprints/02-expansion-qualification.md`](../product-release/sprints/02-expansion-qualification.md) | [`../product-release/specs/expansion-qualification/spec.md`](../product-release/specs/expansion-qualification/spec.md) | P6.1 PASS, separate gates | P6.2a second graph mandatory for a platform claim; P6.2b each expansion separate |
 
 Cross-cutting capability: [`specs/release-evidence/spec.md`](specs/release-evidence/spec.md)
@@ -62,7 +62,7 @@ This is dependency order, not numeric phase order.
 | 11 | P5.1a stock fixture | P1.2, P4.x, P2 | P0.2a gate schema and a separately approved host (D-LI-05) |
 | 12 | P5.1b calibration parity | — | P5.1a PASS, P1.1, P1.2 CPU reference, P3.2a, P4.1 plus calibration backend |
 | 13 | P5.2 accelerated inference | P6.1 preparation | P5.1b PASS, P4, P1.2 |
-| 14 | P6.1 release readiness | P6.2 only after core evidence is frozen | P0–P4 actual measurements, P5 if claimed |
+| 14 | P6.1 release readiness | P6.2 only after core evidence is frozen | P0–P4 actual measurements; measured P5 including the same-cell P5.2 primary qualification |
 | 15 | P6.2 expansion qualification | — | P6.1 PASS, its own gates |
 
 P3 measurements repeat for each path when it becomes available. A CPU result
@@ -94,8 +94,9 @@ P1.2.
   is FAIL with the result preserved. There is no "after two attempts" pivot and
   no implicit model or envelope change; only a new explicit owner decision and a
   new baseline may change the primary model or the hardware envelope.
-- **Release last.** P6.1 is false until actual measurements exist; P6.2 never
-  rides on P6.1's gate.
+- **Release last.** P6.1 is false until actual measurements and the measured P5
+  result including the same-cell P5.2 primary exist; P6.2 never rides on P6.1's
+  gate.
 
 ## Decision gates
 
@@ -106,7 +107,7 @@ P1.2.
 | D-LI-03 | Authorize whole-artifact ingest and digest for a named owned object | Header-coverage only; stop at sparse evidence | P1.1 full gate |
 | D-LI-04 | Ratify admission and context tier (8k primary / 32k stress hypothesis) | No admission contract; P2 stays not run | P2 (P2.1, P2.2) |
 | D-LI-05 | Approve GPU host, window and safety prerequisites | No device run; the P5.1a and P5.1b rows stay NOT_RUN | P5.1a, P5.1b |
-| D-LI-06 | Decide whether a release claim includes a GPU envelope | No GPU envelope claim; a CPU/tiered claim still needs its own explicit decision and evidence | P6.1 scope |
+| D-LI-06 | Decide whether a release claim includes a GPU envelope (resolved 2026-12-27 for the GPU requirement only) | Resolved: product inference is GPU-only on open GGUF, so every release claim includes the GPU envelope and measured P5 including the same-cell P5.2 primary is required before P6.1; the CPU is a test-phase oracle only, with no CPU product backend, serving or fallback (RAM/SSD staging allowed) | P6.1 scope |
 | D-LI-07 | Confirm the alternate kernel driver stays an independent HOLD | HOLD, not required, no driver work | Nothing |
 | D-LI-08 | Ratify which expansions are claimed and in what order | None claimed; all NOT_RUN | P6.2 |
 | D-LI-09 | Ratify packaging, versioning and redistribution terms | No package, no shipped weights | P6.1 packaging |
@@ -125,9 +126,11 @@ a default is not a ratification, and a hypothesis is not sign-off.
 
 Any miss of a ratified threshold is FAIL immediately. There is no retry-to-pass;
 a changed experiment is recorded separately with its old and new values, and the
-earlier result stays on record. A GPU FAIL never authorizes a CPU/tiered release
-implicitly: a CPU/tiered claim needs its own explicit owner decision and its own
-measured evidence.
+earlier result stays on record. A GPU FAIL never authorizes a CPU fallback or a
+CPU/tiered release: the CPU is a test-phase oracle only, with no CPU product
+backend, serving path or fallback, and P6.1 stays NOT_RUN. The independent stock
+and same-cell nvdriver controls (D-REV-4) and the hardware/driver HOLD (H1) are
+unchanged.
 
 ## Parallel work that is safe
 
@@ -152,6 +155,20 @@ so each numbered slice is a self-contained claimable work unit, and the registry
 dependency edges were re-derived from blanket phase edges to the artifacts each
 slice actually consumes.
 
+- **GPU-only product inference and D-LI-06 (2026-12-27)** — Policy update:
+  product inference is GPU-only on open GGUF; the CPU is a test phase only
+  (fixtures, prototypes, independent oracle), with no CPU product backend,
+  serving or fallback, while RAM/SSD staging is allowed. D-LI-06 is resolved
+  for the GPU requirement only: every release claim includes the GPU envelope,
+  so measured P5 including the same-cell P5.2 primary qualification (P5.1a,
+  P5.1b and P5.2 tasks 11.1–11.8) is required before P6.1. P6.2a remains a
+  separate release-envelope rerun on the GPU product path against the
+  independent CPU oracle, consuming no credit from the P5.2 second graph
+  (O-REV-1). The stock and same-cell nvdriver controls (D-REV-4), the
+  single-GPU VFIO-only safety envelope and the hardware/driver HOLD (H1) are
+  preserved. In the registry, SL-0018 (P6.1) now also depends on SL-0017
+  (P5.2), which carries SL-0016 and SL-0015 transitively. No task box was
+  ticked and this note authorizes no execution.
 - **O-REV-11 (slice dependency re-derivation, 2026-12-27)** — The registry
   ([`../../slices/registry.jsonl`](../../slices/registry.jsonl)) no longer makes
   SL-0009 (P3.1a), SL-0011 (P3.2a) and SL-0015 (P5.1a) depend on the whole of
@@ -191,14 +208,18 @@ NOT_RUN disposition with evidence (a NOT_RUN naming an owner and expiry), P6.2
 has its own dispositions (P6.2a second graph and P6.2b each separate expansion),
 every parity row in [`traceability.md`](traceability.md) has a child capability
 and gate, and the release-evidence requirements are satisfied by the bundle.
-P6.1 is a one-model milestone and is PASS only when every ratified threshold
-returns PASS; a platform claim additionally requires P6.2a. P6.2 completion is
-not required to archive the core, but it may not be silently dropped.
+P6.1 is a GPU-only one-model milestone and is PASS only when every ratified
+threshold returns PASS and measured P5 including the same-cell P5.2 primary
+qualification is recorded; a platform claim additionally requires P6.2a. P6.2
+completion is not required to archive the core, but it may not be silently
+dropped.
 
 ## Non-claims
 
 The plan does not prove fit, context, quality, performance, tiering, read-ahead,
 device execution or release. It proposes the order in which those could be
-proven. No D-LI decision is assumed. The 12 tok/s decode figure is an early
-feasibility hypothesis, not the daily target. The registry entry authorizes
-nothing.
+proven. No D-LI decision is assumed except the GPU-requirement resolution of
+D-LI-06 (product inference is GPU-only and measured P5 including the same-cell
+P5.2 primary is required before P6.1); the remaining D-LI decisions stay
+undecided. The 12 tok/s decode figure is an early feasibility hypothesis, not
+the daily target. The registry entry authorizes nothing.

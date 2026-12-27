@@ -5,7 +5,7 @@
 **Effort:** M, split across P4.1a (S) and P4.1b (M).
 **Observable pass:** every requirement in [the spec](../specs/packed-operators/spec.md) has a named test; all descriptor negatives reject before read; each supported quant family matches the CPU oracle; over-budget scratch fails before allocation.
 **Stop:** inspected bytes contradict the header beyond the declared tolerance, or a required family has no independent oracle. Record the boundary; do not widen tolerance or label the model supported.
-**Rollback:** select the existing CPU path for that tensor family and keep the new contract inert; destroy no pack or shared state. A failed capability is disabled per family, not tolerated.
+**Rollback:** disable that tensor family behind the new contract and keep the prior qualified GPU path inert; the CPU remains the test-phase oracle only, never a product backend or fallback; destroy no pack or shared state. A failed capability is disabled per family, not tolerated.
 **Evidence:** test names and command output at the reviewed head, plus traceability rows updated; P3 owns any performance measurement.
 
 ## P4.1a — Checked descriptors and layout

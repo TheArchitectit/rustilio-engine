@@ -28,6 +28,10 @@ proposal. It does not claim hardware support for nvdriver.
   synthesis index).
 - Propose an advisory, pre-provisioned nvdriver CI lane; do not provision it and
   do not make it blocking.
+- Add `scripts/rebuild.py`: every rebuild resolves the live canonical nvdriver
+  clone and the official live stable Rust release synchronously, exports the
+  exact version, full rustc and Cargo commits, toolchain and a unique target
+  directory, and re-verifies both after the run; CI installs nothing.
 - Adopt requirement IDs for both capabilities, add `// spec:` source markers,
   and record owner-and-reason `NOT_RUN` dispositions for the three lane
   requirements no test can cover yet.
@@ -41,11 +45,13 @@ proposal. It does not claim hardware support for nvdriver.
 - `cuda-driver-selection`: fail-closed CUDA selection, observed-driver
   reporting, and the rule that no selection or probe path mutates the host.
 - `nvdriver-ci-lane`: the pre-provisioned-host, no-install, evidence-honest
-  contract for a future nvdriver acceptance lane.
+  contract for a future nvdriver acceptance lane, including the rebuild wrapper
+  that binds every run to the current nvdriver and stable Rust identities.
 
 ## Impact
 
-Adds one public module and one `Error` variant; the default CPU build and all
-existing fixture output are unchanged. No new dependency. CUDA hardware parity
+Adds one public module and one `Error` variant; the CPU test build and its
+existing oracle fixtures are unchanged, with no CPU product backend or fallback.
+No new dependency. CUDA hardware parity
 for either driver remains `NOT_RUN`; the probe's unit tests are the only
 executed evidence in this change.

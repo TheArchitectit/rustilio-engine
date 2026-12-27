@@ -12,7 +12,7 @@ completion truth. This file is the route and the handoff map.
 
 | Sprint | Goal | Depends on | Owner role | Exit gate | Artifact |
 | --- | --- | --- | --- | --- | --- |
-| 00 Provenance gate | Keep every claim on the live upstream tip | — | software provenance maintainer | live `PASS` refresh and an `--expect` handoff | nvdriver run-start SHA in evidence, separate from the static engine base |
+| 00 Provenance gate | Keep every claim on the live upstream tip and the live stable Rust identity | — | software provenance maintainer | live `PASS` refresh, an `--expect` handoff and a rebuild wrapper whose post-run identities match | nvdriver run-start SHA in evidence, separate from the static engine base, plus per-run `RUST_VERSION`, rustc `RUST_COMMIT` and Cargo `CARGO_COMMIT` |
 | 01 Research and wiring | Make the track reviewable and fail-closed | — | engine writer + auditor | historical Sprint 01 gates green at their recorded head (OpenSpec 52/52 there; 53/53 at the current head) | this change |
 | 02 Proprietary Pascal baseline | Prove the engine's own sm_61 path before any swap | approved single-GPU VFIO cell | hardware operator | `CUDA parity PASS`, exit 0 | `docs/qa/<date>-pascal-proprietary-baseline.md` |
 | 03 VFIO nvdriver experiment | Test H1 on the same disposable guest | G1 PASS + 02 PASS + alternate contract approval (currently absent) | hardware operator + reviewer | PASS, or FAIL at a documented boundary; never boundary-green | `docs/qa/<date>-nvdriver-vfio-<gpu>.md` |
@@ -88,8 +88,9 @@ completion truth. This file is the route and the handoff map.
 D-1 (requirement IDs) is now adopted for this capability. D-2 (gate-config
 path) is now `openspec/gate-config.json` and stays advisory. D-3 (`.devgate`
 submodule) is out of scope; do not touch `.gitmodules`. D-4 covers hardware
-only; the software provenance gate (Sprint 00 / `drv-lane-07`) is owned by that
-sprint's software provenance maintainer role, not D-4.
+only; the software provenance gates (Sprint 00 / `drv-lane-07` and
+`drv-lane-08`) are owned by that sprint's software provenance maintainer role,
+not D-4.
 
 ## Definition of done for the change
 

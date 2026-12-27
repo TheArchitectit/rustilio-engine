@@ -123,6 +123,12 @@ class GateWiring(unittest.TestCase):
         )
         # Full history for the slice ledger and the range/tree scanners.
         self.assertRegex(text, r"fetch-depth:\s*0")
+        # Every CI job owns a fresh source clone; no shared or private path is
+        # hardcoded, and the wrapper receives it explicitly.
+        self.assertIn('source="$RUNNER_TEMP/upstream-source"', text)
+        self.assertIn('git clone --quiet "${{ vars.RUSTILIO_UPSTREAM_URL }}" "$source"', text)
+        self.assertIn('--source "$RUSTILIO_SOURCE" -- bash -e -c', text)
+        self.assertNotIn('source="$RUNNER_TEMP/nvdriver', text)
         # The Python floor runner and the slice-ledger check run in CI.
         self.assertIn("tests/gen_floors.py", text)
         self.assertIn("scripts/slice_ledger.py check", text)
@@ -150,6 +156,7 @@ class GateWiring(unittest.TestCase):
         self.assertIn("tests/gen_floors.py", text)
         self.assertIn("scripts/slice_ledger.py check", text)
         self.assertIn("scripts/run-aiggp-gates.sh", text)
+        self.assertIn("python3 -B scripts/rebuild.py -- bash -e -c '", text)
         self.assertRegex(
             text, r"DEVGATE_ROOT=\.devgate\s+bash\s+scripts/run-aiggp-gates\.sh"
         )

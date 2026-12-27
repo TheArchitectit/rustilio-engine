@@ -60,6 +60,19 @@ the research and sprint notes (`1980a84`, `2294243b`) record what was read then;
 they are not requirements. The gate reads source identity only: no install,
 build, load or device step.
 
+`scripts/rebuild.py` (`drv-lane-08`) makes that identity a property of every
+run, not of the tasks that remember it. It refreshes the explicit per-session
+`NVDRIVER_SOURCE` clone at run start, resolves the official live
+`channel-rust-stable.toml` (checksum verified) against the actual `rustc -Vv`,
+`cargo -Vv`, `rustfmt` and Clippy identities, exports `RUST_VERSION`, full
+rustc `RUST_COMMIT`, Cargo's distinct full `CARGO_COMMIT`, the exact
+`RUSTUP_TOOLCHAIN` and a unique `CARGO_TARGET_DIR` to the wrapped command, and
+re-verifies both live identities and the clean attached engine HEAD after it
+exits. Cargo is matched to the parenthesized commit in `pkg.cargo.version`,
+never `pkg.cargo.git_commit_hash` or rustc's commit. Compiler substitutions are
+refused. Local hosts update stable; CI installs nothing and must match the
+preinstalled toolchain exactly. There is no stale or offline fallback, and the image build itself stays `NOT_RUN` here.
+
 ## Execution
 
 The work queue is `tasks.md`; the route is `sprint-plan.md`; the per-sprint
