@@ -1,3 +1,4 @@
+// spec: qwen36-packed-text-chat-02
 //! A typed, bounded text-only subset of the exact pinned Qwen3.6 packed template.
 use crate::{
     Error, Result, Token,

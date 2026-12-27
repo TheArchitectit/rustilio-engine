@@ -1,3 +1,4 @@
+// spec: qwen36-anthropic-local-messages-01
 //! Plain-text Anthropic Messages over the shared local chat transport.
 use super::{
     ChatBackend, ChatMessage, EventWriter, JsonResponse, MAX_NEW, MODEL_ID, Request, ServeOutcome,

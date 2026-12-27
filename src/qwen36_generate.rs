@@ -1,3 +1,4 @@
+// spec: qwen36-chat-continuation-01, qwen36-greedy-generation-01
 //! Verified raw text adapter; generation and stopping remain in the shared runtime.
 use std::io::{Read, Seek};
 

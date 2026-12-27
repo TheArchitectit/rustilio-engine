@@ -1,3 +1,4 @@
+// spec: qwen36-gguf-foundation-02, qwen36-gguf-foundation-03
 //! One CPU-reference MoE feed-forward slice for `qwen35moe` GGUFs.
 //!
 //! Input is a supplied hidden state after the upstream normalization boundary.

@@ -1,3 +1,4 @@
+// spec: qwen36-vocabulary-head-01
 //! Bounded CPU projection through the real packed, untied Qwen3.6 output head.
 use std::io::{Read, Seek};
 

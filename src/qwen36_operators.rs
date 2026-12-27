@@ -1,3 +1,4 @@
+// spec: qwen36-attention-recurrence-01
 //! CPU-reference stateful Qwen3.6 mixer components for the pinned packed GGUF layout.
 //!
 //! The input is a supplied normalized hidden state, not a full token or decoder layer.

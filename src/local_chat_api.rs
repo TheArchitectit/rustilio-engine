@@ -1,3 +1,4 @@
+// spec: qwen36-local-chat-api-01, qwen36-local-chat-api-02, qwen36-local-chat-stream-01, qwen36-standard-sdk-interop-01
 //! Loopback-only, answer-only chat using the prepared Qwen3.6 runtime.
 use crate::{
     Error, PreparedModel, Stop, Token,

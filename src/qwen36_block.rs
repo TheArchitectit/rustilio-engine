@@ -1,3 +1,4 @@
+// spec: qwen36-decoder-block-01, qwen36-file-backed-01, qwen36-four-block-stack-01, qwen36-streamed-base-01
 //! Complete block 0 and verified four-layer prefix of the pinned packed Qwen3.6 text layout.
 use std::io::{Read, Seek};
 
