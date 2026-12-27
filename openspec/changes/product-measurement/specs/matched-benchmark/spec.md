@@ -3,6 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Measurement cells are declared before execution
+<!-- id: product-measurement-01 -->
 
 A benchmark result SHALL be comparable only when its cell key and run manifest were written before the run. The key SHALL name model identity and physical files, tensor-level quant, graph family, context, slot or batch, feature state, backend/device class, page state, build and input hashes, baseline reference, target, minimum sample count, stop rule and quality gate. A result without a matching pre-run manifest SHALL be reported as non-comparable.
 
@@ -17,6 +18,7 @@ A benchmark result SHALL be comparable only when its cell key and run manifest w
 - **THEN** the result is non-comparable and is excluded from any target or release gate
 
 ### Requirement: Reported performance and quality are distribution-aware and honest
+<!-- id: product-measurement-02 -->
 
 A report SHALL keep prefill rate, TTFT and decode rate distinct; SHALL derive decode from actual generated tokens rather than the requested maximum; SHALL record the observed stop reason per cell; and SHALL report percentiles with the sample count and the quality outcome in a separate field. A token-cap stop SHALL invalidate the quality claim, SHALL disqualify the run from being posted as decode throughput, and SHALL report its generated-token figure only under a distinct labelled outcome (`truncated-token-cap`) that is excluded from every decode-throughput percentile, median, target and claim. Acceptance or throughput SHALL NOT be presented as quality.
 
@@ -60,3 +62,10 @@ A baseline reference SHALL be a reproduced same-cell measurement. A reproduced u
 
 - **WHEN** the baseline reference comes from a reproduced upstream implementation rather than an in-house cell
 - **THEN** it is labelled `reproduced upstream` and is not reported as an in-house baseline
+
+## Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-measurement-01 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no pre-run manifest writer or cell ledger exists; the definition is review-enforced by the independent benchmark auditor and no review record exists |
+| product-measurement-02 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no percentile/stop-reason recorder or page-cache inspection surface exists; review-enforced, no review record; the numeric sample floor stays BLOCKED: architect input |

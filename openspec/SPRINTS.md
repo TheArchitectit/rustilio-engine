@@ -62,6 +62,7 @@ not be claimed or executed.
 | Change | Plan | State |
 | --- | --- | --- |
 | `local-inference-2026` | [`changes/local-inference-2026/sprint-plan.md`](changes/local-inference-2026/sprint-plan.md) | proposed; planning only; not started |
+| `product-measurement` | [`changes/product-measurement/sprint-plan.md`](changes/product-measurement/sprint-plan.md) | proposed; planning only; docs-only P3 child of `local-inference-2026`; registered 2026-12-27 with requirement ids `product-measurement-01..04` and closure rows; 15 task boxes open, and no implementation, path, cell or measured result exists (the minimum sample floor stays BLOCKED: architect input); not in the active queue |
 | `recover-cpu-verification` | [`changes/recover-cpu-verification/sprint-plan.md`](changes/recover-cpu-verification/sprint-plan.md) | proposed; planning only; not started |
 | `recover-packed-dense` | [`changes/recover-packed-dense/sprint-plan.md`](changes/recover-packed-dense/sprint-plan.md) | proposed; planning only; not started |
 

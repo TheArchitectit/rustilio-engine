@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T12:49:03Z",
+ "generated": "2026-12-27T16:42:11Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -638,7 +638,16 @@
    }
   },
   "local-chat-stream": {},
-  "matched-benchmark": {},
+  "matched-benchmark": {
+   "product-measurement-01": {
+    "spec": "openspec/changes/product-measurement/specs/matched-benchmark/spec.md",
+    "sources": []
+   },
+   "product-measurement-02": {
+    "spec": "openspec/changes/product-measurement/specs/matched-benchmark/spec.md",
+    "sources": []
+   }
+  },
   "nvdriver-ci-lane": {
    "drv-lane-01": {
     "spec": "openspec/changes/alternate-driver-support/specs/nvdriver-ci-lane/spec.md",
@@ -883,7 +892,16 @@
   "request-lifecycle": {},
   "residency-policy": {},
   "resident-fp32-pipeline": {},
-  "resource-accounting": {},
+  "resource-accounting": {
+   "product-measurement-03": {
+    "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
+    "sources": []
+   },
+   "product-measurement-04": {
+    "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
+    "sources": []
+   }
+  },
   "smollm2-cpu": {},
   "standard-sdk-interop": {},
   "test-double-scope": {
@@ -947,8 +965,8 @@
   "text-contract": {}
  },
  "summary": {
-  "total": 62,
+  "total": 66,
   "proven": 40,
-  "unproven": 22
+  "unproven": 26
  }
 }
