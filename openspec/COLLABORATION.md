@@ -24,56 +24,29 @@ an exit gate and exactly one capability. Sets are the unit of claiming,
 branching and review. Do not claim a stage as a whole; claim the sub-sprint
 you will finish.
 
-## Claiming a set
-
-1. Pick a set whose state is `proposed, not started` and whose dependencies are
-   satisfied in the route table.
-2. Record the claim in [`sets.md`](changes/local-inference-2026/sets.md): owner
-   role, work branch and date. The state becomes `claimed`.
-3. One set per branch and per pull request unless the brief explicitly bundles
-   sub-sprints.
-4. A claim is not ownership of the capability spec. Changing a requirement
-   needs its own change package and review.
-
-Owner and reviewer are roles, not named assignees. The writer and the reviewer
-are different sessions.
-
-## Agent protocol
-
-The claim record is the tracking surface when several agents work at once.
-`openspec/claims/` holds one JSON file per claim; [`scripts/claims-status.py`](../scripts/claims-status.py)
-renders all of them.
-
-1. `python3 scripts/claims-status.py` — see what is taken.
-2. `bash scripts/claim-set.sh <SET-ID> --agent <session-id> --operator <login>`
-   — creates `openspec/claims/<SET-ID>.<claim-id>.json` and the work branch
-   `work/<slug>`. It refuses a set that is already claimed.
-3. **Commit and push the claim record first**, in its own commit, so the other
-   agents see the claim before any work starts.
-4. Update the claim `status` at each milestone: `claimed`, `in_progress`,
-   `blocked`, `review`, `complete`.
-5. Never edit a claim file that is not yours. Two agents on one set is a bug in
-   the claim, not a race to resolve.
-
-### Paste this to your agent
+## Claim before you work
 
 ```text
-You are working on openspec set <SET-ID>.
-
-1. Read openspec/COLLABORATION.md and
-   openspec/changes/local-inference-2026/sets.md.
-2. Check python3 scripts/claims-status.py so you do not take a claimed set.
-3. Claim it: bash scripts/claim-set.sh <SET-ID> --agent <your-session-id>
-   --operator <your-github-login>.
-4. Commit and push the claim record before any other change.
-5. Follow the set's brief and capability spec. Update the claim status at each
-   milestone. Put the evidence next to the artifact it supports.
-6. Do not touch other claim files. Do not force-push, rewrite history, or
-   change repository visibility. Do not commit secrets, weights or
-   infrastructure names.
-7. When the work is ready, record the reviewer note, check the task boxes, and
-   update sets.md and traceability.md in the same diff.
+Before changing anything for a slice:
+  bash scripts/claim-set.sh <SET-ID> --agent <session-id> --operator <github-login>
+Any nonzero exit means stop: do not work on that slice.
+See what is taken: python3 scripts/claims-status.py
+Other commands (works on every branch):
+  git show origin/main:scripts/slice_ledger.py | python3 - next
+  git show origin/main:scripts/slice_ledger.py | python3 - heartbeat <ID> --agent <session-id>
+  git show origin/main:scripts/slice_ledger.py | python3 - submit <ID> --agent <session-id> --evidence <paths>
+  git show origin/main:scripts/slice_ledger.py | python3 - release <ID> --agent <session-id> --reason "<why>"
+A different session accepts: ... accept <ID> --agent <reviewer-id> --note <reviewer-note-path>
+Send a heartbeat at least daily on long work. Add "Slice: SL-nnnn" to commit messages.
+Agent ids must not contain host or infrastructure names; the ledger is public.
 ```
+
+Claims go straight to the ledger: `claim-set.sh` writes one commit on the
+`slice-ledger` branch and pushes it immediately, so there is no claim file to
+merge and no claim to wait on. A claim is not ownership of the capability spec;
+changing a requirement needs its own change package and review. Owner and
+reviewer are roles, not named assignees; the writer and the reviewer are
+different sessions.
 
 ## Branch and pull request rules
 
@@ -155,8 +128,9 @@ gap, not permission to collapse the capability.
 The maps are the contract. They must agree with the work at all times, and the
 agreement is machine-checked.
 
-1. **MUST** claim a set before working on it. The claim record is created by
-   `scripts/claim-set.sh` and committed before any other change.
+1. **MUST** claim a set before working on it. The claim is one commit on the
+   `slice-ledger` branch, created and pushed by `scripts/claim-set.sh` before
+   any other change.
 2. **MUST** keep `sets.md`, the claim record, `tasks.md` and `traceability.md`
    in the same diff as the evidence they describe. A state change without its
    evidence is a finding.
@@ -165,8 +139,9 @@ agreement is machine-checked.
 4. **MUST** mark a set `complete` only when its claim carries `reviewer_note`
    and `evidence`, and the route and traceability rows are updated.
 5. **MUST** name a blocker, an owner role and an expiry on any `blocked` claim.
-6. **MUST NOT** leave two live claims on one set. If a set is abandoned, the
-   claim moves to `abandoned` and the record stays.
+6. **MUST NOT** leave two live claims on one set. Release a set you abandon
+   with `release <ID> --reason`, and release a claim that has gone idle past
+   the stale window (48 hours, PROPOSED). The ledger keeps every event.
 7. **MUST NOT** edit a claim that is not yours, and **MUST NOT** mark a set
    `complete` while any of its task boxes are unchecked.
 8. **MUST** run the sync gate before pushing:

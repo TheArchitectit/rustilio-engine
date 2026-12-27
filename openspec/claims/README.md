@@ -1,5 +1,7 @@
 # Work-set claims
 
+Frozen. Live state is on the slice-ledger branch.
+
 One JSON file per claim. The file name is `<SET-ID>.<claim-id>.json`. Claims are
 append-only records so several agents can work at once without colliding: never
 edit a claim file that is not yours.
