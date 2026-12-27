@@ -118,6 +118,12 @@ unit), so it blocks the P2 rows that consume that contract and does not block
 P3.2a from starting; the sprint and execution-order tables here name it on P2.1
 and P2.2 only.
 
+**D-LI-04 RATIFIED by the owner 2026-12-27** (delegated plan authority): the
+admission and context tier is **8k primary / 32k stress**, as P3.2a's resource
+contract records it — consistent with the ratified H-DD-01 daily fit (8k) and
+the 32k stress tier. P2.1 and P2.2 are unblocked on this decision; their other
+dependencies (P1.2, SL-0011's acceptance) stand.
+
 An undecided gate is not a yes. Its default is the conservative outcome, and a
 blocked row stays NOT_RUN with an owner. BLOCKED is workflow status only: a gate
 result is PASS, FAIL or NOT_RUN, and a blocked row maps to NOT_RUN with a named
