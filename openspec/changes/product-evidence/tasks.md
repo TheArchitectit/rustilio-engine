@@ -2,8 +2,8 @@
 
 ## P0.1a — pin and provenance
 
-- [x] 1.1 Create the baseline ledger record with the full `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` identity, the `258b785db9ba3a2cedd95996c3157655021e5675` docs-only distinction, and the excluded working-tree drift. Evidence: [ledger.md](ledger.md) §1–§2; independent audit PASS, [review note](reviews/2026-12-27-p01a.md).
-- [x] 1.2 Record reference provenance for Strata v0.2.38, Basalt v0.11.0 and the llama.cpp and Ollama references, and index every `docs/review-2026/snapshots/*` file as non-baseline evidence with supersession. Evidence: [ledger.md](ledger.md) §3–§4; independent audit PASS, [review note](reviews/2026-12-27-p01a.md).
+- [x] 1.1 Create the baseline ledger record with the full `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` identity, the `258b785db9ba3a2cedd95996c3157655021e5675` docs-only distinction, and the excluded working-tree drift. Evidence: [ledger.md](ledger.md) Sec. 1–2; independent audit PASS, [review note](reviews/2026-12-27-p01a.md).
+- [x] 1.2 Record reference provenance for Strata v0.2.38, Basalt v0.11.0 and the llama.cpp and Ollama references, and index every `docs/review-2026/snapshots/*` file as non-baseline evidence with supersession. Evidence: [ledger.md](ledger.md) Sec. 3–4; independent audit PASS, [review note](reviews/2026-12-27-p01a.md).
 
 ## P0.1b — portfolio manifest and workload contracts
 
@@ -12,8 +12,8 @@
 
 ## P0.2a — tri-state gate schema
 
-- [ ] 2.1 Define the tri-state gate record and rejection cases for blank, `SKIP`, `PASS` without output, stale head and retry-to-green.
-- [ ] 2.2 Record the head, command and environment binding and the no-weakening rule in the gate contract.
+- [x] 2.1 Define the tri-state gate record and rejection cases for blank, `SKIP`, `PASS` without output, stale head and retry-to-green. Evidence: [gate-contract.md](gate-contract.md) Sec. 1 and Sec. 4; independent audit PASS, [review note](reviews/2026-12-27-p02a.md).
+- [x] 2.2 Record the head, command and environment binding and the no-weakening rule in the gate contract. Evidence: [gate-contract.md](gate-contract.md) Sec. 2 and Sec. 3; independent audit PASS, [review note](reviews/2026-12-27-p02a.md).
 
 ## P0.2b — gate inventory, safety and review
 

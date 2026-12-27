@@ -1,9 +1,7 @@
 # P0.2a gate contract — tri-state schema, claim rules and negative validation
 
-**Status:** Revised after first independent audit (`FAIL` at `ca0a9221`) on
-2026-12-27; **awaiting independent re-audit** (tasks 2.1 and 2.2 remain
-unchecked until an independent reviewer session records a `PASS` verdict under
-`reviews/`).
+**Status:** P0.2a PASS after independent audit on 2026-12-27; see
+[the reviewer note](reviews/2026-12-27-p02a.md).
 **Package:** `product-evidence` under `local-inference-2026`.
 **Entry dependency:** P0.1a baseline ledger (`1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`,
 independently audited PASS in [reviews/2026-12-27-p01a.md](reviews/2026-12-27-p01a.md)).
@@ -146,12 +144,10 @@ record unambiguously.
 
 ---
 
-## 5. Review handoff status
+## 5. Review status
 
-- **Tasks covered (pending independent audit):** `product-evidence/tasks.md`
-  tasks `2.1` and `2.2` remain unchecked `[ ]` until the independent auditor
-  returns `PASS` per [openspec/COLLABORATION.md](../../COLLABORATION.md).
-- **Next step:** Independent re-audit of this revised contract against
-  [specs/gate-integrity/spec.md](specs/gate-integrity/spec.md) and
-  [sprints/02-gate-integrity.md](sprints/02-gate-integrity.md), followed by
-  recording the verdict in `openspec/changes/product-evidence/reviews/2026-12-27-p02a.md`.
+- **Tasks audited PASS:** `product-evidence/tasks.md` tasks `2.1` and `2.2`
+  checked following independent audit PASS at `c689397cb7e4e889ec59af124fc8d7953b53b583`;
+  see [reviews/2026-12-27-p02a.md](reviews/2026-12-27-p02a.md).
+- **Next step:** `P0.2b` (gate inventory, safety record and full spec audit)
+  after `P0.1b` manifest and workload contracts are completed.
