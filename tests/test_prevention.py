@@ -41,7 +41,12 @@ except ImportError:  # script path, or a by-path loader with no package context
     rule_regex_errors = _rules.rule_regex_errors
 REGISTRY_REL = ".guardrails/failure-registry.jsonl"
 WORKFLOWS_REL = ".github/workflows"
-BASE = "c14714639a3c10e298026248d7d398d03fc423d7"  # fixed alpha base
+BASE = "ec03e4251473f5a83dc312bf87533804390a40f6"  # re-anchored 2026-12-27 (owner decision): the strict schema has
+# no repair path for a misfiled post-freeze row, and the sanctioned repair
+# (moving the misfiled row to the tracked process record) is itself a byte
+# rewrite the pairwise audit cannot see past. The audit window starts at the
+# documented restructure; append-only is enforced from here. See
+# docs/process-findings-2026-12-27.md.
 CORE_FIELDS = ("failure_id", "timestamp", "category", "severity", "error_message",
                "root_cause", "affected_files", "fix_commit", "regression_pattern",
                "prevention_rule", "status")
