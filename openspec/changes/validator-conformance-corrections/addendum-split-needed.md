@@ -238,3 +238,66 @@ id markers (O-REV-7 mints new ids; it does not re-register existing
 requirements), and no closure row was invented. The audit therefore counts
 only the newly minted ids: 100 → 135 requirements (+35, one per split-off
 requirement), with no existing binding lost.
+
+## Housekeeping wave: D2-moved adjudication (2026-12-27)
+
+The 11 D2-moved requirements outside the queue were adjudicated again with
+O-REV-7 available. Every moved SHALL sentence was preserved verbatim; nothing
+was reworded. A requirement that held an independently citable rule was split
+(the moved sentence became its own requirement, with an existing isolating
+scenario moved or duplicated); a requirement whose moved text belonged to the
+same rule stayed whole. Two requirements kept a moved sentence inline in a
+scenario because restoring it to prose alone would have re-triggered the
+>500-character warning and the sentence is not an independently citable rule.
+
+| Case | Decision | Ids |
+| --- | --- | --- |
+| `alpha-releases`: Release gate runs offline on committed HEAD | split: output/exit/no-write contract is separately citable | original `alpha-release-discipline-06`; new `-07` The release gate reports PASS and blocked without writing release state |
+| `alpha-releases`: Release cadence counts nonempty first-parent changes | split: nonempty-window and substantive-candidate rule | original `-08`; new `-09` Every released window carries at least one counted change |
+| `alpha-releases`: The cadence limit fails closed at the threshold | split: every-window evaluation and the closed-window/no-rewrite rule | original `-10`; new `-11` The cadence limit is evaluated for every window; `-12` A closed over-limit window is recorded without rewriting history |
+| `alpha-releases`: Alpha identities are contiguous first-parent tags | split: tag-set completeness, label separation and HEAD README equality are independent | original `-13`; new `-14` Alpha tag validation reads the complete local tag set; `-15` Alpha development labels stay separate from the crate version and planning; `-16` The HEAD README release block matches the latest tag |
+| `alpha-releases`: Each release records a distinct README summary on its tagged commit | split: rejection of placeholder text and the no-heading-before-first-tag rule | original `-17`; new `-18` The README summary check rejects placeholder, cosmetic or recycled text; `-19` The README carries no release heading before the first tag |
+| `cuda-driver-selection`: The global loader interposition is bounded to one exact name | split: pass-through names and the failed-alias fallback are separate rules | original keeps `drv-sel-07`; new `cuda-loader-interposer-bound-01` Every other loader name forwards unchanged; `-02` A failed alias open retries the original name and interposes no other symbol |
+| `release-evidence`: Release evidence names the tested cell | split: tri-state result vocabulary and BLOCKED mapping | original `local-inference-2026-01`; new `-02` Gate results use the PASS, FAIL and NOT_RUN vocabulary |
+| `release-evidence`: Deterministic parity and no retry-to-pass | restore `A single deterministic mismatch SHALL be FAIL.` to prose; split quality scoring and changed-experiment rules | original `-04`; new `-05` Quality and logits are scored separately from parity; `-06` A changed experiment is recorded as a new cell |
+| `release-evidence`: Daily-driver acceptance is measured on an owned complete artifact | split: matched-reference decode comparison | original `-07`; new `-08` Daily decode is compared with a matched owned reference |
+| `residency-policy`: Row gathers resolve checked rows without promoting whole tables | restore `Record any full promotion explicitly.` to prose; split virtual-mapping/accounting rule | original `product-efficiency-07`; new `-08` A virtual mapping is not evidence of residency or I/O |
+| `qwen36-prefix`: Exact first four Qwen3.6 text decoder blocks | left whole: the moved text is a non-SHALL tolerance note; restoring it exceeds 500 characters, and a note-only requirement would raise a no-SHALL warning | `qwen36-four-block-stack-01` |
+
+Forced by the id/length constraint (a minted id pushes an ADDED body over 500
+characters; the validator's own remedy is a one-behaviour split, and every moved
+sentence is preserved verbatim):
+
+| Requirement | Split-off ids |
+| --- | --- |
+| `alpha-releases`: Local tooling and tests add no release | `alpha-release-discipline-24` Local tooling creates no release and claims no external enforcement |
+| `release-evidence`: Expansion qualifications are independently gated | `local-inference-2026-10` A platform claim requires a distinct second graph |
+| `gate-integrity`: Safety and support-claim bounds are recorded before execution | `product-evidence-13` A support claim names the exact tested cell |
+| `cpu-verifier-replay`: Independent exactness gates | `recover-cpu-verification-04` Coverage is evidenced by an exact named test execution |
+| `dense-slice-replay`: Packed codec rows match pinned geometry and reference bits | `recover-packed-dense-04` A replay row must match the declared tensor length |
+| `qwen36-gguf-probe`: Exact routed and shared FFN behavior; `qwen36-chat`: Shared chat termination | no split: the non-SHALL tolerance/EOS note was moved out of the requirement prose into its scenario, as D2 did for the four-block note |
+
+### Left-with-reason retry outcome
+
+- **driver-offline-preflight: Explicit pin ordering and fallback decision
+  (`drv-pf-04`)** — still left. The body is one compound SHALL sentence;
+  splitting it means repeating the subject in each clause, a mechanical reword
+  the guardrail forbids, and no test carries a whole-token marker for a
+  split-off id.
+- **product-release: Second graph qualifies through the same runtime** — still
+  left. The P6.2a/P5.2 cross-credit clause has no scenario that isolates it; a
+  split-off requirement would need an invented scenario.
+- **qwen36-generation: Real raw-text Qwen3.6 shared generation** — still left.
+  One SHALL sentence plus non-SHALL tolerance/tokenizer/EOS notes; a note-only
+  requirement raises the no-SHALL warning.
+- **qwen36-chat-generation: Independently verified packed Qwen3.6 chat
+  feedback** — still left, same shape.
+- **qwen36-vocab: Verified real packed head on a raw Qwen3.6 prefix** — still
+  left, same shape.
+
+### Ids minted by the housekeeping wave
+
+Every heading-only requirement in the touched packages now carries one
+`<!-- id: -->` marker; the numbering continues each package's existing
+slug-scheme index. Full file/title/derivation table is in
+`/tmp/opencode/night/23-housekeeping.md` (the execution report).
