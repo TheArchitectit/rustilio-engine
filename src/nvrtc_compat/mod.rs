@@ -453,6 +453,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    // spec: nvrtc-sel-04
     #[test]
     fn failure_report_names_every_candidate_blocker() {
         let err = no_usable_ptx(vec![
@@ -474,6 +475,7 @@ mod tests {
         assert!(text.contains("dlopen: file too short"));
     }
 
+    // spec: nvrtc-sel-04
     #[test]
     fn open_failure_names_the_path_and_stage() {
         let dir = std::env::temp_dir().join(format!("rustilio-nvrtc-open-{}", std::process::id()));
