@@ -194,3 +194,35 @@ The README is a standing deliverable, not a one-time write. Two rules:
    before the milestone's evidence is cited anywhere else. Claims stay scoped:
    a reference-side number is a reference-side number; the README makes no
    speed or fit claim the engine has not measured itself.
+
+## AI-first push and release workflow (2026-12-27)
+
+This project is agent-operated end to end. An agent never parks a change at
+"ready for a human to press go": the same session that writes and gates the
+work also lands it. The default sequence, after the wrapped pre-push gates run:
+
+1. **Land.** The lead commits (the only role that commits and pushes) and pushes
+   to `main`; `origin/main` is the integration line, not a development base.
+   Push by ref: `git push origin HEAD:main`. Verify by the ref's new sha
+   (`git ls-remote origin main` equals the new HEAD), confirm ancestry
+   (`git merge-base --is-ancestor <prev-main> <new-main>`), confirm no ignored
+   private path entered the tree, and re-read the live `slice-ledger` tip.
+2. **Release on cadence, without asking.** `scripts/check-release.py` counts
+   first-parent changes after the last tag. When an open window reaches the
+   limit (O-REV-5), the agent finishes the README release record and cuts
+   `v0.1.0-alpha.N` itself in the same commit (contiguous next tag, never
+   moved or rewritten; per `docs/RELEASING.md`), then pushes main and the tag
+   together and verifies both. `v0.1.0-alpha.19` (2026-12-27) is the worked
+   example: policy, the fmt defect the wrapped gate caught, and the release
+   record landed and tagged in one push; the gate then read `count=0`.
+3. **Audit.** After every landed commit or release, exactly one independent
+   Sonnet auditor (`rustilio-auditor`, model `claude-sonnet-5-5`) reviews the
+   landed SHA, owns every task tick and audits the derived rebuilds and the
+   ledger. The writer does not tick and never approves its own work.
+4. **Only the named HOLDs wait on a human.** Device/driver windows, CI image
+   builds and runner enrollment, and GitHub Release objects are authorized
+   separately. They are recorded as `NOT_RUN` rows with named blockers, never
+   a silent skip and never a reason to stop pushing. Everything else —
+   commits, pushes, cadence tags, verification and the audit — is the agent's
+   own job. Documentation and README-only updates are pushed directly, with no
+   pull request.
