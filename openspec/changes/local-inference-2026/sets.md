@@ -1,5 +1,7 @@
 # Work sets — local inference 2026
 
+Frozen. Live state is on the slice-ledger branch.
+
 This is the claim index for the route table in
 [`sprint-plan.md`](sprint-plan.md) and the traceability map in
 [`traceability.md`](traceability.md). The plan file is the route; this file is
