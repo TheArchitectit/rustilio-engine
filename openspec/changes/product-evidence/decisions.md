@@ -190,3 +190,25 @@ The human delegated the owner role for D-LI-01..03 to this session on
 2026-12-27. The values above are the owner's values as given, recorded without
 strengthening, weakening or extending them. The record is dated 2026-12-27 and
 is superseded only by a later dated owner entry.
+
+## 6. Owner record: the WC-03 execution scope (audit finding F1, 2026-12-27)
+
+The P0.1 brief is documents-only ("neither changes source, runs a model or
+touches a device"; "no acquisition or execution authorized"). The WC-03 first
+run executed the independent CPU reference on the M-13 artifact and installed
+the reference toolchain. The independent audit recorded this as F1 (HIGH): no
+owner authorization was on record at the time of the run.
+
+The owner (delegated by the human) now records it explicitly, with the scope
+stated: **the WC-03 first execution is authorized as a measurement-program act
+performed early, not as P0.1 work.** Its deliverables that belong to P0.1 are
+the corpus freeze and the predeclared targets; the execution results are the
+measurement program's first evidence and are attributed to it. The reference
+toolchain install is software provisioning ("install software as needed", the
+human, 2026-12-27) and is not a model acquisition. O-REV-9 covers the device
+cells; O-REV-10 covers model sources. No further execution is authorized under
+P0.1: the remaining contract runs wait for their slices (P5/P6 per the H-DD
+routing) or an explicit owner record like this one.
+
+This record does not rewrite the brief. The stale scope lines the audit named
+(F2) are corrected separately, pointing here.

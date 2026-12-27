@@ -23,7 +23,7 @@ be promoted by a filename, a size, a tensor count, an alias or a later result.
 | Field | Record |
 | --- | --- |
 | Identity | A second 5-shard DeepSeek set with only shards 4 and 5 present; shards 1-3 absent. State: **partial**. `dev`/`ino`: unavailable-in-tracked-source for each present shard; the two present shards are on distinct inodes. |
-| `len` (apparent) | 161.28 GB recorded; the two present shards are 80,641,295,280 B and 80,643,503,220 B (sum 161,284,798,500 B, arithmetic; approximate GB value is the source's). |
+| `len` (apparent) | 161.28 GB recorded; the two present shards are 80,641,295,472 B and 80,643,503,412 B (sum 161,284,798,500 B, arithmetic; approximate GB value is the source's). |
 | Content | Each present shard is one `engram_embd.weight` table: `blk.1` and `blk.14`, type 14 (`Q6_K`). The set has no dense trunk, attention stack or complete shard chain. |
 | Why rejected as a base | Two embedding tables are not a model. Shards 1-3 are absent, so no base, fit, pairing or usable-context claim is possible. The set is not counted in the owned-portfolio footprint. |
 | Permitted use | **External table companion only** to the complete full 3-shard set (M-16), and only after a proven manifest binds exact identities and shows the tables are optional or compatible. A companion relation is not a standalone base, and no pairing is claimed here. |
@@ -71,3 +71,7 @@ be promoted by a filename, a size, a tensor count, an alias or a later result.
   match or a filename. A change of state requires a new dated record with the
   evidence, not an edit to this one.
 - No task box is ticked by this file.
+
+_Shard lengths corrected 2026-12-27 to the measured on-disk sizes (the two
+figures inherited from the local-models notes were each 192 B short). The
+identity claims beyond the lengths are unchanged._

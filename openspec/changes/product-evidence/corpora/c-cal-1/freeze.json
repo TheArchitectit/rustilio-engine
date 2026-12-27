@@ -1,69 +1,72 @@
 {
-  "artifact": {
-    "architecture": "qwen35",
-    "gguf_vocab_ids": 248320,
-    "len": 1606323584,
-    "whole_file_sha256": "0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df"
-  },
-  "contract": "WC-03",
-  "corpus": "C-CAL-1",
-  "counts": {
-    "long_context": 1,
-    "s6": 6,
-    "t20_malformed": 20,
-    "t20_wellformed": 20
-  },
-  "decoding": {
-    "max_new_tokens": 512,
-    "repeat_penalty": 1.0,
-    "seed": 0,
-    "strategy": "greedy",
-    "temperature": 0,
-    "top_k": 0,
-    "top_k_note": "0 = disabled",
-    "top_p": 1.0
-  },
-  "long_context": {
-    "expected_answer": "237",
-    "i_max": 237,
-    "next_line_rendered_tokens": 4100,
-    "prefix_rule": "for i = 1, 2, 3, ... append 'Line i: the archive shelf holds folder number i.' + '\\n'",
-    "prefix_sha256": "5f3d5d36730e5e2f97a773199abbfb56637cf66e894f8982598dda4d8b0406d4",
-    "prompt_sha256": "645a6069ae11423fa41016a804fbe4a9fb3b93a1c89c5feacb02da2d8b13b468",
-    "rendered_sha256": "826f2fdca970ad872fca044f869383f5758fa495b9b9011b6d5eb08fa95cf15c",
-    "rendered_tokens": 4082,
-    "suffix": "Which folder number is on the last line? Answer with the number only.",
-    "tier_name": "4,096",
-    "tier_tokens": 4096
-  },
-  "stops": [
-    {
-      "id": 248046,
-      "role": "model EOS and the template's declared end-of-turn sequence (the two declarations coincide)",
-      "sequence": "<|im_end|>"
-    }
-  ],
-  "template": {
-    "enable_thinking": false,
-    "preserve_thinking": false,
-    "sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
-    "source": "tokenizer.chat_template of the pinned GGUF, applied unchanged",
-    "system_prompt": "",
-    "tools": null
-  },
-  "tokenizer": {
-    "declared_before_transfer": {
-      "len": 12809320,
-      "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
-    },
-    "declared_ids": 248077,
-    "note": "248044 base ids + 33 added specials; the GGUF declares 248320 ids, the extra 243 being unused '[PADxxxxx]' slots absent from tokenizer.json. Ids on every corpus text and special probe were verified equal against the GGUF tokenizer via llama.cpp.",
-    "source": "Qwen3.8 family tokenizer.json, upstream family repo (owner ruling O-REV-10)",
-    "verified_on_arrival": true
-  },
-  "tool_stop": {
-    "id": 248059,
-    "role": "the tool block's declared end token for T-20 rows",
-    "sequence": "</tool_call>"
+ "artifact": {
+  "architecture": "qwen35",
+  "gguf_vocab_ids": 248320,
+  "len": 1606323584,
+  "whole_file_sha256": "0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df"
+ },
+ "contract": "WC-03",
+ "corpus": "C-CAL-1",
+ "counts": {
+  "long_context": 1,
+  "s6": 6,
+  "t20_malformed": 20,
+  "t20_wellformed": 20
+ },
+ "decoding": {
+  "max_new_tokens": 512,
+  "repeat_penalty": 1.0,
+  "seed": 0,
+  "strategy": "greedy",
+  "temperature": 0,
+  "top_k": 0,
+  "top_k_note": "0 = disabled",
+  "top_p": 1.0
+ },
+ "long_context": {
+  "expected_answer": "237",
+  "i_max": 237,
+  "next_line_rendered_tokens": 4100,
+  "prefix_rule": "for i = 1, 2, 3, ... append 'Line i: the archive shelf holds folder number i.' + '\\n'",
+  "prefix_sha256": "5f3d5d36730e5e2f97a773199abbfb56637cf66e894f8982598dda4d8b0406d4",
+  "prompt_sha256": "645a6069ae11423fa41016a804fbe4a9fb3b93a1c89c5feacb02da2d8b13b468",
+  "rendered_sha256": "826f2fdca970ad872fca044f869383f5758fa495b9b9011b6d5eb08fa95cf15c",
+  "rendered_tokens": 4082,
+  "suffix": "Which folder number is on the last line? Answer with the number only.",
+  "tier_name": "4,096",
+  "tier_tokens": 4096
+ },
+ "stops": [
+  {
+   "id": 248046,
+   "role": "model EOS and the template's declared end-of-turn sequence (the two declarations coincide)",
+   "sequence": "<|im_end|>"
   }
+ ],
+ "template": {
+  "enable_thinking": false,
+  "preserve_thinking": false,
+  "sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+  "source": "tokenizer.chat_template of the pinned GGUF, applied unchanged",
+  "system_prompt": "",
+  "tools": null
+ },
+ "tokenizer": {
+  "declared_before_transfer": {
+   "len": 12809320,
+   "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+  },
+  "declared_ids": 248077,
+  "note": "248044 base ids + 33 added specials; the GGUF declares 248320 ids, the extra 243 being unused '[PADxxxxx]' slots absent from tokenizer.json. Ids on every corpus text and special probe were verified equal against the GGUF tokenizer via llama.cpp.",
+  "source": "Qwen3.8 family tokenizer.json, upstream family repo (owner ruling O-REV-10)",
+  "verified_on_arrival": true
+ },
+ "tool_stop": {
+  "id": 248059,
+  "role": "the tool block's declared end token for T-20 rows",
+  "sequence": "</tool_call>"
+ },
+ "frozen_at": "2026-12-27T18:23:44Z",
+ "first_run_at": "2026-12-27T18:50:59Z",
+ "ordering_note": "frozen before the first run (audit F5: the ordering was previously corroborated only by prompt-id equality)"
 }

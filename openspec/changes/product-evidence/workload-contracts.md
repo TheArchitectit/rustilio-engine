@@ -9,7 +9,7 @@ target.
 **Package:** `product-evidence` under `local-inference-2026`.
 **Entry dependency:** P0.1b manifest [portfolio-manifest.md](portfolio-manifest.md)
 and the D-LI ratifications in [decisions.md](decisions.md).
-**Scope:** no model read or run, no download, no hardware, driver, device or CI
+**Scope:** the corpus freeze only; the first execution is recorded in decisions.md section 6 as a measurement-program act, no download, no hardware, driver, device or CI
 action. A contract is a declaration, not a measurement. No row here is a result.
 
 ---
@@ -265,6 +265,13 @@ Each row is a fixed prompt and the exact expected call. The prompt is
 token is the tool block's declared end token for the adapter's template.
 Malformed counterparts use the same call with one field removed or mistyped and
 must return the declared error shape.
+
+**Declared error shape (amendment 2026-12-27, applies to future runs):** a
+malformed tool call is answered with a single assistant message that contains
+no tool-call block and the fixed text `Invalid arguments for <name>.` followed
+by a real EOS. A crash, a hang, or a tool call with wrong arguments is FAIL.
+The WC-03 first run predates this declaration and records the malformed rows
+`NOT_RUN`; the run is not rescored against it.
 
 | Tool | Arguments (exact) | Rows |
 | --- | --- | --- |
