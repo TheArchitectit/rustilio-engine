@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
+# Plan only: --run is disabled. Execution instructions below are historical.
 # Sprint 02 — proprietary Pascal baseline harness.
 #
 # Records the runbook environment (sprints/02-proprietary-baseline.md step 1),
 # runs the engine's CUDA gate twice (step 2), proves the forced-driver
 # mismatch fails closed (step 3), and writes one evidence bundle per
-# ops/ci/nvdriver-lane/evidence-template.md (04-ci-runner-infra.md §7.6).
+# ops/ci/nvdriver-lane/evidence-template.md (04-ci-runner-infra.md Sec. 7.6).
 # It installs nothing, loads nothing, and resets nothing.
 #
 # SIZE NOTE: bundle convention, host guard, NVRTC resolution and shared
@@ -60,7 +61,9 @@ expect_bdf="${RUSTILIO_EXPECT_BDF:-}"
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) mode=dry ;;
-        --run) mode=run ;;
+        --run)
+            printf '%s\n' 'NOT_RUN: device execution on HOLD pending approved VFIO and build provenance' >&2
+            exit 3 ;;
         --out) out="${2:?--out needs a directory}"; shift ;;
         --expect-host) expect_host="${2:?--expect-host needs a hostname}"; shift ;;
         --expect-bdf) expect_bdf="${2:?--expect-bdf needs a PCI BDF}"; shift ;;
