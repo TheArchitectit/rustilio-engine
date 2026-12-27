@@ -2,6 +2,8 @@
 
 <!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
 
+<!-- validator-conformance-corrections (2026-12-27): SPLIT-NEEDED requirements split into one-behavior requirements per O-REV-7; new ids continue the package slug scheme. -->
+
 ## ADDED Requirements
 
 ### Requirement: Release gate runs offline on committed HEAD
@@ -132,27 +134,31 @@ The gate SHALL accept `--candidate v0.1.0-alpha.N`, SHALL validate the committed
 
 The gate SHALL NOT write the failure registry. When a real defect is fixed, a maintainer SHALL append one newline-terminated row to the tracked `.guardrails/failure-registry.jsonl` in the same reviewed change as the fix, commit it, and never edit an earlier row.
 
-#### Scenario: new failure recorded
-- **WHEN** a maintainer fixes a defect in a reviewed change
-- **THEN** one new row with all required fields and a previously unused failure_id is committed, and no earlier byte changes
-
-Each row SHALL use the AIGGP shape — a unique `FAIL-<id>` `failure_id`, `timestamp`, `category`, `severity`, `error_message`, `root_cause`, `affected_files`, `fix_commit`, `regression_pattern`, `prevention_rule`, `status`, `evidence` and the OpenSpec `spec_path` — plus a `regression_test` naming a local `Class.method` in `tests/test_prevention.py`.
-
-The process SHALL follow capture, root cause, OpenSpec scenario, negative test, scoped gate, proof, then review of the next similar change.
-
 #### Scenario: the gate never writes the registry
 - **WHEN** the release gate runs in default or candidate mode
 - **THEN** it makes no registry change, even when it blocks
 
-#### Scenario: missing or skipped regression test
-- **WHEN** a registry row names a test that cannot be loaded, is skipped, or yields zero tests
-- **THEN** the gate is blocked
-- **AND** The gate SHALL run `python3 -B tests/test_prevention.py`, which SHALL fail when a named test is missing, skipped or discovers no tests.
+#### Scenario: new failure recorded
+- **WHEN** a maintainer fixes a defect in a reviewed change
+- **THEN** one new row with all required fields and a previously unused failure_id is committed, and no earlier byte changes
+
+### Requirement: A recorded failure row uses the AIGGP shape with unique identifiers
+<!-- id: alpha-release-discipline-01 -->
+
+Each row SHALL use the AIGGP shape — a unique `FAIL-<id>` `failure_id`, `timestamp`, `category`, `severity`, `error_message`, `root_cause`, `affected_files`, `fix_commit`, `regression_pattern`, `prevention_rule`, `status`, `evidence` and the OpenSpec `spec_path` — plus a `regression_test` naming a local `Class.method` in `tests/test_prevention.py`. Duplicate IDs SHALL be rejected; a recurrence SHALL get a distinct ID linked to the earlier one.
 
 #### Scenario: registry history protected
 - **WHEN** the prevention test runs against an existing registry
 - **THEN** every earlier byte is unchanged and duplicate failure_ids are rejected
-- **AND** Duplicate IDs SHALL be rejected; a recurrence SHALL get a distinct ID linked to the earlier one.
+
+### Requirement: The release gate runs the prevention test
+<!-- id: alpha-release-discipline-02 -->
+
+The gate SHALL run `python3 -B tests/test_prevention.py`, which SHALL fail when a named test is missing, skipped or discovers no tests. The process SHALL follow capture, root cause, OpenSpec scenario, negative test, scoped gate, proof, then review of the next similar change.
+
+#### Scenario: missing or skipped regression test
+- **WHEN** a registry row names a test that cannot be loaded, is skipped, or yields zero tests
+- **THEN** the gate is blocked
 
 ### Requirement: The first recorded failure prevents reactivation
 
@@ -162,32 +168,41 @@ The first registry row SHALL record the alpha-entry observation: an unsafe alter
 - **WHEN** the prevention test checks the workflows directory at HEAD
 - **THEN** no workflow file carrying the disabled lane's markers is present and the check passes
 
+### Requirement: The lane reactivation check is a static, scoped workflow scan
+<!-- id: alpha-release-discipline-03 -->
+
+The named regression SHALL be a static check that scans `.github/workflows/` for any workflow file whose filename or text carries that lane's markers — `nvdriver`, `nvidia_rs` or a GPU-lane label — regardless of trigger, rather than relying on the original filename alone, because a copy can be renamed. The check is scoped to this lane and SHALL NOT claim to catch every unsafe workflow.
+
 #### Scenario: reactivation attempt
 - **WHEN** a workflow file carrying the disabled lane's markers is added under `.github/workflows/`, whatever its filename and trigger
 - **THEN** the named regression fails and the gate blocks release
 
-The named regression SHALL be a static check that scans `.github/workflows/` for any workflow file whose filename or text carries that lane's markers — `nvdriver`, `nvidia_rs` or a GPU-lane label — regardless of trigger, rather than relying on the original filename alone, because a copy can be renamed.
+### Requirement: The regression prevents reactivation without claiming a safety fix
+<!-- id: alpha-release-discipline-04 -->
+
+The regression SHALL prevent reactivation only and SHALL NOT be reported as fixing the underlying safety defects.
 
 #### Scenario: safety defect remains open
 - **WHEN** the prevention test passes
 - **THEN** it reports only that reactivation is blocked, and the underlying safety defects remain recorded and unfixed
-- **AND** The check is scoped to this lane and SHALL NOT claim to catch every unsafe workflow.
-- **AND** The regression SHALL prevent reactivation only and SHALL NOT be reported as fixing the underlying safety defects.
 
 ### Requirement: Local tooling and tests add no release
 
-This package SHALL cover local tooling, tests and documentation only: the release gate, its tracked policy file, the prevention test, the release guide and the `scripts/check-local.sh` wiring, plus the six OpenSpec files. It SHALL NOT create a tag, cut a release, dispatch a workflow, access the network, run cargo or a device, or perform GitHub publication, and SHALL NOT claim external enforcement.
+This package SHALL cover local tooling, tests and documentation only: the release gate, its tracked policy file, the prevention test, the release guide and the `scripts/check-local.sh` wiring, plus the six OpenSpec files. It SHALL NOT create a tag, cut a release, dispatch a workflow, access the network, run cargo or a device, or perform GitHub publication, and SHALL NOT claim external enforcement. Its documents SHALL NOT contain private project names, hostnames, usernames or absolute paths.
 
 #### Scenario: tooling-only package
 - **WHEN** the package is written
 - **THEN** no ref, tag, release, workflow or build output changes
-- **AND** Its documents SHALL NOT contain private project names, hostnames, usernames or absolute paths.
-
-#### Scenario: local gate wiring
-- **WHEN** a developer runs `scripts/check-local.sh` with or without `--candidate VERSION`
-- **THEN** the release gate runs first with that optional candidate and the unchanged cargo checks follow
-- **AND** The `check-local.sh` wiring SHALL call the gate first after changing to the repository root, forward only an optional `--candidate VERSION`, and leave the cargo checks unchanged.
 
 #### Scenario: no external enforcement claim
 - **WHEN** the package describes the gate
 - **THEN** it states the gate is local and advisory to the tagging decision and claims no remote or third-party enforcement
+
+### Requirement: The local gate wiring calls the release gate first
+<!-- id: alpha-release-discipline-05 -->
+
+The `check-local.sh` wiring SHALL call the gate first after changing to the repository root, forward only an optional `--candidate VERSION`, and leave the cargo checks unchanged.
+
+#### Scenario: local gate wiring
+- **WHEN** a developer runs `scripts/check-local.sh` with or without `--candidate VERSION`
+- **THEN** the release gate runs first with that optional candidate and the unchanged cargo checks follow
