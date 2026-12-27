@@ -49,6 +49,17 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      # The repo-local framework overlay (PREVENT-SUB-001): run-aiggp-gates.sh
+      # derives the layout repo from DEVGATE_ROOT/.., so the framework must sit
+      # at $REPO/.devgate for the four layout-rooted scanners (pattern-scan,
+      # semantic-scan, regression, failure-registry) to evaluate this tree
+      # instead of reporting zero inputs. The fleet image ships the pinned AIGGP
+      # checkout at /opt/devgate with typescript in its node_modules
+      # (semantic-scan loads the compiler API from there), so the copy carries
+      # both pins and the job installs nothing.
+      - name: Prepare framework overlay
+        run: cp -a /opt/devgate .devgate
+
       - name: openspec-sync
         run: |
           if [ -f scripts/check-openspec-sync.py ]; then
@@ -63,6 +74,9 @@ jobs:
 
       - name: slice-ledger
         run: python3 -B scripts/slice_ledger.py check
+
+      - name: python test floors
+        run: python3 -B tests/gen_floors.py
 
       - name: cargo fmt
         run: cargo fmt --all -- --check
@@ -80,10 +94,21 @@ jobs:
         run: cargo build --locked --release --all-features
 
       # The suite is DATA at $DEVGATE_ROOT/.guardrails/openspec-gate-suite.json;
-      # the fleet image ships the framework checkout at /opt/devgate. No output
-      # is written into the repository: per-gate logs and the fleet report land in
-      # a fresh /tmp directory owned by the script.
+      # the fleet image ships the framework checkout at /opt/devgate and the
+      # overlay step above copies it to $REPO/.devgate (the layout the four
+      # layout-rooted scanners need). No output is written into the repository:
+      # per-gate logs and the fleet report land in a fresh /tmp directory owned
+      # by the script. The deny-list arrives as the same secret the
+      # topology-hygiene workflow enforces with — it is materialized to a temp
+      # file for this step only, never committed, never echoed.
       - name: AIGGP gate suite
         env:
-          DEVGATE_ROOT: /opt/devgate
-        run: bash scripts/run-aiggp-gates.sh
+          DEVGATE_ROOT: .devgate
+          TOPOLOGY_DENYLIST_JSON: ${{ secrets.TOPOLOGY_DENYLIST }}
+        run: |
+          if [ -n "$TOPOLOGY_DENYLIST_JSON" ]; then
+            export TOPOLOGY_DENYLIST="$(mktemp)"
+            trap 'rm -f "$TOPOLOGY_DENYLIST"' EXIT
+            printf '%s' "$TOPOLOGY_DENYLIST_JSON" > "$TOPOLOGY_DENYLIST"
+          fi
+          bash scripts/run-aiggp-gates.sh
