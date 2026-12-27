@@ -1,6 +1,8 @@
 ## ADDED Requirements
 
 ### Requirement: Exact indexed memory categories and bounded file-backed execution
+<!-- id: qwen36-file-backed-01 -->
+
 The engine SHALL derive encoded sizes from its validated Qwen3.6 index and provide a distinct file-backed CPU prefix with bounded per-projection tile staging.
 
 **Tolerance reference.** Acceptance is falsifiable only against the tracked table `openspec/changes/qwen36-gguf-foundation/tolerances.md` revision `2026-12-25a`; with no approved value there this requirement is NOT_RUN (`BLOCKED: architect input (see evidence-governance-addenda)`).
@@ -13,3 +15,9 @@ The engine SHALL derive encoded sizes from its validated Qwen3.6 index and provi
 - **WHEN** the CPU evaluates the independently verified four-block prefix with its file-backed projection strategy
 - **THEN** outputs, ordered experts, rollback and accepted mixer state meet the same oracle gates as resident execution
 - **AND** denied packed projection bytes fail when read, attach no new state, and do not force an unbounded eager load
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-file-backed-01 | PARTIAL | `src/qwen36_block.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |

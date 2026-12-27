@@ -4,6 +4,7 @@
 ## ADDED Requirements
 
 ### Requirement: Verified real packed head on a raw Qwen3.6 prefix
+<!-- id: qwen36-vocabulary-head-01 -->
 
 The CPU path SHALL derive complete finite logits from the indexed output matrix and select the next greedy vocabulary ID using the shared engine rule.
 
@@ -20,3 +21,9 @@ The CPU path SHALL derive complete finite logits from the indexed output matrix 
 - **WHEN** the last vocabulary tile is not available in the checked range carrier
 - **THEN** no accepted request position or base-layer state changes
 - **AND** restoring verified bytes allows the same CPU step to match its reference
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-vocabulary-head-01 | PARTIAL | `src/qwen36_head.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |

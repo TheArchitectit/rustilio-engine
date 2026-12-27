@@ -4,6 +4,7 @@
 ## ADDED Requirements
 
 ### Requirement: Real raw-text Qwen3.6 shared generation
+<!-- id: qwen36-greedy-generation-01 -->
 
 The CPU Qwen3.6 adapter SHALL implement the existing prepared model/session interface and use its shared greedy generation loop to feed emitted IDs back into the checked base decoder and packed output head.
 
@@ -20,3 +21,9 @@ The CPU Qwen3.6 adapter SHALL implement the existing prepared model/session inte
 - **THEN** none of the failed call's layer positions or state becomes visible and a valid retry can continue from the original position
 
 **EOS acceptance.** No accepted run has emitted a real Qwen end token; every stop path so far has ended on a token or context limit or on a controlled shared-runtime fixture. The stop-reason part of this requirement requires one real run that emits a Qwen EOS ID (`248046` or `248044`) and is NOT_RUN until that run exists; a fixture-built stop is fail-closed evidence only and SHALL NOT be recorded as a pass.
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-greedy-generation-01 | PARTIAL | `src/qwen36_generate.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |

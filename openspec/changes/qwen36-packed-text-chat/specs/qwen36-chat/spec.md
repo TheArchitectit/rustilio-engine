@@ -6,12 +6,19 @@
 ## ADDED Requirements
 
 ### Requirement: Pinned Qwen3.6 plain-text chat requests
+<!-- id: qwen36-packed-text-chat-02 -->
 
 The checked Qwen3.6 CPU model SHALL offer a typed text-only chat prompt matching the pinned packed Jinja for the supported subset.
 
 #### Scenario: Render and encode known accepted histories
 - **WHEN** valid typed messages and thinking options are provided
 - **THEN** the rendered bytes and tokenizer IDs match independent evaluation of the exact packed template
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-packed-text-chat-02 | PARTIAL | `src/qwen36_chat.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
 
 ### Requirement: The chat adapter preserves the raw completion path and rejects malformed input
 <!-- id: qwen36-packed-text-chat-01 -->
@@ -23,10 +30,18 @@ It SHALL preserve the existing raw completion path and reject malformed or unsup
 - **THEN** the adapter rejects before inference
 
 ### Requirement: Shared chat termination
-The chat request SHALL use the existing generation loop and grounded stop token policy rather than implement its own selector.
+<!-- id: qwen36-packed-text-chat-03 -->
 
-**EOS acceptance.** A configured terminator selected by the shared loop proves the stop contract only when a real run emits it. No accepted run has emitted a real Qwen EOS ID yet, so end-token acceptance is NOT_RUN; controlled shared-runtime fixtures cover the refusal and non-emission boundary only and SHALL NOT be recorded as a pass.
+The chat request SHALL use the existing generation loop and grounded stop token policy rather than implement its own selector.
 
 #### Scenario: A configured terminator wins
 - **WHEN** the shared loop selects a configured chat end token
 - **THEN** it returns EOS without emitting or feeding back that token, while preserving the raw caller's existing policy
+
+**EOS acceptance.** A configured terminator selected by the shared loop proves the stop contract only when a real run emits it. No accepted run has emitted a real Qwen EOS ID yet, so end-token acceptance is NOT_RUN; controlled shared-runtime fixtures cover the refusal and non-emission boundary only and SHALL NOT be recorded as a pass.
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-packed-text-chat-03 | PARTIAL | `src/qwen36_chat.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |

@@ -1,6 +1,8 @@
 ## ADDED Requirements
 
 ### Requirement: Verified local non-streaming chat
+<!-- id: qwen36-local-chat-api-01 -->
+
 The loopback-only adapter SHALL serve an explicitly bounded plain-text subset of POST `/v1/chat/completions` backed by the existing prepared Qwen3.6 CPU runtime and pinned no-thinking template.
 
 #### Scenario: A real answer-only request returns the expected completion
@@ -16,7 +18,15 @@ The loopback-only adapter SHALL serve an explicitly bounded plain-text subset of
 - **THEN** the adapter preserves the corresponding truthful completion result or raises a stable non-success error without leaking backend details
 - **AND** a configured EOS here is the shared-runtime stop contract only; real Qwen EOS emission is not claimed by this scenario
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-local-chat-api-01 | PARTIAL | `src/local_chat_api.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+
 ### Requirement: Token budget precedence is rejection, not override
+<!-- id: qwen36-local-chat-api-02 -->
+
 The adapter SHALL accept `max_completion_tokens`, `max_tokens`, or both only when both spellings carry the same value in the supported 1 to 32 range. A pair whose values disagree SHALL be rejected before inference; neither spelling may silently override the other.
 
 #### Scenario: Conflicting budgets are refused
@@ -27,9 +37,23 @@ The adapter SHALL accept `max_completion_tokens`, `max_tokens`, or both only whe
 - **WHEN** a request supplies one valid budget from 1 to 32, or both spellings with the same value
 - **THEN** the completion uses that budget
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-local-chat-api-02 | PARTIAL | `src/local_chat_api.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+
 ### Requirement: Acceptance is the range-backed harness
+<!-- id: qwen36-local-chat-api-03 -->
+
 Acceptance for this capability SHALL rest on the range-backed harness against verified packed spans. The documented whole-file `serve-qwen36` CLI startup is not part of the accepted surface and SHALL stay an unchecked task until it is exercised end to end on a complete digest-verified model file.
 
 #### Scenario: Whole-file startup is not presented as evidence
 - **WHEN** this capability's evidence is reviewed
 - **THEN** whole-file model startup beyond the range-backed harness is reported as unexercised, never as a passing scenario
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-local-chat-api-03 | PARTIAL | `src/local_chat_api.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |

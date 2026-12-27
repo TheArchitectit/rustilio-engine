@@ -4,6 +4,7 @@
 ## ADDED Requirements
 
 ### Requirement: Independently verified packed Qwen3.6 chat feedback
+<!-- id: qwen36-chat-continuation-01 -->
 
 The supported packed Qwen3.6 plain-text chat path SHALL feed the runtime's own selected chat tokens back into the checked CPU decoder and preserve the independently verified end-token policy.
 
@@ -18,3 +19,9 @@ The supported packed Qwen3.6 plain-text chat path SHALL feed the runtime's own s
 - **THEN** it returns the available prefix of emitted tokens and stops at the context boundary unless the model actually reaches an end token first
 
 **Tolerance reference.** Acceptance is falsifiable only against the tracked table `openspec/changes/qwen36-gguf-foundation/tolerances.md` revision `2026-12-25a`; with no approved value there this requirement is NOT_RUN (`BLOCKED: architect input (see evidence-governance-addenda)`).
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-chat-continuation-01 | PARTIAL | `src/qwen36_generate.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
