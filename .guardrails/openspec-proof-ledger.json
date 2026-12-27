@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T18:18:32Z",
+ "generated": "2026-12-27T18:33:01Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -499,7 +499,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
+      "sha256": "ed5f62d08f4ce760487fbf6bc2e4ace2a9f1568ad49e6cbb0d0b6911fc4ab919",
       "lines": [
        2
       ]
@@ -525,7 +525,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
+      "sha256": "ed5f62d08f4ce760487fbf6bc2e4ace2a9f1568ad49e6cbb0d0b6911fc4ab919",
       "lines": [
        2
       ]
@@ -582,7 +582,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
+      "sha256": "ed5f62d08f4ce760487fbf6bc2e4ace2a9f1568ad49e6cbb0d0b6911fc4ab919",
       "lines": [
        2
       ]
@@ -594,7 +594,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
+      "sha256": "ed5f62d08f4ce760487fbf6bc2e4ace2a9f1568ad49e6cbb0d0b6911fc4ab919",
       "lines": [
        2
       ]
@@ -1728,7 +1728,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
+      "sha256": "ed5f62d08f4ce760487fbf6bc2e4ace2a9f1568ad49e6cbb0d0b6911fc4ab919",
       "lines": [
        147
       ]
@@ -1754,7 +1754,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
+      "sha256": "ed5f62d08f4ce760487fbf6bc2e4ace2a9f1568ad49e6cbb0d0b6911fc4ab919",
       "lines": [
        147
       ]
@@ -1787,11 +1787,11 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
+      "sha256": "ed5f62d08f4ce760487fbf6bc2e4ace2a9f1568ad49e6cbb0d0b6911fc4ab919",
       "lines": [
        28,
        147,
-       475
+       476
       ]
      }
     ]
@@ -1801,7 +1801,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
+      "sha256": "ed5f62d08f4ce760487fbf6bc2e4ace2a9f1568ad49e6cbb0d0b6911fc4ab919",
       "lines": [
        147
       ]
@@ -1934,7 +1934,15 @@
    },
    "qwen36-packed-text-chat-03": {
     "spec": "openspec/changes/qwen36-packed-text-chat/specs/qwen36-chat/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/lib.rs",
+      "sha256": "5781799be03d2f509989673735d327ef8b9aad1ccd89e8fd47218f446c20e009",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "qwen36-chat-generation": {
@@ -2208,11 +2216,27 @@
    },
    "session-resident-activations-02": {
     "spec": "openspec/changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/cuda.rs",
+      "sha256": "ed5f62d08f4ce760487fbf6bc2e4ace2a9f1568ad49e6cbb0d0b6911fc4ab919",
+      "lines": [
+       369
+      ]
+     }
+    ]
    },
    "session-resident-activations-03": {
     "spec": "openspec/changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/fixtures.rs",
+      "sha256": "3a9d521c2abcdefd7a7ebcd4815077cc2d120d58070fc11a15a1657fa17e6ee1",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "resource-accounting": {
@@ -2357,7 +2381,7 @@
  },
  "summary": {
   "total": 254,
-  "proven": 111,
-  "unproven": 143
+  "proven": 114,
+  "unproven": 140
  }
 }

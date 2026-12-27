@@ -366,6 +366,7 @@ struct CudaPipeline<'a> {
     widths: (u32, u32),
 }
 
+// spec: session-resident-activations-02
 impl PreparedPipeline for CudaPipeline<'_> {
     fn widths(&self) -> (u32, u32) {
         self.widths

@@ -44,4 +44,4 @@ The chat request SHALL use the existing generation loop and grounded stop token 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-packed-text-chat-03 | PARTIAL | `src/qwen36_chat.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-packed-text-chat-03 | PARTIAL | `src/lib.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. The shared termination loop (Runtime stop/EOS acceptance) is `src/lib.rs`; the chat adapter is `src/qwen36_chat.rs`. Bound 2026-12-27. |

@@ -1,3 +1,4 @@
+// spec: qwen36-packed-text-chat-03
 //! Shared greedy token runtime and a small FP32 backend contract.
 
 #[cfg(feature = "cuda")]

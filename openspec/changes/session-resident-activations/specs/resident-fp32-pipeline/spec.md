@@ -34,7 +34,7 @@ A prepared CUDA pipeline SHALL keep weights on the device and SHALL allocate pri
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| session-resident-activations-02 | PARTIAL | `src/pipeline.rs` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+| session-resident-activations-02 | PARTIAL | `src/cuda.rs` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. The CUDA request workspace (allocation, transfers, synchronization, failed-workspace refusal) is `src/cuda.rs`; the CPU-checked analog of the request-owned workspace is `src/pipeline.rs`. Bound 2026-12-27. |
 
 ### Requirement: Preserve fixture generation and separate hardware evidence
 <!-- id: session-resident-activations-03 -->
@@ -53,4 +53,4 @@ All three prepared fixtures SHALL use the existing shared greedy runtime and ret
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| session-resident-activations-03 | PARTIAL | `src/pipeline.rs` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+| session-resident-activations-03 | PARTIAL | `src/fixtures.rs` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. The three prepared fixtures live in `src/fixtures.rs`; the compilation-only labeling is a process rule and hardware validation remains a blocker. Bound 2026-12-27. |

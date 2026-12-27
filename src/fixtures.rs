@@ -1,3 +1,4 @@
+// spec: session-resident-activations-03
 //! Original, deterministic toy token models; no upstream code or weights.
 
 use crate::{Backend, Error, Matrix, Model, ModelSession, ModelSpec, PreparedModel, Result, Token};
