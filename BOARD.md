@@ -5,7 +5,7 @@
 | SL-0001 | P0.1a | accepted |  |  |  |  |
 | SL-0002 | P0.1b | accepted | claude-day-2026-12-27 |  | 2026-12-27T18:01:56Z |  |
 | SL-0003 | P0.2a | accepted |  |  |  |  |
-| SL-0004 | P0.2b | blocked | writer-p02b-2026-12-27 |  | 2026-12-27T22:02:49Z |  |
+| SL-0004 | P0.2b | claimed | writer-p02b-2026-12-27 |  | 2026-12-27T22:02:49Z |  |
 | SL-0005 | P1.1 | proposed |  |  |  | SL-0004, D-LI-03 |
 | SL-0006 | P1.2 | proposed |  |  |  | SL-0005, D-LI-02 |
 | SL-0007 | P2.1 | proposed |  |  |  | SL-0006 |

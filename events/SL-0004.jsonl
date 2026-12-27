@@ -1,2 +1,3 @@
 {"agent": "writer-p02b-2026-12-27", "claim": "ce21198e8979", "operator": "TheArchitectit", "slice": "SL-0004", "ts": "2026-12-27T22:02:49Z", "type": "claim"}
 {"agent": "writer-p02b-2026-12-27", "claim": "ce21198e8979", "reason": "pre-push release gate red on main 74d8108: the landed PROC-11 failure-registry row is not a valid FAIL- row and has no FAIL-PROC-11 correction, so tests/test_prevention.py fails and check-release blocks every landing. SL-0004 work is complete at local commit e3ba885; needs a P3.1a registry correction before it can land.", "slice": "SL-0004", "ts": "2026-12-27T23:01:08Z", "type": "block"}
+{"agent": "writer-p02b-2026-12-27", "claim": "ce21198e8979", "slice": "SL-0004", "ts": "2026-12-27T23:47:32Z", "type": "unblock"}
