@@ -1,6 +1,7 @@
 # P0.1 baseline ledger — pin, provenance and snapshots
 
-**Status:** draft, P0.1a writer evidence. Independent audit pending.
+**Status:** P0.1a PASS after independent audit on 2026-12-27; see
+[the reviewer note](reviews/2026-12-27-p01a.md).
 **Package:** `product-evidence` under `local-inference-2026`.
 **Authoring date:** 2026-12-26.
 **Scope:** documentation only. No model read or run, no download, no hardware,
@@ -84,9 +85,8 @@ pins.
 
 ## 5. Evidence state and open items
 
-- P0.1a deliverables present: pin, drift record, reference provenance and
-  snapshot index. Reviewer reproduction is still required before the task boxes
-  can be checked.
+- P0.1a deliverables present and independently audited PASS: pin, drift
+  record, reference provenance and snapshot index.
 - P0.1b (portfolio manifest, workload contracts) is not started and no asset is
   admitted as complete, fit, paired or usable.
 - The review's coverage and secret-scan limitations remain in force; the four
