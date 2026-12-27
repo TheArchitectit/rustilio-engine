@@ -132,6 +132,44 @@ object as it exists in the operator's local model store (path not recorded —
 D-REV-1). The manifest row moves to `digested`. No model was loaded and no
 device run occurred.
 
+**Further authorized ingests under the amendment (2026-12-27, portfolio measurement pass).** The named owned objects of rows M-01..M-09 and M-14..M-16 were read whole and digested under the same first-measurement semantics. Each identity tuple below is `(dev, ino, len, mtime, ctime)`; every digest was established by a streaming SHA-256 read (Python hashlib, 8 MiB chunks) of the object as it exists in the operator's local model store (path not recorded - D-REV-1). Rows M-10, M-11 and M-12 were not located in the owned stores during this pass; they remain at header-coverage and no digest is claimed for them.
+
+**Ingest M-01 (2026-12-27).** Row M-01 (Qwen4-35B-A3B base) identity tuple `(dev 66305, ino 18874418, len 38,576,714,016 B, mtime 2026-12-05T05:51:32Z, ctime 2026-12-05T06:01:11Z)`, whole-file SHA-256 `06d5917479db26c1e49feb09d6b2ee3b2e4606f8018e3d6ea9492e273833b118`. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
+**Ingest M-02 (2026-12-27).** Row M-02 (Muse 1.5 30B variant 1) identity tuple `(dev 66305, ino 18874467, len 16,935,316,416 B, mtime 2026-12-21T06:47:10Z, ctime 2026-12-21T06:47:10Z)`, whole-file SHA-256 `431da1574d4da08d26fa3ea08a1203c77709da96a0f893559b9abd82f3e69c93`. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
+**Ingest M-03 (2026-12-27).** Row M-03 (Muse 1.5 30B variant 2) identity tuple `(dev 66305, ino 18874435, len 15,218,454,464 B, mtime 2026-12-19T21:08:22Z, ctime 2026-12-19T21:08:22Z)`, whole-file SHA-256 `be1dfc821e7e89b16e372dff19dd22302385d3dde77ecf9c0e4290695734f9c7`. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
+**Ingest M-04 (2026-12-27).** Row M-04 (Muse duplicate replica) identity tuple `(dev 66305, ino 26351032, len 15,218,454,464 B, mtime 2026-12-21T22:40:02Z, ctime 2026-12-21T22:40:02Z)`, whole-file SHA-256 `be1dfc821e7e89b16e372dff19dd22302385d3dde77ecf9c0e4290695734f9c7`. This digest is identical to M-03's, corroborating a byte-identical replica on a distinct inode; M-03 and M-04 remain two separate backing files and two separate allocations. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
+**Ingest M-05 (2026-12-27).** Row M-05 (Muse 1.5 30B variant 3) identity tuple `(dev 66305, ino 18874493, len 11,508,309,792 B, mtime 2026-12-21T06:58:15Z, ctime 2026-12-21T06:58:15Z)`, whole-file SHA-256 `156983ef904295d7f4d729ea319eb59c305b182d9c58dd7659a256675c2b8909`. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
+**Ingest M-06 (2026-12-27).** Row M-06 (Muse 1.5 30B variant 4) identity tuple `(dev 66305, ino 18874500, len 8,713,868,480 B, mtime 2026-12-21T06:56:20Z, ctime 2026-12-21T06:56:20Z)`, whole-file SHA-256 `205230d283b27562125ea803718f3a6ecc609b5d12573546ca17a1153f750717`. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
+**Ingest M-07 (2026-12-27).** Row M-07 (Inkling-2-Mini GGUF) identity tuple `(dev 66305, ino 19931378, len 16,525,559,776 B, mtime 2026-11-28T03:26:21Z, ctime 2026-11-28T03:26:21Z)`, whole-file SHA-256 `36e99f1f56ca33cb356f19d7e3822938f65af1cde978ad13170238928d4c955f`. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
+**Ingest M-08 (2026-12-27).** Row M-08 (Inkling-2-Mini native STRATA pack) identity tuple `(dev 66305, ino 18874409, len 19,374,768,128 B, mtime 2026-11-28T06:42:26Z, ctime 2026-11-28T06:42:26Z)`, whole-file SHA-256 `429671f8eb5b50e593856e6eb82ebb7da9d1f07e99b553438b196f72cc86a6d6`. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
+**Ingest M-09 (2026-12-27).** Row M-09 (Ling-3.0-tiny) identity tuple `(dev 66305, ino 18874381, len 8,408,187,744 B, mtime 2026-08-18T04:34:31Z, ctime 2026-09-11T04:51:33Z)`, whole-file SHA-256 `326221bdef72525bd6178b072d3827cd5fb5248a55e8c44eb400417f401733bc`. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
+**Ingest M-14 (2026-12-27).** Row M-14 (Flash-Next 3-shard set A) is one declared 3-file shard set; each shard was measured separately:
+- shard 1 identity `(dev 66305, ino 18874405, len 44,866,868,384 B, mtime 2026-11-19T02:44:47Z, ctime 2026-11-19T02:44:47Z)`, SHA-256 `11f1dcede7c9cd2a431b7b45b52dc7a72c24a38ae36d39cd3ba6242b364fef39`
+- shard 2 identity `(dev 66305, ino 18874407, len 11,258,338,528 B, mtime 2026-11-19T02:51:06Z, ctime 2026-11-19T02:51:06Z)`, SHA-256 `1facceac7841b180b2f18b0be49af7321114084312289e44edd2164cf291b966`
+- shard 3 identity `(dev 66305, ino 18874408, len 38,400,184,512 B, mtime 2026-11-19T03:19:22Z, ctime 2026-11-19T03:19:22Z)`, SHA-256 `7e3e597431774c0d1aef6cd6f72f6a55afa179e86538745087dc7fff6eb647e8`
+Header split metadata (bounded read) declares `split.count` 3 with `split.no` 0, 1 and 2 and per-shard tensor counts 1001+222+1 = 1224, and the shard lengths sum to the row's recorded total; this records the shard join, not a concatenation digest. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
+**Ingest M-15 (2026-12-27).** Row M-15 (Flash-Next 3-shard set B) is one declared 3-file shard set; each shard was measured separately:
+- shard 1 identity `(dev 66305, ino 19931364, len 44,896,015,360 B, mtime 2026-11-21T01:53:56Z, ctime 2026-11-21T01:53:56Z)`, SHA-256 `280910995a81940d994b8fd137f73a9b17fcca91cfd7e4993483ae5b92a324f9`
+- shard 2 identity `(dev 66305, ino 19931366, len 17,048,788,992 B, mtime 2026-11-21T02:09:41Z, ctime 2026-11-21T02:09:41Z)`, SHA-256 `7c4e9723b934e758b7ac3eddd547d84164fb37fc3781caced67d8de203876b19`
+- shard 3 identity `(dev 66305, ino 19931369, len 32,000,153,792 B, mtime 2026-11-21T02:32:28Z, ctime 2026-11-21T02:32:28Z)`, SHA-256 `9e54ff562ca5165fe202a07d4350579b027fbecec492f2094d4db1bc1fe0f718`
+Header split metadata (bounded read) declares `split.count` 3 with `split.no` 0, 1 and 2 and per-shard tensor counts 902+321+1 = 1224, and the shard lengths sum to the row's recorded total; this records the shard join, not a concatenation digest. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
+**Ingest M-16 (2026-12-27).** Row M-16 (DeepSeek-V4.1-Flash full 3-shard set) is one declared 3-file shard set; each shard was measured separately:
+- shard 1 identity `(dev 66305, ino 18630849, len 47,993,866,016 B, mtime 2026-11-07T21:40:59Z, ctime 2026-11-07T21:40:59Z)`, SHA-256 `9d92dd13d4603dbf07720845419963693f4c07ae098e55a5aae2f207dd44d04d`
+- shard 2 identity `(dev 66305, ino 18630850, len 47,421,853,600 B, mtime 2026-11-07T21:45:12Z, ctime 2026-11-07T21:45:13Z)`, SHA-256 `b7f26bae6d6fccfb256c911f645289c0aec8459766ef83f6a04d7ed47c7e06c8`
+- shard 3 identity `(dev 66305, ino 18630851, len 21,422,979,296 B, mtime 2026-11-07T21:49:03Z, ctime 2026-11-07T21:49:04Z)`, SHA-256 `62b98172562543126204fa2ff18f7d72d75353445ff93f4135d037355b409f35`
+Header split metadata (bounded read) declares `split.count` 3 with `split.no` 0, 1 and 2 and per-shard tensor counts 52+52+938 = 1042, and the shard lengths sum to the row's recorded total; this records the shard join, not a concatenation digest. The manifest row moves to `digested`. No model was loaded and no device run occurred.
+
 ## 5. Not ratified by this record
 
 - D-LI-04 (admission and context tier), D-LI-05 (GPU host, window and safety),
