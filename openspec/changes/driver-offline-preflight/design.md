@@ -97,8 +97,8 @@ never a value that a caller can mistake for a resolved preflight.
    (`docs/review-2026/gaps.md:167`), whose exit gate is one policy enforced in
    both paths. The 2026-12-25 addendum #3 below records that the runtime path
    now enforces the same first-only policy (`select`,
-   `src/nvrtc_compat/mod.rs:241-270`); the exit is on code with proof
-   `NOT_RUN(builds paused)` and is tracked by the companion package
+   `src/nvrtc_compat/mod.rs:241-270`); the exit is on code with its offline test measured
+   2026-12-27 and is tracked by the companion package
    [`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md).
 4. **Unknown or mismatched identity.** `classify` returns `Unknown` for no
    readable identity and for an unrecognised banner; `enforce` refuses a
@@ -181,7 +181,7 @@ intent (`src/cuda.rs:42-44`, the pinned library compiled alone with no
 fallback). At the time of this addendum the runtime `select()` still fell
 through past a rejected override; the 2026-12-25 addendum #3 below records that
 it now enforces the same first-only policy, with the GAP-DRV-07 exit on code
-and proof `NOT_RUN(builds paused)`, tracked by the companion package
+and its offline test measured 2026-12-27, tracked by the companion package
 [`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md).
 
 The accepted cost is one extra small-kernel NVRTC compile per `Cuda::new`: the
@@ -189,11 +189,13 @@ preflight compiles the pinned or first compiling candidate for `compute_89`,
 and the runtime `select()` after `CudaContext::new` compiles again for the
 device architecture.
 
-What stays open is unchanged by this addendum: builds-paused keeps every cargo
-row `NOT_RUN`; upstream-drift keeps the identity citations historical;
+What stays open is unchanged by this addendum: the independent audit owns the
+ticks and the two `#[ignore]`d real-toolkit tests remain `NOT_RUN`; the offline
+cargo proofs themselves were measured 2026-12-27; upstream-drift keeps the
+identity citations historical;
 `device-acceptance-not-in-G0` keeps the module-load claim out of G0; the
 GAP-DRV-07 runtime `select()` alignment was companion work at this addendum and
-is recorded as exited on code (proof `NOT_RUN(builds paused)`) in addendum #3
+is recorded as exited on code (offline test measured 2026-12-27) in addendum #3
 below; and G0 remains not a device qualification.
 
 ## Invariants on every refusal
@@ -235,9 +237,13 @@ touches the `D-LI-07` HOLD.
 
 ## Open gaps
 
-- Heavy Rust builds are paused on this host (page-cache investigation), so no
-  cargo-driven evidence exists in this change. Every implementation row and its
-  `cargo test` / `cargo clippy` proof is `NOT_RUN` until builds resume.
+- The offline cargo evidence was measured 2026-12-27 at base
+  `b8216611f909d5cee38f103ce96350937f191352`
+  (`docs/qa/2026-12-27-driver-offline-preflight.md`): `cargo test --locked
+  --features cuda` 81 passed, 0 failed and 2 ignored, and `cargo clippy --locked
+  --all-targets --features cuda -- -D warnings` was clean. The two `#[ignore]`d
+  real-toolkit compile-success tests remain `NOT_RUN`, and the independent audit
+  owns every tick.
 - The identity chain for this work is the previous review label
   `526f1d916d6c9eb6f981f4cbe8e168ec9f361e10`, the superseded intermediate
   run-starts `e7edb3195ac005f44141638325e726735cdc3973` and
@@ -269,9 +275,9 @@ third re-read at HEAD during the tick pass); they are recorded as
 `preflight-not-on-compile-ptx-path`, `drv-pf-07-evidence-vacuous` and
 `nvrtc-refusal-names-no-path` in `traceability.md` and `tasks.md`. This
 addendum records their corrections. The code and tests that realise each fix
-are the implemented contract stated here; they are statically reviewed and
-carry no measured evidence, because heavy Rust builds are paused on this host
-(page-cache investigation).
+are the implemented contract stated here; they were measured 2026-12-27
+(`docs/qa/2026-12-27-driver-offline-preflight.md`) on a host without a device,
+and the two `#[ignore]`d real-toolkit compile-success tests remain `NOT_RUN`.
 
 **(a) The explicit `compile-ptx` command is routed through the preflight.**
 The gap was that `compile_ada_ptx` (`src/cuda.rs:31`) reached
@@ -331,8 +337,9 @@ seam and that discovery's ordering canonicalizes outside it, with the process
 observation in `tests/preflight_bin_test.rs`. The proof ledger is rebuilt for
 the changed sources.
 
-What stays open is otherwise unchanged: builds-paused keeps every cargo-driven
-and process-level proof `NOT_RUN`, so no requirement row moves; and
+What stays open is otherwise unchanged: the independent audit owns the ticks and
+the two `#[ignore]`d real-toolkit tests remain `NOT_RUN`, so no requirement row
+moves; and
 `device-acceptance-not-in-G0`, the identity-chain drift and the
 not-a-device-qualification boundary above still stand. The GAP-DRV-07 runtime
 `select()` alignment is no longer open on code: the 2026-12-25 addendum #3
@@ -368,9 +375,10 @@ no device.
 The companion package
 [`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md) carries the
 modified `nvrtc-sel-02` delta, the tasks and the traceability for this exit.
-This addendum records it and changes no row: the code and test are statically
-reviewed only, and the cargo evidence is `NOT_RUN(builds paused: page-cache
-investigation)`. The preflight's own first-only offline policy is unchanged, so
+This addendum records it and changes no row: the code and test were measured
+2026-12-27 by the `cargo test --locked --features cuda` run
+(`docs/qa/2026-12-27-driver-offline-preflight.md`), and the two `#[ignore]`d
+real-toolkit compile-success tests remain `NOT_RUN`. The preflight's own first-only offline policy is unchanged, so
 the two paths now agree; drv-pf-04's parenthetical was reworded in this wave to
 describe the former divergence as pre-exit and point at this exit.
 
@@ -426,7 +434,8 @@ replaced by a two-line pointer comment, so `src/cuda.rs` shrank from 448 to 421
 lines (soft 300 / hard 500 still far away) and `src/cuda_soname.rs` is 127 and its tests live in `src/cuda_soname_tests.rs` (179)
 lines (the `# Bound` docs, the split forward, and five tests).
 
-This addendum changes no spec row and ticks no checkbox; the cargo test row is
-`NOT_RUN(builds paused)`, the code and tests are `inspected` statically only.
-The post-commit audit owns the tick, the proof-ledger rebuild and the
-provenance movement for this package.
+This addendum changes no spec row and ticks no checkbox; the always-run tests
+were measured 2026-12-27
+(`docs/qa/2026-12-27-driver-offline-preflight.md`), and the two `#[ignore]`d
+real-toolkit tests remain `NOT_RUN`. The post-commit audit owns the tick, the
+proof-ledger rebuild and the provenance movement for this package.

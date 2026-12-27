@@ -25,14 +25,23 @@ is the class each row would need to close, and no row is closed by plan text.
 | drv-pf-12 non-fail-closed stubs and fixtures removed | static inventory; remove/replace | inspected (static inventory then diff) | open |
 
 The post-commit audit corrections recorded below are fixed on code at this
-commit, but no disposition above changes: a row closes only on its measured
-evidence, and builds-paused leaves every cargo-driven proof `NOT_RUN`.
+commit. The offline cargo proofs were measured 2026-12-27
+(`docs/qa/2026-12-27-driver-offline-preflight.md`: `cargo test --locked
+--features cuda` 81 passed, 0 failed, 2 ignored), but no disposition above
+changes: the independent audit owns the tick, and the two `#[ignore]`d
+real-toolkit compile-success tests remain `NOT_RUN`.
 
 ## Named gaps
 
-- **builds-paused.** Heavy Rust builds are paused on this host (page-cache
-  investigation). Every cargo-based row is `NOT_RUN(builds paused)` and stays
-  open; it is never closed by the existence of this plan.
+- **builds-paused -- CLEARED 2026-12-27 (measured).** The earlier record said
+  heavy Rust builds were paused on this host (page-cache investigation). That
+  is no longer true: `cargo test --locked --features cuda` measured 81 passed,
+  0 failed and 2 ignored, and `cargo clippy --locked --all-targets --features
+  cuda -- -D warnings` was clean at base
+  `b8216611f909d5cee38f103ce96350937f191352`
+  (`docs/qa/2026-12-27-driver-offline-preflight.md`). The two `#[ignore]`d
+  real-toolkit compile-success tests stay `NOT_RUN` (no NVRTC library), and the
+  rows stay open for the independent audit's tick.
 - **upstream-drift.** The identity chain for this work is the previous review
   label `526f1d916d6c9eb6f981f4cbe8e168ec9f361e10`, the superseded intermediate
   run-starts `e7edb3195ac005f44141638325e726735cdc3973` and
@@ -52,17 +61,17 @@ evidence, and builds-paused leaves every cargo-driven proof `NOT_RUN`.
   passed at `src/cuda.rs:96`) puts NVRTC candidate discovery and compilation
   behind an injectable interface, with `SystemNvrtcSources` as the only
   OS-touching implementation; the NVRTC-pin and NVRTC-generation
-  forced-negative rows sit behind it. The rows stay open because builds are
-  paused, not because the seam is missing.
+  forced-negative rows sit behind it. The rows stay open for the independent
+  audit's tick; the seam is implemented and its offline tests were measured.
 - **pin-policy-split (GAP-DRV-07)** -- exit implemented on code at this commit;
-  proof NOT_RUN(builds paused). The preflight states and enforces the offline
+  proof measured 2026-12-27. The preflight states and enforces the offline
   first-only pin policy, and the runtime `select` now enforces the same policy
   (`src/nvrtc_compat/mod.rs:241-270`, with the first-only attempt list taken from the `pinned` argument at the
   `select_from` seam `:279-314` and the pinned refusal `:319-324`). Its
   companion package [`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md)
   carries the modified `nvrtc-sel-02` delta and the seam test; the design
-  addendum #3 records the exit. The exit is on code only: the cargo row stays
-  `NOT_RUN(builds paused)`, so this package ticks nothing and the gap record at
+  addendum #3 records the exit. The exit is on code and its offline test was measured
+  2026-12-27; this package ticks nothing, and the gap record at
   `docs/review-2026/gaps.md:167` now carries a dated status line rather than
   being closed.
 - **not-a-device-qualification.** G0 is review-only and offline. It is not G1,
@@ -74,12 +83,13 @@ evidence, and builds-paused leaves every cargo-driven proof `NOT_RUN`.
 These survived the independent audit's refutation pass (the two majors) or were
 independently re-read at HEAD during the tick pass. The audit escalated them;
 the rows below record the implemented corrections. Each correction is fixed on
-code at this commit and statically reviewed, but no proof is measured: builds
-are paused, so every proof stays `NOT_RUN(builds paused)`. The matching rows in
-`tasks.md` stay unchecked.
+code at this commit. The offline proofs were measured 2026-12-27
+(`docs/qa/2026-12-27-driver-offline-preflight.md`); the two `#[ignore]`d
+real-toolkit compile-success tests remain `NOT_RUN`, and the matching rows in
+`tasks.md` stay unchecked for the independent audit's tick.
 
 - **preflight-not-on-compile-ptx-path** -- fixed on code at this commit; proof
-  NOT_RUN(builds paused). The explicit `compile-ptx` command reaches
+  measured 2026-12-27. The explicit `compile-ptx` command reaches
   `compile_ada_ptx` (`src/main.rs:415`); the preflight now runs first there
   after the soname anchor (`src/cuda.rs:36-41`), before the pin attempt
   (`src/cuda.rs:42-44`) and the multi-toolkit/no-pin arm that reaches
@@ -89,7 +99,7 @@ are paused, so every proof stays `NOT_RUN(builds paused)`. The matching rows in
   design sentence was rewritten to the post-fix truth in the 2026-12-25 #2
   addendum.
 - **drv-pf-07-evidence-vacuous** -- fixed on code at this commit; proof
-  NOT_RUN(builds paused). `refusals_carry_no_parity_line` asserted on the
+  measured 2026-12-27. `refusals_carry_no_parity_line` asserted on the
   refusal text, but the parity line is stdout (`src/main.rs:176`) and cannot
   appear in an error's Display. A process-level test now drives the built
   binary with an unparseable `RUSTILIO_CUDA_DRIVER` and asserts no `CUDA parity
@@ -101,12 +111,12 @@ are paused, so every proof stays `NOT_RUN(builds paused)`. The matching rows in
   fail-closed only (D-REV-2), and the in-process assertion stays as the API
   half.
 - **nvrtc-refusal-names-no-path** -- fixed on code at this commit; proof
-  NOT_RUN(builds paused). `resolve_nvrtc` now formats the pinned path into the
+  measured 2026-12-27. `resolve_nvrtc` now formats the pinned path into the
   pin-stage refusal and each ordered candidate path with its blocker into the
   generation-stage refusal, and variant-forces both to `Error::Backend` through
   `staged_backend`, closing the `staged()` NVRTC variant residual.
 - **audit-residuals-2026-12-25** -- partly fixed on code at this commit; proof
-  NOT_RUN(builds paused).
+  measured 2026-12-27.
   - Fixed: the drv-pf-06s2 coverage overclaim now has an exact stage-prefix
     assertion; the preflight module's spec tag list carries drv-pf-10, drv-pf-11
     and drv-pf-12, so every preflight requirement has a source marker; the
@@ -121,9 +131,9 @@ are paused, so every proof stays `NOT_RUN(builds paused)`. The matching rows in
     seam and that discovery's ordering canonicalizes outside it (the process
     observation is in `tests/preflight_bin_test.rs`); and the proof ledger is
     rebuilt for the changed sources.
-  - Remaining: the measurement half of every affected test is
-    `NOT_RUN(builds paused)`, including the ignored real-toolkit tests and the
-    process-boundary observation.
+  - Remaining: the two `#[ignore]`d real-toolkit compile-success tests stay
+    `NOT_RUN` (no NVRTC library at `RUSTILIO_NVRTC_FIXTURE`); the process-level
+    parity observation and every always-run offline test are measured.
 
 ## Staging map
 

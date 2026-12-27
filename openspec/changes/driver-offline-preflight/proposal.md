@@ -88,13 +88,16 @@ command), `tests/preflight.rs` (fail-closed doubles), and
 the drv-pf-07 parity observation at the process boundary in a built-binary
 test). The design
 shape, requirement markers `drv-pf-01..12`, task rows and the traceability
-matrix record the contract. Every implementation task still stays open with its
-cargo evidence `NOT_RUN` while heavy Rust builds are paused on this host
-(page-cache investigation). What remains genuinely open: builds-paused and
-device acceptance (`device-acceptance-not-in-G0`). The GAP-DRV-07 runtime
+matrix record the contract. Every implementation task still stays open for the independent audit's tick, but
+the offline cargo evidence is no longer unmeasured: 2026-12-27 measured
+`cargo test --locked --features cuda` at base
+`b8216611f909d5cee38f103ce96350937f191352` with 81 passed, 0 failed and 2
+ignored (`docs/qa/2026-12-27-driver-offline-preflight.md`). What remains genuinely
+open: the two `#[ignore]`d real-toolkit compile-success tests, device acceptance
+(`device-acceptance-not-in-G0`), and the audit's ticks. The GAP-DRV-07 runtime
 `select()` alignment is no longer open on code: the 2026-12-25 addendum #3
 at the end of [`design.md`](design.md) records the first-only pin policy that
 now holds in both paths, implemented in `src/nvrtc_compat/mod.rs` and recorded
 by the companion package
-[`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md). Its proof is
-`NOT_RUN(builds paused)`, so nothing here is ticked.
+[`nvrtc-pin-first-only`](../nvrtc-pin-first-only/proposal.md). Its offline test was measured
+2026-12-27, and nothing here is ticked.
