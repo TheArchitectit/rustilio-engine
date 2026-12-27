@@ -289,6 +289,21 @@ Owner rulings (engineering owner, 2026-12-25):
   parsing and behavior coverage moves to real seams or input fixtures. No
   acceptance, parity or measurement claim may rest on a double anywhere.
   Owner ruling 2026-12-27.
+- **O-REV-9** (device cells and measurement authorization, 2026-12-27) — The
+  two cells of D-REV-3 are approved for measurement work. The product-
+  qualification cell is the 16 GiB Ada card (GeForce RTX 4080 SUPER class,
+  driver 580.196.07, CUDA toolkits 12.4 and 13.x with both `libnvrtc`
+  generations present). The research-control cell (G2) is the Pascal GP102
+  (GeForce GTX 1080 Ti class, driver 580.196.11). Stock-driver measurements
+  and real-toolkit tests are authorized on these cells; every evidence record
+  names its cell class and this ruling and carries no host identifier
+  (ev-env-02/04). The cells are never cross-credited (D-REV-3). The
+  alternate-driver (nvdriver) execution stays a supervised bring-up window:
+  loading the alternate kernel module mutates the host, which the
+  no-host-mutation rule (drv-sel-06) forbids in automated work, and the
+  alternate-driver contract approval belongs to that supervised window.
+  Publishing any upstream issue or pull request still requires explicit user
+  approval (standing rule).
 
 ## Starting a new active change
 
