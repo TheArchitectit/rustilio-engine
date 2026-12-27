@@ -77,6 +77,10 @@ You are working on openspec set <SET-ID>.
 
 ## Branch and pull request rules
 
+- **README and other documentation-only updates do not need a pull request.**
+  Push them straight to the base branch. Keep them small and honest.
+- A change that touches `sets.md`, a claim record, `tasks.md` or
+  `traceability.md` still goes through the sync gate and the review rules below.
 - Work from a fresh clone. The history was rewritten once; a stale clone that
   pushes can bring removed content back.
 - Branch naming: `work/<set-id>-<slug>`, for example `work/p01b-manifest`.
