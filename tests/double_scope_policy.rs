@@ -16,7 +16,9 @@
 //! `src/nvrtc_compat/pin_policy_tests.rs` carry fake loader/compile FUNCTIONS
 //! under `src/`. They are compiled only under `cfg(test)` and are not double
 //! TYPES, so they are outside the td-02/td-03 assertions; moving them under
-//! `tests/` is the open part of td-03.
+//! `tests/` is the open part of td-03. `cuda_soname_tests.rs` also keeps an
+//! accepting loader to prove successful aliasing, which is a success double
+//! named in the td-03 caveat; it cannot move to a real library offline.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -195,6 +197,68 @@ fn doubles_inject_failures_only() {
     assert!(
         !pin.contains("Ok("),
         "a success-yielding double returned in pin_policy_tests"
+    );
+}
+
+// spec: td-01
+#[test]
+fn legacy_suites_route_success_through_real_models() {
+    // The legacy inkling2/qwen36 suites used fabricated collaborators to
+    // assert success. Their passing paths now come from the shipped
+    // deterministic models and pure seams; only refusal/error fixtures remain.
+    let runtime = fs::read_to_string(root().join("tests/runtime.rs")).expect("runtime.rs");
+    assert!(
+        runtime.contains("greedy_id(&[-0.0, 0.0, -0.0], 3)"),
+        "the tie rule must be proven on the real greedy seam"
+    );
+    assert!(
+        !runtime.contains("logits: vec![-0.0, 0.0, -0.0]"),
+        "a model must not fabricate a passing tie"
+    );
+    assert!(
+        !runtime.contains("struct Fixed"),
+        "the fabricated fixed-logit model returned"
+    );
+
+    let sessions = fs::read_to_string(root().join("tests/sessions.rs")).expect("sessions.rs");
+    assert!(
+        sessions.contains("self.inner.prefill(prompt)")
+            && sessions.contains("self.inner.decode(token)"),
+        "the session recorder must delegate its scores to a real model"
+    );
+    assert!(
+        !sessions.contains("Ok(vec![0., 1., 0., 0.])"),
+        "a session double returned fabricated logits"
+    );
+
+    let chat =
+        fs::read_to_string(root().join("tests/local_chat_api.rs")).expect("local_chat_api.rs");
+    for real in [
+        "ToyModel::Contextual",
+        "ToyModel::Tiny",
+        "ToyModel::Residual",
+    ] {
+        assert!(
+            chat.contains(real),
+            "chat success must come from the library model {real}"
+        );
+    }
+    for gone in [
+        "impl PreparedModel for Model",
+        "impl ModelSession for Session",
+        "impl ModelSession for LiveSession",
+    ] {
+        assert!(
+            !chat.contains(gone),
+            "a fabricated model/session double returned: {gone}"
+        );
+    }
+
+    let head =
+        fs::read_to_string(root().join("src/inkling2/output_head.rs")).expect("output_head.rs");
+    assert!(
+        head.contains("let mut fixture = vec![0.0_f32; 200_058]"),
+        "the tile coverage must read an input fixture, not build a passing result"
     );
 }
 

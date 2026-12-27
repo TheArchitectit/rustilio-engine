@@ -21,7 +21,7 @@ A test double SHALL be used only to prove fail-closed, refusal, negative or erro
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| td-01 | PARTIAL | `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` (`doubles_inject_failures_only`: no `NvrtcSources` impl returns a compiled `Ok(())`; no test unwraps/expects a successful `preflight` or `resolve_from` through a non-real source; the NVRTC ordering tests inject compile failures only). Does NOT cover: a success expressed indirectly (an injected value rather than a `Result`), doubles not on the `NvrtcSources` seam (the test-only cuda_soname loader fake is a td-03 residual and can still exercise successful aliasing), or semantic proof that every refusal test is fail-closed — it is a static anti-pattern scan. The success-yielding driver `Fake` resolve path and the NVRTC compile/`try_ptx` success doubles were removed; the unset-auto success now runs on the real `SystemSources`, and the driver-acceptance half of nvrtc-sel-01 is `NOT_RUN` |
+| td-01 | PARTIAL | `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` (`doubles_inject_failures_only`: no `NvrtcSources` impl returns a compiled `Ok(())`; no test unwraps/expects a successful `preflight` or `resolve_from` through a non-real source; the NVRTC ordering tests inject compile failures only. `legacy_suites_route_success_through_real_models`: the runtime tie rule runs on `greedy_id`, the session recorder delegates scores to a real fixture, the chat successes run on `fixtures::Fixture` (`Contextual`/`Tiny`/`Residual`), and the inkling2 tile test reads an input table; the fabricated `Model`/`Session`/`LiveSession` and `Fixed` logit doubles are absent). Does NOT cover: a success expressed indirectly (an injected value rather than a `Result`), the test-only cuda_soname accepting loader under `src/` (a td-03 residual that can still exercise successful aliasing), or semantic proof that every refusal test is fail-closed — the scan is a static anti-pattern check. The driver `Fake` resolve success, the NVRTC compile/`try_ptx` success doubles, the fabricated qwen36 chat models and the runtime/session logit doubles were removed; success coverage now runs through the shipped deterministic models or the real seam, and the driver-acceptance half of nvrtc-sel-01 is `NOT_RUN` |
 
 
 ### Requirement: Doubles sit behind a real injected seam
@@ -60,7 +60,7 @@ Doubles and fault fixtures SHALL live under `tests/`. They SHALL NOT appear in `
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| td-03 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` (`every_double_type_is_defined_under_tests`: no double type under src, every double type under tests, fault fixtures under tests; the test-only fake functions in cfg(test) modules under src are outside the assertion and stay open) |
+| td-03 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` (`every_double_type_is_defined_under_tests`: no double type under src, every double type under tests, fault fixtures under tests). The test-only fake functions in `cfg(test)` modules under `src/` are outside the assertion and stay open; `src/cuda_soname_tests.rs` still carries an accepting loader for successful-aliasing coverage, which O-REV-8 schedules for removal or a real-library seam |
 
 
 ### Requirement: No claim may rest on a double
