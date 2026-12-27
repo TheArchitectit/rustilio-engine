@@ -7,6 +7,12 @@ use super::{ALIAS_BUFFER_BYTES, DRIVER_ALIAS, anchor, driver_soname_alias, inter
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::sync::Mutex;
 
+/// Sentinel handle the accepting loaders answer with: a non-null dangling
+/// pointer that is never dereferenced. For a zero-sized pointee
+/// `std::ptr::dangling_mut::<c_void>()` is address 1, the value these tests
+/// have always compared against.
+const FAKE_HANDLE: *mut c_void = std::ptr::dangling_mut::<c_void>();
+
 /// One recorded loader call: the name as passed (None for a null pointer)
 /// and the flags verbatim.
 static CALLS: Mutex<Vec<(Option<CString>, c_int)>> = Mutex::new(Vec::new());
@@ -29,7 +35,7 @@ fn take_calls() -> Vec<(Option<CString>, c_int)> {
 /// first and a mismatch proves the direct forward.
 unsafe extern "C" fn accepting_loader(name: *const c_char, flags: c_int) -> *mut c_void {
     match record(name, flags) {
-        Some(name) if name.as_bytes() == b"libcuda.so.1" => 1 as *mut c_void,
+        Some(name) if name.as_bytes() == b"libcuda.so.1" => FAKE_HANDLE,
         _ => std::ptr::null_mut(),
     }
 }
@@ -42,7 +48,7 @@ unsafe extern "C" fn accepting_path_alias_loader(name: *const c_char, flags: c_i
         bytes == b"libcuda.so.1" || bytes.ends_with(b"/libcuda.so.1")
     });
     if answered {
-        1 as *mut c_void
+        FAKE_HANDLE
     } else {
         std::ptr::null_mut()
     }
@@ -148,7 +154,7 @@ fn alias_rewrite_counts_the_terminator_against_the_buffer() {
 fn interposer_forwards_the_alias_first_then_the_original_name() {
     let name = CString::new("libcuda.so").unwrap();
     let handle = interposed_open(accepting_loader, name.as_ptr(), 0x102);
-    assert_eq!(handle, 1 as *mut c_void);
+    assert_eq!(handle, FAKE_HANDLE);
     assert_eq!(
         take_calls(),
         vec![(Some(CString::new("libcuda.so.1").unwrap()), 0x102)]
@@ -182,7 +188,7 @@ fn interposer_forwards_the_alias_first_then_the_original_name() {
 fn interposer_preserves_the_directory_prefix_and_non_utf8_bytes() {
     let name = CString::new(b"/x/\xff/libcuda.so".to_vec()).unwrap();
     let handle = interposed_open(accepting_path_alias_loader, name.as_ptr(), 0x7);
-    assert_eq!(handle, 1 as *mut c_void);
+    assert_eq!(handle, FAKE_HANDLE);
     assert_eq!(
         take_calls(),
         vec![(
@@ -199,7 +205,7 @@ fn interposer_forwards_unchanged_when_the_alias_exceeds_the_stack_bound() {
     let max_dir = ALIAS_BUFFER_BYTES - DRIVER_ALIAS.len() - 1;
     let fits = CString::new(format!("{}/libcuda.so", "a".repeat(max_dir - 1))).unwrap();
     let handle = interposed_open(accepting_path_alias_loader, fits.as_ptr(), 0x3);
-    assert_eq!(handle, 1 as *mut c_void);
+    assert_eq!(handle, FAKE_HANDLE);
     let calls = take_calls();
     assert_eq!(calls.len(), 1, "the alias is opened alone");
     let called = calls[0].0.as_ref().expect("a name was passed");
