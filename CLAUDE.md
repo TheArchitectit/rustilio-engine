@@ -112,3 +112,17 @@ Other commands (works on every branch):
 A different session accepts: ... accept <ID> --agent <reviewer-id> --note <reviewer-note-path>
 Send a heartbeat at least daily on long work. Add "Slice: SL-nnnn" to commit messages.
 Agent ids must not contain host or infrastructure names; the ledger is public.
+
+## Process clarifications (2026-12-27, after the PROC-08..10 review)
+
+Main-line slice work claims with the right base:
+  bash scripts/claim-set.sh <SET-ID> --agent <session-id> --operator <login> --base origin/main
+(the tool defaults the work branch to research/alternate-driver-support, which
+is right for set work and wrong for engine work on main).
+
+Pre-push runs BOTH gates, in this order:
+  bash scripts/check-local.sh && DEVGATE_ROOT="$PWD/.devgate" bash scripts/run-aiggp-gates.sh
+check-local owns the release cadence (O-REV-5: an over-limit batch is refused),
+the floors and the fixtures; the suite owns the AIGGP gates. One checkout per
+session: never share a checkout with another session, and verify every push by
+the ref's new sha.
