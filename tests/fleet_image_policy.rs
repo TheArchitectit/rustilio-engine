@@ -104,9 +104,17 @@ fn required_assertions(tool: &str) -> Option<&'static [&'static str]> {
             "ENV RUSTUP_TOOLCHAIN=${RUST_VERSION}-${RUST_TARGET}",
         ]
     } else if tool.starts_with("rustfmt") {
-        &["--component rustfmt", "grep -q '^rustfmt-'", "rustfmt --version"]
+        &[
+            "--component rustfmt",
+            "grep -q '^rustfmt-'",
+            "rustfmt --version",
+        ]
     } else if tool.starts_with("clippy") {
-        &["--component clippy", "grep -q '^clippy-'", "cargo clippy --version"]
+        &[
+            "--component clippy",
+            "grep -q '^clippy-'",
+            "cargo clippy --version",
+        ]
     } else if tool.starts_with("rust-src") {
         &["--component rust-src", "grep -q '^rust-src'"]
     } else if tool.starts_with("rust target") {
@@ -278,9 +286,18 @@ fn build_arguments_are_validated_before_interpolation() {
     let install = containerfile
         .find("--default-toolchain ${RUST_VERSION}")
         .expect("the toolchain install uses the per-run version");
-    assert!(version_check < install, "validate RUST_VERSION before interpolation");
-    assert!(commit_check < install, "validate RUST_COMMIT before interpolation");
-    assert!(cargo_check < install, "validate CARGO_COMMIT before interpolation");
+    assert!(
+        version_check < install,
+        "validate RUST_VERSION before interpolation"
+    );
+    assert!(
+        commit_check < install,
+        "validate RUST_COMMIT before interpolation"
+    );
+    assert!(
+        cargo_check < install,
+        "validate CARGO_COMMIT before interpolation"
+    );
     assert!(
         !containerfile.contains("cargo -Vv | grep -qx \"commit-hash: ${RUST_COMMIT}\""),
         "Cargo's build commit is distinct from rustc's commit"
