@@ -76,7 +76,8 @@ nothing else. Execution records live under
 ## Ordering evidence (added 2026-12-27; this file is not in SHA256SUMS)
 
 The corpus was frozen before the first run: the contract `declared_at` is
-2026-12-27T18:23:44Z and the first run is recorded at 2026-12-27T18:50:59Z,
+2026-12-27T18:23:44Z (the declaration commit time; the `declared_at` field
+      itself carries the date 2026-12-27) and the first run is recorded at 2026-12-27T18:50:59Z,
 and every rendered prompt id in the run record equals the frozen ids.
 Honest caveat (audit F5): the freeze hash itself first appears in the run
 commit, so the ordering rests on the prompt-id equality and the recorded

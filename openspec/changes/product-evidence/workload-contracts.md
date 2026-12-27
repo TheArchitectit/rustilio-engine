@@ -57,8 +57,9 @@ action. A contract is a declaration, not a measurement. No row here is a result.
 7. **Corpus freeze.** The corpus is fixed by construction in Sec. A. No prompt,
    seed, template, stop set or ordering changes after a result. The materialized
    corpus must be hashed (SHA-256 over the materialized fixture files and the
-   rendered prompts) and the hash recorded before the first run. That freeze is
-   `NOT_RUN` at this revision; no fixture file is committed here.
+   rendered prompts) and the hash recorded before the first run. The freeze is
+   committed at `corpora/c-cal-1/` (the corpus README records the ordering
+   evidence and its honest caveat).
 8. **Owner and expiry.** Declaration owner: evidence writer (P0.1b), role, not a
    named assignee. Execution owner: model-integration role (unnamed). Expiry for
    every contract: `2027-03-31`; after that date the contract is re-declared or
