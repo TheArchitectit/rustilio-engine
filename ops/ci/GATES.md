@@ -312,6 +312,50 @@ The run 1 defect fixes are part of this change and are subject to the same
 post-commit independent audit as every other task checkbox: a task is never
 complete merely because a script exists.
 
+## 2026-12-27: first CI enrollment run and the compiler-warnings gate
+
+The fleet runner is enrolled. The push of `d1d2256` produced the first CI run
+whose suite step emitted real `gate-report:` lines (run `52062770244`, job
+`AIGGP gate suite`, 8m46s). The pre-suite steps all went green — `cargo clippy`
+for the first time, after `0140462` — and the suite ran to completion at
+**21 OK / 4 FAIL / 6 NOT_RUN**. The evidence is the report lines, not the
+workflow color:
+
+- `secret-scan OK — 739 checked` — the pinned gitleaks 8.30.1 runs with the
+  three reviewed `generic-api-key` allowlist entries in place;
+- the four FAILs are the tracked pre-existing ones: `manifest-join`,
+  `openspec-proof`, `completion-audit`, `openspec-validate`;
+- the six NOT_RUNs name their blockers: `pattern-scan`, `semantic-scan`,
+  `regression`, `failure-registry` (layout-rooted, zero inputs under
+  `DEVGATE_ROOT=/opt/devgate` — the limitation above), `topology-hygiene` (no
+  deny-list in this workflow, the row-31 disposition), `spec-state` (no
+  published specs at HEAD);
+- `not-run-monitor OK — 6 checked` — every NOT_RUN row names its blocker.
+
+Every `wired-unenrolled` cell in the 2026-12-25 table above is superseded by
+this run; the table stays as the close-out history it claims to be.
+
+### Repo-local gates (upstream candidates)
+
+| gate | where it runs | current result |
+| --- | --- | --- |
+| `rust-warnings` | inside the suite (`run-aiggp-gates.sh`) | `OK — 127 checked` (4 profiles) |
+| `slice-ledger` | `gates.yml` step and `check-local.sh` | `OK — 22 checked` |
+
+`rust-warnings` (`scripts/gate-rust-warnings.py`) counts every rustc, clippy
+and rustdoc warning or error across four profiles — default features,
+`--all-features`, `--all-features --release`, and `cargo doc` — the surfaces the
+pre-suite steps do not enforce (clippy covers the all-features debug profile
+only). Findings are deduplicated across profiles and fail above
+`--max-warnings` (default 0), so a burn-down ratchets to zero. Negative
+control (2026-12-27): a canary unused-variable warning and a canary broken
+intra-doc link each flip the gate to `FAIL`. The tree is currently clean on all
+four profiles — the gate holds that line rather than burn anything down.
+
+Both gates are proven in this repository first and move to the AIGGP
+framework's suite as the canonical source once they earn their place (the
+slice-ledger porting rule).
+
 ## Proof-gate disposition (tracked debt, never a green)
 
 Current ledger state (`7755611`, 2026-12-26): **29/62 requirements PROVEN**
