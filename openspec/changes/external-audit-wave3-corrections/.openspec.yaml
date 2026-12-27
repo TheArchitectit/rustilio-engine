@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-12-26
+# Adds no requirement of its own. The overlay-present scenario it authored is
+# recorded in the requirement's owning package:
+# openspec/changes/product-evidence/specs/gate-integrity/spec.md (lines 62-64),
+# as design.md "No delta, no ticks" states.
+skip_specs: true

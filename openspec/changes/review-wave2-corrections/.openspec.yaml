@@ -1,0 +1,6 @@
+schema: spec-driven
+created: 2026-12-26
+# No requirement text changes (proposal.md:37-42, traceability.md:1-5): this
+# package strengthens tests and keeps requirement ids in their single home in
+# orev-ruling-bindings. No specs/ delta.
+skip_specs: true

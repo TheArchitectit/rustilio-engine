@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-12-26
+# No requirement changes (traceability.md:3): this wave implements safety and
+# supply-chain findings only, so it carries no specs/ delta.
+skip_specs: true
