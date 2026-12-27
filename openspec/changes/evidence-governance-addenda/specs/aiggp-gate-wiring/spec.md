@@ -3,6 +3,8 @@
 
 <!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
 
+<!-- validator-conformance-corrections (2026-12-27): SPLIT-NEEDED requirements split into one-behavior requirements per O-REV-7; new ids continue the package slug scheme. -->
+
 ## ADDED Requirements
 
 ### Requirement: The full gate suite runs locally and in CI
@@ -31,7 +33,6 @@ Every gate in the AIGGP suite (`openspec-gate-suite.json`, 30 gates) SHALL be wi
 | --- | --- | --- | --- |
 | gate-wire-01 | PARTIAL | `scripts/run-aiggp-gates.sh`, `scripts/check-local.sh`, `.github/workflows/gates.yml` | `tests/test_gate_wiring.py` (`test_ci_workflow_wires_the_suite_checks`: fetch-depth 0, the Python floor runner, the slice-ledger check, `DEVGATE_ROOT: .devgate`, the suite script, and the `secrets.TOPOLOGY_DENYLIST` temp-file handoff; `test_local_check_runs_the_same_suite_checks`: the local script runs the same floors, ledger, suite and Rust gates; the existing absent-framework tests assert every declared gate reports `NOT_RUN` with a named reason, never a silent drop). Does NOT cover: that the suite actually executes on the enrolled fleet runner — that half is CI run evidence (a real gate-report line from the runner), not this test; these tests read the wiring and run the absent-framework path, they do not execute the 30 gates on hardware |
 
-
 ### Requirement: Every gate reports the uniform gate-report contract
 <!-- id: gate-wire-02 -->
 
@@ -58,7 +59,6 @@ Every gate SHALL terminate with a `gate-report: <name> <result> — <N> checked;
 | --- | --- | --- | --- |
 | gate-wire-02 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` (`test_every_gate_report_matches_the_uniform_contract`: uniform `gate-report: <name> <result> — <N> checked; … (subject sha256:…, standard sha256:…)` shape, zero checked ⇒ NOT_RUN; asserts the absent-framework run, OK/FAIL lines need the enrolled runner) |
 
-
 ### Requirement: NOT_RUN names its reason instead of a silent drop
 <!-- id: gate-wire-03 -->
 
@@ -79,7 +79,6 @@ A gate a repository cannot run SHALL report `NOT_RUN` with a named reason; it SH
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | gate-wire-03 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` (`test_absent_framework_reports_every_gate_with_a_named_reason`: every declared gate plus rust-warnings reported NOT_RUN naming DEVGATE_ROOT, no silent drop, no placeholder reason; the framework not-run-monitor itself is an untracked overlay) |
-
 
 ### Requirement: The fleet image carries the Rust and gate toolchain
 <!-- id: gate-wire-04 -->
@@ -102,36 +101,50 @@ The fleet runner image SHALL carry the full Rust toolchain requirements (pinned 
 | --- | --- | --- | --- |
 | gate-wire-04 | PARTIAL | `ops/ci/fleet-image/Containerfile` | `tests/fleet_image_policy.rs` (`every_contract_row_has_a_fail_closed_assertion`: all 21 contract-table rows in `ops/ci/fleet-image/REQUIREMENTS.md` map to a fail-closed Containerfile assertion and an unmapped row fails; `containerfile_pins_match_the_requirement_versions`: base image, Rust 1.100.1, Node 20.20.2, gitleaks 8.30.1 and its sha256, openspec 1.14.3, typescript 5.9.3, the Rust target, the AIGGP commit and `BASE_IMAGE` match REQUIREMENTS.md; `the_image_carries_the_rust_gate_surface`: the explicit toolchain and every component are installed). Does NOT cover: it does not build the image — that the image resolves these tools is proven by build/CI evidence (a built tag and its gate-report lines), not this static check; the UNSET-OPERATOR rows are the operator's to pin |
 
-
 ### Requirement: The boundary gate runs against the declared product-tiers boundary
 <!-- id: gate-wire-05 -->
 
-The boundary gate SHALL run against the declared product-tiers boundary at `fleet-manager/manifest.json`. That manifest's license SHALL be BSD-3-Clause per D-REV-7, with `separate_grant` `false` and `license.file` `LICENSE`.
+The boundary gate SHALL run against the declared product-tiers boundary at `fleet-manager/manifest.json`. A gate whose premise truly does not exist SHALL report `NOT_RUN` with a named reason and SHALL NEVER be made green by fabricating its inputs.
 
 #### Scenario: Boundary gate runs against the declaration
 
 - **WHEN** the boundary gate runs against a repository whose `fleet-manager/manifest.json` declares the real product-tier content with a BSD-3-Clause license (D-REV-7)
 - **THEN** the gate evaluates the declared paths and license and reports `OK` with its checked count, not a fabricated result
-- **AND** A gate whose premise truly does not exist SHALL report `NOT_RUN` with a named reason and SHALL NEVER be made green by fabricating its inputs.
-
-#### Scenario: Empty boundary is truthful
-
-- **WHEN** the repository has no enterprise, commercial or proprietary tier
-- **THEN** the manifest declares the boundary empty (`separate_grant` false, paths = the declaration files) and the gate reports `OK`; the empty declaration is valid, never a fabricated product
-
-The declaration SHALL match the tree's real product-tier content: an empty boundary — no enterprise, commercial or proprietary tier — is valid and truthful, and the directory name stays `fleet-manager` because the framework gate contract fixes it (OD-002).
-
-If a real product tier is ever introduced it goes under `fleet-manager/` and is declared in `manifest.json` in the same change.
-
-#### Scenario: Unchosen license or absent path
-
-- **WHEN** a change proposes a `fleet-manager` manifest naming a license the architect has not chosen, or declaring a path that does not exist
-- **THEN** the proposal is rejected and the gate does not report green on it
-
-A manifest SHALL NEVER name a license the architect has not chosen and SHALL NEVER declare a path that does not exist.
 
 #### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | gate-wire-05 | PARTIAL | `scripts/run-aiggp-gates.sh`, `fleet-manager/manifest.json` | NOT_RUN — the boundary gate is framework-side (untracked overlay) and the fleet CI runner is not enrolled; no executable test asserts the boundary declaration |
+
+### Requirement: The product-tiers manifest license is chosen and its paths exist
+<!-- id: evidence-governance-addenda-01 -->
+
+That manifest's license SHALL be BSD-3-Clause per D-REV-7, with `separate_grant` `false` and `license.file` `LICENSE`. A manifest SHALL NEVER name a license the architect has not chosen and SHALL NEVER declare a path that does not exist.
+
+#### Scenario: Unchosen license or absent path
+
+- **WHEN** a change proposes a `fleet-manager` manifest naming a license the architect has not chosen, or declaring a path that does not exist
+- **THEN** the proposal is rejected and the gate does not report green on it
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| evidence-governance-addenda-01 | PARTIAL | `scripts/run-aiggp-gates.sh`, `fleet-manager/manifest.json` | NOT_RUN — the boundary gate is framework-side (untracked overlay) and the fleet CI runner is not enrolled; no executable test asserts the boundary declaration |
+
+### Requirement: The product-tiers declaration matches the real tree
+<!-- id: evidence-governance-addenda-02 -->
+
+The declaration SHALL match the tree's real product-tier content: an empty boundary — no enterprise, commercial or proprietary tier — is valid and truthful, and the directory name stays `fleet-manager` because the framework gate contract fixes it (OD-002). If a real product tier is ever introduced it goes under `fleet-manager/` and is declared in `manifest.json` in the same change.
+
+#### Scenario: Empty boundary is truthful
+
+- **WHEN** the repository has no enterprise, commercial or proprietary tier
+- **THEN** the manifest declares the boundary empty (`separate_grant` false, paths = the declaration files) and the gate reports `OK`; the empty declaration is valid, never a fabricated product
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| evidence-governance-addenda-02 | PARTIAL | `scripts/run-aiggp-gates.sh`, `fleet-manager/manifest.json` | NOT_RUN — the boundary gate is framework-side (untracked overlay) and the fleet CI runner is not enrolled; no executable test asserts the boundary declaration |
