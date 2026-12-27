@@ -17,9 +17,9 @@ in this package.
 
 | Source | Role in this change | Evidence |
 | --- | --- | --- |
-| [`README.md`](../../../README.md) | Product identity, current prototype extent, CUDA non-claims | inspected at `188dfde` |
-| [`docs/architecture.md`](../../../docs/architecture.md) | Runtime/adapter/backend boundary and roadmap | inspected at `188dfde` |
-| [`docs/parity/strata-v0.2.38.md`](../../../docs/parity/strata-v0.2.38.md) | Product parity target and row states | inspected at `188dfde` |
+| [`README.md`](../../../README.md) | Product identity, current prototype extent, CUDA non-claims | inspected at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` |
+| [`docs/architecture.md`](../../../docs/architecture.md) | Runtime/adapter/backend boundary and roadmap | inspected at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` |
+| [`docs/parity/strata-v0.2.38.md`](../../../docs/parity/strata-v0.2.38.md) | Product parity target and row states | inspected at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` |
 | [`docs/review-2026/local-models.md`](../../../docs/review-2026/local-models.md) | Owned portfolio header facts | inspected; header-measured, not executed |
 | [`docs/review-2026/platform-charter.md`](../../../docs/review-2026/platform-charter.md) | Scope lens and workload-class gates | inspected proposal |
 | [`docs/review-2026/gaps.md`](../../../docs/review-2026/gaps.md) | Ranked blockers and snapshot notes | inspected |

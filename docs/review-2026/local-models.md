@@ -2,7 +2,7 @@
 
 **Status:** architecture-driving portfolio review. Documentation only — no model load or execution,
 no hardware/driver action, no network, no acquisition, no commit. Repo-relative citations
-are read at baseline `188dfde`. This complements `docs/review-2026/platform-charter.md` and does
+are read at baseline `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`. This complements `docs/review-2026/platform-charter.md` and does
 not replace `docs/review-2026/gaps.md` or `docs/review-2026/legacy-crosswalk.md`.
 
 **Purpose:** treat the locally owned model store as the design substrate. The question is which

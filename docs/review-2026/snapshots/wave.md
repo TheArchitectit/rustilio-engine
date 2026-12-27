@@ -1,8 +1,8 @@
 # Snapshot: `wave` partition — `gh/queue-wave2`
 
-**Verified at:** HEAD `188dfdea0f5a984d3d601fccac968eb017c4ef3e` (2026-12-25 02:15:35 UTC).
-**Source ref:** `gh/queue-wave2` tip `b0d89fc` (2026-12-24 20:15:54 -0600 = 2026-12-25 02:15 UTC).
-**Merge base:** `94789b7`. HEAD is **not** an ancestor of the wave; the two lines diverged there.
+**Verified at:** HEAD `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` (2026-12-25 02:15:35 UTC).
+**Source ref:** `gh/queue-wave2` tip `37d35e86c7cc61e5f2b6fb68b9ecd8dab94c5fe6` (2026-12-24 20:15:54 -0600 = 2026-12-25 02:15 UTC).
+**Merge base:** `c4059b55cb74f056844e89f515a4beab4d4f2f66`. HEAD is **not** an ancestor of the wave; the two lines diverged there.
 **Scope:** the 14 docs assigned to key `wave` (11 exist only off-branch; 3 also exist on HEAD). Read in full; the 3 shared files were compared by diff.
 
 ## Verdict
@@ -12,8 +12,8 @@ None of this partition is shipped on HEAD. The wave branch carries the entire Wa
 ## Critical divergences
 
 1. **OpenSpec change state is split by branch (highest risk).**
-   - `gh/queue-wave2:openspec/changes/nvrtc-generation-selection/design.md:6-14` is the short pre-hardening text; `HEAD:.../design.md:6-23` is the newer hardened design (override "never re-sorted", `ld.so.cache`/`LD_LIBRARY_PATH` discovery, lazy newest-first compile, `libcuda.so.1` interposition), added by `83d4cd9`.
-   - `gh/queue-wave2:.../tasks.md:3-9` is fully checked; `HEAD:.../tasks.md` has the same seven items **unchecked**. `83d4cd9` deliberately reset them while rewriting the design.
+   - `gh/queue-wave2:openspec/changes/nvrtc-generation-selection/design.md:6-14` is the short pre-hardening text; `HEAD:.../design.md:6-23` is the newer hardened design (override "never re-sorted", `ld.so.cache`/`LD_LIBRARY_PATH` discovery, lazy newest-first compile, `libcuda.so.1` interposition), added by `5c1f20b04a830e50376c8a29a51d0baa03f57009`.
+   - `gh/queue-wave2:.../tasks.md:3-9` is fully checked; `HEAD:.../tasks.md` has the same seven items **unchecked**. `5c1f20b04a830e50376c8a29a51d0baa03f57009` deliberately reset them while rewriting the design.
    - A merge or cherry-pick that takes the wave version either resurrects checked tasks over a rewritten design or conflicts. The wave's checked state is not evidence of HEAD completion.
 
 2. **`docs/ci.md` operational claims are falsified by later wave evidence.**
@@ -29,7 +29,7 @@ None of this partition is shipped on HEAD. The wave branch carries the entire Wa
 ## Obsolete instructions / stale pointers
 
 - Queue item 15's deliverable path `src/nvrtc_compat.rs` (`AUTOMATED-RUN-QUEUE.md:17`) no longer exists on HEAD.
-- The queue's stated base `94789b7` (`AUTOMATED-RUN-QUEUE.md:4`) is behind HEAD; the run recipe's `git switch work/queue-wave2` assumes a worktree that is not this one.
+- The queue's stated base `c4059b55cb74f056844e89f515a4beab4d4f2f66` (`AUTOMATED-RUN-QUEUE.md:4`) is behind HEAD; the run recipe's `git switch work/queue-wave2` assumes a worktree that is not this one.
 - `docs/ci.md` runner registration, host state, image "not on this branch yet" and 41-item OpenSpec count are point-in-time observations, not current facts; the image `ops/ci/runner/Containerfile` is absent on both refs.
 - The `RUSTILIO_NVRTC` workaround in the nvrtc QA note still works but the gap it works around is closed on HEAD.
 
@@ -66,8 +66,8 @@ D-01…D-13, G-01…G-07 and H1–H6 are all still open owner decisions or `NOT_
 | `gh/queue-wave2:docs/research/dense-targets.md` | NEW off-branch; valid metadata | Pinned Glimmer 30B / Qwen3.8-27B; Qwen hybrid Gated DeltaNet (`:41`); codec blocker (`:57`) |
 | `gh/queue-wave2:docs/research/iq-q2-decoder-plan.md` | NEW off-branch; valid design | Block layouts/semantics; Q2_0 done, Q2_K/Q3_K/IQ* pending; layout traps |
 | `gh/queue-wave2:docs/research/q4k-packed-row.md` | NEW off-branch; design only | 144-byte block, register decode, `fmad=false`; device kernel is H4 |
-| `gh/queue-wave2:openspec/AUTOMATED-RUN-QUEUE.md` | NEW off-branch; **stale base/status** | Waves 1–4 ticked; 16/38 `[~]`, 39 `[ ]`; base `94789b7` behind HEAD |
-| `gh/queue-wave2:openspec/changes/nvrtc-generation-selection/design.md` | DIVERGED; **wave older** | Wave short text vs HEAD hardened design (`83d4cd9`) |
+| `gh/queue-wave2:openspec/AUTOMATED-RUN-QUEUE.md` | NEW off-branch; **stale base/status** | Waves 1–4 ticked; 16/38 `[~]`, 39 `[ ]`; base `c4059b55cb74f056844e89f515a4beab4d4f2f66` behind HEAD |
+| `gh/queue-wave2:openspec/changes/nvrtc-generation-selection/design.md` | DIVERGED; **wave older** | Wave short text vs HEAD hardened design (`5c1f20b04a830e50376c8a29a51d0baa03f57009`) |
 | `gh/queue-wave2:openspec/changes/nvrtc-generation-selection/tasks.md` | DIVERGED; **contradictory** | Wave all `[x]`, HEAD all `[ ]` (same change, same items) |
 | `gh/queue-wave2:ops/ci/nvdriver-lane/README.md` | DIVERGED; **wave newer** | Wave adds preflight section (six checks); HEAD lacks it; no real-host pass (`:125`) |
 | `gh/queue-wave2:scripts/bank-ceiling-prompts.txt` | NEW off-branch; input data | Six plain-completion prompts; no secrets |

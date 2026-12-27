@@ -64,7 +64,7 @@ Child briefs:
 
 ### P0.1 Baseline ledger and workload contracts
 
-- [ ] 1.1.1 Pin `188dfde` as the planning baseline; record `582794f` as review
+- [ ] 1.1.1 Pin `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` as the planning baseline; record `258b785db9ba3a2cedd95996c3157655021e5675` as review
       documentation only. List divergent historical refs (`gh/queue-wave2`,
       `gh/openspec-automated-run`, `gh/openspec-overnight`) with the reason each
       is history, not a merge candidate.

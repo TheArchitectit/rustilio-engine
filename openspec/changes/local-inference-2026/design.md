@@ -13,7 +13,7 @@ This package is planning only. It defines the architecture, the work order, the
 ratification gates and the evidence rules. It implements nothing, runs nothing,
 and approves nothing.
 
-The planning baseline is `188dfde`. `582794f` adds review documentation only;
+The planning baseline is `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`. `258b785db9ba3a2cedd95996c3157655021e5675` adds review documentation only;
 branch tips and historical snapshots are labelled history, never a baseline or
 a merge candidate. P0.1 records the per-file disposition for every overlap.
 

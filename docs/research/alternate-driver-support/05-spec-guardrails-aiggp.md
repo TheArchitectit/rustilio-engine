@@ -65,7 +65,7 @@ and leave every gate at the severity it can honestly hold today.
 > this document was taken on the **CI-wiring branch**
 > (`work/native-gates-and-bench`), which is where the build-host lane, the DevGate
 > scripts and `specs.yml` live. On **this** main-based tree (`origin/main`,
-> `244db17`) the wiring is absent: `.devgate` is not a tracked submodule (only
+> `e56141429d717fccb29237f02e6ee4af7dcee616`) the wiring is absent: `.devgate` is not a tracked submodule (only
 > an untracked local checkout), `.github/workflows/specs.yml` and `docs/ci.md`
 > do not exist, and the `.guardrails` runtime — `scope.json`, the gitlink-backed
 > scanners, the specs workflow — is not present. The overlay

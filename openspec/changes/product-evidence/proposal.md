@@ -7,7 +7,7 @@ RUSTILIO is a pre-alpha Rust inference engine. Evidence is fragmented: bounded p
 ## What Changes
 
 - Add proposed P0 child `product-evidence` under `local-inference-2026`, with two capabilities:
-  - `baseline-ledger` pins `188dfde` as the immutable evidence tree, treats `582794f` and historical snapshots as labelled evidence only, records reference provenance, and seeds the portfolio manifest and workload contracts. Each contract declares quality and performance targets before any result.
+  - `baseline-ledger` pins `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` as the immutable evidence tree, treats `258b785db9ba3a2cedd95996c3157655021e5675` and historical snapshots as labelled evidence only, records reference provenance, and seeds the portfolio manifest and workload contracts. Each contract declares quality and performance targets before any result.
   - `gate-integrity` defines tri-state gate records (`PASS`, `FAIL`, `NOT_RUN`), requires a named blocker and owner for `NOT_RUN`, binds results to head, command and environment, forbids weakening or retry-to-green, and records safety and support-claim bounds.
 - The package defines documentation contracts only. No engine code, tests, CI, services, driver or device action, model read, model run or download is part of it.
 
