@@ -1,3 +1,4 @@
+// spec: session-resident-activations-01
 //! Checked FP32 pipelines with immutable weights and request-owned workspaces.
 
 use crate::{Backend, Error, Matrix, PreparedMatvec, Result};

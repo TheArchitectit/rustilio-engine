@@ -1,3 +1,4 @@
+// spec: smollm2-cpu-01, smollm2-cpu-02
 //! Local CPU bring-up for one pinned Llama-layout checkpoint. No network, no GPU fallback.
 use crate::{Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token};
 use candle_core::{DType, Device, IndexOp, Tensor};
