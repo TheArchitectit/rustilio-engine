@@ -1,0 +1,30 @@
+{
+ "eos": 248046,
+ "ids": [
+  248046,
+  198,
+  248044,
+  198,
+  248045,
+  198,
+  248059,
+  198,
+  248058,
+  198,
+  248047
+ ],
+ "note": "Same probe text tokenized by the family tokenizer.json and by the GGUF tokenizer via llama.cpp; ids identical. Text: <|im_end|>, <|endoftext|>, <|im_start|>, </tool_call>, <tool_call>, <|object_ref_start|> one per line.",
+ "tokenizer_json_ids": [
+  248046,
+  198,
+  248044,
+  198,
+  248045,
+  198,
+  248059,
+  198,
+  248058,
+  198,
+  248047
+ ]
+}

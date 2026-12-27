@@ -1,9 +1,11 @@
 # P0.1b workload contracts - targets declared before results
 
-**Status:** P0.1b working record; documentation only. Every contract below is
-declared before any result. No contract has run. The execution gate for each is
-`NOT_RUN` because the fixed corpus is not yet materialized and no independent
-same-artifact reference is yet recorded.
+**Status:** P0.1b working record; documentation only. Every contract below was
+declared before any result. WC-03 has one execution record (2026-12-27, FAIL:
+the runtime under test cannot load the candidate); WC-01, WC-02 and WC-04 remain
+`NOT_RUN` because their corpora are not materialized and no independent
+same-artifact reference is recorded. The record below changes no predeclared
+target.
 **Package:** `product-evidence` under `local-inference-2026`.
 **Entry dependency:** P0.1b manifest [portfolio-manifest.md](portfolio-manifest.md)
 and the D-LI ratifications in [decisions.md](decisions.md).
@@ -120,12 +122,12 @@ action. A contract is a declaration, not a measurement. No row here is a result.
 | Quality target | 100% exact tokens, stops and EOS on `C-CAL-1` vs an independent same-artifact CPU reference; logits tolerance Sec. 1.2; task 6/6 on `S-6`; tool 20/20 on `T-20` where a template exists, otherwise `NOT_APPLICABLE`; real EOS |
 | Performance target | The 4,096-token calibration cell completes without error and its raw prefill, TTFT and decode samples are recorded. A single sample is smoke. No throughput target is claimed until the architect sample floor is supplied; the parity target is the correctness gate. |
 | Minimum sample count | `BLOCKED: architect input (see evidence-governance-addenda)` |
-| Corpus | `C-CAL-1`: `S-6` (Sec. A.1), `T-20` (Sec. A.2) where applicable, and the 4k long-context construction (Sec. A.3). Fixed by construction; freeze hash `NOT_RUN` |
-| Reference | Independent same-artifact CPU reference (P1.2 CPU oracle or an independent implementation); availability `NOT_RUN` |
+| Corpus | `C-CAL-1`: `S-6` (Sec. A.1), `T-20` (Sec. A.2) where applicable, and the 4k long-context construction (Sec. A.3). Fixed by construction; materialized at [corpora/c-cal-1](corpora/c-cal-1/README.md), freeze hash `bd4ec17461917c8958271cbc90c82fbe8a6024626dc9a5f19efc7435755c09e4` |
+| Reference | Independent same-artifact CPU reference: llama.cpp `fd36a77` (1.2.0-dev), CPU-only, greedy settings from Sec. A.1, same artifact digest, same rendered prompts and tokenizer; recorded 2026-12-27 at [evidence/wc03](evidence/wc03/commands.md). The repo's `scripts/qwen36-chat-oracle.py` is not applicable to this artifact (pinned to the 22.85 GB pack) and is `NOT_RUN`. |
 | Sidecar pairing | Unpaired; no sidecar is admitted for M-13. |
 | Owner / expiry | evidence writer (P0.1b) / `2027-03-31` |
 | `declared_at` | 2026-12-27 |
-| Result | `NOT_RUN` - no corpus, reference or run |
+| Result | `FAIL` - the runtime under test serves no M-13 path (`plan-qwen36` rejects the `qwen35` layout; `serve-qwen36` admits only the 22.85 GB packed MoE artifact), so no engine-side token, stop, EOS or logit stream exists and parity is unmeasurable. The corpus is frozen and the CPU reference ran; its observations are recorded in Sec. 3.1 but are not a WC-03 quality pass. |
 
 ### WC-04 - Beyond memory
 
@@ -153,12 +155,81 @@ action. A contract is a declaration, not a measurement. No row here is a result.
 | --- | --- | --- | --- | --- | --- |
 | WC-01 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | WC-02 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
-| WC-03 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| WC-03 | `bd4ec174...c09e4` | llama.cpp `fd36a77`, CPU-only | FAIL - runtime cannot load M-13; no engine-side stream | NOT_RUN - no engine-side cell; 3 reference-side samples | FAIL |
 | WC-04 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 
-No gate here is green by absence. Each blocker is the same named pair: the
-materialized corpus hash and an independent same-artifact reference are absent
-at this revision. Owner role: model-integration role; expiry `2027-03-31`.
+No gate here is green by absence, and WC-03 is not green by running: its
+runtime side does not exist for this artifact. WC-01, WC-02 and WC-04 are still
+blocked on the same named pair - a materialized corpus hash and an independent
+same-artifact reference. Owner role: model-integration role; expiry
+`2027-03-31`.
+
+### 3.1 WC-03 first-run record (2026-12-27)
+
+**What was done.** `C-CAL-1` was materialized and frozen (hash above; per-file
+digests in `corpora/c-cal-1/SHA256SUMS`), the M-13 digest was re-read and
+matched the established value, the artifact's template and tokenizer were
+pinned, and the independent llama.cpp CPU reference (commit `fd36a77`) ran over
+the frozen prompts on the same artifact. Raw outputs and commands are in
+`evidence/wc03/`.
+
+**Freeze facts.** Template SHA-256 `273d8e0e...a1822d80`; family tokenizer
+`tokenizer.json` 12,809,320 B / `0997f410...229b9f3` (declared before transfer,
+verified on arrival), declaring 248,077 IDs against the GGUF's 248,320 (the 243
+extra are unused `[PADxxxxx]` slots); model EOS 248046 `<|im_end|>`, which is
+also the template's declared end-of-turn sequence, so the stop set is the single
+token 248046; ID 248044 `<|endoftext|>` is the padding token, not a stop; tool
+block end `</tool_call>` 248059 for `T-20`; long-context tier 4,096 gives
+`i = 1..237` (4,082 rendered tokens; line 238 would reach 4,100).
+
+**Engine side: no run.** `plan-qwen36` returns "unsupported base or MTP layout"
+(the planner admits only the `qwen35moe` 41-block layout) and `serve-qwen36`
+rejects the file before the header by size and digest pin. There is no
+`qwen35` dense generation path in the runtime at this revision. Consequently
+tokens, stops, EOS and logits have no runtime side, and no matched position
+exists.
+
+**Reference side: observations (not a WC-03 quality result).**
+
+| Fixture | Prompt tokens | Generated tokens | Stop | EOS required | Observed |
+| --- | --- | --- | --- | --- | --- |
+| S-1 | 28 | 57590 (`Paris`) | 248046 EOS | yes | task hit, real EOS |
+| S-2 | 35 | 16,15,15 (`100`) | 248046 EOS | yes | task hit, real EOS |
+| S-3 | 32 | 18,21,21 (`366`) | 248046 EOS | yes | task hit, real EOS |
+| S-4 | 32 | `Red\nYellow\nBlue` | 248046 EOS | no (task) | task miss: wrong order, case-folded lines `red, yellow, blue` |
+| S-5 | 34 | a fenced json code block containing `{"answer": 42}` | 248046 EOS | no (task) | task miss: strict JSON parse fails on the fence |
+| S-6 | 30 | 12610,9090 (`harbor`) | 248046 EOS | yes | task hit, real EOS |
+
+EOS fixtures: 4/4 real EOS (no cap-only stop). Task: 4/6. `T-20`: 0/20 exact
+calls and 0/20 correct stops - every row answered in prose or Python and stopped
+at EOS 248046 instead of the tool end token 248059, under the frozen
+prompt-only construction (no tools array). The 20 malformed counterparts are
+materialized but `NOT_RUN`: Sec. A.2 requires "the declared error shape" and no
+such shape is declared anywhere in this package or the repo. Long-context 4k:
+3/3 samples returned `237` (the expected last line) and stopped at real EOS,
+token-identical across samples.
+
+**Performance samples (reference side, 4,096 tier, 4,082-token prompt).**
+
+| Sample | Prefill ms | TTFT ms | Decode samples ms | Generated |
+| --- | --- | --- | --- | --- |
+| 1 | 9,788 | 9,790 | 55.98, 55.76, 54.99 | `237` |
+| 2 | 10,186 | 10,188 | 59.23, 55.42, 55.54 | `237` |
+| 3 | 10,194 | 10,196 | 55.98, 55.03, 55.91 | `237` |
+
+Observed sample count: 3. The minimum sample count stays `BLOCKED: architect
+input`; these are not presented as a contract performance result, and the
+contract cell itself did not run.
+
+**Findings.** (1) The runtime's only GGUF text path is artifact-pinned to the
+22.85 GB packed Qwen3.6 MoE artifact; M-13 is a different architecture and
+cannot be served, so the calibration cell cannot measure parity until a
+`qwen35` dense path exists. (2) The repo oracle `qwen36-chat-oracle.py` is
+likewise pinned to the packed artifact and cannot prove template/tokenizer
+equality for M-13. (3) `T-20`'s "declared error shape" is undeclared. (4) The
+reference under the frozen construction scores 4/6 on `S-6` and 0/20 on `T-20`;
+whether `T-20` should include a tools array is a corpus question for a new
+contract, not a change made here.
 
 ## Appendix A - fixed corpus construction
 
@@ -244,9 +315,14 @@ use the same tokenizer and template or the cell is non-comparative and `NOT_RUN`
 
 ## What these contracts do not establish
 
-- No token, stop, EOS, logit, task, tool, performance or resource result exists.
-- No corpus is materialized or hashed; no reference is selected or run.
-- No candidate is complete, fit, paired or usable; the manifest rows stop at
-  header-coverage.
-- A contract is not a gate pass. The execution gate is `NOT_RUN` for every
-  class, with the named blocker, owner role and expiry above.
+- No **WC-03** quality or performance result exists: the runtime under test does
+  not load M-13, so no engine-side token, stop, EOS, logit, task, tool or
+  performance result is claimed. Its reference-side observations in Sec. 3.1 are
+  not quality results.
+- WC-01, WC-02 and WC-04 have no token, stop, EOS, logit, task, tool,
+  performance or resource result.
+- `C-CAL-1` is materialized and hashed for WC-03; no other corpus is.
+- No candidate is complete, fit, paired or usable; the manifest rows stay at
+  `digested` or header-coverage.
+- A contract is not a gate pass. WC-03's gate is `FAIL`; WC-01, WC-02 and WC-04
+  stay `NOT_RUN`, with the named blocker, owner role and expiry above.

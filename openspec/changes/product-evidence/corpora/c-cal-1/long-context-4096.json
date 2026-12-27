@@ -1,0 +1,13 @@
+{
+  "expected_answer": "237",
+  "i_max": 237,
+  "next_line_rendered_tokens": 4100,
+  "prefix_rule": "for i = 1, 2, 3, ... append 'Line i: the archive shelf holds folder number i.' + '\\n'",
+  "prefix_sha256": "5f3d5d36730e5e2f97a773199abbfb56637cf66e894f8982598dda4d8b0406d4",
+  "prompt_sha256": "645a6069ae11423fa41016a804fbe4a9fb3b93a1c89c5feacb02da2d8b13b468",
+  "rendered_sha256": "826f2fdca970ad872fca044f869383f5758fa495b9b9011b6d5eb08fa95cf15c",
+  "rendered_tokens": 4082,
+  "suffix": "Which folder number is on the last line? Answer with the number only.",
+  "tier_name": "4,096",
+  "tier_tokens": 4096
+}
