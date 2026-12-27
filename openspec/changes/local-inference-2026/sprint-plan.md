@@ -28,13 +28,13 @@ child file is a planning gap, not permission to collapse the capability.
 | 03 | P1.2 | `graph-state` | [`../product-core/sprint-plan.md`](../product-core/sprint-plan.md) | [`../product-core/sprints/02-graph-state.md`](../product-core/sprints/02-graph-state.md) | [`../product-core/specs/graph-state/spec.md`](../product-core/specs/graph-state/spec.md) | P1.1, P3.2a contract, D-LI-02 | Two graph contracts on one runtime |
 | 04 | P2.1 | `text-contract` | [`../product-loopback/sprint-plan.md`](../product-loopback/sprint-plan.md) | [`../product-loopback/sprints/01-text-contract.md`](../product-loopback/sprints/01-text-contract.md) | [`../product-loopback/specs/text-contract/spec.md`](../product-loopback/specs/text-contract/spec.md) | P1.2, P3.2a admission, D-LI-04 | Golden text, reasoning and tool traces |
 | 05 | P2.2 | `request-lifecycle` | [`../product-loopback/sprint-plan.md`](../product-loopback/sprint-plan.md) | [`../product-loopback/sprints/02-request-lifecycle.md`](../product-loopback/sprints/02-request-lifecycle.md) | [`../product-loopback/specs/request-lifecycle/spec.md`](../product-loopback/specs/request-lifecycle/spec.md) | P1.2, P3.2a, P2.1, D-LI-04 | Overlap, cancel, isolation and bounds |
-| 06 | P3.1a | `matched-benchmark` (method) | [`../product-measurement/sprint-plan.md`](../product-measurement/sprint-plan.md) | [`../product-measurement/sprints/01-matched-benchmark.md`](../product-measurement/sprints/01-matched-benchmark.md) | [`../product-measurement/specs/matched-benchmark/spec.md`](../product-measurement/specs/matched-benchmark/spec.md) | all P0 | Methodology fixed before results |
-| 06 | P3.1b | `matched-benchmark` (execution) | [`../product-measurement/sprint-plan.md`](../product-measurement/sprint-plan.md) | [`../product-measurement/sprints/01-matched-benchmark.md`](../product-measurement/sprints/01-matched-benchmark.md) | [`../product-measurement/specs/matched-benchmark/spec.md`](../product-measurement/specs/matched-benchmark/spec.md) | P1.2, P3.1a | Raw paired samples per path |
-| 07 | P3.2a | `resource-accounting` (contract) | [`../product-measurement/sprint-plan.md`](../product-measurement/sprint-plan.md) | [`../product-measurement/sprints/02-resource-accounting.md`](../product-measurement/sprints/02-resource-accounting.md) | [`../product-measurement/specs/resource-accounting/spec.md`](../product-measurement/specs/resource-accounting/spec.md) | all P0 | Written algebra, admission contract and fail-before-allocation |
+| 06 | P3.1a | `matched-benchmark` (method) | [`../product-measurement/sprint-plan.md`](../product-measurement/sprint-plan.md) | [`../product-measurement/sprints/01-matched-benchmark.md`](../product-measurement/sprints/01-matched-benchmark.md) | [`../product-measurement/specs/matched-benchmark/spec.md`](../product-measurement/specs/matched-benchmark/spec.md) | P0.1a baseline pin, P0.1b contracts | Methodology fixed before results |
+| 06 | P3.1b | `matched-benchmark` (execution) | [`../product-measurement/sprint-plan.md`](../product-measurement/sprint-plan.md) | [`../product-measurement/sprints/01-matched-benchmark.md`](../product-measurement/sprints/01-matched-benchmark.md) | [`../product-measurement/specs/matched-benchmark/spec.md`](../product-measurement/specs/matched-benchmark/spec.md) | P1.2, P3.1a, P3.2a | Raw paired samples per path |
+| 07 | P3.2a | `resource-accounting` (contract) | [`../product-measurement/sprint-plan.md`](../product-measurement/sprint-plan.md) | [`../product-measurement/sprints/02-resource-accounting.md`](../product-measurement/sprints/02-resource-accounting.md) | [`../product-measurement/specs/resource-accounting/spec.md`](../product-measurement/specs/resource-accounting/spec.md) | P0.1b manifest and contracts | Written algebra, admission contract and fail-before-allocation |
 | 07 | P3.2b | `resource-accounting` (measurement) | [`../product-measurement/sprint-plan.md`](../product-measurement/sprint-plan.md) | [`../product-measurement/sprints/02-resource-accounting.md`](../product-measurement/sprints/02-resource-accounting.md) | [`../product-measurement/specs/resource-accounting/spec.md`](../product-measurement/specs/resource-accounting/spec.md) | P1.2, P3.2a, P4.1 | Measured counters and step function |
 | 08 | P4.1 | `packed-operators` | [`../product-efficiency/sprint-plan.md`](../product-efficiency/sprint-plan.md) | [`../product-efficiency/sprints/01-packed-operators.md`](../product-efficiency/sprints/01-packed-operators.md) | [`../product-efficiency/specs/packed-operators/spec.md`](../product-efficiency/specs/packed-operators/spec.md) | P1.1, P3.1a, P3.2a (parallel to P1.2) | Packed parity; bounded scratch |
 | 09 | P4.2 | `residency-policy` | [`../product-efficiency/sprint-plan.md`](../product-efficiency/sprint-plan.md) | [`../product-efficiency/sprints/02-residency-policy.md`](../product-efficiency/sprints/02-residency-policy.md) | [`../product-efficiency/specs/residency-policy/spec.md`](../product-efficiency/specs/residency-policy/spec.md) | P1.2, P4.1, P3.2a | Exercised tier plan and read-ahead |
-| 10 | P5.1a | `device-qualification` (stock fixture) | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/01-device-qualification.md`](../product-accelerator/sprints/01-device-qualification.md) | [`../product-accelerator/specs/device-qualification/spec.md`](../product-accelerator/specs/device-qualification/spec.md) | all P0, D-LI-05 | Stock fixture matches CPU on a qualified device |
+| 10 | P5.1a | `device-qualification` (stock fixture) | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/01-device-qualification.md`](../product-accelerator/sprints/01-device-qualification.md) | [`../product-accelerator/specs/device-qualification/spec.md`](../product-accelerator/specs/device-qualification/spec.md) | P0.2a gate schema, D-LI-05 | Stock fixture matches CPU on a qualified device |
 | 10 | P5.1b | `device-qualification` (calibration parity) | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/01-device-qualification.md`](../product-accelerator/sprints/01-device-qualification.md) | [`../product-accelerator/specs/device-qualification/spec.md`](../product-accelerator/specs/device-qualification/spec.md) | P5.1a PASS, P1.1, P1.2 CPU reference, P3.2a, P4.1 plus calibration backend | Real calibration path matches its CPU reference |
 | 11 | P5.2 | `accelerated-inference` | [`../product-accelerator/sprint-plan.md`](../product-accelerator/sprint-plan.md) | [`../product-accelerator/sprints/02-accelerated-inference.md`](../product-accelerator/sprints/02-accelerated-inference.md) | [`../product-accelerator/specs/accelerated-inference/spec.md`](../product-accelerator/specs/accelerated-inference/spec.md) | P5.1b PASS, P4, P1.2 | General backend coverage (not interchangeable; no second userspace backend to select); rollback, transfer, split plan and primary |
 | 12 | P6.1 | `release-readiness` | [`../product-release/sprint-plan.md`](../product-release/sprint-plan.md) | [`../product-release/sprints/01-release-readiness.md`](../product-release/sprints/01-release-readiness.md) | [`../product-release/specs/release-readiness/spec.md`](../product-release/specs/release-readiness/spec.md) | P0–P4 measurements, P5 if claimed | PASS on every ratified threshold; otherwise FAIL/NOT_RUN |
@@ -51,25 +51,26 @@ This is dependency order, not numeric phase order.
 | --- | --- | --- | --- |
 | 1 | P0.1 and P0.2 | P0.2's gate reading can start with P0.1 | — |
 | 2 | P1.1 artifact lifecycle | P3.1a method design, P3.2a contract design | all P0 |
-| 3 | P3.1a benchmark method | P1.1, P3.2a | all P0 |
-| 4 | P3.2a resource contract | P1.1, P3.1a | all P0 |
+| 3 | P3.1a benchmark method | P0.2b, P3.2a, P1.1 | P0.1a pin, P0.1b contracts |
+| 4 | P3.2a resource contract | P0.2b, P3.1a, P1.1 | P0.1b manifest and contracts |
 | 5 | P1.2 graph state | P4.1 packed operators | P1.1, P3.2a contract (not measured P3.2b) |
 | 6 | P4.1 packed operators | P1.2 | P1.1, P3.1a, P3.2a |
-| 7 | P3.1b benchmark execution | P3.2b once P4.1 exists | P1.2, P3.1a |
+| 7 | P3.1b benchmark execution | P3.2b once P4.1 exists | P1.2, P3.1a, P3.2a |
 | 8 | P3.2b resource measurement | P3.1b | P1.2, P3.2a, P4.1 |
 | 9 | P4.2 residency policy | — | P1.2, P4.1, P3.2a |
 | 10 | P2 text and request lifecycle | P5.1a if a host is approved | P1.2, P3.2a admission, D-LI-04 |
-| 11 | P5.1a stock fixture | P1.2, P4.x, P2 | all P0 and a separately approved host |
+| 11 | P5.1a stock fixture | P1.2, P4.x, P2 | P0.2a gate schema and a separately approved host (D-LI-05) |
 | 12 | P5.1b calibration parity | — | P5.1a PASS, P1.1, P1.2 CPU reference, P3.2a, P4.1 plus calibration backend |
 | 13 | P5.2 accelerated inference | P6.1 preparation | P5.1b PASS, P4, P1.2 |
 | 14 | P6.1 release readiness | P6.2 only after core evidence is frozen | P0–P4 actual measurements, P5 if claimed |
 | 15 | P6.2 expansion qualification | — | P6.1 PASS, its own gates |
 
 P3 measurements repeat for each path when it becomes available. A CPU result
-does not satisfy a packed, tiered or device cell. P3.1a methodology and P3.2a
-resource contract run in parallel with P1.1 after all P0. P3.1b execution starts
-only after P1.2 produces a real graph; P3.2b measurement starts only after P1.2
-and P4.1. P1.2 does not wait for measured P3.2b, and P4.1 does not wait for
+does not satisfy a packed, tiered or device cell. P3.1a methodology (after the
+P0.1a pin and P0.1b contracts) and P3.2a resource contract (after P0.1b) run in
+parallel with P0.2 and P1.1; P1.1 itself still waits for all P0. P3.1b execution
+starts only after P1.2 produces a real graph; P3.2b measurement starts only after
+P1.2 and P4.1. P1.2 does not wait for measured P3.2b, and P4.1 does not wait for
 P1.2.
 
 ## Why this order
@@ -84,9 +85,9 @@ P1.2.
   know what is movable.
 - **Serving after graph and admission.** Text and request lifecycle need a real
   graph and an admission/context unit.
-- **Device independent, not early.** P5.1a depends only on all P0 and a safe
-  host, so it can run alongside core work without joining the critical path. A
-  missing or nonpassing stock fixture stops the device row; nothing is
+- **Device independent, not early.** P5.1a depends only on the P0.2a gate schema
+  and a safe host, so it can run alongside core work without joining the critical
+  path. A missing or nonpassing stock fixture stops the device row; nothing is
   substituted or compiled in its place. P5.1b needs the core contracts and the
   P4.1 calibration path, so it joins the critical path after P5.1a PASS.
 - **Single miss is terminal.** A ratified-threshold or deterministic-parity miss
@@ -130,17 +131,45 @@ measured evidence.
 
 ## Parallel work that is safe
 
-- P1.1 with P3.1a and P3.2a design after all P0; P3.1b after P1.2 and P3.2b
-  after P1.2 and P4.1.
+- P3.1a method design after P0.1a/P0.1b and P3.2a contract design after P0.1b,
+  both alongside P0.2 and P1.1; P1.1 itself waits for all P0. P3.1b after P1.2
+  and P3.2b after P1.2 and P4.1.
 - P1.2 after P1.1 and the P3.2a contract; P4.1 after P1.1, P3.1a and P3.2a,
   parallel to P1.2 and not dependent on it.
-- P5.1a after all P0 on a separately approved host, with no dependency on
-  P1–P4; P5.1b after P5.1a PASS and its named core contracts.
+- P5.1a after the P0.2a gate schema on a separately approved host (D-LI-05), with
+  no dependency on P0.1 or P1–P4; P5.1b after P5.1a PASS and its named core
+  contracts.
 - Documentation for a sprint lands with that sprint, not ahead of it.
 
 Not parallel-safe: P4.2 before P4.1 or the P3.2a contract; P2 before P1.2 and
 the admission contract; P5.1b before P5.1a PASS; P5.2 before P5.1b PASS; P6.1
 before actual measurements.
+
+## Plan revision — slice dependencies re-derived (2026-12-27)
+
+Owner-delegated plan adjustment, 2026-12-27. The planning artifacts were rebuilt
+so each numbered slice is a self-contained claimable work unit, and the registry
+dependency edges were re-derived from blanket phase edges to the artifacts each
+slice actually consumes.
+
+- **O-REV-11 (slice dependency re-derivation, 2026-12-27)** — The registry
+  ([`../../slices/registry.jsonl`](../../slices/registry.jsonl)) no longer makes
+  SL-0009 (P3.1a), SL-0011 (P3.2a) and SL-0015 (P5.1a) depend on the whole of
+  P0. Each edge now names the artifact it supplies in `dep_notes`: P3.1a consumes
+  the P0.1a baseline pin and the P0.1b workload contracts; P3.2a consumes the
+  P0.1b manifest identity tuple and workload classes; P5.1a consumes only the
+  P0.2a tri-state gate schema, because its host approval is D-LI-05, not a P0
+  artifact. Every remaining edge is a true consumed-artifact edge, and a true
+  dependency was never loosened to force parallelism. The rationale: the blanket
+  all-P0 edge serialized the whole product behind the P0 block, while the
+  collaboration tooling (the shared slice ledger and per-slice claims) exists
+  precisely so independent slices are claimed and worked in parallel. No
+  requirement text or id changed, no task box was ticked, and this note
+  authorizes no execution. The per-slice scope lives in
+  [`../../slices/requirement-map.md`](../../slices/requirement-map.md) and
+  [`../../slices/slice-scope.md`](../../slices/slice-scope.md), and the parallel
+  lanes are generated at any time by `scripts/slices-tracker.py` into
+  [`../../slices/tracking.md`](../../slices/tracking.md).
 
 ## Roles, branch and audit policy
 

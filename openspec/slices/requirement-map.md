@@ -1,0 +1,112 @@
+# Requirement → slice map
+
+**Generated-by:** hand-reviewed planning data, not a build artifact. The
+`scripts/slices-tracker.py` generator parses the table below; it is the single
+source of truth for which slice owns each requirement id. It does not restate or
+alter requirement text — the ids are the `<!-- id: -->` markers in the capability
+specs, and the text stays there.
+
+**What this records.** The product specs are package-shaped: one `change` package
+(`product-core`, `product-measurement`, …) holds the requirements of two or more
+numbered slices. This table re-cuts each package along the slice it is claimed
+and executed by, so a claim is a self-contained unit (its own requirements, its
+own tasks, its own acceptance rows). A requirement that serves two slices is
+owned by the sub-sprint whose deliverable implements it; the `Shared with`
+column names the other slice, and no requirement id or text is changed.
+
+**Bound / total in the tracker.** For a slice, `bound` is the number of
+requirement ids this table assigns to it and `total` is the number of requirement
+ids in its change package. A value like `3/15` means the slice owns 3 of the 15
+requirements in its package; `15/15` would mean one slice owns the whole
+package (the shape this revision removes).
+
+## Ownership table
+
+| Requirement id | Capability spec | Owning slice | Shared with / notes |
+| --- | --- | --- | --- |
+| product-evidence-08 | baseline-ledger | SL-0001 | Baseline ledger pin and immutable-tree provenance |
+| product-evidence-01 | baseline-ledger | SL-0001 | One evidence class per reference |
+| product-evidence-02 | baseline-ledger | SL-0001 | Repo-relative paths only |
+| product-evidence-09 | baseline-ledger | SL-0002 | Manifest + workload contracts identity and coverage |
+| product-evidence-03 | baseline-ledger | SL-0002 | Contracts declare targets and sample count before results |
+| product-evidence-04 | baseline-ledger | SL-0002 | Single sample or bare header is not performance evidence |
+| product-evidence-10 | gate-integrity | SL-0003 | Tri-state gate with scoped ownership and captured evidence |
+| product-evidence-05 | gate-integrity | SL-0003 | A NOT_RUN row is blocked or placeholder, never a pass |
+| product-evidence-06 | gate-integrity | SL-0003 | A PASS records the evidence its gate type produces |
+| product-evidence-07 | gate-integrity | SL-0003 | A FAIL retains its evidence and a diagnosis |
+| product-evidence-11 | gate-integrity | SL-0003 | Gate evidence reproducible and never weakened; shared with SL-0004 |
+| product-evidence-14 | gate-integrity | SL-0003 | Gate rests on real behavior, never a double; shared with SL-0004 |
+| product-evidence-12 | gate-integrity | SL-0004 | Safety and support-claim bounds recorded before execution |
+| product-evidence-13 | gate-integrity | SL-0004 | A support claim names the exact tested cell |
+| product-evidence-15 | gate-integrity | SL-0004 | Definition of done counts tracked gate inputs only |
+| product-core-02 | artifact-lifecycle | SL-0005 | Checked ingest and stable artifact identity |
+| product-core-03 | artifact-lifecycle | SL-0005 | Shard joins and tensor-level type truth |
+| product-core-04 | artifact-lifecycle | SL-0005 | One adapter contract and transactional load |
+| product-core-05 | artifact-lifecycle | SL-0005 | Absent component tables are declared dependencies |
+| product-core-06 | graph-state | SL-0006 | Immutable prepared graph and request-owned state |
+| product-core-07 | graph-state | SL-0006 | Explicit operator capability matching |
+| product-core-08 | graph-state | SL-0006 | Independent CPU oracle over two owned graphs |
+| product-core-01 | graph-state | SL-0006 | One runtime and session contract executes two graphs |
+| product-loopback-04 | text-contract | SL-0007 | Pack-scoped text, stop and reasoning contract |
+| product-loopback-05 | text-contract | SL-0007 | Structured tool dialect and malformed input |
+| product-loopback-06 | text-contract | SL-0007 | Differential JSON and SSE semantics |
+| product-loopback-07 | text-contract | SL-0007 | Declared API and client limits |
+| product-loopback-01 | request-lifecycle | SL-0008 | One terminal outcome per request |
+| product-loopback-02 | request-lifecycle | SL-0008 | Isolated per-session state |
+| product-loopback-03 | request-lifecycle | SL-0008 | Bounded admission and backpressure |
+| product-measurement-01 | matched-benchmark | SL-0009 | Measurement cells declared before execution |
+| product-measurement-06 | matched-benchmark | SL-0009 | Cold/warm defined by recorded page-cache inspection |
+| product-measurement-07 | matched-benchmark | SL-0009 | Cold/warm resolved from the inspection |
+| product-measurement-09 | matched-benchmark | SL-0009 | Sample-count floor declared before the run |
+| product-measurement-10 | matched-benchmark | SL-0009 | Baseline is a reproduced same-cell measurement |
+| product-measurement-02 | matched-benchmark | SL-0010 | Reported performance and quality distribution-aware |
+| product-measurement-05 | matched-benchmark | SL-0010 | A token-cap stop invalidates quality and decode claims |
+| product-measurement-08 | matched-benchmark | SL-0010 | Undocumentable page state is unknown and excluded |
+| product-measurement-03 | resource-accounting | SL-0011 | Tier budgets close before allocation |
+| product-measurement-11 | resource-accounting | SL-0011 | Demand and weights term are physical resident bytes |
+| product-measurement-12 | resource-accounting | SL-0011 | Usable capacity is observed, not nameplate |
+| product-measurement-04 | resource-accounting | SL-0012 | Accounting separates physical occupancy from logical demand |
+| product-measurement-13 | resource-accounting | SL-0012 | Occupancy counts every live allocation in its pool |
+| product-efficiency-01 | packed-operators | SL-0013 | Packed tensors addressed by checked physical ranges |
+| product-efficiency-02 | packed-operators | SL-0013 | Each packed operator matches its declared quantization |
+| product-efficiency-03 | packed-operators | SL-0013 | Operator scratch is bounded and declared |
+| product-efficiency-04 | residency-policy | SL-0014 | Tier placement is a plan, not a label |
+| product-efficiency-05 | residency-policy | SL-0014 | Route locality is traceable to counters |
+| product-efficiency-06 | residency-policy | SL-0014 | Cancellation and spill are visible and reversible |
+| product-efficiency-07 | residency-policy | SL-0014 | Row gathers resolve checked rows without whole-table promotion |
+| product-efficiency-08 | residency-policy | SL-0014 | A virtual mapping is not evidence of residency or I/O |
+| product-efficiency-09 | residency-policy | SL-0014 | Gather rows match an independent reference |
+| product-efficiency-10 | residency-policy | SL-0014 | Access traces separate logical from physical amplification |
+| product-efficiency-11 | residency-policy | SL-0014 | IO amplification is physical over distinct useful bytes |
+| product-efficiency-12 | residency-policy | SL-0014 | Expert banks and row tables use separate policies |
+| product-accelerator-09 | accelerated-inference | SL-0017 | Backends explicitly selected, each qualified on its own cell |
+| product-accelerator-01 | accelerated-inference | SL-0017 | Each backend qualified with no substitute |
+| product-accelerator-11 | accelerated-inference | SL-0017 | Accelerator transfer measured for each cell |
+| product-accelerator-12 | accelerated-inference | SL-0017 | Multi-device split requires plan and rollback |
+| product-accelerator-10 | accelerated-inference | SL-0016 | Real-model device parity precedes an acceleration claim |
+| product-accelerator-02 | accelerated-inference | SL-0016 | Device parity judged within a predeclared tolerance |
+| product-accelerator-03 | accelerated-inference | SL-0016 | File-header metadata is not proof of completeness |
+| product-accelerator-04 | accelerated-inference | SL-0016 | Device-parity gate results use the tri-state vocabulary |
+| product-accelerator-13 | accelerated-inference | SL-0016 | Gate dispositions and model-status notes stay separate |
+| product-accelerator-14 | device-qualification | SL-0015 | Qualification follows recorded safety approval on a stock driver |
+| product-accelerator-05 | device-qualification | SL-0015 | Device execution stays single-GPU inside a VFIO-only guest |
+| product-accelerator-06 | device-qualification | SL-0015 | The stock fixture gate passes before any model step |
+| product-accelerator-15 | device-qualification | SL-0015 | Every qualification cell records device and environment identity |
+| product-accelerator-16 | device-qualification | SL-0015 | The alternate kernel driver requires its own approval and cell |
+| product-accelerator-17 | device-qualification | SL-0015 | Every P5 qualification requires a same-cell alternate-driver pass |
+| product-accelerator-07 | device-qualification | SL-0015 | The two driver arms never cross-credit |
+| product-accelerator-08 | device-qualification | SL-0015 | Alternate-driver execution is blocked until approved |
+| product-release-04 | release-readiness | SL-0018 | Daily-use release needs a complete model and measured envelope |
+| product-release-05 | release-readiness | SL-0018 | Quality, tool and error gates are observed, not inferred |
+| product-release-06 | release-readiness | SL-0018 | Sustained performance measured against declared baselines |
+| product-release-07 | release-readiness | SL-0018 | Packaging and operator controls tested as shipped |
+| product-release-01 | expansion-qualification | SL-0019 | Second graph qualifies through the same runtime |
+| product-release-03 | expansion-qualification | SL-0019 | Sidecars and partial assets fail closed; shared with SL-0020 |
+| product-release-02 | expansion-qualification | SL-0020 | Expansion tracks are gated independently |
+
+## Coverage check
+
+Every requirement id in the seven product packages is assigned exactly once
+above: 15 + 8 + 7 + 13 + 12 + 17 + 7 = 79. `scripts/slices-tracker.py` sums the
+table by package to print `bound/total` per slice; a package shortfall or a
+duplicate id is a generator error, not a silent pass.
