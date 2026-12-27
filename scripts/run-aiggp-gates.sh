@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: gate-wire-01, gate-wire-02, gate-wire-03
+# spec: gate-wire-01, gate-wire-02, gate-wire-03, gate-wire-05
 # run-aiggp-gates.sh - run the full AIGGP gate suite (schema aiggp-gate-suite/v1)
 # against this repository, locally, under the uniform contract (gate-wire-01..03):
 # every gate ends with a "gate-report: <name> <result> - <N> checked; ..." line,
