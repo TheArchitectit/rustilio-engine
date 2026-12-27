@@ -4,18 +4,16 @@
 
 *Rust Unified Serving and Tensor Inference Layer with Interchangeable Operators.*
 
-RUSTILIO is a local inference engine written in Rust. Its native CPU path matches [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38) bit for bit on the pinned Inkling-2-Mini cases it has exercised. The longer-term goal is to run models that are larger than your graphics card on hardware you already have.
+RUSTILIO is a local inference engine written in Rust. The long-term goal is to run models larger than your graphics card on hardware you already have. Before making that fast, we are making it exact.
 
-**Status: alpha.** It is not yet a supported model runner, and it makes no speed or fit claim. The full model pack has not been run end to end.
+- **Bit for bit.** The native CPU path matches [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38) on the pinned Inkling-2-Mini cases it has exercised. [Scope and known gaps](#bit-for-bit-parity-and-where-it-stops).
+- **62 reviewed slices.** The native baseline was built one slice at a time, and each passed a separate review before it landed.
+- **Fewer pack reads.** In one controlled run, an opt-in 256 MiB cache cut reads from 5,889 to 5,178 and logical read demand by about 882 MB.
+- **Text comes out.** In the pinned demo, a single `!` generates `pip install`, streamed or all at once, from a test file rebuilt from pinned ranges of the real model pack.
 
-## What it does today
+**Status: alpha.** It is not yet a supported model runner, and it makes no speed or fit claim. The full 10.47 GB model pack has never been run end to end.
 
-- **Runs from input to streamed text.** Give it token IDs or raw text. The engine runs the native cache layer, scores the next token, feeds it back and can stream text as it arrives. One-shot and streaming commands run from a file-backed model pack. In the pinned demo, a single `!` generates `pip install`, using a test file rebuilt from pinned ranges of the real pack.
-- **CPU fixtures from a clean checkout.** Three small integer models share one runtime and backend contract.
-- **Other bounded CPU slices.** Pinned Qwen3.6 ranges generate short continuations and stream them over a loopback chat API. SmolLM2 135M is checked token by token against an independent FP32 reference.
-- **CUDA math fixtures.** Fixture kernels match the CPU reference. No model has been run or accepted on a GPU.
-
-Each result is tied to its own artifact and input. A passing case is evidence for that case, not model support, usable context or performance.
+To try it, [run three CPU fixtures](#quickstart) from a clean checkout. No GPU or model download needed.
 
 ## Bit-for-bit parity, and where it stops
 
@@ -25,11 +23,20 @@ The reference is tagged Strata v0.2.38 (commit `91eb3c22`). The claim covers the
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values in the chained global-layer traces fall outside the reference criterion; they are [recorded as measured](docs/inkling2-global-prelude.md), not adjusted. Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md).
 
+The quickstart does not rerun the parity comparisons. Those tests are opt-in and need reference data you fetch yourself. The [native index](docs/inkling2-native-index.md) lists the pins, the inputs and what each test checks.
+
 ## How it was checked
 
-The native CPU baseline was built in 62 slices, and each one passed a separate review before it landed. For each slice the reviewer replayed the change on the exact accepted base, then rebuilt the reference provider and fixtures from pinned sources. A fast run with debug assertions never stood in for an unoptimized run that timed out.
+For each of the 62 slices, the reviewer replayed the change on the exact accepted base, then rebuilt the reference provider and fixtures from pinned sources. A fast run with debug assertions never stood in for an unoptimized run that timed out.
 
-That leaves a baseline you can reproduce and measure against. Start with the [native index](docs/inkling2-native-index.md).
+## What it does today
+
+- **Runs from input to streamed text.** Give it token IDs or raw text. The engine runs the native cache layer, scores the next token, feeds it back and can stream text as it arrives. One-shot and streaming commands run from a file-backed model pack.
+- **CPU fixtures from a clean checkout.** Three small integer models share one runtime and backend contract.
+- **Other bounded CPU slices.** Pinned Qwen3.6 ranges generate short continuations and stream them over a loopback chat API. SmolLM2 135M is checked token by token against an independent FP32 reference.
+- **CUDA math fixtures.** Fixture kernels match the CPU reference. No model has been run or accepted on a GPU.
+
+Each result is tied to its own artifact and input. A passing case is evidence for that case, not model support, usable context or performance.
 
 ## Less work at the file boundary
 
