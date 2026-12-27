@@ -1,6 +1,6 @@
 # Snapshot `logs2` — queue-wave2 automated-run logs (items 22–33c)
 
-- **HEAD verified:** `188dfdea0f5a984d3d601fccac968eb017c4ef3e` (branch `research/alternate-driver-support`).
+- **HEAD verified:** `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` (branch `research/alternate-driver-support`).
 - **Ref audited:** `gh/queue-wave2` (off-branch). These 14 docs are **unique to that branch**; `HEAD` contains **0** files under `docs/qa/automated-runs/`. Nothing here is shipped.
 - **Partition key:** `logs2` = sorted-index 28–41 of 68 logs → items 22,23,24,25,26,27,28,29,30,31,32,33a,33b,33c.
 - **Counts:** 14 docs, 0 overlap with HEAD, 0 needing diff-vs-HEAD (all new). Waves: 2×5 (22–26), 3×5 (27–31), 4×4 (32,33a–c).

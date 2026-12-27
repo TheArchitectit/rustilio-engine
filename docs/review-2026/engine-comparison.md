@@ -1,8 +1,8 @@
 # 2026 engine comparison — portfolio-driven design input
 
-**Review set:** review-2026 · **Review date:** 2026-12-25 UTC · **Baseline tree:** `188dfde`
-("Wire the AIGGP gate overlay and register the size policy"); `582794f` adds review snapshots only;
-current lead head `80db0c9` adds seven audits over `582794f`.
+**Review set:** review-2026 · **Review date:** 2026-12-25 UTC · **Baseline tree:** `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`
+("Wire the AIGGP gate overlay and register the size policy"); `258b785db9ba3a2cedd95996c3157655021e5675` adds review snapshots only;
+current lead head `6a8ef2c7143326d79bc1732b2d65b370d5ff9371` adds seven audits over `258b785db9ba3a2cedd95996c3157655021e5675`.
 
 **Purpose.** Compare the 2026 inference-engine landscape against the models actually owned locally, so
 the engine's architecture is driven by measured workload classes rather than by whichever prototype is
@@ -16,7 +16,7 @@ issued, and nothing here is a release gate or an owner decision.
   documentation is live and may be rolling.
 - **[portfolio]** — from the local ownership inventory in `docs/review-2026/local-models.md`:
   metadata- and header-measured on 2026-12-25. No weight body was read, hashed, or executed.
-- **[baseline]** — from the repository's pinned docs at `188dfde`.
+- **[baseline]** — from the repository's pinned docs at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`.
 - **[unknown]** — not established by a reachable source. Unknown is never "absent."
 
 Rules applied throughout: no peer was run; no tokens/s figure is adopted; no cross-hardware ranking is
@@ -321,7 +321,7 @@ rows is a release gate, and none may cite an unowned checkpoint.
 Release pins and dates are in §1, with the release-tag, server/quantization/build, and per-engine
 functional documentation linked there; they are not repeated here.
 
-Local project references (relative, read at `188dfde` or as review-set working documents):
+Local project references (relative, read at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` or as review-set working documents):
 
 - `docs/review-2026/local-models.md` — owned portfolio, completeness states, workload classes.
 - `docs/review-2026/platform-charter.md` — product identity, prototype rule, architecture boundaries.

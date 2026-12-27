@@ -1,10 +1,10 @@
 # Traceability — product evidence (P0)
 
-**State:** proposed. Every task is unchecked; no P0 evidence has been executed. This table names the exact requirement headings in the two specs and the planned artifact that will satisfy each. A planned artifact is not evidence until the independent reviewer records it.
+**State:** P0.1a complete and independently audited PASS; P0.1b and P0.2 remain open. This table names the exact requirement headings in the two specs and the artifact that satisfies or will satisfy each. A planned artifact is not evidence until the independent reviewer records it.
 
 | Exact requirement | Sprint | Tasks | Evidence or test (planned) | Open gap |
 | --- | --- | --- | --- | --- |
-| `Baseline ledger pins 188dfde and separates reference provenance from snapshots` | P0.1a | 1.1–1.2 | ledger pin record, reference table, snapshot index | no ledger record exists yet; `582794f` is docs-only, not baseline |
+| `Baseline ledger pins 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5 and separates reference provenance from snapshots` | P0.1a | 1.1–1.2 | [ledger pin, reference table and snapshot index](ledger.md); [independent review](reviews/2026-12-27-p01a.md) | docs-only successor and snapshots are evidence, not baseline; snapshot ref labels remain historical |
 | `Portfolio manifest and workload contracts declare identity, coverage, quality and performance before results` | P0.1b | 1.3–1.4 | manifest rows, contract rows with `declared_at`, rejection list | no numeric targets; headers do not prove completeness, fit, pairing or usable context |
 | `Every gate is PASS, FAIL or NOT_RUN with a named blocker and evidence` | P0.2a | 2.1–2.2 | gate schema and negative validation cases | no gate record populated; all P0 gates are `NOT_RUN` |
 | `Gate evidence is reproducible at the handed-off head and never weakened` | P0.2a and P0.2b | 2.2–2.3 | head, command and environment binding; gate inventory | no executed head or command; the stale-head case is untested |

@@ -1,22 +1,22 @@
 # RUSTILIO gap register — ranked, actionable (review-2026)
 
-Baseline tree: `188dfde` ("Wire the AIGGP gate overlay and register the size policy"). Snapshot commit `582794f` adds review docs only and changes no tree fact used here. Scope is documentation and planning only: no implementation, no sign-off, no hardware, no CI dispatch, no new model runs, no merges, no driver handoff, no staging/commit. Every row below is a proposal, not an approval.
+Baseline tree: `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` ("Wire the AIGGP gate overlay and register the size policy"). Snapshot commit `258b785db9ba3a2cedd95996c3157655021e5675` adds review docs only and changes no tree fact used here. Scope is documentation and planning only: no implementation, no sign-off, no hardware, no CI dispatch, no new model runs, no merges, no driver handoff, no staging/commit. Every row below is a proposal, not an approval.
 
 Evidence labels used on each row:
 
 - **measured-historical** — a recorded run in a repo doc, quoted, not re-executed here.
-- **inspected** — static read of a committed file at `188dfde`.
+- **inspected** — static read of a committed file at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`.
 - **derived** — arithmetic or cross-document inference from inspected facts.
 - **unverified** — claimed somewhere, not re-checkable here.
 - **blocked** — needs an owner-scheduled window, decision, or host; nothing ran.
 
 Cross-references to the current snapshots live in `docs/review-2026/snapshots/` (`logs0..4`, `queues`, `research`, `spec-diffs`, `wave`).
 
-Proposed sprint map (P = zero-based phase index; `.x` = child slug). These child changes are proposed under `openspec/changes/<slug>` with parent `local-inference-2026`; none exist at `188dfde`.
+Proposed sprint map (P = zero-based phase index; `.x` = child slug). These child changes are proposed under `openspec/changes/<slug>` with parent `local-inference-2026`; none exist at `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`.
 
 | Phase | Child paths | Scope |
 | --- | --- | --- |
-| P0 product-evidence | `product-evidence/baseline-ledger` (.1), `product-evidence/gate-integrity` (.2) | Portfolio manifest and workload contracts including quality and performance targets declared before results; reference provenance; tri-state gates; safety. Pin `188dfde` against historical snapshots. |
+| P0 product-evidence | `product-evidence/baseline-ledger` (.1), `product-evidence/gate-integrity` (.2) | Portfolio manifest and workload contracts including quality and performance targets declared before results; reference provenance; tri-state gates; safety. Pin `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` against historical snapshots. |
 | P1 product-core | `product-core/artifact-lifecycle` (.1), `product-core/graph-state` (.2) | Checked ingest and stable identity, shard joins, tensor-level types vs labels, native and GGUF adapter contract; immutable model vs request state, operator capability matching, independent CPU oracle, transaction/rollback, two graph contracts (primary hybrid plus a materially different contrast graph). |
 | P2 product-loopback | `product-loopback/text-contract` (.1), `product-loopback/request-lifecycle` (.2) | Template, stops, reasoning, structured tools and malformed inputs; SSE/JSON differential tests; API/SDK limits; overlap/cancellation/backpressure, per-session isolation, bounded scheduler. |
 | P3 product-measurement | `product-measurement/matched-benchmark` (.1), `product-measurement/resource-accounting` (.2) | Baselines and methodology declared before runs, cold/warm pages, prefill/TTFT/actual decode, percentiles, comparable cells and quality; concrete resource algebra per tier and state, memory/IO counters, physical vs logical, long-context steps, fail before allocation. |
@@ -154,7 +154,7 @@ refusal paths run off-device against fakes, never on a device even for a guest.
 - **Blocked decision:** owner power-cycle/window authority (tracked, open).
 
 ### GAP-DRV-06 — F6 wave2-only lint class (S3, measured-historical)
-- **Location:** `gh/queue-wave2:src/quant_codecs.rs:135` (absent on `188dfde`); `Cargo.toml` has no `rust-version`; host clippy `0.1.97` vs lane `0.1.100` (`snapshots/logs3.md`).
+- **Location:** `gh/queue-wave2:src/quant_codecs.rs:135` (absent on `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`); `Cargo.toml` has no `rust-version`; host clippy `0.1.97` vs lane `0.1.100` (`snapshots/logs3.md`).
 - **Observed impact:** an eight-site `needless_range_loop`/`chunks_exact_to_as_chunks` class fails the lane only on wave2; the shipped tree cannot name it. The `gqa.rs:148` single suppression is not the whole class.
 - **Owner / sprint:** toolchain/CI → P0 `.2 gate-integrity`.
 - **Fix / exit gate:** pin `rust-version`, or apply the eight-site `as_chunks` rewrite. Exit: local clippy reproduces and passes the class.
@@ -189,9 +189,9 @@ refusal paths run off-device against fakes, never on a device even for a guest.
 
 ### GAP-DOC-02 — Stale CUDA/NVRTC path docs vs real Ada QA (S2, measured-historical)
 - **Location:** `docs/research/alternate-driver-support/02-cuda-path-compatibility.md:20-21` ("a hypothetical 13-only install is not [found]", citing `src/cuda.rs:20-21`); branch-only `driver-matrix.md` C10/S12; real Ada results in `docs/qa/2026-12-24-cuda-device-parity-build-host.md` and `docs/qa/2026-12-24-nvrtc-generation-selection-build-host.md`.
-- **Observed impact:** on `188dfde` the discovery seeds `/usr/local/cuda` and `/opt/cuda`, scans `cuda-*` trees, and probes loader-visible `libnvrtc.so.13` (`src/nvrtc_compat/discovery.rs:137-172`), so a 13-only install is found and tried. The `02-...md:20-21` claim and the branch C10/S12 are stale; the `research` snapshot already flags the `/opt/cuda` premise reversal. The real Ada evidence is the two QA docs, not the prose.
+- **Observed impact:** on `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` the discovery seeds `/usr/local/cuda` and `/opt/cuda`, scans `cuda-*` trees, and probes loader-visible `libnvrtc.so.13` (`src/nvrtc_compat/discovery.rs:137-172`), so a 13-only install is found and tried. The `02-...md:20-21` claim and the branch C10/S12 are stale; the `research` snapshot already flags the `/opt/cuda` premise reversal. The real Ada evidence is the two QA docs, not the prose.
 - **Owner / sprint:** docs/QA → P0 `.2 gate-integrity`.
-- **Fix / exit gate:** re-derive C10/S12 against `188dfde`, delete the 13-only miss claim. Exit: no doc states a path behavior the code contradicts.
+- **Fix / exit gate:** re-derive C10/S12 against `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`, delete the 13-only miss claim. Exit: no doc states a path behavior the code contradicts.
 
 ### GAP-DOC-03 — Quant label drift: UD-Q4_K_XL vs Q4_K_M (S2, inspected)
 - **Location:** `docs/qwen36-gguf.md:8` (Unsloth `UD-Q4_K_XL`, 22,853,663,008 bytes, SHA `55983c5a...`), `src/local_chat_api.rs:906-908` (same size/SHA); `docs/qwen36-local-stream.md:21` calls it "the pinned Q4_K_M Qwen3.6".
@@ -200,11 +200,11 @@ refusal paths run off-device against fakes, never on a device even for a guest.
 - **Fix / exit gate:** all references name UD-Q4_K_XL (or state the exact object SHA). Exit: one label across GGUF, serve, and stream docs matching the SHA-pinned file.
 
 ### GAP-MERGE-01 — 9 overlapping files vs 135 wave2 changed; no automatic merge (S1, derived)
-- **Location:** `git diff --name-only 94789b7 188dfde` = 23 files; `git diff --name-only 94789b7 gh/queue-wave2` = 135; intersection = **9**: `.gitignore`, `.guardrails/failure-registry.jsonl`, `scripts/qwen36-answer-oracle.py`, `scripts/qwen36-chat-continuation-oracle.py`, `src/cuda.rs`, `src/gguf.rs`, `src/lib.rs`, `src/main.rs`, `src/nvrtc_compat.rs`. Snapshot: `snapshots/logs1.md`, `logs3.md`, `research.md`.
-- **Observed impact:** the two lines forked at `94789b7` and diverge in opposite directions (HEAD split `nvrtc_compat.rs` into a module dir and added `cuda_soname.rs`; wave2 changed 135 files and never rebased). `nvrtc_compat.rs` is add/add-deleted on HEAD. Item 38 would be a 23-file/2-module move, not a formality; the wave's checked `tasks.md` state contradicts HEAD's unchecked state. **No automatic merge is safe.**
+- **Location:** `git diff --name-only c4059b55cb74f056844e89f515a4beab4d4f2f66 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` = 23 files; `git diff --name-only c4059b55cb74f056844e89f515a4beab4d4f2f66 gh/queue-wave2` = 135; intersection = **9**: `.gitignore`, `.guardrails/failure-registry.jsonl`, `scripts/qwen36-answer-oracle.py`, `scripts/qwen36-chat-continuation-oracle.py`, `src/cuda.rs`, `src/gguf.rs`, `src/lib.rs`, `src/main.rs`, `src/nvrtc_compat.rs`. Snapshot: `snapshots/logs1.md`, `logs3.md`, `research.md`.
+- **Observed impact:** the two lines forked at `c4059b55cb74f056844e89f515a4beab4d4f2f66` and diverge in opposite directions (HEAD split `nvrtc_compat.rs` into a module dir and added `cuda_soname.rs`; wave2 changed 135 files and never rebased). `nvrtc_compat.rs` is add/add-deleted on HEAD. Item 38 would be a 23-file/2-module move, not a formality; the wave's checked `tasks.md` state contradicts HEAD's unchecked state. **No automatic merge is safe.**
 - **Owner / sprint:** integration lead → P0 `.1 baseline-ledger` (record only).
 - **Fix / exit gate:** keep the wave as a read-only snapshot and record; this register proposes no rebase, replay, cherry-pick or merge. A future separately authorized change would need its own per-file disposition; none is requested here. Three overlaps are CUDA/NVRTC path (`src/cuda.rs`, `src/main.rs`, `src/nvrtc_compat.rs`) and six are stock or gate files; only the driver-policy conflicts are driver-specific. Exit: the snapshot stays labelled history and no merge or replay is claimed.
-- **Stale decisions to retire:** item-16 "propose the queue edit" (landed at tip); "zero source bytes since 46a2fa9" (false at tip); "dispatch structurally closed" (false); "one-line `as_chunks` allow" (eight-site, disproved); "no GPU on a CPU host" (retracted); "62/67 covered" means 62 test markers, not 62 verified behaviours (`snapshots/queues.md`).
+- **Stale decisions to retire:** item-16 "propose the queue edit" (landed at tip); "zero source bytes since 4780c247bbdad709e1384cc27ea1ed7d059163e8" (false at tip); "dispatch structurally closed" (false); "one-line `as_chunks` allow" (eight-site, disproved); "no GPU on a CPU host" (retracted); "62/67 covered" means 62 test markers, not 62 verified behaviours (`snapshots/queues.md`).
 
 ### GAP-GUARD-01 — Guardrail notes (S3, inspected)
 - **Location:** `.guardrails/scope.json` (overlay replaces `skip_dirs`), `.guardrails/spec-dispositions.json`, `docs/research/alternate-driver-support/01-...md` and `05-...md` (`PREVENT-DRV-003` allow annotations only on HEAD).
@@ -213,7 +213,7 @@ refusal paths run off-device against fakes, never on a device even for a guest.
 - **Fix / exit gate:** keep HEAD's annotated docs; confirm `skip_dirs` parity with the `.devgate` baseline. Exit: a gate run shows the expected findings with zero new FPs from prose.
 
 ### GAP-TRANS-01 — Transport notes (S3, inspected)
-- **Location:** `docs/qwen36-local-stream.md` (SSE HTTP/1.1 only, raw chunk framing, reset semantics), `src/local_chat_api.rs` (serial handler), commit `95aaa03` ("Unify stream and JSON transport gates; pin pack reads to the authorized file").
+- **Location:** `docs/qwen36-local-stream.md` (SSE HTTP/1.1 only, raw chunk framing, reset semantics), `src/local_chat_api.rs` (serial handler), commit `dafc569d29eeb46866a3b0d7011708c91bda7711` ("Unify stream and JSON transport gates; pin pack reads to the authorized file").
 - **Observed impact:** SSE and JSON share one admission path and one stop header is dropped on the stream; only HTTP/1.1 is accepted; a write error stops future decode but does not preempt an in-flight CPU decode. These are deliberate, but the preemption and overload gaps bound any service claim.
 - **Owner / sprint:** serving → P2 `.2`.
 - **Fix / exit gate:** document the preemption/overload boundary; test or scope it. Exit: the transport limits are stated in the contract and not contradicted by evidence.

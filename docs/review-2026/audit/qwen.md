@@ -1,4 +1,4 @@
-# Qwen3.6 slice — semantic audit (2026-12-25, HEAD 188dfde)
+# Qwen3.6 slice — semantic audit (2026-12-25, HEAD 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5)
 
 ## Summary
 

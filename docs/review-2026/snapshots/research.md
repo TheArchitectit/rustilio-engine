@@ -1,12 +1,12 @@
 # Snapshot: research docs (`research` partition)
 
-- **HEAD verified:** `188dfdea0f5a984d3d601fccac968eb017c4ef3e` ("Wire the AIGGP gate overlay and register the size policy", 2026-12-25 02:15:35 +0000).
+- **HEAD verified:** `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` ("Wire the AIGGP gate overlay and register the size policy", 2026-12-25 02:15:35 +0000).
 - **Unique docs in this partition:** 6, all off `gh/queue-wave2`. 2 already exist on HEAD (differ only by gate annotations); 4 are branch-new.
 - **Method:** read-only `git show`/`git diff`/`git ls-tree` + in-memory analysis. Read the 4 new docs in full; read 01/05 headers + the full HEAD↔branch diff (small). Spot-checked every source-ledger line claim I could reach against the tree; cross-checked HEAD source tree layout. Nothing was run against hardware, network, CI, `.devgate`, or a model.
 
 ## Divergence context (branch vs shipped HEAD)
 
-`git merge-base HEAD gh/queue-wave2` = `94789b7`; neither ref is an ancestor of the other. They forked and moved in different directions:
+`git merge-base HEAD gh/queue-wave2` = `c4059b55cb74f056844e89f515a4beab4d4f2f66`; neither ref is an ancestor of the other. They forked and moved in different directions:
 
 - **HEAD moved the engine structure.** HEAD has `src/nvrtc_compat/` as a *module dir* (`mod.rs`, `discovery.rs`) and adds `src/cuda_soname.rs` ("Split out of `cuda` (AIGGP size gate)"). The branch has a single `src/nvrtc_compat.rs` and no `cuda_soname.rs`.
 - **The branch moved the feature work.** It adds `async_ring, bank_ceiling, dense_text, ffn_shard, quant_codecs, shard_manifest, smollm2/{batch,speculative}` — none on HEAD.
@@ -25,7 +25,7 @@
 
 ## Critical divergences / obsolete instructions
 
-1. **Gate-annotation regression (highest priority).** HEAD `188dfde` added `<!-- guardrails-allow PREVENT-DRV-003 … -->` comments to 01 and 05 because HEAD's `.guardrails/prevention-rules/pattern-rules.json` sets PREVENT-DRV-003 `file_glob: ["*"]` (it scans `.md`), and HEAD's `.guardrails/scope.json` does **not** skip `docs/`. The branch copies of 01/05 predate that commit and omit the comments. **Bringing the branch copies forward verbatim re-introduces PREVENT-DRV-003 false-positive errors on legitimate "never do this" research prose.** HEAD's annotated versions must win; this is exactly the PREVENT-003 FP class already logged.
+1. **Gate-annotation regression (highest priority).** HEAD `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` added `<!-- guardrails-allow PREVENT-DRV-003 … -->` comments to 01 and 05 because HEAD's `.guardrails/prevention-rules/pattern-rules.json` sets PREVENT-DRV-003 `file_glob: ["*"]` (it scans `.md`), and HEAD's `.guardrails/scope.json` does **not** skip `docs/`. The branch copies of 01/05 predate that commit and omit the comments. **Bringing the branch copies forward verbatim re-introduces PREVENT-DRV-003 false-positive errors on legitimate "never do this" research prose.** HEAD's annotated versions must win; this is exactly the PREVENT-003 FP class already logged.
 2. **`/opt/cuda` claim is now false on HEAD.** `driver-matrix.md` cell C10 and ledger S12 state the engine searches five dirs and "does not find `/opt/cuda`". True on the branch (`src/nvrtc_compat.rs` `discover()` = `/usr/local/cuda/lib64`, `/usr/local/cuda/targets/x86_64-linux/lib`, `/usr/lib/x86_64-linux-gnu`, `/usr/lib64`, `/usr/local/lib`). **False on HEAD**, where `src/nvrtc_compat/discovery.rs:137` seeds `/usr/local/cuda` **and** `/opt/cuda` and adds `dladdr`-based introspective discovery. So on shipped HEAD a 13-only toolkit under `/opt/cuda` **is** found and tried (falls into C9, not C10). Re-derive C10/S12 against HEAD or mark them branch-only.
 3. **Rule-2 survival still holds on HEAD**, just relocated: candidate-walking lives in `nvrtc_compat::select`/`candidates` (`src/cuda.rs:35,52,97`), so the "engine survives a rejected PTX by walking candidates and fails closed" claim is accurate for HEAD — but the cited `cuda.rs` line numbers (54/59/66/98) are branch-only; on HEAD the same calls sit at different lines and in the `nvrtc_compat` module.
 4. **Stable, re-verifiable evidence (do not lose):** `src/driver.rs` is byte-identical HEAD↔branch; ledger S17 `driver.rs:21` (`NVDRIVER_MARKER`), S18 `:156` (marker before `NVRM version:` prefix), S19 `:101` (`summary()` = `kind (source)`) all match HEAD exactly. `driver-matrix`'s green cells C1/C2 are backed by QA artifacts that exist on the branch (`docs/qa/2026-12-24-cuda-device-parity-[dev-host].md`, `...-nvrtc-generation-selection-[dev-host].md`, `...-nvrtc-candidates.md`).

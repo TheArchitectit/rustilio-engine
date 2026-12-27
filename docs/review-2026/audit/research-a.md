@@ -1,6 +1,6 @@
 # Research-a audit — alternate-driver-support research index and docs 01–02
 
-**Baseline:** pinned revision `188dfdea0f5a984d3d601fccac968eb017c4ef3e` on `research/alternate-driver-support`, read from the committed tree only; later revisions are outside this audit.
+**Baseline:** pinned revision `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` on `research/alternate-driver-support`, read from the committed tree only; later revisions are outside this audit.
 
 ## Summary
 
@@ -11,13 +11,13 @@ Gap severities below; each gives `path:line` and a concrete correction.
 ## Ranked gaps
 
 **G1 — High. README base note asserts a file absent that is present at HEAD.**
-`docs/research/alternate-driver-support/README.md:9` states the tree has "**no `.guardrails/scope.json`**". `HEAD:.guardrails/scope.json` exists (91 lines, `"api_version": "devgate.scope/v1"`, added in commit `188dfde` "Wire the AIGGP gate overlay and register the size policy"). Correction: delete the "no `.guardrails/scope.json`" clause; state that scope.json is present and that its `skip_dirs` replaces (does not extend) the `.devgate` baseline, so baseline names must be repeated.
+`docs/research/alternate-driver-support/README.md:9` states the tree has "**no `.guardrails/scope.json`**". `HEAD:.guardrails/scope.json` exists (91 lines, `"api_version": "devgate.scope/v1"`, added in commit `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` "Wire the AIGGP gate overlay and register the size policy"). Correction: delete the "no `.guardrails/scope.json`" clause; state that scope.json is present and that its `skip_dirs` replaces (does not extend) the `.devgate` baseline, so baseline names must be repeated.
 
 **G2 — High. README self-contradiction on `openspec/gate-config.json`.**
 `README.md:161-162` says the traceability tool reads `<root>/openspec/gate-config.json`, "which does not exist". But `README.md:13` itself lists `openspec/gate-config.json` as present, and `HEAD:openspec/gate-config.json` exists (4 lines: `{"default_mode":"advisory","specs":{}}`). The absent path is actually `.guardrails/openspec/gate-config.json` (confirmed absent). Correction: rewrite the inert-gate finding to name the real absent overlay path and acknowledge the root `openspec/gate-config.json` now exists (advisory, empty `specs`).
 
 **G3 — High. Doc 02's engine pin is unreachable and every `src/cuda.rs` line citation is stale.**
-`02-cuda-path-compatibility.md:4` and `:470` pin the engine at `7e0de4e`. The repo is **not** shallow (112 commits) and `git cat-file -t 7e0de4e` → `fatal: Not a valid object name`; HEAD is `188dfdea`. `02:33` describes `src/cuda.rs` as "365 lines"; at HEAD it is **432** lines. Anchors shifted: `CudaContext::new` 61→86, `new_stream` 76→110, `load_module` 67→98, `is_culib_present(driver)` 58→77, `compute_{major}{minor}` 66→91 (semantics still true; only the line numbers moved). Correction: re-pin to a published commit (e.g. `188dfdea`) and re-anchor all `src/cuda.rs:NN` and `src/main.rs:NN` citations; or state that `7e0de4e` is not retained and mark the file partial.
+`02-cuda-path-compatibility.md:4` and `:470` pin the engine at `7e0de4e`. The repo is **not** shallow (112 commits) and `git cat-file -t 7e0de4e` → `fatal: Not a valid object name`; HEAD is `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`. `02:33` describes `src/cuda.rs` as "365 lines"; at HEAD it is **432** lines. Anchors shifted: `CudaContext::new` 61→86, `new_stream` 76→110, `load_module` 67→98, `is_culib_present(driver)` 58→77, `compute_{major}{minor}` 66→91 (semantics still true; only the line numbers moved). Correction: re-pin to a published commit (e.g. `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`) and re-anchor all `src/cuda.rs:NN` and `src/main.rs:NN` citations; or state that `7e0de4e` is not retained and mark the file partial.
 
 **G4 — High. Doc 02 omits a new engine subsystem that falsifies two of its claims.**
 At HEAD `src/cuda.rs` delegates NVRTC handling to a new `nvrtc_compat` module (`nvrtc-sel-01..04`) that queries `nvrtcVersion` (`src/nvrtc_compat/mod.rs:62-67`, `discovery.rs:190`) and supports an explicit `RUSTILIO_NVRTC` pin and multi-toolkit selection (`src/cuda.rs:23-52`). This contradicts `02:187` ("Nothing in the engine calls `nvrtcVersion`"), `02:203` ("No `nvrtcVersion` check"), and `02:191`'s quoted error string (`"CUDA NVRTC is not loadable. Install CUDA Toolkit 12.8 NVRTC…"`; the live strings are `"CUDA NVRTC: no libnvrtc candidate found; set RUSTILIO_NVRTC"` at `src/cuda.rs:38` and `"CUDA driver library is not loadable…"` at `:78`). The drift is dated: `docs/qa/2026-12-24-nvrtc-generation-selection-[dev-host].md` postdates these docs. Correction: add a section on `nvrtc_compat` selection/RUSTILIO_NVRTC, delete the "never records version" claim, and update the quoted error strings.
@@ -39,7 +39,7 @@ At HEAD `src/cuda.rs` delegates NVRTC handling to a new `nvrtc_compat` module (`
 
 ## Contradictions
 
-- **README vs tree:** `README.md:9` ("no `.guardrails/scope.json`") vs file present (G1); `README.md:162` ("`openspec/gate-config.json` … does not exist") vs file present and vs `README.md:13` (G2). Both are historical-vs-current drift: README was authored on a pre-overlay base; the overlay landed in `188dfde`.
+- **README vs tree:** `README.md:9` ("no `.guardrails/scope.json`") vs file present (G1); `README.md:162` ("`openspec/gate-config.json` … does not exist") vs file present and vs `README.md:13` (G2). Both are historical-vs-current drift: README was authored on a pre-overlay base; the overlay landed in `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`.
 - **Doc 02 vs current engine:** "nothing calls `nvrtcVersion`" / fixed candidate-list narrative vs the new `nvrtc_compat` selector (G4).
 - **Doc 02 internal:** §11 prose counts vs its own matrix (G5).
 - **Emphasis (not hard contradiction) between 01 and 02 on GP102 evidence:** `02:13` leans on the dual-GP102 Tesla P40 report as proof "every primitive is already exercised on nvdriver silicon on Pascal", while `01:4.5` stresses that the P40 is "a different board/VBIOS" and that there is "no GP102 GeForce field report and no 580.196.11 GP102 transcript". Both acknowledge the report is PR #545, not master. No correction needed; note the framing difference so a reader does not upgrade branch P40 evidence into host GP102/GP104 support.
@@ -53,7 +53,7 @@ At HEAD `src/cuda.rs` delegates NVRTC handling to a new `nvrtc_compat` module (`
 
 ## Documentation drift / historical vs current
 
-- README base-note and gate finding describe a pre-`188dfde` (pre-2026-12-25 overlay) tree (G1, G2).
+- README base-note and gate finding describe a pre-`1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` (pre-2026-12-25 overlay) tree (G1, G2).
 - Doc 02 describes a pre-`nvrtc_compat` `src/cuda.rs` (365→432 lines) (G3, G4).
 - README word-count table frozen at an earlier `wc -w` (G6).
 - Engine absolute paths and doc-vs-pin dates are stale (G7, G8).
@@ -85,5 +85,5 @@ Coverage: 3/3 assigned paths reviewed in full from pinned HEAD.
 ## Limitations
 
 - External nvdriver citations (all of 01 and most of 02) could not be verified: the external nvdriver clone is outside this task's read scope and no network is permitted. They are treated as unverified pins, not confirmed facts.
-- The engine-drift findings (G3/G4) are established against HEAD `188dfdea`; because `7e0de4e` is not an object in this repository, the exact diff between the doc's intended revision and HEAD cannot be reconstructed — only the current-state mismatch is proven.
+- The engine-drift findings (G3/G4) are established against HEAD `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`; because `7e0de4e` is not an object in this repository, the exact diff between the doc's intended revision and HEAD cannot be reconstructed — only the current-state mismatch is proven.
 - Uncommitted working-tree edits present at audit time were deliberately ignored; findings are for the committed pinned revision only.

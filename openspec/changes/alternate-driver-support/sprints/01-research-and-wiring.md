@@ -4,12 +4,12 @@
 fail-closed code seam. Wiring it into the repository's guardrail and CI surfaces
 is a follow-up: those surfaces (`.devgate/`, `.github/workflows/specs.yml`,
 `docs/ci.md`, `.guardrails/scope.json`) live on `work/native-gates-and-bench`,
-and this branch is based on `origin/main` (244db17), which does not carry them.
+and this branch is based on `origin/main` (e56141429d717fccb29237f02e6ee4af7dcee616), which does not carry them.
 The overlay rules and the disposition ledger are staged here and stay inert
 until that wiring merges.
 **Owner:** engine writer + independent auditor.
 **State:** done on branch `research/alternate-driver-support` (rebased initial
-commit `828b9cd`; the ID adoption and planning follow-up are the later commits
+commit `591ffd6d96e22e9445182222564050d1f3780385`; the ID adoption and planning follow-up are the later commits
 on the same branch).
 
 ## Artifacts

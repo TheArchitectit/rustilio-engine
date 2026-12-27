@@ -41,7 +41,7 @@ completion truth. This file is the route and the handoff map.
 
 - One branch per sprint: `work/nvdriver-sprint-<NN>` off the current
   `research/alternate-driver-support`, unless the lead says otherwise.
-- This branch is main-based (off `origin/main` `244db17`) and carries no
+- This branch is main-based (off `origin/main` `e56141429d717fccb29237f02e6ee4af7dcee616`) and carries no
   `.devgate/`; the DevGate-only gates in the sprint exit criteria (guardrails
   scan, regression, secret scan, `spec_traceability.py --require-dispositions`)
   run on the wiring branch `work/native-gates-and-bench`, and are otherwise
