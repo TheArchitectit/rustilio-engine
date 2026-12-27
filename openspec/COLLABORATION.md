@@ -38,6 +38,43 @@ you will finish.
 Owner and reviewer are roles, not named assignees. The writer and the reviewer
 are different sessions.
 
+## Agent protocol
+
+The claim record is the tracking surface when several agents work at once.
+`openspec/claims/` holds one JSON file per claim; [`scripts/claims-status.py`](../scripts/claims-status.py)
+renders all of them.
+
+1. `python3 scripts/claims-status.py` — see what is taken.
+2. `bash scripts/claim-set.sh <SET-ID> --agent <session-id> --operator <login>`
+   — creates `openspec/claims/<SET-ID>.<claim-id>.json` and the work branch
+   `work/<slug>`. It refuses a set that is already claimed.
+3. **Commit and push the claim record first**, in its own commit, so the other
+   agents see the claim before any work starts.
+4. Update the claim `status` at each milestone: `claimed`, `in_progress`,
+   `blocked`, `review`, `complete`.
+5. Never edit a claim file that is not yours. Two agents on one set is a bug in
+   the claim, not a race to resolve.
+
+### Paste this to your agent
+
+```text
+You are working on openspec set <SET-ID>.
+
+1. Read openspec/COLLABORATION.md and
+   openspec/changes/local-inference-2026/sets.md.
+2. Check python3 scripts/claims-status.py so you do not take a claimed set.
+3. Claim it: bash scripts/claim-set.sh <SET-ID> --agent <your-session-id>
+   --operator <your-github-login>.
+4. Commit and push the claim record before any other change.
+5. Follow the set's brief and capability spec. Update the claim status at each
+   milestone. Put the evidence next to the artifact it supports.
+6. Do not touch other claim files. Do not force-push, rewrite history, or
+   change repository visibility. Do not commit secrets, weights or
+   infrastructure names.
+7. When the work is ready, record the reviewer note, check the task boxes, and
+   update sets.md and traceability.md in the same diff.
+```
+
 ## Branch and pull request rules
 
 - Work from a fresh clone. The history was rewritten once; a stale clone that

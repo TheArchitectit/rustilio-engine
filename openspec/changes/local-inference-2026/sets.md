@@ -4,7 +4,8 @@ This is the claim index for the route table in
 [`sprint-plan.md`](sprint-plan.md) and the traceability map in
 [`traceability.md`](traceability.md). The plan file is the route; this file is
 the live state. See the repo-wide [collaboration guide](../../COLLABORATION.md)
-for the working agreement.
+for the working agreement and [`claims/`](../../claims/README.md) for the
+per-claim records that track several agents at once.
 
 A row is a claimable set. To claim one, fill `Claim` and change `State` to
 `claimed` in the same change as the work branch. A set is complete only when its
