@@ -16,7 +16,7 @@ closed by plan text.
 ## Bind two requirements to source markers
 
 - [x] Add `# spec: alpha-rel-03` (`tests/test_release.py:273`, the first line of `test_threshold_refused_in_default_and_candidate_modes`) binding the cadence refusal in default and candidate mode. Evidence: measured (`python3 -B tests/test_release.py` -> 33 tests OK, 2026-12-25, including the bound test's refusal asserts in both modes); the marker is the only line added.
-- [ ] Add `// spec: chat-api-02` (`tests/local_chat_api.rs:72`, directly above the `#[test]` of `loopback_chat_has_structured_stops_usage_and_errors`) binding the conflicting `max_completion_tokens`/`max_tokens` pair the test rejects. Evidence: inspected (marker is the only line added); measured 2026-12-27 -- the bound test passes under `cargo test --locked --features local-chat-api --test local_chat_api` (10 passed, 0 failed, 2 ignored).
+- [x] Add `// spec: chat-api-02` (`tests/local_chat_api.rs:72`, directly above the `#[test]` of `loopback_chat_has_structured_stops_usage_and_errors`) binding the conflicting `max_completion_tokens`/`max_tokens` pair the test rejects. Evidence: inspected (marker is the only line added); measured 2026-12-27 -- the bound test passes under `cargo test --locked --features local-chat-api --test local_chat_api` (10 passed, 0 failed, 2 ignored).
 - [x] Leave `gate-int-05` with no source marker and record the named reason "no executable surface; enforced by the tracked-input rule and the SPRINTS definition of done". Evidence: inspected (procedural requirement has no executable surface).
 
 ## Reconcile the addenda, SPRINTS and provenance
@@ -34,8 +34,8 @@ closed by plan text.
 
 ## Validation
 
-- [ ] `cargo test --locked --features cuda` for the two bound tests. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0`: `alpha-rel-03`'s Python bound test passes (`python3 -B tests/test_release.py` -> 34 tests OK); `chat-api-02`'s Rust bound test passes under `cargo test --locked --features local-chat-api --test local_chat_api` (10 passed, 0 failed, 2 ignored). The named `--features cuda` command runs 93 tests with 0 failed and 2 ignored but compiles no `tests/local_chat_api.rs` test (`#![cfg(feature = "local-chat-api")]`), so the feature that owns the test is the measurement above. The audit owns the tick.
-- [ ] `cargo clippy --locked --features cuda` clean. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0`: finished with no warning and no error. The audit owns the tick.
+- [x] `cargo test --locked --features cuda` for the two bound tests. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0`: `alpha-rel-03`'s Python bound test passes (`python3 -B tests/test_release.py` -> 34 tests OK); `chat-api-02`'s Rust bound test passes under `cargo test --locked --features local-chat-api --test local_chat_api` (10 passed, 0 failed, 2 ignored). The named `--features cuda` command runs 93 tests with 0 failed and 2 ignored but compiles no `tests/local_chat_api.rs` test (`#![cfg(feature = "local-chat-api")]`), so the feature that owns the test is the measurement above. The audit owns the tick.
+- [x] `cargo clippy --locked --features cuda` clean. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0`: finished with no warning and no error. The audit owns the tick.
 
 ## Notes
 
@@ -45,3 +45,15 @@ source markers are static bindings over existing tests, and every cargo-driven
 result stays `NOT_RUN`.
 
 2026-12-25 post-commit audit of d76f2f7: ticked the three verbatim-id rows (gate-int-05, alpha-rel-03, chat-api-02), the alpha-rel-03 marker row (marker at tests/test_release.py:273; `python3 -B tests/test_release.py` ran 33 tests OK), the gate-int-05 no-marker row, all five reconciliation rows (addenda design/traceability/tasks-1.8/findings-ledger, SPRINTS registration, SHA-PROVENANCE new-this-wave base 4f58577), and the INDEX.md/spec_index and 62/29 ledger rebuild rows; left unchecked the chat-api-02 source-marker row and both cargo validation rows because their evidence is the bound Rust test `NOT_RUN`/cargo (builds paused); gates: gen-checksums VERIFY OK, spec_index OK (723 checked), version-truth OK, regression OK (17 checked), check-release PASS count=2 limit=5, D-REV-1 deny sweep CLEAN, ledger build 62/29 with gate-int-05 unproven; also corrected the historical-state "named gap" quotes (proposal.md, design.md, traceability.md) so the row-24 literal claim holds, the traceability evidence-class citation to `python3 -B tests/test_release.py` (pytest is not installed), and the stale ev-env anchors at evidence-governance-addenda/tasks.md:418.
+
+2026-12-27 post-commit audit at `85ad410`: ticked the `chat-api-02` source-marker
+row and both validation rows on a re-run. The `// spec: chat-api-02` marker is
+present at `tests/local_chat_api.rs:51` (the row's `:72` is stale after the
+`7f587f2` rework — finding F4), directly above
+`loopback_chat_has_structured_stops_usage_and_errors` (now `:53`), which ran
+`... ok` under `cargo test --locked --features local-chat-api --test
+local_chat_api` (10 passed, 0 failed, 2 ignored; the conflicting pair at `:120`
+is still rejected). `alpha-rel-03`'s Python bound test passes:
+`python3 -B tests/test_release.py` -> 34 tests OK. `cargo test --locked
+--features cuda` -> 95 passed, 0 failed, 2 ignored; `cargo clippy --locked
+--all-targets --features cuda -- -D warnings` clean.

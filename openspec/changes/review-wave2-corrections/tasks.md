@@ -34,8 +34,8 @@ below record that measurement but no row may lean on a tick it did not earn.
 ## Validation
 
 - [x] `python3 -B tests/test_release.py` passes with the boundary test. Evidence needed: measured.
-- [ ] `cargo test --locked --features cuda` for the strengthened Rust test. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0` (rustc/cargo 1.100.1): that command runs 93 tests with 0 failed and 2 ignored, but `tests/local_chat_api.rs` is `#![cfg(feature = "local-chat-api")]`, so that feature set compiles none of its tests -- the command does not exercise the strengthened test. The test was measured with the feature that owns it: `cargo test --locked --features local-chat-api --test local_chat_api` -> 10 passed, 0 failed, 2 ignored, including `loopback_chat_has_structured_stops_usage_and_errors ... ok`. The audit owns the tick.
-- [ ] `cargo clippy --locked --features cuda` clean. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0`: finished with no warning and no error. The audit owns the tick.
+- [x] `cargo test --locked --features cuda` for the strengthened Rust test. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0` (rustc/cargo 1.100.1): that command runs 93 tests with 0 failed and 2 ignored, but `tests/local_chat_api.rs` is `#![cfg(feature = "local-chat-api")]`, so that feature set compiles none of its tests -- the command does not exercise the strengthened test. The test was measured with the feature that owns it: `cargo test --locked --features local-chat-api --test local_chat_api` -> 10 passed, 0 failed, 2 ignored, including `loopback_chat_has_structured_stops_usage_and_errors ... ok`. The audit owns the tick.
+- [x] `cargo clippy --locked --features cuda` clean. Measured 2026-12-27 at base `9d4428710bf331ca5786827c2b0e24ece7e019a0`: finished with no warning and no error. The audit owns the tick.
 
 ## Notes
 
@@ -44,3 +44,12 @@ is the Python release suite and the ceremony gates. Window #7 carries this
 package as its fourth tracked change.
 
 - 2026-12-25 — post-commit audit of `4623e5a` (single ticks writer): ticked the GAP-DOC-01 status row (`grep "driver detail" src/` empty; `src/main.rs:106` is the FP32 matvec metric; `04-ci-runner-infra.md:31,181,918` cited, all three carrying the literal `atol=0.00001, rtol=0.00001`), the integration-design row (single planned detail print, no `:106` anchor), the D2 record row (`git log --first-parent v0.1.0-alpha.5..v0.1.0-alpha.6` = six commits against the immutable tagged README block), the `count > limit` row (`scripts/check-release.py:275`), the boundary-test row and the Python-suite row (both measured here: `python3 -B tests/test_release.py` = 34 tests OK, boundary and positive tests bound to `alpha-rel-03`), the positive/live-gate row (live gate PASS count=4 limit=5; warnings only `alpha.1` count=9 and `alpha.4` count=6, none at the limit; the pre-fix `>=` false notices cannot be re-derived from HEAD), the D5 request row on inspected code only (`max_tokens` alone and the equal pair both asserted 200; fixture counts 5 and 8; the test stays `NOT_RUN`), and the three registration/rebuild rows (SPRINTS entry; SHA-PROVENANCE `new-this-wave` base `afeffd2f0b81c77c24d93b2de7105b54081b4149` and `orev-ruling-bindings` authored-at `d76f2f77479113993140cb4c93981375aeb9893f`; INDEX and ledger rebuild). Left unchecked only the two cargo rows (`cargo test`, `cargo clippy`) as `NOT_RUN` under the paused builds. Gates at HEAD: gen-checksums VERIFY OK 77/77; proof gate --build 29/62 proven with only the generated timestamp differing from HEAD, --check exit 1 with the expected 34 hard failures (33 unproven plus the gap-manifest acceptance); spec-index OK; version truth 0.1.0 == v0.1.0; regression 0 over limit / 0 scope gaps / one false-positive PREVENT unwrap warning in integration-test code; check-release PASS count=4 limit=5; D-REV-1 sweep zero private-path/host/BDF hits. Recorded remainders: the pre-fix `>=` notice also fired for `v0.1.0-alpha.3` at the limit (unmentioned in D4), the D2 list omits `9b8ca24`, and the traceability one-label sentence was corrected to match this file's delegated measured claim; no other prose rewritten.
+
+2026-12-27 post-commit audit at `85ad410`: ticked both validation rows on a
+re-run. `python3 -B tests/test_release.py` -> 34 tests OK (boundary and positive
+cases). The strengthened Rust test runs under the feature that owns it:
+`cargo test --locked --features local-chat-api --test local_chat_api` -> 10
+passed, 0 failed, 2 ignored, with
+`loopback_chat_has_structured_stops_usage_and_errors ... ok` (the `--features
+cuda` command compiles none of that file). `cargo clippy --locked --all-targets
+--features cuda -- -D warnings` clean.
