@@ -16,4 +16,4 @@ The adapter SHALL execute physical layers 7 through 10 on the first pass using t
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-first-core-static-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; local suite and cumulative package import open (task 4); cargo builds paused (page-cache investigation) |
+| inkling2-first-core-static-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; local suite and cumulative package import open (task 4); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |

@@ -13,4 +13,4 @@ The bounded diagnostic SHALL use four separate depth queries over the saved firs
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-repeat-entry-controller-01 | PARTIAL | `src/inkling2/repeat_entry.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; complete repeated-layer execution and cache transaction stay outside this operator cut by design; cargo builds paused (page-cache investigation) |
+| inkling2-repeat-entry-controller-01 | PARTIAL | `src/inkling2/repeat_entry.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; complete repeated-layer execution and cache transaction stay outside this operator cut by design; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |

@@ -24,4 +24,4 @@ The physical layer-18 adapter SHALL perform sliding attention on the four-state 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-coda-entry-01 | PARTIAL | `src/inkling2/coda_entry.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review and exact-tree acceptance gates open (task 1.3); cargo builds paused (page-cache investigation) |
+| inkling2-coda-entry-01 | PARTIAL | `src/inkling2/coda_entry.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review and exact-tree acceptance gates open (task 1.3); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
