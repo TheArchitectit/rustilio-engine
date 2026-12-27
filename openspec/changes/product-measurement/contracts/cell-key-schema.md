@@ -58,7 +58,7 @@ the field is `NOT_RUN` as a disposition.
 | `baseline_ref` | Same-cell measured record, or `reproduced upstream` figure | `inspected` now; `measured` when it exists | Baseline declared before the target run; no post-hoc baseline |
 | `target` | This contract / ratified H-DD | `inspected` | Target declared before data; no target added after a result |
 | `min_samples` | This contract | `inspected` | Integer or `BLOCKED`; a single sample is `smoke` |
-| `stop_rule` | This contract Sec. 7 | `inspected` | Token-cap stop disqualified from decode posting |
+| `stop_rule` | the main contract (`measurement-contract.md`) Sec. 7 | `inspected` | Token-cap stop disqualified from decode posting |
 | `quality_gate` | WC-01..WC-04 | `inspected` | Gate, reference availability and disposition recorded separately from speed |
 
 A field with no observation is `NOT_RUN` (a disposition) and blocks the cell; it

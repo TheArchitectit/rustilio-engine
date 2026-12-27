@@ -203,7 +203,7 @@ restated by row:
 A family with no declared tool template records `NOT_APPLICABLE`, never `PASS`.
 A reference that is unavailable keeps the contract `NOT_RUN`, never `PASS`. No
 H-DD threshold is a measurement; the H-DD routing is in
-[`cell-matrix.md`](cell-matrix.md) Sec. 2.
+[`cell-matrix.md`](cell-matrix.md) Sec. 3.
 
 ## 9. Baseline: a reproduced same-cell measurement
 
