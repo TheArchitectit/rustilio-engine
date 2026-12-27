@@ -1,22 +1,32 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T06:24:50Z",
+ "generated": "2026-12-27T06:27:06Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
    "gate-wire-01": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/test_gate_wiring.py",
+      "sha256": "0f6aa9e12abdc329e7c7ed1f9993569a1ac6ee208a811a7e4a51f29ea8c4da7c",
+      "lines": [
+       1,
+       115,
+       145
+      ]
+     }
+    ]
    },
    "gate-wire-02": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
     "sources": [
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "068ada3b063a8a21bc9577cd950f1545ab1e1c11b23668c7f76058e5a043d38a",
+      "sha256": "0f6aa9e12abdc329e7c7ed1f9993569a1ac6ee208a811a7e4a51f29ea8c4da7c",
       "lines": [
-       8,
-       99
+       1,
+       100
       ]
      }
     ]
@@ -26,10 +36,10 @@
     "sources": [
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "068ada3b063a8a21bc9577cd950f1545ab1e1c11b23668c7f76058e5a043d38a",
+      "sha256": "0f6aa9e12abdc329e7c7ed1f9993569a1ac6ee208a811a7e4a51f29ea8c4da7c",
       "lines": [
-       8,
-       73
+       1,
+       74
       ]
      }
     ]
@@ -876,7 +886,7 @@
  },
  "summary": {
   "total": 62,
-  "proven": 35,
-  "unproven": 27
+  "proven": 36,
+  "unproven": 26
  }
 }

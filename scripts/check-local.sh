@@ -32,3 +32,10 @@ cargo build --locked --release --all-features
 for fixture in bigram residual contextual; do
   cargo run --locked -- run cpu "$fixture"
 done
+
+# The same data-driven AIGGP suite the CI gates job runs (gate-wire-01). It
+# exits 2 with every gate named NOT_RUN when the untracked framework overlay is
+# absent; that is a real local setup failure, not a skip. A topology deny-list
+# is read from TOPOLOGY_DENYLIST when the operator supplies one; without it the
+# topology-hygiene gate reports NOT_RUN naming the absent list, never green.
+DEVGATE_ROOT=.devgate bash scripts/run-aiggp-gates.sh

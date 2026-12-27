@@ -1,11 +1,12 @@
+# spec: gate-wire-01, gate-wire-02, gate-wire-03
 """The AIGGP gate suite's wiring and its uniform report contract, run as a
-real process (gate-wire-02, gate-wire-03).
+real process (gate-wire-02, gate-wire-03), plus the CI/local wiring half
+(gate-wire-01).
 
 The run below has no framework checkout, so every gate must terminate
 `NOT_RUN` with the absent item named -- never a silent drop, never green.
 Placeholder paths only; nothing here needs cargo or a GPU.
 """
-# spec: gate-wire-02, gate-wire-03
 import json
 import os
 import re
@@ -110,6 +111,56 @@ class GateWiring(unittest.TestCase):
                     self.assertEqual(result, "NOT_RUN",
                                      "zero checked inputs must not report OK")
                 self.assertRegex(rest, r" \(subject sha256:.+, standard sha256:.+\)$")
+
+    # spec: gate-wire-01
+    def test_ci_workflow_wires_the_suite_checks(self):
+        """The CI half: history, floors, ledger, the suite root and the
+        deny-list handoff. The live run on the enrolled runner is CI-run
+        evidence, not something this file can prove."""
+        text = (ROOT / ".github" / "workflows" / "gates.yml").read_text(
+            encoding="utf-8"
+        )
+        # Full history for the slice ledger and the range/tree scanners.
+        self.assertRegex(text, r"fetch-depth:\s*0")
+        # The Python floor runner and the slice-ledger check run in CI.
+        self.assertIn("tests/gen_floors.py", text)
+        self.assertIn("scripts/slice_ledger.py check", text)
+        # The suite is rooted at the checked-out framework overlay.
+        self.assertRegex(text, r"DEVGATE_ROOT:\s*\.devgate")
+        self.assertIn("bash scripts/run-aiggp-gates.sh", text)
+        # The topology deny-list arrives as a secret, is written to a temp
+        # file for the suite step only, and is never committed or echoed.
+        self.assertIn("secrets.TOPOLOGY_DENYLIST", text)
+        self.assertRegex(text, r'export TOPOLOGY_DENYLIST="\$\(mktemp\)"')
+        self.assertRegex(
+            text,
+            r"printf '%s' \"\$TOPOLOGY_DENYLIST_JSON\" > \"\$TOPOLOGY_DENYLIST\"",
+        )
+        for line in text.splitlines():
+            if "TOPOLOGY_DENYLIST_JSON" in line and "secrets." not in line:
+                self.assertNotRegex(
+                    line, r"\becho\b", "the deny-list value must never be echoed"
+                )
+
+    # spec: gate-wire-01
+    def test_local_check_runs_the_same_suite_checks(self):
+        """The local half: the same floor, ledger and suite invocations."""
+        text = (ROOT / "scripts" / "check-local.sh").read_text(encoding="utf-8")
+        self.assertIn("tests/gen_floors.py", text)
+        self.assertIn("scripts/slice_ledger.py check", text)
+        self.assertIn("scripts/run-aiggp-gates.sh", text)
+        self.assertRegex(
+            text, r"DEVGATE_ROOT=\.devgate\s+bash\s+scripts/run-aiggp-gates\.sh"
+        )
+        # The Rust gates the CI job runs are the ones check-local already runs.
+        for command in (
+            "cargo fmt --all -- --check",
+            "cargo test --locked",
+            "cargo test --locked --all-features",
+            "cargo clippy --locked --all-targets --all-features -- -D warnings",
+            "cargo build --locked --release --all-features",
+        ):
+            self.assertIn(command, text)
 
     def test_ci_workflow_invokes_the_suite(self):
         gates = (ROOT / ".github" / "workflows" / "gates.yml").read_text(encoding="utf-8")
