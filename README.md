@@ -1,12 +1,13 @@
 # RUSTILIO Engine
 
-**Same bits. Native Rust.**
+**Our own engine, written in Rust. Borrowed ideas named and checked.**
 
 *Rust Unified Serving and Tensor Inference Layer with Interchangeable Operators.*
 
-RUSTILIO is a local inference engine written in Rust. The long-term goal is to run models larger than your graphics card on hardware you already have. Before making that fast, we are making it exact.
+RUSTILIO is an independent local inference engine. We wrote its code here, about 24,000 lines of Rust in `src/`, and a lot of its features are our own design. We also reimplemented features we liked in other projects, starting with [Niko1221's Strata](https://github.com/Niko1221/Strata). The long-term goal is to run models larger than your graphics card on hardware you already have. Before making that fast, we are making it exact.
 
-- **Bit for bit.** The native CPU path matches [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38) on the pinned Inkling-2-Mini cases it has exercised. [Scope and known gaps](#bit-for-bit-parity-and-where-it-stops).
+- **Code written for this project.** The native cache layer, text streaming, command line, local chat API, pack verification and file I/O work are all implemented here. No Strata files, weights, fixtures or kernels are included.
+- **Reimplementations get checked.** Where the native CPU path reimplements [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38), it matches it bit for bit on the pinned Inkling-2-Mini cases it has exercised. The match is how we test our work, not full parity. [Scope and known gaps](#bit-for-bit-parity-and-where-it-stops).
 - **62 reviewed slices.** The native baseline was built one slice at a time, and each passed a separate review before it landed.
 - **Fewer pack reads.** In one controlled run, an opt-in 256 MiB cache cut reads from 5,889 to 5,178 and logical read demand by about 882 MB.
 - **Text comes out.** In the pinned demo, a single `!` generates `pip install`, streamed or all at once, from a test file rebuilt from pinned ranges of the real model pack.
@@ -14,6 +15,14 @@ RUSTILIO is a local inference engine written in Rust. The long-term goal is to r
 **Status: alpha.** It is not yet a supported model runner, and it makes no speed or fit claim. The full 10.47 GB model pack has never been run end to end.
 
 To try it, [run three CPU fixtures](#quickstart) from a clean checkout. No GPU or model download needed.
+
+## Where the ideas come from
+
+- [Strata](https://github.com/Niko1221/Strata), by Niko1221 and the Strata contributors ([MIT](https://github.com/Niko1221/Strata/blob/v0.2.38/LICENSE)). RUSTILIO reimplements selected Strata behavior and tests it against tagged v0.2.38.
+- [Basalt](https://github.com/jesdga95/basalt), a secondary reference for execution and drafting.
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) and [Ollama](https://github.com/ollama/ollama) inform the device and offload work.
+
+RUSTILIO is not affiliated with or endorsed by these projects. More in [scope and lineage](docs/architecture.md#scope-and-lineage).
 
 ## Bit-for-bit parity, and where it stops
 
