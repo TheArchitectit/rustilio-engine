@@ -20,6 +20,8 @@ if [[ -f scripts/check-openspec-sync.py ]]; then
   fi
 fi
 
+python3 -B scripts/slice_ledger.py check
+
 cargo fmt --all -- --check
 cargo test --locked
 cargo test --locked --all-features
