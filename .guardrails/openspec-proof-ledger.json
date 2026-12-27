@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T09:35:16Z",
+ "generated": "2026-12-27T12:39:07Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -803,7 +803,15 @@
    },
    "ops-sha-02": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/citation_policy.rs",
+      "sha256": "62ae4cd9bc14aeae32c25de1d5ae1e26b0f8c08461dbac59a8b8a4e23d0ff5f3",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "ops-sha-03": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
@@ -914,7 +922,7 @@
  },
  "summary": {
   "total": 62,
-  "proven": 36,
-  "unproven": 26
+  "proven": 37,
+  "unproven": 25
  }
 }

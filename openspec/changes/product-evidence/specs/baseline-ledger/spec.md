@@ -1,15 +1,15 @@
 ## ADDED Requirements
 
-### Requirement: Baseline ledger pins 188dfde and separates reference provenance from snapshots
-The P0 baseline ledger SHALL name one immutable evidence tree, `188dfde`, with its full commit identity, and SHALL record the exact paths and revisions read for every fact. It SHALL label each external reference, historical snapshot, branch tip and working-tree observation with source, revision, date and exactly one evidence class drawn from `measured`, `inspected`, `inferred` or `unverified`, and no other evidence class SHALL exist; a coverage state SHALL be a separate field, and `NOT_RUN` SHALL be a gate disposition, never an evidence class. The ledger SHALL cite repo-relative paths only; host names, account names, absolute private paths, serials and machine topology SHALL be held in infra-info and SHALL NOT appear in a tracked ledger record or its filename. The ledger SHALL NOT treat `582794f`, a snapshot document, a branch tip or an uncommitted working tree as the baseline.
+### Requirement: Baseline ledger pins the immutable evidence tree and separates reference provenance from snapshots
+The P0 baseline ledger SHALL name one immutable evidence tree, `188dfdea0f5a984d3d601fccac968eb017c4ef3e`, with its full commit identity, and SHALL record the exact paths and revisions read for every fact. It SHALL label each external reference, historical snapshot, branch tip and working-tree observation with source, revision, date and exactly one evidence class drawn from `measured`, `inspected`, `inferred` or `unverified`, and no other evidence class SHALL exist; a coverage state SHALL be a separate field, and `NOT_RUN` SHALL be a gate disposition, never an evidence class. The ledger SHALL cite repo-relative paths only; host names, account names, absolute private paths, serials and machine topology SHALL be held in infra-info and SHALL NOT appear in a tracked ledger record or its filename. The ledger SHALL NOT treat `582794fc72b19f0fb77e66dae95a6e46bb49c48a`, a snapshot document, a branch tip or an uncommitted working tree as the baseline.
 
 #### Scenario: Pinned baseline is reproducible
 - **WHEN** a P0 gate or downstream plan reads the ledger
-- **THEN** it finds `188dfde` with the full commit identity, the reviewed paths and one evidence class per reference or snapshot, and can reproduce which tree each fact came from
+- **THEN** it finds `188dfdea0f5a984d3d601fccac968eb017c4ef3e` with the full commit identity, the reviewed paths and one evidence class per reference or snapshot, and can reproduce which tree each fact came from
 
 #### Scenario: A docs-only tree or snapshot is offered as baseline
-- **WHEN** a request cites `582794f`, a historical snapshot, a branch tip or the working tree as the baseline
-- **THEN** the ledger records it as evidence or drift, leaves the `188dfde` pin unchanged, and the dependent gate stays `NOT_RUN` until a new dated ledger entry is approved
+- **WHEN** a request cites `582794fc72b19f0fb77e66dae95a6e46bb49c48a`, a historical snapshot, a branch tip or the working tree as the baseline
+- **THEN** the ledger records it as evidence or drift, leaves the `188dfdea0f5a984d3d601fccac968eb017c4ef3e` pin unchanged, and the dependent gate stays `NOT_RUN` until a new dated ledger entry is approved
 
 #### Scenario: An evidence class or path falls outside the contract
 - **WHEN** a row carries an evidence class outside `measured`, `inspected`, `inferred` and `unverified`, uses `NOT_RUN` as an evidence class, or carries a host name, account name, absolute private path, serial or topology detail

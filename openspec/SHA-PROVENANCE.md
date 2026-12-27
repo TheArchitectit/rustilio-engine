@@ -31,12 +31,12 @@ touched no package directory, so it moved no row.
 
 **Regenerated again at the PR #4 landing pass (2026-12-26), as of
 `cb2b67382a2cd804b01ef7042ce0ada6ff94a991`.** The landing audit found eight
-rows stale against `git log -1` at HEAD (movers: `1e89f51c`, `6f0f06fa`,
-`77556114`, `7894bef2`), plus the two registration-time rows corrected below.
+rows stale against `git log -1` at HEAD (movers: `1e89f51c05ced6c8a53949e2abe74ce25b9a285c`, `6f0f06faf518668a6da25cc017de31c02ffcabfd`,
+`775561141eb10664e0c5de386cd1274a6d838039`, `7894bef273ed07aa3077abba6cd4964d50e868ba`), plus the two registration-time rows corrected below.
 Every row is recomputed with the same recipe at that commit. This correction
 commit itself advances the last commit of `evidence-governance-addenda` (the
 audit record in `tasks.md`) and `external-pr4-integration` (prose corrections);
-their rows pin the values measured at `cb2b6738`, the same one-commit lag the
+their rows pin the values measured at `cb2b67382a2cd804b01ef7042ce0ada6ff94a991`, the same one-commit lag the
 paragraph below documents for regeneration commits.
 
 **Extended at the device-parity window (2026-12-26), after
@@ -53,8 +53,8 @@ correction wave advances the package's last commit one further, the same
 one-commit lag the PR #4 paragraph documents for regeneration commits. No
 other row moved.
 
-**Recomputed at the `92f1e6e` correction wave (2026-12-26).** Two rows are
-recomputed with the task-5.11 recipe at `92f1e6e`:
+**Recomputed at the 2026-12-26 correction wave.** Two rows are
+recomputed with the task-5.11 recipe at that wave's commit:
 `external-audit-wave3-corrections` flips `recorded-no-citations` -> `pinned`
 (its `tasks.md` now cites three full SHAs, see the row), and
 `device-parity-window-2026-12-26`'s last commit advanced to
@@ -140,7 +140,7 @@ records provenance, not proof.
 - `external-audit-wave3-corrections` resolves from `new-this-wave`: authored at
   `489347b5649ef88b686f322e96fae8de2f4b3448` with no full-40-character
   citation, so it records `recorded-no-citations`.
-  *(Dated correction, 2026-12-26: `92f1e6e` added the three full-SHA citations
+  *(Dated correction, 2026-12-26: that correction commit added the three full-SHA citations
   and last commit `03948d93f411fcf42e9c5562b501d9343360560f`, so the row now
   records `pinned`.)*
 - `external-audit-wave4-remediation` resolves from `new-this-wave`: authored at

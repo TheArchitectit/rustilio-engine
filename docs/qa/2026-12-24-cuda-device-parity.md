@@ -1,7 +1,7 @@
 # CUDA device parity — first real execution
 
 **Date:** 2026-12-24
-**Source:** `research/alternate-driver-support` at `776354e` (rebased onto main `fed1fd5`)
+**Source:** `research/alternate-driver-support` branch snapshot (rebased onto the then-main line); the exact revisions are recorded in the local infra-info drop, not reproduced here
 **Cell:** one Ada-generation 16 GiB card, `sm_89`
 **Driver:** proprietary (`proc_version`), NVRTC 12 present
 **Binary:** release build with `--features cuda`, built in the pinned Rust 1.100.1
