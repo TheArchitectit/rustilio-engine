@@ -1,0 +1,22 @@
+$ python3 - (scope comparison + override classification)
+skip_dirs: repo=19 baseline=19 equal=True
+skip_dirs names: .claude,.crew,.devgate,.git,.next,.nuxt,.pytest_cache,.sandbox-home,.venv,__pycache__,build,dist,egg-info,node_modules,out,target,vendor,venv,worktrees
+baseline skips missing from repo overlay: none
+size_overrides: 15 declared
+  scripts/slice_ledger.py lines=521 default_hard=500 override_hard=525 kind=overridden visible_warning=True
+  src/inkling2/coda_entry.rs lines=621 default_hard=500 override_hard=650 kind=overridden visible_warning=True
+  src/inkling2/layer_zero.rs lines=675 default_hard=500 override_hard=700 kind=overridden visible_warning=True
+  src/inkling2/swa.rs lines=716 default_hard=500 override_hard=750 kind=overridden visible_warning=True
+  src/local_chat_api.rs lines=1149 default_hard=500 override_hard=1150 kind=overridden visible_warning=True
+  src/qwen36_block.rs lines=507 default_hard=500 override_hard=520 kind=overridden visible_warning=True
+  src/qwen36_operators.rs lines=636 default_hard=500 override_hard=650 kind=overridden visible_warning=True
+  src/strata_native_index.rs lines=915 default_hard=500 override_hard=950 kind=overridden visible_warning=True
+  src/strata_native_index/attention_projection.rs lines=1130 default_hard=500 override_hard=1200 kind=overridden visible_warning=True
+  src/strata_native_index/expert_rows.rs lines=534 default_hard=500 override_hard=550 kind=overridden visible_warning=True
+  src/strata_native_index/first_local_visit.rs lines=6168 default_hard=500 override_hard=6200 kind=overridden visible_warning=True
+  src/strata_native_index/kv_fp16.rs lines=587 default_hard=500 override_hard=600 kind=overridden visible_warning=True
+  tests/gguf.rs lines=2473 default_hard=500 override_hard=2500 kind=overridden visible_warning=True
+  tests/local_chat_api.rs lines=1035 default_hard=500 override_hard=1050 kind=overridden visible_warning=True
+  tests/strata_native_index.rs lines=2982 default_hard=500 override_hard=3000 kind=overridden visible_warning=True
+override visibility: PASS (0 not visible)
+exit=0

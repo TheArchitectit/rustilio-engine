@@ -1,0 +1,18 @@
+$ python3 -B scripts/check-gate-lines.py
+gate-lines: source src/main.rs; policy openspec/changes/product-evidence/gate-registry.md
+gate-line: cuda-parity-literal-source-binding PASS cases=1 - printed line equals the documented literal
+gate-line: cuda-parity-doctored PASS cases=5 - real accepted; every doctored line rejected
+gate-line: gate-report-protocol PASS cases=3 - real accepted; doctored rejected
+gate-line: nvdriver-identity PASS cases=3 - real accepted; doctored rejected
+gate-line: openspec-count PASS cases=2 - real accepted; doctored rejected
+gate-line: rust-stable-identity PASS cases=2 - real accepted; doctored rejected
+gate-line: cuda-liveness-prefix INFO accepts_real=True accepts_doctored=True - presence matcher only; it is never an acceptance gate
+gate-line: policy-literal PASS - the registry states the exact acceptance literal
+gate-lines: PASS 7 matcher cases
+exit=0
+
+# raw literal matcher, as the qualification gate uses it (grep -Fq)
+$ grep -Fq "$real" /tmp/opencode/real.log; echo rc=$?
+rc=0
+$ grep -Fq "$real" /tmp/opencode/doctored.log; echo rc=$?
+rc=1

@@ -173,11 +173,13 @@ Header split metadata (bounded read) declares `split.count` 3 with `split.no` 0,
 ## 5. Not ratified by this record
 
 - D-LI-05 (GPU host, window and safety — the cells are approved under O-REV-9/11/12;
-  the P5 window question stays open), D-LI-05b note: D-LI-04 (admission and context
-  tier) is RATIFIED 2026-12-27 (8k primary / 32k stress) and is not in this list,
-  D-LI-06 (GPU envelope in a release claim), D-LI-07 (alternate-driver HOLD),
-  D-LI-08 (expansion order), D-LI-09 (packaging and redistribution) and D-LI-10
-  (parent active/archive) remain **undecided**.
+  the P5 window question stays open) and D-LI-07 (the alternate kernel driver,
+  kept an independent HOLD) are recorded as owner values in Section 8
+  (2026-12-27); that later entry supersedes only those two states.
+- D-LI-04 (admission and context tier) is RATIFIED 2026-12-27 (8k primary /
+  32k stress) and is not in this list; D-LI-06 (GPU envelope in a release
+  claim), D-LI-08 (expansion order), D-LI-09 (packaging and redistribution)
+  and D-LI-10 (parent active/archive) remain **undecided**.
 - No contract-local tolerance, corpus, sample floor, performance number or
   candidate fit is ratified here. Those are declarations in
   [workload-contracts.md](workload-contracts.md) and remain subject to their own
@@ -214,3 +216,54 @@ routing) or an explicit owner record like this one.
 
 This record does not rewrite the brief. The stale scope lines the audit named
 (F2) are corrected separately, pointing here.
+
+## 8. Owner record: D-LI-05 and D-LI-07 (P0.2b, 2026-12-27)
+
+**Status:** owner values recorded as given; this entry supersedes only the two
+states named. It authorizes no execution, schedules no window, makes no support
+claim and ticks no task box.
+**Owner:** engineering owner, this session, delegated by the human on
+2026-12-27. The human supplied both values; the writer recorded them without
+strengthening, weakening or extending them.
+**Recorded:** 2026-12-27.
+**Scope:** a documentation decision record for P0.2b. The safety prerequisite
+it names is [the pre-GPU checklist](safety-envelope.md#3-pre-gpu-checklist).
+
+### 8.1 D-LI-05 — GPU host, window and safety (RATIFIED, 2026-12-27)
+
+- **GPU host:** the 16 GiB Ada product-qualification cell of O-REV-9
+  (`openspec/SPRINTS.md`, owner ruling 2026-12-27). No other cell is
+  substituted and the research-control cell is never cross-credited (D-REV-3).
+- **Windows:** execution windows are supervised. A window is authorized only by
+  a dated record that names the cell, the supervised window and the supervising
+  role; unsupervised, unattended or ad-hoc execution is refused.
+- **Safety prerequisite:** the pre-GPU checklist in
+  [safety-envelope.md](safety-envelope.md) Section 3. Every line must hold for
+  the exact window before any device step starts.
+
+D-LI-05 supplies the cell class and the supervised-window condition. It does
+not schedule a window, sign the checklist, authorize a model run, load a
+driver or device, or make a support claim. Every device gate in
+[gate-registry.md](gate-registry.md) stays `NOT_RUN` until a window record and
+the checklist exist.
+
+### 8.2 D-LI-07 — alternate kernel driver (CONFIRMED HOLD, 2026-12-27)
+
+The alternate kernel driver stays an **independent HOLD**. No driver work is
+performed from this sprint: no implementation, install, module load, unload or
+reset, no pin or vendor, and no device test. The no-host-mutation rule
+(`drv-sel-06`) holds: loading the alternate module mutates the host, which
+automated work forbids.
+
+The HOLD is not cleared, shortened or made conditional by D-LI-05. The
+alternate driver keeps its own contract approval and its own supervised
+bring-up window, and its results never cross-credit the stock arm (D-REV-3,
+D-REV-4). Every alternate-driver row stays `NOT_RUN` with the HOLD as its named
+blocker.
+
+### 8.3 What this entry does not do
+
+It changes no threshold, corpus, tolerance, candidate or contract. It is not a
+measurement and not a support claim. It records the owner's values only, so the
+P0.2b registry and safety envelope can cite them instead of inventing an owner
+or an expiry.

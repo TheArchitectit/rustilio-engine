@@ -1,0 +1,34 @@
+$ rustc -Vv
+rustc 1.101.0 (4fe83d837 2026-12-22)
+binary: rustc
+commit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+commit-date: 2026-12-22
+host: x86_64-unknown-linux-gnu
+release: 1.101.0
+LLVM version: 23.1.8
+$ cargo -Vv
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+release: 1.101.0
+commit-hash: 6b5fa4792519f6f5da5af5cc67d7f00ae8170532
+commit-date: 2026-12-16
+host: x86_64-unknown-linux-gnu
+libgit2: 1.9.6 (sys:0.21.0 vendored)
+libcurl: 8.21.0-DEV (sys:0.4.90+curl-8.21.0 vendored ssl:OpenSSL/3.6.3)
+ssl: OpenSSL 3.6.3 9 Jun 2026
+os: Ubuntu 26.4.0 (resolute) [64-bit]
+$ RUSTUP_TOOLCHAIN=stable rustup show active-toolchain
+stable-x86_64-unknown-linux-gnu (overridden by environment variable RUSTUP_TOOLCHAIN)
+$ cargo clippy -V
+clippy 0.1.101 (4fe83d837d 2026-12-22)
+$ cargo fmt --version
+rustfmt 1.12.0-stable (4fe83d837d 2026-12-22)
+$ rust-toolchain.toml (tracked)
+# spec: drv-lane-08
+# Track the current stable channel. scripts/rebuild.py refreshes it locally
+# before every rebuild and CI verifies the preinstalled RUSTUP_TOOLCHAIN; never
+# pin an exact release here.
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+$ grep -n rust-version Cargo.toml
+absent: no rust-version (GAP-DRV-06 open)
