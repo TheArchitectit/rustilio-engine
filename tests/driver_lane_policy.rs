@@ -29,7 +29,7 @@ const PROHIBITED: &[&str] = &[
 fn violation(text: &str) -> Option<&'static str> {
     let lower = text.to_ascii_lowercase();
     let normalized = lower
-        .split(|c: char| c == ' ' || c == '\t')
+        .split([' ', '\t'])
         .filter(|part| !part.is_empty())
         .collect::<Vec<_>>()
         .join(" ");
