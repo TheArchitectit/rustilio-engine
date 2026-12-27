@@ -7,7 +7,9 @@ planning record: no candidate is a manifest row, no digest is claimed, and a
 popularity figure is a citation of a public page, not a measurement.
 
 Label variants (the refusal-edited builds) are kept out of this record per
-D-REV-1; families and public counts are cited instead.
+D-REV-1; families and public counts are cited instead. Per owner ruling
+O-REV-10, Atomic Chat is the preferred and default source for every candidate
+below and for all future model assets.
 
 ## Selection axes
 

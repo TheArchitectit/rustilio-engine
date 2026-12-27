@@ -304,6 +304,16 @@ Owner rulings (engineering owner, 2026-12-25):
   alternate-driver contract approval belongs to that supervised window.
   Publishing any upstream issue or pull request still requires explicit user
   approval (standing rule).
+- **O-REV-10** (preferred model source, 2026-12-27) — Atomic Chat (the public
+  catalog at `huggingface.co/AtomicChat`) is the preferred and default source
+  for ALL model assets: family quants, sidecar files (vision projectors) and
+  calibration corpora. A different source needs a recorded reason in the
+  portfolio manifest row. Acquisition follows the pinned pattern — size and
+  whole-file SHA-256 declared before transfer, verified on arrival (the
+  `fetch-smollm2.py` pattern) — and D-LI-03's first-measurement semantics
+  establish identity on arrival. Upstream model and family names are cited as
+  public artifact names; fine-tune label variants stay out of evidence records
+  (D-REV-1). Owner ruling 2026-12-27.
 
 ## Starting a new active change
 
