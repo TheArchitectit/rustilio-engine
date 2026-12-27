@@ -48,6 +48,14 @@ jobs:
           submodules: false
           persist-credentials: false
 
+      - name: openspec-sync
+        run: |
+          if [ -f scripts/check-openspec-sync.py ]; then
+            python3 -B scripts/check-openspec-sync.py --repo .
+          else
+            echo "gate-report: openspec-sync NOT_RUN — 0 checked; check script absent on this ref"
+          fi
+
       - name: cargo fmt
         run: cargo fmt --all -- --check
 
