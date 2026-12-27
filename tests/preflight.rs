@@ -10,8 +10,11 @@
 //! `RUSTILIO_NVRTC_FIXTURE` and go through the real `SystemNvrtcSources`.
 //!
 //! Coverage map: one row per drv-pf-01..12 scenario (24 rows).
-//! - drv-pf-01s1 structural: `src/cuda.rs` runs `preflight` before any context creation on both the `Cuda::new` path (review) and the explicit `compile-ptx` path (`compile_ada_ptx`).
-//! - drv-pf-01s2 structural: a refusal `Err` propagates out of `Cuda::new` via `?`, so no init or dispatch follows (review; `refusals_are_errors_never_a_substitute`).
+//! - drv-pf-01s1 `tests/preflight_ordering.rs` records the `Cuda::new` seam
+//!   (`new_with_trace`): the preflight is announced before the first context
+//!   open; the explicit `compile-ptx` path (`compile_ada_ptx`) remains review.
+//! - drv-pf-01s2 the same ordering test asserts no context open follows a
+//!   preflight refusal; the API half is `refusals_are_errors_never_a_substitute`.
 //! - drv-pf-02s1 `known_kind_mismatch_refuses_at_driver_identity`.
 //! - drv-pf-02s2 `both_parts_banner_marker_wins_at_driver_identity` and `marker_win_passes_identity_and_names_the_next_stage`.
 //! - drv-pf-03s1 `empty_candidate_set_refuses_at_generation` and `all_candidates_fail_names_every_path_and_blocker` (the double's failure text carries no path, so the named paths come from `resolve_nvrtc`).

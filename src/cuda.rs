@@ -110,14 +110,34 @@ impl Cuda {
         }
         // Availability outranks identity (the gate above), and a forced-kind
         // mismatch must cost no device initialisation. Never selects a backend.
+        Self::new_with_trace(device, &mut |_| {})
+    }
+
+    /// The ordering seam behind [`Cuda::new`]: run the dispatch-free preflight,
+    /// then open the first device context, announcing each step to `trace`.
+    ///
+    /// `Cuda::new` passes a no-op trace, so production behavior is unchanged.
+    /// The seam exists so `tests/preflight_ordering.rs` can record that the
+    /// preflight is announced before the context open (drv-pf-01) without a
+    /// double standing in for either operation: the recorder delegates to the
+    /// same real preflight and the same real `CudaContext::new`.
+    ///
+    /// This is a test seam, not a supported entry point: it must be called only
+    /// after `Cuda::new`'s device-index and library-presence gates. Only the
+    /// preflight and the first context open are traced; stream creation, module
+    /// load, launch and transfer ordering is not observable through it.
+    #[doc(hidden)]
+    pub fn new_with_trace(device: usize, trace: &mut dyn FnMut(&'static str)) -> Result<Self> {
         // Dispatch-free preflight (drv-pf-01): identity plus dispatch-free NVRTC
         // selection. Device acceptance stays below, after the context exists.
+        trace("preflight");
         let pre = crate::driver::preflight::preflight(
             &crate::driver::SystemSources,
             &crate::driver::preflight::SystemNvrtcSources,
             std::env::var(crate::driver::ENV_DRIVER),
             crate::nvrtc_compat::override_path(),
         )?;
+        trace("context");
         let ctx = CudaContext::new(device).map_err(cuda_error("initialization"))?;
         let name = ctx.name().map_err(cuda_error("device name"))?;
         let (major, minor) = ctx

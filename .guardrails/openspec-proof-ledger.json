@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T06:07:27Z",
+ "generated": "2026-12-27T06:22:50Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -68,7 +68,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
+      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
       "lines": [
        2
       ]
@@ -94,7 +94,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
+      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
       "lines": [
        2
       ]
@@ -151,7 +151,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
+      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
       "lines": [
        2
       ]
@@ -163,7 +163,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
+      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
       "lines": [
        2
       ]
@@ -220,6 +220,13 @@
       "lines": [
        14
       ]
+     },
+     {
+      "path": "tests/preflight_ordering.rs",
+      "sha256": "1e073e3a0fa1cdafb467b380f42c4890dba6a247bcb03585ccf9286e5ec6dd5f",
+      "lines": [
+       1
+      ]
      }
     ]
    },
@@ -235,11 +242,11 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
       "lines": [
-       180,
-       206,
-       216
+       183,
+       209,
+       219
       ]
      }
     ]
@@ -256,11 +263,11 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
       "lines": [
-       216,
-       267,
-       277
+       219,
+       270,
+       280
       ]
      },
      {
@@ -285,12 +292,12 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
       "lines": [
-       267,
-       309,
-       332,
-       348
+       270,
+       312,
+       335,
+       351
       ]
      },
      {
@@ -321,9 +328,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
       "lines": [
-       230
+       233
       ]
      }
     ]
@@ -340,21 +347,21 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
       "lines": [
-       180,
-       206,
-       230,
-       240,
-       251,
-       267,
-       277,
-       309,
-       332,
-       348,
-       434,
-       476,
-       491
+       183,
+       209,
+       233,
+       243,
+       254,
+       270,
+       280,
+       312,
+       335,
+       351,
+       437,
+       479,
+       494
       ]
      }
     ]
@@ -371,9 +378,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
       "lines": [
-       364
+       367
       ]
      },
      {
@@ -397,9 +404,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
       "lines": [
-       434
+       437
       ]
      }
     ]
@@ -416,10 +423,10 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
       "lines": [
-       309,
-       348
+       312,
+       351
       ]
      }
     ]
@@ -436,20 +443,20 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
       "lines": [
-       180,
-       206,
-       216,
-       230,
-       267,
-       277,
-       309,
-       332,
-       348,
-       434,
-       476,
-       491
+       183,
+       209,
+       219,
+       233,
+       270,
+       280,
+       312,
+       335,
+       351,
+       437,
+       479,
+       494
       ]
      }
     ]
@@ -466,9 +473,9 @@
      },
      {
       "path": "tests/preflight.rs",
-      "sha256": "56c8526e68b25fee57b5c67079e8c0a5207d49d5d9839e89b141f749f3902e9a",
+      "sha256": "cd0df7b99ae939c5c125d656ea645216107a59b2445f664d6a1b8e0456621a8d",
       "lines": [
-       396
+       399
       ]
      }
     ]
@@ -659,9 +666,9 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
+      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
       "lines": [
-       127
+       147
       ]
      },
      {
@@ -685,9 +692,9 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
+      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
       "lines": [
-       127
+       147
       ]
      },
      {
@@ -718,11 +725,11 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
+      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
       "lines": [
        28,
-       127,
-       455
+       147,
+       475
       ]
      }
     ]
@@ -732,9 +739,9 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "eea5d71b5a19c198f943ebdf72fdc730096ddf0a6fbf760532baa4d83215e2c2",
+      "sha256": "c83ff08a3ec889c5819310e502675f6f4336e78294bf7eaee5a6804da61883c1",
       "lines": [
-       127
+       147
       ]
      },
      {

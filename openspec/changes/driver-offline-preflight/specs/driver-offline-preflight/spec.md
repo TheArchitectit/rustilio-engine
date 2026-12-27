@@ -184,7 +184,7 @@ Any stub or fixture on the preflight path that is not a fail-closed proof SHALL 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| drv-pf-01 | PARTIAL | `src/driver/preflight.rs` | NOT_RUN — no test asserts the preflight-before-CUDA-init ordering or the no-init-after-refusal clause; both scenarios are structural review only, and builds are paused (page-cache investigation) |
+| drv-pf-01 | PARTIAL | `src/driver/preflight.rs` | `tests/preflight_ordering.rs` (`preflight_is_announced_before_the_first_context_open`: `Cuda::new`'s traced seam records the preflight before the first context open, and records no context open after a preflight refusal; the recorder delegates to the real preflight and the real context open, so no double stands in for either). Does NOT cover: stream creation, module load, launch or transfer ordering (only the first context open is traced); the device-index and library-presence gates (they run before the seam); the pass branch on a host whose real preflight refuses |
 | drv-pf-02 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs` |
 | drv-pf-03 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
 | drv-pf-04 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
