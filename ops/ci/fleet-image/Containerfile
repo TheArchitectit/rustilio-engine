@@ -110,7 +110,9 @@ COPY aiggp/ /opt/devgate/
 
 RUN set -eux; \
     test -d /opt/devgate; \
-    test -n "$(ls -A /opt/devgate)"
+    test -n "$(ls -A /opt/devgate)"; \
+    chown -R runner:runner /opt/devgate; \
+    chmod -R a+rX /opt/devgate
 
 # --- TypeScript compiler API for semantic-scan (pinned) ----------------------
 # semantic-scan.mjs imports `typescript` via Node resolution from the framework
