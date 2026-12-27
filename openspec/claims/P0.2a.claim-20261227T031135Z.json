@@ -6,10 +6,12 @@
   "branch": "work/p02a-gate-schema",
   "base": "research/alternate-driver-support",
   "started_at": "2026-12-27T03:11:35Z",
-  "status": "claimed",
+  "status": "review",
   "blocker": null,
   "reviewer": null,
   "reviewer_note": null,
-  "evidence": [],
-  "notes": ""
+  "evidence": [
+    "openspec/changes/product-evidence/gate-contract.md"
+  ],
+  "notes": "P0.2a gate contract and 18-case validation matrix drafted; tasks 2.1-2.2 intentionally left unchecked pending independent audit session."
 }
