@@ -84,8 +84,12 @@ fn real_pin_compiles_to_pinned_selection() {
 #[ignore = "requires a real NVRTC toolkit (libnvrtc) at RUSTILIO_NVRTC_FIXTURE for the compile-success path; doubles may not stand in for success (D-REV-2)"]
 fn real_discovery_compiles_to_discovered_selection() {
     // drv-pf-03 s2: real discovery compiles the kernel source with no pin. The
-    // pinned fixture must be the selection (canonicalized), so another toolkit
-    // that happens to be installed cannot satisfy this test.
+    // fixture must be VISIBLE to discovery, and the selection must be the
+    // newest discovered candidate (nvrtc-sel-01 orders discovery newest-first).
+    // On a host with several toolkits the newest may be a different one than
+    // the fixture — that is the ordering requirement, not a test escape: the
+    // per-version compile proof is `real_pin_compiles_to_pinned_selection`,
+    // which pins the fixture and cannot be satisfied by another toolkit.
     let fixture = std::env::var_os("RUSTILIO_NVRTC_FIXTURE")
         .map(PathBuf::from)
         .expect("RUSTILIO_NVRTC_FIXTURE must point at a real libnvrtc");
@@ -102,10 +106,17 @@ fn real_discovery_compiles_to_discovered_selection() {
     let NvrtcSelection::Discovered(selected) = pf.nvrtc() else {
         panic!("discovery without a pin must select a discovered candidate: {pf:?}");
     };
-    assert_eq!(
-        std::fs::canonicalize(selected).unwrap_or_else(|_| selected.clone()),
-        key,
-        "the selected toolkit must be the fixture, not another installed toolkit"
+    // The selection must be one of the real discovered candidates. Which one is
+    // the ordering requirement (nvrtc-sel-01: newest first), unit-tested in
+    // src/nvrtc_compat; the per-version compile proof is
+    // `real_pin_compiles_to_pinned_selection`, which pins the fixture and
+    // cannot be satisfied by another toolkit.
+    assert!(
+        discovered
+            .iter()
+            .any(|p| std::fs::canonicalize(p).unwrap_or_else(|_| p.clone())
+                == std::fs::canonicalize(selected.as_path()).unwrap_or_else(|_| selected.clone())),
+        "discovery without a pin must select a real discovered toolkit, got {selected:?}"
     );
     // No device-acceptance claim: the runtime select after CudaContext::new owns
     // acceptance; this observable is dispatch-free (GAP device-acceptance-not-in-G0).
