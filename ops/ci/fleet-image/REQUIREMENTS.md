@@ -37,9 +37,9 @@ to guess.
 | curl | distro package | rustup bootstrap, Node/gitleaks download at build time | `test -x "$(command -v curl)"` |
 | python3 + venv | distro `python3`, `python3-venv`; version UNSET-OPERATOR | The CPU oracle scripts run in a venv (`docs/qwen36-gguf.md:24-26`, `docs/smollm2.md:22-25`); the AIGGP suite calls python tools | `command -v python3`; `python3 -c 'import venv'` |
 | Node (LTS) | **20.20.2** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:126` | Runs the openspec CLI and the AIGGP `*.mjs` scanners | `node --version` equals `v20.20.2` |
-| gitleaks | **8.30.1** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:126`; `05-spec-guardrails-aiggp.md` (secret-validation, `gitleaks 8.30.1`) | The `secret-validation` gate scans the pushed range | `gitleaks version` equals `8.30.1` |
+| gitleaks | **8.30.1** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:126`; `05-spec-guardrails-aiggp.md` (secret-validation, `gitleaks 8.30.1`) | The `secret-validation` gate scans the pushed range | release tarball SHA-256 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`; `gitleaks version` equals `8.30.1` |
 | openspec CLI | **1.14.3** — `05-spec-guardrails-aiggp.md:933` (`@fission-ai/openspec@1.14.3`); `04-ci-runner-infra.md:126` | `openspec validate <change> --strict` / `openspec validate --all --strict` (`CONTRIBUTING.md:52,146`) | `openspec --version` contains `1.14.3` |
-| AIGGP framework | commit **bf84edb05c5877e0add856210971ed1e63979251** — `CONTRIBUTING.md:192` | DevGate gate tooling (`guardrails-scan.mjs`, `regression_check.py`, `silent-success-scan.sh`) | `/opt/devgate` exists and is non-empty; `COPY aiggp/` from the context |
+| AIGGP framework | commit **3990af58bf649cff9b334025f81f38b182135d25** — `CONTRIBUTING.md:192` | DevGate gate tooling (`guardrails-scan.mjs`, `regression_check.py`, `silent-success-scan.sh`) | `/opt/devgate` exists and is non-empty; `COPY aiggp/` from the context |
 | runner user / PATH | `runner` (uid/gid 1001), `CARGO_HOME`/`RUSTUP_HOME` under `/home/runner`, `.cargo/bin` first in `PATH` | Jobs run unprivileged; `cargo` must resolve for `runner` | `cargo`/`rustc` resolve on `PATH`; `settings.toml` and `cargo/bin` exist |
 | WORKDIR | `/work`, owned by `runner` | Matches the runner work-dir convention | `install -d` then `WORKDIR /work` |
 | No kernel content | — | A device-free CPU image must not carry headers/DKMS/mokutil/modules | `! command -v dkms`; `! command -v mokutil`; `/lib/modules/*` empty |
@@ -108,7 +108,7 @@ Rust requirements. In full:
 | Base image digest (`BASE_IMAGE`) | UNSET-OPERATOR | Pass a digest-pinned image (`debian@sha256:...`); this file pins the release (`13`) only |
 | `python3` version | UNSET-OPERATOR | Follows the base distro; pin the distro digest to pin it |
 | rustup-init version | UNSET-OPERATOR | Bootstrapped from `sh.rustup.rs`; the toolchain it installs is pinned to 1.100.1 and asserted |
-| AIGGP clone commit integrity | Operator check | The build context `aiggp/` must be `git rev-parse HEAD` == `bf84edb05c5877e0add856210971ed1e63979251` before build; the Containerfile asserts the directory is present and non-empty, not its provenance |
+| AIGGP clone commit integrity | Operator check | The build context `aiggp/` must be `git rev-parse HEAD` == `3990af58bf649cff9b334025f81f38b182135d25` before build; the Containerfile asserts the directory is present and non-empty, not its provenance |
 
 ## Notes on scope
 
