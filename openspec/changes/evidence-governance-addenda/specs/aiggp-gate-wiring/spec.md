@@ -1,5 +1,8 @@
 
 <!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
+
+<!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
+
 ## ADDED Requirements
 
 ### Requirement: The full gate suite runs locally and in CI
@@ -103,26 +106,32 @@ The fleet runner image SHALL carry the full Rust toolchain requirements (pinned 
 ### Requirement: The boundary gate runs against the declared product-tiers boundary
 <!-- id: gate-wire-05 -->
 
-The boundary gate SHALL run against the declared product-tiers boundary at `fleet-manager/manifest.json`. That manifest's license SHALL be BSD-3-Clause per D-REV-7, with `separate_grant` `false` and `license.file` `LICENSE`. The declaration SHALL match the tree's real product-tier content: an empty boundary — no enterprise, commercial or proprietary tier — is valid and truthful, and the directory name stays `fleet-manager` because the framework gate contract fixes it (OD-002). A manifest SHALL NEVER name a license the architect has not chosen and SHALL NEVER declare a path that does not exist. If a real product tier is ever introduced it goes under `fleet-manager/` and is declared in `manifest.json` in the same change. A gate whose premise truly does not exist SHALL report `NOT_RUN` with a named reason and SHALL NEVER be made green by fabricating its inputs.
+The boundary gate SHALL run against the declared product-tiers boundary at `fleet-manager/manifest.json`. That manifest's license SHALL be BSD-3-Clause per D-REV-7, with `separate_grant` `false` and `license.file` `LICENSE`.
 
 #### Scenario: Boundary gate runs against the declaration
 
 - **WHEN** the boundary gate runs against a repository whose `fleet-manager/manifest.json` declares the real product-tier content with a BSD-3-Clause license (D-REV-7)
 - **THEN** the gate evaluates the declared paths and license and reports `OK` with its checked count, not a fabricated result
+- **AND** A gate whose premise truly does not exist SHALL report `NOT_RUN` with a named reason and SHALL NEVER be made green by fabricating its inputs.
 
 #### Scenario: Empty boundary is truthful
 
 - **WHEN** the repository has no enterprise, commercial or proprietary tier
 - **THEN** the manifest declares the boundary empty (`separate_grant` false, paths = the declaration files) and the gate reports `OK`; the empty declaration is valid, never a fabricated product
 
+The declaration SHALL match the tree's real product-tier content: an empty boundary — no enterprise, commercial or proprietary tier — is valid and truthful, and the directory name stays `fleet-manager` because the framework gate contract fixes it (OD-002).
+
+If a real product tier is ever introduced it goes under `fleet-manager/` and is declared in `manifest.json` in the same change.
+
 #### Scenario: Unchosen license or absent path
 
 - **WHEN** a change proposes a `fleet-manager` manifest naming a license the architect has not chosen, or declaring a path that does not exist
 - **THEN** the proposal is rejected and the gate does not report green on it
+
+A manifest SHALL NEVER name a license the architect has not chosen and SHALL NEVER declare a path that does not exist.
 
 #### Closure
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | gate-wire-05 | PARTIAL | `scripts/run-aiggp-gates.sh`, `fleet-manager/manifest.json` | NOT_RUN — the boundary gate is framework-side (untracked overlay) and the fleet CI runner is not enrolled; no executable test asserts the boundary declaration |
-

@@ -1,5 +1,8 @@
 
 <!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
+
+<!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
+
 ## ADDED Requirements
 
 ### Requirement: Every openspec package carries a provenance record
@@ -86,12 +89,14 @@ Where coded work exists for a requirement, the requirement SHALL be bound to its
 ### Requirement: Docs-only work records an explicit absence, not a proof
 <!-- id: ops-sha-04 -->
 
-A requirement with no coded work — documentation-only or record-only content — SHALL record an explicit absence in the proof surface. The recorded absence is a GAP with a named reason; it SHALL NOT be presented as a proof, and a requirement that is neither proven nor recorded-absent SHALL be a failure, never a silent omission. A document-side implementation may be bound through the gap manifest only when it names its sha256 and the requirement id, and the binding is a binding certificate, never a completion certificate.
+A requirement with no coded work — documentation-only or record-only content — SHALL record an explicit absence in the proof surface. The recorded absence is a GAP with a named reason; it SHALL NOT be presented as a proof, and a requirement that is neither proven nor recorded-absent SHALL be a failure, never a silent omission.
 
 #### Scenario: Docs-only requirement
 
 - **WHEN** a requirement has no coded work
 - **THEN** it records an explicit absence with a reason, and the proof gate reports it as a GAP, not as proven
+
+A document-side implementation may be bound through the gap manifest only when it names its sha256 and the requirement id, and the binding is a binding certificate, never a completion certificate.
 
 #### Scenario: Absence is presented as proof
 
@@ -103,7 +108,6 @@ A requirement with no coded work — documentation-only or record-only content �
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | ops-sha-04 | RECORD | `.guardrails/gap-features.json`, `.guardrails/spec-dispositions.json` | NOT_RUN — no repo test asserts the GAP/absent semantics; the proof gate and its controls are framework tooling in the untracked overlay |
-
 
 ### Requirement: Regeneration keeps ledgers and provenance current
 <!-- id: ops-sha-05 -->

@@ -1,5 +1,7 @@
 # residency-policy (P4.2, proposed)
 
+<!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
+
 ## ADDED Requirements
 
 ### Requirement: Tier placement is a plan, not a label
@@ -40,7 +42,7 @@ The engine SHALL check cancellation at declared segment boundaries, SHALL accoun
 
 ### Requirement: Row gathers resolve checked rows without promoting whole tables
 
-The engine SHALL resolve every embedding or lookup row gather to a checked `(table identity, row id, row byte range)` tuple, SHALL reject a row id outside the declared row count or addressing padding before any read, and SHALL fetch each row through either a bounded page window or an ingest-verified mapped range. A tall per-layer table SHALL NOT be fetched or promoted whole by default during inference. Record any full promotion explicitly. A virtual mapping is not evidence of residency or I/O; the plan SHALL bound the working set and account for actual page and read-ahead traffic separately from rows returned.
+The engine SHALL resolve every embedding or lookup row gather to a checked `(table identity, row id, row byte range)` tuple, SHALL reject a row id outside the declared row count or addressing padding before any read, and SHALL fetch each row through either a bounded page window or an ingest-verified mapped range. A tall per-layer table SHALL NOT be fetched or promoted whole by default during inference.
 
 #### Scenario: Random versus contiguous rows
 - **WHEN** the same row ids are gathered as a contiguous run and in random order
@@ -50,9 +52,12 @@ The engine SHALL resolve every embedding or lookup row gather to a checked `(tab
 - **WHEN** an 88-byte row straddles two pages in a verified mapping or a bounded page window
 - **THEN** only the 88 checked bytes are returned; the plan accounts for both pages and any read-ahead, and a window too small for the chosen operation must split the read or reject it
 
+A virtual mapping is not evidence of residency or I/O; the plan SHALL bound the working set and account for actual page and read-ahead traffic separately from rows returned.
+
 #### Scenario: Tall table stays unpromoted
 - **WHEN** a gather touches a small number of rows in the Qwen4 per-layer embedding table (14,080,315,392 B; 88 B per Q5_0 row) or a Flash-Next lookup shard (38,400,184,320 B Q5_1 at 120 B per row, or 32,000,153,600 B Q4_1 at 100 B per row)
 - **THEN** only the requested row ranges are returned and physical reads stay within the page and read-ahead budgets without full-table promotion
+- **AND** Record any full promotion explicitly.
 
 #### Scenario: Out-of-range row id
 - **WHEN** a row id is outside the declared row count or addresses padding or another tensor's range

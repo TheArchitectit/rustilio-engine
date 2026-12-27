@@ -1,9 +1,16 @@
+
+<!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
+
 ## ADDED Requirements
 ### Requirement: Second graph qualifies through the same runtime
-Expansion qualification SHALL run one distinct second graph through the same request, operator and backend contracts as the release candidate, with an independent CPU oracle and no forked generation loop. The graph SHALL be Muse Glimmer 30B (dense, mixed quants, windowed attention) or Inkling-2-Mini (loop/SWA, GGUF or native), and its identity and header coupling SHALL be recorded. P6.2a SHALL be the release-envelope second-graph qualification (CPU/runtime contract plus resource evidence); it SHALL consume nothing from the P5.2 device-path second-graph qualification as credit and SHALL re-run what its own gate names, and where a device claim is made P6.2b SHALL additionally require the P5 rows (O-REV-1).
+
+Expansion qualification SHALL run one distinct second graph through the same request, operator and backend contracts as the release candidate, with an independent CPU oracle and no forked generation loop. The graph SHALL be Muse Glimmer 30B (dense, mixed quants, windowed attention) or Inkling-2-Mini (loop/SWA, GGUF or native), and its identity and header coupling SHALL be recorded.
+
 #### Scenario: Second graph passes shared contract
 - **WHEN** the chosen graph produces oracle-matched tokens and completes quality, tool and error cases through the shared contract
 - **THEN** that graph may pass its own expansion gate
+
+P6.2a SHALL be the release-envelope second-graph qualification (CPU/runtime contract plus resource evidence); it SHALL consume nothing from the P5.2 device-path second-graph qualification as credit and SHALL re-run what its own gate names, and where a device claim is made P6.2b SHALL additionally require the P5 rows (O-REV-1).
 #### Scenario: Forked runtime or header-only pairing
 - **WHEN** the graph needs a separate runtime path, or is paired to drafters or vision by filename or directory proximity
 - **THEN** qualification stops and the graph remains unqualified

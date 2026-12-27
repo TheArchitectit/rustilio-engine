@@ -1,5 +1,7 @@
 # dense-slice-replay (proposed)
 
+<!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
+
 ## ADDED Requirements
 
 ### Requirement: Packed codec rows match pinned geometry and reference bits
@@ -52,7 +54,7 @@ The FFN replay SHALL produce bitwise-identical `gate` and `up` results at every 
 
 ### Requirement: Text, head and ring boundaries fail closed
 
-The text adapter SHALL assert every config value against the pinned target table, SHALL accept raw token ids only within the model vocabulary, and SHALL require exactly one finite hidden vector of the configured width. The head SHALL bind only a projection whose weight shape is exactly `[vocab, hidden]` and SHALL accept output from it only when that output is exactly `vocab` finite logits, with the runtime's lowest-id tie-break. The async ring SHALL bound occupancy and emit in source order even when completions arrive out of order.
+The text adapter SHALL assert every config value against the pinned target table, SHALL accept raw token ids only within the model vocabulary, and SHALL require exactly one finite hidden vector of the configured width. The head SHALL bind only a projection whose weight shape is exactly `[vocab, hidden]` and SHALL accept output from it only when that output is exactly `vocab` finite logits, with the runtime's lowest-id tie-break.
 
 #### Scenario: Config or tokenizer disagrees
 - **WHEN** a config value differs from the pinned target, automatic specials are requested, an id is outside the vocabulary or a prompt is empty or over the caller's limit
@@ -65,3 +67,4 @@ The text adapter SHALL assert every config value against the pinned target table
 #### Scenario: Out-of-order completions
 - **WHEN** ring completions arrive newest-first, middle-first or in a seeded order
 - **THEN** emission remains byte-identical in source order, a full ring refuses further admission, and a slot is reused only after its chunk drains
+- **AND** The async ring SHALL bound occupancy and emit in source order even when completions arrive out of order.

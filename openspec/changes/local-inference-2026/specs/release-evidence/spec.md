@@ -1,18 +1,24 @@
+
+<!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
+
 ## ADDED Requirements
 
 ### Requirement: Release evidence names the tested cell
 
-Every accepted release cell SHALL record the exact engine revision, artifact identity and whole-file digest when measured, input digests, model, quantisation, configuration, backend, operating system, driver, exact command, exit status and the independent result. A cell with a missing or mismatched field SHALL be recorded NOT_RUN with the field and owner named. A gate result SHALL be PASS, FAIL or NOT_RUN. A workflow BLOCKED SHALL map to NOT_RUN with the blocker, owner and expiry named; a gate result SHALL never be BLOCKED, and an owner, reason or expiry SHALL never be invented.
+Every accepted release cell SHALL record the exact engine revision, artifact identity and whole-file digest when measured, input digests, model, quantisation, configuration, backend, operating system, driver, exact command, exit status and the independent result. A cell with a missing or mismatched field SHALL be recorded NOT_RUN with the field and owner named.
 
 #### Scenario: Complete cell evidence
 
 - **WHEN** a release cell is proposed for acceptance
 - **THEN** its evidence bundle contains every identity, command, exit and result field above, and the artifact digest matches the object the run read
+- **AND** A gate result SHALL be PASS, FAIL or NOT_RUN.
 
 #### Scenario: Missing or mismatched identity
 
 - **WHEN** any required field is absent, or the artifact digest does not match the object used in the run
 - **THEN** the cell is recorded NOT_RUN with the field and owner named, and no release claim cites the cell
+
+A workflow BLOCKED SHALL map to NOT_RUN with the blocker, owner and expiry named; a gate result SHALL never be BLOCKED, and an owner, reason or expiry SHALL never be invented.
 
 ### Requirement: Evidence classes are explicit and never conflated
 
@@ -35,31 +41,36 @@ Every release claim SHALL carry one evidence class: measured, inspected, inferre
 
 ### Requirement: Deterministic parity and no retry-to-pass
 
-A release candidate SHALL match an independent same-artifact reference at 100% exact deterministic token streams, stops and EOS on a fixed corpus. No tolerance SHALL apply to a token stream, stop or EOS. Task and tool quality and finite logits on matched teacher-forced positions SHALL be scored separately under tolerances predeclared before the run. A single deterministic mismatch SHALL be FAIL. A changed experiment SHALL be recorded as a new cell, never as a retry-to-pass, and no threshold, corpus or tolerance SHALL change after the result.
+A release candidate SHALL match an independent same-artifact reference at 100% exact deterministic token streams, stops and EOS on a fixed corpus. No tolerance SHALL apply to a token stream, stop or EOS.
 
 #### Scenario: One deterministic mismatch
 
 - **WHEN** any token, stop or EOS decision differs from the independent same-artifact reference on the fixed corpus
 - **THEN** the cell is recorded FAIL and no retry of the same cell is accepted as a pass
+- **AND** A single deterministic mismatch SHALL be FAIL.
 
 #### Scenario: Quality and logits scored separately
 
 - **WHEN** deterministic parity passes but task/tool quality or matched-position logits are evaluated
 - **THEN** they carry their own predeclared tolerances and a failure in either is recorded separately, never averaged into parity
+- **AND** Task and tool quality and finite logits on matched teacher-forced positions SHALL be scored separately under tolerances predeclared before the run.
 
 #### Scenario: Changed experiment
 
 - **WHEN** a threshold, corpus, tolerance or configuration changes after a result
 - **THEN** it is a new cell with the old and new values recorded, and the earlier FAIL remains on record
+- **AND** A changed experiment SHALL be recorded as a new cell, never as a retry-to-pass, and no threshold, corpus or tolerance SHALL change after the result.
 
 ### Requirement: Daily-driver acceptance is measured on an owned complete artifact
 
-A daily-driver release SHALL be accepted only from a complete owned artifact that has been ingested and identity-checked, and SHALL require measured quality, tool and error behaviour, resource accounting and sustained performance at the ratified context and hardware envelope. P6.1 SHALL be a one-model milestone. Daily decode SHALL be compared with a matched owned Qwen4 reference on the same host, settings and quantisation: median decode not below the baseline median at both 8k and 32k, p10 not below 90% of the baseline p10, and no TTFT regression, with an absolute floor and representative deep-context and tool runs predeclared.
+A daily-driver release SHALL be accepted only from a complete owned artifact that has been ingested and identity-checked, and SHALL require measured quality, tool and error behaviour, resource accounting and sustained performance at the ratified context and hardware envelope. P6.1 SHALL be a one-model milestone.
 
 #### Scenario: Ratified daily-driver cell passes
 
 - **WHEN** the ratified daily-driver cell meets every declared quality, tool, error, resource and sustained-performance threshold in repeated runs with raw samples retained
 - **THEN** the cell may be recorded PASS with its artifact identity and the exact commands used
+
+Daily decode SHALL be compared with a matched owned Qwen4 reference on the same host, settings and quantisation: median decode not below the baseline median at both 8k and 32k, p10 not below 90% of the baseline p10, and no TTFT regression, with an absolute floor and representative deep-context and tool runs predeclared.
 
 #### Scenario: Prototype, sparse or unrun evidence
 

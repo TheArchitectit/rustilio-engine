@@ -1,22 +1,32 @@
+
+<!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
+
 ## ADDED Requirements
 
 ### Requirement: Backends are explicitly selected and each is qualified on its own cell
-The engine SHALL expose one runtime contract that every accelerator backend implements, and SHALL select a backend only from an explicit request or build feature. Every backend SHALL be qualified on its own cell with no cross-credit (D-REV-3), and no success, parity or quality claim SHALL rest on a substitute or a double (D-REV-2). The driver lane is not interchangeable with stock: a current same-cell nvdriver PASS is an additional hard requirement of every P5 qualification and never replaces the stock controls (D-REV-4). A failed or unavailable accelerator SHALL return an error and SHALL NOT silently run the request on another backend, device or driver.
+
+The engine SHALL expose one runtime contract that every accelerator backend implements, and SHALL select a backend only from an explicit request or build feature. Every backend SHALL be qualified on its own cell with no cross-credit (D-REV-3), and no success, parity or quality claim SHALL rest on a substitute or a double (D-REV-2).
 
 #### Scenario: Normal — explicit accelerator request
 - **WHEN** a request names the accelerator backend and the qualified device is available
 - **THEN** the result is produced by that backend and reports the backend and device identity used
 
+The driver lane is not interchangeable with stock: a current same-cell nvdriver PASS is an additional hard requirement of every P5 qualification and never replaces the stock controls (D-REV-4).
+
 #### Scenario: Failure — accelerator unavailable
 - **WHEN** the requested accelerator cannot be built, initialized or executed
 - **THEN** the request fails with a backend error and no CPU, second device or alternate-driver result is substituted
+- **AND** A failed or unavailable accelerator SHALL return an error and SHALL NOT silently run the request on another backend, device or driver.
 
 ### Requirement: Real-model device parity precedes any acceleration claim
-An accelerator SHALL be described as supporting a model only after that model's real prefill and decode produce matching output on the qualified device. A repeat run of the same artifact on the same cell SHALL produce exact deterministic token streams, the same stops and EOS. A CPU-versus-device comparison SHALL match the CPU reference's token streams, stops and EOS and finite teacher-forced logits within a tolerance declared before the run and recorded in the parity ledger; where no approved tolerance exists the parity row SHALL be NOT_RUN with `BLOCKED: architect input (see evidence-governance-addenda)`, and a tolerance SHALL NOT be invented. File-header metadata SHALL NOT count as proof of completeness, fit, pairing or usable context. The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry.
+
+An accelerator SHALL be described as supporting a model only after that model's real prefill and decode produce matching output on the qualified device. A repeat run of the same artifact on the same cell SHALL produce exact deterministic token streams, the same stops and EOS.
 
 #### Scenario: Normal — real-model parity
 - **WHEN** a declared owned model runs prefill and decode on the qualified device
 - **THEN** its token streams, stops, EOS and finite teacher-forced logits match the same-artifact CPU reference within the predeclared tolerance recorded in the ledger, and the result names model, quant, device and revision
+
+The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status mapped to NOT_RUN with a named blocker, owner and expiry.
 
 #### Scenario: Normal — same-artifact repeat is deterministic
 - **WHEN** the same artifact runs again on the same cell
@@ -25,10 +35,13 @@ An accelerator SHALL be described as supporting a model only after that model's 
 #### Scenario: Failure — header-only or partial evidence
 - **WHEN** the only evidence is header metadata, a partial-file read or a fixture-only run
 - **THEN** the model path is NOT_RUN with a blocker, owner and expiry and is not described as accelerated
+- **AND** File-header metadata SHALL NOT count as proof of completeness, fit, pairing or usable context.
 
 #### Scenario: Missing tolerance — parity is not run
 - **WHEN** no approved tolerance exists for a CPU-versus-device comparison
 - **THEN** the parity row is NOT_RUN with `BLOCKED: architect input (see evidence-governance-addenda)` and no tolerance is invented
+
+A CPU-versus-device comparison SHALL match the CPU reference's token streams, stops and EOS and finite teacher-forced logits within a tolerance declared before the run and recorded in the parity ledger; where no approved tolerance exists the parity row SHALL be NOT_RUN with `BLOCKED: architect input (see evidence-governance-addenda)`, and a tolerance SHALL NOT be invented.
 
 ### Requirement: Accelerator data transfer is measured for each cell
 A transfer result SHALL record host-to-device and device-to-host bytes, operation counts, elapsed time, achieved bandwidth and run-to-run variance for the declared cell; it SHALL NOT substitute vendor peak bandwidth or an unmeasured estimate.

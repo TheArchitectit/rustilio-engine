@@ -1,5 +1,8 @@
 
 <!-- validator-conformance-corrections (2026-12-27): `## Closure` section dissolved; each row moved byte-for-byte into a `#### Closure` table under the requirement it names, per D1. -->
+
+<!-- validator-conformance-corrections (2026-12-27): over-long requirement text restructured (D2): examples, edge cases and quoted outputs moved verbatim into that requirement's scenarios; SHALL wording, ids and states unchanged. -->
+
 ## ADDED Requirements
 
 ### Requirement: One preflight before CUDA initialization
@@ -69,14 +72,16 @@ The preflight SHALL refuse, with no device dispatch, when no ordered NVRTC candi
 
 
 ### Requirement: Explicit pin ordering and fallback decision
-
-The preflight SHALL order an explicit `RUSTILIO_NVRTC` pin as the first candidate and never re-sort it (`nvrtc-sel-02`), SHALL refuse at the NVRTC-pin stage when the pinned candidate fails to load or compile rather than advancing to a discovered candidate, exactly as the offline `compile_ada_ptx` (`src/cuda.rs:42-44`) does and as the runtime `select` now also does (the former divergent runtime fallthrough was the recorded gap `GAP-DRV-07`; its exit is implemented on code and recorded in the companion `nvrtc-pin-first-only` package), and SHALL refuse rather than guess a PTX ISA when no pin is set and no generation is resolvable.
 <!-- id: drv-pf-04 -->
+
+The preflight SHALL order an explicit `RUSTILIO_NVRTC` pin as the first candidate and never re-sort it (`nvrtc-sel-02`), SHALL refuse at the NVRTC-pin stage when the pinned candidate fails to load or compile rather than advancing to a discovered candidate, exactly as the offline `compile_ada_ptx` (`src/cuda.rs:42-44`) does and as the runtime `select` now also does, and SHALL refuse rather than guess a PTX ISA when no pin is set and no generation is resolvable.
 
 #### Scenario: Pinned candidate fails to compile
 
 - **WHEN** the pinned NVRTC library loads but fails to compile the kernel source
 - **THEN** the preflight refuses at the NVRTC-pin stage naming the pin, without advancing to a discovered candidate
+
+(the former divergent runtime fallthrough was the recorded gap `GAP-DRV-07`; its exit is implemented on code and recorded in the companion `nvrtc-pin-first-only` package)
 
 #### Scenario: No pin and no resolvable generation
 
@@ -88,7 +93,6 @@ The preflight SHALL order an explicit `RUSTILIO_NVRTC` pin as the first candidat
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | drv-pf-04 | DONE | `src/driver/preflight.rs` | `tests/preflight.rs`, `tests/preflight_bin_test.rs` (compile-success path relies on the `#[ignore]` real-toolkit tests, which need a real toolkit host) |
-
 
 ### Requirement: Unknown or mismatched identity refusal
 
