@@ -283,6 +283,12 @@ Owner rulings (engineering owner, 2026-12-25):
   (`drv-sel`, `drv-pf`, `drv-lane`, `td`, `ev-env`, `gate-wire`, `ops-sha`,
   `p5-nv`, `gpu-cell`, `nvrtc-sel`, `gate-int`, …) stay grandfathered and are
   not renamed. Owner ruling 2026-12-27. X-02 (D-REV-2 scope) remains open.
+- **O-REV-8** (settles X-02) — D-REV-2 is strict and tree-wide: every
+  success-yielding test double goes. Legacy suites (inkling2, qwen36) are
+  reworked so doubles inject failures, refusals and error boundaries only;
+  parsing and behavior coverage moves to real seams or input fixtures. No
+  acceptance, parity or measurement claim may rest on a double anywhere.
+  Owner ruling 2026-12-27.
 
 ## Starting a new active change
 
