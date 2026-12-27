@@ -2,6 +2,7 @@ use rustilio_engine::{
     Backend, Cpu, Error, Generation, Matrix, Model, ModelSpec, Result, Runtime, Stop, Token,
     check_parity,
     fixtures::{BOS, Fixture},
+    greedy_id,
 };
 
 #[test]
@@ -74,11 +75,13 @@ fn runtime_validates_requests_and_stops_at_explicit_limits() {
     );
 }
 
-struct Fixed {
+/// A model whose only purpose is to inject a malformed score vector, so the
+/// runtime's refusal path can be exercised. It never supplies a passing score.
+struct MalformedLogits {
     spec: ModelSpec,
     logits: Vec<f32>,
 }
-impl Model for Fixed {
+impl Model for MalformedLogits {
     fn spec(&self) -> ModelSpec {
         self.spec
     }
@@ -88,7 +91,7 @@ impl Model for Fixed {
 }
 
 #[test]
-fn runtime_rejects_bad_logits_and_breaks_ties_by_lowest_token() {
+fn runtime_rejects_bad_logits() {
     let rt = Runtime::new(&Cpu);
     let spec = ModelSpec {
         vocab: 3,
@@ -101,26 +104,15 @@ fn runtime_rejects_bad_logits_and_breaks_ties_by_lowest_token() {
         vec![0., 0., f32::INFINITY],
     ] {
         assert!(matches!(
-            rt.generate(&Fixed { spec, logits }, &[0], 1),
+            rt.generate(&MalformedLogits { spec, logits }, &[0], 1),
             Err(Error::InvalidLogits)
         ));
     }
-    let out = rt
-        .generate(
-            &Fixed {
-                spec,
-                logits: vec![-0.0, 0.0, -0.0],
-            },
-            &[0],
-            1,
-        )
-        .unwrap();
-    assert_eq!(out.tokens, [0]);
-    let spec = ModelSpec { eos: 3, ..spec };
+    let malformed_spec = ModelSpec { eos: 3, ..spec };
     assert!(matches!(
         rt.generate(
-            &Fixed {
-                spec,
+            &MalformedLogits {
+                spec: malformed_spec,
                 logits: vec![0.; 3]
             },
             &[0],
@@ -128,6 +120,17 @@ fn runtime_rejects_bad_logits_and_breaks_ties_by_lowest_token() {
         ),
         Err(Error::Request(_))
     ));
+}
+
+#[test]
+fn greedy_id_breaks_ties_by_lowest_token() {
+    // The runtime selects through this exact function, so the tie rule is
+    // covered on the real seam without a model that fabricates logits.
+    assert_eq!(greedy_id(&[-0.0, 0.0, -0.0], 3).unwrap(), 0);
+    assert_eq!(greedy_id(&[1.0, 1.0, 0.5], 3).unwrap(), 0);
+    assert_eq!(greedy_id(&[0.5, 1.0, 1.0], 3).unwrap(), 1);
+    assert!(greedy_id(&[], 0).is_err());
+    assert!(greedy_id(&[0.0, 0.0], 3).is_err());
 }
 
 #[test]

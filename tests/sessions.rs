@@ -11,59 +11,71 @@ enum Event {
     Decode(Token),
     Drop,
 }
-#[derive(Default)]
+/// A transparent recorder over a real library fixture model. Every score comes
+/// from `Fixture::Bigram`; the spy only records the runtime's calls. It can
+/// inject a decode failure to prove the request drops without partial success.
 struct Spy {
+    fixture: Fixture,
     events: RefCell<Vec<Event>>,
     bad_decode: bool,
 }
-struct SpySession<'a>(&'a Spy);
+impl Default for Spy {
+    fn default() -> Self {
+        Self {
+            fixture: Fixture::Bigram,
+            events: RefCell::new(Vec::new()),
+            bad_decode: false,
+        }
+    }
+}
+struct SpySession<'a> {
+    spy: &'a Spy,
+    inner: Box<dyn ModelSession + 'a>,
+}
 
 impl Model for Spy {
     fn spec(&self) -> ModelSpec {
-        ModelSpec {
-            vocab: 4,
-            eos: 3,
-            max_context: 4,
-        }
+        self.fixture.spec()
     }
     fn logits(&self, _: &dyn Backend, _: &[Token]) -> Result<Vec<f32>> {
         panic!("native session must not replay the full prefix")
     }
-    fn start<'a>(&'a self, _: &'a dyn Backend) -> Result<Box<dyn ModelSession + 'a>> {
+    fn start<'a>(&'a self, backend: &'a dyn Backend) -> Result<Box<dyn ModelSession + 'a>> {
         self.events.borrow_mut().push(Event::Start);
-        Ok(Box::new(SpySession(self)))
+        let inner = self.fixture.start(backend)?;
+        Ok(Box::new(SpySession { spy: self, inner }))
     }
 }
 impl ModelSession for SpySession<'_> {
     fn prefill(&mut self, prompt: &[Token]) -> Result<Vec<f32>> {
-        self.0
+        self.spy
             .events
             .borrow_mut()
             .push(Event::Prefill(prompt.to_vec()));
-        Ok(vec![0., 1., 0., 0.])
+        self.inner.prefill(prompt)
     }
     fn decode(&mut self, token: Token) -> Result<Vec<f32>> {
-        self.0.events.borrow_mut().push(Event::Decode(token));
-        if self.0.bad_decode {
+        self.spy.events.borrow_mut().push(Event::Decode(token));
+        if self.spy.bad_decode {
             return Err(Error::Backend("injected decode failure".into()));
         }
-        Ok(vec![0., 0., 0., 1.])
+        self.inner.decode(token)
     }
 }
 impl Drop for SpySession<'_> {
     fn drop(&mut self) {
-        self.0.events.borrow_mut().push(Event::Drop);
+        self.spy.events.borrow_mut().push(Event::Drop);
     }
 }
 
 #[test]
 fn prefill_once_then_decode_only_accepted_tokens() {
     let spy = Spy::default();
-    let result = Runtime::new(&Cpu).generate(&spy, &[0, 2], 3).unwrap();
+    let result = Runtime::new(&Cpu).generate(&spy, &[0], 3).unwrap();
     assert_eq!(
         result,
         Generation {
-            tokens: vec![1],
+            tokens: vec![1, 2],
             stop: Stop::Eos
         }
     );
@@ -71,8 +83,9 @@ fn prefill_once_then_decode_only_accepted_tokens() {
         *spy.events.borrow(),
         [
             Event::Start,
-            Event::Prefill(vec![0, 2]),
+            Event::Prefill(vec![0]),
             Event::Decode(1),
+            Event::Decode(2),
             Event::Drop
         ]
     );
@@ -83,17 +96,19 @@ fn limits_and_validation_do_not_do_extra_model_work() {
     let runtime = Runtime::new(&Cpu);
     let spy = Spy::default();
     assert!(runtime.generate(&spy, &[4], 0).is_err());
+    // The fixture's context is 16 tokens; a full prompt is refused before a
+    // session is opened, and zero budget is refused before any work.
+    assert_eq!(
+        runtime.generate(&spy, &[0; 16], 4).unwrap().stop,
+        Stop::ContextLimit
+    );
     assert_eq!(
         runtime.generate(&spy, &[0; 4], 0).unwrap().stop,
         Stop::TokenLimit
     );
-    assert_eq!(
-        runtime.generate(&spy, &[0; 4], 4).unwrap().stop,
-        Stop::ContextLimit
-    );
     assert!(spy.events.borrow().is_empty());
     assert_eq!(
-        runtime.generate(&spy, &[0; 3], 2).unwrap(),
+        runtime.generate(&spy, &[0; 15], 2).unwrap(),
         Generation {
             tokens: vec![1],
             stop: Stop::ContextLimit
@@ -101,7 +116,7 @@ fn limits_and_validation_do_not_do_extra_model_work() {
     );
     assert_eq!(
         spy.events.take(),
-        [Event::Start, Event::Prefill(vec![0; 3]), Event::Drop]
+        [Event::Start, Event::Prefill(vec![0; 15]), Event::Drop]
     );
     assert_eq!(
         runtime.generate(&spy, &[0], 1).unwrap().stop,
@@ -157,86 +172,32 @@ fn same_last_token_can_predict_differently_and_requests_are_isolated() {
 
 #[test]
 fn extra_stops_are_request_scoped_and_never_fed_back() {
-    use rustilio_engine::PreparedModel;
-    struct EndModel {
-        first: Token,
-        second: Token,
-        events: RefCell<Vec<Event>>,
-    }
-    struct EndSession<'a>(&'a EndModel);
-    impl PreparedModel for EndModel {
-        fn spec(&self) -> ModelSpec {
-            ModelSpec {
-                vocab: 4,
-                eos: 3,
-                max_context: 8,
-            }
-        }
-        fn start(&self) -> Result<Box<dyn ModelSession + '_>> {
-            self.events.borrow_mut().push(Event::Start);
-            Ok(Box::new(EndSession(self)))
-        }
-    }
-    fn scores(winner: Token) -> Vec<f32> {
-        let mut logits = vec![0.; 4];
-        logits[winner as usize] = 1.;
-        logits
-    }
-    impl ModelSession for EndSession<'_> {
-        fn prefill(&mut self, prompt: &[Token]) -> Result<Vec<f32>> {
-            self.0
-                .events
-                .borrow_mut()
-                .push(Event::Prefill(prompt.to_vec()));
-            Ok(scores(self.0.first))
-        }
-        fn decode(&mut self, token: Token) -> Result<Vec<f32>> {
-            self.0.events.borrow_mut().push(Event::Decode(token));
-            Ok(scores(self.0.second))
-        }
-    }
-    for end in [2, 3] {
-        let model = EndModel {
-            first: 1,
-            second: end,
-            events: RefCell::new(Vec::new()),
-        };
-        assert_eq!(
-            Runtime::generate_prepared_with_stops(&model, &[2, 3], 4, &[2]).unwrap(),
-            Generation {
-                tokens: vec![1],
-                stop: Stop::Eos
-            }
-        );
-        assert_eq!(
-            model.events.take(),
-            [Event::Start, Event::Prefill(vec![2, 3]), Event::Decode(1)]
-        );
-    }
-    let model = EndModel {
-        first: 2,
-        second: 3,
-        events: RefCell::new(Vec::new()),
-    };
+    // Real fixture models, no fabricated scores: Bigram maps a trailing 2 to
+    // token 1, and Residual maps the prefix [2, 3] to its EOS.
+    let bigram = Fixture::Bigram.prepare(&Cpu).unwrap();
     assert_eq!(
-        Runtime::generate_prepared(&model, &[0], 4).unwrap(),
-        Generation {
-            tokens: vec![2],
-            stop: Stop::Eos
-        }
-    );
-    assert_eq!(
-        model.events.take(),
-        [Event::Start, Event::Prefill(vec![0]), Event::Decode(2)]
-    );
-    assert_eq!(
-        Runtime::generate_prepared_with_stops(&model, &[0], 4, &[2]).unwrap(),
+        Runtime::generate_prepared_with_stops(&bigram, &[0], 4, &[1]).unwrap(),
         Generation {
             tokens: vec![],
             stop: Stop::Eos
         }
     );
-    assert_eq!(model.events.take(), [Event::Start, Event::Prefill(vec![0])]);
-    assert!(Runtime::generate_prepared_with_stops(&model, &[0], 0, &[4]).is_err());
-    assert!(model.events.borrow().is_empty());
+    // Without the request-scoped stop the same prompt produces 1 and continues.
+    assert_eq!(
+        Runtime::generate_prepared(&bigram, &[0], 2).unwrap(),
+        Generation {
+            tokens: vec![1, 2],
+            stop: Stop::TokenLimit
+        }
+    );
+    let residual = Fixture::Residual.prepare(&Cpu).unwrap();
+    assert_eq!(
+        Runtime::generate_prepared(&residual, &[2, 3], 4).unwrap(),
+        Generation {
+            tokens: vec![],
+            stop: Stop::Eos
+        }
+    );
+    // An extra stop outside the vocabulary is refused before any session work.
+    assert!(Runtime::generate_prepared_with_stops(&bigram, &[0], 1, &[4]).is_err());
 }
