@@ -1,15 +1,15 @@
 # RUSTILIO Engine
 
-**Our own engine, written in Rust. Borrowed ideas named and checked.**
+**Our own engine, built to run models a different way.**
 
 *Rust Unified Serving and Tensor Inference Layer with Interchangeable Operators.*
 
-RUSTILIO is an independent local inference engine. We wrote its code here, about 24,000 lines of Rust in `src/`, and a lot of its features are our own design. We also reimplemented features we liked in other projects, starting with [Niko1221's Strata](https://github.com/Niko1221/Strata). The long-term goal is to run models larger than your graphics card on hardware you already have. Before making that fast, we are making it exact.
+RUSTILIO is an independent local inference engine written in Rust. The goal is to run models larger than your graphics card on hardware you already have, by placing weights and state across GPU, RAM and SSD. The point is not to outrun another engine or to copy one. It is to run things differently. That placement is still ahead on the [roadmap](#roadmap). The work so far starts where it has to: how the engine reads and keeps model data, and whether what comes out is right.
 
-- **Code written for this project.** The native cache layer, text streaming, command line, local chat API, pack verification and file I/O work are all implemented here. No Strata files, weights, fixtures or kernels are included.
-- **Reimplementations get checked.** Where the native CPU path reimplements [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38), it matches it bit for bit on the pinned Inkling-2-Mini cases it has exercised. The match is how we test our work, not full parity. [Scope and known gaps](#bit-for-bit-parity-and-where-it-stops).
-- **62 reviewed slices.** The native baseline was built one slice at a time, and each passed a separate review before it landed.
 - **Fewer pack reads.** In one controlled run, an opt-in 256 MiB cache cut reads from 5,889 to 5,178 and logical read demand by about 882 MB.
+- **Our own code and design.** About 24,000 lines of Rust in `src/`, including the native cache layer, text streaming, command line, local chat API, pack verification and file I/O work. A lot of the features are our own design, and we reimplemented some we liked in other projects, starting with [Niko1221's Strata](https://github.com/Niko1221/Strata). No Strata files, weights, fixtures or kernels are included.
+- **Output gets checked.** On the pinned Inkling-2-Mini cases it has exercised, the native CPU path produces the same output tokens as a reference built from tagged [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38) CPU code. That is how we test our work on the way to the goal, not full parity. [Scope and known gaps](#what-the-reference-check-covers).
+- **62 reviewed slices.** The native baseline was built one slice at a time, and each passed a separate review before it landed.
 - **Text comes out.** In the pinned demo, a single `!` generates `pip install`, streamed or all at once, from a test file rebuilt from pinned ranges of the real model pack.
 
 **Status: alpha.** It is not yet a supported model runner, and it makes no speed or fit claim. The full 10.47 GB model pack has never been run end to end.
@@ -24,11 +24,9 @@ To try it, [run three CPU fixtures](#quickstart) from a clean checkout. No GPU o
 
 RUSTILIO is not affiliated with or endorsed by these projects. More in [scope and lineage](docs/architecture.md#scope-and-lineage).
 
-## Bit-for-bit parity, and where it stops
+## What the reference check covers
 
-Matching a few words is easy to show. Matching the bits is the harder test.
-
-The reference is tagged Strata v0.2.38 (commit `91eb3c22`). The claim covers the scalar CPU path, on the pinned SQ10 Inkling-2-Mini-Strata cases that were exercised: the native cache layer, the vocabulary head, supplied token IDs, deterministic greedy feedback, and error and reset behavior.
+The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU code. The claim is about output tokens: the native CPU path picks the same ones on the pinned SQ10 Inkling-2-Mini-Strata cases that were exercised.
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values in the chained global-layer traces fall outside the reference criterion; they are [recorded as measured](docs/inkling2-global-prelude.md), not adjusted. Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md).
 
