@@ -1,6 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Device qualification follows recorded safety approval on a stock driver
+<!-- id: device-parity-window-2026-12-26-01 -->
 
 A **qualification run** is every device run other than a supervised fixture-parity device-lane check: any run feeding a P5 gate row, a model-parity, quality or performance claim, every model-workload run and every unattended run. A qualification run SHALL begin only after a recorded safety approval names the approved host, work window, power-cycle authority, watchdog, restart alert and the single-GPU VFIO-only disposable-guest envelope; it SHALL use the pre-provisioned stock vendor driver. Qualification device execution SHALL be single-GPU only, inside a VFIO-only disposable guest on approved dedicated hardware. It SHALL execute the stock fixture gate before any model or performance step. The stock fixture gate SHALL PASS; a missing or nonpassing fixture always stops and no model step follows.
 
@@ -32,3 +33,9 @@ Neither class SHALL install, load, unload or reset a driver or device; both clas
 
 - **WHEN** an off-device test supplies a missing, stale, failed or NOT_RUN stock fixture record
 - **THEN** calibration is blocked before device assignment, the original result is preserved and no model or performance step is dispatched
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| device-parity-window-2026-12-26-01 | RECORD | `docs/BENCH.md` | NOT_RUN - the supervised stock fixture-parity window is recorded, but no executed qualification, model-parity or nvdriver result exists. |

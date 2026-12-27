@@ -1,13 +1,23 @@
 ## ADDED Requirements
 
 ### Requirement: Validate the complete FP32 pipeline layout
+<!-- id: session-resident-activations-01 -->
+
 The backend SHALL prepare only a validated pipeline with an initial linear step, compatible linear widths, and an original-input addition only at its original width.
 
 #### Scenario: Inconsistent internal width
 - **WHEN** a later matrix expects a different width or a skip-add cannot match the original width
 - **THEN** layout construction fails before any backend sees the plan
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| session-resident-activations-01 | PARTIAL | `src/pipeline.rs` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
 ### Requirement: Keep intermediate CUDA activations in the request workspace
+<!-- id: session-resident-activations-02 -->
+
 A prepared CUDA pipeline SHALL keep weights on the device and SHALL allocate private input and layer buffers once per request. A successful evaluation SHALL upload the request input, execute all layers on one stream, and read only the final output.
 
 #### Scenario: Interleaved requests
@@ -20,7 +30,15 @@ A prepared CUDA pipeline SHALL keep weights on the device and SHALL allocate pri
 - **WHEN** CUDA reports an execution error
 - **THEN** fail the evaluation without CPU fallback and do not reuse that workspace
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| session-resident-activations-02 | PARTIAL | `src/pipeline.rs` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+
 ### Requirement: Preserve fixture generation and separate hardware evidence
+<!-- id: session-resident-activations-03 -->
+
 All three prepared fixtures SHALL use the existing shared greedy runtime and retain their CPU token and logit behavior. A CUDA launch SHALL only be recorded as verified after the explicit hardware gate succeeds on an approved GPU.
 
 #### Scenario: Known fixture requests
@@ -30,3 +48,9 @@ All three prepared fixtures SHALL use the existing shared greedy runtime and ret
 #### Scenario: Offline CUDA tooling only
 - **WHEN** PTX compilation or assembly passes without a successful device run
 - **THEN** label the result compilation only and retain hardware validation as a blocker
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| session-resident-activations-03 | PARTIAL | `src/pipeline.rs` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
