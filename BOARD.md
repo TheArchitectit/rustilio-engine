@@ -3,7 +3,7 @@
 | Slice | Alias | State | Holder | Job | Since (UTC) | Waiting on |
 | --- | --- | --- | --- | --- | --- | --- |
 | SL-0001 | P0.1a | accepted |  |  |  |  |
-| SL-0002 | P0.1b | proposed |  |  |  |  |
+| SL-0002 | P0.1b | claimed | scratch-a |  | 2026-12-27T05:08:40Z |  |
 | SL-0003 | P0.2a | accepted |  |  |  |  |
 | SL-0004 | P0.2b | proposed |  |  |  | SL-0002 |
 | SL-0005 | P1.1 | proposed |  |  |  | SL-0002, SL-0004, D-LI-03 |
