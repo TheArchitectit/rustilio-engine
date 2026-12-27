@@ -147,3 +147,91 @@ example text to move and no id minting allowed, whole sentences were moved
 verbatim into the requirement's existing scenario bodies; the requirement
 keeps all of its text and force, and the affected titles overlap the
 SPLIT-NEEDED queue above for the owner's review.
+
+## Split resolution (2026-12-27, owner ruling O-REV-7)
+
+O-REV-7 removed the id-naming blocker, so the queue above was executed. Each
+split keeps the original `### Requirement:` heading and its first behaviour on
+the original id; each split-off requirement carries the moved SHALL wording
+verbatim in requirement prose and its own `#### Scenario:` blocks. New ids
+follow the O-REV-7 scheme (one prefix per change-slug, two-digit index),
+continuing `product-measurement`'s existing `01–04`.
+
+Seventeen of the 22 queued cases were split, minting 35 new requirements:
+
+| Queued case | New id(s) |
+| --- | --- |
+| alpha-releases: Recorded failures are committed append-only in a reviewed change | `alpha-release-discipline-01`, `-02` |
+| alpha-releases: The first recorded failure prevents reactivation | `alpha-release-discipline-03`, `-04` |
+| alpha-releases: Local tooling and tests add no release | `alpha-release-discipline-05` |
+| aiggp-gate-wiring: The boundary gate runs against the declared product-tiers boundary | `evidence-governance-addenda-01`, `-02` |
+| baseline-ledger: Baseline ledger pins the immutable evidence tree and separates reference provenance from snapshots | `product-evidence-01`, `-02` |
+| baseline-ledger: Portfolio manifest and workload contracts declare identity, coverage, quality and performance before results | `product-evidence-03`, `-04` |
+| gate-integrity: Every gate is PASS, FAIL or NOT_RUN with scoped ownership and captured evidence | `product-evidence-05`, `-06`, `-07` |
+| matched-benchmark: Reported performance and quality are distribution-aware and honest | `product-measurement-05` … `-10` |
+| resource-accounting: Tier budgets close before allocation | `product-measurement-11`, `-12` |
+| resource-accounting: Accounting separates physical occupancy from logical demand | `product-measurement-13` |
+| accelerated-inference: Backends are explicitly selected and each is qualified on its own cell | `product-accelerator-01` |
+| accelerated-inference: Real-model device parity precedes any acceleration claim | `product-accelerator-02`, `-03`, `-04` |
+| device-qualification: Device qualification follows recorded safety approval on a stock driver | `product-accelerator-05`, `-06` |
+| device-qualification: Every P5 qualification requires a same-cell alternate-driver pass alongside stock controls | `product-accelerator-07`, `-08` |
+| graph-state: Independent CPU oracle over two owned graphs | `product-core-01` |
+| dense-slice-replay: Text, head and ring boundaries fail closed | `recover-packed-dense-01`, `-02` |
+| qwen36-chat: Pinned Qwen3.6 plain-text chat requests | `qwen36-packed-text-chat-01` |
+
+### Left in the queue, with reason
+
+- **driver-offline-preflight: Explicit pin ordering and fallback decision** —
+  the body is a single compound SHALL sentence. Splitting it requires
+  repeating the subject (`The preflight SHALL …`) for each clause, which is a
+  mechanical reword of the normative sentence, and no test carries a
+  whole-token marker for a split-off id (a named closure cell would be an
+  uncited binding). Left as one requirement; its closure cell now also names
+  `tests/preflight_error_boundary.rs` (task 3).
+- **expansion-qualification: Second graph qualifies through the same runtime** —
+  the P6.2a/P5.2 cross-credit behaviour is one long SHALL sentence with no
+  scenario that isolates it; no placement keeps every body at or under 500
+  characters without trailing a SHALL sentence or inventing a scenario. Left.
+- **qwen36-generation: Real raw-text Qwen3.6 shared generation** — the only
+  SHALL is the single generation sentence; the tolerance, tokenizer and EOS
+  conditions are non-SHALL evidence notes. A note-only requirement would raise
+  a new "no SHALL" warning, so the requirement is left whole.
+- **qwen36-chat-generation: Independently verified packed Qwen3.6 chat
+  feedback** — same shape as the generation case: one SHALL plus non-SHALL
+  tolerance/tokenizer notes. Left.
+- **qwen36-vocabulary-head: Verified real packed head on a raw Qwen3.6 prefix** —
+  one SHALL plus non-SHALL tolerance/tokenizer notes. Left.
+
+### D2-moved requirements outside the queue
+
+These requirements also had a whole SHALL sentence moved into a scenario by
+D2, but they are not in the SPLIT-NEEDED queue and state one recorded
+behaviour; splitting them would require a new scenario or a reworded
+sentence, so they are left for a separate adjudication:
+
+`alpha-releases`: Release gate runs offline on committed HEAD; Release cadence
+counts nonempty first-parent changes; The cadence limit fails closed at the
+threshold; Alpha identities are contiguous first-parent tags; Each release
+records a distinct README summary on its tagged commit.
+`cuda-driver-selection`: The global loader interposition is bounded to one
+exact name. `release-evidence`: Release evidence names the tested cell;
+Deterministic parity and no retry-to-pass; Daily-driver acceptance is measured
+on an owned complete artifact. `residency-policy`: Row gathers resolve checked
+rows without promoting whole tables. `qwen36-prefix`: Exact first four Qwen3.6
+text decoder blocks.
+
+### Ids minted per package and the no-marker finding
+
+`alpha-release-discipline` 01–05; `evidence-governance-addenda` 01–02;
+`product-evidence` 01–07; `product-measurement` 05–13 (continuing 01–04);
+`product-accelerator` 01–08; `product-core` 01; `recover-packed-dense` 01–02;
+`qwen36-packed-text-chat` 01. All new ids are unique and appear once.
+
+Finding: 27 of the 34 touched requirements carried no `<!-- id: -->` marker and
+no `#### Closure` table, contrary to this addendum's "one requirement with one
+id". For those packages the split-off requirements were given slug-scheme ids;
+the original requirements keep their headings and were **not** given invented
+id markers (O-REV-7 mints new ids; it does not re-register existing
+requirements), and no closure row was invented. The audit therefore counts
+only the newly minted ids: 100 → 135 requirements (+35, one per split-off
+requirement), with no existing binding lost.
