@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
+# Plan only: --run is disabled. Execution instructions below are historical.
 # Sprint 03 — VFIO nvdriver evidence checklist and bundle writer.
 #
 # Evidence-only: verifies the built module, firmware and isolation evidence,
 # runs the two gate runs of sprints/03-vfio-nvdriver-experiment.md step 5 (one
 # with RUSTILIO_CUDA_DRIVER=nvdriver asserted, one auto/observed), and writes
 # one bundle per ops/ci/nvdriver-lane/evidence-template.md
-# (04-ci-runner-infra.md §7.6). It NEVER loads, unloads or installs a module
+# (04-ci-runner-infra.md Sec. 7.6). It NEVER loads, unloads or installs a module
 # or firmware — the load step is an operator action in the sprint brief;
 # unload / reboot-fresh appear here only as observed checklist verdicts.
 # Bundle convention, host guard and negatives live in
@@ -18,9 +19,7 @@
 #     firmware path defaults to <nvdriver>/gp10x.fw — the runbook extracts it
 #     inside the nvdriver checkout — never the caller's cwd. Computed hash is
 #     recorded and compared; mismatch = FAIL.
-#   - nvdriver revision 1980a84: `git rev-parse HEAD` recorded; a differing
-#     revision FAILS unless --allow-nvdriver-drift (hard warning + explicit
-#     UNPINNED record). State always recorded (driver.nvdriver_pin_state).
+#   - source provenance is NOT_RUN in a dry run; no static revision qualifies.
 #   - host guard: same as sprint02 — --run refuses unless RUSTILIO_ALLOW_GPU=1
 #     and the hostname match --expect-host / RUSTILIO_EXPECT_HOST; build-host is
 #     hard-denied. --bdf is the expected PCI address and must exist.
@@ -37,7 +36,7 @@
 #   scripts/nvdriver/sprint03-evidence.sh --dry-run [--out DIR] [--bdf BDF]
 #   scripts/nvdriver/sprint03-evidence.sh --run --expect-host HOST --bdf BDF \
 #       --firmware-sha256 <hex64> [--nvdriver DIR] [--module FILE] \
-#       [--firmware FILE] [--allow-nvdriver-drift] [--post-reboot]
+#       [--firmware FILE] [--post-reboot]
 # Exit: 0 pass / dry-run complete, 2 usage, 3 refused, 4 required evidence
 # MISSING, 5 pin/hash/checklist failed, 6 gate run failed, 7 negative failed.
 set -euo pipefail
@@ -48,15 +47,17 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 usage() { sed -n '2,39p' "$0" | sed 's/^# \{0,1\}//'; }
 
-mode=dry out="" module="" firmware="" allow_drift=0 post_reboot=0
-nvdriver="${RUSTILIO_NVDRIVER:-/tmp/nvdriver-src}"
+mode=dry out="" module="" firmware="" post_reboot=0
+nvdriver="${RUSTILIO_NVDRIVER:-${NVDRIVER_SOURCE:-$HOME/nvdriver}}"
 fw_sha="${RUSTILIO_FW_SHA256:-}"
 bdf="${RUSTILIO_EXPECT_BDF:-}"
 expect_host="${RUSTILIO_EXPECT_HOST:-}"
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) mode=dry ;;
-        --run) mode=run ;;
+        --run)
+            printf '%s\n' 'NOT_RUN: device execution on HOLD pending approved VFIO and build provenance' >&2
+            exit 3 ;;
         --out) out="${2:?--out needs a directory}"; shift ;;
         --nvdriver) nvdriver="${2:?--nvdriver needs a path}"; shift ;;
         --module) module="${2:?--module needs a path}"; shift ;;
@@ -64,7 +65,6 @@ while [ $# -gt 0 ]; do
         --firmware-sha256) fw_sha="${2:?--firmware-sha256 needs hex}"; shift ;;
         --bdf) bdf="${2:?--bdf needs a PCI address}"; shift ;;
         --expect-host) expect_host="${2:?--expect-host needs a hostname}"; shift ;;
-        --allow-nvdriver-drift) allow_drift=1 ;;
         --post-reboot) post_reboot=1 ;;
         -h | --help) usage; exit 0 ;;
         *) echo "unknown argument: $1 (use --help)" >&2; exit 2 ;;
@@ -165,26 +165,11 @@ else
     [ "$mode" = run ] && REQUIRED_MISSING="$REQUIRED_MISSING firmware_file"
 fi
 
-# nvdriver revision pin 1980a84 (prefix match); drift FAILS unless allowed
-nvd_head=$(git -C "$nvdriver" rev-parse HEAD 2>/dev/null || echo unknown)
-nvd_pin_state=PINNED
-case "$nvd_head" in
-    "$NVD_PIN"*) ;;
-    *)
-        if [ "$allow_drift" -eq 1 ]; then
-            nvd_pin_state=UNPINNED
-            echo "WARNING (hard): nvdriver HEAD $nvd_head != pin $NVD_PIN; recorded UNPINNED because --allow-nvdriver-drift was given" >&2
-        else
-            nvd_pin_state=PIN_MISMATCH
-            pin_rc=5
-        fi
-        ;;
-esac
-verdict_row "$out/preflight.txt" nvdriver_rev \
-    "$([ "$nvd_pin_state" = PINNED ] && echo OK || echo "$nvd_pin_state")" \
-    "head=$nvd_head pin=$NVD_PIN allow_drift=$allow_drift"
-
+# Dry plans cannot qualify a driver or an installed module.
 gate_rc=0 neg_rc=0
+nvd_head=NOT_RUN nvd_pin_state=NOT_RUN
+verdict_row "$out/preflight.txt" nvdriver_rev NOT_RUN "requires live rebuild provenance"
+
 if [ "$mode" != run ]; then
     capture_common "$out" "$purpose" "$started"
     for n in rustilio-ptx.txt check-cuda.log check-cuda.rc negative.log; do

@@ -2,13 +2,13 @@
 # Shared evidence-bundle helpers for the nvdriver sprint harnesses. Sourced by
 # scripts/nvdriver/sprint02-baseline.sh and sprint03-evidence.sh; never run it
 # directly. SPLIT (AIGGP 300 soft / 500 hard lines per .sh,
-# 05-spec-guardrails-aiggp.md §6 / R-10 "split, not override"): both sprint
+# 05-spec-guardrails-aiggp.md Sec. 6 / R-10 "split, not override"): both sprint
 # scripts share the bundle shape, host guard and negative tests, so those live
 # here and each caller stays under the 300-line soft limit.
 #
 # BUNDLE CONVENTION: each script writes into `--out <dir>` (default
 # ./evidence/<date>-<purpose>/) and always carries the full file list from
-# ops/ci/nvdriver-lane/evidence-template.md (= 04-ci-runner-infra.md §7.6); a
+# ops/ci/nvdriver-lane/evidence-template.md (= 04-ci-runner-infra.md Sec. 7.6); a
 # capture that could not run writes a MISSING/NOT_RUN verdict line instead of
 # output (captures are individually non-fatal). sha256sums.txt covers every
 # other file. Host identity (hostname, GPU serial, GPU UUID) appears only as
@@ -17,9 +17,8 @@
 PARITY_LINE='CUDA parity PASS (atol=1e-5, rtol=1e-5)' # src/main.rs:176, whole line
 ATOL='1e-5' # src/main.rs check_cuda / src/lib.rs check_parity tolerances
 RTOL='1e-5'
-NVD_PIN='1980a84' # nvdriver revision pin (sprint 03; 04-ci-runner-infra.md §6.4)
 
-# The exact §7.6 bundle file list; nothing else belongs in the bundle.
+# The exact Sec. 7.6 bundle file list; nothing else belongs in the bundle.
 BUNDLE_FILES=(
     meta.json preflight.txt toolchain.txt nvidia-smi-L.txt nvidia-smi-q.xml
     hwmon.tsv lsmod.txt modinfo.txt module-parameters.txt dmesg-tail.txt
@@ -188,7 +187,7 @@ write_sha256sums() { # authoritative manifest over every other bundle file
     done
 }
 
-fill_bundle_shape() { # every §7.6 name still absent gets a NOT_RUN placeholder
+fill_bundle_shape() { # every Sec. 7.6 name still absent gets a NOT_RUN placeholder
     local out="$1" reason="$2" n
     for n in "${BUNDLE_FILES[@]}"; do
         [ -e "$out/$n" ] || placeholder "$out/$n" "$reason"
