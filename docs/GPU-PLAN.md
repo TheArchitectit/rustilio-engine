@@ -6,6 +6,22 @@ step, driver install or load, build, model run, download, CI dispatch or commit,
 and it changes no OpenSpec gate or requirement. Everything not already measured
 elsewhere stays a hypothesis.
 
+**Product scope.** Product inference is GPU-only on open GGUF weights, with RAM
+and SSD as staging tiers inside a run. The CPU path is the test phase only —
+fixtures, prototypes and the independent oracle — and is never a product
+backend, serving mode or fallback. The CPU oracle is the comparison reference
+for a device run, not a substitute deliverable for one.
+
+**Rebuild identity.** Every build, test or oracle command in this plan runs as
+one wrapped rebuild, `python3 -B scripts/rebuild.py -- COMMAND`
+([CONTRIBUTING.md](../CONTRIBUTING.md#before-every-rebuild)). The wrapper
+requires the latest canonical nvdriver tip and the latest official stable Rust
+at run start and re-verifies both after the command; neither is a permanent pin.
+The nvdriver source is an explicit per-session full clean clone exported as
+`NVDRIVER_SOURCE`. A check names the source tree only: the source, the built and
+installed module and the running module are distinct, and a source PASS supports
+no claim about a loaded module.
+
 Evidence-class labels in this plan are exactly four — measured, inspected,
 inferred and unverified. `NOT_RUN` is a gate disposition, never an evidence class
 (O-REV-4, owner ruling 2026-12-25). Tracked text here is sanitized: host
@@ -84,8 +100,10 @@ python3 -B scripts/check-nvdriver.py --verify-only --expect <run-start-sha>
   different driver. It implies `--verify-only`.
 - The source is `--source PATH` when given, otherwise `$NVDRIVER_SOURCE`, then
   the default clone at `~/nvdriver`. That default is not a separately configured
-  or approved checkout; point the gate at a dedicated clone, never a shared
-  worktree or another project's copy.
+  or approved checkout; the policy is an explicit per-session full clean clone
+  exported as `NVDRIVER_SOURCE`, separate from the engine checkout — never a
+  shared worktree or another project's copy. A source PASS names the source
+  tree only, not an installed or running module.
 - Exit 0 (`PASS`) is the only green result; exit 1 is `FAIL` (drift, dirty or
   diverged clone, non-fast-forward refresh, wrong origin, advanced checkout); exit
   2 is `NOT_RUN` (missing git, timeout, unreachable upstream). There is no skip,
@@ -144,9 +162,18 @@ says so, not a single chain:
 - **P5.1b** needs P5.1a PASS, P1.1 identity, the P1.2 CPU reference for that
   graph, P3.2a admission, and P4.1 plus the calibration backend.
 - **P5.2** needs P5.1b PASS, P4 and P1.2.
-- Open gates D-LI-02 (primary/second graph), D-LI-04 (admission/context tier),
-  D-LI-05 (GPU host) and D-LI-06 (GPU release envelope) keep their defaults until
-  decided; D-LI-07 keeps the alternate driver an independent HOLD.
+- **P6.1** needs a same-cell P5.2 GPU qualification: a P5.2 PASS recorded in the
+  same qualification cell is mandatory before P6.1. A P5.2 result from another
+  cell never discharges it (D-REV-3), and P5.2 itself still needs the
+  independent stock P5.1a/b controls and a current same-cell nvdriver PASS
+  (D-REV-4), in addition to, never replaced by, the alternate result.
+- Open gates D-LI-02 (primary/second graph), D-LI-04 (admission/context tier)
+  and D-LI-05 (GPU host) keep their defaults until decided; D-LI-07 keeps the
+  alternate driver an independent HOLD. D-LI-06 (GPU release envelope) is
+  resolved for the GPU requirement only (2026-12-27, recorded in
+  `openspec/changes/local-inference-2026/`): every release claim includes the
+  GPU envelope and requires measured P5 including the same-cell P5.2 primary
+  before P6.1, with no CPU product path; this plan grants no approval itself.
 
 The stock P5.1a/b controls remain mandatory and are never replaced by any
 alternate result. Every P5 qualification additionally requires a current
@@ -161,10 +188,13 @@ neither result is cross-credited to the other.
 Requirement id: p5-nv-01, p5-nv-02, p5-nv-04, p5-nv-05 (registered 2026-12-27).
 
 The second graph is split between two gates under O-REV-1 (owner ruling
-2026-12-25): P5.2 owns device-path second-graph qualification and P6.2a owns the
-release-envelope second-graph qualification (CPU/runtime contract). Each records
-its own evidence, neither cross-credits the other, and with no device claim the
-P5.2 row stays `NOT_RUN`.
+2026-12-25): P5.2 owns device-path second-graph qualification and P6.2a owns a
+separate release-envelope second-graph qualification on the GPU product path
+against the independent CPU oracle. Each records its own evidence, neither
+cross-credits the other, and with no device claim the P5.2 row stays `NOT_RUN`.
+Product inference is GPU-only on open GGUF; the CPU side is test-phase
+infrastructure only (fixtures, prototypes and the oracle), never a CPU product
+backend, serving path or fallback (RAM/SSD staging is allowed).
 
 ## Prioritized plan
 
@@ -362,11 +392,13 @@ boundary.
 This plan records priority only. It does not grant or imply: D-4 (hardware
 `NOT_RUN` owner/expiry), D-5 (lane promotion), D-6 (archive), D-LI-05 (GPU host,
 window, safety), D-LI-06 (GPU release envelope), or D-LI-07 (driver stays an
-independent HOLD) — all of which currently default to "no device run / keep
-HOLD". It does not approve the alternate-driver contract and confers no authority
-on that contract. A G3 pass does not lift the D-LI-07 HOLD; only a separate owner
-decision does. Enabling the inert workflow and any safety or provisioning change
-are separate reviewed steps.
+independent HOLD). D-4, D-5, D-6, D-LI-05 and D-LI-07 currently default to "no
+device run / keep HOLD"; D-LI-06 is resolved for the GPU requirement only in
+`openspec/changes/local-inference-2026/` (2026-12-27) and still receives no
+approval from this plan. It does not approve the alternate-driver contract and
+confers no authority on that contract. A G3 pass does not lift the D-LI-07 HOLD;
+only a separate owner decision does. Enabling the inert workflow and any safety
+or provisioning change are separate reviewed steps.
 
 ### Decision-ID crosswalk
 

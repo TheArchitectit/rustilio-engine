@@ -30,6 +30,12 @@ claim cannot be assembled from a prototype.
   beyond-memory tests. The 38.58 GB Qwen4 base is a header-complete candidate
   that requires no extra trunk. Loader support is not a selection criterion and
   no asset is acquired.
+- Fix the product-inference boundary: product inference is GPU-only on open
+  GGUF. The CPU is a test phase only — fixtures, prototypes and the independent
+  same-artifact oracle — with no CPU product backend, serving path or fallback;
+  RAM and SSD staging remain allowed. D-LI-06 is resolved for the GPU
+  requirement: every release claim includes the GPU envelope, so measured P5
+  including the same-cell P5.2 primary qualification is mandatory before P6.1.
 - Declare workload contracts and tri-state gates before implementation:
   deterministic quality parity against an independent same-artifact reference,
   separately scored task/tool quality and logits, performance targets before
@@ -102,17 +108,21 @@ Phase P5 — product accelerator:
 - `device-qualification`: P5.1a attempts the stock fixture on a qualified device
   with no support assumed and stops on a missing or nonpassing fixture; P5.1b
   matches a real Qwen3.8 2B Q6_K calibration path to its P1.2 CPU reference.
-- `accelerated-inference`: interchangeable backend contract with no silent CPU
+- `accelerated-inference`: GPU-only backend contract with no silent CPU
   fallback; P5.2 adds general backend coverage, measured transfer, an explicit
-  multi-device split plan, the primary and rollback.
+  multi-device split plan, the primary and rollback. The same-cell P5.2 primary
+  qualification is mandatory before P6.1.
 
 Phase P6 — product release:
 
-- `release-readiness`: a daily-usable large owned model as a P6.1 one-model
-  milestone, with quality, tool, error, sustained performance, packaging and
-  operator controls.
-- `expansion-qualification`: P6.2a proves a distinct second graph, mandatory for
-  any platform claim; P6.2b keeps native containers, vision embedding parity,
+- `release-readiness`: a daily-usable large owned model on the GPU product path
+  as a P6.1 one-model milestone, with the measured P5 result including the
+  same-cell P5.2 primary, quality, tool, error, sustained performance, packaging
+  and operator controls.
+- `expansion-qualification`: P6.2a proves a distinct second graph in a separate
+  release-envelope rerun on the GPU product path against the independent CPU
+  oracle, mandatory for any platform claim and with no credit from P5.2's
+  second graph; P6.2b keeps native containers, vision embedding parity,
   speculative verifier-only differential, wider product surfaces and
   multi-device separate, each gated independently.
 

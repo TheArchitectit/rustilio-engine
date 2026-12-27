@@ -41,7 +41,7 @@ not a claim that it moves.
 | INF-05 | Dense/MoE, hybrid paths, placement across GPU, RAM and SSD | Foundation only | `graph-state`, `residency-policy` | P1.2 hybrid graph; P4.2 exercised placement |
 | INF-06 | Lossless speculative drafting and structured/pattern fast paths | Open | `expansion-qualification` | P6.2 verifier-only differential and draft invariance |
 | INF-07 | Parallel serving, scheduling, fit/reject limits, multi-GPU roles | Open | `request-lifecycle`, `resource-accounting`, `accelerated-inference` | P2.2 bounds; P3.2a admission; P5.2 split plan |
-| DEV-01 | NVIDIA CUDA generations, Linux/Windows, DGX Spark/ARM64 | Hardware open | `device-qualification`, `accelerated-inference` | P5.1a stock fixture identity (no support claim); P5.1b calibration parity; P5.2 envelope and primary |
+| DEV-01 | NVIDIA CUDA generations, Linux/Windows, DGX Spark/ARM64 | Hardware open | `device-qualification`, `accelerated-inference` | P5.1a stock fixture identity (no support claim); P5.1b calibration parity; P5.2 envelope, split plan and the same-cell primary qualification mandatory before P6.1 |
 | DEV-02 | AMD HIP on listed systems | Open | `expansion-qualification` | P6.2 separate device gate; no device plan here |
 | DEV-03 | Intel Arc SYCL and Apple Silicon Metal | Open | `expansion-qualification` | P6.2 separate device gate; no device plan here |
 | API-01 | OpenAI Chat Completions/Responses, Anthropic Messages, count-token; stream/non-stream, usage/errors | Local answer-only slice | `text-contract` | P2.1 SSE/JSON differential and declared route limits |
@@ -99,7 +99,7 @@ The `release-evidence` capability applies to every P6 disposition:
 | Release evidence names the tested cell | P6.1 and every P6.2a/P6.2b expansion |
 | Evidence classes are explicit and never conflated | All claims in the bundle |
 | Deterministic parity and no retry-to-pass | P1.2, P6.1 and every P6.2a/P6.2b cell |
-| Daily-driver acceptance is measured on an owned complete artifact | P6.1 one-model milestone; a matched owned reference is required and its absence is NOT_RUN (workflow BLOCKED) with a named blocker, owner and expiry |
+| Daily-driver acceptance is measured on an owned complete artifact | P6.1 one-model milestone; a matched owned reference is required and its absence is NOT_RUN (workflow BLOCKED) with a named blocker, owner and expiry; P6.1 also requires measured P5 including the same-cell P5.2 primary on the GPU product path (D-LI-06 resolved) |
 | Expansion qualifications are independently gated | P6.2a second graph is mandatory for a platform claim; each P6.2b expansion is separate |
 | Release evidence contains no private or secret material | Every bundle handed to review |
 
@@ -107,11 +107,16 @@ The `release-evidence` capability applies to every P6 disposition:
 
 - No row above is marked complete. Baseline state is quoted; planned gates are
   future work.
-- P6.1 is a one-model milestone. A platform claim additionally requires P6.2a's
-  second graph; no P6.2b expansion can substitute for it.
+- P6.1 is a GPU-only one-model milestone and requires measured P5 including the
+  same-cell P5.2 primary qualification; product inference is GPU-only on open
+  GGUF, and the CPU is a test-phase oracle only with no CPU product backend,
+  serving or fallback (D-LI-06 resolved for the GPU requirement). A platform
+  claim additionally requires P6.2a's second graph, re-run in its own release
+  envelope on the GPU product path against the independent CPU oracle with no
+  P5.2 second-graph credit (O-REV-1); no P6.2b expansion can substitute for it.
 - Any miss is FAIL immediately. No retry-to-pass; a changed experiment is
   recorded separately with the earlier result retained. No D-LI decision is
-  assumed.
+  assumed except D-LI-06's GPU-requirement resolution.
 - Every gate result is PASS, FAIL or NOT_RUN. BLOCKED is workflow status only
   and maps to NOT_RUN with a named blocker, owner and expiry; no owner, reason
   or expiry is invented.

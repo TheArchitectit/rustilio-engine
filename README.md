@@ -4,7 +4,7 @@
 
 *Rust Unified Serving and Tensor Inference Layer with Interchangeable Operators.*
 
-RUSTILIO is an independent local inference engine written in Rust. The goal is to run models larger than your graphics card on hardware you already have, by placing weights and state across GPU, RAM and SSD. The point is not to outrun another engine or to copy one. It is to run things differently. That placement is still ahead on the [roadmap](#roadmap). The work so far starts where it has to: how the engine reads and keeps model data, and whether what comes out is right.
+RUSTILIO is an independent local inference engine written in Rust. The goal is to run models larger than your graphics card on hardware you already have, by placing weights and state across GPU, RAM and SSD. Product inference is **GPU-only on open GGUF** weights; RAM and SSD are staging tiers inside a run. The CPU path is the test phase only — fixtures, prototypes and the independent oracle — never a product backend, serving mode or fallback. The point is not to outrun another engine or to copy one. It is to run things differently. That placement is still ahead on the [roadmap](#roadmap). The work so far starts where it has to: how the engine reads and keeps model data, and whether what comes out is right.
 
 - **Fewer pack reads.** In one controlled run, an opt-in 256 MiB cache cut reads from 5,889 to 5,178 and logical read demand by about 882 MB.
 - **Our own code and design.** About 24,000 lines of Rust in `src/`, including the native cache layer, text streaming, command line, local chat API, pack verification and file I/O work. A lot of the features are our own design, and we reimplemented some we liked in other projects, starting with [Niko1221's Strata](https://github.com/Niko1221/Strata). No Strata files, weights, fixtures or kernels are included.
@@ -30,8 +30,12 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
   the same artifact (reference-side only; not an engine claim).
 - The engine still runs no owned model end-to-end. The full 10.47 GB pack has
   still never been run. No speed or fit claim is made.
+- Product inference is GPU-only on open GGUF. The CPU work is test-phase
+  evidence (fixtures, prototypes, the independent oracle); no CPU product
+  backend, serving mode or fallback is planned. A same-cell P5.2 GPU
+  qualification is mandatory before any P6.1 release row.
 
-To try it, [run three CPU fixtures](#quickstart) from a clean checkout. No GPU or model download needed.
+To try it, [run three CPU fixtures](#quickstart) from a clean checkout. No GPU or model download needed. Every rebuild is one wrapped run; see [Before every rebuild](CONTRIBUTING.md#before-every-rebuild).
 
 ## Where the ideas come from
 
@@ -55,6 +59,10 @@ For each of the 62 slices, the reviewer replayed the change on the exact accepte
 
 ## What it does today
 
+All of the CPU items below are test-phase evidence (fixtures, prototypes and the
+independent oracle), not product serving; the product target is GPU-only on open
+GGUF.
+
 - **Runs from input to streamed text.** Give it token IDs or raw text. The engine runs the native cache layer, scores the next token, feeds it back and can stream text as it arrives. One-shot and streaming commands run from a file-backed model pack.
 - **CPU fixtures from a clean checkout.** Three small integer models share one runtime and backend contract.
 - **Other bounded CPU slices.** Pinned Qwen3.6 ranges generate short continuations and stream them over a loopback chat API. SmolLM2 135M is checked token by token against an independent FP32 reference.
@@ -75,17 +83,17 @@ These count how the engine asks for data. They are not measurements of disk traf
 
 ## Quickstart
 
-Linux x86-64. The recorded runs use Rust `1.100.1`, which is not an enforced minimum. No GPU, CUDA libraries or model download is needed.
+Linux x86-64. The recorded runs used Rust `1.100.1`; it is not a pin or an enforced minimum — a rebuild takes the current official stable Rust and the latest canonical nvdriver identity through the wrapper. Set up the [per-session clean clone and writable toolchain](CONTRIBUTING.md#before-every-rebuild) first. No GPU, CUDA libraries or model download is needed.
 
 ```sh
 git clone https://github.com/TheArchitectit/rustilio-engine.git
 cd rustilio-engine
 
-cargo test --locked
+python3 -B scripts/rebuild.py -- cargo test --locked
 
-cargo run --locked -- run cpu bigram
-cargo run --locked -- run cpu residual
-cargo run --locked -- run cpu contextual
+python3 -B scripts/rebuild.py -- cargo run --locked -- run cpu bigram
+python3 -B scripts/rebuild.py -- cargo run --locked -- run cpu residual
+python3 -B scripts/rebuild.py -- cargo run --locked -- run cpu contextual
 ```
 
 Expected output:
@@ -96,16 +104,9 @@ backend=cpu model=residual tokens=[2, 1] stop=Eos
 backend=cpu model=contextual tokens=[1] stop=Eos
 ```
 
-These are fixture integers, not text. Dependencies are fetched on the first build.
+These are fixture integers, not text, and the CPU path is the test phase only. Dependencies are fetched on the first build.
 
-Native text generation is opt-in and needs your own `.strata` pack and the pinned tokenizer:
-
-```sh
-cargo run --locked --release --features strata-native-index,inkling2-tokenizer -- \
-  native-text <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>
-```
-
-Use `native-text-stream` to stream. Read [the native path notes](docs/inkling2-native-index.md) first: the reader does not hash every weight byte, so verify your pack separately.
+Other examples are documented in their own guides and run through the same `python3 -B scripts/rebuild.py -- COMMAND` wrapper: the bounded [SmolLM2](docs/smollm2.md) and [Qwen3.6 GGUF](docs/qwen36-gguf.md) test-phase gates; the [native `.strata` path notes](docs/inkling2-native-index.md), a test-phase reference that is not the product format; and the full local pass in [the Claude Code guide](docs/claude-code.md). The native reader does not hash every weight byte, so verify your pack separately.
 
 ## Why this is hard
 
@@ -113,25 +114,33 @@ One target, Qwen4-35B-A3B, is a single 38.58 GB file. It does not fit in 16 GiB.
 
 ## Roadmap
 
+Product inference is GPU-only on open GGUF; a CPU pack run below is an independent oracle gate for that path, never a product mode.
+
 1. Finish evaluating the head-tile work.
-2. Run the full 10.47 GB pack on CPU against the reference.
+2. Run the full 10.47 GB pack on CPU as an independent oracle check against the reference.
 3. Define and review the [evidence rules for the next milestone](docs/ALPHA.md).
 4. Verify the device path on named hardware, against the CPU baseline. See the [GPU plan](docs/GPU-PLAN.md).
-5. Tiered placement of weights and state across GPU, RAM and SSD, long context and multi-device work, each measured before it is claimed.
+5. Tiered placement of weights and state across GPU, RAM and SSD, long context and multi-device work, each measured before it is claimed, with a same-cell P5.2 GPU qualification mandatory before any P6.1 release row.
 
 ## How the work is run
 
 Integrate code only on `main`. Before starting a slice, read the
 [collaboration guide](openspec/COLLABORATION.md) and run `python3 scripts/claims-status.py`.
-The protected `slice-ledger` stores live events, not a second codebase.
+The protected `slice-ledger` stores live events, not a second codebase. Each
+person or session owns a clean checkout, its claim, a writable Rustup and Cargo
+home, a per-session `NVDRIVER_SOURCE` clone and its own target directory. Before
+every rebuild, follow [Before every rebuild](CONTRIBUTING.md#before-every-rebuild):
+`python3 -B scripts/rebuild.py -- COMMAND` wraps the whole run and requires the
+latest canonical nvdriver tip and latest official stable Rust at run start and
+again after the command.
 
 Changes are written as [OpenSpec](https://github.com/Fission-AI/OpenSpec) packages before they are built. The [Agent Guardrails Template](https://github.com/TheArchitectit/agent-guardrails-template) supplies the working rules for agent-written code: separate writer and auditor sessions, evidence labels and fail-closed gates. The [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework) checks the tree against them.
 
-A gate that cannot run reports `NOT_RUN` with its blocker, never PASS. Enforcement is not complete. The [topology hygiene gate](docs/TOPOLOGY-HYGIENE.md) keeps infrastructure names out of commits.
+A gate that cannot run reports `NOT_RUN` with its blocker, never PASS. Enforcement is not complete; CI is wired but unenrolled and unproven, so a green workflow is not evidence until its report lines exist. The [topology hygiene gate](docs/TOPOLOGY-HYGIENE.md) keeps infrastructure names out of commits.
 
 ## Ways to help
 
-- Run `bash scripts/check-local.sh` and report your toolchain and the exact output, pass or fail.
+- Run `python3 -B scripts/rebuild.py -- bash scripts/check-local.sh` and report your toolchain identities and the exact output, pass or fail.
 - Take one bounded evidence check from `scripts/` and record the result.
 - Find a sentence in the docs that claims more than its evidence and fix its label.
 

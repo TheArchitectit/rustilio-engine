@@ -20,15 +20,22 @@ infrastructure operator, and the Containerfile leaves it as an `ARG` with a
 comment saying so. A pin with no named source is a bug in this file, not a value
 to guess.
 
+The Rust toolchain is the exception that proves the rule: it is not a permanent
+pin at all. `scripts/rebuild.py` resolves the official live stable release at
+run start and passes numeric `RUST_VERSION`, full 40-hex `RUST_COMMIT` and
+Cargo's distinct full 40-hex `CARGO_COMMIT` as build args. The Containerfile
+has no defaults, so a build without them fails closed. Every non-Rust pin below
+is unchanged.
+
 ## Contract table
 
 | Tool | Pin and source | Why it is here | Fail-closed assertion (Containerfile) |
 | --- | --- | --- | --- |
 | Base distro | Debian 13 (`ARG BASE_IMAGE=debian:13-slim`); digest is UNSET-OPERATOR | Root filesystem and apt source for the toolchain below | `test -r /etc/debian_version`; `/etc/debian_version` matches `13*` |
-| Rust toolchain | **1.100.1** — `README.md:23`, `CONTRIBUTING.md:169`, `docs/research/alternate-driver-support/04-ci-runner-infra.md:126` | Every `cargo` gate and the release build | `rustc --version` contains `rustc 1.100.1 ` |
-| rustfmt | component of 1.100.1 | `cargo fmt --all -- --check` | `rustup component list --installed` has `rustfmt-*` |
-| clippy | component of 1.100.1 | `cargo clippy ... -D warnings` | `rustup component list --installed` has `clippy-*` |
-| rust-src | component of 1.100.1 | `--all-features` build surface and no_std build paths in `cuda/` | `rustup component list --installed` has `rust-src` |
+| Rust toolchain | **Per-run official stable** — numeric `RUST_VERSION`, full rustc `RUST_COMMIT` and Cargo's distinct full `CARGO_COMMIT`, resolved from the official live `channel-rust-stable.toml` by `scripts/rebuild.py` and passed as build args; no defaults and no permanent Rust version in the tree | Every `cargo` gate and the release build, at the exact toolchain the run resolved | Version and both 40-hex commits are rejected if malformed; `rustc -Vv` matches rustc's release/commit, `cargo -Vv` matches the toolchain release and Cargo's own commit, and rustfmt/Clippy report rustc's commit; `RUSTUP_TOOLCHAIN` is exact |
+| rustfmt | component of the per-run stable toolchain above | `cargo fmt --all -- --check` | `rustup component list --installed` has `rustfmt-*`; `rustfmt --version` reports the run commit |
+| clippy | component of the per-run stable toolchain above | `cargo clippy ... -D warnings` | `rustup component list --installed` has `clippy-*`; `cargo clippy --version` reports the run commit |
+| rust-src | component of the per-run stable toolchain above | `--all-features` build surface and no_std build paths in `cuda/` | `rustup component list --installed` has `rust-src` |
 | Rust target | `x86_64-unknown-linux-gnu` | Default host target; the lane is Linux x86-64 | `rustc --print target-list` contains the target |
 | build-essential (`cc`, `make`, `ld`) | distro package (Debian) | Linking every crate; `cudarc`/`libloading` link C objects even without CUDA libs | `test -x "$(command -v cc)"` |
 | pkg-config | distro package | System-library discovery for build scripts | `test -x "$(command -v pkg-config)"` |
@@ -82,10 +89,19 @@ blocker.
 The architect asked specifically that the fleet image carry the engine's full
 Rust requirements. In full:
 
-- **Toolchain 1.100.1**, installed through rustup with an explicit toolchain
-  argument (not `stable`), and asserted in `rustc --version` at build time. The
-  recorded runs use 1.100.1 (`README.md:23`, `CONTRIBUTING.md:169`); it is a
-  working pin, not an enforced minimum.
+- **Toolchain: the exact per-run official stable release.** No permanent Rust
+  version is pinned here. `scripts/rebuild.py` fetches the official live
+  `channel-rust-stable.toml` (and its `.sha256`), probes the actual toolchain
+  (`rustc -Vv`, `cargo -Vv`, `rustfmt`, Clippy) and exports numeric
+  `RUST_VERSION`, rustc's full `RUST_COMMIT` and Cargo's own full
+  `CARGO_COMMIT` (from `pkg.cargo.version`, not `pkg.cargo.git_commit_hash`).
+  The operator passes all three with `--build-arg RUST_VERSION --build-arg
+  RUST_COMMIT --build-arg CARGO_COMMIT`. The Containerfile validates them
+  before interpolation, installs that exact toolchain through rustup, asserts
+  `rustc -Vv` and `cargo -Vv` against their respective identities, and sets
+  `RUSTUP_TOOLCHAIN` to the exact installed toolchain so a stale
+  `rust-toolchain.toml` cannot select another one. Recorded runs that named an
+  earlier version are history, not pins.
 - **Components**: `rustfmt`, `clippy`, `rust-src`. `rustfmt` and `clippy` back
   the two lint-format gates; `rust-src` backs the all-features and no_std build
   surface under `cuda/`.
@@ -102,8 +118,9 @@ Rust requirements. In full:
   NVRTC, `nvidia-smi` — is out of scope here and lives only in the GPU layer
   (`ops/ci/nvdriver-lane/Containerfile`, which stages NVRTC 12.8 and the stock
   580 userspace over this tag). This image therefore proves the engine *builds*
-  with CUDA and the CPU reference passes; it does not prove a device loads or GPU
-  parity holds.
+  with CUDA and the CPU test-phase reference passes; product inference is
+  GPU-only, so this does not create a CPU product backend, serving path or
+  fallback, and it does not prove a device loads or GPU parity holds.
 
 ## UNSET-OPERATOR values (not invented here)
 
@@ -111,7 +128,8 @@ Rust requirements. In full:
 | --- | --- | --- |
 | Base image digest (`BASE_IMAGE`) | UNSET-OPERATOR | Pass a digest-pinned image (`debian@sha256:...`); this file pins the release (`13`) only |
 | `python3` version | UNSET-OPERATOR | Follows the base distro; pin the distro digest to pin it |
-| rustup-init version | UNSET-OPERATOR | Bootstrapped from `sh.rustup.rs`; the toolchain it installs is pinned to 1.100.1 and asserted |
+| rustup-init version | UNSET-OPERATOR | Bootstrapped from `sh.rustup.rs`; the toolchain it installs is the per-run `RUST_VERSION` and is asserted against `RUST_COMMIT` |
+| `RUST_VERSION` / `RUST_COMMIT` / `CARGO_COMMIT` | Per-run build args | Exported by `scripts/rebuild.py` from the official live stable manifest and tool probes; rustc and Cargo commits are distinct fields, never permanent pins and no defaults in the Containerfile |
 | AIGGP clone commit integrity | Operator check | The build context `aiggp/` must be `git rev-parse HEAD` == `3990af58bf649cff9b334025f81f38b182135d25` before build; the Containerfile asserts the directory is present and non-empty, not its provenance |
 
 ## Notes on scope
@@ -121,4 +139,10 @@ Rust requirements. In full:
   (`PREVENT-SUB-001`; `CONTRIBUTING.md:192-193`).
 - This definition is reviewable text. It claims no built image, no provisioned
   runner and no green gate; it is the requirement set the operator builds
-  against.
+  against. No image build has been run at this head: the build stays `NOT_RUN`
+  until the rebuilt wrapper supplies both live identities and the operator
+  builds.
+- 21 fail-closed contract rows are retained. The Rust toolchain, `rustfmt`,
+  `clippy` and `rust-src` rows are the per-run release above; every non-Rust
+  pin (Node, gitleaks and its SHA-256, openspec, typescript, the AIGGP commit,
+  the Rust target, Debian 13) is unchanged.

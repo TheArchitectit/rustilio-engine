@@ -30,6 +30,13 @@ a merge candidate. P0.1 records the per-file disposition for every overlap.
 - **Not a loader project:** an asset is chosen for the graph, state budget and
   failure mode it forces, never because a parser accepts it. Existing local
   models drive the design; no asset is downloaded or assumed complete.
+- **GPU-only product inference (2026-12-27 policy).** Product inference runs
+  only on a qualified GPU backend over open GGUF. The CPU is a test phase only:
+  fixtures, prototypes and the independent same-artifact oracle. There is no
+  CPU product backend, no CPU serving path and no CPU fallback; RAM and SSD
+  staging (tiering across GPU memory, RAM and SSD) remains allowed. D-REV-4's
+  independent stock and same-cell nvdriver controls, the single-GPU VFIO-only
+  safety envelope and the hardware/driver HOLD (H1) are unchanged.
 
 ## Phase architecture
 
@@ -40,8 +47,8 @@ a merge candidate. P0.1 records the per-file disposition for every overlap.
 | P2 product loopback | `text-contract`, `request-lifecycle` | Templates, stops, reasoning, tools, malformed input, SSE/JSON differential, overlap, cancellation, isolation, queue bounds | Golden traces and bounded lifecycle behaviour |
 | P3 product measurement | `resource-accounting`, `matched-benchmark` | Resource algebra, counters, long-context steps, declared methodology, cold/warm, TTFT, percentiles, comparable cells | Measured budget and paired results with raw samples |
 | P4 product efficiency | `packed-operators`, `residency-policy` | Packed layouts, kernel conformance, heterogeneous quants, GPU/RAM/SSD policy, read-ahead, spill, fail-before-allocation | Packed operator parity and an exercised tier plan |
-| P5 product accelerator | `device-qualification`, `accelerated-inference` | P5.1a attempts the stock fixture on a qualified device with no support assumed; P5.1b matches a real Qwen3.8 2B Q6_K calibration path to its CPU reference; P5.2 adds general backend coverage, transfer measurement, multi-device split plan and the daily primary | P5.1a stock fixture matches CPU on a qualified device; P5.1b calibration path matches its CPU reference |
-| P6 product release | `release-readiness`, `expansion-qualification` | P6.1 is a one-model daily release; P6.2a makes a distinct second graph mandatory for any platform claim; P6.2b keeps every other expansion separate; sustained gates, packaging, controls | Ratified release evidence bundle |
+| P5 product accelerator | `device-qualification`, `accelerated-inference` | P5.1a attempts the stock fixture on a qualified device with no support assumed; P5.1b matches a real Qwen3.8 2B Q6_K calibration path to its CPU reference; P5.2 adds general backend coverage, transfer measurement, multi-device split plan and the same-cell daily primary qualification | P5.1a stock fixture matches CPU on a qualified device; P5.1b calibration path matches its CPU reference; P5.2 same-cell primary qualification (mandatory before P6.1) |
+| P6 product release | `release-readiness`, `expansion-qualification` | P6.1 is a GPU-only, one-model daily release that requires measured P5 including the same-cell P5.2 primary; P6.2a makes a distinct second graph mandatory for any platform claim through a separate release-envelope rerun on the GPU product path against the independent CPU oracle; P6.2b keeps every other expansion separate; sustained gates, packaging, controls | Ratified release evidence bundle |
 
 ## Owned workload portfolio
 
@@ -123,14 +130,19 @@ The execution order is dependency order, not phase number:
    (P4.1 plus the calibration backend brought up in P5.1b, not P5.2).
 9. **P5.2** — accelerated inference; adds general backend coverage, transfer
    measurement, the multi-device split plan and the primary model on device;
-   needs P5.1b PASS, P4 and P1.2.
-10. **P6.1** — release readiness; a one-model daily milestone that needs P0–P4
-    results including actual measurements, and P5 if a GPU envelope is part of
-    the claim.
+   needs P5.1b PASS, P4 and P1.2. The same-cell P5.2 qualification of the
+   primary is mandatory before P6.1.
+10. **P6.1** — release readiness; a GPU-only one-model daily milestone that needs
+    P0–P4 results including actual measurements and measured P5 including the
+    same-cell P5.2 primary qualification. D-LI-06 is resolved for the GPU
+    requirement: every release claim includes the GPU envelope, so an unmeasured
+    or failed P5 leaves P6.1 NOT_RUN and never a CPU-only release.
 11. **P6.2** — expansion qualification. P6.2a qualifies one distinct second graph
-    and is mandatory for any platform claim; P6.2b qualifies the other expansions
-    separately. P6.2 never feeds the P6.1 core release gate, and P6.1 does not
-    require a second graph.
+    in a separate release-envelope rerun on the GPU product path against the
+    independent CPU oracle, consuming no P5.2 device-path second-graph evidence
+    as credit (O-REV-1); it is mandatory for any platform claim. P6.2b qualifies
+    the other expansions separately. P6.2 never feeds the P6.1 core release
+    gate, and P6.1 does not require a second graph.
 
 P3 measurements repeat for each path as it becomes available: CPU reference
 first, then packed, tiered, and device paths. A cell measured on one path never
@@ -293,9 +305,10 @@ assumed by any row.
   from the release claim; tiering remains only if measured.
 - If P5.1a's stock fixture is missing or nonpassing, stop; never substitute a
   fixture and never claim a device path. If P5.1b calibration parity fails
-  against the P1.2 CPU reference, no GPU claim is made for that path. A GPU
-  failure never authorizes a CPU/tiered release implicitly: a CPU/tiered claim
-  needs its own explicit owner decision and its own measured evidence.
+  against the P1.2 CPU reference, or the same-cell P5.2 primary qualification is
+  missing or fails, no GPU claim is made and P6.1 stays NOT_RUN. A GPU failure
+  never authorizes a CPU fallback or CPU/tiered release: the CPU is a test-phase
+  oracle only, with no CPU product backend, serving path or fallback.
 - If an expansion gate fails, it is recorded against that expansion only. It
   neither blocks nor promotes the core release.
 
@@ -303,6 +316,8 @@ assumed by any row.
 
 No implementation, measurement, hardware run, model load, download, support
 cell or sign-off is produced here. The portfolio facts are header-level
-candidates. The thresholds are hypotheses. No D-LI decision is assumed. The
-parity inventory remains open. The alternate driver remains a HOLD. The proposed
-registry entry authorizes nothing.
+candidates. The thresholds are hypotheses. No D-LI decision is assumed except
+the GPU-requirement resolution of D-LI-06 (product inference is GPU-only and
+measured P5 including the same-cell P5.2 primary is required before P6.1); the
+remaining D-LI decisions stay undecided. The parity inventory remains open. The
+alternate driver remains a HOLD. The proposed registry entry authorizes nothing.

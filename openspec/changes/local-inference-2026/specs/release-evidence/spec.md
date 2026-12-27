@@ -127,7 +127,7 @@ A changed experiment SHALL be recorded as a new cell, never as a retry-to-pass, 
 ### Requirement: Daily-driver acceptance is measured on an owned complete artifact
 <!-- id: local-inference-2026-07 -->
 
-A daily-driver release SHALL be accepted only from a complete owned artifact that has been ingested and identity-checked, and SHALL require measured quality, tool and error behaviour, resource accounting and sustained performance at the ratified context and hardware envelope. P6.1 SHALL be a one-model milestone.
+A daily-driver release SHALL be accepted only from a complete owned artifact, identity-checked, with measured quality, tool/error, resource and sustained-performance results at the ratified context and hardware envelope. P6.1 SHALL be a one-model, GPU-only milestone requiring measured P5 including the same-cell P5.2 primary; the CPU is a test oracle only, with no CPU product backend, serving or fallback.
 
 #### Scenario: Ratified daily-driver cell passes
 
@@ -138,6 +138,11 @@ A daily-driver release SHALL be accepted only from a complete owned artifact tha
 
 - **WHEN** the only evidence is a bounded sparse carrier, a prototype slice, a fixture, a header inspection or an unrun plan
 - **THEN** the daily-driver gate records NOT_RUN or FAIL and no daily-driver release is claimed
+
+#### Scenario: Missing or failed GPU P5 result
+
+- **WHEN** measured P5 including the same-cell P5.2 primary qualification is absent, NOT_RUN or FAIL
+- **THEN** P6.1 records NOT_RUN with the missing cell, blocker, owner and expiry, and no CPU or CPU-only release is claimed
 
 #### Closure
 
@@ -185,12 +190,17 @@ Native containers, vision embedding parity, speculative verifier-only differenti
 ### Requirement: A platform claim requires a distinct second graph
 <!-- id: local-inference-2026-10 -->
 
-A distinct second graph under P6.2a SHALL be mandatory for any platform claim and SHALL NOT be optional, substituted by another expansion, or required for the P6.1 one-model release.
+A distinct second graph under P6.2a SHALL be mandatory for any platform claim and SHALL NOT be optional, substituted by another expansion, or required for the P6.1 one-model release. P6.2a SHALL be a separate release-envelope rerun on the GPU product path against the independent CPU oracle, consuming no credit from the P5.2 second graph.
 
 #### Scenario: Platform claim without the second graph
 
 - **WHEN** a platform claim is proposed while P6.2a's second graph is absent, NOT_RUN or substituted by a P6.2b expansion
 - **THEN** the platform claim is refused and the P6.1 one-model release remains unchanged
+
+#### Scenario: P5.2 second graph offered as credit
+
+- **WHEN** the P5.2 device-path second-graph record is offered as P6.2a evidence
+- **THEN** it is not accepted as credit and P6.2a reruns its own release envelope on the GPU product path against the CPU oracle (O-REV-1)
 
 #### Closure
 

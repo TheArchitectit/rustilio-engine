@@ -4,9 +4,9 @@
 derived from the registry, the shared ledger's `BOARD.md`, the
 requirement map and the task boxes; regenerate instead of editing.
 
-**Rebuild note.** 2026-12-27: the registry dependency edges were re-derived to true consumed-artifact edges at the owner's direction. SL-0009 (P3.1a), SL-0011 (P3.2a) and SL-0015 (P5.1a) no longer carry the blanket all-P0 edge; see `dep_notes` in `registry.jsonl` and the plan revision note in the umbrella `sprint-plan.md`.
+**Rebuild note.** 2026-12-27: the registry dependency edges were re-derived to true consumed-artifact edges at the owner's direction. SL-0009 (P3.1a), SL-0011 (P3.2a) and SL-0015 (P5.1a) no longer carry the blanket all-P0 edge; see `dep_notes` in `registry.jsonl` and the plan revision note in the umbrella `sprint-plan.md`. GPU-only release readiness (SL-0018) also requires the measured P5.2 device path (SL-0017); CPU fixtures cannot satisfy this dependency.
 
-**Claim state source.** live ledger `origin/slice-ledger:BOARD.md`; missing rows fall back to the registry baseline state.
+**Claim state source.** registry `baseline.state` (ledger board `origin/slice-ledger` unavailable in this checkout; states are the declared baseline, not a live claim).
 
 Columns: *requirements* is `bound/total` — bound = requirement ids
 this slice owns in `requirement-map.md`; total = requirement ids in its
@@ -17,7 +17,7 @@ decision (`blocked_on`).
 | Slice | Alias | State | Holder | Requirements | Tasks | Blockers | NEXT |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | SL-0001 | P0.1a | accepted | — | 3/15 | 2/0 | — | accepted — no action; evidence stands |
-| SL-0002 | P0.1b | claimed | claude-day-2026-12-27 | 3/15 | 0/2 | — | held by claude-day-2026-12-27 — heartbeat, submit or release |
+| SL-0002 | P0.1b | proposed | — | 3/15 | 0/2 | — | claimable now — scripts/claim-set.sh P0.1b --agent <id> |
 | SL-0003 | P0.2a | accepted | — | 6/15 | 2/0 | — | accepted — no action; evidence stands |
 | SL-0004 | P0.2b | proposed | — | 3/15 | 0/3 | SL-0002 | waiting on SL-0002 |
 | SL-0005 | P1.1 | proposed | — | 4/8 | 0/7 | SL-0002, SL-0004, D-LI-03 | waiting on SL-0002, SL-0004, D-LI-03 |
@@ -33,15 +33,17 @@ decision (`blocked_on`).
 | SL-0015 | P5.1a | proposed | — | 8/17 | 0/5 | D-LI-05 | waiting on D-LI-05 |
 | SL-0016 | P5.1b | proposed | — | 5/17 | 0/6 | SL-0015, SL-0005, SL-0006, SL-0011, SL-0013, calibration-backend | waiting on SL-0015, SL-0005, SL-0006, SL-0011, SL-0013, calibration-backend |
 | SL-0017 | P5.2 | proposed | — | 4/17 | 0/9 | SL-0016, SL-0006, SL-0013, SL-0014 | waiting on SL-0016, SL-0006, SL-0013, SL-0014 |
-| SL-0018 | P6.1 | proposed | — | 4/7 | 0/8 | SL-0002, SL-0004, SL-0005, SL-0006, SL-0007, SL-0008, SL-0009, SL-0010, SL-0011, SL-0012, SL-0013, SL-0014 | waiting on SL-0002, SL-0004, SL-0005, SL-0006, SL-0007, SL-0008, SL-0009, SL-0010, SL-0011, SL-0012, SL-0013, SL-0014 |
+| SL-0018 | P6.1 | proposed | — | 4/7 | 0/8 | SL-0002, SL-0004, SL-0005, SL-0006, SL-0007, SL-0008, SL-0009, SL-0010, SL-0011, SL-0012, SL-0013, SL-0014, SL-0017 | waiting on SL-0002, SL-0004, SL-0005, SL-0006, SL-0007, SL-0008, SL-0009, SL-0010, SL-0011, SL-0012, SL-0013, SL-0014, SL-0017 |
 | SL-0019 | P6.2a | proposed | — | 2/7 | 0/4 | SL-0018 | waiting on SL-0018 |
 | SL-0020 | P6.2b | proposed | — | 1/7 | 0/5 | SL-0019 | waiting on SL-0019 |
 
 ## Parallel view — claimable now
 
-Nothing is claimable now: every proposed slice still waits on a true
-dependency or an open decision. This is an honest blocked state, not an
-invitation to loosen an edge.
+1 slice(s) satisfy the tool's `next` rule at once: **SL-0002(P0.1b)**.
+
+These can be claimed and worked in parallel today, each on its own slice scope:
+
+- **SL-0002(P0.1b)** — claimable now — scripts/claim-set.sh P0.1b --agent <id>
 
 ## Blocked and on what
 
@@ -59,7 +61,7 @@ invitation to loosen an edge.
 - **SL-0015(P5.1a)** waits on D-LI-05 (open decision)
 - **SL-0016(P5.1b)** waits on SL-0015(P5.1a) — current same-cell P5.1a PASS (no NOT_RUN shortcut); SL-0005(P1.1) — P1.1 verified artifact identity for the calibration pack; SL-0006(P1.2) — P1.2 CPU reference tokens/logits for the calibration graph; SL-0011(P3.2a) — P3.2a admission budget; SL-0013(P4.1) — P4.1 packed operators and the calibration backend; calibration-backend (open decision)
 - **SL-0017(P5.2)** waits on SL-0016(P5.1b) — P5.1b device-parity PASS; SL-0006(P1.2) — P1.2 CPU parity reference; SL-0013(P4.1) — P4.1 packed operators; SL-0014(P4.2) — P4.2 residency plan
-- **SL-0018(P6.1)** waits on SL-0002(P0.1b) — P0.1b portfolio manifest and workload contracts; SL-0004(P0.2b) — P0.2b gate inventory; SL-0005(P1.1) — P1.1 artifact identity; SL-0006(P1.2) — P1.2 graph state and CPU oracle; SL-0007(P2.1) — P2.1 text contract; SL-0008(P2.2) — P2.2 request lifecycle; SL-0009(P3.1a) — P3.1a benchmark method; SL-0010(P3.1b) — P3.1b measured cells; SL-0011(P3.2a) — P3.2a resource contract; SL-0012(P3.2b) — P3.2b counters; SL-0013(P4.1) — P4.1 packed operators; SL-0014(P4.2) — P4.2 residency policy
+- **SL-0018(P6.1)** waits on SL-0002(P0.1b) — P0.1b portfolio manifest and workload contracts; SL-0004(P0.2b) — P0.2b gate inventory; SL-0005(P1.1) — P1.1 artifact identity; SL-0006(P1.2) — P1.2 graph state and CPU oracle; SL-0007(P2.1) — P2.1 text contract; SL-0008(P2.2) — P2.2 request lifecycle; SL-0009(P3.1a) — P3.1a benchmark method; SL-0010(P3.1b) — P3.1b measured cells; SL-0011(P3.2a) — P3.2a resource contract; SL-0012(P3.2b) — P3.2b counters; SL-0013(P4.1) — P4.1 packed operators; SL-0014(P4.2) — P4.2 residency policy; SL-0017(P5.2) — P5.2 measured accelerated inference and the same-cell primary qualification; mandatory before P6.1 because product inference is GPU-only on open GGUF (D-LI-06 resolved for the GPU requirement); carries SL-0016 and SL-0015 transitively
 - **SL-0019(P6.2a)** waits on SL-0018(P6.1) — P6.1 release candidate and measured core evidence
 - **SL-0020(P6.2b)** waits on SL-0019(P6.2a) — P6.2a second-graph release-envelope qualification
 

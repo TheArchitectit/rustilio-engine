@@ -17,6 +17,13 @@ Its first priority is defining and reviewing P0 evidence. No sprint, task or
 D-LI decision is approved by this entry; the conservative default of an
 undecided gate still applies.
 
+Product inference is GPU-only on open GGUF weights; CPU work is the test phase
+only (fixtures, prototypes, the independent oracle), with no CPU product
+backend, serving mode or fallback. RAM and SSD staging within a run is allowed.
+A same-cell P5.2 GPU qualification is mandatory before P6.1; the independent
+stock P5.1a/b controls, a current same-cell nvdriver PASS, VFIO-only safety and
+the hardware and driver HOLD are preserved unchanged.
+
 The existing GPU workflow was relocated to
 `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled`. It is inert, not safe to
 dispatch, and not a product dependency. Sprint 04 and 05 describe a historical
@@ -124,12 +131,14 @@ recorded ids; it changes no task box and authorizes no implementation.
 ## Roles
 
 - **Writer agent** — executes one sprint, runs the gates at the head it will
-  hand off, writes the evidence note, and marks only tasks a command produced.
+  hand off, and writes the evidence note; it never ticks a task box.
 - **Auditor** — a different session. It re-runs the gates, reads the artifacts
   (not the writer's reasoning), and returns `PASS`, `PASS WITH FINDINGS`, or
-  `FAIL` with file:line findings.
+  `FAIL` with file:line findings; it does not tick either.
 - **Lead** — reconciles findings, decides, and is the only role that commits and
   pushes.
+- **Post-commit audit** — the independent automatic audit owns every task tick,
+  after the commit lands. No writer, reviewer or lead ticks a box.
 
 The writer is never the only validator. A sprint with no independent audit is
 not done.
@@ -138,6 +147,9 @@ not done.
 
 1. **One checkout per session**. [Claim one slice](COLLABORATION.md) from
    `origin/main`; integrate only to `main`. Keep the live event log separate.
+   Each person or session owns its checkout, claim, writable Rustup and Cargo
+   home, explicit `NVDRIVER_SOURCE` clean clone and target directory; never
+   share them.
 2. **All device work is VFIO-only.** Stock baselines, experiments and lane runs
    require an isolated disposable guest on approved dedicated hardware with
    exactly one assigned GPU; bare-metal device work is forbidden. Before a
@@ -186,6 +198,21 @@ not done.
    an advisory default cannot turn a failing or missing gate into a pass. The
    enforceable suite is the 30 AIGGP gates recorded in
    [`ops/ci/GATES.md`](../ops/ci/GATES.md).
+10. **Before every rebuild, one wrapped run.** Follow the authoritative
+    [Before every rebuild](../CONTRIBUTING.md#before-every-rebuild) section:
+    `python3 -B scripts/rebuild.py -- COMMAND` wraps the whole command,
+    including `cargo test --locked` and `bash scripts/check-local.sh` (which
+    wraps the cargo sequence itself). It requires the latest canonical nvdriver
+    tip on the explicit per-session `NVDRIVER_SOURCE` clone and the latest
+    official stable Rust (`rustup update stable --no-self-update`, the live
+    manifest, actual `rustc -Vv`, `cargo -Vv`, `rustfmt`, Clippy) at run start
+    and re-verifies both after the command. No permanent pin, no stale or
+    offline fallback; the wrapper sets `RUST_VERSION`, rustc `RUST_COMMIT`,
+    Cargo's distinct `CARGO_COMMIT` and a unique `CARGO_TARGET_DIR`. CI uses the
+    exact preinstalled current toolchain
+    and installs nothing; CI is wired but unenrolled and unproven. A source
+    check never installs or loads the driver, and a historical replay is not
+    current evidence.
 
 ## How to claim a sprint
 
@@ -200,7 +227,8 @@ not done.
 5. Run the local gate (see the change's `tasks.md` for the command block) at the
    head you will hand off.
 6. Write the evidence note under `docs/qa/`; update `tasks.md` and the
-   disposition ledger in the same diff.
+   disposition ledger in the same diff. Do not tick a task box; the post-commit
+   audit owns every tick.
 7. Dispatch an independent audit (fresh session) with the artifacts and the
    commands to re-run.
 8. Hand the audit verdict to the lead. The lead commits and pushes.
@@ -262,9 +290,11 @@ Architect decisions:
 Owner rulings (engineering owner, 2026-12-25):
 
 - **O-REV-1** — Second-graph split: P5.2 owns device-path second-graph
-  qualification; P6.2a owns release-envelope second-graph qualification (the
-  CPU/runtime contract). Each records its own evidence and neither cross-credits
-  the other. With no device claim, the P5.2 row stays `NOT_RUN`.
+  qualification; P6.2a owns its own release-envelope GPU product-path
+  second-graph qualification against the independent CPU oracle. The CPU side is
+  test infrastructure only, never a product backend or fallback. Each records
+  its own evidence and neither cross-credits the other. With no device claim,
+  the P5.2 row stays `NOT_RUN`.
 - **O-REV-2** — The definition of done counts tracked gate inputs only. A
   `.devgate/` overlay run is an optional local extra; its absence is a `NOT_RUN`
   row, never a pass and never a blocker to done.

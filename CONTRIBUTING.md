@@ -1,10 +1,13 @@
 # Contributing to RUSTILIO
 
 RUSTILIO is an alpha-stage inference engine in Rust, not a chat app or a model
-downloader. The work is to make a model that does not fit on one device still
-run by deciding what belongs in GPU memory, what stays in RAM and what is read
-from SSD, then proving the decision with counters. The default path builds and
-tests on CPU with three integer fixtures; no GPU is needed.
+downloader. Product inference is **GPU-only on open GGUF** weights; the CPU path
+is the test phase only — fixtures, prototypes and the independent oracle — and
+is not a product backend, serving mode or fallback. RAM and SSD stay valid
+staging tiers inside a run: the work is to make a model that does not fit on one
+device still run by deciding what belongs in GPU memory, what stays in RAM and
+what is read from SSD, then proving the decision with counters. The default
+check builds and tests on CPU with three integer fixtures; no GPU is needed.
 
 ## What the project is trying to do
 
@@ -13,8 +16,9 @@ and the engine owns placement within a run: a checked tensor descriptor says
 what each piece is and where its bytes live; a placement plan assigns each piece
 to GPU memory, RAM or SSD before allocation and reports bytes per tier; a row
 gather reads the rows a route needs without promoting a 14 GB table because one
-row was requested; a backend contract runs the same graph on CPU or device with
-no silent fallback when a device was requested.
+row was requested; a backend contract runs the same graph on the device, with
+the CPU oracle as its test-phase reference, and with no silent fallback when a
+device was requested.
 
 These are seams, not shipped features; the product target is Strata parity,
 where a parity row is a workstream, not a checked box. The lead case: a 38.58 GB
@@ -45,7 +49,7 @@ ADDED/MODIFIED requirements and scenarios.
 
 A requirement is a behavior, not a file: it uses **SHALL** and has at least two
 **WHEN/THEN** scenarios. A task is a unit of work with an observable result;
-tick it when the proving command has run. `traceability.md` names the exact
+only the independent post-commit audit ticks a task box. `traceability.md` names the exact
 `### Requirement:` heading, and a requirement with no task, evidence or open gap
 leaves the trace incomplete. A change is **proposed** until the owner puts it in
 the active queue in [`openspec/SPRINTS.md`](openspec/SPRINTS.md); do not start a
@@ -55,19 +59,24 @@ checks structure, not behavior.
 ## The GPU driver track: current upstream, never a frozen commit
 
 The alternate-driver work (Rust `nvdriver`, the clean-room kernel driver under
-the unchanged NVIDIA userspace) is an independent HOLD: no install, load, build,
-device run or runner execution is approved. What can be done now is provenance,
-offline review and planning. That track has one mandatory gate, stated in
-[`CLAUDE.md`](CLAUDE.md), and it applies to every task, review, qualification
-and handoff — not only to a GPU sprint.
+the unchanged NVIDIA userspace) is an independent HOLD: no install, load or
+build of the driver, no device run and no runner execution is approved. What can
+be done now is provenance, offline review and planning. That track has one
+mandatory gate, stated in [`CLAUDE.md`](CLAUDE.md), and it applies to every
+task, review, qualification and handoff — not only to a GPU sprint.
 
-Set up a dedicated clean clone from the canonical URL only:
+Set up a dedicated, explicit, per-session full clean clone from the canonical
+URL only, separate from the engine checkout:
 
 ```sh
-git clone https://github.com/nvdriver/nvdriver.git "$HOME/nvdriver"
-export NVDRIVER_SOURCE="$HOME/nvdriver"
+git clone https://github.com/nvdriver/nvdriver.git "$HOME/nvdriver-<session-id>"
+export NVDRIVER_SOURCE="$HOME/nvdriver-<session-id>"
 python3 -B scripts/check-nvdriver.py
 ```
+
+Pick a session id with no host or infrastructure name; the ledger is public.
+Export `NVDRIVER_SOURCE` explicitly in every session: another session's clone or
+a default path is not a per-session source.
 
 The check discovers the canonical default branch and tip symbolically, refreshes
 that dedicated clone by fast-forward only, then validates that it is exactly
@@ -93,12 +102,95 @@ source, or point the gate at a shared worktree; the only fixed identifier in
 code is the canonical URL. Exit 1 is `FAIL` (drift, dirty, diverged, substituted
 origin or extra remote); exit 2 is `NOT_RUN` (missing git, network, timeout).
 Neither becomes a pass by retrying, resetting or forcing. The gate is
-synchronous; a background watcher is not evidence.
+synchronous; a background watcher is not evidence. It never installs, builds or
+loads anything and never touches a device.
+
+A source identity is not a module state. The source tree the check inspects,
+the built and installed module and the running (loaded) module are three
+different objects: a source `PASS` supports no claim about an installed or
+running module, and any claim about those names the module's own identity and
+its separate approved evidence.
 
 Negative paths, such as a forced driver-kind mismatch, are proven off-device
 with injected sources and fakes — never on a device or the lane host. Fixed
 nvdriver SHAs quoted in the research and sprint notes (for example `1980a84`)
 are historical records of what was read at that time, not pins or requirements.
+Replaying a historical command, harness or `PASS` at an old SHA reproduces
+history at that SHA; it is never current evidence and does not discharge the
+run-start and handoff checks above.
+
+## Before every rebuild
+
+This section is the authority for how any rebuild runs; other documents link
+here. A rebuild is any cargo build, test, fixture run, release build or image
+build. Each one is a whole wrapped run:
+
+```sh
+python3 -B scripts/rebuild.py -- COMMAND
+```
+
+For example:
+
+```sh
+python3 -B scripts/rebuild.py -- cargo test --locked
+python3 -B scripts/rebuild.py -- bash scripts/check-local.sh
+```
+
+`scripts/check-local.sh` already wraps the cargo sequence itself (release gate,
+formatting, both test suites, Clippy, release build and the three fixtures), so
+wrap that script, not the cargo lines inside it. Wrapping one command of a
+sequence does not cover the rest.
+
+Before the first run, set up one clean checkout and three separate writable
+things for the person or session; never share any of them:
+
+1. **Checkout and claim** — one clean clone on `main` per person or session;
+   follow the [claim protocol](openspec/COLLABORATION.md#claim-before-you-work)
+   before changing anything.
+2. **Writable Rustup and Cargo home** — each person or session owns its own
+   `RUSTUP_HOME` and `CARGO_HOME`, so `rustup update` never writes into another
+   session's toolchain.
+3. **nvdriver source** — an explicit per-session full clean clone from the
+   canonical URL, separate from the engine checkout, exported as
+   `NVDRIVER_SOURCE` as shown above. Never a shared worktree or another
+   session's clone.
+4. **Target directory** — the wrapper assigns a unique `CARGO_TARGET_DIR` to the
+   run, so concurrent sessions never share build output.
+
+At the start of the run, synchronously, the wrapper establishes two live
+identities:
+
+- **nvdriver**: `python3 -B scripts/check-nvdriver.py` on the dedicated clone
+  refreshes it and validates it against live upstream, printing the `PASS` line
+  whose SHA is the run-start identity.
+- **Rust stable**: `rustup update stable --no-self-update`, compared with the
+  official live stable manifest, then the actual installed identities are read:
+  `rustc -Vv`, `cargo -Vv`, `rustfmt --version` and `cargo clippy --version`.
+
+Neither is a permanent pin. `rust-toolchain.toml`, the fleet image and any
+historical record describe a past run; a rebuild takes the latest canonical
+nvdriver tip and the latest official stable Rust as they are at the run start.
+There is no stale, cached or offline fallback: if either live query fails, the
+run is `NOT_RUN` with its named blocker, never a pass. The wrapper sets
+`RUST_VERSION`, rustc's `RUST_COMMIT` and Cargo's distinct `CARGO_COMMIT` from
+the verified tool probes for the image build arguments of that run. It refuses
+compiler substitutions and binds a clean, attached engine HEAD before and after
+the run.
+
+After the command completes, the wrapper verifies both live identities again —
+nvdriver at the recorded run-start SHA and Rust stable at the recorded identity.
+If either moved, the run is not evidence for the new tip: refresh, record a new
+run-start identity and repeat the affected work. At an nvdriver handoff the
+exact line is
+`python3 -B scripts/check-nvdriver.py --verify-only --expect <run-start-sha>`.
+
+CI runs the same gates on the exact current toolchain preinstalled in the image,
+asserted through `RUST_VERSION`, `RUST_COMMIT` and `CARGO_COMMIT`; CI installs
+no toolchain and performs no update. Each job clones its own source through the
+configured canonical-upstream URL and passes that checkout to the wrapper. CI
+is wired in this tree but is unenrolled and unproven: a green workflow is not
+evidence until a real run's report lines are recorded. A source check never
+installs or loads the driver.
 
 ## A worked change: an 88-byte row across a page boundary
 
@@ -141,8 +233,8 @@ a clean checkout with full history, tags, Git and Python 3.11+ (see the
 [release guide](docs/RELEASING.md)).
 
 ```sh
-cargo test --locked --test cli cpu_cli_runs_all_models -- --exact
-bash scripts/check-local.sh
+python3 -B scripts/rebuild.py -- cargo test --locked --test cli cpu_cli_runs_all_models -- --exact
+python3 -B scripts/rebuild.py -- bash scripts/check-local.sh
 openspec validate product-efficiency --strict
 python3 -B scripts/check-product-plan.py openspec/changes/product-efficiency
 ```
@@ -151,29 +243,40 @@ A red gate is a result; record it, and do not weaken, skip or retry it into
 green. `check-local.sh` runs the release gate, formatting, the default and
 all-feature test suites, Clippy with warnings denied, a release all-feature
 build and the three CPU fixtures; it is broader than the fixtures but runs no
-device command.
+device command, and it is one wrapped rebuild run.
 
-Mark only the task a command produced, add a dated note under `docs/qa/` with
-the revision, command, output and label, and reconcile the traceability row. A
-negative or flat result that was not tuned away is useful. The writer does not
-approve their own work: a separate auditor session re-runs the gates at the
-handed-off head, reads the artifacts rather than your reasoning, and returns
-`PASS`, `PASS WITH FINDINGS` or `FAIL` with file:line findings. The lead
-reconciles findings and is the only role that commits and pushes; one branch
-per sprint, `work/<change>-sprint-<NN>`, unless the lead says otherwise. A doc
-fix or one-line test runs the same gates and asks for the same review; full
-rules are in [`openspec/SPRINTS.md`](openspec/SPRINTS.md).
+Do not tick the task yourself: the independent post-commit audit owns every
+tick. Add a dated note under `docs/qa/` with the revision, command, output and
+label, and reconcile the traceability row. A negative or flat result that was
+not tuned away is useful. The writer does not approve their own work: a separate
+auditor session re-runs the gates at the handed-off head, reads the artifacts
+rather than your reasoning, and returns `PASS`, `PASS WITH FINDINGS` or `FAIL`
+with file:line findings. The lead reconciles findings and is the only role that
+commits and pushes; one branch per sprint, `work/<change>-sprint-<NN>`, unless
+the lead says otherwise. A doc fix or one-line test runs the same gates and asks
+for the same review; full rules are in [`openspec/SPRINTS.md`](openspec/SPRINTS.md).
 
 ## Set up the repository
 
-The default path is Linux x86-64. The recorded runs use Rust `1.100.1`; it is
-not an enforced minimum. No GPU, CUDA libraries or downloaded model is needed,
-and `--locked` uses the committed `Cargo.lock`.
+The default path is Linux x86-64. The recorded runs used Rust `1.100.1`; that is
+not a pin and not an enforced minimum — every rebuild takes the current official
+stable identity through the wrapper (see [Before every rebuild](#before-every-rebuild)).
+No GPU, CUDA libraries or downloaded model is needed, and `--locked` uses the
+committed `Cargo.lock`.
 
 ```sh
-cargo test --locked                 # unit and integration tests; no device needed
-bash scripts/check-local.sh         # release gate, formatting, both test suites, Clippy, release build, fixtures
+python3 -B scripts/rebuild.py -- cargo test --locked   # unit and integration tests; no device needed
+python3 -B scripts/rebuild.py -- bash scripts/check-local.sh
 ```
+
+The first line runs the unit and integration tests; the second runs the release
+gate, formatting, both test suites, Clippy, the release build and the fixtures
+as one wrapped run. Other examples live in their own guides rather than being
+repeated here: [`docs/claude-code.md`](docs/claude-code.md) for the review pass,
+[`docs/qwen36-gguf.md`](docs/qwen36-gguf.md) and
+[`docs/smollm2.md`](docs/smollm2.md) for the bounded test-phase model gates, and
+[`docs/inkling2-native-index.md`](docs/inkling2-native-index.md) for the native
+reference path. Wrap the commands those guides show the same way.
 
 `openspec validate` checks that a package is well formed. The plan checker
 checks the P0-P6 plan's structure, child ids, task and trace coverage and local
@@ -206,12 +309,15 @@ hardware topology out of docs, tests, issues and evidence, and keep third-party
 weights, benchmark data and private inventories out of the repository; respect
 each checkpoint's license.
 
-In scope: request validation, the greedy and decode loop, EOS and limits,
-sessions and state, adapters, shared operators and backend contracts, and
-placement of weights, state and compute across tiers and devices within a run.
-Out of scope: cross-model request routing and model cascades, agent
-orchestration, and model downloads or weight redistribution. Device and driver
-work needs an approved host and an owner-scheduled window.
+In scope: GPU product inference on open GGUF weights, request validation, the
+greedy and decode loop, EOS and limits, sessions and state, adapters, shared
+operators and backend contracts, and placement of weights, state and compute
+across GPU, RAM and SSD tiers and devices within a run. CPU work is the test
+phase only — fixtures, prototypes and the independent oracle — never a CPU
+product backend, serving mode or fallback. Out of scope: cross-model request
+routing and model cascades, agent orchestration, and model downloads or weight
+redistribution. Device and driver work needs an approved host and an
+owner-scheduled window.
 
 The project is licensed under the BSD 3-Clause License (SPDX: BSD-3-Clause);
 see [LICENSE](LICENSE). There is no separate product-tier grant — the
@@ -220,5 +326,5 @@ boundary declaration lives in
 checkpoints, tokenizers and tools keep their own terms; cite them, do not
 vendor them. Open an issue with the revision,
 command, expected and actual result, and redact paths and host details. If you
-are new, name the area you want to learn: the CPU runtime, packed operators, the
-placement plan, docs or evidence.
+are new, name the area you want to learn: the GPU device path, packed operators,
+the placement plan, docs or evidence.

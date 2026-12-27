@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# spec: drv-lane-08
 # Deterministic local gate; this does not report hardware acceptance.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
@@ -24,6 +25,12 @@ python3 -B scripts/slice_ledger.py check
 
 python3 -B tests/gen_floors.py
 
+# One guarded run (drv-lane-08): rebuild.py refreshes the nvdriver clone and the
+# stable toolchain, exports the verified identities and a unique CARGO_TARGET_DIR,
+# then runs this whole bash -e sequence and rechecks both ends. The cargo
+# commands and the AIGGP build gate stay literal inside the sequence; the suite
+# builds too, so it is inside the guarded run and its failure is never green.
+python3 -B scripts/rebuild.py -- bash -e -c '
 cargo fmt --all -- --check
 cargo test --locked
 cargo test --locked --all-features
@@ -33,9 +40,5 @@ for fixture in bigram residual contextual; do
   cargo run --locked -- run cpu "$fixture"
 done
 
-# The same data-driven AIGGP suite the CI gates job runs (gate-wire-01). It
-# exits 2 with every gate named NOT_RUN when the untracked framework overlay is
-# absent; that is a real local setup failure, not a skip. A topology deny-list
-# is read from TOPOLOGY_DENYLIST when the operator supplies one; without it the
-# topology-hygiene gate reports NOT_RUN naming the absent list, never green.
 DEVGATE_ROOT=.devgate bash scripts/run-aiggp-gates.sh
+'

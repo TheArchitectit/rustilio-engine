@@ -13,20 +13,28 @@ RUSTILIO inspected the first exact Strata-family checkpoint used in this project
 ## Inspect an existing file
 
 ```sh
-cargo run --locked --features gguf -- inspect-gguf /path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
+python3 -B scripts/rebuild.py -- cargo run --locked --features gguf -- inspect-gguf /path/to/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf
 ```
+
+Every cargo run is one wrapped rebuild; see
+[Before every rebuild](../CONTRIBUTING.md#before-every-rebuild). This path is
+test-phase evidence for the GPU-only open-GGUF product target, not a CPU
+product backend.
 
 This reports `gguf_v3_index_only`, architecture, field and tensor counts, alignment, data offset and the numeric GGML type histogram. It validates the index and declared ranges against local file size. It does not authenticate file contents or load the full model. This cut's Qwen3.6 pack uses six tensor types (F32, BF16, Q8_0, Q4_K, Q5_K, Q6_K); the reader at HEAD also indexes and decodes NVFP4 descriptors for the Inkling-2 line (`src/gguf.rs:42,180`), so the six-type list is this pack's scope, not the reader's present limit. It rejects unsupported cases rather than guessing: bounded header size, counts, array/string lengths, dimensions and row buffers; wrong block widths, duplicates, nonzero padding, out-of-bounds and overlapping spans. See the [GGUF specification](https://raw.githubusercontent.com/ggml-org/ggml/master/docs/gguf.md) for format background. The first decoder keeps tensor allocation bounded and uses Candle only for dequantizing to FP32 before handing rows to the shared backend; it is not an optimized quantized runtime.
 
 ## Independently reproduce the real-pack gate
 
-On a development machine with Python 3.10 or compatible, Rust `1.100.1` verified, and a scratch volume that supports sparse files, use the following. It reads the public pinned HF object over HTTPS; no credential or full 22.85 GB download is needed. The temporary carrier has a 22.85 GB *logical* length but only physically fetched ranges are written. Avoid scratch volume quotas that count logical lengths; it is removed when the gate exits. If the provider cannot return precise HTTP 206 ranges or a digest changes, stop without claiming a pass. No automatic full-file download.
+On a development machine with Python 3.10 or compatible, the wrapper's recorded Rust identities verified, and a scratch volume that supports sparse files, use the following. It reads the public pinned HF object over HTTPS; no credential or full 22.85 GB download is needed. The temporary carrier has a 22.85 GB *logical* length but only physically fetched ranges are written. Avoid scratch volume quotas that count logical lengths; it is removed when the gate exits. If the provider cannot return precise HTTP 206 ranges or a digest changes, stop without claiming a pass. No automatic full-file download.
 
 ```sh
 python3 -m venv "$HOME/.venvs/rustilio-qwen36"
 "$HOME/.venvs/rustilio-qwen36/bin/pip" install 'gguf==0.19.0' 'numpy==2.2.6'
-PYTHON="$HOME/.venvs/rustilio-qwen36/bin/python" bash scripts/check-qwen36-gguf.sh
+export PYTHON="$HOME/.venvs/rustilio-qwen36/bin/python"
+python3 -B scripts/rebuild.py -- bash scripts/check-qwen36-gguf.sh
 ```
+
+The gate script drives cargo tests, so it is wrapped as one rebuild run.
 
 - Acquire and hash a 16 MiB exact prefix, sampled quantization rows and the 29 exact ranges needed for one block-0 MoE evaluation. Python `gguf` independently reads every descriptor, plus selected architecture/tokenizer metadata. The Rust test compares all 753 shapes, types, absolute offsets and byte lengths, 16 scalar metadata entries, 3 tokenizer-array counts, and sampled values across all six real types. Two common `PreparedMatvec` invocations per sample compare against NumPy dot products.
 - Independently compute one layer-0 top-8 route across 256 experts and the complete routed plus gated shared FFN math with a supplied 2,048-value hidden vector. The reference uses GGUF dequantization and NumPy FP64 math, following the [pinned upstream Transformers model semantics](https://raw.githubusercontent.com/huggingface/transformers/v5.27.1/src/transformers/models/qwen3_5_moe/modeling_qwen3_5_moe.py) for top-k normalization, SwiGLU and shared sigmoid gating. Compare exact expert IDs, router logits, route weights, shared gate and each of the 2,048 outputs. A test-only guard rejects every read outside the authenticated ranges; sparse holes cannot supply weights. These checks prove a CPU operator against the exact quantized artifact, not agreement with a live Strata engine or with original BF16 logits.

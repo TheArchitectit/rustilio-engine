@@ -23,7 +23,7 @@ This is the index for the alpha merge `461c9ca`. [`../README.md`](../README.md) 
 - [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — failing test, evidence and independent review.
 - [`RELEASING.md`](RELEASING.md) — the local release-cadence gate and tagging procedure: first-parent counting, the two exclusions, contiguous alpha tags, the README release note and the read-only candidate preview.
 - [`../openspec/SPRINTS.md`](../openspec/SPRINTS.md) — active queue, roles and definition of done.
-- [`claude-code.md`](claude-code.md) — maintainer pre-handoff check; the default path is CPU-only.
+- [`claude-code.md`](claude-code.md) — maintainer pre-handoff check; the default path is the CPU test path only (`cargo test --locked` and the three integer fixtures) — never a CPU product backend, serving mode or fallback. Product inference is GPU-only on open GGUF.
 - [`architecture.md`](architecture.md) — request loop, backends, adapters and the engine boundary.
 - [`review-2026/platform-charter.md`](review-2026/platform-charter.md), [`local-models.md`](review-2026/local-models.md) and [`engine-comparison.md`](review-2026/engine-comparison.md) — scope, owned portfolio and landscape; design input, not a verdict.
 - [`parity/strata-v0.2.38.md`](parity/strata-v0.2.38.md) — product parity inventory; each row is a workstream, and the adjacent TSV is a feed inventory, not a support list.

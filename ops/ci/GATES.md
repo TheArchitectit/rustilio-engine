@@ -6,6 +6,32 @@ states how the suite is wired on CI, and the honest status of every gate as of
 the 2026-12-25 lead close-out run against this checkout — locally run, and
 wired-but-not-yet-enrolled on CI. It is a wiring contract, not gate proof.
 
+## Current rebuild prerequisite
+
+The dated commands and results below are historical. For a current run, use
+[Before every rebuild](../../CONTRIBUTING.md#before-every-rebuild). The Rust
+checks and the suite's `rust-warnings` profiles compile code. They require the
+paired live source and stable compiler checks, even on a CPU-only test runner.
+Use `bash scripts/check-local.sh` for the local sequence. For a standalone
+suite run use `DEVGATE_ROOT=.devgate python3 -B scripts/rebuild.py -- bash scripts/run-aiggp-gates.sh`.
+The offline release check alone never refreshes build inputs.
+
+For local runs, expose a clean per-session source clone through
+`NVDRIVER_SOURCE`. For CI, set the repository variable `RUSTILIO_UPSTREAM_URL`
+to `https://github.com/nvdriver/nvdriver.git`; the workflow creates a separate
+full clone under that job's temporary directory and passes it through
+`--source`, without storing a private host path. The runner must be a distinct
+repository-scoped CPU-fleet registration with no hosted fallback. Supply an
+image built for the resolved stable release and compiler commits; if either live
+check is unavailable, stop the rebuild, and if the image is stale, rebuild it
+rather than upgrading a shared runner in place. Image construction is a separate
+Podman-host operation followed by an operator-controlled image transfer; the
+ordinary containerized fleet runners cannot build nested images. The workflow
+copies the pinned framework into `.devgate/`; the historical `/opt/devgate`
+layout limitation below concerns runs without that copy. The private topology
+list belongs only to the scanning step. No device access, image build or runner
+enrollment is authorized by this contract.
+
 ## What this document claims and does not claim
 
 - It claims what the suite is, how it is invoked locally and on CI, and the result

@@ -83,6 +83,22 @@ event SHAs that do not resolve from this head, which is expected and is why
 this pass re-anchors the rows and not the citations. The historical paragraphs
 above and their anchors are left untouched as the record of those passes.
 
+**Recomputed for the rebuild-freshness policy wave (2026-12-27), over the
+working tree cut from the anchor `3690d9637adf85afd2f8fb6cfaa2133082c0a170`.**
+The manifest is recomputed with the task-5.11 recipe: the package set (63,
+unchanged) and each row's last-commit SHA and date still measure at the anchor
+commit (the wave is uncommitted at measurement time), the cited full SHAs
+re-grepped from each package's `*.md`, and the provenance state re-derived. No
+row moved: the policy wave edits nine packages (`alternate-driver-support`,
+`evidence-governance-addenda`, `local-inference-2026`, `product-accelerator`,
+`product-efficiency`, `product-evidence`, `product-loopback`,
+`product-measurement`, `product-release`) without adding or removing any
+full-40-character citation, so the summary stays **19 pinned**, **44
+recorded-no-citations**, **0 new-this-wave**. Those nine rows pin their last
+commit at the anchor and advance when the wave lands — the same one-commit lag
+the paragraphs above document for regeneration commits — and the next
+task-5.11 regeneration records that movement.
+
 A later commit that touches a package moves that package's last-commit SHA past
 its row here; the next regeneration (task 5.11 discipline) records the movement.
 The task-5.1 manifest was carried by the post-release record commit that follows
@@ -104,7 +120,7 @@ records provenance, not proof.
 
 - **Package** — the directory name under `openspec/changes/`.
 - **Last-commit SHA** — `git log -1` for `openspec/changes/<package>` as of the
-  anchor commit `dd13c5776c463a15c537f8109988db4465d9e585` (2026-12-27). A package that is
+  anchor commit `3690d9637adf85afd2f8fb6cfaa2133082c0a170` (2026-12-27). A package that is
   new in an uncommitted wave has no authored-at commit; its row names the base
   it was cut from and is marked `new-this-wave`.
 - **Date** — the author date of that last commit.
@@ -130,7 +146,7 @@ records provenance, not proof.
 
 - pinned: `alpha-release-discipline`, `alternate-driver-support`, `cuda-loader-interposer-bound`, `device-parity-window-2026-12-26`, `driver-offline-preflight`, `evidence-governance-addenda`, `external-audit-wave3-corrections`, `external-audit-wave4-remediation`, `external-pr4-integration`, `inkling2-raw-tokenizer`, `local-inference-2026`, `nvrtc-pin-first-only`, `orev-ruling-bindings`, `product-evidence`, `product-measurement`, `qwen36-local-chat-stream`, `recover-cpu-verification`, `recover-packed-dense`, `review-wave2-corrections`.
 - Updated for integration from `b2a6db0e689aa9ded8ba595bfbb714c13553ebd1`.
-  Authorship uses the pre-merge main anchor; citations include the merged text.
+  Authorship uses the integrated mainline anchor; citations include the current policy text.
   The notes below describe earlier passes, not the current table.
 - `driver-offline-preflight` was pinned at its last authoring commit
   `7eeb14d4101a74a3ce888921788b8681cd29dbb1` in the task-5.1 pass; its last
@@ -202,7 +218,7 @@ records provenance, not proof.
 
 | Package | Last-commit SHA | Date | Cited evidence SHAs | Provenance state |
 | --- | --- | --- | --- | --- |
-| alpha-release-discipline | 50af500e9f620c83652e490d696c0d946c81e090 | 2026-12-27 | 81028069ddca348bcc2cfdf5f49523cb7890e273,c14714639a3c10e298026248d7d398d03fc423d7 | pinned |
+| alpha-release-discipline | 721694d1dbc1f54efc48aaf48cdad60ceb187704 | 2026-12-27 | 81028069ddca348bcc2cfdf5f49523cb7890e273,c14714639a3c10e298026248d7d398d03fc423d7 | pinned |
 | alternate-driver-support | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | 6c90caa1d2140725a9cfecef1ae25d03c288249f | pinned |
 | cuda-loader-interposer-bound | 9c0f44bce94767e01c4d7cb42402221c99c41613 | 2026-12-27 | 9d4428710bf331ca5786827c2b0e24ece7e019a0,d9d1c95074581678daee1ed767a4c76878703553 | pinned |
 | device-parity-window-2026-12-26 | 5e4402e69ae893556db583a30aae78ccabdf918f | 2026-12-27 | 3b52a0066da5b6c45f198852ec7055612ab8e2b0 | pinned |
@@ -233,14 +249,14 @@ records provenance, not proof.
 | inkling2-static-prelude | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
 | inkling2-text-chat-prompt | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
 | inkling2-text-output-dialect | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
-| local-inference-2026 | dd13c5776c463a15c537f8109988db4465d9e585 | 2026-12-27 | 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5,258b785db9ba3a2cedd95996c3157655021e5675 | pinned |
+| local-inference-2026 | 721694d1dbc1f54efc48aaf48cdad60ceb187704 | 2026-12-27 | 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5,258b785db9ba3a2cedd95996c3157655021e5675 | pinned |
 | nvrtc-generation-selection | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
 | nvrtc-pin-first-only | ee7834cc5fbd3ad77a28ded3d58215b0ab8af83d | 2026-12-27 | a0f6e38dc187a628fc0790cafc310e20a19fd653 | pinned |
 | orev-ruling-bindings | a79a91b9d64c857392569d012effeef7c1309ccc | 2026-12-27 | 9d4428710bf331ca5786827c2b0e24ece7e019a0 | pinned |
 | product-accelerator | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
 | product-core | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
 | product-efficiency | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
-| product-evidence | 8ab8677aacf1341051d3b1f2523c19304b5955f9 | 2026-12-27 | 0a71ba5bac476d79a6733d6819b5b47e3079bfba,14a54d72362ff3c92d15acc19fd3054cf20bc3b6,1820a6faa7e6a807beddfc1f2e8f2354fb57dbc2,1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5,1c138bc84bfbcafa3a6ccc56f1bfb440c55cd2ee,237d04487aef89b40e1b564bda5843308ac71b48,258b785db9ba3a2cedd95996c3157655021e5675,2f48f3c70173b3ce40216c83735c348e43f1dfe4,2ffc8446403a1d22cc9d2a7122e740ae07e8c273,37d35e86c7cc61e5f2b6fb68b9ecd8dab94c5fe6,383927b4c12b3bc09a2cea0501d9c0d0f8c18031,3ae67e9a4f331576fbbf5fdec6e6428e5bb18381,4402c5433cb73d35ea24bac423b7fd91a114c02b,64fb4681fa3ecdfc911a2b4589a127be35c0dccc,6a8ef2c7143326d79bc1732b2d65b370d5ff9371,91eb3c22e7e3986030e2304a5d6c77d7672c3494,9695fbbb145421e19e387b7c301afd9e16eaf416,9af7285f07c47c76d19f56409bd15683e6c9ef7b,c60d54507345ee33f3cfeec5b720d2f775ec5632,c689397cb7e4e889ec59af124fc8d7953b53b583,c82c1361f1205b29e785e840039473653795b25f,ca0a9221f6031a716f1d80f171c4b19d9b5a68c0,d294ebbc8d5e252b604a51d05d60132492d8176d,e26e8ad74e547a85e3c723c7410cee2ffe87cedf,ef99e8ec645046f6ed764c3ae829712014e2f67b,f390221ab376ebcab06a9778c6a1984918aea957,fadc8872b0e10858efb96555345068954fee97d8,fd36a77cf9f29abaabf0ab43dbd0667110077e15 | pinned |
+| product-evidence | 721694d1dbc1f54efc48aaf48cdad60ceb187704 | 2026-12-27 | 0a71ba5bac476d79a6733d6819b5b47e3079bfba,14a54d72362ff3c92d15acc19fd3054cf20bc3b6,1820a6faa7e6a807beddfc1f2e8f2354fb57dbc2,1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5,1c138bc84bfbcafa3a6ccc56f1bfb440c55cd2ee,237d04487aef89b40e1b564bda5843308ac71b48,258b785db9ba3a2cedd95996c3157655021e5675,2f48f3c70173b3ce40216c83735c348e43f1dfe4,2ffc8446403a1d22cc9d2a7122e740ae07e8c273,37d35e86c7cc61e5f2b6fb68b9ecd8dab94c5fe6,383927b4c12b3bc09a2cea0501d9c0d0f8c18031,3ae67e9a4f331576fbbf5fdec6e6428e5bb18381,4402c5433cb73d35ea24bac423b7fd91a114c02b,64fb4681fa3ecdfc911a2b4589a127be35c0dccc,6a8ef2c7143326d79bc1732b2d65b370d5ff9371,91eb3c22e7e3986030e2304a5d6c77d7672c3494,9695fbbb145421e19e387b7c301afd9e16eaf416,9af7285f07c47c76d19f56409bd15683e6c9ef7b,c60d54507345ee33f3cfeec5b720d2f775ec5632,c689397cb7e4e889ec59af124fc8d7953b53b583,c82c1361f1205b29e785e840039473653795b25f,ca0a9221f6031a716f1d80f171c4b19d9b5a68c0,d294ebbc8d5e252b604a51d05d60132492d8176d,e26e8ad74e547a85e3c723c7410cee2ffe87cedf,ef99e8ec645046f6ed764c3ae829712014e2f67b,f390221ab376ebcab06a9778c6a1984918aea957,fadc8872b0e10858efb96555345068954fee97d8,fd36a77cf9f29abaabf0ab43dbd0667110077e15 | pinned |
 | product-loopback | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
 | product-measurement | 504fe84b1551776a8bb82a47f4d36cc231df4112 | 2026-12-27 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e | pinned |
 | product-release | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |

@@ -52,7 +52,7 @@ Rules:
 | 10 | P5.1a | `device-qualification` (stock fixture) | [`product-accelerator`](../product-accelerator/sprint-plan.md) | all P0, D-LI-05 | proposed, not started |
 | 10 | P5.1b | `device-qualification` (calibration parity) | [`product-accelerator`](../product-accelerator/sprint-plan.md) | P5.1a PASS, P1.1, P1.2 CPU reference, P3.2a, P4.1 plus calibration backend | proposed, not started |
 | 11 | P5.2 | `accelerated-inference` | [`product-accelerator`](../product-accelerator/sprint-plan.md) | P5.1b PASS, P4, P1.2 | proposed, not started |
-| 12 | P6.1 | `release-readiness` | [`product-release`](../product-release/sprint-plan.md) | P0–P4 measurements, P5 if claimed | proposed, not started |
+| 12 | P6.1 | `release-readiness` | [`product-release`](../product-release/sprint-plan.md) | P0–P4 measurements; measured P5 including the same-cell P5.2 primary (D-LI-06 resolved: GPU-only product inference) | proposed, not started |
 | 13 | P6.2 | `expansion-qualification` | [`product-release`](../product-release/sprint-plan.md) | P6.1 PASS, separate gates | proposed, not started |
 
 ## Sprint 01 — portfolio review and baseline ledger
@@ -374,16 +374,19 @@ Entry: P5.1a PASS and P5.1b PASS; P4 (P4.1 and P4.2); P1.2.
 - [ ] 11.1 Prove the interchangeable backend contract selects explicitly and
       preserves outputs.
 - [ ] 11.2 Cover the operator set needed by the daily primary on the device.
-- [ ] 11.3 Measure the accelerated envelope and compare it to the CPU/tiered
-      path on identical settings.
-- [ ] 11.4 Prove a device failure returns an error and never CPU output; a GPU
-      failure never authorizes a CPU/tiered release implicitly.
+- [ ] 11.3 Measure the accelerated envelope and compare it to the independent
+      CPU oracle and the declared product-path plan on identical settings.
+- [ ] 11.4 Prove a device failure returns an error and never CPU output; there
+      is no CPU product backend, serving path or fallback, and a GPU failure
+      never authorizes a CPU or CPU/tiered release.
 - [ ] 11.5 Record the rollback to the prior qualified backend.
 - [ ] 11.6 Measure transfer and the device envelope for the primary cell.
 - [ ] 11.7 Write the explicit multi-device split plan and rollback, or record
       multi-device as not attempted.
 - [ ] 11.8 Qualify the daily primary model path on the device against its CPU
-      reference.
+      reference. This same-cell P5.2 primary qualification is mandatory before
+      P6.1 (D-LI-06 resolved for the GPU requirement); P5.2's second-graph
+      device-path record is not P6.2a credit (O-REV-1).
 
 Gate: device path is real-model correct and measurable; no fallback; rollback
 proven; transfer measured; the split plan written or multi-device recorded as
@@ -400,14 +403,23 @@ Specs:
 [`../product-release/specs/release-readiness/spec.md`](../product-release/specs/release-readiness/spec.md),
 [`specs/release-evidence/spec.md`](specs/release-evidence/spec.md).
 
-Entry: P0–P4 results including actual measurements; P5 if the envelope or claim
-needs it.
+Entry: P0–P4 results including actual measurements, and measured P5 including
+the same-cell P5.2 primary qualification (tasks 10.1–10.7 and 11.1–11.8).
+Product inference is GPU-only on open GGUF and D-LI-06 is resolved for the GPU
+requirement, so P5 is not conditional: a missing or failed P5 result leaves
+P6.1 NOT_RUN with a named blocker, owner and expiry, never a CPU-only release.
+CPU is a test-phase oracle only (no CPU product backend, serving or fallback);
+RAM/SSD staging is allowed. The independent stock plus same-cell nvdriver
+controls (D-REV-4), single-GPU VFIO-only safety and the hardware/driver HOLD
+(H1) are unchanged.
 
-- [ ] 12.1 Run the ratified one-model daily-driver cell; record every threshold
-      result. The second graph is not part of P6.1.
-- [ ] 12.2 Assemble the release-evidence bundle with the tested cell, evidence
-      classes and raw samples; reject any missing field; any miss is FAIL and is
-      never retried to pass.
+- [ ] 12.1 Run the ratified one-model daily-driver cell on the qualified GPU
+      product path; record every threshold result. The second graph is not part
+      of P6.1.
+- [ ] 12.2 Assemble the release-evidence bundle with the tested cell including
+      the measured P5 and same-cell P5.2 primary result, evidence classes and raw
+      samples; reject any missing field; any miss is FAIL and is never retried
+      to pass.
 - [ ] 12.3 Prove packaging, version identity, fresh install and prior-version
       upgrade; no weights shipped.
 - [ ] 12.4 Prove operator controls: start, status, stop, restart, and the
@@ -434,10 +446,13 @@ Entry: P6.1 PASS. P6.2a cannot be accepted before P6.1 PASS; P6.2b
 preparation may run in parallel but never feeds the P6.1 gate.
 
 - [ ] 13.1 Second graph (P6.2a): one distinct owned graph through the same
-      runtime, request, operator and backend contracts, with 100% exact
-      deterministic tokens/stops/EOS against an independent same-artifact
-      reference and separately scored task/tool quality and finite logits. This
-      is mandatory for any platform claim and is not optional.
+      runtime, request, operator and backend contracts in a separate
+      release-envelope rerun on the GPU product path compared against the
+      independent CPU oracle, with 100% exact deterministic tokens/stops/EOS
+      against the independent same-artifact reference and separately scored
+      task/tool quality and finite logits. It consumes no credit from the P5.2
+      device-path second graph and none crosses back (O-REV-1). This is
+      mandatory for any platform claim and is not optional.
 - [ ] 13.2 Native container (P6.2b): index, shard and graph parity on its own
       cell.
 - [ ] 13.3 Vision (P6.2b): projector embeddings and image-to-token parity

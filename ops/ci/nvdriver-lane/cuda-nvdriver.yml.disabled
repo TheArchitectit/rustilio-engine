@@ -23,7 +23,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  EXPECTED_RUST: "1.100.1"
+  # No permanent Rust pin: scripts/rebuild.py resolves the official live stable
+  # release at run start and exports RUST_VERSION, full rustc RUST_COMMIT and
+  # Cargo's distinct CARGO_COMMIT, then verifies both identities after.
   EXPECTED_COMPUTE_CAP: "6.1"
   DRIVER_PIN: "580."
 
@@ -46,6 +48,14 @@ jobs:
           submodules: false
           persist-credentials: false
 
+      - name: Prepare per-job nvdriver source
+        run: |
+          set -euo pipefail
+          source="$RUNNER_TEMP/nvdriver-source"
+          test ! -e "$source"
+          git clone --quiet https://github.com/nvdriver/nvdriver.git "$source"
+          printf 'NVDRIVER_SOURCE=%s\n' "$source" >> "$GITHUB_ENV"
+
       - name: Host preflight (fail closed)
         run: |
           set -euo pipefail
@@ -66,44 +76,59 @@ jobs:
           awk -F, '{gsub(/ /,"",$2); print $2}' /tmp/gpu.txt \
             | grep -q "^${DRIVER_PIN}"
 
-      - name: Toolchain probe
+      - name: Toolchain probe (exact live stable identity)
         run: |
           set -euo pipefail
-          rustc --version | grep -qx "rustc ${EXPECTED_RUST} (.*)"
-          cargo --version
-          cargo clippy --version
-          nvidia-smi --version
-          ldconfig -p | grep -E 'libcuda\.so\.1|libnvrtc\.so\.12'
+          python3 -B scripts/rebuild.py -- bash -c '
+            set -euo pipefail
+            rustc -Vv | grep -qx "release: ${RUST_VERSION}"
+            rustc -Vv | grep -qx "commit-hash: ${RUST_COMMIT}"
+            cargo -Vv | grep -qx "release: ${RUST_VERSION}"
+            cargo -Vv | grep -qx "commit-hash: ${CARGO_COMMIT}"
+            rustfmt --version
+            cargo clippy --version
+            nvidia-smi --version
+            ldconfig -p | grep -E "libcuda\.so\.1|libnvrtc\.so\.12"
+          '
 
       - name: NVRTC loader/compile probe (not a Pascal proof)
         run: |
           set -euo pipefail
-          cargo run --locked --release --features cuda -- compile-ptx \
-            > /tmp/rustilio-ptx.txt
-          test -s /tmp/rustilio-ptx.txt
+          python3 -B scripts/rebuild.py -- bash -c '
+            set -euo pipefail
+            cargo run --locked --release --features cuda -- compile-ptx \
+              > /tmp/rustilio-ptx.txt
+            test -s /tmp/rustilio-ptx.txt
+          '
 
       - name: CUDA parity (the gate; no retry)
         run: |
-          set -o pipefail
-          set +e
-          cargo run --locked --release --features cuda -- check-cuda 0 \
-            2>&1 | tee /tmp/check-cuda.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          echo "$rc" > /tmp/check-cuda.rc
-          test "$rc" -eq 0
-          grep -qE '^CUDA parity PASS ' /tmp/check-cuda.log
+          set -euo pipefail
+          python3 -B scripts/rebuild.py -- bash -c '
+            set -o pipefail
+            set +e
+            cargo run --locked --release --features cuda -- check-cuda 0 \
+              2>&1 | tee /tmp/check-cuda.log
+            rc=${PIPESTATUS[0]}
+            set -e
+            echo "$rc" > /tmp/check-cuda.rc
+            test "$rc" -eq 0
+            grep -qE "^CUDA parity PASS " /tmp/check-cuda.log
+          '
 
       - name: Negative test (explicit CUDA does not fall back)
         run: |
-          set +e
-          cargo run --locked --release --features cuda -- check-cuda 99 \
-            > /tmp/negative.log 2>&1
-          rc=$?
-          set -e
-          test "$rc" -ne 0
-          ! grep -q 'CUDA parity PASS' /tmp/negative.log
-          ! grep -q 'generation=' /tmp/negative.log
+          set -euo pipefail
+          python3 -B scripts/rebuild.py -- bash -c '
+            set +e
+            cargo run --locked --release --features cuda -- check-cuda 99 \
+              > /tmp/negative.log 2>&1
+            rc=$?
+            set -e
+            test "$rc" -ne 0
+            ! grep -q "CUDA parity PASS" /tmp/negative.log
+            ! grep -q "generation=" /tmp/negative.log
+          '
 
       - name: Evidence summary (always)
         if: always()

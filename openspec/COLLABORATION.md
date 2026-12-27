@@ -24,6 +24,11 @@ an exit gate and exactly one capability. Sets are the unit of claiming,
 branching and review. Do not claim a stage as a whole; claim the sub-sprint
 you will finish.
 
+Product inference is GPU-only on open GGUF weights. A CPU result in a set is
+test-phase evidence (fixtures, prototypes, the independent oracle), never a
+product backend, serving mode or fallback; RAM and SSD staging inside a run is
+in scope.
+
 ## Claim before you work
 
 ```text
@@ -61,8 +66,12 @@ different sessions.
   or agent session. The claim helper starts a fresh work branch from fetched
   `origin/main`; choose `--slug` if a local name exists. Never switch someone
   else's checkout. Keep the original checkout and local handle for a live claim.
-- For rebuilds follow [the contributor instructions](../CONTRIBUTING.md).
-  Never share writable source, toolchain or output directories between sessions.
+- For rebuilds follow the authoritative
+  [Before every rebuild](../CONTRIBUTING.md#before-every-rebuild) section. Each
+  person or session owns one clean checkout, its claim, a writable Rustup and
+  Cargo home, its own explicit `NVDRIVER_SOURCE` clean clone and its own target
+  directory; never share any of them. Every rebuild is one wrapped run,
+  `python3 -B scripts/rebuild.py -- COMMAND`.
 - Never force-push a shared branch, never rewrite history, and never change
   repository visibility as part of a set.
 - Never commit private notes, credentials, model weights or infrastructure
@@ -110,7 +119,8 @@ evidence next to the artifact it supports. A document is not a measurement.
    line references for every finding.
 4. The writer records the verdict in a reviewer note under the change's
    `reviews/` directory and links it from `tasks.md` and `traceability.md`.
-5. A task box is checked only after the reviewer records the verdict.
+5. The reviewer records the verdict; the reviewer and writer do not tick. The
+   independent post-commit audit owns every task tick.
 
 An audit verdict of `PASS WITH FINDINGS` is not a fourth gate state. Affected
 gates stay `FAIL` or `NOT_RUN` until the findings are addressed.
@@ -122,8 +132,9 @@ gates stay `FAIL` or `NOT_RUN` until the findings are addressed.
    evidence paths from the claiming checkout. Blocked work needs a blocker,
    owner role and expiry. Heartbeat daily; release abandoned work with a reason.
    Never take over, release or edit another session's claim.
-2. The independent reviewer checks the submitted revision, records the verdict
-   and owns evidence-backed task ticks. Do not accept with open slice tasks.
+2. The independent reviewer checks the submitted revision and records the
+   verdict; the post-commit audit owns evidence-backed task ticks. Do not accept
+   with open slice tasks.
    Integrate the evidence and reviewer note into `main`. After fetching, the
    reviewer accepts with `--commit origin/main` at the reviewed integration SHA
    (or specify its exact SHA), `--note` and their own `--agent` identity.
@@ -141,10 +152,12 @@ gates stay `FAIL` or `NOT_RUN` until the findings are addressed.
 
 | Role | Responsibility |
 | --- | --- |
-| Writer | Produces the artifact and evidence for one set |
-| Reviewer | Independent audit; returns a verdict and findings |
+| Writer | Produces the artifact and evidence for one set; never ticks a box |
+| Reviewer | Independent audit; returns a verdict and findings; never ticks a box |
 | Owner role | Named in the brief; accountable for the set's decision |
 | Maintainer | Merges, keeps the maps current, and protects the gate contract |
+
+The independent post-commit audit owns every task tick, after the commit lands.
 
 ## Questions
 

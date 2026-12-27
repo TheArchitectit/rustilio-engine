@@ -8,11 +8,15 @@
 ### Requirement: Backends are explicitly selected and each is qualified on its own cell
 <!-- id: product-accelerator-09 -->
 
-The engine SHALL expose one runtime contract that every accelerator backend implements, and SHALL select a backend only from an explicit request or build feature. A failed or unavailable accelerator SHALL return an error and SHALL NOT silently run the request on another backend, device or driver.
+Product inference SHALL run only on a qualified GPU backend over open GGUF; the CPU is a test-phase oracle only and SHALL NOT be a product backend, serving path or fallback, while RAM/SSD staging is allowed. The engine SHALL expose one runtime contract every accelerator backend implements, select a backend only from an explicit request or build feature, and return an error rather than silently run on another backend, device or driver.
 
 #### Scenario: Failure — accelerator unavailable
 - **WHEN** the requested accelerator cannot be built, initialized or executed
 - **THEN** the request fails with a backend error and no CPU, second device or alternate-driver result is substituted
+
+#### Scenario: Failure — no qualified GPU backend
+- **WHEN** a product inference request has no qualified GPU backend, or only a CPU-only build is available
+- **THEN** the request fails closed with a backend error and no CPU output is served
 
 #### Closure
 
@@ -23,11 +27,15 @@ The engine SHALL expose one runtime contract that every accelerator backend impl
 ### Requirement: Each backend is qualified on its own cell with no substitute
 <!-- id: product-accelerator-01 -->
 
-Every backend SHALL be qualified on its own cell with no cross-credit (D-REV-3), and no success, parity or quality claim SHALL rest on a substitute or a double (D-REV-2). The driver lane is not interchangeable with stock: a current same-cell nvdriver PASS is an additional hard requirement of every P5 qualification and never replaces the stock controls (D-REV-4).
+Every backend SHALL be qualified on its own cell with no cross-credit (D-REV-3), and no success, parity or quality claim SHALL rest on a substitute or a double (D-REV-2). The driver lane is not interchangeable with stock: a current same-cell nvdriver PASS is an additional hard requirement of every P5 qualification and never replaces the stock controls (D-REV-4). The same-cell P5.2 primary qualification is mandatory before P6.1 (D-LI-06 resolved).
 
 #### Scenario: Normal — explicit accelerator request
 - **WHEN** a request names the accelerator backend and the qualified device is available
 - **THEN** the result is produced by that backend and reports the backend and device identity used
+
+#### Scenario: Failure — cross-credit or substitute offered
+- **WHEN** a claim cites another cell's backend qualification, a double, or a CPU result as this cell's qualification
+- **THEN** the row is FAIL or NOT_RUN and no cross-credit is recorded
 
 ### Requirement: Real-model device parity precedes any acceleration claim
 <!-- id: product-accelerator-10 -->

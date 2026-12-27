@@ -8,10 +8,27 @@ network or CI action, and reading it is not consent to perform one.
 
 ## Default work
 
-The default path is CPU-only: `cargo test --locked` and the three integer
+Product inference is GPU-only on open GGUF weights; RAM and SSD are staging
+tiers inside a run. The CPU path is the test phase only — fixtures, prototypes
+and the independent oracle — not a product backend, serving mode or fallback.
+The default check path is CPU-only: `cargo test --locked` and the three integer
 fixtures, with no GPU, CUDA library or downloaded model. A CUDA or driver request
-is explicit and fails closed; never add a CPU fallback, weaken a gate, or retry
-a red result into green.
+is explicit and fails closed; never add a CPU product backend, serving mode or
+fallback, weaken a gate, or retry a red result into green.
+
+## Product GPU gate and sequencing
+
+A P5.2 same-cell GPU qualification is mandatory before P6.1: no P6.1 release row
+is PASS without a P5.2 PASS recorded in the same qualification cell, and a result
+from another cell never cross-credits it (D-REV-3). The independent stock
+P5.1a/b controls and a current same-cell nvdriver PASS stay mandatory in
+addition, never replaced or waived (D-REV-4); a failure on either arm stops the
+P5 row. Hardware and the alternate driver stay on HOLD. Qualification,
+model-workload and unattended device runs are VFIO-only inside an isolated
+disposable guest on approved dedicated hardware with exactly one assigned GPU;
+bare-metal qualification work is forbidden. Supervised fixture-parity device-lane
+checks are the only other class and feed no P5 row. No driver install, module
+load or reset happens outside the approved window.
 
 ## Mandatory nvdriver source gate
 
@@ -60,15 +77,16 @@ are historical references, never pins.
    quoted line. Accept no current claim backed by an unverified, dirty or
    substituted checkout.
 
-The source is a dedicated clean clone of
+The source is a dedicated, explicit, per-session full clean clone of
 `https://github.com/nvdriver/nvdriver.git` with exactly one remote named
-`origin`; `--source PATH` overrides the location, otherwise `$NVDRIVER_SOURCE`,
-then the default clone at `~/nvdriver`. That default is not a separately
-configured or approved checkout and confers no approval; never point it at a
-shared worktree, a development copy or another project's checkout. The clone
-must be full (not shallow) and attached to the live default branch; a detached,
-sparse, partially cloned or dirty checkout is refused, so a reviewer stays on
-the default branch instead of checking out a detached head.
+`origin`, exported as `NVDRIVER_SOURCE` (or passed with `--source PATH`). Do not
+rely on the fallback default path: it is not a separately configured,
+per-session or approved checkout, and another session's clone is not a source.
+Never point the gate at a shared worktree, a development copy or another
+project's checkout. The clone must be full (not shallow) and attached to the
+live default branch; a detached, sparse, partially cloned or dirty checkout is
+refused, so a reviewer stays on the default branch instead of checking out a
+detached head.
 
 ### Failure policy
 
@@ -82,6 +100,37 @@ the default branch instead of checking out a detached head.
 - The gate never installs, builds or loads anything and never touches a device.
   Hardware remains an independent HOLD: no device, runner or VFIO execution from
   agent work. Negative paths are proven offline with fakes only.
+- A `PASS` names the source tree only. The source tree, the built and installed
+  module and the loaded, running module are distinct objects; a source check
+  supports no claim about an installed or running module.
+- Replaying a historical command or `PASS` at an old SHA reproduces history at
+  that SHA. It is never current evidence and does not replace the run-start and
+  handoff checks above.
+
+## Before every rebuild
+
+Every rebuild is one wrapped run; the authoritative section is
+[`CONTRIBUTING.md`](CONTRIBUTING.md#before-every-rebuild). The interface is
+
+```sh
+python3 -B scripts/rebuild.py -- COMMAND
+```
+
+It wraps the whole command, including `cargo test --locked`, fixture runs and
+`bash scripts/check-local.sh` (which wraps the cargo sequence itself). At run
+start and again after the command it requires, synchronously, the latest
+canonical nvdriver tip (a fresh `scripts/check-nvdriver.py` identity on the
+explicit per-session clone exported as `NVDRIVER_SOURCE`) and the latest
+official stable Rust (local `rustup update stable --no-self-update`, the official
+live manifest, and the actual `rustc -Vv`, `cargo -Vv`, `rustfmt` and Clippy
+identities). There is no permanent pin and no stale or offline fallback; a
+failed live query is `NOT_RUN`, not a pass. The wrapper sets `RUST_VERSION`,
+rustc's `RUST_COMMIT` and Cargo's distinct `CARGO_COMMIT` for the image build
+arguments and assigns a unique
+`CARGO_TARGET_DIR`. Each session owns its checkout, claim, writable Rustup and
+Cargo home, nvdriver clone and target directory. CI requires the exact
+preinstalled current toolchain and installs nothing; CI is wired but unenrolled
+and unproven, so a green workflow is not evidence until its report lines exist.
 
 ## Evidence and documentation
 
@@ -120,11 +169,14 @@ Do not reuse work branches or move existing claim handles. The protected
 `slice-ledger` is append-only coordination data, not a development base.
 
 Pre-push runs BOTH gates, in this order:
-  bash scripts/check-local.sh && DEVGATE_ROOT="$PWD/.devgate" bash scripts/run-aiggp-gates.sh
+  bash scripts/check-local.sh && DEVGATE_ROOT="$PWD/.devgate" python3 -B scripts/rebuild.py -- bash scripts/run-aiggp-gates.sh
 check-local owns the release cadence (O-REV-5: an over-limit batch is refused),
-the floors and the fixtures; the suite owns the AIGGP gates. One checkout per
-session: never share a checkout with another session, and verify every push by
-the ref's new sha.
+the floors and the fixtures; the suite owns the AIGGP gates. Run the wrapped form
+from [Before every rebuild](#before-every-rebuild) so the live nvdriver and Rust
+identities are established and re-verified around the whole sequence. One
+checkout per session: never share a checkout with another session, and verify
+every push by the ref's new sha. No writer, reviewer or lead ticks a task box;
+the independent post-commit audit owns every tick.
 
 ## README and release cadence (2026-12-27)
 

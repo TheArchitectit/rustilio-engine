@@ -60,25 +60,19 @@ repository root is the optional local tool that runs the DevGate scripts;
 `.devgate/` is never tracked (`.gitignore`, `PREVENT-SUB-001`), and a missing
 `secret-allowlist.json` is not a prerequisite. The gate splits in two.
 
-(a) Rust and OpenSpec gates:
+(a) Current Rust and OpenSpec gates — the local script resolves both live
+rebuild inputs before compiling:
 
 ```sh
-cargo fmt --all -- --check
-cargo test --locked
-cargo test --locked --all-features
-cargo clippy --locked --all-targets --all-features -- -D warnings -A clippy::needless_range_loop
-cargo build --locked --release --all-features
-openspec validate --all --strict          # 53/53 at the current head
+bash scripts/check-local.sh
+openspec validate --all --strict
 ```
 
-On this host the Rust commands above are `NOT_RUN`: toolchain/compiler risk on
-this machine is the blocker, not the historical lint alone. `openspec validate
---all --strict` passed at the close-out (53/53 at the current head; 52 packages
-at the original recorded run). Run the Rust gates on a host with a trusted
-toolchain; the `-A clippy::needless_range_loop` exception covers only the
-pre-existing `src/strata_native_index/gqa.rs:148` on rustc 1.97.1 (CI pins
-1.100.1, where it does not fire — run there without `-A` and require zero
-warnings). Do not edit pre-existing code to silence a local-only lint.
+Earlier close-out records used Rust 1.100.1, an older package count and a scoped
+lint allowance. Those are historical facts, not current pins or instructions.
+Current builds resolve official stable at run start and keep strict Clippy with
+no lint suppression. The historical host/device holds remain independent of the
+source and toolchain checks.
 
 (b) DevGate gates — run with a physical `.devgate/` at the repository root:
 
@@ -129,11 +123,24 @@ instead of a frozen SHA.
   before use and confirm the run-start identity with `--expect` before every
   qualification, evidence write and handoff. Drift invalidates the current claim:
   refresh and repeat the affected work; cite exact SHAs as history only.
+- [ ] 0.4 Add `scripts/rebuild.py` (`drv-lane-08`): require an explicit
+  per-session `NVDRIVER_SOURCE` clean clone, refresh it through
+  `scripts/check-nvdriver.py` at run start, resolve the official live stable
+  Rust release and the actual `rustc -Vv`/`cargo -Vv`/`rustfmt`/Clippy
+  identities, export `RUST_VERSION`, full rustc `RUST_COMMIT`, Cargo's own full
+  `CARGO_COMMIT`, exact `RUSTUP_TOOLCHAIN` and a unique `CARGO_TARGET_DIR` to
+  `-- COMMAND`, and verify both inputs plus the clean attached engine HEAD after
+  the run. Cargo's build commit comes from `pkg.cargo.version`, not
+  `pkg.cargo.git_commit_hash`; compiler substitutions are refused. Local hosts
+  run `rustup update stable --no-self-update`; CI requires an explicit exact
+  preinstalled `RUSTUP_TOOLCHAIN` and installs nothing. Offline tests are in
+  `tests/test_rebuild.py`; no image build is run (`NOT_RUN`).
 
-Status: 0.1's tool and docs and the 0.2 suite exist in this revision, but **no
-box is checked**: the live upstream gate has not been recorded here, so the
-sprint stays WIRED and unproven, and a passing offline suite is not committed
-evidence until its note exists.
+Status: 0.1's tool and docs, the 0.2 suite and the 0.4 rebuild wrapper exist in
+this revision, but **no box is checked**: the live upstream gate and the live
+stable-Rust resolution have not been recorded here, so the sprint stays WIRED
+and unproven, and a passing offline suite is not committed evidence until its
+note exists.
 
 ## Sprint 01 — research and wiring (DONE on historical green evidence; current-head gate `NOT_RUN`)
 

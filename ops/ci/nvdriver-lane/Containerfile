@@ -1,7 +1,10 @@
 # GPU acceptance lane image for the nvdriver host.
 #
-# Base: the existing rustilio runner image (same runner contract: Rust 1.100.1,
-# Node, gitleaks, openspec). Everything below is additive:
+# Base: the existing rustilio runner image (same runner contract: the per-run
+# official stable Rust identity fixed by that image's own RUST_VERSION,
+# RUST_COMMIT and CARGO_COMMIT build args, plus Node, gitleaks, openspec; no
+# permanent Rust pin
+# is added here). Everything below is additive:
 #   - stock NVIDIA 580 userspace (libcuda, NVML, PTX JIT, nvidia-smi)
 #   - CUDA 12.8 Update 1 NVRTC (libnvrtc + builtins)
 # No kernel headers, no DKMS, no module and no stub libcuda: the kernel module

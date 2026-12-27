@@ -15,8 +15,13 @@
 # loading without the libraries (docs/research/alternate-driver-support/04-ci-runner-infra.md).
 #
 # Build (podman host), then distribute with `podman save | ssh | podman load`
-# because the CI node's container store is not reachable:
-#   podman build -t localhost/devgate-runner-rustilio:local ops/ci/fleet-image
+# because the CI node's container store is not reachable. RUST_VERSION,
+# RUST_COMMIT and CARGO_COMMIT are exported by scripts/rebuild.py for the current
+# run (no defaults; the build fails closed without them):
+#   python3 -B scripts/rebuild.py -- podman build \
+#       --build-arg RUST_VERSION --build-arg RUST_COMMIT \
+#       --build-arg CARGO_COMMIT \
+#       -t localhost/devgate-runner-rustilio:local ops/ci/fleet-image
 #
 # The build context MUST contain a directory `aiggp/` that is a clean clone of
 # TheArchitectit/AIGGP-Agentic-Framework at AIGGP_COMMIT (below). The framework
@@ -31,10 +36,19 @@
 ARG BASE_IMAGE=debian:13-slim
 FROM ${BASE_IMAGE}
 
-# --- Pinned inputs -----------------------------------------------------------
+# --- Per-run and pinned inputs ----------------------------------------------
 # Each pin and its source are recorded in REQUIREMENTS.md. Values the tree does
 # not name are marked UNSET-OPERATOR and are the infrastructure operator's to set.
-ARG RUST_VERSION=1.100.1
+#
+# The Rust toolchain is NOT a permanent pin. scripts/rebuild.py resolves the
+# official live stable release at run start and passes the exact numeric version
+# plus the full rustc and Cargo build commits (Cargo has its own identity):
+#   podman build --build-arg RUST_VERSION --build-arg RUST_COMMIT \
+#       --build-arg CARGO_COMMIT ...
+# None has a default, so a build without them fails closed.
+ARG RUST_VERSION
+ARG RUST_COMMIT
+ARG CARGO_COMMIT
 ARG RUST_TARGET=x86_64-unknown-linux-gnu
 # Node/gitleaks/openspec pins are the versions recorded in the tracked research
 # doc (04-ci-runner-infra.md:126, 05-spec-guardrails-aiggp.md:933/940).
@@ -55,6 +69,16 @@ ENV DEBIAN_FRONTEND=noninteractive \
     CARGO_HOME=/home/runner/.cargo \
     RUSTUP_HOME=/home/runner/.rustup \
     PATH="/home/runner/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+# --- Build-argument validation (before any interpolation) --------------------
+# The values are checked as shell variables in a layer that runs before any
+# later layer substitutes them into a command. The version is numeric X.Y.Z
+# only (never "stable", "nightly" or "beta") and the commit is exactly 40
+# lowercase hex. A missing or malformed arg stops the build here.
+RUN set -eux; \
+    printf '%s' "${RUST_VERSION}" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+'; \
+    printf '%s' "${RUST_COMMIT}" | grep -Eqx '[0-9a-f]{40}'; \
+    printf '%s' "${CARGO_COMMIT}" | grep -Eqx '[0-9a-f]{40}'
 
 # --- Base distro pin assertion ----------------------------------------------
 # Pinned to Debian 13; the operator should also pass a digest-pinned BASE_IMAGE
@@ -132,7 +156,7 @@ RUN set -eux; \
     chmod -R a+rX /opt/devgate/node_modules; \
     grep -q "\"version\": \"${TYPESCRIPT_VERSION}\"" /opt/devgate/node_modules/typescript/package.json
 
-# --- Rust toolchain (pinned) for the runner user -----------------------------
+# --- Rust toolchain (exact per-run identity) for the runner user -------------
 RUN set -eux; \
     curl -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh; \
     chmod 0755 /tmp/rustup-init.sh; \
@@ -141,6 +165,10 @@ RUN set -eux; \
         --component rustfmt --component clippy --component rust-src"; \
     rm -f /tmp/rustup-init.sh; \
     chown -R runner:runner /home/runner/.cargo /home/runner/.rustup
+
+# The exact installed toolchain, not the channel alias: RUSTUP_TOOLCHAIN
+# outranks a stale rust-toolchain.toml and cannot trigger an install.
+ENV RUSTUP_TOOLCHAIN=${RUST_VERSION}-${RUST_TARGET}
 
 # --- runner payload ----------------------------------------------------------
 COPY runner/ /home/runner/
@@ -157,7 +185,17 @@ USER runner
 RUN set -eux; \
     test -x "$(command -v cargo)"; \
     test -x "$(command -v rustc)"; \
+    rustc -Vv | grep -qx "release: ${RUST_VERSION}"; \
+    rustc -Vv | grep -qx "commit-hash: ${RUST_COMMIT}"; \
     rustc --version | grep -q "rustc ${RUST_VERSION} "; \
+    cargo -Vv | grep -qx "release: ${RUST_VERSION}"; \
+    cargo -Vv | grep -qx "commit-hash: ${CARGO_COMMIT}"; \
+    short="$(printf '%s' "${RUST_COMMIT}" | cut -c1-9)"; \
+    test -n "$short"; \
+    rustfmt --version | grep -q "($short "; \
+    cargo clippy --version | grep -q "($short "; \
+    test "${RUSTUP_TOOLCHAIN}" = "${RUST_VERSION}-${RUST_TARGET}"; \
+    rustup toolchain list | grep -q "^${RUST_VERSION}-${RUST_TARGET}"; \
     rustc --print target-list | grep -qx "${RUST_TARGET}"; \
     rustup component list --installed | grep -q '^rustfmt-'; \
     rustup component list --installed | grep -q '^clippy-'; \

@@ -248,10 +248,17 @@ the post-commit independent audit of `6f0f06f`.
   the 6f0f06f audit section at the end of this file). Row-state semantics are
   defined in `openspec/STATE-VOCABULARY.md`.
 - [ ] 5.10 Build the fleet runner image Containerfile carrying the full Rust
-  toolchain (pinned Rust 1.100.1, cargo, rustfmt, clippy, locked builds) and the
-  gate toolchain (Node, Python 3, pinned gitleaks, the openspec CLI, the AIGGP
-  framework), pinned so every platform resolves the same tools (`gate-wire-04`;
-  D-REV-6).
+  toolchain at the exact per-run official stable identity — numeric
+  `RUST_VERSION`, full rustc `RUST_COMMIT` and Cargo's distinct full
+  `CARGO_COMMIT` passed with `--build-arg RUST_VERSION --build-arg RUST_COMMIT
+  --build-arg CARGO_COMMIT` by `scripts/rebuild.py`, no defaults and no
+  permanent Rust version, validated before interpolation, with rustc and Cargo
+  `commit-hash:` asserted against their respective args, `RUSTUP_TOOLCHAIN`
+  set to the exact installed toolchain and rust-src retained
+  — and the gate toolchain (Node, Python 3, pinned gitleaks, the openspec CLI,
+  the AIGGP framework), with all non-Rust pins unchanged and the 21 fail-closed
+  rows retained (`gate-wire-04`; D-REV-6). No image build has been run:
+  `NOT_RUN`.
 - [x] 5.11 Regenerate ceremony: after any change to a marked source or a
   package's normative content, rebuild the ledger, re-run `spec_index.py
   --check`, and refresh `CHECKSUMS.sha256` in the same diff; a stale ledger is a

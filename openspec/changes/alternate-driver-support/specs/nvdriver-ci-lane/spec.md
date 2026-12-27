@@ -135,3 +135,40 @@ Before any nvdriver task relies on prior work or source claims, it SHALL discove
 | --- | --- | --- | --- |
 | drv-lane-07 | DONE | `scripts/check-nvdriver.py` | `tests/test_nvdriver_sync.py`, `tests/test_nvdriver_redaction.py` |
 
+
+### Requirement: Every rebuild resolves both live source identities
+<!-- id: drv-lane-08 -->
+
+Before any rebuild, `scripts/rebuild.py` SHALL refresh nvdriver and resolve official stable Rust, bind exact rustc/Cargo/toolchain identities and a unique target, then recheck both inputs and the clean attached engine HEAD. It SHALL reject compiler substitution, drift, mismatch or unavailable live data with no stale/offline fallback; CI SHALL require an explicit preinstalled `RUSTUP_TOOLCHAIN` and install nothing.
+
+#### Scenario: Identities resolved before the run
+
+- **WHEN** a rebuild is wrapped as `python3 -B scripts/rebuild.py -- COMMAND`
+- **THEN** it receives numeric `RUST_VERSION`, full rustc `RUST_COMMIT`, full Cargo `CARGO_COMMIT`, exact `RUSTUP_TOOLCHAIN`, unique `CARGO_TARGET_DIR` and explicit `NVDRIVER_SOURCE`
+
+#### Scenario: Cargo's own build identity
+
+- **WHEN** the live stable manifest reports a Cargo build commit distinct from rustc's commit
+- **THEN** the probed `cargo -Vv` commit matches the manifest's `pkg.cargo.version` commit, never rustc's, and the run is not failed for the difference
+
+#### Scenario: Substituted compiler or moved engine
+
+- **WHEN** a compiler-substitution variable is set, or the engine checkout is not the repository root, is dirty or detaches, or its HEAD or branch moves during the run
+- **THEN** the wrapper refuses or fails closed and the run is never a pass
+
+#### Scenario: Failed query, drift or mismatch
+
+- **WHEN** either live identity cannot be queried, differs from the local toolchain, or moves during the run
+- **THEN** the wrapper fails closed and the run is never a pass
+
+#### Scenario: CI uses the preinstalled toolchain
+
+- **WHEN** the wrapper runs in CI
+- **THEN** it installs nothing, requires an explicitly set `RUSTUP_TOOLCHAIN` naming the active toolchain, and that toolchain must match the live stable version and commit exactly
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| drv-lane-08 | DONE | `scripts/rebuild.py` | `tests/test_rebuild.py` (`RebuildWrapper`: exact rustc/Cargo/toolchain/target/source exports; start refresh and `--verify-only --expect` handoff; missing source, live-query failure, mismatch and drift fail closed; Cargo's `pkg.cargo.version` identity may differ from rustc's; substituted compiler and dirty/moved engine refused; CI requires exact `RUSTUP_TOOLCHAIN` and installs nothing; checks still follow a failing child). Does NOT cover: live refresh, rustup update and image build are `NOT_RUN`; the live manifest parse was measured separately |
+

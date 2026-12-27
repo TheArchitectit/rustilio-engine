@@ -55,7 +55,7 @@ rows in [`findings-ledger.md`](findings-ledger.md).
 | `gate-wire-01` the full gate suite runs locally and in CI | aiggp-gate-wiring | PRG-04, PRG-06, PRG-09, PRG-13, PRG-14, PRG-15, PRG-16, PRG-17 (D-REV-6) | 5.2-5.6, 5.9-5.11 | Specification adopted; the suite is wired and ran locally at close-out (23 OK / 4 FAIL / 3 NOT_RUN, `ops/ci/GATES.md`); CI is `wired-unenrolled` until the fleet runner produces report lines. `NOT_RUN`. |
 | `gate-wire-02` every gate reports the uniform gate-report contract | aiggp-gate-wiring | PRG-04, PRG-12, PRG-15 (D-REV-6) | 5.2 | Specification adopted; the contract is specified, not enforced here. `NOT_RUN`. |
 | `gate-wire-03` NOT_RUN names its reason instead of a silent drop | aiggp-gate-wiring | PRG-10, PRG-12, PRG-18 (D-REV-6) | 5.2, 5.7 | Specification adopted; every unrunnable gate is `NOT_RUN` with a reason. `NOT_RUN`. |
-| `gate-wire-04` the fleet image carries the Rust and gate toolchain | aiggp-gate-wiring | PRG-03 (D-REV-6) | 5.8, 5.10 | Specification adopted; the fleet image is not yet built. `NOT_RUN`. |
+| `gate-wire-04` the fleet image carries the Rust and gate toolchain | aiggp-gate-wiring | PRG-03 (D-REV-6) | 5.8, 5.10 | Specification adopted; the image takes per-run `RUST_VERSION`, rustc `RUST_COMMIT` and Cargo `CARGO_COMMIT` args with no defaults or permanent Rust pin, and `scripts/rebuild.py` supplies them. Image build `NOT_RUN`. |
 | `gate-wire-05` the boundary gate runs against the declared product-tiers boundary | aiggp-gate-wiring | PRG-05 (D-REV-7) | 5.13 ruling | Specification adopted; the boundary gate is wired-green locally against the empty product-tiers declaration (`boundary OK — 682 checked`, 2026-12-25). Not enforced on CI until the runner is enrolled. |
 
 No fixed covered or total count is quoted: the traceability tool computes it, and
@@ -69,6 +69,10 @@ above (`gpu-cell-03` and `ev-env-05` for O-REV-3; `ev-env-05` for O-REV-4); the
 D-REV rulings run through their capability deltas, and O-REV-1 binds through the
 cross-package Wave 2 deltas (`product-core` `graph-state:26` with its
 no-cross-credit scenario `:36-39`; `product-release` `expansion-qualification:3`).
+Under the GPU-only direction P6.2a reruns its own second graph on the GPU
+product path against the independent CPU oracle: the CPU side is test-phase
+infrastructure only (fixtures, prototypes and the oracle), never a CPU product
+backend, serving path or fallback, and the no-cross-credit rule is unchanged.
 The remaining three rulings (O-REV-2, O-REV-5, O-REV-6) are bound by ids
 assigned in `orev-ruling-bindings` (2026-12-25).
 
@@ -81,7 +85,7 @@ assigned in `orev-ruling-bindings` (2026-12-25).
 | D-REV-5 | `ops-sha-01`, `ops-sha-02`, `ops-sha-03`, `ops-sha-04`, `ops-sha-05` | bound |
 | D-REV-6 | `gate-wire-01`, `gate-wire-02`, `gate-wire-03`, `gate-wire-04` | bound |
 | D-REV-7 | `gate-wire-05` | bound |
-| O-REV-1 | `graph-state` (product-core) `:26` + no-cross-credit scenario `:36-39`; `expansion-qualification` (product-release) `:3` | bound via cross-package Wave 2 deltas (charter clause (a) counts any requirement delta; PC-06) |
+| O-REV-1 | `graph-state` (product-core) `:26` + no-cross-credit scenario `:36-39`; `expansion-qualification` (product-release) `:3` | bound via cross-package Wave 2 deltas (charter clause (a) counts any requirement delta; PC-06); aligned to GPU-only product inference with the CPU side test-phase only and no cross-credit |
 | O-REV-2 | `gate-int-05` (package `orev-ruling-bindings`) | bound (procedural; unproven — no executable surface) |
 | O-REV-3 | `gpu-cell-03`, `ev-env-05` | bound (never an observed-capacity claim) |
 | O-REV-4 | `ev-env-05` | bound (unchanged) |
