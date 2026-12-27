@@ -30,6 +30,11 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
   the same artifact (reference-side only; not an engine claim).
 - The engine still runs no owned model end-to-end. The full 10.47 GB pack has
   still never been run. No speed or fit claim is made.
+- P0.2b seeds the gate registry: every P0 and product gate is `NOT_RUN` with a
+  named blocker and owner role; the offline matcher check passes on the printed
+  CUDA parity literal and rejects doctored lines; the support matrix admits no
+  claim. The tracked suite still carries its two open `FAIL`s
+  (`completion-audit`, `openspec-proof`).
 - Product inference is GPU-only on open GGUF. The CPU work is test-phase
   evidence (fixtures, prototypes, the independent oracle); no CPU product
   backend, serving mode or fallback is planned. A same-cell P5.2 GPU

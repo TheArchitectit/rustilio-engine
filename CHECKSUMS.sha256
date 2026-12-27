@@ -1,5 +1,6 @@
-# DevGate release checksums — generated 2026-12-27T21:35:14Z
+# DevGate release checksums — generated 2026-12-27T22:21:48Z
 # Verify before use: python3 scripts/gen-checksums.py verify
+9276ec5d6c14b427d3898e23ecf1a9b2cd2e827e799895c777df4bc9f57158dc  scripts/check-gate-lines.py
 0e89508dfa9957da4812d7621d4c7bdc07f94f2afca8a311c24d42bc78f2bd7e  scripts/check-inkling2-coda-head.sh
 e67da7844851836c0941a780b9c2b6ccda97701651ad61bf3223321958c38ac4  scripts/check-inkling2-coda-tail-static.sh
 47ce9be87ee2435d3687da3e0463aa4bf7124877dfd2519592064e5bada33251  scripts/check-inkling2-coda18.sh

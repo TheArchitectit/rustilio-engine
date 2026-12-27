@@ -1,0 +1,8 @@
+$ openspec --version
+1.14.3
+# full output is captured to a temporary log for this run; the tracked
+# evidence keeps the ASCII summary so the charset gate stays clean.
+$ openspec validate --all --strict > /tmp/openspec-strict.full 2>&1; echo "exit=$?"
+exit=0
+$ tail -1 /tmp/openspec-strict.full
+Totals: 63 passed, 0 failed (63 items)

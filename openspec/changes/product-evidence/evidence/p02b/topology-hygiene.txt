@@ -1,0 +1,4 @@
+$ TOPOLOGY_DENYLIST=<operator-managed external list> python3 topology_hygiene.py --tree --repo . --external-only
+[topology] scope: tree; 836 input(s); 7 rule(s)
+[topology] OK: no deny-list matches
+exit=0
