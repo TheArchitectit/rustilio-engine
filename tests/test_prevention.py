@@ -320,6 +320,9 @@ class ProcessRuleTests(unittest.TestCase):
     def test_checkout(self):
         self.assertIn("never share a checkout with another session", self.rules)
         self.assertIn("verify every push by the ref's new sha", self.rules)
+    def test_fix_verification(self):
+        self.assertIn("write the file first, then every fix assertion re-reads the file from disk", self.rules)
+        self.assertIn("An in-memory assertion is not a verification", self.rules)
 
 class PreventionRegressionTests(unittest.TestCase):
     def test_no_driver_marked_workflow_under_actions(self):
