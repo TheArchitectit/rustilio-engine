@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T12:39:28Z",
+ "generated": "2026-12-27T12:39:30Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
@@ -74,7 +74,15 @@
    },
    "gate-wire-04": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/fleet_image_policy.rs",
+      "sha256": "262800e9e05c1b67490949da167d4439befd463e0124370ff40c1a32f1cc1a24",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "gate-wire-05": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
@@ -938,7 +946,7 @@
  },
  "summary": {
   "total": 62,
-  "proven": 39,
-  "unproven": 23
+  "proven": 40,
+  "unproven": 22
  }
 }
