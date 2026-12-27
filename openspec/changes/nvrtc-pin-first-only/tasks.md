@@ -7,18 +7,18 @@ cargo-driven proof was executed and no row may be closed by plan text.
 
 ## One first-only pin policy
 
-- [ ] Implement the first-only pin policy in the runtime `select()`: branch on `override_path()` first, delegate with `std::slice::from_ref(&pin)`, and never call `candidates()`/`discover()` or a loader probe when pinned. Implemented on code at this commit in `src/nvrtc_compat/mod.rs:241-270`; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
-- [ ] Enforce first-only at the seam: private `select_from` (`src/nvrtc_compat/mod.rs:279-314`) takes its attempt list from the `pinned` argument whenever `pinned` is `Some`, never from the caller's slice, so no caller ordering can bypass or advance past the pin; the always-run seam test passes the pin second in the slice to prove it. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
-- [ ] Refuse a pinned failure naming the pin, its retained blocker and the skipped-discovery fact (`pinned_refusal`, `src/nvrtc_compat/mod.rs:319-324`). Error text: `CUDA NVRTC: pinned RUSTILIO_NVRTC library {} produced no usable PTX\n{blocker}\ndiscovered candidates were not tried (first-only pin policy, GAP-DRV-07)`. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
+- [ ] Implement the first-only pin policy in the runtime `select()`: branch on `override_path()` first, delegate with `std::slice::from_ref(&pin)`, and never call `candidates()`/`discover()` or a loader probe when pinned. Implemented on code at this commit in `src/nvrtc_compat/mod.rs:241-270`; statically reviewed. Evidence: inspected (structure); cargo validation measured green 2026-12-27 (`cargo test --locked --features cuda`: 93 passed, 0 failed, 2 ignored); tick pending the audit.
+- [ ] Enforce first-only at the seam: private `select_from` (`src/nvrtc_compat/mod.rs:279-314`) takes its attempt list from the `pinned` argument whenever `pinned` is `Some`, never from the caller's slice, so no caller ordering can bypass or advance past the pin; the always-run seam test passes the pin second in the slice to prove it. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo validation measured green 2026-12-27 (`cargo test --locked --features cuda`: 93 passed, 0 failed, 2 ignored); tick pending the audit.
+- [ ] Refuse a pinned failure naming the pin, its retained blocker and the skipped-discovery fact (`pinned_refusal`, `src/nvrtc_compat/mod.rs:319-324`). Error text: `CUDA NVRTC: pinned RUSTILIO_NVRTC library {} produced no usable PTX\n{blocker}\ndiscovered candidates were not tried (first-only pin policy, GAP-DRV-07)`. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo validation measured green 2026-12-27 (`cargo test --locked --features cuda`: 93 passed, 0 failed, 2 ignored); tick pending the audit.
 
 ## Always-run seam test
 
-- [ ] Add `src/nvrtc_compat/pin_policy_tests.rs` with `pinned_select_attempts_only_the_pin` and the companion `unpinned_select_tries_the_next_candidate_after_a_failure`, declared `#[cfg(test)] mod pin_policy_tests` in `src/nvrtc_compat/mod.rs:336-337`, no `#[ignore]`, no real library and no device. Both double closures inject failures only (td-01); the success-yielding acceptance companion was removed under td-01 and the driver-rejection-then-acceptance half is `NOT_RUN`. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo proof NOT_RUN(builds paused: page-cache investigation).
+- [ ] Add `src/nvrtc_compat/pin_policy_tests.rs` with `pinned_select_attempts_only_the_pin` and the companion `unpinned_select_tries_the_next_candidate_after_a_failure`, declared `#[cfg(test)] mod pin_policy_tests` in `src/nvrtc_compat/mod.rs:336-337`, no `#[ignore]`, no real library and no device. Both double closures inject failures only (td-01); the success-yielding acceptance companion was removed under td-01 and the driver-rejection-then-acceptance half is `NOT_RUN`. Implemented on code; statically reviewed. Evidence: inspected (structure); cargo validation measured green 2026-12-27 (`cargo test --locked --features cuda`: 93 passed, 0 failed, 2 ignored); tick pending the audit.
 
 ## Addendum and gap record
 
-- [ ] Add the 2026-12-25 addendum #3 to `openspec/changes/driver-offline-preflight` (proposal, design, traceability) pointing the GAP-DRV-07 passages at this package and the code. Recorded on this pass. Evidence: inspected (structure); proof NOT_RUN(builds paused: page-cache investigation).
-- [ ] Append the dated GAP-DRV-07 status line in `docs/review-2026/gaps.md` without renumbering or rewriting other gaps. Recorded on this pass. Evidence: inspected (structure); proof NOT_RUN(builds paused: page-cache investigation).
+- [ ] Add the 2026-12-25 addendum #3 to `openspec/changes/driver-offline-preflight` (proposal, design, traceability) pointing the GAP-DRV-07 passages at this package and the code. Recorded on this pass. Evidence: inspected (structure); proof measurable and green 2026-12-27 (`cargo test --locked --features cuda`: 93 passed, 0 failed, 2 ignored); tick pending the audit.
+- [ ] Append the dated GAP-DRV-07 status line in `docs/review-2026/gaps.md` without renumbering or rewriting other gaps. Recorded on this pass. Evidence: inspected (structure); proof measurable and green 2026-12-27 (`cargo test --locked --features cuda`: 93 passed, 0 failed, 2 ignored); tick pending the audit.
 - [ ] Add the `nvrtc-pin-first-only` row to `openspec/SHA-PROVENANCE.md` as `new-this-wave` with an UNSET last-commit SHA, and update the summary counts. Recorded on this pass. Evidence: inspected (structure); the post-commit audit pins the SHA.
 
 ## Ledger rebuild
@@ -27,8 +27,8 @@ cargo-driven proof was executed and no row may be closed by plan text.
 
 ## Validation
 
-- [ ] `cargo test --locked --features cuda` for the two seam tests. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
-- [ ] `cargo clippy --locked --features cuda` clean. Evidence needed: measured -- NOT_RUN(builds paused: page-cache investigation).
+- [ ] `cargo test --locked --features cuda` for the two seam tests. Evidence needed: measured -- measured 2026-12-27 (`cargo test --locked --features cuda`: 93 passed, 0 failed, 2 ignored with the two seam tests ok); tick pending the audit.
+- [ ] `cargo clippy --locked --features cuda` clean. Evidence needed: measured -- measured 2026-12-27 (`cargo clippy --locked --features cuda -- -D warnings`: clean); tick pending the audit.
 
 ## Notes
 
