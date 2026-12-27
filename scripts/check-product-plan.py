@@ -3,13 +3,15 @@
 
 Read-only, stdlib-only. Checks required planning files, spec structure (ADDED
 Requirements, >=2 named SHALL requirements with >=2 WHEN/THEN scenarios each),
-sprint child ids (Pn.Na/b), unchecked tasks, traceability requirement and child
+sprint child ids (Pn.Na/b), unchecked proposals or exact reviewed baseline tasks, traceability requirement and child
 coverage (no orphans), and resolvable local Markdown links. Missing files are
 reported as findings, never exceptions, so a change under concurrent writing
 yields a usable diagnostic. The tool never edits any file.
 Usage: python3 scripts/check-product-plan.py [CHANGE_DIR ...]
 """
+import json
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -160,6 +162,42 @@ def _check_foreign(root, cid, add):
         add("error", "ORPHAN_REF", where, f"{cid}: no child heading in {rel}")
 
 
+def reviewed_baselines(change_dir):
+    """Only verbatim checked rows with the original review and evidence qualify."""
+    root = change_dir.parent.parent.parent
+    registry = root / "openspec/slices/registry.jsonl"
+    if not registry.is_file():
+        return set()
+
+    def original(sha, path):
+        result = subprocess.run(["git", "show", f"{sha}:{path.relative_to(root)}"],
+                                cwd=root, capture_output=True)
+        return result.stdout if not result.returncode else None
+
+    accepted = set()
+    try:
+        for raw in registry.read_text().splitlines():
+            row = json.loads(raw)
+            baseline = row.get("baseline", {})
+            if row["change"] != change_dir.name or baseline.get("state") != "accepted":
+                continue
+            sha, note = baseline["commit"], baseline["note"]
+            if not re.fullmatch("[0-9a-f]{40}", sha):
+                continue
+            historical = original(sha, change_dir / "tasks.md") or b""
+            for line in historical.decode().splitlines():
+                if not CHECKED.match(line):
+                    continue
+                paths = [change_dir / link for link in LINK.findall(line)]
+                if (len(paths) >= 2 and root / note in paths
+                        and all(path.resolve().is_relative_to(change_dir.resolve())
+                                and path.read_bytes() == original(sha, path) for path in paths)):
+                    accepted.add((row["alias"], line))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return set()
+    return accepted
+
+
 def validate_change(change_dir, spec):
     change_dir = Path(change_dir)
     out = []
@@ -220,7 +258,15 @@ def validate_change(change_dir, spec):
     tasks = docs.get("tasks.md")
     if tasks is not None:
         if CHECKED.search(tasks):
-            add("error", "TASK_CHECKED", "tasks.md", "a proposed task is marked complete")
+            accepted = reviewed_baselines(change_dir)
+            section = None
+            for line in tasks.splitlines():
+                if line.startswith("## "):
+                    section = line[3:].split(" ")[0]
+                if CHECKED.match(line):
+                    if (section, line) not in accepted:
+                        add("error", "TASK_CHECKED", "tasks.md", "a proposed task is marked complete")
+                    accepted.discard((section, line))
         if not OPEN.search(tasks):
             add("warn", "NO_OPEN_TASKS", "tasks.md", "no unchecked '- [ ]' task found")
 

@@ -86,6 +86,20 @@ class ValidationTests(unittest.TestCase):
     def test_clean_fixture_has_no_errors(self):
         self.assertEqual([], [f for f in self.findings() if f.level == "error"])
 
+    def test_accepted_scope_is_exact_and_not_reusable(self):
+        from unittest.mock import patch
+        change = ROOT / "openspec/changes/product-evidence"
+        records = plan.reviewed_baselines(change)
+        self.assertEqual(len(records), 4)
+        alias, row = next(iter(records))
+        with patch.object(plan, "_read", wraps=plan._read) as read:
+            original = read._mock_wraps
+            for extra in (row, row + " expanded", "## P0.1b\n" + row):
+                text = f"## {alias}\n{row}\n{extra}\n"
+                read.side_effect = lambda path: text if path.name == "tasks.md" else original(path)
+                findings = plan.validate_change(change, plan.PLAN[change.name])
+                self.assertIn("TASK_CHECKED", {f.code for f in findings})
+
     def test_checked_task_rejected(self):
         self.edit("tasks.md", "- [ ]", "- [x]")
         self.assert_code("TASK_CHECKED")

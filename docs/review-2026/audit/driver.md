@@ -85,9 +85,9 @@ Local docs only; no commands executed beyond read-only `git show`/`git grep`.
    different podman host.
 
 7. **[MEDIUM · historical drift] Multiple branch-base/evidence SHAs.** `sprint-plan.md:44`
-   and `sprints/01:7,11` say `origin/main` `244db17` / rebased `828b9cd`;
-   `docs/qa/...cuda-device-parity:4` cites `776354e` rebased onto main `fed1fd5`; HEAD is
-   `188dfdea`. The QA evidence predates HEAD, so it does not validate the audited
+   and `sprints/01:7,11` say `origin/main` `e56141429d717fccb29237f02e6ee4af7dcee616` / rebased `591ffd6d96e22e9445182222564050d1f3780385`;
+   `docs/qa/...cuda-device-parity:4` cites `a669997e38c5da746ed969f322f409cfe17b9a5a` rebased onto main `1ca0548a42cb8e37f30d71d1c3a0c0219dda302a`; HEAD is
+   `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`. The QA evidence predates HEAD, so it does not validate the audited
    revision. Correction: record current HEAD and re-cite/re-run.
 
 8. **[MEDIUM · inventory mismatch] "Development host" GPU referent conflicts.** `README:18-21`
@@ -163,7 +163,7 @@ Local docs only; no commands executed beyond read-only `git show`/`git grep`.
   (`spec_traceability.py` etc.); `.devgate/` and `.github/workflows/specs.yml` are
   absent on this main-based branch, so 40/40 and 9/12 are unverified here (documented
   NOT_RUN, not passes).
-- The audit read committed revision `188dfde` via `git show`; uncommitted
+- The audit read committed revision `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` via `git show`; uncommitted
   working-tree edits present at audit time were excluded, not assessed.
 - External citations (nvdriver banner marker, GP106 "999 on master 2294243b", firmware
   hashes, `infra-info.patch` apply check) cannot be verified offline and were treated as

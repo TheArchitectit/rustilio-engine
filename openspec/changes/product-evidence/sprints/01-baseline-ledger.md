@@ -1,5 +1,5 @@
 # Sprint 01 — baseline ledger (P0.1a and P0.1b)
-**Entry / dependencies:** the P0 package is proposed and read-only; `188dfde` is readable; no model, hardware or live service is needed.
+**Entry / dependencies:** the P0 package is proposed and read-only; `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` is readable; no model, hardware or live service is needed.
 **Owner role:** evidence writer. **Reviewer role:** independent auditor in a different session. No named assignee.
 **Effort:** 1.5 days total (P0.1a 0.5, P0.1b 1.0).
 **Rollback:** documentation only. Supersede a ledger entry with a new dated entry or revert the package files; never rewrite history, delete snapshot evidence or move the pin.
@@ -7,7 +7,7 @@
 ## P0.1a — pin, provenance and snapshots
 
 **Entry / dependencies:** none beyond the package entry.
-**Deliverables:** (1) ledger pin with the full `188dfde` identity, the `582794f` docs-only distinction and the controlled evidence-class vocabulary (measured, inspected, inferred, unverified; `NOT_RUN` excluded), with operational detail held in infra-info and repo-relative paths only; (2) reference provenance table with source, revision, retrieval method and one evidence class per row; (3) snapshot index; (4) drift record for the working tree and branch tips.
+**Deliverables:** (1) ledger pin with the full `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` identity, the `258b785db9ba3a2cedd95996c3157655021e5675` docs-only distinction and the controlled evidence-class vocabulary (measured, inspected, inferred, unverified; `NOT_RUN` excluded), with operational detail held in infra-info and repo-relative paths only; (2) reference provenance table with source, revision, retrieval method and one evidence class per row; (3) snapshot index; (4) drift record for the working tree and branch tips.
 **Checks / tests:** every fact names a path and revision; every row carries exactly one evidence class and no `NOT_RUN` class; every snapshot is marked non-baseline; no row or filename carries a host name, account name, absolute private path, serial or topology detail; a reader can distinguish baseline, reference, snapshot and working-tree evidence without asking the writer.
 **Pass:** all four deliverables are complete and the reviewer reproduces the pin and labels.
 **Stop:** any fact lacks a revision or label, or a snapshot, docs-only successor or working tree is used as baseline; record `NOT_RUN` with the blocker.

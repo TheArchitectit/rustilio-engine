@@ -44,6 +44,23 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         return p
 
+    def test_claim_wrapper_uses_main_or_refuses_before_claim(self):
+        wrapper = str(Path(TOOL).with_name("claim-set.sh"))
+        code = Path(self.a, "scripts/slice_ledger.py")
+        code.parent.mkdir()
+        code.write_bytes(Path(TOOL).read_bytes())
+        for args in [("add", "."), ("commit", "-qm", "ledger"), ("push", "origin", "main")]:
+            self.ok(sh(self.a, "git", *args))
+        self.ok(sh(self.b, "git", "branch", "work/a"))
+        cmd = ["bash", wrapper, "A", "--agent", "one"]
+        for extra in [[], ["--slug", "new", "--base", "origin/other"]]:
+            self.assertEqual(sh(self.b, *cmd, *extra).returncode, 2)
+        self.ok(sh(self.b, *cmd, "--slug", "new"))
+        self.assertEqual(sh(self.b, "git", "branch", "--show-current").stdout.strip(), "work/new")
+        self.assertEqual(sh(self.b, "git", "rev-parse", "HEAD").stdout,
+                         sh(self.a, "git", "rev-parse", "HEAD").stdout)
+        self.ok(self.tool(self.b, "release", "A", "--agent", "one", "--reason", "done"))
+
     def test_second_claim_is_rejected(self):
         self.ok(self.tool(self.a, "claim", "SL-0001", "--agent", "one"))
         p = self.tool(self.b, "claim", "SL-0001", "--agent", "two")

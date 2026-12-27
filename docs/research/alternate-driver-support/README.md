@@ -22,7 +22,7 @@ hardware and approvals, and `D-LI-07` keeps the alternate driver an independent
 HOLD. This index is the dated research record; it installs nothing, loads no
 module and touches no GPU state.
 
-> **Base note (2026-12-23):** this branch is based on `origin/main` (`244db17`),
+> **Base note (2026-12-23):** this branch is based on `origin/main` (`e56141429d717fccb29237f02e6ee4af7dcee616`),
 > not on the CI-wiring branch. This tree therefore has **no tracked `.devgate`
 > submodule**, **no `.github/workflows/specs.yml`**, **no `docs/ci.md`** and
 > **no `.guardrails/scope.json`**; the [ci-node] lane, the DevGate scripts and the
@@ -34,6 +34,21 @@ module and touches no GPU state.
 > DevGate-only scanners are **inert** on this tree — the rules and the ledger
 > are staged, not enforced. No claim below depends on them, and the hardware
 > non-claim stands either way.
+>
+> **Update (2026-12-25):** `.guardrails/scope.json` (with `size_overrides`),
+> the overlay rules and the disposition ledger are now tracked on this branch
+> (`1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5`), and the DevGate scanners run green **locally** against an
+> untracked `.devgate/` clone of the AIGGP framework (PREVENT-SUB-001: never
+> commit it). CI still runs no DevGate scanner — `specs.yml` and `docs/ci.md`
+> remain on `work/native-gates-and-bench` (PR #1) — so the accurate claim is
+> now "wired and locally enforced, not CI-enforced". The hardware non-claim
+> stands either way.
+>
+> **Update (2026-12-26):** the lane-policy detector now normalizes space/tab
+> runs before matching, the host-mutating runbook is explicitly owner-token-gated,
+> and the nvdriver evidence-harness scripts are tracked. The targeted policy
+> suite passes 4/4. No driver, module, device or service state changed; hardware
+> parity remains `NOT_RUN`.
 
 **Question:** can RUSTILIO's CUDA backend run on nvdriver (the clean-room Rust
 Linux kernel driver) instead of NVIDIA's proprietary kernel module, and what
@@ -128,9 +143,9 @@ hard error, not a silent `Auto`.
 
 ## What is implemented in this branch
 
-Presence, not enforcement: the files listed here exist in the tree, but on this
-main-based branch no DevGate scanner or specs workflow runs to read them (see
-the base note). The one artifact that *does* gate is `tests/driver_lane_policy.rs`,
+Presence, with local enforcement: the files listed here exist in the tree and
+the DevGate scanners run green locally against the untracked `.devgate/` clone,
+but no specs workflow runs them in CI yet (see the base note). The one artifact that *does* gate is `tests/driver_lane_policy.rs`,
 which runs under the existing `cargo test --locked` in `scripts/check-local.sh`.
 
 - `src/driver.rs` — pure `classify`, injected `ProbeSources`, `parse_policy`,

@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-27T19:25:02Z
+# DevGate release checksums — generated 2026-12-27T20:12:23Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 0e89508dfa9957da4812d7621d4c7bdc07f94f2afca8a311c24d42bc78f2bd7e  scripts/check-inkling2-coda-head.sh
 e67da7844851836c0941a780b9c2b6ccda97701651ad61bf3223321958c38ac4  scripts/check-inkling2-coda-tail-static.sh
@@ -25,7 +25,7 @@ c18b95d9ce644735583972ade96f85c39d1e425431cae27d9a75f4a25a3336aa  scripts/check-
 312270e6b5af007eb9367e2a44d76e288e2461f0eb874248ec32540eeab9600d  scripts/check-local.sh
 dba1789e492c94c650708e584bfde2f6aed6c4c9585b536092ad79f69ad348b3  scripts/check-nvdriver.py
 b9760d6e1790d07df1ccc917ca8e6ca52b98a1050aba4b972a5dc66604866e42  scripts/check-openspec-sync.py
-485801961498910a19efc5149f9a6a041c7901160a6906d0ba36486d4bddb0bb  scripts/check-product-plan.py
+67226b8efbc0172613b723de3606aae49fb79287d1256695e400a9496ffb9111  scripts/check-product-plan.py
 2c205b03b5e9e6e39e735f956e933f67215000b6a472c083c3448afd892bb558  scripts/check-qwen36-base.sh
 b5eaac495493ecc421cd3f6ec49d4f0893de706d2aefa0aa7e48d23bc4efd8b1  scripts/check-qwen36-block.sh
 3f2ef807225bb0353fdfaf0c689d63282c54568a3ac1ac457030f40f73a37b67  scripts/check-qwen36-chat-continuation.sh
@@ -41,7 +41,7 @@ bfe1aff0d50d8ab6de8fe9c4e3758709f7095a22075964e1fa072f2870221be2  scripts/check-
 faa20c9fcf0f22d5cdea9507eceae75e0844dbf1bed0a3525d5054a10e308e98  scripts/check-qwen36-stack.sh
 88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0  scripts/check-release.py
 28e8429763f27a738e76ed1309d6e401632da6156f6eaaa2126c49df1187917a  scripts/check-smollm2.sh
-4798ac43c0a6bbba9f3c766ea1b7eeddb4dc567ff4a0344f4c2bdb07f74eb33f  scripts/claim-set.sh
+d250bb864e20dc68ffeeb4eb512c6c46186bfbfdd27ab78a29d2bdc998487b86  scripts/claim-set.sh
 7b618f74628de7f9c57046e9637f4cd6d235c20ec4e34628a989ba7bf20f8449  scripts/claims-status.py
 53359d09677153f153e56e22b7c9b62dd9bf5e86d387871aea769f94c4ea789b  scripts/fetch-smollm2.py
 8e82772745ab4c4d6b597612a6ea27d7a86eac18afd920c2a2506d9f0e311130  scripts/gate-rust-warnings.py
@@ -67,6 +67,9 @@ ab14c3b9fa0a2e1964f8aa805954578377f023802ed133f184f0ff2cca351ccb  scripts/inklin
 e2f4e2584bca3e942447c6b09c66aae288f41d89207fa8caf6fe09b5ab606299  scripts/inkling2-text-chat-oracle.py
 57d6de96edb224994af8fc5d4e89da76a40696ef2c375e729ea86042a86e19de  scripts/inkling2-text-output-oracle.py
 58e23a0fc9ed0bb5d123b8197828ffa31814af3ef45a6447e5e3773b33121faa  scripts/inkling2-tokenizer-oracle.py
+449d205117667c1e4010704d5854d66eb524fb8df845941aaff2b799e9eee826  scripts/nvdriver/evidence-lib.sh
+d764efd69eeda4beba65548a42a6de2b696d3f3f19fdd31cfa499a39c6fed15d  scripts/nvdriver/sprint02-baseline.sh
+3edf23cff110f50eaa5fdfec763dad46c0c053130d994c5e3b1e87c7b7b1aa40  scripts/nvdriver/sprint03-evidence.sh
 94be196d9634a733743957897eaf10b7264590fc4dc8d06615d7bb6972ef765b  scripts/qwen36-answer-oracle.py
 fe8158633e91351a5a050c13c0a4108b3f2f3396c4b79e42d080c62ac80e437f  scripts/qwen36-base-oracle.py
 a49b58e8053a833419d2bc0e5e0c7514edda954ec921e011911837dfce96fc2e  scripts/qwen36-block-oracle.py

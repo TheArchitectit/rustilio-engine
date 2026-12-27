@@ -20,13 +20,13 @@ Verification done read-only via git: flagged source line, file presence per ref,
 ### 1. Critical divergence — the whole Wave 2–5 body lives only on `work/queue-wave2`
 Every one of these 12 docs, plus the engine code they run against, exists only on `gh/queue-wave2`, never on HEAD or `origin/main`:
 - `HEAD` lacks `src/quant_codecs.rs`, `.github/workflows/ci.yml`, `openspec/AUTOMATED-RUN-QUEUE.md`, `docs/research/INDEX.md` (all present on `queue-wave2`).
-- Topology: `queue-wave2` is **72 ahead / 3 behind** HEAD and **91 ahead / 4 behind** `origin/main`; merge-base with HEAD is `94789b7`.
+- Topology: `queue-wave2` is **72 ahead / 3 behind** HEAD and **91 ahead / 4 behind** `origin/main`; merge-base with HEAD is `c4059b55cb74f056844e89f515a4beab4d4f2f66`.
 - Files on `queue-wave2` not on HEAD: 68 automated-run logs, 18 test files, 7 `src/` files, 8 `docs/research/`, 4 workflows, the ops lane.
 
 Product implication: items 32–40 (dense engine: `src/quant_codecs.rs`, decoders, `tests/`, CI workflow, evidence index) are "done" only on the queue branch. Anything reading HEAD/main sees none of it, and `main` has 4 commits `queue-wave2` lacks — the item-38 reconciliation is genuinely outstanding, not ceremonial.
 
 ### 2. Item 39 is an unsatisfiable automated row — 10 passes, same red (12 at branch tip)
-- The gate is "green run recorded". The single measured lane run is `51683259435` (`CI`, `workflow_dispatch`, head `46a2fa9`, **failure**, 1m38s), failing **only** at Clippy: `error: using chunks_exact with a constant chunk size` at `src/quant_codecs.rs:135:25`, lint `clippy::chunks_exact_to_as_chunks` under `-D warnings` (`item-39.md:61-70`).
+- The gate is "green run recorded". The single measured lane run is `51683259435` (`CI`, `workflow_dispatch`, head `4780c247bbdad709e1384cc27ea1ed7d059163e8`, **failure**, 1m38s), failing **only** at Clippy: `error: using chunks_exact with a constant chunk size` at `src/quant_codecs.rs:135:25`, lint `clippy::chunks_exact_to_as_chunks` under `-D warnings` (`item-39.md:61-70`).
 - Root cause is toolchain drift + no MSRV floor: lane rustc/clippy `1.100.1`/`0.1.100` vs host `1.97.1`/`0.1.97`, where the lint does not exist; `Cargo.toml` declares no `rust-version`. Verified: `Cargo.toml` on `queue-wave2` has only `name`/`edition=2024`, no `rust-version`; `.github/workflows/ci.yml:83-84` suppresses only `clippy::needless_range_loop`.
 - Every recheck proved the four build inputs (`src/`, `Cargo.toml`, `Cargo.lock`, `.github/`) are byte-identical to the red-run head, which is the justification for "record, don't retry" (`AUTOMATED-RUN-QUEUE.md` hard rule).
 - Fix was progressively bounded: passes 3–8 wrongly called it a **one-line** fix; pass 9 (`recheck-8.md:61-117`) disproved that — the lane lints `--all-targets`, so it is an **8-site / 7-file** change (1 `src/`, 6 tests). Pass 10 (`recheck-9.md:63-93`) reproduced the exact red on clippy `0.1.100` and verified the 8-site set clean with identical test counts (498/0/106).
@@ -45,7 +45,7 @@ Actionable: revise `INDEX.md` G-07/D-04/D-10 to reflect that the lane dispatched
 
 ### 4. Evidence not to lose
 - **Run `51683259435`**: one measured lane result; fmt, both test suites, and toolchain probe passed; Clippy failed; release build / fixture CLI / native-index / workflow-lint steps skipped (`item-39.md:47-57`).
-- **Build-input byte-identity** tables across passes prove re-dispatch is a pure retry (e.g. `recheck-9.md:35-40`, sha256 of `git ls-tree` for src/Cargo.toml/Cargo.lock/.github identical at `46a2fa9` and each head).
+- **Build-input byte-identity** tables across passes prove re-dispatch is a pure retry (e.g. `recheck-9.md:35-40`, sha256 of `git ls-tree` for src/Cargo.toml/Cargo.lock/.github identical at `4780c247bbdad709e1384cc27ea1ed7d059163e8` and each head).
 - **8-site fix table** with file:line replacements (`recheck-8.md:93-110`) — the concrete owner task.
 - **Item 16 host probe** (`item-39-recheck.md:93-115`): the unattended runner host enumerates two **Pascal** GPUs — the GP102 cell `[pci-id-0]`, the GP104 cell `[pci-id-1]` — with `libcuda.so.580.196.11` and `/dev/nvidia*` present. This is **not** the 16 GiB Ada product GPU (sm_89) in the project's [workstation] notes; item 16's matrix run here would exercise sm_61, and no capability/driver value was claimed. Device cells remain `NOT_RUN`; blocker is owner confirmation, not missing hardware.
 - **Local gate block** repeated identically every pass (expected: docs-only): fmt pass; `cargo test` 193/0; `--all-features` 305/0/106 ignored; clippy pass under 0.1.97; release build pass; `openspec validate --all --strict` 41/41 (CLI 1.13.0).

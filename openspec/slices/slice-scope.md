@@ -39,7 +39,7 @@ claimable and reviewable on this scope alone.
 
 - **Owned requirements:** product-evidence-12, product-evidence-13, product-evidence-15
 - **Owned tasks:** 2.3, 2.4, 2.5
-- **Acceptance rows:** inventory complete; safety bounds explicit; claim matrix rejects unsupported claims; each scenario maps to a task and evidence row; reviewer PASS.
+- **Acceptance rows:** task 2.5 reconciles all post-baseline class, attestation, double and tracked-input requirements; inventory complete; safety bounds explicit; claim matrix rejects unsupported claims; each scenario maps to a task and evidence row; reviewer PASS.
 - **Consumed artifacts:** SL-0002 portfolio manifest and workload contracts; SL-0003 tri-state gate schema and claim rules.
 
 ## SL-0005 (P1.1) — package: product-core

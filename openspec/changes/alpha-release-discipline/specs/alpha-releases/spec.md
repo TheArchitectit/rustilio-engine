@@ -321,6 +321,14 @@ The gate SHALL NOT write the failure registry. When a real defect is fixed, a ma
 
 Each row SHALL use the AIGGP shape — a unique `FAIL-<id>` `failure_id`, `timestamp`, `category`, `severity`, `error_message`, `root_cause`, `affected_files`, `fix_commit`, `regression_pattern`, `prevention_rule`, `status`, `evidence` and the OpenSpec `spec_path` — plus a `regression_test` naming a local `Class.method` in `tests/test_prevention.py`. Duplicate IDs SHALL be rejected; a recurrence SHALL get a distinct ID linked to the earlier one.
 
+#### Scenario: An append repairs a historical process record
+- **WHEN** reading the three nonconforming process records introduced at `81028069ddca348bcc2cfdf5f49523cb7890e273`
+- **THEN** preserve every original byte and require exactly one appended, fully validated FAIL record per original, bound by ID and line SHA-256; validate the original with the corrected fields too. No other legacy rows qualify.
+
+#### Scenario: Incomplete correction
+- **WHEN** any original changes, a correction is absent, duplicated or not digest-bound, or its named regression fails
+- **THEN** the release is blocked, with no edit or deletion of earlier rows
+
 #### Scenario: registry history protected
 - **WHEN** the prevention test runs against an existing registry
 - **THEN** every earlier byte is unchanged and duplicate failure_ids are rejected

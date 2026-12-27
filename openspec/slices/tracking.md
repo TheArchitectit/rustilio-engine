@@ -16,9 +16,9 @@ decision (`blocked_on`).
 
 | Slice | Alias | State | Holder | Requirements | Tasks | Blockers | NEXT |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SL-0001 | P0.1a | accepted | — | 3/15 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0001 | P0.1a | accepted | — | 3/15 | 2/0 | — | accepted — no action; evidence stands |
 | SL-0002 | P0.1b | claimed | claude-day-2026-12-27 | 3/15 | 0/2 | — | held by claude-day-2026-12-27 — heartbeat, submit or release |
-| SL-0003 | P0.2a | accepted | — | 6/15 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0003 | P0.2a | accepted | — | 6/15 | 2/0 | — | accepted — no action; evidence stands |
 | SL-0004 | P0.2b | proposed | — | 3/15 | 0/3 | SL-0002 | waiting on SL-0002 |
 | SL-0005 | P1.1 | proposed | — | 4/8 | 0/7 | SL-0002, SL-0004, D-LI-03 | waiting on SL-0002, SL-0004, D-LI-03 |
 | SL-0006 | P1.2 | proposed | — | 4/8 | 0/6 | SL-0005, SL-0011, D-LI-02 | waiting on SL-0005, SL-0011, D-LI-02 |

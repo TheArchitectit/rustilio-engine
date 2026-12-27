@@ -99,6 +99,20 @@ class Repo:
         shutil.rmtree(self.dir, ignore_errors=True)
 
 
+class ProcessMigrationTests(unittest.TestCase):
+    def test_only_bound_corrections_repair_frozen_prefix(self):
+        lines = (ROOT / prevention.REGISTRY_REL).read_bytes().splitlines(keepends=True)
+        for sample in (lines[:5], lines[:7], lines + [lines[5]],
+                       [*lines[:3], lines[3].replace(b"PROC-09", b"PROC-99"), *lines[4:]],
+                       [*lines[:5], lines[5].replace(b"original_sha256", b"unbound"), *lines[6:]],
+                       lines + [lines[2]]):
+            disk = b"".join(sample)
+            rows, parse_errors = prevention.parse_registry(disk.decode())
+            self.assertFalse(parse_errors)
+            valid, errors = prevention.process_rows(disk, rows)
+            self.assertTrue(errors or prevention.validate_rows(valid))
+
+
 class PassingCase(unittest.TestCase):
     def test_ok(self):
         self.assertTrue(True)

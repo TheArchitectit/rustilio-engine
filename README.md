@@ -78,7 +78,11 @@ These count how the engine asks for data. They are not measurements of disk traf
 Linux x86-64. The recorded runs use Rust `1.100.1`, which is not an enforced minimum. No GPU, CUDA libraries or model download is needed.
 
 ```sh
+git clone https://github.com/TheArchitectit/rustilio-engine.git
+cd rustilio-engine
+
 cargo test --locked
+
 cargo run --locked -- run cpu bigram
 cargo run --locked -- run cpu residual
 cargo run --locked -- run cpu contextual
@@ -117,6 +121,10 @@ One target, Qwen4-35B-A3B, is a single 38.58 GB file. It does not fit in 16 GiB.
 
 ## How the work is run
 
+Integrate code only on `main`. Before starting a slice, read the
+[collaboration guide](openspec/COLLABORATION.md) and run `python3 scripts/claims-status.py`.
+The protected `slice-ledger` stores live events, not a second codebase.
+
 Changes are written as [OpenSpec](https://github.com/Fission-AI/OpenSpec) packages before they are built. The [Agent Guardrails Template](https://github.com/TheArchitectit/agent-guardrails-template) supplies the working rules for agent-written code: separate writer and auditor sessions, evidence labels and fail-closed gates. The [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework) checks the tree against them.
 
 A gate that cannot run reports `NOT_RUN` with its blocker, never PASS. Enforcement is not complete. The [topology hygiene gate](docs/TOPOLOGY-HYGIENE.md) keeps infrastructure names out of commits.
@@ -129,7 +137,13 @@ A gate that cannot run reports `NOT_RUN` with its blocker, never PASS. Enforceme
 
 See the [contributing guide](CONTRIBUTING.md), the [documentation index](docs/README.md) and the [architecture notes](docs/architecture.md). Earlier alpha notes are in [docs/release-notes.md](docs/release-notes.md).
 
-## Latest alpha: v0.1.0-alpha.17
+## Latest alpha: v0.1.0-alpha.18
+
+Changed: Recover the overdue window after alpha.17 (37 counted changes before integration, limit five). Integrate the shared claim workflow and historical approvals on main. All 20 slices target main; P0.1b remains under review, not accepted. The two historical approvals cover documentation only. Preserve the process registry and bind three corrections to named prevention checks. No device, model or driver qualification is claimed.
+
+Verify: Run `python3 -B scripts/check-release.py`, `python3 -B scripts/slice_ledger.py check` and `python3 -B scripts/check-openspec-sync.py --repo .`. The merge preparation checked 22 map entries and five named prevention tests. The earlier proof and completion gates failed; this cadence cut does not certify those gates or approve new work.
+
+## v0.1.0-alpha.17
 
 Changed: Close release window #17 — the conformance and qualification window, cut at the cadence stop (O-REV-5: the batch after `v0.1.0-alpha.16` reached the limit and this tag is the designed recovery, nothing rewritten). The pinned openspec `1.14.3` strict validator went from `20 passed / 43 failed` to **`63 passed / 0 failed`**: every `## Closure` section dissolved into per-requirement rows byte-for-byte (100 rows, `implementation_audit` bindings preserved), 34 over-long requirements restructured with examples in scenarios, 35 split-off requirements minted ids under the owner ruling O-REV-7 (the recorded D-1 change-slug scheme; legacy hand-clipped ids grandfathered), five archive-refused deltas dispositioned as recorded pairings, and the size findings cleared to zero over hard limit (a reasoned override for the one-file `slice_ledger.py`, a real trim of `local_chat_api.rs`, the `preflight` suite split with all 15 tests preserved). Owner ruling O-REV-8 made D-REV-2 strict and tree-wide: the legacy inkling2/qwen36 success-path doubles are gone, success now runs through the shipped deterministic fixtures and real seams (tests grew: 61 default / 192 all-features / 95 cuda), with one cuda-conditional residual named. Owner ruling O-REV-9 approved the device cells and named the 4080 SUPER the primary goal: the engine drives the Ada qualification cell (`backend=cuda` fixture runs, wall ~0.15s) and the real-toolkit NVRTC pair passes 2/2 on both installed toolkits (CUDA 13.x and the 12.4 pin) after the discovery assertion was made requirement-conformant (it had asserted the fixture must win over newest-first discovery, impossible on a multi-toolkit host; the per-version proof stays in the pin test). The alpha.13–16 tags were re-anchored onto this line with `cherry-pick -x` provenance and the SHA-PROVENANCE rows recomputed at the reconciliation anchor; the release-cadence gate is green on the whole tag set. Registration closed the invisible-denominator gap (product-measurement and 22 inkling2 packages now carry ids, closure rows and SPRINTS rows). Tooling: pytest and the pinned openspec `1.14.3` installed as the validation of record (the local `1.13.2` skew is closed as a process finding). No task box is ticked by this note; the audit owns ticks. Tracked reds stay honest: completion-audit and proof-gate at their documented baselines.
 

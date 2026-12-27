@@ -104,8 +104,7 @@ records provenance, not proof.
 
 - **Package** — the directory name under `openspec/changes/`.
 - **Last-commit SHA** — `git log -1` for `openspec/changes/<package>` as of the
-  anchor commit `4e9e26ce0e7e08e9f4223931800008ddcae3d474` (the 2026-12-27
-  history-reconciliation pass). A package that is
+  anchor commit `dd13c5776c463a15c537f8109988db4465d9e585` (2026-12-27). A package that is
   new in an uncommitted wave has no authored-at commit; its row names the base
   it was cut from and is marked `new-this-wave`.
 - **Date** — the author date of that last commit.
@@ -127,17 +126,12 @@ records provenance, not proof.
 
 ## Summary
 
-62 packages: **17 pinned**, **45 recorded-no-citations**, **0 new-this-wave**.
+63 packages: **19 pinned**, **44 recorded-no-citations**, **0 new-this-wave**.
 
-- pinned: `alpha-release-discipline`, `alternate-driver-support`,
-  `cuda-loader-interposer-bound`, `device-parity-window-2026-12-26`,
-  `driver-offline-preflight`,
-  `evidence-governance-addenda`, `external-audit-wave3-corrections`,
-  `external-audit-wave4-remediation`, `external-pr4-integration`,
-  `inkling2-raw-tokenizer`, `orev-ruling-bindings`, `product-evidence`,
-  `product-measurement`,
-  `qwen36-local-chat-stream`, `recover-cpu-verification`,
-  `recover-packed-dense`, `review-wave2-corrections`.
+- pinned: `alpha-release-discipline`, `alternate-driver-support`, `cuda-loader-interposer-bound`, `device-parity-window-2026-12-26`, `driver-offline-preflight`, `evidence-governance-addenda`, `external-audit-wave3-corrections`, `external-audit-wave4-remediation`, `external-pr4-integration`, `inkling2-raw-tokenizer`, `local-inference-2026`, `nvrtc-pin-first-only`, `orev-ruling-bindings`, `product-evidence`, `product-measurement`, `qwen36-local-chat-stream`, `recover-cpu-verification`, `recover-packed-dense`, `review-wave2-corrections`.
+- Updated for integration from `b2a6db0e689aa9ded8ba595bfbb714c13553ebd1`.
+  Authorship uses the pre-merge main anchor; citations include the merged text.
+  The notes below describe earlier passes, not the current table.
 - `driver-offline-preflight` was pinned at its last authoring commit
   `7eeb14d4101a74a3ce888921788b8681cd29dbb1` in the task-5.1 pass; its last
   commit has since advanced to `cb3fcae823b72f1a28648f7c33bd7aa34e826c27` and
@@ -208,68 +202,69 @@ records provenance, not proof.
 
 | Package | Last-commit SHA | Date | Cited evidence SHAs | Provenance state |
 | --- | --- | --- | --- | --- |
-| alpha-release-discipline | ce4aaf76c8b05760af02b5e48c4f69cd812467bb | 2026-12-25 | c14714639a3c10e298026248d7d398d03fc423d7 | pinned |
-| alternate-driver-support | 916042768f20d470c6441d3b987fedc12328dbaa | 2026-12-26 | 6c90caa1d2140725a9cfecef1ae25d03c288249f | pinned |
-| cuda-loader-interposer-bound | f79da5b7c4fd5f64be1e2c69305587b2b6220919 | 2026-12-27 | 9d4428710bf331ca5786827c2b0e24ece7e019a0,d9d1c95074581678daee1ed767a4c76878703553 | pinned |
-| device-parity-window-2026-12-26 | 9fbd84ad4784080bb86027041cce68a22b178975 | 2026-12-26 | 3b52a0066da5b6c45f198852ec7055612ab8e2b0 | pinned |
-| driver-offline-preflight | 1b55de1045b022e606fbadc6fd41bfa9d742cd6b | 2026-12-27 | 107c1110a4d2defad8a6c8e91f38e81ead25d367,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,a03e4123f42357c3dded2f2abe719704ac4284ce,b8216611f909d5cee38f103ce96350937f191352,e7edb3195ac005f44141638325e726735cdc3973 | pinned |
-| evidence-governance-addenda | 8d85f85359b5592dd10c86a0bb27e0b2a6d5e4f4 | 2026-12-27 | 0feaba0753ccb52d0b001f899c73848c39e49f7a,188dfdea0f5a984d3d601fccac968eb017c4ef3e,19e8f131d44d60d749304a298872ee39763a2b96,3301950d7c202b0018e9d3ca28ac91b421ceb270,36ebf8bc7cf4b7b66dea07dd5737239dea830369,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,6f0f06faf518668a6da25cc017de31c02ffcabfd,7894bef273ed07aa3077abba6cd4964d50e868ba,83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8,cb2b67382a2cd804b01ef7042ce0ada6ff94a991,ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f,eede05f113235712688fa46277ad60c5e03406c9 | pinned |
+| alpha-release-discipline | 50af500e9f620c83652e490d696c0d946c81e090 | 2026-12-27 | 81028069ddca348bcc2cfdf5f49523cb7890e273,c14714639a3c10e298026248d7d398d03fc423d7 | pinned |
+| alternate-driver-support | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | 6c90caa1d2140725a9cfecef1ae25d03c288249f | pinned |
+| cuda-loader-interposer-bound | 9c0f44bce94767e01c4d7cb42402221c99c41613 | 2026-12-27 | 9d4428710bf331ca5786827c2b0e24ece7e019a0,d9d1c95074581678daee1ed767a4c76878703553 | pinned |
+| device-parity-window-2026-12-26 | 5e4402e69ae893556db583a30aae78ccabdf918f | 2026-12-27 | 3b52a0066da5b6c45f198852ec7055612ab8e2b0 | pinned |
+| driver-offline-preflight | a79a91b9d64c857392569d012effeef7c1309ccc | 2026-12-27 | 107c1110a4d2defad8a6c8e91f38e81ead25d367,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,a03e4123f42357c3dded2f2abe719704ac4284ce,b8216611f909d5cee38f103ce96350937f191352,e7edb3195ac005f44141638325e726735cdc3973 | pinned |
+| evidence-governance-addenda | 6ca802cc4ce59dac16de873f6a88c1a27b415a9b | 2026-12-27 | 0feaba0753ccb52d0b001f899c73848c39e49f7a,188dfdea0f5a984d3d601fccac968eb017c4ef3e,19e8f131d44d60d749304a298872ee39763a2b96,3301950d7c202b0018e9d3ca28ac91b421ceb270,36ebf8bc7cf4b7b66dea07dd5737239dea830369,526f1d916d6c9eb6f981f4cbe8e168ec9f361e10,6f0f06faf518668a6da25cc017de31c02ffcabfd,7894bef273ed07aa3077abba6cd4964d50e868ba,83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8,cb2b67382a2cd804b01ef7042ce0ada6ff94a991,ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f,eede05f113235712688fa46277ad60c5e03406c9 | pinned |
 | external-audit-wave3-corrections | 2673c6e8b8b5951c8be09c58c420af6b2d8771df | 2026-12-27 | 03948d93f411fcf42e9c5562b501d9343360560f,4a0b1b56b0403ec96582bc88dd96582afcee4ea9,b0ea8a6bf6d6fc1b77a102087db1ad1ab83dcee8,c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3 | pinned |
 | external-audit-wave4-remediation | 2673c6e8b8b5951c8be09c58c420af6b2d8771df | 2026-12-27 | 46e1a493388d4b575e42c99e29f85b82e61024e5,489347b5649ef88b686f322e96fae8de2f4b3448,49e8740016b65bb93f36e2b62721f0b626a6209a,62e07140a21d228171d0da0161bc27d7b1a2ef6e,84e7e6a6025f806738a262efa94eddcc01252930,9423c4bc6a372b5aaaf5265a70184567881ba149,de5a05cc9d52fbd85519e543bbd17d80e3079e9e,ff9a91465541a9e1d0933733ecc6031994092987 | pinned |
-| external-pr4-integration | ac91354c994aa64d994531f0be641e7140640431 | 2026-12-27 | 3a4ffb906fa958e64e739e194651533f8f12c6ba,67ed423f2c26b777378d154ad8b7bb226262e85a,ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f | pinned |
-| inkling2-coda-continuation | c00d38ba5499722a275aae241f3f6b4e06e38e16 | 2026-12-22 | none | recorded-no-citations |
-| inkling2-coda-entry | 148dde0d5886872f4fface8f7f6365ba0a0d460b | 2026-12-22 | none | recorded-no-citations |
-| inkling2-coda-exit | 840ef679988320deda70b12d2ee7d1753341163f | 2026-12-22 | none | recorded-no-citations |
-| inkling2-coda-head-link | d5ca9b267c344c7a9226ffd56559bb1fd5bddee7 | 2026-12-25 | none | recorded-no-citations |
-| inkling2-coda-q8 | c99742deed6efa7aa1fb4837ba71a29aaf9dcfda | 2026-12-22 | none | recorded-no-citations |
-| inkling2-coda-tail-static | 8da6ca4938ef3be1245d4bf9ba7875c519e1bcb2 | 2026-12-22 | none | recorded-no-citations |
-| inkling2-first-core-global | 0d41a18062785c6671c8118d0d3fc9b3d5c84136 | 2026-12-22 | none | recorded-no-citations |
-| inkling2-first-core-static | 34376d3644f94be78ffc6576781289ec87ec0fce | 2026-12-22 | none | recorded-no-citations |
-| inkling2-first-core-visit | b61034fa1ff2c17b5419444b2e97825d05acf730 | 2026-12-22 | none | recorded-no-citations |
-| inkling2-first-pass-completion | 60b6792e4cd50de7983916d1cacab7744649e3d1 | 2026-12-22 | none | recorded-no-citations |
-| inkling2-first-swa | bc617e80d52102d36f90aa5cee96020ee8c70187 | 2026-12-22 | none | recorded-no-citations |
-| inkling2-full-output-head | 2d49f254249586a859acf892a65b6819bc49b571 | 2026-12-22 | none | recorded-no-citations |
-| inkling2-global-prelude | d5ca9b267c344c7a9226ffd56559bb1fd5bddee7 | 2026-12-25 | none | recorded-no-citations |
-| inkling2-layer-zero | d086cfca4f3c5fd234c8eb8028fa8e0e1f9a286f | 2026-12-22 | none | recorded-no-citations |
-| inkling2-packed-moe | c107c70003790ac341e13b5d94f2ef3ca456a8cb | 2026-12-22 | none | recorded-no-citations |
-| inkling2-raw-tokenizer | d5ca9b267c344c7a9226ffd56559bb1fd5bddee7 | 2026-12-25 | 4dc94d6a8687b66997fa958204cf8f863efd9fd2 | pinned |
-| inkling2-repeat-entry-controller | 38f3fdb7cdfbbe98e89fc2dd5755a0b327354e33 | 2026-12-22 | none | recorded-no-citations |
-| inkling2-sampled-output-head | dc054ed6334d53f2a551a7d58a1b2ef32743becc | 2026-12-22 | none | recorded-no-citations |
-| inkling2-second-core-block-boundary | 5de4a385242c61681f8ae218a70e0fce5263d734 | 2026-12-22 | none | recorded-no-citations |
-| inkling2-static-prelude | 7047f1df4b6b1a36fc5310252ed4fbf3921c558f | 2026-12-22 | none | recorded-no-citations |
-| inkling2-text-chat-prompt | 7cb202573fcad7bd02a1704df6b087ba9b052d16 | 2026-12-22 | none | recorded-no-citations |
-| inkling2-text-output-dialect | 99ac19be76b9c07609ec59048d84637788fcb2fa | 2026-12-22 | none | recorded-no-citations |
-| local-inference-2026 | d5ca9b267c344c7a9226ffd56559bb1fd5bddee7 | 2026-12-25 | none | recorded-no-citations |
-| nvrtc-generation-selection | a0f6e38dc187a628fc0790cafc310e20a19fd653 | 2026-12-27 | none | recorded-no-citations |
-| nvrtc-pin-first-only | a0f6e38dc187a628fc0790cafc310e20a19fd653 | 2026-12-27 | none | recorded-no-citations |
-| orev-ruling-bindings | ac91354c994aa64d994531f0be641e7140640431 | 2026-12-27 | 9d4428710bf331ca5786827c2b0e24ece7e019a0 | pinned |
-| product-accelerator | d5ca9b267c344c7a9226ffd56559bb1fd5bddee7 | 2026-12-25 | none | recorded-no-citations |
-| product-core | d5ca9b267c344c7a9226ffd56559bb1fd5bddee7 | 2026-12-25 | none | recorded-no-citations |
-| product-efficiency | 806b90eda297cdf8364009fe6628cc92d4bfbbf1 | 2026-12-26 | none | recorded-no-citations |
-| product-evidence | c91987b7ae13f6fbcbabc85d117d42549221b276 | 2026-12-27 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e,582794fc72b19f0fb77e66dae95a6e46bb49c48a | pinned |
-| product-loopback | d5ca9b267c344c7a9226ffd56559bb1fd5bddee7 | 2026-12-25 | none | recorded-no-citations |
-| product-measurement | c91987b7ae13f6fbcbabc85d117d42549221b276 | 2026-12-27 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e | pinned |
-| product-release | d5ca9b267c344c7a9226ffd56559bb1fd5bddee7 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-anthropic-local-messages | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-attention-recurrence | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-chat-continuation | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-decoder-block | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-file-backed | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-four-block-stack | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-gguf-foundation | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-greedy-generation | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-local-chat-api | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-local-chat-stream | 42c6996db6c4082009aa3fe22311f22ca5d5acc6 | 2026-12-25 | 5bc3e238d916f48a861bac2f8a1990a0e9b7e98d | pinned |
-| qwen36-packed-text-chat | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-standard-sdk-interop | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-streamed-base | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| qwen36-vocabulary-head | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| recover-cpu-verification | d5ca9b267c344c7a9226ffd56559bb1fd5bddee7 | 2026-12-25 | 1ee096d8e685f5eacebc09af0e607bdf87cac447,3614cc4b973120b9315d75fd5e964e48d39eb78e,3d0d44fbf1f2759b8c5a9bc2e020f9549640d8b9,5ae33acae0270b97c8da6d4e6f441541a709b685 | pinned |
-| recover-packed-dense | d5ca9b267c344c7a9226ffd56559bb1fd5bddee7 | 2026-12-25 | 3614cc4b973120b9315d75fd5e964e48d39eb78e,5ae33acae0270b97c8da6d4e6f441541a709b685 | pinned |
-| review-wave2-corrections | f79da5b7c4fd5f64be1e2c69305587b2b6220919 | 2026-12-27 | 9d4428710bf331ca5786827c2b0e24ece7e019a0,afeffd2f0b81c77c24d93b2de7105b54081b4149,d76f2f77479113993140cb4c93981375aeb9893f | pinned |
-| session-resident-activations | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
-| smollm2-cpu | b684aac3477dd44b9e2464656d956cdf44feeecb | 2026-12-22 | none | recorded-no-citations |
-| strata-parity-baseline | 9695fbbb145421e19e387b7c301afd9e16eaf416 | 2026-12-25 | none | recorded-no-citations |
+| external-pr4-integration | ee7834cc5fbd3ad77a28ded3d58215b0ab8af83d | 2026-12-27 | 3a4ffb906fa958e64e739e194651533f8f12c6ba,67ed423f2c26b777378d154ad8b7bb226262e85a,ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f | pinned |
+| inkling2-coda-continuation | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-coda-entry | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-coda-exit | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-coda-head-link | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-coda-q8 | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-coda-tail-static | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-first-core-global | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-first-core-static | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-first-core-visit | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-first-pass-completion | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-first-swa | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-full-output-head | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-global-prelude | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-layer-zero | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-packed-moe | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-raw-tokenizer | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | 4dc94d6a8687b66997fa958204cf8f863efd9fd2 | pinned |
+| inkling2-repeat-entry-controller | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-sampled-output-head | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-second-core-block-boundary | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-static-prelude | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-text-chat-prompt | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| inkling2-text-output-dialect | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| local-inference-2026 | dd13c5776c463a15c537f8109988db4465d9e585 | 2026-12-27 | 1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5,258b785db9ba3a2cedd95996c3157655021e5675 | pinned |
+| nvrtc-generation-selection | f86e95c9b04300d167b2fdfd4a5ccad81643f8cb | 2026-12-27 | none | recorded-no-citations |
+| nvrtc-pin-first-only | ee7834cc5fbd3ad77a28ded3d58215b0ab8af83d | 2026-12-27 | a0f6e38dc187a628fc0790cafc310e20a19fd653 | pinned |
+| orev-ruling-bindings | a79a91b9d64c857392569d012effeef7c1309ccc | 2026-12-27 | 9d4428710bf331ca5786827c2b0e24ece7e019a0 | pinned |
+| product-accelerator | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
+| product-core | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
+| product-efficiency | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
+| product-evidence | 8ab8677aacf1341051d3b1f2523c19304b5955f9 | 2026-12-27 | 0a71ba5bac476d79a6733d6819b5b47e3079bfba,14a54d72362ff3c92d15acc19fd3054cf20bc3b6,1820a6faa7e6a807beddfc1f2e8f2354fb57dbc2,1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5,1c138bc84bfbcafa3a6ccc56f1bfb440c55cd2ee,237d04487aef89b40e1b564bda5843308ac71b48,258b785db9ba3a2cedd95996c3157655021e5675,2f48f3c70173b3ce40216c83735c348e43f1dfe4,2ffc8446403a1d22cc9d2a7122e740ae07e8c273,37d35e86c7cc61e5f2b6fb68b9ecd8dab94c5fe6,383927b4c12b3bc09a2cea0501d9c0d0f8c18031,3ae67e9a4f331576fbbf5fdec6e6428e5bb18381,4402c5433cb73d35ea24bac423b7fd91a114c02b,64fb4681fa3ecdfc911a2b4589a127be35c0dccc,6a8ef2c7143326d79bc1732b2d65b370d5ff9371,91eb3c22e7e3986030e2304a5d6c77d7672c3494,9695fbbb145421e19e387b7c301afd9e16eaf416,9af7285f07c47c76d19f56409bd15683e6c9ef7b,c60d54507345ee33f3cfeec5b720d2f775ec5632,c689397cb7e4e889ec59af124fc8d7953b53b583,c82c1361f1205b29e785e840039473653795b25f,ca0a9221f6031a716f1d80f171c4b19d9b5a68c0,d294ebbc8d5e252b604a51d05d60132492d8176d,e26e8ad74e547a85e3c723c7410cee2ffe87cedf,ef99e8ec645046f6ed764c3ae829712014e2f67b,f390221ab376ebcab06a9778c6a1984918aea957,fadc8872b0e10858efb96555345068954fee97d8,fd36a77cf9f29abaabf0ab43dbd0667110077e15 | pinned |
+| product-loopback | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
+| product-measurement | 504fe84b1551776a8bb82a47f4d36cc231df4112 | 2026-12-27 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e | pinned |
+| product-release | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
+| qwen36-anthropic-local-messages | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | none | recorded-no-citations |
+| qwen36-attention-recurrence | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | none | recorded-no-citations |
+| qwen36-chat-continuation | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | none | recorded-no-citations |
+| qwen36-decoder-block | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | none | recorded-no-citations |
+| qwen36-file-backed | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | none | recorded-no-citations |
+| qwen36-four-block-stack | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | none | recorded-no-citations |
+| qwen36-gguf-foundation | 17dc1e09ad5608e8f953c3859b3338082f7b74b0 | 2026-12-27 | none | recorded-no-citations |
+| qwen36-greedy-generation | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | none | recorded-no-citations |
+| qwen36-local-chat-api | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | none | recorded-no-citations |
+| qwen36-local-chat-stream | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | 5bc3e238d916f48a861bac2f8a1990a0e9b7e98d | pinned |
+| qwen36-packed-text-chat | dbe99ff18b9dc6eb1d0f04606582abfd2c0d26cd | 2026-12-27 | none | recorded-no-citations |
+| qwen36-standard-sdk-interop | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | none | recorded-no-citations |
+| qwen36-streamed-base | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | none | recorded-no-citations |
+| qwen36-vocabulary-head | ab387e39541f9c8f96266cc1beab1e41e2f445bd | 2026-12-27 | none | recorded-no-citations |
+| recover-cpu-verification | 5e4402e69ae893556db583a30aae78ccabdf918f | 2026-12-27 | 1ee096d8e685f5eacebc09af0e607bdf87cac447,3614cc4b973120b9315d75fd5e964e48d39eb78e,3d0d44fbf1f2759b8c5a9bc2e020f9549640d8b9,5ae33acae0270b97c8da6d4e6f441541a709b685 | pinned |
+| recover-packed-dense | 5e4402e69ae893556db583a30aae78ccabdf918f | 2026-12-27 | 3614cc4b973120b9315d75fd5e964e48d39eb78e,5ae33acae0270b97c8da6d4e6f441541a709b685 | pinned |
+| review-wave2-corrections | ee7834cc5fbd3ad77a28ded3d58215b0ab8af83d | 2026-12-27 | 9d4428710bf331ca5786827c2b0e24ece7e019a0,afeffd2f0b81c77c24d93b2de7105b54081b4149,d76f2f77479113993140cb4c93981375aeb9893f | pinned |
+| session-resident-activations | dbe99ff18b9dc6eb1d0f04606582abfd2c0d26cd | 2026-12-27 | none | recorded-no-citations |
+| smollm2-cpu | 5e4402e69ae893556db583a30aae78ccabdf918f | 2026-12-27 | none | recorded-no-citations |
+| strata-parity-baseline | 5e4402e69ae893556db583a30aae78ccabdf918f | 2026-12-27 | none | recorded-no-citations |
+| validator-conformance-corrections | a79a91b9d64c857392569d012effeef7c1309ccc | 2026-12-27 | none | recorded-no-citations |
 
 ## What this does not do
 

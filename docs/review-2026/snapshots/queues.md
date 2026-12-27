@@ -71,7 +71,7 @@ A `// spec:` marker is a binding, not behavioral proof. "62/67 covered" must be 
 
 ## Shipped HEAD vs local snapshot
 
-HEAD `188dfdea` contains **none** of the 55 tree-wide IDs and no tree-wide ledger rows (3 spec files with markers = alternate-driver's own). At audit time the working tree on `research/alternate-driver-support` additionally carries **uncommitted** deltas: `.guardrails/spec-dispositions.json` (adds `expires: 2027-03-31` to the 3 lane rows; owner `rustilio maintainers`, D-4 for lane-01/03 and D-5 for lane-05), `docs/research/alternate-driver-support/{README,04-ci-runner-infra}.md`, `openspec/changes/alternate-driver-support/tasks.md`, `tests/driver_lane_policy.rs`, plus **untracked** `scripts/nvdriver/{evidence-lib,sprint02-baseline,sprint03-evidence}.sh`. None of that is on HEAD or on either audited ref; do not treat working-tree state as shipped.
+HEAD `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` contains **none** of the 55 tree-wide IDs and no tree-wide ledger rows (3 spec files with markers = alternate-driver's own). At audit time the working tree on `research/alternate-driver-support` additionally carries **uncommitted** deltas: `.guardrails/spec-dispositions.json` (adds `expires: 2027-03-31` to the 3 lane rows; owner `rustilio maintainers`, D-4 for lane-01/03 and D-5 for lane-05), `docs/research/alternate-driver-support/{README,04-ci-runner-infra}.md`, `openspec/changes/alternate-driver-support/tasks.md`, `tests/driver_lane_policy.rs`, plus **untracked** `scripts/nvdriver/{evidence-lib,sprint02-baseline,sprint03-evidence}.sh`. None of that is on HEAD or on either audited ref; do not treat working-tree state as shipped.
 
 ---
 
