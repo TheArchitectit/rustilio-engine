@@ -31,6 +31,16 @@ fn take_calls() -> Vec<(Option<CString>, c_int)> {
     std::mem::take(&mut *CALLS.lock().unwrap())
 }
 
+/// `CALLS` is module-global, so the tests that record loader calls must not
+/// interleave: each of them takes this lock for its whole body.
+static SERIAL: Mutex<()> = Mutex::new(());
+
+fn serial() -> std::sync::MutexGuard<'static, ()> {
+    SERIAL
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 /// Answers the versioned name only, so a match proves the alias is tried
 /// first and a mismatch proves the direct forward.
 unsafe extern "C" fn accepting_loader(name: *const c_char, flags: c_int) -> *mut c_void {
@@ -152,6 +162,7 @@ fn alias_rewrite_counts_the_terminator_against_the_buffer() {
 // spec: drv-sel-07
 #[test]
 fn interposer_forwards_the_alias_first_then_the_original_name() {
+    let _guard = serial();
     let name = CString::new("libcuda.so").unwrap();
     let handle = interposed_open(accepting_loader, name.as_ptr(), 0x102);
     assert_eq!(handle, FAKE_HANDLE);
@@ -186,6 +197,7 @@ fn interposer_forwards_the_alias_first_then_the_original_name() {
 // spec: drv-sel-07
 #[test]
 fn interposer_preserves_the_directory_prefix_and_non_utf8_bytes() {
+    let _guard = serial();
     let name = CString::new(b"/x/\xff/libcuda.so".to_vec()).unwrap();
     let handle = interposed_open(accepting_path_alias_loader, name.as_ptr(), 0x7);
     assert_eq!(handle, FAKE_HANDLE);
@@ -202,6 +214,7 @@ fn interposer_preserves_the_directory_prefix_and_non_utf8_bytes() {
 /// one byte more forwards the original name and the alias is never tried.
 #[test]
 fn interposer_forwards_unchanged_when_the_alias_exceeds_the_stack_bound() {
+    let _guard = serial();
     let max_dir = ALIAS_BUFFER_BYTES - DRIVER_ALIAS.len() - 1;
     let fits = CString::new(format!("{}/libcuda.so", "a".repeat(max_dir - 1))).unwrap();
     let handle = interposed_open(accepting_path_alias_loader, fits.as_ptr(), 0x3);
