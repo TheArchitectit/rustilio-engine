@@ -1,12 +1,26 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T06:27:06Z",
+ "generated": "2026-12-27T09:35:16Z",
  "requirements": {
   "accelerated-inference": {},
   "aiggp-gate-wiring": {
    "gate-wire-01": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
     "sources": [
+     {
+      "path": ".github/workflows/gates.yml",
+      "sha256": "1ec62fb494608ca8fc7266a9f2fa3dead763677aeab0b619edce0da709ed2ca0",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "scripts/run-aiggp-gates.sh",
+      "sha256": "355fef4c9ff3892ff32594763546421352a298bd2f679626a0af3602971cb3bb",
+      "lines": [
+       2
+      ]
+     },
      {
       "path": "tests/test_gate_wiring.py",
       "sha256": "0f6aa9e12abdc329e7c7ed1f9993569a1ac6ee208a811a7e4a51f29ea8c4da7c",
@@ -22,6 +36,13 @@
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
     "sources": [
      {
+      "path": "scripts/run-aiggp-gates.sh",
+      "sha256": "355fef4c9ff3892ff32594763546421352a298bd2f679626a0af3602971cb3bb",
+      "lines": [
+       2
+      ]
+     },
+     {
       "path": "tests/test_gate_wiring.py",
       "sha256": "0f6aa9e12abdc329e7c7ed1f9993569a1ac6ee208a811a7e4a51f29ea8c4da7c",
       "lines": [
@@ -34,6 +55,13 @@
    "gate-wire-03": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
     "sources": [
+     {
+      "path": "scripts/run-aiggp-gates.sh",
+      "sha256": "355fef4c9ff3892ff32594763546421352a298bd2f679626a0af3602971cb3bb",
+      "lines": [
+       2
+      ]
+     },
      {
       "path": "tests/test_gate_wiring.py",
       "sha256": "0f6aa9e12abdc329e7c7ed1f9993569a1ac6ee208a811a7e4a51f29ea8c4da7c",

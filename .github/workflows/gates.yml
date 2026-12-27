@@ -1,3 +1,4 @@
+# spec: gate-wire-01
 # Wiring only — a workflow file alone is not proof; the gate run's report lines are the evidence. Never dispatch device/driver work from this workflow.
 #
 # AIGGP gate suite on the rustilio fleet runner (schema aiggp-gate-suite/v1).

@@ -356,14 +356,90 @@ Both gates are proven in this repository first and move to the AIGGP
 framework's suite as the canonical source once they earn their place (the
 slice-ledger porting rule).
 
+## 2026-12-27 burn-down: CI run at `dac96ae` and the two tracked FAILs
+
+The latest `gates` run at `dac96ae` ("gate-wire-01: assert the CI and local
+suite wiring") is run **52069520537**, event `push`, 7m8s, conclusion
+**failure**. The evidence is its `gate-report:` lines, copied verbatim (the
+per-line `subject sha256:…` digests are elided here; they are in the run log):
+
+```
+pattern-scan               OK       750      gate-report: pattern-scan OK — 750 checked
+semantic-scan              OK       750      gate-report: semantic-scan OK — 750 checked
+secret-scan                OK       750      gate-report: secret-scan OK — 750 checked
+topology-hygiene           OK       750      gate-report: topology-hygiene OK — 750 checked
+silent-success             OK       3451     gate-report: silent-success OK — 3451 checked
+regression                 OK       58       gate-report: regression OK — 58 checked
+artifact-hygiene           OK       750      gate-report: artifact-hygiene OK — 750 checked
+baseline-ownership         OK       3451     gate-report: baseline-ownership OK — 3451 checked
+boundary                   OK       750      gate-report: boundary OK — 750 checked
+charset                    OK       750      gate-report: charset OK — 750 checked
+corruption                 OK       750      gate-report: corruption OK — 750 checked
+encoding                   OK       750      gate-report: encoding OK — 750 checked
+exec-bits                  OK       750      gate-report: exec-bits OK — 750 checked
+manifest-join              OK       750      gate-report: manifest-join OK — 750 checked
+version-truth              OK       750      gate-report: version-truth OK — 750 checked
+failure-registry           OK       750      gate-report: failure-registry OK — 750 checked
+negative-controls          OK       3451     gate-report: negative-controls OK — 3451 checked
+rules-check                OK       48       gate-report: rules-check OK — 48 checked
+allowlist-health           OK       1        gate-report: allowlist-health OK — 1 checked; 0 allowlist entries; net +0 (budget +25)
+evidence-claim             OK       750      gate-report: evidence-claim OK — 750 checked; 750 file(s) scanned; every mock/stub/deferred marker carries evidence
+proof-gate                 FAIL     750      gate-report: openspec-proof FAIL — 750 checked
+proof-negative-control     OK       3        gate-report: proof negative control OK — 3 checked; canary, unproven refusal, hash-drift refusal
+traceability               OK       750      gate-report: spec-traceability OK — 750 checked
+spec-state                 NOT_RUN  750      spec-state: no published specs found at HEAD — an empty scan is a failure, not a pass
+spec-index                 OK       750      gate-report: spec-index OK — 750 checked
+gap-scan                   OK       750      gate-report: spec-gap-scan OK — 750 checked
+id-inventory               OK       3451     gate-report: spec-id-inventory OK — 3451 checked
+checksums                  OK       750      gate-report: checksums OK — 750 checked
+completion-audit           FAIL     64       gate exited 1
+openspec-validate          FAIL     62       gate exited 1
+rust-warnings              OK       133      gate-report: rust-warnings OK — 133 checked
+not-run-monitor            OK       1        not-run: 1/1 NOT_RUN rows carry the required reason
+totals: 28 OK, 3 FAIL, 1 NOT_RUN
+```
+
+The two repo-local gate steps that run before the suite emitted:
+
+```
+gate-report: openspec-sync NOT_RUN — 0 checked; openspec maps absent (sets.md, sprint-plan.md or traceability.md missing)
+gate-report: slice-ledger OK — 22 checked; 0 finding(s); tip 24f076fdf3a5
+```
+
+`spec-state` is the one NOT_RUN and it names its reason; `not-run-monitor`
+confirms the row carries it. The two tracked FAILs are unchanged in kind but
+smaller in count than the 2026-12-27 baseline:
+
+- **proof-gate / openspec-proof — tracked debt, improved.** The ledger is at
+  **36/62 requirements proven, 26 unproven**, plus the unaccepted
+  `__gap-manifest__` = **27 proof failures** (baseline recorded 33 unproven).
+  The three seam-test commits (`bfb6ae4`, `a0f6e38`, `dac96ae`) moved
+  `drv-pf-01`, `td-01` and `gate-wire-01` into the ledger. The remaining 26 are
+  the implementation-binding and hardware-blocked rows; the manifest still
+  cannot be sealed while any absence remains. Never papered over.
+- **completion-audit — tracked debt, improved.** `64 checked`, **32
+  TEST-MISSING**, 24 EVIDENCE-ONLY, 7 NOT-RUN (baseline recorded 35
+  TEST-MISSING). The 7 NOT-RUN rows are the Python verifications the audit
+  cannot start because pytest is absent in this image; they are not counted as
+  missing.
+- **openspec-validate — red in CI only, out of the two-row tracked set.** The
+  pinned 1.14.3 validator (`41 passed, 21 failed` at 62 items) escalates
+  pre-existing content warnings under `--strict` (long requirement text,
+  `## Closure` not archived). It is red in every enrollment run, not caused by
+  these commits, and the local 1.13.2 CLI reports 62/62. Fixing it means spec
+  content remediation or a pin downgrade (a gate weakening), so it stays open
+  for the operator; it is not claimed green.
+
 ## Proof-gate disposition (tracked debt, never a green)
 
-Current ledger state (`7755611`, 2026-12-26): **29/62 requirements PROVEN**
-from source markers; **33 UNPROVEN** (tracked debt — the implementation-binding
-and hardware-blocked rows), plus the gap manifest itself unaccepted (34 proof
-failures). (The close-out snapshot was 14/46 with 32 unproven; the later waves
-raised the totals to 64 requirement rows over 62 distinct ids and the proven
-count to 29; the GAP-DRV-09 exit added the proven `drv-sel-07` bound to
+Current ledger state (`dac96ae`, 2026-12-27): **36/62 requirements PROVEN**
+from source markers; **26 UNPROVEN** (tracked debt — the implementation-binding
+and hardware-blocked rows), plus the gap manifest itself unaccepted (27 proof
+failures). The 2026-12-26 snapshot at `7755611` was 29/62 proven with 33
+unproven + manifest (34 failures); the seam-test commits moved `drv-pf-01`,
+`td-01` and `gate-wire-01` into the ledger. (The close-out snapshot was 14/46
+with 32 unproven; the later waves raised the totals to 64 requirement rows over
+62 distinct ids; the GAP-DRV-09 exit added the proven `drv-sel-07` bound to
 `src/cuda_soname.rs`.) The gate FAILS on exactly those,
 and it must:
 
@@ -409,10 +485,14 @@ named reason, never fabricated data, never a silent skip.
   specs live under `openspec/changes/*/specs/**` until the change is published;
   an empty scan is a failure, not a pass.
 - **completion-audit** — red on findings, no longer on an empty scan: at
-  `7755611` the audit reads 64 requirement rows over 62 distinct ids, 123
-  scenarios, 253 named tests, and reports 43 TEST-MISSING / 24 EVIDENCE-ONLY /
-  3 TEST-NOT-RUN. The closure rows landed in `6f0f06f`; row-state semantics are
-  defined in `openspec/STATE-VOCABULARY.md`; task 5.9 stays open for the
+  `dac96ae` the audit reads 64 requirement rows over 62 distinct ids, 123
+  scenarios, 260 named tests, and reports 32 TEST-MISSING / 24 EVIDENCE-ONLY /
+  7 TEST-NOT-RUN. (At `7755611` the same audit read 253 named tests and 43
+  TEST-MISSING / 24 EVIDENCE-ONLY / 3 TEST-NOT-RUN; the seam-test commits added
+  the three named verifications and the 7 NOT-RUN rows are the Python
+  verifications the audit cannot start without pytest.) The closure rows landed
+  in `6f0f06f`; row-state semantics are defined in
+  `openspec/STATE-VOCABULARY.md`; task 5.9 stays open for the
   framework-convention findings and the wired-scan half owned by task 5.2.
 - **openspec-validate** — runs via the openspec CLI (`openspec validate`), not
   via the suite's `openspec-validate.sh`, which is not shipped in the framework
