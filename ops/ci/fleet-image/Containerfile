@@ -112,6 +112,18 @@ RUN set -eux; \
     test -d /opt/devgate; \
     test -n "$(ls -A /opt/devgate)"
 
+# --- TypeScript compiler API for semantic-scan (pinned) ----------------------
+# semantic-scan.mjs imports `typescript` via Node resolution from the framework
+# checkout's own path, so the pin belongs beside it in /opt/devgate/node_modules.
+# typescript@7 dropped the root compiler API (the scan crashes mid-run without
+# it), so the pin stays on 5.x — the scanner's named remedy.
+ARG TYPESCRIPT_VERSION=5.9.3
+RUN set -eux; \
+    npm install --no-save --prefix /opt/devgate "typescript@${TYPESCRIPT_VERSION}"; \
+    chown -R runner:runner /opt/devgate/node_modules; \
+    chmod -R a+rX /opt/devgate/node_modules; \
+    grep -q "\"version\": \"${TYPESCRIPT_VERSION}\"" /opt/devgate/node_modules/typescript/package.json
+
 # --- Rust toolchain (pinned) for the runner user -----------------------------
 RUN set -eux; \
     curl -fsSL https://sh.rustup.rs -o /tmp/rustup-init.sh; \
@@ -153,7 +165,9 @@ RUN set -eux; \
     test "$(node --version)" = "v${NODE_VERSION}"; \
     test -x "$(command -v openspec)"; \
     test -x "$(command -v gitleaks)"; \
-    test -d /opt/devgate
+    test -d /opt/devgate; \
+    node -e "const ts = require('/opt/devgate/node_modules/typescript'); \
+        if (typeof ts.createSourceFile !== 'function' || !ts.ScriptTarget) process.exit(1)"
 
 # --- No kernel / DKMS / module content --------------------------------------
 RUN set -eux; \

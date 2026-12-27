@@ -39,6 +39,7 @@ to guess.
 | Node (LTS) | **20.20.2** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:126` | Runs the openspec CLI and the AIGGP `*.mjs` scanners | `node --version` equals `v20.20.2` |
 | gitleaks | **8.30.1** — `docs/research/alternate-driver-support/04-ci-runner-infra.md:126`; `05-spec-guardrails-aiggp.md` (secret-validation, `gitleaks 8.30.1`) | The `secret-validation` gate scans the pushed range | release tarball SHA-256 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`; `gitleaks version` equals `8.30.1` |
 | openspec CLI | **1.14.3** — `05-spec-guardrails-aiggp.md:933` (`@fission-ai/openspec@1.14.3`); `04-ci-runner-infra.md:126` | `openspec validate <change> --strict` / `openspec validate --all --strict` (`CONTRIBUTING.md:52,146`) | `openspec --version` contains `1.14.3` |
+| typescript | **5.9.3** (5.x pin; 7.x dropped the root compiler API) — the `semantic-scan` tool's named remedy | The AIGGP `semantic-scan.mjs` loads the compiler API from `/opt/devgate/node_modules` (Node resolution from the framework checkout) | `require('/opt/devgate/node_modules/typescript').createSourceFile` is a function and `ScriptTarget` exists |
 | AIGGP framework | commit **3990af58bf649cff9b334025f81f38b182135d25** — `CONTRIBUTING.md:192` | DevGate gate tooling (`guardrails-scan.mjs`, `regression_check.py`, `silent-success-scan.sh`) | `/opt/devgate` exists and is non-empty; `COPY aiggp/` from the context |
 | runner user / PATH | `runner` (uid/gid 1001), `CARGO_HOME`/`RUSTUP_HOME` under `/home/runner`, `.cargo/bin` first in `PATH` | Jobs run unprivileged; `cargo` must resolve for `runner` | `cargo`/`rustc` resolve on `PATH`; `settings.toml` and `cargo/bin` exist |
 | WORKDIR | `/work`, owned by `runner` | Matches the runner work-dir convention | `install -d` then `WORKDIR /work` |
@@ -67,6 +68,8 @@ The suite runs on the same image. It needs the tools above plus the framework at
 - `bash` (from the base distro) runs `silent-success-scan.sh` and the shell gates.
 - `openspec` 1.14.3 is the CLI the project invokes as `openspec`.
 - `gitleaks` 8.30.1 backs secret validation.
+- `typescript` 5.9.3 backs the `semantic-scan` compiler API and lives in
+  `/opt/devgate/node_modules` (where the scanner's Node resolution finds it).
 - The framework at `/opt/devgate` (commit above) is the DevGate tooling itself.
 
 A missing tool makes its gate `NOT_RUN` with a named blocker, not a pass or
