@@ -1584,8 +1584,26 @@ mod tests {
     }
 
     #[test]
-    fn a_query_with_no_key_reads_its_own_values_through_half_of_beta() {
-        // k = 0: the state takes beta * v, and q reads column 0.
+    fn a_unit_key_writes_half_of_each_value_and_a_zero_key_writes_nothing() {
+        // k = (1, 0), an empty state and no decay: every column takes beta
+        // times its value at the key's entry, and q reads column 0.
+        let mut state = vec![0.0; 4];
+        let mut out = vec![0.0; 2];
+        delta_step(
+            &mut state,
+            &[1.0, 0.0],
+            &[3.0, 5.0],
+            &[1.0, 0.0],
+            &mut out,
+            0.0,
+            0.5,
+        );
+        assert_eq!(state, vec![1.5, 0.0, 2.5, 0.0]);
+        assert!(close(out[0], 1.5 / 2.0_f64.sqrt()));
+        assert!(close(out[1], 2.5 / 2.0_f64.sqrt()));
+
+        // k = 0: the rule writes through the key, so nothing is written and
+        // the query reads an empty state.
         let mut state = vec![0.0; 4];
         let mut out = vec![0.0; 2];
         delta_step(
@@ -1597,8 +1615,8 @@ mod tests {
             0.0,
             0.5,
         );
-        assert_eq!(state, vec![1.5, 0.0, 2.5, 0.0]);
-        assert!(close(out[0], 1.5 / 2.0_f64.sqrt()));
+        assert_eq!(state, vec![0.0; 4]);
+        assert_eq!(out, vec![0.0; 2]);
     }
 
     #[test]
@@ -1606,7 +1624,8 @@ mod tests {
         let mut values = [1.0_f32, 0.0, 0.0, 0.0];
         rotate(&mut values, 0, 4, 16.0);
         assert_eq!(values, [1.0, 0.0, 0.0, 0.0]);
-        // The pairs are (0, 2) and (1, 3); the frequencies are 1 and 1/16.
+        // The pairs are (0, 2) and (1, 3); the frequencies are the base to
+        // the power of -2 * pair / 4 over the base: 1 and 1/4 for 16.
         rotate(&mut values, 1, 4, 16.0);
         assert!(close(values[0], 1.0_f64.cos()));
         assert!(close(values[2], 1.0_f64.sin()));
@@ -1614,8 +1633,8 @@ mod tests {
         assert!(close(values[3], 0.0));
         let mut values = [0.0_f32, 1.0, 0.0, 0.0];
         rotate(&mut values, 1, 4, 16.0);
-        assert!(close(values[1], (1.0_f64 / 16.0).cos()));
-        assert!(close(values[3], (1.0_f64 / 16.0).sin()));
+        assert!(close(values[1], (1.0_f64 / 4.0).cos()));
+        assert!(close(values[3], (1.0_f64 / 4.0).sin()));
     }
 
     #[test]
