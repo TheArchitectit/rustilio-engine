@@ -184,7 +184,6 @@ mod tests {
         assert_eq!(cache.len(), 2);
         assert!((cache[0].0 - 1.0_f32.cos()).abs() < 1e-6);
         assert!((cache[1].1 - 0.1_f32.sin()).abs() < 1e-6);
-        assert!((cache[1].1 - 0.1).abs() < 1e-6);
         let mut x = vec![0.0; 4];
         x[0] = 1.0;
         rotate(&mut x, 4, &cache);

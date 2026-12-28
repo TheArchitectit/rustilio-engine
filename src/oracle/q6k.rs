@@ -271,7 +271,7 @@ mod tests {
         for (index, scale) in block[SCALE_AT..F16_AT].iter_mut().enumerate() {
             *scale = if index < 8 { 2 } else { 3 };
         }
-        block[F16_AT..].copy_from_slice(&0x3E80_u16.to_le_bytes());
+        block[F16_AT..].copy_from_slice(&0x3E00_u16.to_le_bytes());
         block
     }
 
@@ -280,8 +280,9 @@ mod tests {
         let block = assembled();
         let mut out = [0.0; VALUES];
         decode_block(&block, &mut out).expect("a whole block");
-        // The F16 scale 1.5 is bits 0x3E80; a value is d * scale * code.
-        assert_eq!(f16_to_f32(0x3E80), 1.5);
+        // The F16 scale 1.5 is bits 0x3E00 (exponent 15, mantissa 384); a
+        // value is d * scale * code.
+        assert_eq!(f16_to_f32(0x3E00), 1.5);
         for l in 0..32 {
             assert_eq!(out[l], 2.0 * 1.5 * 1.0);
             assert_eq!(out[l + 32], 2.0 * 1.5 * -32.0);
@@ -309,7 +310,8 @@ mod tests {
     fn a_matrix_product_sums_each_row_in_column_order() {
         // Two rows of one block each, against an input holding 2 at its first
         // element and 4 at its last: 2 * 3 + 4 * 135 for each row.
-        let matrix = Matrix::q6k(2, VALUES, assembled().to_vec()).expect("one block per row");
+        let matrix =
+            Matrix::q6k(2, VALUES, [assembled(), assembled()].concat()).expect("one block per row");
         let mut x = vec![0.0; VALUES];
         x[0] = 2.0;
         x[255] = 4.0;
