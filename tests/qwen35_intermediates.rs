@@ -46,8 +46,10 @@ fn tensors() -> BTreeMap<String, Tensor> {
         }
         let n_bytes = u64::from_le_bytes(take(&mut at, 8).try_into().unwrap()) as usize;
         let values = take(&mut at, n_bytes)
-            .chunks_exact(4)
-            .map(|x| f32::from_le_bytes(x.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|x| f32::from_le_bytes(*x))
             .collect();
         // The first occurrence is the 28-token prompt; the second is forced decode.
         result.entry(name).or_insert(Tensor { shape, values });
@@ -90,7 +92,7 @@ impl Backend for Q8ActivationCpu {
             return Cpu.matvec(weights, input);
         }
         let mut quantized = Vec::with_capacity(input.len());
-        for block in input.chunks_exact(256) {
+        for block in input.as_chunks::<256>().0 {
             let mut signed_max = 0.0f32;
             let mut abs_max = 0.0f32;
             for &x in block {
@@ -128,7 +130,9 @@ fn project(file: &mut File, span: &TensorSpan, input: &[f32], backend: &dyn Back
 
 fn q8_blocks(input: &[f32]) -> Vec<(f32, [i8; 256])> {
     input
-        .chunks_exact(256)
+        .as_chunks::<256>()
+        .0
+        .iter()
         .map(|block| {
             let mut signed_max = 0.0f32;
             let mut abs_max = 0.0f32;
@@ -171,11 +175,11 @@ fn q6k_q8k_accumulate(block: &[u8], activation: &(f32, [i8; 256]), sums: &mut [f
     let mut accum = [0i32; 8];
     for group in 0..16 {
         let scale = i32::from(block[192 + group] as i8);
-        for l in 0..8 {
-            let index = group * 16 + l;
+        for (lane, slot) in accum.iter_mut().enumerate() {
+            let index = group * 16 + lane;
             let pair = i32::from(activation.1[index]) * i32::from(a[index])
                 + i32::from(activation.1[index + 8]) * i32::from(a[index + 8]);
-            accum[l] += scale * pair;
+            *slot += scale * pair;
         }
     }
     let d = half::f16::from_le_bytes([block[208], block[209]]).to_f32() * activation.0;
@@ -196,7 +200,7 @@ fn packed_project(file: &mut File, span: &TensorSpan, input: &[f32]) -> Vec<f32>
             .unwrap();
         file.read_exact(&mut raw).unwrap();
         let mut sums = [0.0f32; 8];
-        for (weights, activation) in raw.chunks_exact(210).zip(&activations) {
+        for (weights, activation) in raw.as_chunks::<210>().0.iter().zip(&activations) {
             q6k_q8k_accumulate(weights, activation, &mut sums);
         }
         output.push(sums.into_iter().fold(0.0, |sum, x| sum + x));

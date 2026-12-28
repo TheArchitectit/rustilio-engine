@@ -32,8 +32,10 @@ fn oracle() -> Vec<f32> {
     assert_eq!(u64::from_le_bytes(bytes[16..24].try_into().unwrap()), 2);
     assert_eq!(bytes.len(), 24 + 2 * QWEN35_VOCAB as usize * 4);
     bytes[24..]
-        .chunks_exact(4)
-        .map(|x| f32::from_le_bytes(x.try_into().unwrap()))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|x| f32::from_le_bytes(*x))
         .collect()
 }
 
@@ -107,7 +109,7 @@ impl Backend for Q8ActivationCpu {
             return Cpu.matvec(weights, input);
         }
         let mut quantized = Vec::with_capacity(input.len());
-        for block in input.chunks_exact(256) {
+        for block in input.as_chunks::<256>().0 {
             let mut signed_max = 0.0f32;
             let mut abs_max = 0.0f32;
             for &x in block {
