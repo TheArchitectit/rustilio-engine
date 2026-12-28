@@ -219,7 +219,7 @@ fn match_all(
         .iter()
         .map(|tensor| {
             let requirement = TensorRequirement::from_view(tensor, backend);
-            match_tensor(&requirement, operators).map(|capability| *capability)
+            match_tensor(&requirement, operators).copied()
         })
         .collect()
 }
