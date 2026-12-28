@@ -246,7 +246,7 @@ impl Backend for Cpu {
 
 pub type Token = u32;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct ModelSpec {
     pub vocab: u32,
     pub eos: Token,
