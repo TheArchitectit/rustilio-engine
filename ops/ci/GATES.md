@@ -535,7 +535,7 @@ The same three FAILs as the branch run. The second NOT_RUN is `regression`,
 which is OK on a branch push and empty at the tag itself:
 
 ```
-regression                 NOT_RUN  0   gate-report: regression evaluated zero inputs — an empty scan is a failure, not a pass
+regression                 NOT_RUN  0   gate-report: regression evaluated zero inputs — an empty scan is a failure, never a green pass
 ```
 
 At the tag no commit follows the tagged checkpoint, so the gate has no range to

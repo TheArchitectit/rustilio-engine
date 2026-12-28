@@ -47,7 +47,7 @@ Use a fresh `work/<YYYY-MM-DD>-<label>` branch for child commits. For a stopped 
 
 ## Checks and boundaries
 
-Use your own Rustup, Cargo home and target directory. Install the untracked AIGGP framework at `.devgate` (v1.10.1 for this integration). Never add it as a submodule. Every build is wrapped, including ad hoc cargo commands. `check-local.sh` wraps its own build. From a clean committed tree:
+Use your own Rustup, Cargo home and target directory. Install the untracked AIGGP framework at `.devgate` at the commit `CONTRIBUTING.md` pins; a newer checkout changes some gate results. Never add it as a submodule. Every build is wrapped, including ad hoc cargo commands. `check-local.sh` wraps its own build. From a clean committed tree:
 
 ```sh
 python3 -B scripts/slice_partitions.py --registry-ref HEAD check
@@ -63,3 +63,12 @@ Quote the full final PASS line at handoff, never pin the driver source in the re
 2. After review and checks, the lead runs `bash scripts/finish-work.sh "$branch" "$submitted_sha"` in the writer checkout. It fast-forwards remote `main`, verifies ancestry, then retires that exact remote and local branch. If `main` diverged, retain work, merge current `origin/main` into the work branch, rerun checks and resubmit for review. Never force-push. For a [cadence release](RELEASING.md), push main and the new immutable tag atomically first, then use the helper for cleanup. No GitHub Release object without approval.
 3. Only an independent reviewer who did not participate accepts: `collab accept "$pt" --agent "$reviewer" --commit "$submitted_sha" --note "$note"`. Use the submitted SHA, not a later main tip. After every PT is accepted, `collab checkout "$parent" --agent "$integrator"` claims integration and opens its own dated branch. Repeat the same review and landing sequence using the canonical SL ID. The parent must contain every accepted child.
 4. One independent post-land auditor owns all evidence-backed task ticks and checks derived records. The writer never self-accepts. Report the verified main SHA, ledger tip, cleanup result and any unresolved work. Never merge, recreate or delete `slice-ledger`.
+
+## Errata (2026-12-28)
+
+Recorded here because commit messages and generated headers are not rewritten.
+
+- Commit `12929c09a825f980105a70dff147a1630e17018b` says a future-model queue joined the portfolio, the candidate register and the goal slices in that commit. Its diff does not contain that queue; the queue arrived in later commits.
+- Commit `af8cea2a0501b42dfdc7514d5f3e9a77d5d81fb8` carries no trailer.
+- The `CHECKSUMS.sha256` header names `python3 scripts/gen-checksums.py verify`. The generator is untracked and lives at `.devgate/scripts/gen-checksums.py`; use `python3 -B .devgate/scripts/gen-checksums.py verify --repo .`.
+
