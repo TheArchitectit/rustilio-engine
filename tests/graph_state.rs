@@ -89,7 +89,8 @@ fn a_request_beyond_the_admitted_state_is_refused_before_execution() {
         ..plan(&[F32_OP])
     };
     let graph = prepare(&cpu, &file.held, &file.view, &tight, &budget()).unwrap();
-    assert_eq!(graph.occupancy().total_bytes, 64 + 2 * 8 + 4 + 16 + 0 + 16);
+    // weights + kv (2 tokens) + recurrent + scratch + read-ahead + output
+    assert_eq!(graph.occupancy().total_bytes, 64 + 2 * 8 + 4 + 16 + 16);
     assert!(file.held.bytes_read() > 0);
 
     let mut refused = Session::new(&graph);
@@ -182,7 +183,6 @@ impl Backend for HostBackend {
 
 #[test]
 fn a_tensor_with_no_operator_for_the_backend_is_refused() {
-    let cpu = Cpu;
     let file = toy_file();
     let host = GraphPlan {
         backend: BackendKind::Host,
