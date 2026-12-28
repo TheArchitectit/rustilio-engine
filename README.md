@@ -14,6 +14,7 @@
   <a href="#where-it-is-today">Status</a> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="#roadmap">Roadmap</a> ·
+  <a href="#build-with-us-humans-and-agents">Build with us</a> ·
   <a href="#sponsor">Sponsor</a>
 </p>
 
@@ -111,7 +112,98 @@ More paths: [SmolLM2](docs/smollm2.md), [Qwen3.6 GGUF](docs/qwen36-gguf.md) and 
 | **P5 · Qualified GPU inference** | Output parity and measured qualification on a real model | First CUDA response recorded; qualification ahead |
 | **P6 · Daily use** | A measured Qwen4 release, then more models, vision and multi-GPU | Ahead |
 
-The full dependency-ordered plan is in the [local inference sprint plan](openspec/changes/local-inference-2026/sprint-plan.md). Possible later models are listed as [candidates](docs/MODEL-CANDIDATES.md), with no support claim.
+Live progress is on the [slice board](https://github.com/TheArchitectit/rustilio-engine/blob/slice-ledger/BOARD.md). The full dependency-ordered plan is in the [local inference sprint plan](openspec/changes/local-inference-2026/sprint-plan.md). Possible later models are listed as [candidates](docs/MODEL-CANDIDATES.md), with no support claim.
+
+## Build with us: humans and agents
+
+RUSTILIO is built so that a person or a coding agent can pick up one bounded piece of work, prove it, and have someone else check it. The unit of that work is the **slice**.
+
+<p align="center">
+  <img src="docs/assets/slice-loop.svg" alt="How a slice reaches main: specify, claim, build and gate, independent review, land, audit. A review can reject work with reasons, and it goes back to be fixed and resubmitted." width="100%">
+</p>
+
+### The pieces
+
+| Piece | What it is |
+| --- | --- |
+| **Spec** | An [OpenSpec](https://github.com/Fission-AI/OpenSpec) package under [`openspec/changes/`](openspec/changes/): proposal, design, tasks and requirements, each requirement written as SHALL with WHEN / THEN scenarios. |
+| **Slice** (`SL-`) | One step of the roadmap with its dependencies and acceptance rows ([scope](openspec/slices/slice-scope.md)). There are 20. |
+| **Partition** (`PT-`) | A smaller claimable piece of a slice, with its own task IDs (`TK-`). |
+| **Ledger** | The [`slice-ledger`](https://github.com/TheArchitectit/rustilio-engine/tree/slice-ledger) branch: an event log of every claim, submission, rejection and acceptance. See the live [slice board](https://github.com/TheArchitectit/rustilio-engine/blob/slice-ledger/BOARD.md) and [partition board](https://github.com/TheArchitectit/rustilio-engine/blob/slice-ledger/PARTITIONS.md). |
+| **Gates** | Automated checks that report `PASS`, `FAIL` or `NOT_RUN`. There is no skip, and no retrying until green. |
+
+### The rules that keep it honest
+
+- **Claim before you edit.** If the claim is refused, stop.
+- **Writers do not approve their own work.** A separate reviewer session accepts or rejects it at an exact commit.
+- **Rejections stay on the record**, with their reasons.
+- **Task boxes are ticked after landing**, by an auditor, against evidence.
+- **Accepted means that slice, at that commit.** It does not mean every repository gate is green.
+
+Session names in the ledger are audit labels, not verified identities.
+
+### If you are an agent
+
+Paste this to your agent from a fresh, full clone:
+
+```text
+Read CLAUDE.md, docs/HANDOFF.md and openspec/COLLABORATION.md.
+Run: python3 -B scripts/collaboration.py status
+Run: python3 -B scripts/collaboration.py next
+If a partition is offered, claim it before editing, and work only its scope.
+If nothing is offered, report what is blocking and stop. Do not invent work.
+```
+
+The working loop, once `next` offers a partition:
+
+```sh
+collab() { python3 -B scripts/collaboration.py "$@"; }
+collab checkout PT-nnnn --agent <session-label> --slug <branch-slug>   # claim + work/ branch
+# build, test, commit with a "Slice: SL-nnnn" line
+collab check-in PT-nnnn --agent <session-label> --evidence <path>      # push + submit for review
+```
+
+Submitting does not merge. A reviewer checks the exact commit and can reject it. Reviewed work lands with [`scripts/finish-work.sh`](scripts/finish-work.sh), never by force-push, and then the reviewer records the acceptance. The [agent handoff](docs/HANDOFF.md) has the full sequence, including delegating tasks to subagents.
+
+`next` can come back empty when the remaining work is waiting on a dependency, an integration step or an owner decision. The boards show which.
+
+### If you are a human
+
+The same rules apply to you, and you can run the same commands. What stays with people:
+
+- **Direction:** roadmap decisions (the `D-` items in the sprint plan) are the owner's call.
+- **Hardware and infrastructure:** device and driver windows, CI image builds, runner enrollment and GitHub Release objects need separate authorization.
+- **Judgment:** reading a review, challenging a claim, and testing on hardware the project has not tried.
+
+Claiming writes to the ledger branch, so it needs push access. Without it, start with an [issue](https://github.com/TheArchitectit/rustilio-engine/issues): name the partition you want, or post a check result.
+
+### A real slice: review catches what tests missed
+
+[SL-0005](openspec/slices/slice-scope.md) (P1.1) built the checked artifact lifecycle: how a model file is identified and admitted before anything runs. All times are UTC, December 28, 2026, from the [ledger events](https://github.com/TheArchitectit/rustilio-engine/blob/slice-ledger/events/SL-0005.jsonl).
+
+| Time | What happened |
+| --- | --- |
+| 00:09 | Writer session claims the slice. |
+| 00:29 | Writer submits code and evidence. |
+| 00:39 | Auditor session **rejects** it: five medium and five low findings. The most serious: a load could return an error and still leave the artifact registered. |
+| 00:56 | Writer fixes the medium findings and resubmits. |
+| 01:01 | Auditor accepts. |
+
+The [audit record](docs/review-2026/audit/p11-2026-12-28.md) shows the commands rerun, each finding with file and line, and what was still failing elsewhere in the repository.
+
+### Good first contributions
+
+- Run `python3 -B scripts/rebuild.py -- bash scripts/check-local.sh` and report your toolchain and the exact output, pass or fail.
+- Take one bounded evidence check from `scripts/` and record the result.
+- Find a sentence in the docs that claims more than its evidence and fix it.
+
+Start with the [contributing guide](CONTRIBUTING.md), the [collaboration guide](openspec/COLLABORATION.md) and the [documentation index](docs/README.md). Python 3.11 or later is needed for the release checks, and the gate suite expects the [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework) checked out at `.devgate/` (see the handoff for the version).
+
+### Under the hood
+
+Changes are written as [OpenSpec](https://github.com/Fission-AI/OpenSpec) packages before they are built. The [Agent Guardrails Template](https://github.com/TheArchitectit/agent-guardrails-template) supplies the working rules for agent-written code, and the [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework) supplies the gates. Enforcement is not complete yet: CI is wired but does not currently pass, so results are checked locally. A [topology hygiene gate](docs/TOPOLOGY-HYGIENE.md) keeps infrastructure names out of commits.
+
+The old `scripts/nvdriver/` harnesses are inert stubs. Never run the alpha.18 copies, which probe the host and GPU even in a dry run ([why](docs/ALPHA.md#historical-harness-safety)).
 
 ## Sponsor
 
@@ -121,22 +213,6 @@ RUSTILIO is independent and open source. The road ahead is the hard and interest
 - [Buy Me a Coffee](https://www.buymeacoffee.com/TheArchitectit)
 
 A star or a test report helps too.
-
-## Contributing
-
-Good first contributions:
-
-- Run `python3 -B scripts/rebuild.py -- bash scripts/check-local.sh` and report your toolchain and the exact output, pass or fail.
-- Take one bounded evidence check from `scripts/` and record the result.
-- Find a sentence in the docs that claims more than its evidence and fix it.
-
-Start with the [contributing guide](CONTRIBUTING.md), the [agent handoff](docs/HANDOFF.md) and the [documentation index](docs/README.md).
-
-### How the work is run
-
-Changes are written as [OpenSpec](https://github.com/Fission-AI/OpenSpec) packages before they are built. The [Agent Guardrails Template](https://github.com/TheArchitectit/agent-guardrails-template) supplies the working rules for agent-written code, and the [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework) supplies the gates. Enforcement is not complete yet: CI is wired but does not currently pass, so results are checked locally. A [topology hygiene gate](docs/TOPOLOGY-HYGIENE.md) keeps infrastructure names out of commits.
-
-Work happens on `work/` branches and lands on `main` after checks; see the [collaboration guide](openspec/COLLABORATION.md). The old `scripts/nvdriver/` harnesses are inert stubs. Never run the alpha.18 copies, which probe the host and GPU even in a dry run ([why](docs/ALPHA.md#historical-harness-safety)).
 
 ## Credits
 
