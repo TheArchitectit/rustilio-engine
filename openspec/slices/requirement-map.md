@@ -54,6 +54,7 @@ package (the shape this revision removes).
 | product-loopback-01 | request-lifecycle | SL-0008 | One terminal outcome per request |
 | product-loopback-02 | request-lifecycle | SL-0008 | Isolated per-session state |
 | product-loopback-03 | request-lifecycle | SL-0008 | Bounded admission and backpressure |
+| product-loopback-08 | request-lifecycle | SL-0008 | Host exposure is explicit, authenticated and bounded |
 | product-measurement-01 | matched-benchmark | SL-0009 | Measurement cells declared before execution |
 | product-measurement-06 | matched-benchmark | SL-0009 | Cold/warm defined by recorded page-cache inspection |
 | product-measurement-07 | matched-benchmark | SL-0009 | Cold/warm resolved from the inspection |

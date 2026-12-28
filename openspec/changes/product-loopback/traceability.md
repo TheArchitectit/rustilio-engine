@@ -11,6 +11,7 @@ Requirement names below are exact headings in the two specs. Evidence is planned
 | One terminal outcome per request | P2.2a / 2.2a.1, 2.2a.4–2.2a.6 | Planned lifecycle tests for EOS, both limits, failure, cancel and disconnect; baseline [live stream](../../../docs/qwen36-local-stream.md) | Cancellation during CPU compute is unproved |
 | Isolated per-session state | P2.2a / 2.2a.2–2.2a.3, 2.2a.6 | Planned interleaved A/B/A and two-graph session tests with independent outputs; baseline [architecture](../../../docs/architecture.md) | No overlap harness; second graph contract absent |
 | Bounded admission and backpressure | P2.2b / 2.2b.1–2.2b.5 | Planned admission, queue-bound, slow-reader and beyond-memory reject tests; baseline [parity inventory](../../../docs/parity/strata-v0.2.38.md) INF-07/PERF-01 | Admission contract not yet declared by P3.2 |
+| Host exposure is explicit, authenticated and bounded | P2.2c / 2.2c.1–2.2c.5 | Planned explicit-bind option, credential and `Host`-allowlist cases, unauthorized/forbidden rejects and a single-use guest port-forward; baseline loopback bind and `Host` check in `src/local_chat_api.rs` | No exposed mode, credential handling, allowlist or host forward exists |
 
 ## Gaps carried forward
 

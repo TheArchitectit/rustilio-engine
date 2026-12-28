@@ -50,3 +50,31 @@ Admission SHALL use the declared resource contract to accept, queue or reject a 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-loopback-03 | RECORD | `openspec/changes/product-loopback/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
+### Requirement: Host exposure is explicit, authenticated and bounded
+<!-- id: product-loopback-08 -->
+
+The HTTP server SHALL bind the loopback address by default and SHALL serve a non-loopback address only when that exposure is explicitly requested. An exposed server SHALL require a bearer credential on every request, SHALL answer only requests whose `Host` header is in a declared allowlist, and SHALL refuse to start an exposure without a credential or without an allowlist. Requests without a valid credential SHALL be rejected before any model work with a stable unauthorized class.
+
+#### Scenario: Default start stays loopback-only
+- **WHEN** the server is started without an explicit exposure request
+- **THEN** it binds only the loopback address and behaves exactly as today, with no credential required
+
+#### Scenario: Exposed start demands a credential and an allowlist
+- **WHEN** a non-loopback bind is requested with a credential and a declared `Host` allowlist
+- **THEN** the server serves that address, accepts a request only with the valid bearer credential and an allowlisted `Host`, and rejects anything else before model work with the unauthorized or forbidden class
+
+#### Scenario: Exposure without a credential or allowlist is refused
+- **WHEN** a non-loopback bind is requested with no credential, an empty credential, or no `Host` allowlist
+- **THEN** the server refuses to start and reports the missing requirement, and it never falls back to an unauthenticated listener
+
+#### Scenario: The exposure is recorded as evidence
+- **WHEN** an exposed-server run is recorded
+- **THEN** the record names the bind address class, the allowlist, the credential source (never the credential value), and the client result, and the CPU path is still never a product backend
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-loopback-08 | RECORD | `src/local_chat_api.rs` loopback bind and `Host` check are the current default; no exposed mode exists yet | NOT_RUN - docs-only proposed addition, no implementation, no device window and no review record. |
+
