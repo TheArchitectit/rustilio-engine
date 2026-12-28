@@ -16,6 +16,9 @@ pub struct Compared {
     pub digest: [u8; 32],
     /// The token with the largest logit, the lowest id on a tie.
     pub largest: u32,
+    /// The token with the second largest logit, and the logit of the largest
+    /// minus that of the second. `None` for a vocabulary of one token.
+    pub second: Option<(u32, f32)>,
 }
 
 /// What the oracle produced for one pinned case.
@@ -57,6 +60,27 @@ impl Outcome {
     }
 }
 
+/// The token with the second largest logit and the lead of the largest over
+/// it: the largest values are compared by value and, on equal values, by the
+/// lowest id first, so the order is the one the argmax uses.
+fn runner_up(logits: &[f32], largest: u32) -> Option<(u32, f32)> {
+    let mut best: Option<(u32, f32)> = None;
+    for (index, &value) in logits.iter().enumerate() {
+        let index = index as u32;
+        if index == largest {
+            continue;
+        }
+        let better = match best {
+            None => true,
+            Some((id, top)) => value > top || (value == top && index < id),
+        };
+        if better {
+            best = Some((index, value));
+        }
+    }
+    best.map(|(second, value)| (second, logits[largest as usize] - value))
+}
+
 /// The token the largest logit must name at `position`.
 fn wanted(case: &PinnedCase, position: usize) -> u32 {
     match case.expected.get(position) {
@@ -74,11 +98,12 @@ pub fn run_case(case: &PinnedCase, oracle: &mut Oracle) -> Outcome {
         .unwrap_or_else(|failure| panic!("{}: the prompt is not evaluated: {failure}", case.id));
     let mut compared = Vec::with_capacity(case.compared_positions());
     for position in 0..case.compared_positions() {
+        let largest = Oracle::largest(&logits)
+            .unwrap_or_else(|| panic!("{}: position {position}: a logit is not finite", case.id));
         compared.push(Compared {
             digest: Oracle::digest(&logits),
-            largest: Oracle::largest(&logits).unwrap_or_else(|| {
-                panic!("{}: position {position}: a logit is not finite", case.id)
-            }),
+            largest,
+            second: runner_up(&logits, largest),
         });
         if let Some(&token) = case.expected.get(position) {
             logits = oracle.step(token).unwrap_or_else(|failure| {
@@ -125,6 +150,20 @@ pub fn print_case(case: &PinnedCase, outcome: &Outcome) {
         );
     }
     println!("ORACLE_DIGEST_END");
+    for (position, compared) in outcome.compared.iter().enumerate() {
+        // The two leading logits: a choice that differs from the pin with
+        // these close is a near tie, with them far apart it is not.
+        match compared.second {
+            None => println!(
+                "MARGIN case={} position={} largest={} second=none",
+                case.id, position, compared.largest
+            ),
+            Some((second, gap)) => println!(
+                "MARGIN case={} position={} largest={} second={} gap={gap:.3e}",
+                case.id, position, compared.largest, second
+            ),
+        }
+    }
     let forced = match outcome.first_forced_mismatch(case) {
         None => "none".to_string(),
         Some((position, largest, expected)) => {
