@@ -21,8 +21,8 @@ pub fn project(
     match kernel {
         Kernel::F32Matvec => {
             let mut values = Vec::with_capacity(packed.len() / 4);
-            for chunk in packed.chunks_exact(4) {
-                values.push(f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+            for chunk in packed.as_chunks::<4>().0 {
+                values.push(f32::from_le_bytes(*chunk));
             }
             if values.len() * 4 != packed.len() {
                 return Err(Error::Backend(format!(
