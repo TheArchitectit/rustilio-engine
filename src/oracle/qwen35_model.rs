@@ -115,9 +115,10 @@ impl Model {
                 self.vocab
             ));
         }
-        self.embedding
+        Ok(self
+            .embedding
             .row_values(token as usize)
-            .expect("the token is inside the matrix")
+            .expect("the token is inside the matrix"))
     }
 
     /// The logits of a final hidden state, one per token.

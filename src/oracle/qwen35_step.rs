@@ -286,16 +286,21 @@ fn recurrent(
     let normed = rms_norm(x, &weights.norm, eps);
     let mut mixed = vec![0.0_f32; weights.mixed.rows()];
     weights.mixed.times(&normed, &mut mixed, threads)?;
-    let (input, gate) = match (weights.fused_z, &weights.gate_z) {
-        (true, _) => {
-            let (input, z) = mixed.split_at(conv_dim);
-            (input, Some(z))
-        }
-        (false, Some(matrix)) => {
+    // A separate gate projection is read before the input is borrowed.
+    let separate = match &weights.gate_z {
+        Some(matrix) => {
             let mut z = vec![0.0_f32; matrix.rows()];
             matrix.times(&normed, &mut z, threads)?;
-            (&mixed[..conv_dim], Some(z.as_slice()))
+            Some(z)
         }
+        None => None,
+    };
+    let (input, gate) = match (weights.fused_z, separate) {
+        (true, _) => {
+            let (input, z) = mixed.split_at(conv_dim);
+            (input, z)
+        }
+        (false, Some(z)) => (&mixed[..conv_dim], z.as_slice()),
         (false, None) => {
             return Err("a linear-attention layer without its gate".to_string());
         }
@@ -308,7 +313,7 @@ fn recurrent(
     let parts = Delta {
         weights,
         gates: &gates,
-        z: gate.expect("a gate is present"),
+        z: gate,
         state: config.state_size,
         groups: config.group_count,
         key_dim: config.key_dim(),

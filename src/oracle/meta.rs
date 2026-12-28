@@ -9,7 +9,6 @@
 use std::collections::BTreeMap;
 
 use crate::artifact::HeldArtifact;
-use crate::quant_codecs::f16_to_f32;
 
 /// One metadata value.
 #[derive(Clone, Debug, PartialEq)]
@@ -233,6 +232,7 @@ impl Cursor<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::quant_codecs::f16_to_f32;
 
     /// A GGUF v3 header with no tensor, assembled from the format.
     fn header(bad: bool) -> Vec<u8> {
@@ -240,7 +240,7 @@ mod tests {
         out.extend_from_slice(&3_u32.to_le_bytes());
         out.extend_from_slice(&0_u64.to_le_bytes());
         let mut pairs: Vec<u8> = Vec::new();
-        let pairs_count = if bad { 13 } else { 12 };
+        let pairs_count: u64 = if bad { 13 } else { 12 };
         let mut pair = |key: &str, kind: u32, value: &[u8]| {
             pairs.extend_from_slice(&(key.len() as u64).to_le_bytes());
             pairs.extend_from_slice(key.as_bytes());
