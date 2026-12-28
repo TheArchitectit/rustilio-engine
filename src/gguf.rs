@@ -237,7 +237,7 @@ pub(crate) fn matvec_q6k_q8k(
     packed: &[u8],
     input: &[f32],
 ) -> Result<Vec<f32>> {
-    if rows == 0 || cols == 0 || cols as usize % QK_K != 0 {
+    if rows == 0 || cols == 0 || !(cols as usize).is_multiple_of(QK_K) {
         return Err(problem(
             "Q6_K projection requires a nonzero whole-block matrix",
         ));
@@ -253,12 +253,22 @@ pub(crate) fn matvec_q6k_q8k(
     if packed.len() != expected {
         return Err(problem("Q6_K packed length does not match matrix shape"));
     }
-    let activations: Vec<_> = input.chunks_exact(QK_K).map(quantize_q8k).collect();
+    let activations: Vec<_> = input
+        .as_chunks::<QK_K>()
+        .0
+        .iter()
+        .map(quantize_q8k)
+        .collect();
     let output: Vec<f32> = packed
         .chunks_exact(blocks * Q6K_BLOCK_BYTES)
         .map(|row| {
             let mut sums = [0.0f32; 8];
-            for (weights, activation) in row.chunks_exact(Q6K_BLOCK_BYTES).zip(&activations) {
+            for (weights, activation) in row
+                .as_chunks::<Q6K_BLOCK_BYTES>()
+                .0
+                .iter()
+                .zip(&activations)
+            {
                 accumulate_q6k_q8k(weights, activation, &mut sums);
             }
             sums.into_iter().fold(0.0, |sum, x| sum + x)
@@ -309,11 +319,11 @@ fn accumulate_q6k_q8k(block: &[u8], activation: &(f32, [i8; QK_K]), sums: &mut [
     let mut accum = [0i32; 8];
     for group in 0..16 {
         let scale = i32::from(block[192 + group] as i8);
-        for l in 0..8 {
-            let index = group * 16 + l;
+        for (lane, slot) in accum.iter_mut().enumerate() {
+            let index = group * 16 + lane;
             let pair = i32::from(activation.1[index]) * i32::from(a[index])
                 + i32::from(activation.1[index + 8]) * i32::from(a[index + 8]);
-            accum[l] += scale * pair;
+            *slot += scale * pair;
         }
     }
     let d = f16_to_f32(u16::from_le_bytes([block[208], block[209]])) * activation.0;

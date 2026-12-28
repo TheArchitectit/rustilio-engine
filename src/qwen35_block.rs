@@ -205,6 +205,10 @@ impl DecoderBlockSession<'_, '_, '_> {
         }
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     fn propose(
         &mut self,
         source: &mut (impl Read + Seek),
