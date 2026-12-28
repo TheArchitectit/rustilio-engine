@@ -2,8 +2,11 @@
 
 **Slice:** PT-0001 (tasks TK-0001, TK-0002, TK-0003; tasks 1.2a.1, 1.2a.2,
 1.2a.3), change `product-core`.
-**State:** implemented and exercised by tests at the head recorded below;
-independent review and audit pending. No task box is ticked here.
+**State:** implemented and exercised by tests at the head recorded below.
+Two rounds of independent review are recorded in
+`../../reviews/p12a-graph-state.md`; both returned PASS WITH FINDINGS, and
+every finding is closed by a later commit. Acceptance on the claim ledger and
+the post-commit audit are pending. No task box is ticked here.
 **Safety:** CPU only. No GPU, CUDA module, device, driver or model file is
 touched. Every fixture is synthetic and built by the test process; no owned
 weight body is fetched, read, loaded or run. No performance, device, fit,
@@ -210,5 +213,6 @@ The four classes the sprint names pass at the head above, plus the backend-kind 
 sessions keep their own outputs, an errored session drops its state and
 perturbs nothing, an unsupported dtype or backend returns a typed error naming
 tensor and operators, and an over-budget or unknown-term load is refused
-before any allocation. Independent review, acceptance and audit are still
-pending.
+before any allocation. The independent reviews are recorded in
+`../../reviews/p12a-graph-state.md`; acceptance on the claim ledger and the
+post-commit audit are still pending.
