@@ -28,8 +28,11 @@ claim cannot be assembled from a prototype.
   Inkling-2-Mini, Ling-3.0-tiny for MoE isolation, compact Qwen3 candidates and
   a separate Qwen3.8 2B for calibration, and Flash-Next / DeepSeek as
   beyond-memory tests. The 38.58 GB Qwen4 base is a header-complete candidate
-  that requires no extra trunk. Loader support is not a selection criterion and
-  no asset is acquired.
+  that requires no extra trunk. The 2026-12-28 D-LI-02 phased record makes the
+  first implementation path small-model-first on the owned Qwen3.8 2B Q6_K
+  artifact, then adds model support cumulatively; the larger primary and
+  second-graph candidates are later phases, not deleted. Loader support is not
+  a selection criterion and no asset is acquired.
 - Fix the product-inference boundary: product inference is GPU-only on open
   GGUF. The CPU is a test phase only — fixtures, prototypes and the independent
   same-artifact oracle — with no CPU product backend, serving path or fallback;
