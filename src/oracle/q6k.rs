@@ -262,11 +262,15 @@ mod tests {
     /// the second by 3, under an F16 scale of 1.5.
     fn assembled() -> [u8; BYTES] {
         let mut block = [0_u8; BYTES];
-        for l in 0..32 {
-            // Stored code = value + 32: 33, 0, 32 and 62.
-            block[l] = 0x1 | (0x0 << 4);
-            block[l + 32] = 0x0 | (0xE << 4);
-            block[LOW_BYTES + l] = 2 | (0 << 2) | (2 << 4) | (3 << 6);
+        // Each half of 128 values has 64 low bytes and 32 high bytes of its
+        // own, both filled the same way.
+        for half in 0..2 {
+            for l in 0..32 {
+                // Stored code = value + 32: 33, 0, 32 and 62.
+                block[half * 64 + l] = 0x1 | (0x0 << 4);
+                block[half * 64 + 32 + l] = 0x0 | (0xE << 4);
+                block[LOW_BYTES + half * 32 + l] = 2 | (0 << 2) | (2 << 4) | (3 << 6);
+            }
         }
         for (index, scale) in block[SCALE_AT..F16_AT].iter_mut().enumerate() {
             *scale = if index < 8 { 2 } else { 3 };
