@@ -113,6 +113,13 @@ pub enum IngestError {
     AlreadyRegistered {
         name: String,
     },
+    DigestUnmeasured {
+        expected: String,
+    },
+    DigestMismatch {
+        expected: String,
+        measured: String,
+    },
     Staging {
         tensor: String,
         detail: String,
@@ -216,6 +223,14 @@ impl fmt::Display for IngestError {
             Self::AlreadyRegistered { name } => {
                 write!(out, "artifact {name} is already registered")
             }
+            Self::DigestUnmeasured { expected } => write!(
+                out,
+                "expected whole-file digest {expected} cannot be checked: the held artifact has no measured digest"
+            ),
+            Self::DigestMismatch { expected, measured } => write!(
+                out,
+                "whole-file digest mismatch: expected {expected}, measured {measured}"
+            ),
             Self::Staging { tensor, detail } => {
                 write!(out, "staging tensor {tensor} failed: {detail}")
             }
@@ -329,10 +344,32 @@ impl FileIdentity {
             IdentityField::Modified
         } else if self.ctime != other.ctime {
             IdentityField::Changed
+        } else if let (DigestState::WholeFile(left), DigestState::WholeFile(right)) =
+            (self.digest, other.digest)
+            && left != right
+        {
+            IdentityField::Digest
         } else {
             return Ok(());
         };
         Err(IngestError::Identity { field })
+    }
+
+    /// Enforce D-LI-03's expected whole-file SHA-256. An unmeasured artifact is
+    /// refused rather than treated as a match.
+    pub fn require_digest(&self, expected: [u8; 32]) -> Result<(), IngestError> {
+        match self.digest {
+            DigestState::NotMeasured => Err(IngestError::DigestUnmeasured {
+                expected: hex(&expected),
+            }),
+            DigestState::WholeFile(measured) if measured != expected => {
+                Err(IngestError::DigestMismatch {
+                    expected: hex(&expected),
+                    measured: hex(&measured),
+                })
+            }
+            DigestState::WholeFile(_) => Ok(()),
+        }
     }
 }
 
@@ -450,9 +487,32 @@ impl HeldArtifact {
     /// partial candidate: a digest is never evidence for a set that is missing
     /// a shard or a required component.
     pub fn measure_whole_file(&mut self, label: &CandidateLabel) -> Result<[u8; 32], IngestError> {
+        self.measure_whole_file_with(label, || {})
+    }
+
+    /// The streaming body with a between-chunks hook. The hook exists so the
+    /// unit fixture can mutate the inode mid-stream and prove the post-stream
+    /// verification; production callers pass a no-op.
+    fn measure_whole_file_with(
+        &mut self,
+        label: &CandidateLabel,
+        mut between_chunks: impl FnMut(),
+    ) -> Result<[u8; 32], IngestError> {
         if label.completeness != Completeness::Complete {
             return Err(IngestError::DigestOnPartial);
         }
+        self.verify_held()?;
+        let digest = self.stream_digest(&mut between_chunks)?;
+        self.verify_held()?;
+        self.identity.digest = DigestState::WholeFile(digest);
+        self.identity.coverage = Coverage::WholeFile;
+        Ok(digest)
+    }
+
+    fn stream_digest(
+        &mut self,
+        between_chunks: &mut impl FnMut(),
+    ) -> Result<[u8; 32], IngestError> {
         let mut hasher = Sha256::new();
         let mut offset = 0u64;
         let mut buf = vec![0u8; HASH_CHUNK_BYTES];
@@ -461,11 +521,9 @@ impl HeldArtifact {
             self.read_at(offset, &mut buf[..want])?;
             hasher.update(&buf[..want]);
             offset += want as u64;
+            between_chunks();
         }
-        let digest: [u8; 32] = hasher.finalize().into();
-        self.identity.digest = DigestState::WholeFile(digest);
-        self.identity.coverage = Coverage::WholeFile;
-        Ok(digest)
+        Ok(hasher.finalize().into())
     }
 }
 
@@ -892,6 +950,9 @@ pub struct ComponentDecl {
     pub name: String,
     pub prefix: String,
     pub requirement: Requirement,
+    /// Companion shard indices the base requires for this component, when the
+    /// manifest names them. `None` means any proven part set is acceptable.
+    pub expected_parts: Option<Vec<u32>>,
 }
 
 impl ComponentDecl {
@@ -904,7 +965,13 @@ impl ComponentDecl {
             name: name.into(),
             prefix: prefix.into(),
             requirement,
+            expected_parts: None,
         }
+    }
+
+    pub fn with_expected_parts(mut self, parts: impl IntoIterator<Item = u32>) -> Self {
+        self.expected_parts = Some(parts.into_iter().collect());
+        self
     }
 }
 
@@ -913,6 +980,7 @@ pub struct ComponentEntry {
     pub requirement: Requirement,
     pub present: bool,
     pub bound_external: bool,
+    pub expected_parts: Option<Vec<u32>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -970,6 +1038,7 @@ impl ComponentTable {
                     requirement: decl.requirement,
                     present,
                     bound_external: false,
+                    expected_parts: decl.expected_parts.clone(),
                 },
             );
         }
@@ -1209,6 +1278,10 @@ impl ShardSet {
         }
         Ok(JoinedSet {
             shards: by_index.into_values().cloned().collect(),
+            tensor_shards: tensors
+                .iter()
+                .map(|(name, (index, _))| (name.clone(), *index))
+                .collect(),
             tensors: tensors.into_values().map(|(_, tensor)| tensor).collect(),
         })
     }
@@ -1285,6 +1358,8 @@ fn reason_from_error(error: &IngestError) -> Vec<PartialReason> {
 pub struct JoinedSet {
     pub shards: Vec<ShardDescriptor>,
     pub tensors: Vec<TensorView>,
+    /// Tensor name -> declared shard index that supplies it.
+    pub tensor_shards: BTreeMap<String, u32>,
 }
 
 // ---------------------------------------------------------------------------
@@ -1394,24 +1469,6 @@ impl ArtifactView {
     pub fn tensor(&self, name: &str) -> Option<&TensorView> {
         self.tensors.iter().find(|tensor| tensor.name == name)
     }
-
-    pub fn with_companion(&self, binding: &CompanionBinding) -> Result<ArtifactView, IngestError> {
-        let mut combined = self.clone();
-        for tensor in &binding.tensors {
-            if combined.tensor(&tensor.name).is_some() {
-                return Err(IngestError::UnprovenCompanion {
-                    detail: format!(
-                        "companion tensor {} already exists in the base",
-                        tensor.name
-                    ),
-                });
-            }
-            combined.tensors.push(tensor.clone());
-        }
-        combined.tensors.sort_by(|a, b| a.name.cmp(&b.name));
-        combined.sidecars.extend(binding.sidecars.clone());
-        Ok(combined)
-    }
 }
 
 /// Container adapter boundary: parsing stays here, the runtime sees only
@@ -1433,22 +1490,9 @@ pub fn check_artifact(
     view: ArtifactView,
     decls: &[ComponentDecl],
 ) -> Result<CheckedArtifact, IngestError> {
-    let components = ComponentTable::resolve(decls, view.tensors.iter().map(|t| t.name.as_str()))?;
-    match components.dependency_state() {
-        DependencyState::Complete => Ok(CheckedArtifact { view, components }),
-        DependencyState::MissingRequired(components) => {
-            Err(IngestError::MissingComponents { components })
-        }
-        DependencyState::Unknown(names) => Err(IngestError::NotBase {
-            detail: format!("unproven component(s): {}", names.join(", ")),
-        }),
-        DependencyState::NotBase(names) => Err(IngestError::NotBase {
-            detail: format!(
-                "only unproven or optional component(s): {}",
-                names.join(", ")
-            ),
-        }),
-    }
+    let components = resolve_components(decls, view.tensors.iter().map(|t| t.name.as_str()))?;
+    ensure_complete(&components)?;
+    Ok(CheckedArtifact { view, components })
 }
 
 /// Metadata-only candidate label. Reads no weight body and records the honest
@@ -1480,8 +1524,36 @@ pub fn label_artifact(view: &ArtifactView, decls: &[ComponentDecl]) -> Candidate
 }
 
 // ---------------------------------------------------------------------------
-// Proving companion manifests
+// Component resolution and proving companion manifests
 // ---------------------------------------------------------------------------
+
+/// Resolve declared components against the offered tensor names.
+pub fn resolve_components<'a>(
+    decls: &[ComponentDecl],
+    tensor_names: impl Iterator<Item = &'a str>,
+) -> Result<ComponentTable, IngestError> {
+    ComponentTable::resolve(decls, tensor_names)
+}
+
+/// Fail closed unless the dependency state is complete. An unproven component
+/// is never treated as optional or scrap.
+pub fn ensure_complete(components: &ComponentTable) -> Result<(), IngestError> {
+    match components.dependency_state() {
+        DependencyState::Complete => Ok(()),
+        DependencyState::MissingRequired(components) => {
+            Err(IngestError::MissingComponents { components })
+        }
+        DependencyState::Unknown(names) => Err(IngestError::NotBase {
+            detail: format!("unproven component(s): {}", names.join(", ")),
+        }),
+        DependencyState::NotBase(names) => Err(IngestError::NotBase {
+            detail: format!(
+                "only unproven or optional component(s): {}",
+                names.join(", ")
+            ),
+        }),
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CompanionPart {
@@ -1497,75 +1569,253 @@ pub struct CompanionManifest {
     pub parts: Vec<CompanionPart>,
 }
 
+/// One offered companion view, bound to the shard index the base expects.
 #[derive(Clone, Debug, PartialEq)]
-pub struct CompanionBinding {
+pub struct CompanionPartView {
     pub declared_index: u32,
-    pub components: Vec<String>,
-    pub tensors: Vec<TensorView>,
-    pub sidecars: Vec<SidecarRef>,
-    pub identity: FileIdentity,
+    pub view: ArtifactView,
 }
 
-/// Bind a companion set only when a manifest proves its index, tensor names,
-/// shapes, dtypes and identity against the base. No directory proximity, no
-/// assumed optionality, no scrap.
+impl CompanionPartView {
+    pub fn new(declared_index: u32, view: ArtifactView) -> Self {
+        Self {
+            declared_index,
+            view,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CompanionBoundPart {
+    pub declared_index: u32,
+    pub identity: FileIdentity,
+    pub tensors: Vec<TensorView>,
+    pub sidecars: Vec<SidecarRef>,
+}
+
+/// A proven companion set. Every tensor keeps its offset in its own part file;
+/// nothing is rebased into the base's frame.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CompanionBinding {
+    pub components: Vec<String>,
+    pub parts: Vec<CompanionBoundPart>,
+}
+
+impl CompanionBinding {
+    pub fn declared_indexes(&self) -> Vec<u32> {
+        self.parts.iter().map(|part| part.declared_index).collect()
+    }
+
+    pub fn tensor_count(&self) -> usize {
+        self.parts.iter().map(|part| part.tensors.len()).sum()
+    }
+
+    pub fn tensors(&self) -> impl Iterator<Item = &TensorView> {
+        self.parts.iter().flat_map(|part| part.tensors.iter())
+    }
+
+    pub fn part_for(&self, component: &str) -> Option<u32> {
+        self.parts.iter().find_map(|part| {
+            part.tensors
+                .iter()
+                .any(|tensor| tensor_has_prefix(&tensor.name, component))
+                .then_some(part.declared_index)
+        })
+    }
+}
+
+/// One-part convenience wrapper over `bind_companion_parts`.
 pub fn bind_companion(
     base: &ArtifactView,
     companion: &ArtifactView,
     manifest: &CompanionManifest,
 ) -> Result<CompanionBinding, IngestError> {
-    base.identity
-        .verify_same(&manifest.base)
-        .map_err(|_| IngestError::UnprovenCompanion {
-            detail: "manifest base identity does not match the base artifact".to_owned(),
+    let table = ComponentTable::default();
+    bind_companion_parts(
+        base,
+        &[CompanionPartView::new(
+            manifest
+                .parts
+                .first()
+                .map(|part| part.declared_index)
+                .unwrap_or(0),
+            companion.clone(),
+        )],
+        manifest,
+        &table,
+    )
+}
+
+fn verify_manifest_identity(
+    offered: &FileIdentity,
+    manifest: &FileIdentity,
+    label: &str,
+) -> Result<(), IngestError> {
+    offered
+        .verify_same(manifest)
+        .map_err(|error| IngestError::UnprovenCompanion {
+            detail: format!("{label} identity does not match the manifest: {error}"),
         })?;
-    let [part] = manifest.parts.as_slice() else {
+    if let DigestState::WholeFile(expected) = manifest.digest {
+        offered
+            .require_digest(expected)
+            .map_err(|error| IngestError::UnprovenCompanion {
+                detail: format!("{label} digest is not proven: {error}"),
+            })?;
+    }
+    Ok(())
+}
+
+/// Bind every companion part only when the manifest proves its index, tensor
+/// names, shapes, dtypes and identity, and when the base's component
+/// declarations name the expected part indices. Multi-part sets (the 2-of-5
+/// case) are admitted as one binding with each part keeping its own frame.
+pub fn bind_companion_parts(
+    base: &ArtifactView,
+    companions: &[CompanionPartView],
+    manifest: &CompanionManifest,
+    expected: &ComponentTable,
+) -> Result<CompanionBinding, IngestError> {
+    verify_manifest_identity(&base.identity, &manifest.base, "base")?;
+    if manifest.parts.is_empty() || manifest.parts.len() != companions.len() {
         return Err(IngestError::UnprovenCompanion {
-            detail: "exactly one companion part is required by this contract".to_owned(),
-        });
-    };
-    part.identity
-        .verify_same(&companion.identity)
-        .map_err(|_| IngestError::UnprovenCompanion {
-            detail: "manifest part identity does not match the companion".to_owned(),
-        })?;
-    check_bindings(&companion.tensors, &part.tensors).map_err(|error| {
-        IngestError::UnprovenCompanion {
-            detail: error.to_string(),
-        }
-    })?;
-    if companion.tensors.len() != part.tensors.len() {
-        let bound: BTreeSet<&str> = part.tensors.iter().map(|b| b.name.as_str()).collect();
-        let unbound = companion
-            .tensors
-            .iter()
-            .find(|tensor| !bound.contains(tensor.name.as_str()))
-            .map(|tensor| tensor.name.clone())
-            .unwrap_or_else(|| "unknown".to_owned());
-        return Err(IngestError::UnprovenCompanion {
-            detail: format!("companion tensor {unbound} is not bound by the manifest"),
+            detail: format!(
+                "manifest declares {} companion part(s) but {} were offered",
+                manifest.parts.len(),
+                companions.len()
+            ),
         });
     }
-    for component in &manifest.components {
-        let proven = companion.tensors.iter().any(|tensor| {
-            tensor_has_prefix(&tensor.name, component)
-                || part
-                    .tensors
-                    .iter()
-                    .any(|binding| tensor_has_prefix(&binding.name, component))
-        });
-        if !proven {
+    let mut by_index: BTreeMap<u32, &CompanionPart> = BTreeMap::new();
+    for part in &manifest.parts {
+        if by_index.insert(part.declared_index, part).is_some() {
             return Err(IngestError::UnprovenCompanion {
-                detail: format!("component {component} is not supplied by the companion"),
+                detail: format!("manifest part index {} is duplicated", part.declared_index),
             });
         }
     }
+    let mut bound_parts = Vec::with_capacity(companions.len());
+    let mut offered_indices = BTreeSet::new();
+    for offered in companions {
+        if !offered_indices.insert(offered.declared_index) {
+            return Err(IngestError::UnprovenCompanion {
+                detail: format!(
+                    "companion part index {} is duplicated",
+                    offered.declared_index
+                ),
+            });
+        }
+        let part = by_index.get(&offered.declared_index).ok_or_else(|| {
+            IngestError::UnprovenCompanion {
+                detail: format!(
+                    "offered companion index {} is not declared by the manifest",
+                    offered.declared_index
+                ),
+            }
+        })?;
+        verify_manifest_identity(
+            &offered.view.identity,
+            &part.identity,
+            &format!("companion part {}", offered.declared_index),
+        )?;
+        check_bindings(&offered.view.tensors, &part.tensors).map_err(|error| {
+            IngestError::UnprovenCompanion {
+                detail: format!("part {}: {error}", offered.declared_index),
+            }
+        })?;
+        if let Some(collision) = offered
+            .view
+            .tensors
+            .iter()
+            .find(|tensor| base.tensor(&tensor.name).is_some())
+        {
+            return Err(IngestError::UnprovenCompanion {
+                detail: format!(
+                    "companion part {} tensor {} already exists in the base",
+                    offered.declared_index, collision.name
+                ),
+            });
+        }
+        if offered.view.tensors.len() != part.tensors.len() {
+            let bound: BTreeSet<&str> = part.tensors.iter().map(|b| b.name.as_str()).collect();
+            let unbound = offered
+                .view
+                .tensors
+                .iter()
+                .find(|tensor| !bound.contains(tensor.name.as_str()))
+                .map(|tensor| tensor.name.clone())
+                .unwrap_or_else(|| "unknown".to_owned());
+            return Err(IngestError::UnprovenCompanion {
+                detail: format!(
+                    "part {} tensor {unbound} is not bound by the manifest",
+                    offered.declared_index
+                ),
+            });
+        }
+        bound_parts.push(CompanionBoundPart {
+            declared_index: offered.declared_index,
+            identity: offered.view.identity.clone(),
+            tensors: offered.view.tensors.clone(),
+            sidecars: offered.view.sidecars.clone(),
+        });
+    }
+    bound_parts.sort_by_key(|part| part.declared_index);
+
+    if !manifest.components.is_empty() {
+        for component in &manifest.components {
+            let entry =
+                expected
+                    .entries
+                    .get(component)
+                    .ok_or_else(|| IngestError::UnprovenCompanion {
+                        detail: format!("manifest binds undeclared component {component}"),
+                    })?;
+            let supplied: BTreeSet<u32> = bound_parts
+                .iter()
+                .filter(|part| {
+                    part.tensors
+                        .iter()
+                        .any(|tensor| tensor_has_prefix(&tensor.name, component))
+                })
+                .map(|part| part.declared_index)
+                .collect();
+            if supplied.is_empty() {
+                return Err(IngestError::UnprovenCompanion {
+                    detail: format!("component {component} is not supplied by any offered part"),
+                });
+            }
+            if let Some(expected_parts) = &entry.expected_parts {
+                let expected_set: BTreeSet<u32> = expected_parts.iter().copied().collect();
+                if supplied != expected_set {
+                    return Err(IngestError::UnprovenCompanion {
+                        detail: format!(
+                            "component {component} expects parts {expected_set:?} but the companion supplies {supplied:?}"
+                        ),
+                    });
+                }
+            }
+        }
+        // Every offered part must contribute a declared component; an extra part is
+        // unproven, not scrap.
+        for part in &bound_parts {
+            let declared = manifest.components.iter().any(|component| {
+                part.tensors
+                    .iter()
+                    .any(|tensor| tensor_has_prefix(&tensor.name, component))
+            });
+            if !declared {
+                return Err(IngestError::UnprovenCompanion {
+                    detail: format!(
+                        "companion part {} supplies no declared component",
+                        part.declared_index
+                    ),
+                });
+            }
+        }
+    }
     Ok(CompanionBinding {
-        declared_index: part.declared_index,
         components: manifest.components.clone(),
-        tensors: companion.tensors.clone(),
-        sidecars: companion.sidecars.clone(),
-        identity: companion.identity.clone(),
+        parts: bound_parts,
     })
 }
 
@@ -1652,13 +1902,96 @@ pub struct LoadRequest<'a> {
     pub bindings: &'a [TensorBinding],
     pub components: &'a [ComponentDecl],
     pub budget: Option<u64>,
+    /// D-LI-03's expected whole-file SHA-256. When set, the held artifact must
+    /// already carry a measured matching digest; unmeasured fails closed.
+    pub expected_digest: Option<[u8; 32]>,
+    /// Offered companion parts, each read through its own held descriptor.
+    pub companions: &'a [CompanionInput<'a>],
+    /// The proving manifest for the offered companion parts.
+    pub companion_manifest: Option<&'a CompanionManifest>,
 }
 
-/// A published artifact: checked view plus staged payload. The store holds it
-/// only after every check passed.
+impl<'a> LoadRequest<'a> {
+    pub fn single(name: &'a str, adapter: &'a dyn ArtifactAdapter) -> Self {
+        Self {
+            name,
+            adapter,
+            bindings: &[],
+            components: &[],
+            budget: None,
+            expected_digest: None,
+            companions: &[],
+            companion_manifest: None,
+        }
+    }
+}
+
+/// One offered companion part. The adapter reads only that part's held file.
+#[derive(Clone, Copy)]
+pub struct CompanionInput<'a> {
+    pub declared_index: u32,
+    pub held: &'a HeldArtifact,
+    pub adapter: &'a dyn ArtifactAdapter,
+    pub expected_digest: Option<[u8; 32]>,
+}
+
+pub struct ShardInput<'a> {
+    pub declared_index: u32,
+    pub held: &'a HeldArtifact,
+}
+
+pub struct ShardLoadRequest<'a> {
+    pub name: &'a str,
+    pub declared_count: u32,
+    pub adapter: &'a dyn ArtifactAdapter,
+    pub bindings: &'a [TensorBinding],
+    pub components: &'a [ComponentDecl],
+    pub budget: Option<u64>,
+    /// Expected per-shard whole-file digests; an offered shard without a
+    /// matching measured digest fails closed.
+    pub expected_digests: &'a [(u32, [u8; 32])],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PartRole {
+    Base,
+    Shard,
+    Companion,
+}
+
+/// One admitted file and the tensors it supplies. Offsets are always in that
+/// file's own frame; nothing is rebased into another part.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AdmittedPart {
+    pub role: PartRole,
+    pub declared_index: u32,
+    pub identity: FileIdentity,
+    pub tensors: Vec<TensorView>,
+}
+
+/// The admitted artifact's identity: one file, a declared shard set, or one
+/// base file plus manifest-proven companion parts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AdmittedIdentity {
+    Single(FileIdentity),
+    Shards {
+        declared_count: u32,
+        parts: Vec<(u32, FileIdentity)>,
+    },
+    WithCompanion {
+        base: FileIdentity,
+        companions: Vec<(u32, FileIdentity)>,
+    },
+}
+
+/// A published artifact: checked identity, admitted parts and staged payload.
+/// The store holds it only after every fallible check passed.
 pub struct PreparedArtifact {
     name: String,
-    checked: CheckedArtifact,
+    identity: AdmittedIdentity,
+    components: ComponentTable,
+    parts: Vec<AdmittedPart>,
+    view: Option<ArtifactView>,
     payload: BTreeMap<String, StagedBytes>,
 }
 
@@ -1666,7 +1999,8 @@ impl fmt::Debug for PreparedArtifact {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         out.debug_struct("PreparedArtifact")
             .field("name", &self.name)
-            .field("view", &self.checked.view)
+            .field("identity", &self.identity)
+            .field("parts", &self.parts.len())
             .field("staged_tensors", &self.payload.len())
             .finish()
     }
@@ -1677,12 +2011,35 @@ impl PreparedArtifact {
         &self.name
     }
 
-    pub fn view(&self) -> &ArtifactView {
-        &self.checked.view
+    /// The base view for a single-file artifact. A sharded set has no single
+    /// file view; use `parts()` and `identity()`.
+    pub fn view(&self) -> Option<&ArtifactView> {
+        self.view.as_ref()
+    }
+
+    pub fn identity(&self) -> &AdmittedIdentity {
+        &self.identity
     }
 
     pub fn components(&self) -> &ComponentTable {
-        &self.checked.components
+        &self.components
+    }
+
+    pub fn parts(&self) -> &[AdmittedPart] {
+        &self.parts
+    }
+
+    pub fn tensors(&self) -> impl Iterator<Item = &TensorView> {
+        self.parts.iter().flat_map(|part| part.tensors.iter())
+    }
+
+    pub fn tensor(&self, name: &str) -> Option<(&TensorView, &AdmittedPart)> {
+        self.parts.iter().find_map(|part| {
+            part.tensors
+                .iter()
+                .find(|tensor| tensor.name == name)
+                .map(|tensor| (tensor, part))
+        })
     }
 
     pub fn payload(&self, tensor: &str) -> Option<&[u8]> {
@@ -1695,7 +2052,14 @@ impl PreparedArtifact {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CandidateIdentity {
+    Single(FileIdentity),
+    Set(Vec<(u32, FileIdentity)>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CandidateRecord {
+    pub identity: CandidateIdentity,
     pub label: CandidateLabel,
     pub tensor_count: usize,
 }
@@ -1772,8 +2136,8 @@ impl ArtifactStore {
         self.identities.len()
     }
 
-    /// Record a candidate's label without admitting it. This is what carries a
-    /// `dependency-unknown` base record when a required component is absent.
+    /// Record a candidate's label and its full identity tuple without admitting
+    /// it. This is what carries a `dependency-unknown` base record.
     pub fn observe(
         &mut self,
         name: &str,
@@ -1781,8 +2145,31 @@ impl ArtifactStore {
         decls: &[ComponentDecl],
     ) -> CandidateRecord {
         let record = CandidateRecord {
+            identity: CandidateIdentity::Single(view.identity.clone()),
             label: label_artifact(view, decls),
             tensor_count: view.tensors.len(),
+        };
+        self.candidates.insert(name.to_owned(), record.clone());
+        record
+    }
+
+    /// Label a shard set with its component declarations and record every
+    /// offered shard identity, whether or not the set is complete.
+    pub fn observe_set(
+        &mut self,
+        name: &str,
+        set: &ShardSet,
+        decls: &[ComponentDecl],
+    ) -> CandidateRecord {
+        let record = CandidateRecord {
+            identity: CandidateIdentity::Set(
+                set.shards
+                    .iter()
+                    .map(|shard| (shard.declared_index, shard.view.identity.clone()))
+                    .collect(),
+            ),
+            label: set.label(decls),
+            tensor_count: set.join().map(|joined| joined.tensors.len()).unwrap_or(0),
         };
         self.candidates.insert(name.to_owned(), record.clone());
         record
@@ -1808,35 +2195,29 @@ impl ArtifactStore {
         self.companions.get(name)
     }
 
-    pub fn bind_companion(
-        &mut self,
-        base: &ArtifactView,
-        companion_name: &str,
-        manifest: &CompanionManifest,
-    ) -> Result<CompanionBinding, IngestError> {
-        let (binding, key) = {
-            let record = self.companions.get_mut(companion_name).ok_or_else(|| {
-                IngestError::UnprovenCompanion {
-                    detail: format!("no retained companion {companion_name}"),
-                }
-            })?;
-            let binding = bind_companion(base, &record.view, manifest)?;
-            let (base_dev, base_ino) = base.identity.residency();
-            let (part_dev, part_ino) = record.view.identity.residency();
-            record.bound_to = Some(format!("{base_dev}:{base_ino}"));
-            let key = format!("{base_ino}:{part_dev}:{part_ino}");
-            (binding, key)
-        };
-        self.bindings.push((key, binding.clone()));
-        Ok(binding)
-    }
-
     pub fn bindings(&self) -> &[(String, CompanionBinding)] {
         &self.bindings
     }
 
-    /// Validate, stage, re-verify and publish. Any failure drops staging and
-    /// leaves no registered artifact; a retry starts from an empty store entry.
+    fn note_binding(&mut self, identity: &AdmittedIdentity, binding: &CompanionBinding) {
+        let base = match identity {
+            AdmittedIdentity::WithCompanion { base, .. } => base.residency(),
+            _ => (0, 0),
+        };
+        let key = binding
+            .parts
+            .iter()
+            .map(|part| format!("{}:{}", part.identity.ino, part.declared_index))
+            .collect::<Vec<_>>()
+            .join(",");
+        self.bindings
+            .push((format!("{}:{}:{key}", base.0, base.1), binding.clone()));
+    }
+
+    /// Validate, stage, re-verify and publish one file, optionally with
+    /// manifest-proven companion parts. Publish is the last step: every fallible
+    /// check (including identity bookkeeping) runs before it, so any failure
+    /// leaves the store empty and drops every staged buffer.
     pub fn load(
         &mut self,
         held: &HeldArtifact,
@@ -1851,35 +2232,254 @@ impl ArtifactStore {
         held.verify_held()?;
         let view = request.adapter.read(held)?;
         view.identity.verify_same(held.identity())?;
+        if let Some(expected) = request.expected_digest {
+            held.identity().require_digest(expected)?;
+        }
         if view.tensors.is_empty() {
             return Err(IngestError::Container {
                 detail: "tensor table is empty".to_owned(),
             });
         }
         check_bindings(&view.tensors, request.bindings)?;
-        let checked = check_artifact(view, request.components)?;
-        let required = checked.view.tensor_bytes()?;
+
+        let (components, binding, companions) =
+            match (request.companion_manifest, request.companions.is_empty()) {
+                (None, true) => (
+                    check_artifact(view.clone(), request.components)?.components,
+                    None,
+                    Vec::new(),
+                ),
+                (Some(manifest), false) => {
+                    let mut offered = Vec::with_capacity(request.companions.len());
+                    for input in request.companions {
+                        input.held.verify_held()?;
+                        let part = input.adapter.read(input.held)?;
+                        part.identity.verify_same(input.held.identity())?;
+                        if let Some(expected) = input.expected_digest {
+                            input.held.identity().require_digest(expected)?;
+                        }
+                        offered.push(CompanionPartView::new(input.declared_index, part));
+                    }
+                    let mut table = resolve_components(
+                        request.components,
+                        view.tensors.iter().map(|tensor| tensor.name.as_str()),
+                    )?;
+                    let binding = bind_companion_parts(&view, &offered, manifest, &table)?;
+                    table = table.bound(&manifest.components)?;
+                    ensure_complete(&table)?;
+                    (table, Some(binding), request.companions.to_vec())
+                }
+                _ => {
+                    return Err(IngestError::Manifest {
+                        detail:
+                            "a companion manifest and its offered parts must be supplied together"
+                                .to_owned(),
+                    });
+                }
+            };
+
+        let mut required = view.tensor_bytes()?;
+        if let Some(binding) = &binding {
+            for part in &binding.parts {
+                for tensor in &part.tensors {
+                    required = required
+                        .checked_add(tensor.span)
+                        .ok_or(IngestError::Container {
+                            detail: "tensor byte total overflow".to_owned(),
+                        })?;
+                }
+            }
+        }
         if let Some(budget) = request.budget
             && required > budget
         {
             return Err(IngestError::BudgetExceeded { budget, required });
         }
+
         let mut payload = BTreeMap::new();
-        for tensor in &checked.view.tensors {
-            let bytes = stager.stage(tensor, held)?;
-            payload.insert(tensor.name.clone(), bytes);
+        for tensor in &view.tensors {
+            payload.insert(tensor.name.clone(), stager.stage(tensor, held)?);
         }
-        // Publish-on-pass: re-verify the descriptor after staging so a
-        // replacement or rewrite during the load fails closed.
+        if let Some(binding) = &binding {
+            for part in &binding.parts {
+                let input = companions
+                    .iter()
+                    .find(|input| input.declared_index == part.declared_index)
+                    .ok_or_else(|| IngestError::Manifest {
+                        detail: "companion part disappeared during staging".to_owned(),
+                    })?;
+                for tensor in &part.tensors {
+                    if payload.contains_key(&tensor.name) {
+                        return Err(IngestError::UnprovenCompanion {
+                            detail: format!(
+                                "companion tensor {} duplicates a base tensor",
+                                tensor.name
+                            ),
+                        });
+                    }
+                    payload.insert(tensor.name.clone(), stager.stage(tensor, input.held)?);
+                }
+            }
+        }
+
+        // Publish-on-pass: re-verify every descriptor after staging, and record
+        // every identity (the last fallible bookkeeping) before publish.
         held.verify_held()?;
+        for input in &companions {
+            input.held.verify_held()?;
+        }
+        self.record_identity(held)?;
+        for input in &companions {
+            self.record_identity(input.held)?;
+        }
+
+        let mut parts = vec![AdmittedPart {
+            role: PartRole::Base,
+            declared_index: 0,
+            identity: view.identity.clone(),
+            tensors: view.tensors.clone(),
+        }];
+        let identity = if let Some(binding) = &binding {
+            for part in &binding.parts {
+                parts.push(AdmittedPart {
+                    role: PartRole::Companion,
+                    declared_index: part.declared_index,
+                    identity: part.identity.clone(),
+                    tensors: part.tensors.clone(),
+                });
+            }
+            AdmittedIdentity::WithCompanion {
+                base: view.identity.clone(),
+                companions: binding
+                    .parts
+                    .iter()
+                    .map(|part| (part.declared_index, part.identity.clone()))
+                    .collect(),
+            }
+        } else {
+            AdmittedIdentity::Single(view.identity.clone())
+        };
         let prepared = Arc::new(PreparedArtifact {
             name: request.name.to_owned(),
-            checked,
+            identity: identity.clone(),
+            components,
+            parts,
+            view: Some(view),
+            payload,
+        });
+        if let Some(binding) = &binding {
+            self.note_binding(&identity, binding);
+        }
+        self.published
+            .insert(request.name.to_owned(), Arc::clone(&prepared));
+        Ok(prepared)
+    }
+
+    /// Admit a declared shard set as one artifact. The same join that reports
+    /// typed missing/duplicate/conflicting failures gates the publish; every
+    /// tensor is staged from the shard that declares it.
+    pub fn load_shards(
+        &mut self,
+        inputs: &[ShardInput<'_>],
+        request: &ShardLoadRequest<'_>,
+        stager: &mut dyn Stager,
+    ) -> Result<Arc<PreparedArtifact>, IngestError> {
+        if self.published.contains_key(request.name) {
+            return Err(IngestError::AlreadyRegistered {
+                name: request.name.to_owned(),
+            });
+        }
+        let mut descriptors = Vec::with_capacity(inputs.len());
+        let mut helds: BTreeMap<u32, &HeldArtifact> = BTreeMap::new();
+        for input in inputs {
+            input.held.verify_held()?;
+            let view = request.adapter.read(input.held)?;
+            view.identity.verify_same(input.held.identity())?;
+            if let Some((_, expected)) = request
+                .expected_digests
+                .iter()
+                .find(|(index, _)| *index == input.declared_index)
+            {
+                input.held.identity().require_digest(*expected)?;
+            }
+            if helds.insert(input.declared_index, input.held).is_some() {
+                return Err(IngestError::DuplicateShard {
+                    index: input.declared_index,
+                });
+            }
+            descriptors.push(ShardDescriptor::new(input.declared_index, view));
+        }
+        let set = ShardSet::new(request.declared_count, descriptors);
+        let joined = set.join()?;
+        if joined.tensors.is_empty() {
+            return Err(IngestError::Container {
+                detail: "shard set has an empty tensor table".to_owned(),
+            });
+        }
+        check_bindings(&joined.tensors, request.bindings)?;
+        let components = resolve_components(
+            request.components,
+            joined.tensors.iter().map(|tensor| tensor.name.as_str()),
+        )?;
+        ensure_complete(&components)?;
+        let required = joined
+            .tensors
+            .iter()
+            .try_fold(0u64, |total, tensor| total.checked_add(tensor.span))
+            .ok_or(IngestError::Container {
+                detail: "tensor byte total overflow".to_owned(),
+            })?;
+        if let Some(budget) = request.budget
+            && required > budget
+        {
+            return Err(IngestError::BudgetExceeded { budget, required });
+        }
+
+        let mut payload = BTreeMap::new();
+        for shard in &joined.shards {
+            let held = helds
+                .get(&shard.declared_index)
+                .ok_or_else(|| IngestError::Manifest {
+                    detail: "joined shard has no offered handle".to_owned(),
+                })?;
+            for tensor in &shard.view.tensors {
+                payload.insert(tensor.name.clone(), stager.stage(tensor, held)?);
+            }
+        }
+        for held in helds.values() {
+            held.verify_held()?;
+        }
+        for held in helds.values() {
+            self.record_identity(held)?;
+        }
+
+        let parts: Vec<AdmittedPart> = joined
+            .shards
+            .iter()
+            .map(|shard| AdmittedPart {
+                role: PartRole::Shard,
+                declared_index: shard.declared_index,
+                identity: shard.view.identity.clone(),
+                tensors: shard.view.tensors.clone(),
+            })
+            .collect();
+        let identity = AdmittedIdentity::Shards {
+            declared_count: request.declared_count,
+            parts: parts
+                .iter()
+                .map(|part| (part.declared_index, part.identity.clone()))
+                .collect(),
+        };
+        let prepared = Arc::new(PreparedArtifact {
+            name: request.name.to_owned(),
+            identity,
+            components,
+            parts,
+            view: None,
             payload,
         });
         self.published
             .insert(request.name.to_owned(), Arc::clone(&prepared));
-        self.record_identity(held)?;
         Ok(prepared)
     }
 }
@@ -1888,4 +2488,55 @@ impl ArtifactStore {
 /// branch; adapters are the only code that knows GGUF from native.
 pub fn prepare_view(checked: &CheckedArtifact) -> &ArtifactView {
     &checked.view
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs::OpenOptions;
+    use std::time::{Duration, SystemTime};
+
+    #[test]
+    fn measure_whole_file_verifies_the_descriptor_after_the_stream() {
+        let dir = std::env::temp_dir().join(format!(
+            "rustilio-artifact-measure-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("measure.bin");
+        std::fs::write(&path, vec![0x5au8; 2 * HASH_CHUNK_BYTES + 17]).unwrap();
+        let mut held = HeldArtifact::open(&path).unwrap();
+        let label = CandidateLabel {
+            completeness: Completeness::Complete,
+            reasons: Vec::new(),
+            evidence: EvidenceState::SparseHeader,
+            dependency: DependencyState::Complete,
+        };
+        let opened = path.clone();
+        let mut mutated = false;
+        let error = held
+            .measure_whole_file_with(&label, || {
+                if !mutated {
+                    mutated = true;
+                    OpenOptions::new()
+                        .write(true)
+                        .open(&opened)
+                        .unwrap()
+                        .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000))
+                        .unwrap();
+                }
+            })
+            .unwrap_err();
+        assert!(
+            matches!(error, IngestError::Identity { .. }),
+            "post-stream verification must fail closed: {error:?}"
+        );
+        assert_eq!(held.identity().digest, DigestState::NotMeasured);
+        assert_eq!(held.identity().coverage, Coverage::SparseHeader);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

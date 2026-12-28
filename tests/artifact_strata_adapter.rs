@@ -121,13 +121,8 @@ fn the_native_index_maps_to_the_same_view_schema() {
     // The same view publishes through the common store, and a duplicate
     // registration is a typed failure rather than a silent replace.
     let mut store = ArtifactStore::new();
-    let request = LoadRequest {
-        name: "native",
-        adapter: &NativeAdapter::new(directory.clone()),
-        bindings: &[],
-        components: &[],
-        budget: None,
-    };
+    let adapter = NativeAdapter::new(directory.clone());
+    let request = LoadRequest::single("native", &adapter);
     let prepared = store.load(&held, &request, &mut DescriptorStager).unwrap();
     assert_eq!(prepared.payload("a").unwrap(), &[0x00, 0x3c, 0x00, 0x40]);
     assert_eq!(

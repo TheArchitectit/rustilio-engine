@@ -1,9 +1,13 @@
 // spec: product-core-02, product-core-03, product-core-04
 //! Bounded GGUF v3 directory adapter.
 //!
-//! Reads only the header prefix through the held descriptor: metadata, the
-//! declared tensor table and the derived absolute byte spans. Weight bytes are
-//! never touched here. The result is the container-neutral `ArtifactView`.
+//! Reads a bounded prefix from offset 0 through the held descriptor (a 64 KiB
+//! window, growing in steps to 32 MiB when the directory is larger), and
+//! derives the metadata, the declared tensor table and the absolute byte spans
+//! from it. When the header is smaller than the window the prefix can overlap
+//! the first body bytes; no tensor body is decoded, hashed or interpreted, and
+//! the evidence stays `SparseHeader` until an explicit whole-file stream. The
+//! result is the container-neutral `ArtifactView`.
 
 use super::{
     ArtifactAdapter, ArtifactView, DType, FileLabel, HeldArtifact, IngestError, LabelReport,
@@ -84,8 +88,9 @@ impl ArtifactAdapter for GgufAdapter {
     }
 }
 
-/// Grow the header window only while the prefix is genuinely truncated. A
-/// small directory leaves the weight body unread.
+/// Grow the header window only while the prefix is genuinely truncated. Bytes
+/// beyond the bounded prefix are not read; the prefix itself may include the
+/// first body bytes when the header is smaller than the window.
 fn read_directory(held: &HeldArtifact) -> Result<Directory, IngestError> {
     let mut window = 64 * 1024usize;
     loop {
