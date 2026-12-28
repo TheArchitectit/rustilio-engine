@@ -149,18 +149,26 @@ approval and does not have it. Publishing any upstream issue or pull request
 always requires explicit user approval.
 
 ## Claim before you work
+
+Follow the [agent handoff](docs/HANDOFF.md), including its separate agent and subagent check-ins.
+Use `python3 -B scripts/collaboration.py status` to see holders, sessions and blockers;
+`next` lists eligible PTs. Run `python3 -B scripts/collaboration.py checkout PT-nnnn --agent <id> --slug <slug>`
+before editing. A nonzero exit means stop. Keep the claim handle in this checkout,
+use public session labels, heartbeat daily and include `Slice: SL-nnnn` in commits.
+Parent aliases are integration claims, not a substitute for PT checkout.
+
+Equivalent shell entry point (use one checkout method, not both):
+
+```text
 Before changing anything for a slice:
-  bash scripts/claim-set.sh <SET-ID> --agent <session-id> --operator <github-login>
-Any nonzero exit means stop: do not work on that slice.
-See what is taken: python3 scripts/claims-status.py
-Other commands (works on every branch):
-  git show origin/main:scripts/slice_ledger.py | python3 - next
-  git show origin/main:scripts/slice_ledger.py | python3 - heartbeat <ID> --agent <session-id>
-  git show origin/main:scripts/slice_ledger.py | python3 - submit <ID> --agent <session-id> --evidence <paths>
-  git show origin/main:scripts/slice_ledger.py | python3 - release <ID> --agent <session-id> --reason "<why>"
-A different session accepts: ... accept <ID> --agent <reviewer-id> --note <reviewer-note-path>
-Send a heartbeat at least daily on long work. Add "Slice: SL-nnnn" to commit messages.
-Agent ids must not contain host or infrastructure names; the ledger is public.
+  bash scripts/claim-set.sh PT-nnnn --agent <session-id> --slug <slug>
+```
+
+Never leave a commit local-only. Push the work branch, verify its exact SHA, submit
+with `check-in` and obtain independent review. The lead uses
+`bash scripts/finish-work.sh work/<slug> <reviewed-full-sha>` after checks to land
+on `main` and retire the branch. Keep any unmerged or advanced tip and report it.
+Never clean up `slice-ledger`. A claim does not authorize device or model work.
 
 ## Process clarifications (2026-12-27, after the PROC-08..10 review)
 
@@ -187,8 +195,8 @@ The README is a standing deliverable, not a one-time write. Two rules:
    reference-check lines to the measured state of that window — what ran, what
    failed, what is measured. The release note's README summary is mandatory
    (the alpha-releases requirement), and the cut and the README update land in
-   the same commit. README and documentation-only updates are pushed directly
-   (no pull request).
+   the same commit. README and documentation-only updates also land from a short-lived
+   work branch (no pull request required).
 2. **At every measured milestone** (a contract execution, a device-cell result,
    a portfolio measurement), add a dated line to the README's status section
    before the milestone's evidence is cited anywhere else. Claims stay scoped:
@@ -224,8 +232,8 @@ work also lands it. The default sequence, after the wrapped pre-push gates run:
    separately. They are recorded as `NOT_RUN` rows with named blockers, never
    a silent skip and never a reason to stop pushing. Everything else —
    commits, pushes, cadence tags, verification and the audit — is the agent's
-   own job. Documentation and README-only updates are pushed directly, with no
-   pull request.
+   own job. Documentation and README-only updates follow the same verified
+   branch cleanup, with no pull request required.
 
 ## Fix-commit verification (2026-12-27, PROC-11)
 
