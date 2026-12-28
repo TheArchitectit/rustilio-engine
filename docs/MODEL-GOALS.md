@@ -4,7 +4,7 @@
 
 RUSTILIO is being built to run models larger than your graphics card on hardware you already have. This page shows which models that means, why they were picked, and how far the engine has got.
 
-*Status as of December 28, 2026. The [slice board](https://github.com/TheArchitectit/rustilio-engine/blob/slice-ledger/BOARD.md) is live.*
+*Status as of December 28, 2026. The slice board is generated in the claim ledger, the ref `refs/claims/ledger`; fetch it explicitly (`git fetch origin +refs/claims/ledger:refs/claims/ledger`) and read `BOARD.md`.*
 
 <p align="center">
   <img src="assets/model-ladder.svg" alt="Model ladder: Qwen3.8 2B is on the bench with a first recorded CUDA chat response. Qwen4-35B-A3B is the target and does not run yet. A second graph comes later, and none is selected." width="100%">

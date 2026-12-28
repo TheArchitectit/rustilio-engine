@@ -4,8 +4,9 @@
 # Without --abandon the tip must already be contained in origin/main.
 # With --abandon an unlanded tip is dropped on purpose. A branch that carries a
 # live claim is refused until that claim is released. The dropped sha is printed
-# so a release reason or audit record can cite it. Never touches main or
-# slice-ledger, and never deletes a branch that moved past the expected tip.
+# so a release reason or audit record can cite it. Never touches main or the
+# claim ref refs/claims/ledger, and never deletes a branch that moved past the
+# expected tip.
 set -euo pipefail
 die() { printf 'retire-work: %s\n' "$*" >&2; exit 1; }
 abandon="${3:-}"
@@ -29,7 +30,7 @@ if git merge-base --is-ancestor "$tip" "$before"; then
 else
   [[ -n $abandon ]] || die "tip $tip is not in origin/main; pass --abandon to drop it on purpose"
   how='abandoned'
-  if [[ $branch =~ ^work/[0-9]{4}-[0-9]{2}-[0-9]{2}-(.*-)?(sl|pt)-([0-9]{4})-([0-9a-f]{12})$ ]]; then
+  if [[ $branch =~ ^work/[0-9]{4}-[0-9]{2}-[0-9]{2}-(.*-)?(pt)-([0-9]{4})-([0-9a-f]{12})$ ]]; then
     id="${BASH_REMATCH[2]^^}-${BASH_REMATCH[3]}"
     status=$(python3 -B scripts/collaboration.py status "$id" 2>/dev/null |
       python3 -I -c 'import json,sys; print(json.load(sys.stdin)["status"]["state"])' 2>/dev/null) \

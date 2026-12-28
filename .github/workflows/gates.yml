@@ -61,6 +61,12 @@ jobs:
       - name: Attach the triggering ref
         run: git checkout -B "ci/$GITHUB_REF_NAME" "$GITHUB_SHA"
 
+      # Claim state lives on a git ref that is not a branch; a clone does not
+      # fetch it. Read it explicitly. Before the first init there is no ref, so
+      # an absent one is not an error here — the claim-ledger gate decides.
+      - name: Fetch the claim ref
+        run: git fetch --quiet origin +refs/claims/ledger:refs/claims/ledger || true
+
       # Each job gets its own clean full upstream source clone outside the
       # engine tree. The configured URL is validated by rebuild.py against the
       # canonical upstream; no shared checkout or private host path is stored
@@ -96,7 +102,7 @@ jobs:
             echo "gate-report: openspec-sync NOT_RUN — 0 checked; check script absent on this ref"
           fi
 
-      - name: slice-ledger
+      - name: claim-ledger
         run: python3 -B scripts/slice_ledger.py check
 
       # A work branch left open without a live claim is a finding on every ref,

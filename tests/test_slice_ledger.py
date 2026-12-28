@@ -1,16 +1,45 @@
-"""Two-clone tests for scripts/slice_ledger.py against a local bare remote."""
-import json, os, subprocess, sys, tempfile, time, unittest
+"""Two-clone tests for the claim ledger on refs/claims/ledger.
+
+A partition (PT-nnnn) is the only claimable unit. Claim state is a git ref that
+is not a branch; a clone must fetch it explicitly. Every remote here is a
+disposable local bare repository.
+"""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
 from pathlib import Path
 
-TOOL = str(Path(__file__).resolve().parents[1] / "scripts" / "slice_ledger.py")
-REG = [{"id": "SL-0001", "alias": "A", "depends_on": []},
-       {"id": "SL-0002", "alias": "B", "depends_on": ["SL-0001"]},
-       {"id": "SL-0003", "alias": "C", "depends_on": []},
-       {"id": "SL-0004", "alias": "D", "depends_on": [], "blocked_on": ["D-LI-03"]}]
+ROOT = Path(__file__).resolve().parents[1]
+TOOL = str(ROOT / "scripts" / "slice_ledger.py")
+PART = str(ROOT / "scripts" / "slice_partitions.py")
+CLAIM_REF = "refs/claims/ledger"
+
+REG = [
+    {"id": "SL-0001", "alias": "A", "change": "pkg-a", "depends_on": []},
+    {"id": "SL-0002", "alias": "B", "change": "pkg-b", "depends_on": ["SL-0001"]},
+]
+PARTS = [
+    {"id": "PT-0001", "slice": "SL-0001", "change": "pkg-a",
+     "requirements": ["pkg-a:r1"], "tasks": ["TK-0001"], "depends_on": [],
+     "title": "scope one"},
+    {"id": "PT-0002", "slice": "SL-0002", "change": "pkg-b",
+     "requirements": ["pkg-b:r1"], "tasks": ["TK-0002"], "depends_on": [],
+     "title": "scope two"},
+]
+DISPOS = [
+    {"change": "pkg-a", "slice": "SL-0001", "disposition": "active", "note": "test"},
+    {"change": "pkg-b", "slice": "SL-0002", "disposition": "active", "note": "test"},
+]
 
 
 def sh(cwd, *cmd, env=None):
-    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=dict(os.environ, **(env or {})))
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True,
+                          env=dict(os.environ, **(env or {})))
 
 
 class LedgerTest(unittest.TestCase):
@@ -22,175 +51,144 @@ class LedgerTest(unittest.TestCase):
         sh(t, "git", "clone", "-q", "origin.git", "a")
         self.ident(self.a)
         sh(self.a, "git", "checkout", "-q", "-b", "main")
-        (t / "a/openspec/slices").mkdir(parents=True)
-        (t / "a/openspec/slices/registry.jsonl").write_text("".join(json.dumps(r) + "\n" for r in REG))
+        sl = t / "a/openspec/slices"
+        sl.mkdir(parents=True)
+        for name, rows in (("registry", REG), ("partitions", PARTS), ("dispositions", DISPOS)):
+            (sl / (name + ".jsonl")).write_text("".join(json.dumps(r) + "\n" for r in rows))
+        tasks, bindings = [], []
+        for p in PARTS:
+            for tk in p["tasks"]:
+                tasks.append({"tk": tk, "change": p["change"], "task": None,
+                              "section": p["title"], "checked": False,
+                              "text_sha256": hashlib.sha256(tk.encode()).hexdigest(),
+                              "summary": "fixture task"})
+            for req in p["requirements"]:
+                bindings.append({"requirement": req, "reqid": req.split(":")[-1],
+                                 "change": p["change"], "title": "fixture requirement",
+                                 "tasks": p["tasks"], "resolved": True,
+                                 "binding": "traceability",
+                                 "sources": {tk: "fixture" for tk in p["tasks"]},
+                                 "spec_path": "fixture/spec.md",
+                                 "spec_sha256": hashlib.sha256(req.encode()).hexdigest(),
+                                 "partition": p["id"], "slice": p["slice"],
+                                 "binding_complete": True})
+        for name, rows in (("task-map", tasks), ("requirement-tasks", bindings)):
+            (sl / (name + ".jsonl")).write_text("".join(json.dumps(r) + "\n" for r in rows))
         (t / "a/note.md").write_text("PASS\n")
-        sh(self.a, "git", "add", "."); sh(self.a, "git", "commit", "-qm", "registry")
+        sh(self.a, "git", "add", ".")
+        sh(self.a, "git", "commit", "-qm", "registry")
         sh(self.a, "git", "push", "-q", "origin", "main")
         sh(t, "git", "clone", "-q", "origin.git", "b")
         self.ident(self.b)
-        self.ok(self.tool(self.a, "init"))
+        self.ok(self.part(self.a, "init"))
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def ident(self, d):
-        sh(d, "git", "config", "user.name", "t"); sh(d, "git", "config", "user.email", "t@example.invalid")
+        sh(d, "git", "config", "user.name", "t")
+        sh(d, "git", "config", "user.email", "t@example.invalid")
 
-    def tool(self, d, *args, env=None):
+    def part(self, d, *args, env=None):
+        return sh(d, sys.executable, PART, *args, env=env)
+
+    def ledger(self, d, *args, env=None):
         return sh(d, sys.executable, TOOL, *args, env=env)
 
     def ok(self, p):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         return p
 
-    def test_claim_wrapper_uses_main_or_refuses_before_claim(self):
-        wrapper = str(Path(TOOL).with_name("claim-set.sh"))
-        code = Path(self.a, "scripts/slice_ledger.py")
-        code.parent.mkdir()
-        for name in ("slice_ledger.py", "slice_bridge.py", "slice_routing.py"):
-            (code.parent / name).write_bytes(Path(TOOL).with_name(name).read_bytes())
-        for args in [("add", "."), ("commit", "-qm", "ledger"), ("push", "origin", "main")]:
-            self.ok(sh(self.a, "git", *args))
-        self.ok(sh(self.b, "git", "branch", "work/a"))
-        cmd = ["bash", wrapper, "A", "--agent", "one"]
-        # A foreign base and a chosen slug are both refused before any claim;
-        # the branch name comes from the claim itself.
-        for extra in [["--base", "origin/other"], ["--slug", "new"]]:
-            self.assertEqual(sh(self.b, *cmd, *extra).returncode, 2)
-        self.ok(sh(self.b, *cmd))
-        claim = Path(self.b, ".git", "slice-claims", "SL-0001").read_text().strip()
-        branch = sh(self.b, "git", "branch", "--show-current").stdout.strip()
-        self.assertRegex(branch, r"^work/\d{4}-\d{2}-\d{2}-sl-0001-%s$" % claim)
-        self.assertEqual(sh(self.b, "git", "rev-parse", "HEAD").stdout,
-                         sh(self.a, "git", "rev-parse", "HEAD").stdout)
-        self.ok(self.tool(self.b, "release", "A", "--agent", "one", "--reason", "done"))
-
-    def test_status_reads_a_set_from_the_ledger(self):
-        # The gate and retire-work.sh learn a claim's state through this call;
-        # a set (SL) lives in the ledger, a partition (PT) in the registry.
-        Path(self.a, "scripts").mkdir(exist_ok=True)
-        for name in ("collaboration.py", "collaboration_sessions.py", "slice_ledger.py",
-                     "slice_bridge.py", "slice_routing.py"):
-            Path(self.a, "scripts", name).write_bytes(Path(TOOL).with_name(name).read_bytes())
-        claim = self.ok(self.tool(self.a, "claim", "SL-0001", "--agent", "one")).stdout
-        handle = __import__("re").search(r"claim ([0-9a-f]{12})", claim).group(1)
-        p = self.ok(sh(self.a, sys.executable, "-B", "scripts/collaboration.py", "status", "SL-0001"))
-        state = json.loads(p.stdout)["status"]
-        self.assertEqual((state["state"], state["claim"]), ("claimed", handle))
-        p = sh(self.a, sys.executable, "-B", "scripts/collaboration.py", "status", "SL-0009")
-        self.assertEqual(p.returncode, 2)
-        self.assertEqual(json.loads(p.stdout)["ok"], False)
+    def test_claim_lands_on_the_claim_ref_not_a_branch(self):
+        p = self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        handle = p.stdout.rsplit(" ", 1)[-1].rstrip(")\n")
+        self.assertRegex(handle, r"^[0-9a-f]{12}$")
+        refs = sh(self.a, "git", "ls-remote", "origin").stdout
+        self.assertIn(CLAIM_REF, refs)
+        self.assertNotIn("refs/heads/claims/", refs)
+        self.assertNotIn("refs/heads/slice-ledger", refs)
+        # The pushed revision is the verified tip of the claim ref.
+        local = sh(self.a, "git", "rev-parse", CLAIM_REF).stdout.strip()
+        remote = sh(self.a, "git", "ls-remote", "origin", CLAIM_REF).stdout.split()
+        self.assertEqual(remote, [local, CLAIM_REF])
+        event = json.loads(sh(self.a, "git", "show",
+                              CLAIM_REF + ":partitions/PT-0001.jsonl").stdout.splitlines()[0])
+        self.assertEqual((event["type"], event["claim"]), ("claim", handle))
 
     def test_second_claim_is_rejected(self):
-        self.ok(self.tool(self.a, "claim", "SL-0001", "--agent", "one"))
-        p = self.tool(self.b, "claim", "SL-0001", "--agent", "two")
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        p = self.part(self.b, "claim", "PT-0001", "--agent", "two")
         self.assertEqual(p.returncode, 10, p.stdout + p.stderr)
-        self.ok(self.tool(self.b, "check"))
+        self.ok(self.part(self.b, "check"))
 
     def test_concurrent_claims_have_one_winner(self):
         procs = []
         for i in range(6):
             d = str(Path(self.tmp.name) / ("c%d" % i))
-            sh(self.tmp.name, "git", "clone", "-q", "origin.git", d); self.ident(d)
-            procs.append(subprocess.Popen([sys.executable, TOOL, "claim", "SL-0001", "--agent", "r%d" % i],
+            sh(self.tmp.name, "git", "clone", "-q", "origin.git", d)
+            self.ident(d)
+            procs.append(subprocess.Popen([sys.executable, PART, "claim", "PT-0001",
+                                           "--agent", "r%d" % i],
                                           cwd=d, stdout=subprocess.PIPE, stderr=subprocess.PIPE))
         codes = []
         for p in procs:
-            p.communicate(); codes.append(p.returncode)
+            p.communicate()
+            codes.append(p.returncode)
         self.assertEqual(codes.count(0), 1, codes)
         self.assertTrue(set(codes) <= {0, 10, 13}, codes)
-        self.ok(self.tool(self.a, "check"))
+        self.ok(self.part(self.a, "check"))
 
-    def test_stale_tip_push_is_rejected_by_git(self):
-        sh(self.b, "git", "fetch", "-q", "origin")
-        old = sh(self.b, "git", "rev-parse", "origin/slice-ledger").stdout.strip()
-        self.ok(self.tool(self.a, "claim", "SL-0001", "--agent", "one"))
-        tree = sh(self.b, "git", "rev-parse", old + "^{tree}").stdout.strip()
-        new = sh(self.b, "git", "commit-tree", tree, "-p", old, "-m", "late").stdout.strip()
-        p = sh(self.b, "git", "push", "origin", new + ":refs/heads/slice-ledger")
-        self.assertNotEqual(p.returncode, 0)
-        self.assertIn("rejected", p.stderr)
+    def test_slice_level_claim_is_refused(self):
+        for tool in (PART, TOOL):
+            p = sh(self.a, sys.executable, tool, "claim", "SL-0001", "--agent", "one")
+            self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+            self.assertIn("partition", p.stderr)
+        self.assertEqual(sh(self.a, "git", "ls-remote", "origin", CLAIM_REF)
+                         .stdout.splitlines(), self._tip_only())
 
-    def test_unmet_dependency_and_blocker(self):
-        self.assertEqual(self.tool(self.a, "claim", "SL-0002", "--agent", "one").returncode, 11)
-        self.assertEqual(self.tool(self.a, "claim", "SL-0004", "--agent", "one").returncode, 11)
+    def _tip_only(self):
+        tip = sh(self.a, "git", "rev-parse", CLAIM_REF).stdout.strip()
+        return ["%s\t%s" % (tip, CLAIM_REF)]
 
-    def test_review_path_unlocks_dependency(self):
-        self.ok(self.tool(self.a, "claim", "SL-0001", "--agent", "one"))
-        self.ok(self.tool(self.a, "submit", "SL-0001", "--agent", "one", "--evidence", "note.md"))
-        self.assertEqual(self.tool(self.a, "accept", "SL-0001", "--agent", "one", "--note", "note.md").returncode, 1)
-        self.ok(self.tool(self.b, "accept", "SL-0001", "--agent", "rev", "--note", "note.md"))
-        self.ok(self.tool(self.b, "claim", "SL-0002", "--agent", "two"))
-        self.ok(self.tool(self.b, "check"))
+    def test_hand_edited_ref_fails_gate(self):
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        sh(self.b, "git", "fetch", "-q", "origin", "+%s:%s" % (CLAIM_REF, CLAIM_REF))
+        sh(self.b, "git", "checkout", "-q", "-B", "audit", CLAIM_REF)
+        path = Path(self.b, "partitions/PT-0001.jsonl")
+        e = {"type": "accept", "slice": "PT-0001", "partition": "PT-0001", "agent": "x",
+             "ts": "2026-01-01T00:00:00Z", "note": "note.md", "commit": "HEAD"}
+        with path.open("a") as f:
+            f.write(json.dumps(e) + "\n")
+        sh(self.b, "git", "add", "partitions/PT-0001.jsonl")
+        sh(self.b, "git", "commit", "-qm", "cheat")
+        sh(self.b, "git", "push", "-q", "origin", "HEAD:" + CLAIM_REF)
+        self.assertEqual(self.part(self.a, "check").returncode, 1)
 
-    def test_stale_release(self):
-        then = {"SLICE_LEDGER_TEST_NOW": "2026-01-01T00:00:00Z"}
-        self.ok(self.tool(self.a, "claim", "SL-0001", "--agent", "one", env=then))
-        early = {"SLICE_LEDGER_TEST_NOW": "2026-01-02T23:00:00Z"}
-        self.assertEqual(self.tool(self.b, "release", "SL-0001", "--agent", "two", "--reason", "x", env=early).returncode, 1)
-        self.ok(self.tool(self.b, "release", "SL-0001", "--agent", "two", "--reason", "stale",
-                          env={"SLICE_LEDGER_TEST_NOW": "2026-01-03T01:00:00Z"}))
-        self.ok(self.tool(self.b, "claim", "SL-0001", "--agent", "two"))
-        p = self.tool(self.a, "submit", "SL-0001", "--agent", "one", "--evidence", "note.md")
-        self.assertEqual(p.returncode, 1, "old holder must not write after release")
-        self.ok(self.tool(self.a, "check"))
+    def test_review_path_unlocks_a_dependency(self):
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one",
+                          "--evidence", "note.md"))
+        self.assertEqual(self.part(self.a, "accept", "PT-0001", "--agent", "one",
+                                   "--note", "note.md").returncode, 1)
+        self.ok(self.part(self.b, "accept", "PT-0001", "--agent", "rev", "--note", "note.md"))
+        self.ok(self.part(self.b, "claim", "PT-0002", "--agent", "two"))
+        self.ok(self.part(self.b, "check"))
 
-    def test_run_releases_on_success_and_failure(self):
-        p = self.ok(self.tool(self.a, "run", "SL-0001", "--agent", "openclaw", "--job", "j", "--", "true"))
-        self.assertEqual(p.stdout.strip(), "NO_REPLY")
-        p = self.tool(self.a, "run", "SL-0001", "--agent", "openclaw", "--job", "j", "--", "sh", "-c", "exit 7")
-        self.assertEqual(p.returncode, 7)
-        self.assertIn("FAILED", p.stdout)
-        self.ok(self.tool(self.b, "claim", "SL-0001", "--agent", "two"))
-
-    def test_run_does_not_start_when_held(self):
-        self.ok(self.tool(self.a, "claim", "SL-0001", "--agent", "one"))
-        marker = Path(self.tmp.name) / "ran"
-        p = self.tool(self.b, "run", "SL-0001", "--agent", "openclaw", "--job", "j", "--", "touch", str(marker))
-        self.assertEqual(p.returncode, 10)
-        self.assertIn("NOT STARTED", p.stdout)
-        self.assertFalse(marker.exists())
-
-    def test_job_that_submits_itself_is_not_released(self):
-        cmd = [sys.executable, TOOL, "submit", "SL-0001", "--agent", "openclaw", "--evidence", "note.md"]
-        p = self.ok(self.tool(self.a, "run", "SL-0001", "--agent", "openclaw", "--job", "j",
-                              "--heartbeat-minutes", "0.02", "--", "sh", "-c", " ".join(cmd) + " && sleep 4"))
-        self.assertEqual(p.stdout.strip(), "NO_REPLY")
-        self.assertIn("in_review", self.tool(self.b, "status", "SL-0001").stdout)
-
-    def test_terminated_job_releases_and_stops_child(self):
-        marker = Path(self.tmp.name) / "late"
-        p = subprocess.Popen([sys.executable, TOOL, "run", "SL-0001", "--agent", "openclaw", "--job", "j", "--",
-                              "sh", "-c", "sleep 8; touch %s" % marker], cwd=self.a, stdout=subprocess.PIPE, text=True)
-        for _ in range(50):
-            time.sleep(0.2)
-            if "claimed by openclaw" in self.tool(self.b, "status", "SL-0001").stdout:
-                break
-        p.terminate()
-        out, _ = p.communicate(timeout=30)
-        self.assertEqual(p.returncode, 143, out)
-        time.sleep(9)
-        self.assertFalse(marker.exists())
-        self.ok(self.tool(self.b, "claim", "SL-0001", "--agent", "two"))
+    def test_slice_state_is_derived_from_partitions(self):
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one",
+                          "--evidence", "note.md"))
+        self.ok(self.part(self.b, "accept", "PT-0001", "--agent", "rev", "--note", "note.md"))
+        board = self.ok(self.ledger(self.b, "board")).stdout
+        self.assertRegex(board, r"SL-0001\s+\| A\s+\| accepted")
 
     def test_unreachable_remote_fails_closed(self):
         sh(self.a, "git", "remote", "set-url", "origin", "/nonexistent")
-        self.assertEqual(self.tool(self.a, "claim", "SL-0001", "--agent", "one").returncode, 12)
-        self.assertEqual(self.tool(self.a, "check").returncode, 1)
-
-    def test_hand_edited_ledger_fails_gate(self):
-        sh(self.b, "git", "fetch", "-q", "origin")
-        sh(self.b, "git", "checkout", "-q", "-b", "l", "origin/slice-ledger")
-        Path(self.b, "events").mkdir(exist_ok=True)
-        e = {"type": "accept", "slice": "SL-0001", "agent": "x", "ts": "2026-01-01T00:00:00Z", "note": "note.md", "commit": "HEAD"}
-        Path(self.b, "events/SL-0001.jsonl").write_text(json.dumps(e) + "\n")
-        sh(self.b, "git", "add", "events"); sh(self.b, "git", "commit", "-qm", "cheat")
-        self.ok(sh(self.b, "git", "push", "-q", "origin", "l:slice-ledger"))
-        self.assertEqual(self.tool(self.a, "check").returncode, 1)
+        self.assertEqual(self.part(self.a, "claim", "PT-0001", "--agent", "one").returncode, 12)
+        self.assertEqual(self.part(self.a, "check").returncode, 1)
 
     def test_no_registry_is_not_run(self):
-        self.assertEqual(self.tool(self.a, "--registry-ref", "nope", "check").returncode, 3)
+        self.assertEqual(self.ledger(self.a, "--registry-ref", "nope", "check").returncode, 3)
 
 
 if __name__ == "__main__":
