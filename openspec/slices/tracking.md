@@ -6,7 +6,7 @@ requirement map and the task boxes; regenerate instead of editing.
 
 **Rebuild note.** 2026-12-27: the registry dependency edges were re-derived to true consumed-artifact edges at the owner's direction. SL-0009 (P3.1a), SL-0011 (P3.2a) and SL-0015 (P5.1a) no longer carry the blanket all-P0 edge; see `dep_notes` in `registry.jsonl` and the plan revision note in the umbrella `sprint-plan.md`. GPU-only release readiness (SL-0018) also requires the measured P5.2 device path (SL-0017); CPU fixtures cannot satisfy this dependency.
 
-**Claim state source.** live ledger `origin/slice-ledger:BOARD.md`; missing rows fall back to the registry baseline state.
+**Claim state source.** live claim ref `refs/claims/ledger:BOARD.md` (fetched explicitly); missing rows fall back to the registry baseline state, and a missing ref is the declared baseline, not a live claim.
 
 Columns: *requirements* is `bound/total` — bound = requirement ids
 this slice owns in `requirement-map.md`; total = requirement ids in its

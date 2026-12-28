@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""claims-status.py: prints the shared slice board (tool is read from origin/main)."""
+"""claims-status.py: prints the shared claim-ledger board (tool read from origin/main)."""
 import subprocess, sys
 
 subprocess.run(["git", "fetch", "--quiet", "origin"], check=True)

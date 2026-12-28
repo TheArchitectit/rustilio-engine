@@ -366,7 +366,7 @@ this run; the table stays as the close-out history it claims to be.
 | gate | where it runs | current result |
 | --- | --- | --- |
 | `rust-warnings` | inside the suite (`run-aiggp-gates.sh`) | `OK — 127 checked` (4 profiles) |
-| `slice-ledger` | `gates.yml` step and `check-local.sh` | `OK — 22 checked` |
+| `claim-ledger` | `gates.yml` step and `check-local.sh` (runs `scripts/slice_ledger.py check`) | `OK — 22 checked` at the last recorded run; the step and gate-report prefix are now `claim-ledger` |
 | `work-branches` | `gates.yml` step and `check-local.sh` | `OK — 1 checked; 1 open with a live claim, none landed or stale` in the `gates` run at `a13aff3` (run `52347824407`; the job's rebuild step stopped at its driver-source identity recheck because upstream moved mid-run). A local run the same day, before the undated branch was renamed, was `FAIL — 1 checked; 1 finding(s)` |
 
 `rust-warnings` (`scripts/gate-rust-warnings.py`) counts every rustc, clippy
@@ -381,7 +381,7 @@ four profiles — the gate holds that line rather than burn anything down.
 
 Both gates are proven in this repository first and move to the AIGGP
 framework's suite as the canonical source once they earn their place (the
-slice-ledger porting rule).
+claim-ledger porting rule).
 
 ## 2026-12-27 burn-down: CI run at `dac96ae` and the two tracked FAILs
 

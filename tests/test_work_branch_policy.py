@@ -1,7 +1,7 @@
 """Work branch policy: generated names, compare-and-delete retirement and the gate.
 
 Every remote is a disposable local bare repository. The claim-state stub stands
-in for the slice ledger; no live ledger or hosted service is touched.
+in for the claim ledger; no live ledger or hosted service is touched.
 """
 import datetime
 import importlib.util
@@ -46,7 +46,7 @@ class WorkBranchPolicy(unittest.TestCase):
         git(self.client, "config", "user.email", "fixture@example.invalid")
         git(self.client, "config", "user.name", "Fixture")
         git(self.client, "commit", "-q", "--allow-empty", "-m", "base")
-        git(self.client, "push", "-q", "origin", "main", "main:slice-ledger")
+        git(self.client, "push", "-q", "origin", "main", "main:refs/claims/ledger")
         (self.client / "scripts").mkdir()
         (self.client / "scripts" / "collaboration.py").write_text(STUB)
         self.base = self.head("main")
@@ -72,7 +72,7 @@ class WorkBranchPolicy(unittest.TestCase):
 
     def test_a_claim_name_encodes_its_unit_and_handle(self):
         self.assertEqual(GATE.claim_name("pt-0001-" + HANDLE), ("PT-0001", HANDLE))
-        self.assertEqual(GATE.claim_name("sl-0006-" + HANDLE), ("SL-0006", HANDLE))
+        self.assertIsNone(GATE.claim_name("sl-0006-" + HANDLE))
         self.assertIsNone(GATE.claim_name("pt-0001"))
         self.assertIsNone(GATE.claim_name("docs-2026-01-01"))
 
@@ -81,7 +81,7 @@ class WorkBranchPolicy(unittest.TestCase):
         done = retire(self.client, "work/2026-01-01-docs", tip)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn("refs/heads/work/2026-01-01-docs", self.remote_heads())
-        self.assertEqual(self.remote_heads(), {"refs/heads/main", "refs/heads/slice-ledger"})
+        self.assertEqual(self.remote_heads(), {"refs/heads/main"})
         self.assertIn("landed in origin/main " + self.base, done.stdout)
 
     def test_unlanded_tip_needs_explicit_abandon(self):
@@ -112,28 +112,15 @@ class WorkBranchPolicy(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn("refs/heads/" + name, self.remote_heads())
 
-    def test_set_claim_branch_is_live_until_its_claim_is_released(self):
-        # An integration claim names its branch with the set id, not a partition id.
-        name = "work/" + TODAY + "-sl-0006-" + HANDLE
-        tip = self.branch(name)
-        (self.client / "claim-state.json").write_text(
-            json.dumps({"SL-0006": {"state": "in_review", "claim": HANDLE}}))
+    def test_a_slice_label_is_plain_work_not_a_claim(self):
+        # Slice claims are retired; an sl- label names no live claim.
+        self.branch("work/" + TODAY + "-sl-0006-" + HANDLE)
         code, findings, report = self.gate()
         self.assertEqual((code, findings), (0, []), report)
-        self.assertIn("1 open with a live claim", report)
-        (self.client / "claim-state.json").write_text(
-            json.dumps({"SL-0006": {"state": "claimed", "claim": HANDLE}}))
-        refused = retire(self.client, name, tip, "--abandon")
-        self.assertNotEqual(refused.returncode, 0)
-        self.assertIn("SL-0006 is claimed", refused.stderr)
-        (self.client / "claim-state.json").write_text(
-            json.dumps({"SL-0006": {"state": "proposed", "claim": None}}))
-        done = retire(self.client, name, tip, "--abandon")
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertNotIn("refs/heads/" + name, self.remote_heads())
+        self.assertIn("0 open with a live claim", report)
 
     def test_other_dated_labels_are_plain_work_not_claims(self):
-        # Only a partition (PT) or set (SL) id makes a name a claim branch.
+        # Only a partition (PT) id makes a name a claim branch.
         self.branch("work/" + TODAY + "-manifest-0001-" + HANDLE)
         code, findings, report = self.gate()
         self.assertEqual((code, findings), (0, []), report)

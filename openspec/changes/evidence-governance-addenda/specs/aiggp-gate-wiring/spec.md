@@ -161,8 +161,8 @@ Every `work/` branch SHALL carry a date in its name and SHALL be closed once it 
 
 #### Scenario: Dated unique name from the claim
 
-- **WHEN** a partition or set is claimed
-- **THEN** the claim opens `work/<UTC date>-<claimed id lowercased>-<claim handle>` and a supplied `--slug` is refused with exit 2
+- **WHEN** a partition (`PT-nnnn`) is claimed
+- **THEN** the claim opens `work/<UTC date>-pt-nnnn-<claim handle>` and a supplied `--slug` is refused with exit 2; a slice id is refused with exit 2 because slice claims are retired
 
 #### Scenario: Landed branch is reported
 
@@ -183,4 +183,4 @@ Every `work/` branch SHALL carry a date in its name and SHALL be closed once it 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gate-wire-06 | PARTIAL | `scripts/collaboration_claim.sh`, `scripts/claim-set.sh`, `scripts/retire-work.sh`, `scripts/check-work-branches.py`, `.github/workflows/gates.yml`, `scripts/check-local.sh` | `tests/test_work_branch_policy.py` (10 tests: dated claim name, landed retirement, `--abandon` only for an unlanded tip, live claim refusal for a partition and for a set, other labels as plain work, compare-and-delete, each gate finding, `NOT_RUN` without origin) and `tests/test_slice_ledger.py` (a set's state is read from the ledger through `collaboration.py status`). A local run at the implementing head was `FAIL` on one pre-existing undated branch, since renamed; the `gates` CI run at `a13aff3` (run `52347824407`) printed `work-branches OK — 1 checked; 1 open with a live claim`, while the job's rebuild step stopped at its driver-source identity recheck |
+| gate-wire-06 | PARTIAL | `scripts/collaboration_claim.sh`, `scripts/retire-work.sh`, `scripts/check-work-branches.py`, `.github/workflows/gates.yml`, `scripts/check-local.sh` | `tests/test_work_branch_policy.py` (10 tests: dated claim name, landed retirement, `--abandon` only for an unlanded tip, live claim refusal for a partition, an `sl-` label as plain work, other labels as plain work, compare-and-delete, each gate finding, `NOT_RUN` without origin) and `tests/test_slice_ledger.py` (a partition claim lands on `refs/claims/ledger`, not a branch; a slice id is refused with exit 2). `scripts/claim-set.sh` was deleted when slice claims were retired. A local run at the implementing head was `FAIL` on one pre-existing undated branch, since renamed; the `gates` CI run at `a13aff3` (run `52347824407`) printed `work-branches OK — 1 checked; 1 open with a live claim`, while the job's rebuild step stopped at its driver-source identity recheck |

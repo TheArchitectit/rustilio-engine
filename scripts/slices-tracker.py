@@ -6,7 +6,7 @@ Every cell is derived fresh from live inputs, never hand-edited:
   * openspec/slices/registry.jsonl       ids, aliases, change package,
                                          depends_on, dep_notes, blocked_on
   * <board-ref>:BOARD.md                 claim state, holder and age; default
-                                         origin/slice-ledger (read with `git show`)
+                                         refs/claims/ledger (read with `git show`)
   * openspec/slices/requirement-map.md   requirement id -> owning slice
   * openspec/slices/slice-scope.md       slice -> package + owned task ids
   * openspec/changes/<package>/tasks.md  task checkboxes
@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parent.parent
 REGISTRY = REPO / "openspec/slices/registry.jsonl"
 REQUIREMENTS = REPO / "openspec/slices/requirement-map.md"
 SCOPE = REPO / "openspec/slices/slice-scope.md"
-BOARD_REF = "origin/slice-ledger"
+BOARD_REF = "refs/claims/ledger"
 
 REBUILD_NOTE = (
     "2026-12-27: the registry dependency edges were re-derived to true consumed-"

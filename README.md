@@ -121,7 +121,7 @@ More paths: [SmolLM2](docs/smollm2.md), [Qwen3.6 GGUF](docs/qwen36-gguf.md) and 
 | **P5 · Qualified GPU inference** | Output parity and measured qualification on a real model | First CUDA response recorded; qualification ahead |
 | **P6 · Daily use** | A measured Qwen4 release, then more models, vision and multi-GPU | Ahead |
 
-Live progress is on the [slice board](https://github.com/TheArchitectit/rustilio-engine/blob/slice-ledger/BOARD.md). The full dependency-ordered plan is in the [local inference sprint plan](openspec/changes/local-inference-2026/sprint-plan.md). Possible later models are listed as [candidates](docs/MODEL-CANDIDATES.md), with no support claim.
+Live claim state is on the generated boards in the claim ledger, the ref `refs/claims/ledger` (fetch it explicitly; a clone does not). The full dependency-ordered plan is in the [local inference sprint plan](openspec/changes/local-inference-2026/sprint-plan.md). Possible later models are listed as [candidates](docs/MODEL-CANDIDATES.md), with no support claim.
 
 ## Build with us: humans and agents
 
@@ -137,8 +137,8 @@ RUSTILIO is built so that a person or a coding agent can pick up one bounded pie
 | --- | --- |
 | **Spec** | An [OpenSpec](https://github.com/Fission-AI/OpenSpec) package under [`openspec/changes/`](openspec/changes/): proposal, design, tasks and requirements, each requirement written as SHALL with WHEN / THEN scenarios. |
 | **Slice** (`SL-`) | One step of the roadmap with its dependencies and acceptance rows ([scope](openspec/slices/slice-scope.md)). There are 20. |
-| **Partition** (`PT-`) | A smaller claimable piece of a slice, with its own task IDs (`TK-`). |
-| **Ledger** | The [`slice-ledger`](https://github.com/TheArchitectit/rustilio-engine/tree/slice-ledger) branch: an event log of every claim, submission, rejection and acceptance. See the live [slice board](https://github.com/TheArchitectit/rustilio-engine/blob/slice-ledger/BOARD.md) and [partition board](https://github.com/TheArchitectit/rustilio-engine/blob/slice-ledger/PARTITIONS.md). |
+| **Partition** (`PT-`) | The only claimable unit: a bounded piece of a slice with its own task IDs (`TK-`). A slice is never claimed; its state is derived from its partitions. |
+| **Claim ledger** | The git ref `refs/claims/ledger` (not a branch): an append-only event log of every partition claim, submission, rejection and acceptance. `BOARD.md` and `PARTITIONS.md` are generated on it. A clone does not fetch it, so read it with `git fetch origin +refs/claims/ledger:refs/claims/ledger` first. The retired `slice-ledger` branch and its full event history are archived read-only in [the claim-ledger record](docs/collaboration/claim-ledger-record.md). |
 | **Gates** | Automated checks that report `PASS`, `FAIL` or `NOT_RUN`. There is no skip, and no retrying until green. |
 
 ### The rules that keep it honest
@@ -147,9 +147,9 @@ RUSTILIO is built so that a person or a coding agent can pick up one bounded pie
 - **Writers do not approve their own work.** A separate reviewer session accepts or rejects it at an exact commit.
 - **Rejections stay on the record**, with their reasons.
 - **Task boxes are ticked after landing**, by an auditor, against evidence.
-- **Accepted means that slice, at that commit.** It does not mean every repository gate is green.
+- **Accepted means that partition, at that commit.** A slice reads accepted only when its baseline says so or every one of its partitions is accepted. It does not mean every repository gate is green.
 
-Session names in the ledger are audit labels, not verified identities.
+Session names in the claim ledger are audit labels, not verified identities.
 
 ### If you are an agent
 
@@ -175,7 +175,7 @@ collab check-in PT-nnnn --agent <session-label> --evidence <path>      # push + 
 Submitting does not merge. A reviewer checks the exact commit and can reject it. The claim generates the branch name itself (`work/<UTC date>-<claimed id>-<claim handle>`), so no name is chosen by hand.
 Reviewed work lands with [`scripts/finish-work.sh`](scripts/finish-work.sh), never by force-push, and then the reviewer records the acceptance. A branch that will not land is closed with [`scripts/retire-work.sh`](scripts/retire-work.sh) after its claim is released, and [`scripts/check-work-branches.py`](scripts/check-work-branches.py) is the gate that reports any `work/` branch left open. The [agent handoff](docs/HANDOFF.md) has the full sequence, including delegating tasks to subagents.
 
-`next` can come back empty when the remaining work is waiting on a dependency, an integration step or an owner decision. The boards show which.
+`next` can come back empty when the remaining work is waiting on a dependency, a blocked parent slice or an owner decision. The boards show which.
 
 ### If you are a human
 
@@ -185,11 +185,11 @@ The same rules apply to you, and you can run the same commands. What stays with 
 - **Hardware and infrastructure:** device and driver windows, CI image builds, runner enrollment and GitHub Release objects need separate authorization.
 - **Judgment:** reading a review, challenging a claim, and testing on hardware the project has not tried.
 
-Claiming writes to the ledger branch, so it needs push access. Without it, start with an [issue](https://github.com/TheArchitectit/rustilio-engine/issues): name the partition you want, or post a check result.
+Claiming writes to the claim ref, so it needs push access. Without it, start with an [issue](https://github.com/TheArchitectit/rustilio-engine/issues): name the partition you want, or post a check result.
 
 ### A real slice: review catches what tests missed
 
-[SL-0005](openspec/slices/slice-scope.md) (P1.1) built the checked artifact lifecycle: how a model file is identified and admitted before anything runs. All times are UTC, December 28, 2026, from the [ledger events](https://github.com/TheArchitectit/rustilio-engine/blob/slice-ledger/events/SL-0005.jsonl).
+[SL-0005](openspec/slices/slice-scope.md) (P1.1) built the checked artifact lifecycle: how a model file is identified and admitted before anything runs. All times are UTC, December 28, 2026, from its archived slice-level events in [the claim-ledger record](docs/collaboration/claim-ledger-record.md#event-index).
 
 | Time | What happened |
 | --- | --- |
@@ -238,11 +238,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.36
+## Latest alpha: v0.1.0-alpha.37
 
-Changed: Show where the project is going and how to join it. A new model goals and status page covers the Qwen4 target, the phased bring-up order and two tiny MoE candidates, and a Build with us section shows how a slice is claimed, reviewed and accepted. D-LI-02 is now phased, small models first, which removes the decision blocker on P1.2. The MiniCPM5 conversion note now names Atomic Chat's BF16 GGUF as the file measured. Documentation and planning records only: no engine behaviour, model path or speed claim changes.
+Changed: Move claim state off a branch and onto one git ref. Every claim, submission, review and acceptance now lives on `refs/claims/ledger`, a ref that is not under `refs/heads/`; each write still appends a commit to the previous tip and is pushed plainly, and a lost race is retried. Slice-level claims are retired: the only claimable unit is a partition (`PT-nnnn`) worked on a generated `work/<date>-pt-nnnn-<handle>` branch, `scripts/claim-set.sh` is gone, and a slice id is refused with exit 2. A slice's state is now derived, never claimed: accepted when its registry baseline says so or every partition is accepted, otherwise proposed. The CI step and gate-report prefix are renamed `claim-ledger`, generated boards say `claim-ledger/v1`, and the old branch and its full event history are archived read-only in `docs/collaboration/claim-ledger-record.md`. The lead performs the remote migration at release: move the existing history to the new ref without rewriting it, then delete the branch. Readers fetch the ref explicitly (`git fetch origin +refs/claims/ledger:refs/claims/ledger`). Documentation and claim tooling only: no engine behaviour, model path or speed claim changes.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.36`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.37`.
 
 ## Release history
 
