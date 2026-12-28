@@ -55,7 +55,7 @@
 set -euo pipefail
 
 readonly SELF=${BASH_SOURCE[0]}
-readonly TEST_NAME=real_dense_layer_zero_ffn_slice_matches_the_supplied_oracle
+readonly TEST_NAME=execution::real_dense_layer_zero_ffn_slice_matches_the_supplied_oracle
 readonly EXPECTED_PASSED="test result: ok. 1 passed; 0 failed"
 
 usage() {
