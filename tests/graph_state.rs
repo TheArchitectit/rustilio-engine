@@ -1,0 +1,220 @@
+// spec: product-core-06, product-core-07
+//! P1.2a ownership, operator matching and admission fixtures.
+
+#![cfg(unix)]
+
+#[path = "support/graph_fixtures.rs"]
+mod fixtures;
+
+use fixtures::{
+    BIGRAM, EOS, F32_OP, Q6K_OP, VOCAB, budget, f32_bytes, graph_file, plan, prepare_toy,
+    q6k_block, toy_file,
+};
+use rustilio_engine::artifact::DType;
+use rustilio_engine::graph_state::{
+    AdmissionError, BackendKind, Budget, GraphError, GraphPlan, MatchError, Session, StatePlan,
+    Term, Tier, prepare,
+};
+use rustilio_engine::{Cpu, Token, greedy_id};
+
+#[test]
+fn two_interleaved_sessions_keep_their_own_outputs() {
+    let cpu = Cpu;
+    let file = toy_file();
+    let graph = prepare_toy(&cpu, &file);
+
+    let solo_a = Session::new(&graph).generate(&[0], 8).unwrap();
+    let solo_b = Session::new(&graph).generate(&[1], 8).unwrap();
+    assert_eq!(solo_a, vec![1, 2]);
+    assert_eq!(solo_b, vec![2]);
+
+    let mut a = Session::new(&graph);
+    let mut b = Session::new(&graph);
+    let mut logits_a = a.prefill(&[0]).unwrap();
+    let mut logits_b = b.prefill(&[1]).unwrap();
+    let mut got_a: Vec<Token> = Vec::new();
+    let mut got_b: Vec<Token> = Vec::new();
+    for _ in 0..8 {
+        let next_a = greedy_id(&logits_a, VOCAB).unwrap();
+        if next_a != EOS {
+            got_a.push(next_a);
+            logits_a = a.step(next_a).unwrap();
+        }
+        let next_b = greedy_id(&logits_b, VOCAB).unwrap();
+        if next_b != EOS {
+            got_b.push(next_b);
+            logits_b = b.step(next_b).unwrap();
+        }
+    }
+    assert_eq!(got_a, solo_a);
+    assert_eq!(got_b, solo_b);
+    assert_ne!(a.held_tokens(), b.held_tokens());
+}
+
+#[test]
+fn an_errored_session_is_unusable_and_perturbs_nothing() {
+    let cpu = Cpu;
+    let file = toy_file();
+    let graph = prepare_toy(&cpu, &file);
+    let digest = graph.weights_digest();
+
+    let mut other = Session::new(&graph);
+    let before = other.generate(&[1], 8).unwrap();
+
+    let mut bad = Session::new(&graph);
+    bad.prefill(&[0]).unwrap();
+    let error = bad.step(99).unwrap_err();
+    assert!(error.to_string().contains("outside the graph vocabulary"));
+    assert!(bad.is_failed());
+    assert_eq!(bad.held_tokens(), 0);
+    assert!(bad.step(1).is_err());
+
+    assert_eq!(graph.weights_digest(), digest);
+    let after = Session::new(&graph).generate(&[1], 8).unwrap();
+    assert_eq!(before, after);
+}
+
+#[test]
+fn a_request_beyond_the_admitted_state_is_refused_before_execution() {
+    let cpu = Cpu;
+    let file = toy_file();
+    let tight = GraphPlan {
+        state: StatePlan::declared(2, 8, 4, 16, 16),
+        ..plan(&[F32_OP])
+    };
+    let graph = prepare(&cpu, &file.held, &file.view, &tight, &budget()).unwrap();
+
+    let mut refused = Session::new(&graph);
+    let error = refused.prefill(&[0, 1, 2]).unwrap_err();
+    assert!(error.to_string().contains("admitted kv tokens"));
+    assert!(refused.last_logits().is_empty());
+    assert!(refused.is_failed());
+
+    let mut other = Session::new(&graph);
+    other.prefill(&[0]).unwrap();
+    other.step(1).unwrap();
+    assert!(other.prefill(&[0, 1]).is_ok());
+    assert_eq!(other.sampled_steps(), 3);
+}
+
+#[test]
+fn each_tensor_dispatches_only_to_an_operator_covering_its_dtype() {
+    let cpu = Cpu;
+    let tensors = vec![
+        ("bigram", DType::F32, vec![4, 4], f32_bytes(&BIGRAM)),
+        ("block", DType::Q6K, vec![1, 256], q6k_block()),
+    ];
+    let file = graph_file(tensors);
+    let graph = prepare(
+        &cpu,
+        &file.held,
+        &file.view,
+        &plan(&[F32_OP, Q6K_OP]),
+        &budget(),
+    )
+    .unwrap();
+    assert_eq!(graph.operator_for("bigram"), Some("dense-f32"));
+    assert_eq!(graph.operator_for("block"), Some("q6k-q8k"));
+
+    let mut one_hot = [0.0f32; 4];
+    one_hot[0] = 1.0;
+    let dense = graph.project("bigram", &one_hot).unwrap();
+    assert_eq!(dense, vec![0.0, 3.0, 0.0, 0.0]);
+
+    let ones = vec![1.0f32; 256];
+    let quantized = graph.project("block", &ones);
+    if cfg!(feature = "gguf") {
+        let values = quantized.unwrap();
+        assert_eq!(values.len(), 1);
+        assert!((values[0] + 8192.0).abs() < 1.0, "got {}", values[0]);
+    } else {
+        let error = quantized.unwrap_err();
+        assert!(error.to_string().contains("backend"));
+        assert!(error.to_string().contains("q6k-q8k"));
+    }
+}
+
+#[test]
+fn an_uncovered_tensor_is_refused_naming_tensor_operators_and_fact() {
+    let cpu = Cpu;
+    let file = graph_file(vec![
+        ("bigram", DType::F32, vec![4, 4], f32_bytes(&BIGRAM)),
+        ("half", DType::F16, vec![4, 4], vec![0u8; 32]),
+    ]);
+    let error = prepare(&cpu, &file.held, &file.view, &plan(&[F32_OP]), &budget()).unwrap_err();
+    let GraphError::Match(MatchError::Dtype {
+        tensor,
+        dtype,
+        operators,
+    }) = &error
+    else {
+        panic!("unexpected error: {error}");
+    };
+    assert_eq!(tensor.as_str(), "half");
+    assert_eq!(*dtype, DType::F16);
+    assert_eq!(operators.as_slice(), &[F32_OP.name]);
+    assert!(error.to_string().contains("half"));
+    assert!(error.to_string().contains("dense-f32"));
+    assert!(error.to_string().contains("F16"));
+}
+
+#[test]
+fn a_tensor_with_no_operator_for_the_backend_is_refused() {
+    let cpu = Cpu;
+    let file = toy_file();
+    let device = GraphPlan {
+        backend: BackendKind::Device,
+        ..plan(&[F32_OP])
+    };
+    let error = prepare(&cpu, &file.held, &file.view, &device, &budget()).unwrap_err();
+    assert!(matches!(
+        error,
+        GraphError::Match(MatchError::Backend {
+            backend: BackendKind::Device,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn an_over_budget_load_is_refused_before_reading_any_tensor_byte() {
+    let cpu = Cpu;
+    let file = toy_file();
+    let tight = Budget {
+        tier: Tier::Ram,
+        usable_bytes: 100,
+        step_tokens: 16,
+    };
+    let error = prepare(&cpu, &file.held, &file.view, &plan(&[F32_OP]), &tight).unwrap_err();
+    let GraphError::Admission(AdmissionError::OverBudget {
+        limiting,
+        demand_bytes,
+        ..
+    }) = &error
+    else {
+        panic!("unexpected error: {error}");
+    };
+    assert_eq!(*limiting, "weights");
+    assert_eq!(*demand_bytes, 64 + 64 + 4 + 16 + 0 + 16);
+    assert_eq!(file.held.bytes_read(), 0);
+}
+
+#[test]
+fn an_unknown_demand_term_is_refused_before_reading_any_tensor_byte() {
+    let cpu = Cpu;
+    let file = toy_file();
+    let mut state = StatePlan::declared(8, 8, 4, 16, 16);
+    state.read_ahead = Term::Unknown("read-ahead window not declared");
+    let unknown = GraphPlan {
+        state,
+        ..plan(&[F32_OP])
+    };
+    let error = prepare(&cpu, &file.held, &file.view, &unknown, &budget()).unwrap_err();
+    match error {
+        GraphError::Admission(AdmissionError::UnknownTerm { term, .. }) => {
+            assert_eq!(term, "read_ahead");
+        }
+        other => panic!("unexpected error: {other}"),
+    }
+    assert_eq!(file.held.bytes_read(), 0);
+}
