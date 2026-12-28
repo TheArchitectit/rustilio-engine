@@ -92,7 +92,7 @@ pub fn step_traced(
     state: &mut State,
     token: u32,
     threads: usize,
-    mut trace: Option<&mut Vec<Trace>>,
+    trace: Option<&mut Vec<Trace>>,
 ) -> Result<Vec<f32>, String> {
     let config = &model.config;
     if state.position as usize >= config.context_length {
