@@ -455,7 +455,7 @@ fn a_token_with_no_column_in_the_primary_tensor_is_refused() {
         "bigram",
         DType::F32,
         vec![4, 2],
-        f32_bytes(&[0.0, 3.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0]),
+        f32_bytes(&[0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 0.0]),
     )]);
     let graph = prepare_toy(&cpu, &file);
     let mut session = Session::new(&graph);
@@ -463,7 +463,7 @@ fn a_token_with_no_column_in_the_primary_tensor_is_refused() {
     assert!(matches!(&error, GraphError::Plan(_)));
     assert!(error.to_string().contains("token 2 has no column"));
     assert!(session.is_failed());
-    // A token with a column is still scored: the second column's first peak.
+    // A token with a column is still scored: the one peak is token 1.
     assert_eq!(Session::new(&graph).generate(&[1], 1).unwrap(), vec![1]);
 }
 
