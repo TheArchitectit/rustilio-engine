@@ -1,6 +1,6 @@
 # GA107M early-testing cell — P5.1a qualification-cell record
 
-**Date:** 2026-12-28
+**Date:** 2026-12-28 (all times in this note are UTC)
 **Engine head:** `c965baf64702b68f05d8232af3e7b3c2276bc700`
 **Cell class:** the GA107M early-testing cell of O-REV-11 (a 4 GiB laptop GPU run
 inside the disposable single-GPU guest)
@@ -27,7 +27,7 @@ Section 10 (one supervised window for the device facts of P5.1a)
 | --- | --- | --- |
 | 1.1 Safety approval | recorded | cell, window, supervision and two owner waivers recorded; watchdog rechecked active |
 | 1.2 Device identity | `NOT_RUN` | no device step ran in this window |
-| 1.3 Revision and commands | recorded; device execution: **none** | head recorded; the commands that ran were offline and none opened a device |
+| 1.3 Revision and commands | recorded; device execution: **none** | head recorded; the commands that ran were offline and none opened a device. The alternate-driver source state the window found is recorded under "Why the device steps did not run" |
 | 1.4 Stock fixture gate | `NOT_RUN` | stock arm not run in this window; device steps stopped at window start |
 | 1.5 This note | written | labels applied to every value |
 
@@ -120,11 +120,32 @@ The safety envelope requires every checklist line to hold before any device
 step, and it stops the step on a missing line. At window start:
 
 - **C5 (source identity) did not hold.** The read-only identity check refused
-  the clean alternate-driver clone: it carries one stray ignored path (a
-  bytecode cache left by an earlier session on the day before this window), and
-  its tip is behind the live upstream tip. A refresh would transfer objects,
-  which this window does not do. The writer removed nothing and refreshed
-  nothing: the clone is not this partition's to change.
+  the clean alternate-driver clone. Its full output line:
+
+  ```text
+  FAIL: source is not clean (1 path(s)); commit or remove them first
+  ```
+
+  The findings, as read:
+  - **Stray path (`inspected`).** The clone carries one ignored path,
+    `tools/__pycache__/`, with one bytecode cache file in it. The file's
+    modification time is earlier than this window. An ordinary
+    `git status --short` shows nothing; the ignored path appears only with
+    `--ignored=matching`.
+  - **Stale tip (`inspected`).** The clone's tip is not the live upstream tip.
+    A ref query returned a different commit. Both commit identities are quoted
+    only in the private window record; neither is pinned here.
+  - **Not curable in this window.** Removing the stray path changes a clone
+    that is not this partition's, and a refresh transfers objects, which this
+    window does not do. The writer removed nothing and refreshed nothing.
+- **The only built module is from an earlier commit (`inferred`).** Of the
+  alternate-driver clones on the host, one holds a built module. That clone's
+  head is neither the clean clone's tip nor the live upstream tip, and the
+  clone lists build and report files as changes. The commit is inferred: it is
+  the clone's head, and the earlier guest run's report records the same head
+  with the same module hash. The module does not carry its source commit.
+  The runner refuses a missing module and this window does not build one, so a
+  guest boot in this window would have loaded this module.
 - **C4, C6 (fixture part), C7 and C8 did not hold either.** C4 and the fixture
   part of C6 are `NOT_RUN` because the stock arm is not run in this window, as
   the owner decided. C7 and C8 are `NOT_RUN` because nothing in this window
@@ -133,15 +154,22 @@ step, and it stops the step on a missing line. At window start:
 The alternate-driver commit identity is live. It is quoted only in the private
 window record and is not pinned here.
 
-## What a later window needs before it can read device facts on this cell
+## What a later attempt would need
 
-- Line C5 satisfied: the clean clone without stray paths and current with the
-  live upstream tip.
-- A built alternate-driver module whose source commit is recorded in the
-  private window record of that window.
-- The runtime watchdog read again at the start of that window.
-- The owner's values for that window recorded again; the two waivers of this
-  window do not carry over.
+Facts about the state this window found, not steps taken or planned:
+
+| Needed for a later attempt | State in this window | Owner role | Expiry |
+| --- | --- | --- | --- |
+| The clean clone without the stray path, and brought to the live upstream commit | not done; the owner has not authorized it for this window | `BLOCKED: architect input (see evidence-governance-addenda)` | `BLOCKED: architect input (see evidence-governance-addenda)` |
+| An alternate-driver module built at that commit, so that a guest loads a module from the current source | not done; the owner has not authorized it for this window. The only built module is from an earlier commit | `BLOCKED: architect input (see evidence-governance-addenda)` | `BLOCKED: architect input (see evidence-governance-addenda)` |
+
+Two further facts hold for any later attempt on this cell, and neither is a
+step:
+
+- The runtime watchdog service is a transient unit. It was read again at the
+  start of this window and would be read again at the start of a later one.
+- The owner's values are recorded per window. The two waivers of this window
+  do not carry over to a later one.
 
 ## What this note does not claim
 
