@@ -1050,8 +1050,15 @@ impl Qwen35 {
         // The query and key of every key head, normalized to unit length.
         let mut query: Vec<f32> = mixed[..key].to_vec();
         let mut key_values: Vec<f32> = mixed[key..2 * key].to_vec();
-        l2_normalize(&mut query, d.eps);
-        l2_normalize(&mut key_values, d.eps);
+        // The L2 norm is per key head: each `state`-long slice is normalized
+        // on its own, as the reference's delta net does, never the whole
+        // query projection at once.
+        for head in query.chunks_exact_mut(state) {
+            l2_normalize(head, d.eps);
+        }
+        for head in key_values.chunks_exact_mut(state) {
+            l2_normalize(head, d.eps);
+        }
 
         // The gated delta rule of every recurrent head, then the gated norm
         // of its output: the norm over one head, scaled by the norm weight
@@ -1132,7 +1139,10 @@ impl Qwen35 {
                 graph.scale(&mixer.q_norm, &rms_norm(&queries[at..at + head_dim], d.eps))?;
             let mut query: Vec<f32> = normed;
             rotate(&mut query, position, d.rope_dims as usize, d.freq_base);
-            let kv_head = query_head % kv_heads;
+            // The query heads are grouped: every `heads / kv_heads`
+            // consecutive heads share one key and value head, as the
+            // reference's grouped attention maps them, not round-robin.
+            let kv_head = query_head / (heads / kv_heads);
             let scores: Vec<f32> = (0..=held)
                 .map(|token| {
                     let slot = token * kv_width + kv_head * head_dim;
@@ -1301,8 +1311,13 @@ fn q6k_block_values(block: &[u8], out: &mut [f32]) {
             levels[y + l + 96] = (high >> 4) | (((high_bits >> 6) & 3) << 4);
         }
     }
+    // The sixteen group scales are signed: byte 190 as an `i8` is -66, not
+    // +190. The group of value `index` is `index / 16`; for an index in a half
+    // that is `2 * which + l / 16`, the same as the layout definition's
+    // `pair + 2 * which`.
     for (index, (value, level)) in out.iter_mut().zip(levels).enumerate() {
-        *value = (f32::from(level) - 32.0) * f32::from(block[192 + index / 16]) * scale;
+        let group = f32::from(block[192 + index / 16] as i8);
+        *value = (f32::from(level) - 32.0) * group * scale;
     }
 }
 
@@ -1520,6 +1535,37 @@ mod tests {
         // Every other level is zero: the lowest value of the first group.
         assert_eq!(values[1], -4.0);
         assert_eq!(values[255], -2.0);
+    }
+
+    #[test]
+    fn a_q6_k_block_reads_its_group_scales_as_signed() {
+        // A block whose block scale is 1 (f16 0x3c00), all group scales are 1
+        // except group 2, which is -1 (byte 0xff). Value 32 sits in group 2 and
+        // is the only nonzero level: 0x0c in the low nibble with 3 in the high
+        // bits, a six-bit code of 60, so a value of (60 - 32).
+        let mut block = [0_u8; 210];
+        block[32] = 0x0c;
+        block[128] = 0x0c;
+        block[192..208].fill(1);
+        block[194] = 0xff;
+        block[208..210].copy_from_slice(&0x3c00_u16.to_le_bytes());
+        let mut values = [0.0_f32; 256];
+        q6k_block_values(&block, &mut values);
+        // Group 2's scale is negative, so its values flip sign against a zero
+        // level's (0 - 32) and against the first group's positive scale.
+        assert_eq!(values[32], 28.0 * -1.0);
+        assert_eq!(values[33], -32.0 * -1.0);
+        assert_eq!(values[0], -32.0 * 1.0);
+        // Every value in group 2 takes the negative scale; all others the
+        // positive one. A value read as unsigned would keep group 2 positive.
+        for index in 0..256 {
+            let expected = match index {
+                32 => -28.0,
+                33..=47 => 32.0,
+                _ => -32.0,
+            };
+            assert_eq!(values[index], expected, "value {index}");
+        }
     }
 
     #[test]
