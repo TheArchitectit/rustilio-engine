@@ -57,3 +57,25 @@ floor, cargo and fixture portions all pass.
   not read. Requirement and pairing remain unproven.
 - The load budget is a declared staged-byte ceiling, not the P3.2a admission
   and allocation contract.
+
+## Fix round after the independent audit (2026-12-28)
+
+The audit at `docs/review-2026/audit/p11-2026-12-28.md` returned PASS WITH
+FINDINGS (5 MED, 5 LOW). Per finding:
+
+| Finding | Fix | Proof |
+| --- | --- | --- |
+| F1 MED fail-open transaction | Every fallible step, including `record_identity`, now runs before `published.insert`; publish is the last, infallible step. | `a_late_identity_bookkeeping_failure_does_not_publish` (rewrite-in-place, restore mtime, second load -> `Identity`, store has no `second`, one staged buffer dropped) |
+| F2 MED no shard admission | `ArtifactStore::load_shards` reads each shard through its own held descriptor, joins by declared count/index, applies bindings and component declarations, stages each tensor from its own shard, re-verifies every descriptor, records every identity, then publishes one `AdmittedIdentity::Shards`. | `a_shard_set_is_admitted_as_one_artifact_from_its_own_files` (three real files, per-shard payloads); `a_shard_set_with_an_absent_component_fails_closed_with_its_identities` (three-file set labelled with component decls, missing component and missing shard typed, no staging) |
+| F3 MED companion not admissible | Companion parts are admitted through `load` as `AdmittedIdentity::WithCompanion`; `PreparedArtifact` keeps each part's tensors in that part's own frame and stages from that part's held descriptor. `ComponentTable::bound` is used by the load path; no offset is rebased. | `a_proven_multi_part_companion_is_admitted_as_one_identity` (two companion files, payloads from each file, base untouched, dependency Complete) |
+| F4 MED candidate identity | `CandidateRecord` carries `CandidateIdentity::{Single, Set}` with the full identity tuple(s). | `candidate_records_carry_their_identity_tuple` (single and shard-set) |
+| F5 MED digest not enforced | `verify_same` compares measured digests; `LoadRequest.expected_digest` requires a measured matching digest and fails closed on unmeasured or mismatch. | `verify_same_rejects_differing_measured_digests`, `an_expected_digest_requires_a_measured_whole_file_digest`, `an_expected_digest_mismatch_is_rejected_before_publish`, `a_matching_expected_digest_is_accepted_and_published` |
+| F6 LOW overclaim | The GGUF adapter text now states the bounded prefix may overlap the first body bytes; no body is decoded, hashed or interpreted and evidence stays sparse. The test is renamed to match. | `candidate_labelling_reads_a_bounded_prefix_without_a_digest` |
+| F7 LOW measure not verified | `measure_whole_file` verifies the held descriptor before and after the stream. | `measure_whole_file_refuses_a_descriptor_that_changed_before_the_stream` and the unit `artifact::tests::measure_whole_file_verifies_the_descriptor_after_the_stream` |
+| F8 LOW native trust boundary | Explicit contract in `src/artifact/native.rs` and the traceability gap: a bare native file trusts a caller-parsed directory; STRATA must use `from_strata`. | traceability gap line |
+| F9 LOW operator mapping | Explicit traceability gap: operator acceptance is P1.2a `Explicit operator capability matching` (task 1.2a.2); P1.1 maps DType only. | traceability row/gap |
+| F10 LOW one-part manifest | Multi-part manifests and base-declared `ComponentDecl::with_expected_parts` are enforced. | `a_proven_multi_part_companion_is_admitted_as_one_identity`, `a_companion_with_the_wrong_expected_index_is_refused` |
+
+No task box is ticked. Synthetic fixtures only; no owned model weight was
+fetched, read, loaded or run. The alpha.24 release note records the precise
+bounded-prefix wording at this head.
