@@ -434,9 +434,14 @@ fn generation_stops_once_the_last_token_is_known() {
     // asked for. Its logits are known after the prompt; no further step runs.
     assert_eq!(Session::new(&graph).generate(&[0], 1).unwrap(), vec![1]);
 
-    // Two new tokens need a third place in the state, which is not admitted.
+    // Two new tokens still fit: the last one is known after its step. The
+    // toy stream ends there; the same graph with the full state gives [1, 2].
+    assert_eq!(Session::new(&graph).generate(&[0], 2).unwrap(), vec![1, 2]);
+
+    // A third new token needs a step that holds three tokens, and the state
+    // admits two.
     let mut refused = Session::new(&graph);
-    let error = refused.generate(&[0], 2).unwrap_err();
+    let error = refused.generate(&[0], 3).unwrap_err();
     assert!(error.to_string().contains("admitted kv tokens"));
     assert!(refused.is_failed());
 }
@@ -458,8 +463,8 @@ fn a_token_with_no_column_in_the_primary_tensor_is_refused() {
     assert!(matches!(&error, GraphError::Plan(_)));
     assert!(error.to_string().contains("token 2 has no column"));
     assert!(session.is_failed());
-    // A token with a column is still scored: the first column's peak is 1.
-    assert_eq!(Session::new(&graph).generate(&[0], 1).unwrap(), vec![1]);
+    // A token with a column is still scored: the second column's first peak.
+    assert_eq!(Session::new(&graph).generate(&[1], 1).unwrap(), vec![1]);
 }
 
 #[test]

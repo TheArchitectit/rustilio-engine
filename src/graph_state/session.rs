@@ -46,11 +46,9 @@ pub struct Session<'g, 'b> {
 
 impl<'g, 'b> Session<'g, 'b> {
     pub fn new(graph: &'g PreparedGraph<'b>) -> Self {
-        let spec = graph.spec();
-        let plan = graph.state_plan();
         Self {
             graph,
-            state: RequestState::new(plan.kv_tokens),
+            state: RequestState::new(graph.state_plan().kv_tokens),
             failed: false,
         }
     }
