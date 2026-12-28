@@ -154,6 +154,20 @@ pub enum MatchError {
         backend: BackendKind,
         operators: Vec<&'static str>,
     },
+    /// The plan declares one backend kind and the backend is of another.
+    PlanKind {
+        tensor: String,
+        declared: BackendKind,
+        found: BackendKind,
+        operators: Vec<&'static str>,
+    },
+    /// The backend does not provide the kernel a matched operator is bound to.
+    Kernel {
+        tensor: String,
+        operator: &'static str,
+        kernel: Kernel,
+        backend: BackendKind,
+    },
 }
 
 impl MatchError {
@@ -161,7 +175,9 @@ impl MatchError {
         match self {
             Self::Dtype { tensor, .. }
             | Self::Shape { tensor, .. }
-            | Self::Backend { tensor, .. } => tensor,
+            | Self::Backend { tensor, .. }
+            | Self::PlanKind { tensor, .. }
+            | Self::Kernel { tensor, .. } => tensor,
         }
     }
 }
@@ -209,6 +225,29 @@ impl fmt::Display for MatchError {
                 "tensor {tensor}: no declared operator accepts backend {} (operators tried: {})",
                 backend.label(),
                 names(operators)
+            ),
+            Self::PlanKind {
+                tensor,
+                declared,
+                found,
+                operators,
+            } => write!(
+                out,
+                "tensor {tensor}: the plan declares backend kind {} but the backend is of kind {} (operators tried: {})",
+                declared.label(),
+                found.label(),
+                names(operators)
+            ),
+            Self::Kernel {
+                tensor,
+                operator,
+                kernel,
+                backend,
+            } => write!(
+                out,
+                "tensor {tensor}: operator {operator} is bound to kernel {}, which a backend of kind {} does not provide",
+                kernel.label(),
+                backend.label()
             ),
         }
     }

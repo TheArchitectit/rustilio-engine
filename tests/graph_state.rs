@@ -85,12 +85,12 @@ fn a_request_beyond_the_admitted_state_is_refused_before_execution() {
     let cpu = Cpu;
     let file = toy_file();
     let tight = GraphPlan {
-        state: model_terms(StatePlan::declared(2, 8, 4, 16, Term::known(0), 16)),
+        state: model_terms(StatePlan::declared(2, 8, 4, 16, Term::known(0), 32)),
         ..plan(&[F32_OP])
     };
     let graph = prepare(&cpu, &file.held, &file.view, &tight, &budget()).unwrap();
     // weights + kv (2 tokens) + recurrent + scratch + read-ahead + output
-    assert_eq!(graph.occupancy().total_bytes, 64 + 2 * 8 + 4 + 16 + 16);
+    assert_eq!(graph.occupancy().total_bytes, 64 + 2 * 8 + 4 + 16 + 32);
     assert!(file.held.bytes_read() > 0);
 
     let mut refused = Session::new(&graph);
@@ -114,6 +114,27 @@ fn each_tensor_dispatches_only_to_an_operator_covering_its_dtype() {
         ("block", DType::Q6K, vec![1, 256], q6k_block()),
     ];
     let file = graph_file(tensors);
+    if !cfg!(feature = "gguf") {
+        // Without the Q6_K kernel the quantized block is refused when the graph
+        // is prepared, before any weight byte is read.
+        let error = refusal(prepare(
+            &cpu,
+            &file.held,
+            &file.view,
+            &plan(&[F32_OP, Q6K_OP]),
+            &budget(),
+        ));
+        assert!(matches!(
+            &error,
+            GraphError::Match(MatchError::Kernel {
+                operator: "q6k-q8k",
+                ..
+            })
+        ));
+        assert!(error.to_string().contains("backend of kind cpu"));
+        assert_eq!(file.held.bytes_read(), 0);
+        return;
+    }
     let graph = prepare(
         &cpu,
         &file.held,
@@ -131,16 +152,9 @@ fn each_tensor_dispatches_only_to_an_operator_covering_its_dtype() {
     assert_eq!(dense, vec![0.0, 3.0, 0.0, 0.0]);
 
     let ones = vec![1.0f32; 256];
-    let quantized = graph.project("block", &ones);
-    if cfg!(feature = "gguf") {
-        let values = quantized.unwrap();
-        assert_eq!(values.len(), 1);
-        assert!((values[0] + 8192.0).abs() < 1.0, "got {}", values[0]);
-    } else {
-        let error = quantized.unwrap_err();
-        assert!(error.to_string().contains("backend"));
-        assert!(error.to_string().contains("q6k-q8k"));
-    }
+    let values = graph.project("block", &ones).unwrap();
+    assert_eq!(values.len(), 1);
+    assert!((values[0] + 8192.0).abs() < 1.0, "got {}", values[0]);
 }
 
 #[test]
@@ -215,23 +229,24 @@ fn a_backend_of_another_kind_than_the_plan_is_refused() {
         ..plan(&[F32_OP])
     };
     let error = refusal(prepare(&cpu, &file.held, &file.view, &device, &budget()));
-    let GraphError::Match(MatchError::Backend {
-        tensor, backend, ..
+    let GraphError::Match(MatchError::PlanKind {
+        tensor,
+        declared,
+        found,
+        ..
     }) = &error
     else {
         panic!("unexpected error: {error}")
     };
     assert_eq!(tensor.as_str(), "bigram");
-    assert_eq!(*backend, BackendKind::Cpu);
+    assert_eq!(*declared, BackendKind::Device);
+    assert_eq!(*found, BackendKind::Cpu);
+    assert!(error.to_string().contains("declares backend kind device"));
+    assert!(error.to_string().contains("backend is of kind cpu"));
     assert!(error.to_string().contains("dense-f32"));
     assert_eq!(file.held.bytes_read(), 0);
 
-    // The same host backend under a plan that declares a device kind: the
-    // kinds disagree, so the plan is refused before any operator is matched.
-    let device = GraphPlan {
-        backend: BackendKind::Device,
-        ..plan(&[F32_OP])
-    };
+    // A host backend under the same plan: both kinds are named again.
     let error = refusal(prepare(
         &HostBackend,
         &file.held,
@@ -241,8 +256,9 @@ fn a_backend_of_another_kind_than_the_plan_is_refused() {
     ));
     assert!(matches!(
         &error,
-        GraphError::Match(MatchError::Backend {
-            backend: BackendKind::Host,
+        GraphError::Match(MatchError::PlanKind {
+            declared: BackendKind::Device,
+            found: BackendKind::Host,
             ..
         })
     ));
@@ -301,7 +317,7 @@ fn an_over_budget_load_is_refused_before_reading_any_tensor_byte() {
     };
     assert_eq!(*limiting, "weights");
     // weights + kv + recurrent + scratch + read-ahead + output
-    let (kv, recurrent, scratch, read_ahead, output) = (64, 4, 16, 0, 16);
+    let (kv, recurrent, scratch, read_ahead, output) = (64, 4, 16, 0, 32);
     assert_eq!(
         *demand_bytes,
         64 + kv + recurrent + scratch + read_ahead + output
@@ -313,7 +329,7 @@ fn an_over_budget_load_is_refused_before_reading_any_tensor_byte() {
 fn an_unknown_demand_term_is_refused_before_reading_any_tensor_byte() {
     let cpu = Cpu;
     let file = toy_file();
-    let mut state = model_terms(StatePlan::declared(8, 8, 4, 16, Term::known(0), 16));
+    let mut state = model_terms(StatePlan::declared(8, 8, 4, 16, Term::known(0), 32));
     state.read_ahead = Term::Unknown("read-ahead window not declared");
     let unknown = GraphPlan {
         state,
@@ -333,13 +349,13 @@ fn an_unknown_demand_term_is_refused_before_reading_any_tensor_byte() {
 fn an_unknown_term_is_refused_even_when_the_load_is_also_over_budget() {
     let cpu = Cpu;
     let file = toy_file();
-    let mut state = model_terms(StatePlan::declared(8, 8, 4, 16, Term::known(0), 16));
+    let mut state = model_terms(StatePlan::declared(8, 8, 4, 16, Term::known(0), 32));
     state.engram = Term::Unknown("engram tables not declared");
     let unknown = GraphPlan {
         state,
         ..plan(&[F32_OP])
     };
-    // The declared demand alone, 164 B, already exceeds this budget.
+    // The declared demand alone, 180 B, already exceeds this budget.
     let tight = Budget {
         tier: Tier::Ram,
         usable_bytes: 100,
@@ -362,7 +378,7 @@ fn a_plan_that_leaves_a_model_term_undeclared_is_refused() {
     // `StatePlan::declared` states no sliding-window, engram, nextn or safety
     // term. None of them may be read as zero.
     let undeclared = GraphPlan {
-        state: StatePlan::declared(8, 8, 4, 16, Term::known(0), 16),
+        state: StatePlan::declared(8, 8, 4, 16, Term::known(0), 32),
         ..plan(&[F32_OP])
     };
     let error = refusal(prepare(
@@ -403,4 +419,120 @@ fn an_operator_bound_to_a_kernel_for_another_dtype_covers_nothing() {
     };
     assert_eq!(operators.as_slice(), &["mixed-up"]);
     assert_eq!(file.held.bytes_read(), 0);
+}
+
+#[test]
+fn generation_stops_once_the_last_token_is_known() {
+    let cpu = Cpu;
+    let file = toy_file();
+    let tight = GraphPlan {
+        state: model_terms(StatePlan::declared(2, 8, 4, 16, Term::known(0), 32)),
+        ..plan(&[F32_OP])
+    };
+    let graph = prepare(&cpu, &file.held, &file.view, &tight, &budget()).unwrap();
+    // One prompt token fills the first of two places, and one new token is
+    // asked for. Its logits are known after the prompt; no further step runs.
+    assert_eq!(Session::new(&graph).generate(&[0], 1).unwrap(), vec![1]);
+
+    // Two new tokens need a third place in the state, which is not admitted.
+    let mut refused = Session::new(&graph);
+    let error = refused.generate(&[0], 2).unwrap_err();
+    assert!(error.to_string().contains("admitted kv tokens"));
+    assert!(refused.is_failed());
+}
+
+#[test]
+fn a_token_with_no_column_in_the_primary_tensor_is_refused() {
+    let cpu = Cpu;
+    // Four tokens in the vocabulary, two columns in the projection. A token
+    // is never scored as an all-zero input.
+    let file = graph_file(vec![(
+        "bigram",
+        DType::F32,
+        vec![4, 2],
+        f32_bytes(&[0.0, 3.0, 0.0, 3.0, 0.0, 0.0, 0.0, 3.0]),
+    )]);
+    let graph = prepare_toy(&cpu, &file);
+    let mut session = Session::new(&graph);
+    let error = session.generate(&[2], 1).unwrap_err();
+    assert!(matches!(&error, GraphError::Plan(_)));
+    assert!(error.to_string().contains("token 2 has no column"));
+    assert!(session.is_failed());
+    // A token with a column is still scored: the first column's peak is 1.
+    assert_eq!(Session::new(&graph).generate(&[0], 1).unwrap(), vec![1]);
+}
+
+#[test]
+fn a_session_buffer_past_an_admitted_term_is_refused() {
+    let cpu = Cpu;
+    let file = toy_file();
+
+    // Two logit buffers of 16 B each; the plan admits one.
+    let thin = GraphPlan {
+        state: model_terms(StatePlan::declared(8, 8, 4, 16, Term::known(0), 16)),
+        ..plan(&[F32_OP])
+    };
+    let graph = prepare(&cpu, &file.held, &file.view, &thin, &budget()).unwrap();
+    let mut session = Session::new(&graph);
+    let error = session.prefill(&[0]).unwrap_err();
+    assert!(error.to_string().contains("admitted output term"));
+    assert!(session.last_logits().is_empty());
+
+    // The step's one-hot input needs 16 B of scratch; the plan admits 8.
+    let thin = GraphPlan {
+        state: model_terms(StatePlan::declared(8, 8, 4, 8, Term::known(0), 32)),
+        ..plan(&[F32_OP])
+    };
+    let graph = prepare(&cpu, &file.held, &file.view, &thin, &budget()).unwrap();
+    let mut session = Session::new(&graph);
+    let error = session.prefill(&[0]).unwrap_err();
+    assert!(error.to_string().contains("admitted scratch term"));
+    assert!(session.last_logits().is_empty());
+}
+
+#[test]
+fn a_demand_equal_to_the_budget_is_accepted_and_one_byte_more_is_refused() {
+    let cpu = Cpu;
+    let file = toy_file();
+    // weights 64 + kv 64 + recurrent 4 + scratch 16 + output 32
+    const DEMAND: u64 = 180;
+    let exact = Budget {
+        tier: Tier::Ram,
+        usable_bytes: DEMAND,
+        step_tokens: 16,
+    };
+    let graph = prepare(&cpu, &file.held, &file.view, &plan(&[F32_OP]), &exact).unwrap();
+    let occupancy = graph.occupancy();
+    assert_eq!(occupancy.total_bytes, DEMAND);
+    assert_eq!(occupancy.budget_bytes, DEMAND);
+    assert_eq!(occupancy.limiting, "weights");
+    assert_eq!(occupancy.step_tokens, 16);
+
+    let over = Budget {
+        tier: Tier::Ram,
+        usable_bytes: DEMAND + 1,
+        step_tokens: 16,
+    };
+    prepare(&cpu, &file.held, &file.view, &plan(&[F32_OP]), &over).unwrap();
+
+    let under = Budget {
+        tier: Tier::Ram,
+        usable_bytes: DEMAND - 1,
+        step_tokens: 16,
+    };
+    let error = refusal(prepare(
+        &cpu,
+        &file.held,
+        &file.view,
+        &plan(&[F32_OP]),
+        &under,
+    ));
+    assert!(matches!(
+        &error,
+        GraphError::Admission(AdmissionError::OverBudget {
+            demand_bytes: DEMAND,
+            budget_bytes: b,
+            ..
+        }) if *b == DEMAND - 1
+    ));
 }

@@ -7,6 +7,16 @@
 use crate::graph_state::capability::{BackendKind, Kernel, MatchError};
 use crate::{Backend, Error, Matrix, Result};
 
+/// Whether the backend provides a kernel. A kernel is never substituted.
+pub fn kernel_available(backend: &dyn Backend, kernel: Kernel) -> bool {
+    match kernel {
+        Kernel::F32Matvec => true,
+        Kernel::Q6KQ8KMatvec => {
+            backend.kind() == BackendKind::Cpu && backend.supports_q6k_q8k()
+        }
+    }
+}
+
 /// Project one matched weight block against `input`.
 pub fn project(
     backend: &dyn Backend,
@@ -32,7 +42,7 @@ pub fn project(
             backend.matvec(Matrix::new(rows, cols, &values)?, input)
         }
         Kernel::Q6KQ8KMatvec => {
-            if backend.kind() != BackendKind::Cpu || !backend.supports_q6k_q8k() {
+            if !kernel_available(backend, kernel) {
                 return Err(refused_backend(tensor, operator, backend));
             }
             backend.matvec_q6k_q8k(rows, cols, packed, input)
