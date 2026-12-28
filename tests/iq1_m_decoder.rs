@@ -376,9 +376,9 @@ fn structured_block_follows_the_reference_arithmetic() {
         let dl1 = (2 * ib + 1) as f32;
         let dl2 = (2 * (7 - ib) + 1) as f32;
         let delta = if ib % 2 == 1 { -IQ1S_DELTA } else { IQ1S_DELTA };
-        for l in 0..4 {
+        for (l, row) in ROWS.iter().enumerate() {
             let dl = if l < 2 { dl1 } else { dl2 };
-            for (j, &magnitude) in ROWS[l].iter().enumerate() {
+            for (j, &magnitude) in row.iter().enumerate() {
                 let expected = dl * (f32::from(magnitude) + delta);
                 let at = 32 * ib + 8 * l + j;
                 assert_eq!(

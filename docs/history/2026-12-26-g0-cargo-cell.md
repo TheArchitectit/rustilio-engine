@@ -98,10 +98,10 @@ preflight_bin_test -- --ignored`:
 
 ```text
 fixture = CUDA 13.1 (libnvrtc.so):
-  real_pin_compiles_to_pinned_selection ............ ok
+  real_pin_compiles_to_pinned_selection ... ok
   real_discovery_compiles_to_discovered_selection .. ok
 fixture = CUDA 12.4 (libnvrtc.so.12):
-  real_pin_compiles_to_pinned_selection ............ ok
+  real_pin_compiles_to_pinned_selection ... ok
   real_discovery_compiles_to_discovered_selection .. FAILED
     selected was libnvrtc.so.13.1.115, fixture was libnvrtc.so.12.4.127
 ```

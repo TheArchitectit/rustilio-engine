@@ -137,8 +137,8 @@ fn q3_k_decodes_scales_and_the_high_mask_term() {
 fn q3_k_scale_shuffle_matches_the_documented_packing() {
     // scales = 0..16: every value fits the low nibble alone.
     let mut raw = [0u8; 12];
-    for b in 0..8 {
-        raw[b] = b as u8 | (((b + 8) as u8) << 4);
+    for (b, byte) in raw[..8].iter_mut().enumerate() {
+        *byte = b as u8 | (((b + 8) as u8) << 4);
     }
     let expected: Vec<i8> = (0..16).collect();
     assert_eq!(unpack_q3_k_scales(&raw).to_vec(), expected);
