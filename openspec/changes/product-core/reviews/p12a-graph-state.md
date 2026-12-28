@@ -12,6 +12,7 @@ reviewer named beside it.
 | --- | --- | --- | --- |
 | 1 | `4124b8d0b2fbb57e670b7146d96c7f849980568c` | PASS WITH FINDINGS: one MEDIUM, two LOW/MEDIUM, two LOW | none |
 | 2 | `e432713423fbb68581f95b0a5299f18206a29eaa` | PASS WITH FINDINGS: two LOW, on the record only | none after `4890094` |
+| 3 | `cb014b42f2ee9fb077b4aafda7de45b55e64084d` | PASS WITH FINDINGS: thirteen | none after `a920b67` |
 
 The code under review in round 2 is at
 `3dfd110c859374e2f5bd9039beac39677266d065`. The commit `e432713` above it
@@ -52,7 +53,40 @@ findings, both LOW and both on the record:
 
 Both are closed at
 `48900947239f7d678ba451eb3dc543f445c977d3`. That commit changes the record
-only. No source or test file changes after `3dfd110`.
+only. No source or test file changed between `3dfd110` and `cb014b4`.
+
+### Round 3, at `cb014b4`
+
+The code under review is unchanged since round 2. The reviewer reported
+thirteen findings:
+
+- **Code.** A step held two logit buffers against an output term that admitted
+  one. The step's activation input was never checked against the admitted
+  scratch term. Generation always ran one step more than the tokens it
+  returned. A token past the primary tensor's column count was scored as an
+  all-zero input. A quantized tensor was read before its kernel refused it at
+  execution. Adjacent fields of the weights digest could run together. The
+  refusal of a backend of another kind named no operator that accepts the
+  backend.
+- **Record.** `Budget.step_tokens` derived no term and the record did not say
+  so. The limiting term reported is the largest term, which the contract does
+  not define. No test held the inclusive budget boundary. The gate capture
+  said later commits change one design sentence only. The record placed two
+  declarations in a module that only re-exports them. The design text listed a
+  `dtypes` field that the operator declaration does not have.
+
+The reviewer refused the partition on the claim ledger and returned it to the
+holder. The battery passes at
+`df51e174ce1bbe578c65eaf19ba6210b9b5215cf`: 17 graph-state tests in each of
+the two builds, and 144 result lines in the capture. That head changes the
+code and the tests; the four battery runs before it failed and stay in the
+record. The record, the gate capture, the design text and the traceability map
+are corrected at
+`a920b6704ca06c7d57db73390ad7d02db993fccd`, which changes no source or test
+file. Two findings are closed as stated limits, not as changes: `step_tokens`
+still derives no term, and the limiting term is still the largest term. The
+record says both, and the record lists four further limits that the review
+brought to light.
 
 ## What the reviews do not cover
 
