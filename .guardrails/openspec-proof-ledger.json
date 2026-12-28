@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-28T14:47:35Z",
+ "generated": "2026-12-28T19:51:29Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -54,7 +54,7 @@
     "sources": [
      {
       "path": ".github/workflows/gates.yml",
-      "sha256": "4fccf38f78422fa11ff6f8134ca156debad1d8516aa91436556aeeb007c98443",
+      "sha256": "b982e209b14b60b7b8260e3cd61d21b2693b3406e871289251b3a427439565f2",
       "lines": [
        1
       ]
@@ -68,18 +68,18 @@
      },
      {
       "path": "scripts/run-aiggp-gates.sh",
-      "sha256": "9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957",
+      "sha256": "ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e",
       "lines": [
        2
       ]
      },
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "59e5f36863fa2309c90c90d8ba43ffb86d013b038800e9df23cf288a846c8fe3",
+      "sha256": "9f4b91dd0702bafe701af7cba021d428fc86eb09dba3f16e2bf9454402bba876",
       "lines": [
        1,
        116,
-       152
+       159
       ]
      }
     ]
@@ -96,14 +96,14 @@
      },
      {
       "path": "scripts/run-aiggp-gates.sh",
-      "sha256": "9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957",
+      "sha256": "ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e",
       "lines": [
        2
       ]
      },
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "59e5f36863fa2309c90c90d8ba43ffb86d013b038800e9df23cf288a846c8fe3",
+      "sha256": "9f4b91dd0702bafe701af7cba021d428fc86eb09dba3f16e2bf9454402bba876",
       "lines": [
        1,
        101
@@ -123,14 +123,14 @@
      },
      {
       "path": "scripts/run-aiggp-gates.sh",
-      "sha256": "9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957",
+      "sha256": "ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e",
       "lines": [
        2
       ]
      },
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "59e5f36863fa2309c90c90d8ba43ffb86d013b038800e9df23cf288a846c8fe3",
+      "sha256": "9f4b91dd0702bafe701af7cba021d428fc86eb09dba3f16e2bf9454402bba876",
       "lines": [
        1,
        75
@@ -143,7 +143,7 @@
     "sources": [
      {
       "path": "tests/fleet_image_policy.rs",
-      "sha256": "a02f5e73f049250685f4dadbdd4652da92bbe9ffee3e6d65f31e5ec4d6d10953",
+      "sha256": "ee419e858b519509c15a6ddfcb4b0469854389baec71440b03d2acc07fbcb9f5",
       "lines": [
        1
       ]
@@ -155,12 +155,16 @@
     "sources": [
      {
       "path": "scripts/run-aiggp-gates.sh",
-      "sha256": "9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957",
+      "sha256": "ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e",
       "lines": [
        2
       ]
      }
     ]
+   },
+   "gate-wire-06": {
+    "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
+    "sources": []
    }
   },
   "alpha-releases": {
@@ -456,7 +460,7 @@
      },
      {
       "path": "tests/artifact_lifecycle.rs",
-      "sha256": "752bd7d4ecf9eead156b5f1b93c5b790c8633c7c71280d8d5ea515fd7a949a74",
+      "sha256": "0af88ef6a22a86bafaca4a8c1137dafb8b3c49b23234263040b645aa26ade1fa",
       "lines": [
        1
       ]
@@ -489,7 +493,7 @@
      },
      {
       "path": "tests/artifact_lifecycle.rs",
-      "sha256": "752bd7d4ecf9eead156b5f1b93c5b790c8633c7c71280d8d5ea515fd7a949a74",
+      "sha256": "0af88ef6a22a86bafaca4a8c1137dafb8b3c49b23234263040b645aa26ade1fa",
       "lines": [
        1
       ]
@@ -529,7 +533,7 @@
      },
      {
       "path": "tests/artifact_lifecycle.rs",
-      "sha256": "752bd7d4ecf9eead156b5f1b93c5b790c8633c7c71280d8d5ea515fd7a949a74",
+      "sha256": "0af88ef6a22a86bafaca4a8c1137dafb8b3c49b23234263040b645aa26ade1fa",
       "lines": [
        1
       ]
@@ -555,7 +559,7 @@
      },
      {
       "path": "tests/artifact_lifecycle.rs",
-      "sha256": "752bd7d4ecf9eead156b5f1b93c5b790c8633c7c71280d8d5ea515fd7a949a74",
+      "sha256": "0af88ef6a22a86bafaca4a8c1137dafb8b3c49b23234263040b645aa26ade1fa",
       "lines": [
        1
       ]
@@ -1273,6 +1277,20 @@
     "spec": "openspec/changes/product-core/specs/graph-state/spec.md",
     "sources": [
      {
+      "path": "src/graph_state/graph.rs",
+      "sha256": "8057869ecf29074b8edf35700075a67b94e06d85f523c61d237b887bdf50603a",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/graph_state/session.rs",
+      "sha256": "96bf6cfd0ee76e6665b3be5046666009ddd7a4449d72b79b3642f0dc60225ce2",
+      "lines": [
+       1
+      ]
+     },
+     {
       "path": "src/qwen35_block.rs",
       "sha256": "63ebd37c032cd42280bbb02b014c1442b5da38e80f752e6afd6f01087e92780c",
       "lines": [
@@ -1306,12 +1324,26 @@
       "lines": [
        1
       ]
+     },
+     {
+      "path": "tests/graph_state.rs",
+      "sha256": "c5ea2dc6b5cdba704e38ec45da0265da552ad049fb009a09257c4570f622fc47",
+      "lines": [
+       1
+      ]
      }
     ]
    },
    "product-core-07": {
     "spec": "openspec/changes/product-core/specs/graph-state/spec.md",
     "sources": [
+     {
+      "path": "src/graph_state/capability.rs",
+      "sha256": "cd3faad984022c62d282bc6ef5ca06c7e81576f49a30da3c37b0b88bd8ea67cc",
+      "lines": [
+       1
+      ]
+     },
      {
       "path": "src/qwen35_block.rs",
       "sha256": "63ebd37c032cd42280bbb02b014c1442b5da38e80f752e6afd6f01087e92780c",
@@ -1336,6 +1368,13 @@
      {
       "path": "src/qwen35_operators.rs",
       "sha256": "e447df9d9710d0c6e437ae020422a3e04f403a10f1da1c3abe1ad1abeb185a10",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/graph_state.rs",
+      "sha256": "c5ea2dc6b5cdba704e38ec45da0265da552ad049fb009a09257c4570f622fc47",
       "lines": [
        1
       ]
@@ -1941,42 +1980,43 @@
     "sources": [
      {
       "path": "scripts/check-local.sh",
-      "sha256": "eb28dcde316c83343a41810e7500c8cc28d6a6c6524a1b7018dfd822788f8133",
+      "sha256": "318d0bff695aeafbc8967f1362fa30bfcbe01e2f6cd9c264c0016119d4ea3fb7",
       "lines": [
        2
       ]
      },
      {
       "path": "scripts/rebuild.py",
-      "sha256": "e9dae12ff19847d2409dff8ae72a344c1763002a0fb0220eb3571bd721ac4990",
+      "sha256": "288eb81647938dd8374c4fd70ec9a365d4a8b9c8cad880d6f55cf89c06b0eb1c",
       "lines": [
        2
       ]
      },
      {
       "path": "tests/test_rebuild.py",
-      "sha256": "fff19b9cc142fdb6fe8fd0ba3c2d9a907522fbcf008bd75f77333e8edd04fb67",
+      "sha256": "3caa24b6c1c96963979b48be3f61f00e546e27b707ed7871b4de4f568ef81b1c",
       "lines": [
        1,
        60,
        134,
        165,
-       177,
-       191,
-       203,
-       217,
-       232,
-       244,
-       258,
-       273,
-       287,
-       302,
-       316,
-       328,
-       344,
-       356,
-       364,
-       381
+       182,
+       194,
+       208,
+       220,
+       234,
+       249,
+       261,
+       275,
+       290,
+       304,
+       319,
+       333,
+       345,
+       361,
+       373,
+       381,
+       398
       ]
      }
     ]
@@ -2228,7 +2268,7 @@
     "sources": [
      {
       "path": "src/lib.rs",
-      "sha256": "cbb0e15007796844b0d13b69fee83b6adf24ca0d6af3d6c65b23827da632680e",
+      "sha256": "73bbbd1bde097e8d70fa7ab998c8b5004c95670a6915215ca3d9e67aa04c4e32",
       "lines": [
        1
       ]
@@ -2691,8 +2731,8 @@
   }
  },
  "summary": {
-  "total": 257,
+  "total": 258,
   "proven": 128,
-  "unproven": 129
+  "unproven": 130
  }
 }

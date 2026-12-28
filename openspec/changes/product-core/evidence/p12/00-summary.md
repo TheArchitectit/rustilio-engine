@@ -7,7 +7,8 @@ Four rounds of independent review are recorded in
 `../../reviews/p12a-graph-state.md`; each returned PASS WITH FINDINGS, and
 every finding is closed at or before `a6bdee1`. The partition is
 accepted on the claim ledger at that commit; the post-commit audit is
-pending. No task box is ticked here.
+pending. No task box is ticked by the writer; the post-commit audit owns
+the ticks.
 **Safety:** CPU only. No GPU, CUDA module, device, driver or model file is
 touched. Every fixture is synthetic and built by the test process; no owned
 weight body is fetched, read, loaded or run. No performance, device, fit,
@@ -292,5 +293,5 @@ perturbs nothing, an unsupported dtype or backend returns a typed error naming
 tensor and operators, and an over-budget or unknown-term load is refused
 before any allocation. The independent reviews are recorded in
 `../../reviews/p12a-graph-state.md`; the partition is accepted on the claim
-ledger at `a6bdee1ee5d16a5cb1274481e6ba28ba5e91a8cf`, and the post-commit
-audit is still pending.
+ledger at `a6bdee1ee5d16a5cb1274481e6ba28ba5e91a8cf`. The post-commit audit
+is recorded in `docs/review-2026/audit/p12a-2026-12-28.md`.
