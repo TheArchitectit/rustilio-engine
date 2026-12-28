@@ -11,6 +11,7 @@ Entry to P2: P0 baseline, P1.1 artifact identity, P1.2 immutable model versus re
 | P2.1b | JSON/SSE differential matrix, API and SDK limits | P2.1a | protocol writer | client auditor | 1.5 days | One corpus normalizes equal across transports; pinned SDK matrix reads both modes |
 | P2.2a | Session isolation and observed cancellation | P1.2, P2.1b | runtime writer | concurrency auditor | 2 days | Two sessions, two graphs, exact independent outputs; cancel yields no success and no next decode |
 | P2.2b | Bounded admission, backpressure and scheduler | P2.2a, admission contract | scheduler writer | resource auditor | 2 days | Queue and budget bounds reject before allocation; next request succeeds after overload |
+| P2.2c | Explicit host exposure: scope, credential and allowlist (near-term) | P2.2a | runtime writer | network exposure auditor | 1.5 days | Loopback stays the default; one declared scope admits only its clients behind the credential and `Host` allowlist; an unresolvable scope refuses to start |
 
 The owner executes and records; the named reviewer is a separate session that re-runs the gate and reads artifacts. Roles are not assignments.
 
@@ -19,6 +20,7 @@ The owner executes and records; the named reviewer is a separate session that re
 - P2.1b next: JSON and SSE must share one tested event sequence before lifecycle failures are classified.
 - P2.2a next: cancellation and isolation are per-session facts, independent of queue policy.
 - P2.2b last: admission needs the resource contract and a trustworthy cancel/release path.
+- P2.2c after P2.2a: exposure reuses the session and terminal-outcome contract, and an exposed listener must not precede a trustworthy cancel/release path. It is owner-prioritized near-term (2026-12-28) so an external client can be tested against the server.
 
 ## Rollback and evidence
 Each sub-sprint is reversible on its own. P2.2b ships behind a default-off scheduler switch with the verified serial handler retained. A red gate reverts that sub-sprint only, records `NOT_RUN` with the blocker, and never weakens a gate to green. Evidence is a QA note naming the pinned pack identity, template/tokenizer revisions, commands, raw outputs, oracle hashes and reviewed head; no model, SDK or credential bytes enter the repository.
