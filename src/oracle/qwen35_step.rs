@@ -53,12 +53,46 @@ impl State {
     }
 }
 
+/// The sizes in one layer after a token was evaluated: the root mean square
+/// of the residual stream before the layer, of the layer's own branch and of
+/// its feed-forward block. A diagnostic of the oracle's own state; it changes
+/// no arithmetic.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayerTrace {
+    pub layer: usize,
+    pub hidden: f32,
+    pub branch: f32,
+    pub feed_forward: f32,
+}
+
+/// The trace of one evaluated token: its embedding, the layers in order, and
+/// the normed hidden state the head reads.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Trace {
+    pub token: u32,
+    pub position: u32,
+    pub embedding: f32,
+    pub layers: Vec<LayerTrace>,
+    pub normed: f32,
+}
+
 /// Evaluate `token` at the next position and return the logits that follow it.
 pub fn step(
     model: &Model,
     state: &mut State,
     token: u32,
     threads: usize,
+) -> Result<Vec<f32>, String> {
+    step_traced(model, state, token, threads, None)
+}
+
+/// The same step, with the sizes of the state written to `trace` when asked.
+pub fn step_traced(
+    model: &Model,
+    state: &mut State,
+    token: u32,
+    threads: usize,
+    mut trace: Option<&mut Vec<Trace>>,
 ) -> Result<Vec<f32>, String> {
     let config = &model.config;
     if state.position as usize >= config.context_length {
@@ -73,7 +107,16 @@ pub fn step(
     let eps = config.rms_epsilon;
     let position = state.position;
     let mut hidden = model.embed(token)?;
+    let mut layers = Vec::with_capacity(model.layers.len());
+    let mut traced = Trace {
+        token,
+        position,
+        embedding: root_mean_square(&hidden),
+        layers: Vec::new(),
+        normed: 0.0,
+    };
     for (layer, layer_state) in model.layers.iter().zip(&mut state.layers) {
+        let before = root_mean_square(&hidden);
         let attention = match (layer, &mut *layer_state) {
             (Layer::Attention(weights), LayerState::Attention { keys, values }) => {
                 attention(weights, keys, values, &hidden, position, config, threads)?
@@ -99,11 +142,31 @@ pub fn step(
             ),
         };
         let wide = feed_forward(norm, gate, up, down, &hidden, eps, threads)?;
+        layers.push(LayerTrace {
+            layer: layers.len(),
+            hidden: before,
+            branch: root_mean_square(&attention),
+            feed_forward: root_mean_square(&wide),
+        });
         add(&mut hidden, &wide);
     }
     state.position = position + 1;
     let normed = rms_norm(&hidden, &model.output_norm, eps);
+    traced.normed = root_mean_square(&normed);
+    traced.layers = layers;
+    if let Some(trace) = trace.as_deref_mut() {
+        trace.push(traced);
+    }
     model.logits(&normed, threads)
+}
+
+/// The root mean square of the values.
+fn root_mean_square(x: &[f32]) -> f32 {
+    let mut sum = 0.0_f64;
+    for &value in x {
+        sum += f64::from(value) * f64::from(value);
+    }
+    (sum / x.len().max(1) as f64).sqrt() as f32
 }
 
 /// `x += y`.
