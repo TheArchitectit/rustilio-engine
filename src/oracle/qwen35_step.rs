@@ -295,15 +295,12 @@ fn recurrent(
         }
         None => None,
     };
-    let (input, gate) = match (weights.fused_z, separate) {
-        (true, _) => {
-            let (input, z) = mixed.split_at(conv_dim);
-            (input, z)
-        }
-        (false, Some(z)) => (&mixed[..conv_dim], z.as_slice()),
-        (false, None) => {
-            return Err("a linear-attention layer without its gate".to_string());
-        }
+    let input = &mixed[..conv_dim];
+    let gate: &[f32] = match weights.fused_z {
+        true => &mixed[conv_dim..],
+        false => separate
+            .as_deref()
+            .ok_or_else(|| "a linear-attention layer without its gate".to_string())?,
     };
     let gates = project_gates(weights, &normed, threads)?;
     let mut conv_out = convolve(weights, conv, input, kernel);
