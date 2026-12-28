@@ -139,8 +139,10 @@ impl Codec {
         }
         let values = match self {
             Self::F32 => raw
-                .chunks_exact(4)
-                .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|b| f32::from_le_bytes(*b))
                 .collect::<Vec<f32>>(),
             Self::Q8_0 => {
                 let mut out = Vec::with_capacity(cols);

@@ -303,7 +303,7 @@ fn a_two_block_row_decodes_block_by_block() {
     row.extend_from_slice(&a);
     row.extend_from_slice(&b);
     let mut decoded = Vec::new();
-    for block in row.chunks_exact(Q4_K_BLOCK_BYTES) {
+    for block in row.as_chunks::<Q4_K_BLOCK_BYTES>().0 {
         decoded.extend(decode_q4_k(block).expect("row block"));
     }
 
