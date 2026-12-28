@@ -5,7 +5,8 @@
 
 use rustilio_engine::artifact::{
     AdmittedIdentity, ArtifactAdapter, ArtifactStore, ArtifactView, CandidateIdentity,
-    CompanionInput, CompanionManifest, CompanionPart, Completeness, ComponentDecl, Coverage, DType,
+    CandidateLabel, CompanionInput, CompanionManifest, CompanionPart, Completeness, ComponentDecl,
+    Coverage, DType,
     DependencyState, DescriptorStager, DigestState, EvidenceState, FileIdentity, FileLabel,
     GgufAdapter, HeldArtifact, IngestError, LabelKind, LoadRequest, MetaValue, NativeAdapter,
     NativeDirectory, NativeTensorDecl, PartRole, Requirement, ShardDescriptor, ShardInput,
@@ -1347,7 +1348,14 @@ fn a_late_identity_bookkeeping_failure_does_not_publish() {
     let dir = unique_dir("late-identity");
     let bytes = gguf_bytes(&[], &[simple_f32_tensor("a")]);
     let path = write_file(&dir, "model-F32.gguf", &bytes);
-    let first = HeldArtifact::open(&path).unwrap();
+    let whole = CandidateLabel {
+        completeness: Completeness::Complete,
+        reasons: Vec::new(),
+        evidence: EvidenceState::SparseHeader,
+        dependency: DependencyState::Complete,
+    };
+    let mut first = HeldArtifact::open(&path).unwrap();
+    first.measure_whole_file(&whole).unwrap();
     let mut store = ArtifactStore::new();
     store
         .load(
@@ -1358,9 +1366,12 @@ fn a_late_identity_bookkeeping_failure_does_not_publish() {
         .unwrap();
     assert!(store.published("first").is_some());
 
-    // Rewrite in place with the same length and restore mtime. The ctime
-    // necessarily changes; the second load stages successfully and only fails
-    // at the final identity bookkeeping.
+    // Rewrite in place with the same length and restore mtime. A filesystem
+    // that timestamps the change catches it at ctime; a coarse-timestamp one
+    // reports the restored mtime as the new ctime and hides it, which is why
+    // both handles carry a measured whole-file digest — that field is content
+    // derived and cannot be restored. The second load stages successfully and
+    // fails only at the final identity bookkeeping.
     let original_mtime = first.identity().mtime;
     {
         let file = OpenOptions::new().write(true).open(&path).unwrap();
@@ -1374,7 +1385,12 @@ fn a_late_identity_bookkeeping_failure_does_not_publish() {
         )
         .unwrap();
     }
-    let second = HeldArtifact::open(&path).unwrap();
+    let mut second = HeldArtifact::open(&path).unwrap();
+    second.measure_whole_file(&whole).unwrap();
+    assert_ne!(
+        first.identity().digest, second.identity().digest,
+        "the rewritten bytes must measure differently"
+    );
     assert_eq!(first.identity().len, second.identity().len);
     assert_eq!(first.identity().mtime, second.identity().mtime);
     let drops = Arc::new(AtomicUsize::new(0));
