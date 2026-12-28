@@ -313,3 +313,47 @@ threshold; it sets the order in which the already-specified work consumes
 models. The prior D-LI-02 record remains as superseded history. The registry
 amendment that retires the SL-0006 blocker lands with the decision that
 justifies it; `next` is re-read before any slice is claimed.
+
+## 10. Owner record: the cell of the P5.1a window (2026-12-28)
+
+**Status:** owner values recorded as given. This entry authorizes one
+supervised window for the device facts of task P5.1a. It authorizes no model
+step, makes no qualification, performance, quality or support claim, and
+ticks no task box.
+**Owner:** engineering owner, this session, on the human's answers of
+2026-12-28. The human was asked for each value below and supplied it; the
+writer recorded the answers without strengthening, weakening or extending
+them.
+**Recorded:** 2026-12-28.
+**Window:** the device steps of partition PT-0014 (slice SL-0015) on that
+day. The entry expires when those steps end and does not transfer to a later
+window.
+
+### 10.1 The values
+
+- **Cell.** The cell of this window is the early-testing cell of O-REV-11
+  (`docs/qa/2026-12-27-ga107m-early-cell.md`), a 4 GiB laptop GPU that runs
+  inside the disposable single-GPU guest. The 16 GiB Ada product-qualification
+  cell of D-LI-05 is not available and is not substituted: its qualification
+  rows stay `NOT_RUN`. A result of this window is a fact about the
+  early-testing cell and is never credited to the Ada cell (D-REV-3).
+- **Supervision.** The human is physically present at the cell for the window
+  and holds the power-cycle authority. Agents of the engineering owner operate
+  under that supervision; an agent does not replace the person present. No
+  reboot, shutdown or power action is run by an agent.
+- **Recovery rows.** Independent power recovery and restart alerts are waived
+  by the owner for this window only. Both rows are recorded as waived, never
+  as passing. The runtime watchdog is checked again at the start of the
+  window.
+- **Driver arm.** The stock arm is `NOT_RUN` in this window: the cell's GPU is
+  assigned to the guest, and the guest runs the alternate driver. The device
+  facts of the window come from that guest and are labelled as
+  alternate-driver facts. Neither arm receives a qualification pass from this
+  window, and the HOLD of D-LI-07 is not cleared.
+
+### 10.2 What this entry does not do
+
+It changes no threshold, corpus, tolerance, candidate or contract. It does not
+amend D-LI-05 for any other window, does not authorize a model run or a
+download, and is not a measurement. Where this window has no value for a
+required field, the cell note records `BLOCKED: architect input` for it.
