@@ -112,7 +112,32 @@ class WorkBranchPolicy(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn("refs/heads/" + name, self.remote_heads())
 
-    def test_moved_or_mistyped_branch_is_kept(self):
+    def test_set_claim_branch_is_live_until_its_claim_is_released(self):
+        # An integration claim names its branch with the set id, not a partition id.
+        name = "work/" + TODAY + "-sl-0006-" + HANDLE
+        tip = self.branch(name)
+        (self.client / "claim-state.json").write_text(
+            json.dumps({"SL-0006": {"state": "in_review", "claim": HANDLE}}))
+        code, findings, report = self.gate()
+        self.assertEqual((code, findings), (0, []), report)
+        self.assertIn("1 open with a live claim", report)
+        (self.client / "claim-state.json").write_text(
+            json.dumps({"SL-0006": {"state": "claimed", "claim": HANDLE}}))
+        refused = retire(self.client, name, tip, "--abandon")
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("SL-0006 is claimed", refused.stderr)
+        (self.client / "claim-state.json").write_text(
+            json.dumps({"SL-0006": {"state": "proposed", "claim": None}}))
+        done = retire(self.client, name, tip, "--abandon")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("refs/heads/" + name, self.remote_heads())
+
+    def test_other_dated_labels_are_plain_work_not_claims(self):
+        # Only a partition (PT) or set (SL) id makes a name a claim branch.
+        self.branch("work/" + TODAY + "-manifest-0001-" + HANDLE)
+        code, findings, report = self.gate()
+        self.assertEqual((code, findings), (0, []), report)
+        self.assertIn("work-branches OK — 1 checked; 0 open with a live claim", report)
         tip = self.branch("work/2026-01-01-docs")
         other = "0" * 40
         for name, sha in (("work/2026-01-01-docs", other), ("main", tip),

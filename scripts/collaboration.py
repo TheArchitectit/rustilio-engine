@@ -83,6 +83,15 @@ def json_protocol(operation, tool, *args):
     return emit(operation, 0, data={"status": value})
 
 
+def ledger_status(unit):
+    """One set's ledger state, in the same envelope a partition status uses."""
+    value = read_json("slice_ledger.py", "status", unit, "--json")
+    state = value.get(unit) if isinstance(value, dict) else None
+    if not isinstance(state, dict):
+        raise Failure(1, "the slice ledger has no state for " + unit)
+    return emit("status", 0, data={"status": state})
+
+
 def claim_file(root, unit):
     path = Path(git(root, "rev-parse", "--git-path", "slice-claims/" + unit))
     return path if path.is_absolute() else root / path
@@ -216,6 +225,12 @@ def main(argv=None):
             return (invoke(operation, [sys.executable, "-B", str(SOURCE / "slice_partitions.py"), "next"])
                     if args.human else json_protocol(operation, "slice_partitions.py", "next", "--json"))
         if operation == "status":
+            if args.unit and args.unit.startswith("SL-"):
+                # A set lives in the shared slice ledger, not the partition registry.
+                if args.human:
+                    return invoke(operation, [sys.executable, "-B", str(SOURCE / "slice_ledger.py"),
+                                             "status", args.unit])
+                return ledger_status(args.unit)
             if args.human:
                 command = [sys.executable, "-B", str(SOURCE / (
                     "slice_partitions.py" if args.unit else "slice_status.py"))]

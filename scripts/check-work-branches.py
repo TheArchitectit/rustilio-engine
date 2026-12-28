@@ -30,7 +30,9 @@ from pathlib import Path
 
 GATE = "work-branches"
 DATED = re.compile(r"^work/(\d{4}-\d{2}-\d{2})-([a-z0-9][a-z0-9-]*)$")
-CLAIMED = re.compile(r"^(?:.*-)?([a-z]+)-(\d{4})-([0-9a-f]{12})$")
+# Only a partition (PT) or set (SL) claim names a branch this way; other
+# labels are plain dated work even when they end in digits.
+CLAIMED = re.compile(r"^(?:.*-)?(sl|pt)-(\d{4})-([0-9a-f]{12})$")
 LIVE = ("claimed", "in_review", "blocked")
 DEFAULT_STALE_DAYS = 10
 
