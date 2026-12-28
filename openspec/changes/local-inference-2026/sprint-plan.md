@@ -124,6 +124,25 @@ contract records it — consistent with the ratified H-DD-01 daily fit (8k) and
 the 32k stress tier. P2.1 and P2.2 are unblocked on this decision; their other
 dependencies (P1.2, SL-0011's acceptance) stand.
 
+**D-LI-02 candidate record (2026-12-28)** — Two further open-GGUF models are
+prepped as possible future graphs and are recorded against D-LI-02 so a later
+decision is made against written facts:
+[`docs/MODEL-CANDIDATES.md`](../../../docs/MODEL-CANDIDATES.md). Bienenelfe-Mini
+(11.9B/0.65B active, `bienenelfe1`, 262K) and MiniCPM5-15B-A2.5B
+(15B/2.5B active, 524K, with a published DSpark drafter sidecar). This is a
+record, not a substitution and not a ratification: D-LI-02 keeps its standing
+default of Qwen4 primary with Muse preferred second, and no substitution happens
+without a separate owner decision. The shortlist's own caveat is adopted as
+written — either candidate inserts a second graph ahead of where this roadmap
+puts one, which is P6.2a after the one-model P6.1. Two constraints travel with
+the candidates and are binding if either is ever picked: Bienenelfe-Mini is
+research-only on its model card and must not be shipped in anything, and the
+publisher's MiniCPM5 GGUF conversions need their own identity and parity check
+(their BF16 GGUF matched the native checkpoint at 387/589 sampled positions).
+No slice, task, requirement text, gate or work authorization is created by this
+note, and no model run, download or adapter work is authorized by it. The
+active test remains the staged Qwen3.8 2B Q6_K path.
+
 An undecided gate is not a yes. Its default is the conservative outcome, and a
 blocked row stays NOT_RUN with an owner. BLOCKED is workflow status only: a gate
 result is PASS, FAIL or NOT_RUN, and a blocked row maps to NOT_RUN with a named

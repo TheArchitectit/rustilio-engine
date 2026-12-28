@@ -13,6 +13,7 @@ This is the index for the alpha merge `461c9ca`. [`../README.md`](../README.md) 
 | Follow the design argument | [architecture](architecture.md) | [platform charter](review-2026/platform-charter.md), [local models](review-2026/local-models.md) |
 | Check a proof | [native index](inkling2-native-index.md), [Qwen3.6](qwen36-greedy.md), [SmolLM2](smollm2.md) | [QA notes](qa/) |
 | Review the plan | [review index](review-2026/README.md) | [gap register](review-2026/gaps.md), [umbrella proposal](../openspec/changes/local-inference-2026/proposal.md) |
+| Look up a possible future model | [model candidates](MODEL-CANDIDATES.md) | [local inference plan](../openspec/changes/local-inference-2026/sprint-plan.md) (D-LI-02) |
 | Ship an alpha release | [release guide](RELEASING.md) | [CONTRIBUTING](../CONTRIBUTING.md), [SPRINTS](../openspec/SPRINTS.md) |
 | Understand the PR salvage | [PR recovery map](review-2026/pr-recovery.md) | [recover-cpu-verification](../openspec/changes/recover-cpu-verification/proposal.md), [recover-packed-dense](../openspec/changes/recover-packed-dense/proposal.md) |
 | Install on Arch or CachyOS | [Arch installation](INSTALL-ARCH.md) | [GPU plan](GPU-PLAN.md) |
@@ -47,6 +48,7 @@ This is the index for the alpha merge `461c9ca`. [`../README.md`](../README.md) 
 - [`review-2026/g1-platform-review.md`](review-2026/g1-platform-review.md) -- G1 current-upstream compatibility review under its own review identity (a label, not a pin); review only, no transfer.
 - [`research/alternate-driver-support/README.md`](research/alternate-driver-support/README.md) — question, bottom line and non-claims; the five numbered notes follow it.
 - [`GPU-PLAN.md`](GPU-PLAN.md) — proposed lead GPU sequencing for Rust `nvdriver`; live-upstream check via `../scripts/check-nvdriver.py` (no fixed pin), historical citations at an exact snapshot, priority only, no hardware or approval.
+- [`MODEL-CANDIDATES.md`](MODEL-CANDIDATES.md) — register of open-GGUF models prepped as possible future graphs, recorded against D-LI-02. Candidates only: no support, fit, quality or performance claim, and no work authorization. Carries a research-only license restriction and a publisher conversion-fidelity warning.
 
 ## Conventions
 
