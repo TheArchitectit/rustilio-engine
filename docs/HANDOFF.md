@@ -20,17 +20,17 @@ At migration the ledger accepted P0.1a/b, P0.2a/b, P1.1, P3.1a and P3.2a. P4.1a 
 
 ## Writer: branch, commit, push
 
-Set `pt` to an offered PT ID, `agent` to a unique public session label, and `slug` to a fresh branch suffix. Never put infrastructure or personal details in the ledger. Stop on any nonzero result; inspect status before retrying.
+Set `pt` to an offered PT ID and `agent` to a unique public session label. The claim names the branch `work/<UTC date>-<pt>-<claim handle>`; the name is generated, so two claims of one PT never share a branch. Read it back with `git branch --show-current`. Never put infrastructure or personal details in the ledger. Stop on any nonzero result; inspect status before retrying.
 
 ```sh
-collab checkout "$pt" --agent "$agent" --slug "$slug"   # claims, then creates work/$slug
+collab checkout "$pt" --agent "$agent"                # claims, then opens the dated work/ branch
 collab status "$pt"
 collab heartbeat "$pt" --agent "$agent"               # at least daily
 # Stage only intended files, including evidence and the independent review note.
 git commit -m "$summary" -m "Slice: $parent" -m 'Co-Authored-By: Claude Code <noreply@anthropic.com>'
 ```
 
-Do not leave a commit only on disk. The lead runs the checks below, then `collab check-in "$pt" --agent "$agent" --evidence "$evidence"`. This pushes and verifies the work branch, then submits HEAD for independent review. It does **not** merge. For an unfinished checkpoint, push `git push -u origin HEAD:refs/heads/work/"$slug"` and compare `git ls-remote origin "refs/heads/work/$slug"` to `git rev-parse HEAD`; record the branch, SHA and remaining work. If blocked, use `collab block "$pt" --agent "$agent" --reason "$blocker_owner_expiry"`. Never abandon a branch silently or delete unmerged work.
+Do not leave a commit only on disk. The lead runs the checks below, then `collab check-in "$pt" --agent "$agent" --evidence "$evidence"`. This pushes and verifies the work branch, then submits HEAD for independent review. It does **not** merge. For an unfinished checkpoint, run `branch=$(git branch --show-current)` and `git push origin "HEAD:refs/heads/$branch"`, then compare `git ls-remote origin "refs/heads/$branch"` to `git rev-parse HEAD`; record the branch, SHA and remaining work. If blocked, use `collab block "$pt" --agent "$agent" --reason "$blocker_owner_expiry"`. Never abandon a branch silently or delete unmerged work. To close a branch without landing it, release or finish its claim first, then run `bash scripts/retire-work.sh "$branch" "$full_sha" --abandon` and cite the SHA it prints in the release reason or audit record.
 
 ## Agents and subagents
 
@@ -43,11 +43,11 @@ collab session-status "$pt"
 collab session-check-in "$pt" --holder "$agent" --worker "$worker" --session "$run" --summary "$result" --evidence "$evidence" --push
 ```
 
-Use a fresh `work/` branch for child commits. For a stopped session use `session-release` with holder, worker, session and `--reason`. Merge checked-in child commits into the PT branch without squashing. Close every session before PT check-in. Child check-in is neither PT submission nor acceptance. Retire child branches only after their exact tips are on remote main.
+Use a fresh `work/<YYYY-MM-DD>-<label>` branch for child commits. For a stopped session use `session-release` with holder, worker, session and `--reason`. Merge checked-in child commits into the PT branch without squashing. Close every session before PT check-in. Child check-in is neither PT submission nor acceptance. Retire child branches with `bash scripts/retire-work.sh <branch> <full-sha>` once their exact tips are on remote main.
 
 ## Checks and boundaries
 
-Use your own Rustup, Cargo home and target directory. Install the untracked AIGGP framework at `.devgate` (v1.10.1 for this integration). Never add it as a submodule. Every build is wrapped, including ad hoc cargo commands. `check-local.sh` wraps its own build. From a clean committed tree:
+Use your own Rustup, Cargo home and target directory. Install the untracked AIGGP framework at `.devgate` at the commit `CONTRIBUTING.md` pins; a newer checkout changes some gate results. Never add it as a submodule. Every build is wrapped, including ad hoc cargo commands. `check-local.sh` wraps its own build. From a clean committed tree:
 
 ```sh
 python3 -B scripts/slice_partitions.py --registry-ref HEAD check
@@ -60,6 +60,15 @@ Quote the full final PASS line at handoff, never pin the driver source in the re
 ## Lead and independent reviewer: finish the branch
 
 1. Review the exact submitted SHA and evidence. On rejection use `collab reject "$pt" --agent "$reviewer" --reason "$reason"`; correct and resubmit. A review note and all evidence paths must exist **at the submitted SHA**. Do not squash or rebase away worker commits.
-2. After review and checks, the lead runs `bash scripts/finish-work.sh "work/$slug" "$submitted_sha"` in the writer checkout. It fast-forwards remote `main`, verifies ancestry, then retires that exact remote and local branch. If `main` diverged, retain work, merge current `origin/main` into the work branch, rerun checks and resubmit for review. Never force-push. For a [cadence release](RELEASING.md), push main and the new immutable tag atomically first, then use the helper for cleanup. No GitHub Release object without approval.
-3. Only an independent reviewer who did not participate accepts: `collab accept "$pt" --agent "$reviewer" --commit "$submitted_sha" --note "$note"`. Use the submitted SHA, not a later main tip. After every PT is accepted, `collab checkout "$parent" --agent "$integrator" --slug "$fresh_slug"` claims integration and creates its branch. Repeat the same review and landing sequence using the canonical SL ID. The parent must contain every accepted child.
+2. After review and checks, the lead runs `bash scripts/finish-work.sh "$branch" "$submitted_sha"` in the writer checkout. It fast-forwards remote `main`, verifies ancestry, then retires that exact remote and local branch. If `main` diverged, retain work, merge current `origin/main` into the work branch, rerun checks and resubmit for review. Never force-push. For a [cadence release](RELEASING.md), push main and the new immutable tag atomically first, then use the helper for cleanup. No GitHub Release object without approval.
+3. Only an independent reviewer who did not participate accepts: `collab accept "$pt" --agent "$reviewer" --commit "$submitted_sha" --note "$note"`. Use the submitted SHA, not a later main tip. After every PT is accepted, `collab checkout "$parent" --agent "$integrator"` claims integration and opens its own dated branch. Repeat the same review and landing sequence using the canonical SL ID. The parent must contain every accepted child.
 4. One independent post-land auditor owns all evidence-backed task ticks and checks derived records. The writer never self-accepts. Report the verified main SHA, ledger tip, cleanup result and any unresolved work. Never merge, recreate or delete `slice-ledger`.
+
+## Errata (2026-12-28)
+
+Recorded here because commit messages and generated headers are not rewritten.
+
+- Commit `12929c09a825f980105a70dff147a1630e17018b` says a future-model queue joined the portfolio, the candidate register and the goal slices in that commit. Its diff does not contain that queue; the queue arrived in later commits.
+- Commit `af8cea2a0501b42dfdc7514d5f3e9a77d5d81fb8` carries no trailer.
+- The `CHECKSUMS.sha256` header names `python3 scripts/gen-checksums.py verify`. The generator is untracked and lives at `.devgate/scripts/gen-checksums.py`; use `python3 -B .devgate/scripts/gen-checksums.py verify --repo .`.
+

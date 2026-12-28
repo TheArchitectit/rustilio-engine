@@ -167,12 +167,13 @@ The working loop, once `next` offers a partition:
 
 ```sh
 collab() { python3 -B scripts/collaboration.py "$@"; }
-collab checkout PT-nnnn --agent <session-label> --slug <branch-slug>   # claim + work/ branch
+collab checkout PT-nnnn --agent <session-label>                        # claim + dated work/ branch
 # build, test, commit with a "Slice: SL-nnnn" line
 collab check-in PT-nnnn --agent <session-label> --evidence <path>      # push + submit for review
 ```
 
-Submitting does not merge. A reviewer checks the exact commit and can reject it. Reviewed work lands with [`scripts/finish-work.sh`](scripts/finish-work.sh), never by force-push, and then the reviewer records the acceptance. The [agent handoff](docs/HANDOFF.md) has the full sequence, including delegating tasks to subagents.
+Submitting does not merge. A reviewer checks the exact commit and can reject it. The claim generates the branch name itself (`work/<UTC date>-<claimed id>-<claim handle>`), so no name is chosen by hand.
+Reviewed work lands with [`scripts/finish-work.sh`](scripts/finish-work.sh), never by force-push, and then the reviewer records the acceptance. A branch that will not land is closed with [`scripts/retire-work.sh`](scripts/retire-work.sh) after its claim is released, and [`scripts/check-work-branches.py`](scripts/check-work-branches.py) is the gate that reports any `work/` branch left open. The [agent handoff](docs/HANDOFF.md) has the full sequence, including delegating tasks to subagents.
 
 `next` can come back empty when the remaining work is waiting on a dependency, an integration step or an owner decision. The boards show which.
 

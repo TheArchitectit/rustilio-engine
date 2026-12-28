@@ -2,9 +2,9 @@
 # Land a reviewed work tip and retire only that exact branch. No ledger changes.
 set -euo pipefail
 die() { printf 'finish-work: %s\n' "$*" >&2; exit 1; }
-[[ $# == 2 ]] || die 'usage: bash scripts/finish-work.sh work/<slug> <reviewed-full-sha>'
+[[ $# == 2 ]] || die 'usage: bash scripts/finish-work.sh work/<branch> <reviewed-full-sha>'
 branch=$1 tip=$2 ref=refs/heads/$1
-[[ $branch == work/* && $tip =~ ^[0-9a-f]{40}$ ]] || die 'need work/<slug> and a full SHA'
+[[ $branch == work/* && $tip =~ ^[0-9a-f]{40}$ ]] || die 'need work/<branch> and a full SHA'
 git check-ref-format "$ref" || die 'invalid branch'
 cd "$(git rev-parse --show-toplevel)"
 [[ -z $(git status --porcelain) ]] || die 'commit and push work first'

@@ -62,6 +62,7 @@ class CollaborationTest(unittest.TestCase):
         self.a, self.b, self.reviewer, self.child = [root / name for name in
                                                       ("a", "b", "reviewer", "child")]
         self.command(self.a, "init")
+        self.branches = {}
 
     def tearDown(self):
         self.temp.cleanup()
@@ -111,7 +112,14 @@ class CollaborationTest(unittest.TestCase):
         self.assertEqual(result["partition"]["scope_commit"],
                          git(writer, "rev-parse", "origin/main").stdout.strip())
         self.assertFalse((writer / "one.txt").exists())
-        return result["partition"]["claim"]
+        # The branch name is generated from the claim: dated, the claimed id and
+        # the claim handle, so two claims of one unit never share a branch.
+        claim = result["partition"]["claim"]
+        today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+        self.assertEqual(result["branch"], "work/%s-%s-%s" % (today, pt.lower(), claim))
+        self.assertEqual(git(writer, "branch", "--show-current").stdout.strip(), result["branch"])
+        self.branches[pt] = result["branch"]
+        return claim
 
     def write_and_checkin(self, writer, pt, agent):
         filename = "writer-" + pt.lower() + ".txt"
@@ -134,7 +142,7 @@ class CollaborationTest(unittest.TestCase):
         where = "partitions/%s.jsonl" % pt
         last = git(self.reviewer, "show", "origin/slice-ledger:" + where).stdout.splitlines()[-1]
         submitted = json.loads(last)["commit"]
-        merge = self.merge_work("work/" + pt.lower())
+        merge = self.merge_work(self.branches[pt])
         self.assertEqual(git(self.reviewer, "merge-base", "--is-ancestor", submitted, merge).returncode, 0)
         result = self.command(self.reviewer, "accept", pt, "--agent", "independent-reviewer",
                               "--note", "evidence/review.md")
@@ -245,7 +253,7 @@ class CollaborationTest(unittest.TestCase):
     def test_incomplete_parent_integration_is_refused_and_replay_fails(self):
         self.two_accepted()
         self.command(self.a, "integrate", "SL-0001", "--agent", "writer-a")
-        first = git(self.a, "rev-parse", "origin/work/pt-0001").stdout.strip()
+        first = git(self.a, "rev-parse", "origin/" + self.branches["PT-0001"]).stdout.strip()
         self.assertNotEqual(git(self.reviewer, "rev-parse", "origin/main").stdout.strip(), first)
         failed = self.failure(self.a, "check-in", "SL-0001", "--agent", "writer-a",
                               "--evidence", "evidence/review.md")

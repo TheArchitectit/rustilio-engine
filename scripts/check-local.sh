@@ -23,6 +23,14 @@ fi
 
 python3 -B scripts/slice_ledger.py check
 
+if [[ -f scripts/check-work-branches.py ]]; then
+  branches_rc=0
+  python3 -B scripts/check-work-branches.py --repo . || branches_rc=$?
+  if [[ $branches_rc -ne 0 && $branches_rc -ne 3 ]]; then
+    exit "$branches_rc"
+  fi
+fi
+
 python3 -B tests/gen_floors.py
 
 # One guarded run (drv-lane-08): rebuild.py refreshes the nvdriver clone and the
