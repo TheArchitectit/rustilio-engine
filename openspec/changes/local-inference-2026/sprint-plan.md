@@ -25,7 +25,7 @@ child file is a planning gap, not permission to collapse the capability.
 | 01 | P0.1 | `baseline-ledger` | [`../product-evidence/sprint-plan.md`](../product-evidence/sprint-plan.md) | [`sprints/01-portfolio-review.md`](sprints/01-portfolio-review.md), [`../product-evidence/sprints/01-baseline-ledger.md`](../product-evidence/sprints/01-baseline-ledger.md) | [`../product-evidence/specs/baseline-ledger/spec.md`](../product-evidence/specs/baseline-ledger/spec.md) | — | Ledger, manifest and contracts reviewed |
 | 01 | P0.2 | `gate-integrity` | [`../product-evidence/sprint-plan.md`](../product-evidence/sprint-plan.md) | [`sprints/01-portfolio-review.md`](sprints/01-portfolio-review.md), [`../product-evidence/sprints/02-gate-integrity.md`](../product-evidence/sprints/02-gate-integrity.md) | [`../product-evidence/specs/gate-integrity/spec.md`](../product-evidence/specs/gate-integrity/spec.md) | P0.1 schema | Tri-state gates and safety envelope reviewed |
 | 02 | P1.1 | `artifact-lifecycle` | [`../product-core/sprint-plan.md`](../product-core/sprint-plan.md) | [`../product-core/sprints/01-artifact-lifecycle.md`](../product-core/sprints/01-artifact-lifecycle.md) | [`../product-core/specs/artifact-lifecycle/spec.md`](../product-core/specs/artifact-lifecycle/spec.md) | all P0 (P0.1, P0.2), D-LI-03 | Whole-file identity and adapter contract |
-| 03 | P1.2 | `graph-state` | [`../product-core/sprint-plan.md`](../product-core/sprint-plan.md) | [`../product-core/sprints/02-graph-state.md`](../product-core/sprints/02-graph-state.md) | [`../product-core/specs/graph-state/spec.md`](../product-core/specs/graph-state/spec.md) | P1.1, P3.2a contract, D-LI-02 | Two graph contracts on one runtime |
+| 03 | P1.2 | `graph-state` | [`../product-core/sprint-plan.md`](../product-core/sprint-plan.md) | [`../product-core/sprints/02-graph-state.md`](../product-core/sprints/02-graph-state.md) | [`../product-core/specs/graph-state/spec.md`](../product-core/specs/graph-state/spec.md) | P1.1, P3.2a contract, D-LI-02 (phased 2026-12-28) | Phase 1: one owned Qwen3.8 2B Q6_K graph with an independent CPU oracle; later phases add model support one graph at a time |
 | 04 | P2.1 | `text-contract` | [`../product-loopback/sprint-plan.md`](../product-loopback/sprint-plan.md) | [`../product-loopback/sprints/01-text-contract.md`](../product-loopback/sprints/01-text-contract.md) | [`../product-loopback/specs/text-contract/spec.md`](../product-loopback/specs/text-contract/spec.md) | P1.2, P3.2a admission, D-LI-04 | Golden text, reasoning and tool traces |
 | 05 | P2.2 | `request-lifecycle` | [`../product-loopback/sprint-plan.md`](../product-loopback/sprint-plan.md) | [`../product-loopback/sprints/02-request-lifecycle.md`](../product-loopback/sprints/02-request-lifecycle.md) | [`../product-loopback/specs/request-lifecycle/spec.md`](../product-loopback/specs/request-lifecycle/spec.md) | P1.2, P3.2a, P2.1, D-LI-04 | Overlap, cancel, isolation and bounds |
 | 06 | P3.1a | `matched-benchmark` (method) | [`../product-measurement/sprint-plan.md`](../product-measurement/sprint-plan.md) | [`../product-measurement/sprints/01-matched-benchmark.md`](../product-measurement/sprints/01-matched-benchmark.md) | [`../product-measurement/specs/matched-benchmark/spec.md`](../product-measurement/specs/matched-benchmark/spec.md) | P0.1a baseline pin, P0.1b contracts | Methodology fixed before results |
@@ -53,8 +53,8 @@ This is dependency order, not numeric phase order.
 | 2 | P1.1 artifact lifecycle | P3.1a method design, P3.2a contract design | all P0 |
 | 3 | P3.1a benchmark method | P0.2b, P3.2a, P1.1 | P0.1a pin, P0.1b contracts |
 | 4 | P3.2a resource contract | P0.2b, P3.1a, P1.1 | P0.1b manifest and contracts |
-| 5 | P1.2 graph state | P4.1 packed operators | P1.1, P3.2a contract (not measured P3.2b) |
-| 6 | P4.1 packed operators | P1.2 | P1.1, P3.1a, P3.2a |
+| 5 | P1.2 graph state (Phase 1) | P4.1 packed operators (Phase 1) | P1.1, P3.2a contract, D-LI-02 phased 2026-12-28 |
+| 6 | P4.1 packed operators | P1.2 | P1.1, P3.1a, P3.2a (both consume the Phase 1 model) |
 | 7 | P3.1b benchmark execution | P3.2b once P4.1 exists | P1.2, P3.1a, P3.2a |
 | 8 | P3.2b resource measurement | P3.1b | P1.2, P3.2a, P4.1 |
 | 9 | P4.2 residency policy | — | P1.2, P4.1, P3.2a |
@@ -103,7 +103,7 @@ P1.2.
 | ID | Decision | Default if undecided | Blocks |
 | --- | --- | --- | --- |
 | D-LI-01 | Ratify or replace H-DD-01..12 and the hardware envelope | Hypotheses remain unratified; no release claim | Feasibility only (H-DD-04); P6.1 (H-DD-01..03, 05..09, 12); P6.2a (H-DD-11); P6.2b (H-DD-10) |
-| D-LI-02 | Ratify Qwen4 as primary daily target and Muse or Inkling as second graph | Qwen4 primary, Muse preferred second; no substitution without record | P1.2, P4.2, P6.1, P6.2a |
+| D-LI-02 | Ratify Qwen4 as primary daily target and Muse or Inkling as second graph — **phased 2026-12-28**: Phase 1 is small-model-first; Qwen4 is the later daily primary and the second graph follows it | Phase 1: owned Qwen3.8 2B Q6_K as the first implementation vehicle, then cumulative model support; Qwen4 primary and Muse/Inkling are later phases; no substitution without a record | P1.2, P4.2, P6.1, P6.2a |
 | D-LI-03 | Authorize whole-artifact ingest and digest for a named owned object | Header-coverage only; stop at sparse evidence | P1.1 full gate |
 | D-LI-04 | Ratify admission and context tier (8k primary / 32k stress) — **RATIFIED 2026-12-27** (owner) | No admission contract; P2 stays not run | P2 (P2.1, P2.2) |
 | D-LI-05 | Approve GPU host, window and safety prerequisites | No device run; the P5.1a and P5.1b rows stay NOT_RUN | P5.1a, P5.1b |
