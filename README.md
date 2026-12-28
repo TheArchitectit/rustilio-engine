@@ -12,7 +12,7 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
 - **62 reviewed slices.** The native baseline was built one slice at a time, and each passed a separate review before it landed.
 - **Text comes out.** In the pinned demo, a single `!` generates `pip install`, streamed or all at once, from a test file rebuilt from pinned ranges of the real model pack.
 
-**Status: alpha.** It is not yet a supported model runner, and it makes no speed or fit claim. The full 10.47 GB model pack has never been run end to end.
+**Status: alpha.** It is not yet a supported model runner, and it makes no speed or fit claim. It is no longer CPU-only in what it has proven: on the GPU qualification cell it has served an open-GGUF model and answered a real request (below). The owned 10.47 GB model pack has still never been run end to end.
 
 ### Where the work stands (2026-12-28)
 
@@ -31,8 +31,10 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
 - The engine still runs no owned model end-to-end. The full 10.47 GB pack has
   still never been run. No speed or fit claim is made.
 - P4.1a checks immutable GGUF tensor descriptors, ranges, alignment and identity
-  on a pinned synthetic F32/Q6_K fixture. Real-pack execution and laptop results
-  remain `NOT_RUN`; the P4.1b packed-operator queue is still open.
+  on a pinned synthetic F32/Q6_K fixture, and P4.1b records its packed-operator
+  CPU tests (4 of 4 at the measured revision). Real-pack execution through the
+  packed operators remains `NOT_RUN`; the laptop result is the single endpoint
+  request above, not a pack run.
 - P0.2b seeds the gate registry: every P0 and product gate is `NOT_RUN` with a
   named blocker and owner role; the offline matcher check passes on the printed
   CUDA parity literal and rejects doctored lines; the support matrix admits no
@@ -83,7 +85,10 @@ GGUF.
 - **Runs from input to streamed text.** Give it token IDs or raw text. The engine runs the native cache layer, scores the next token, feeds it back and can stream text as it arrives. One-shot and streaming commands run from a file-backed model pack.
 - **CPU fixtures from a clean checkout.** Three small integer models share one runtime and backend contract.
 - **Other bounded CPU slices.** Pinned Qwen3.6 ranges generate short continuations and stream them over a loopback chat API. SmolLM2 135M is checked token by token against an independent FP32 reference.
-- **CUDA math fixtures.** Fixture kernels match the CPU reference. No model has been run or accepted on a GPU.
+- **CUDA math fixtures.** Fixture kernels match the CPU reference. Beyond the
+  fixtures, a Qwen3.8 2B Q6_K model has run on the GPU qualification cell and
+  answered one bounded chat request; no model path is accepted yet and the
+  same-cell P5.2 qualification is still open.
 
 Each result is tied to its own artifact and input. A passing case is evidence for that case, not model support, usable context or performance.
 
