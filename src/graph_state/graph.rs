@@ -40,13 +40,15 @@ pub struct StatePlan {
 }
 
 impl StatePlan {
-    /// A plan whose state terms are all declared. `None` leaves the term
-    /// unknown so a caller cannot pass a missing fact off as zero.
+    /// A plan whose byte-sized state terms are declared. The read-ahead term
+    /// is passed as a `Term` so a caller states it: `Term::Unknown` when the
+    /// contract gives no figure, never an implicit zero.
     pub fn declared(
         kv_tokens: u64,
         kv_bytes_per_token: u64,
         recurrent_bytes: u64,
         scratch_bytes: u64,
+        read_ahead: Term,
         output_bytes: u64,
     ) -> Self {
         Self {
@@ -54,7 +56,7 @@ impl StatePlan {
             kv_bytes_per_token,
             recurrent: Term::known(recurrent_bytes),
             scratch: Term::known(scratch_bytes),
-            read_ahead: Term::known(0),
+            read_ahead,
             output: Term::known(output_bytes),
         }
     }
@@ -178,6 +180,17 @@ pub fn prepare<'b>(
             "primary tensor {} is not in the artifact view",
             plan.primary
         )));
+    }
+    // The plan declares which backend kind the operators were matched for. A
+    // backend of another kind is refused here: nothing may run a host path under
+    // a device plan, or the reverse, without a typed error.
+    let kind = backend.kind();
+    if kind != plan.backend {
+        return Err(GraphError::Match(MatchError::Backend {
+            tensor: plan.primary.clone(),
+            backend: kind,
+            operators: plan.operators.iter().map(|cap| cap.name).collect(),
+        }));
     }
     let matched = match_all(view, plan.backend, &plan.operators)?;
     let occupancy = admit(view, plan, budget)?;
