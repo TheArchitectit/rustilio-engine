@@ -59,7 +59,9 @@ impl PinnedCase {
 }
 
 /// The pinned inputs and the identity of what they are pinned to.
-#[derive(Clone, Debug, PartialEq, Eq)]
+///
+/// `Pins` has no `Eq` because the tolerance terms are floats.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Pins {
     /// The C-CAL-1 freeze hash, the SHA-256 of the corpus `SHA256SUMS` file.
     pub corpus_freeze: [u8; 32],
@@ -185,7 +187,7 @@ struct Reader<'a> {
     at: usize,
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a> {
     fn take(&mut self, len: usize, what: &str) -> Result<&'a [u8], String> {
         let end = self
             .at
