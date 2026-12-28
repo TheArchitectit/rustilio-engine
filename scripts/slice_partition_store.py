@@ -172,21 +172,25 @@ class Store:
             ledger.apply_event(state, event, row)
         return state
 
-    def derived_parents(self, reg, parts, parts_st):
+    def derived_parents(self, reg, parts, parts_st, legacy=None):
         """A slice's state is derived, never claimed.
 
-        Accepted when the registry baseline says accepted, or when it has at
-        least one partition and every partition is accepted; otherwise
-        proposed. Registry blocked_on entries still block an unaccepted slice.
+        Accepted when the registry baseline says accepted, when the slice's
+        archived slice-level events end in accepted (no new ones are written, so
+        that replay never changes), or when it has at least one partition and
+        every partition is accepted; otherwise proposed. Registry blocked_on
+        entries still block an unaccepted slice.
         """
+        legacy = legacy or {}
         parents = {}
         for sid, row in reg.items():
             state = ledger.baseline(row)
             state["integration_scope"] = None
             mine = [pt for pt in parts if parts[pt]["slice"] == sid]
             baseline_state = (row.get("baseline") or {}).get("state", "proposed")
-            if baseline_state == "accepted" or (mine and all(
-                    parts_st[pt]["state"] == "accepted" for pt in mine)):
+            archived_state = legacy.get(sid, {}).get("state", "proposed")
+            if (baseline_state == "accepted" or archived_state == "accepted"
+                    or (mine and all(parts_st[pt]["state"] == "accepted" for pt in mine))):
                 state.update(state="accepted", holder=None, claim=None, job=None,
                              since=None, last=None, blocked_reason=None)
             else:
@@ -201,7 +205,10 @@ class Store:
         if tip is None:
             raise ledger.Refused(3, "no claim ref")
         parts_st = {pt: self.part_state(tip, pt) for pt in parts}
-        return self.derived_parents(reg, parts, parts_st), parts_st
+        # The archived slice-level events are replayed once per read and carried
+        # into every derived state this store writes on that tip.
+        self.legacy = self.parent_state(tip, reg)
+        return self.derived_parents(reg, parts, parts_st, self.legacy), parts_st
 
     def write(self, tip, reg, parts, parents, parts_st, pt, event, message):
         files = {}
@@ -214,7 +221,8 @@ class Store:
                 json.dumps(event, sort_keys=True) + "\n"
             # Slice state is derived, so a partition event can change a slice's
             # accepted state; the slice board must follow on the same commit.
-            files["BOARD.md"] = ledger.board(reg, self.derived_parents(reg, parts, parts_st))
+            files["BOARD.md"] = ledger.board(reg, self.derived_parents(
+                reg, parts, parts_st, getattr(self, "legacy", None)))
         elif event and event.get("slice"):
             sid = event["slice"]
             ledger.apply_event(parents[sid], event)

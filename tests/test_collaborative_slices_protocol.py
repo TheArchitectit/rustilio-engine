@@ -204,6 +204,52 @@ class PartitionTest(unittest.TestCase):
         self.ok(self.both(self.b, "claim", "PT-0001", "--agent", "new"))
         self.ok(self.both(self.b, "check"))
 
+    def archive_accepted_slice(self, sid):
+        """Append the slice-level events a slice accepted before partitions existed."""
+        commit = sh(self.b, "git", "rev-parse", "origin/main").stdout.strip()
+        for event in (
+                {"type": "claim", "slice": sid, "agent": "legacy-holder", "claim": "bbbbbbbbbbbb"},
+                {"type": "submit", "slice": sid, "agent": "legacy-holder", "claim": "bbbbbbbbbbbb",
+                 "commit": commit, "evidence": ["note.md"]},
+                {"type": "accept", "slice": sid, "agent": "legacy-reviewer", "claim": "bbbbbbbbbbbb",
+                 "commit": commit, "note": "note.md"}):
+            self.append_event("events", sid, event)
+
+    def test_a_slice_accepted_by_archived_events_stays_accepted_and_satisfies_a_dependency(self):
+        path = Path(self.a, "openspec/slices/registry.jsonl")
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        rows[1]["depends_on"] = ["SL-0001"]
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        path = Path(self.a, "openspec/slices/dispositions.jsonl")
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        rows[1]["disposition"] = "active"
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        self.push_a()
+        self.ok(sh(self.b, "git", "fetch", "-q", "origin"))
+        self.assertEqual(self.both(self.b, "claim", "PT-0003", "--agent", "early").returncode, 11)
+
+        self.archive_accepted_slice("SL-0001")
+        self.ok(sh(self.b, "git", "fetch", "-q", "origin", "+refs/claims/ledger:refs/claims/ledger"))
+        board = self.ok(self.ledger(self.b, "board")).stdout
+        self.assertRegex(board, r"SL-0001\s+\| A\s+\| accepted")
+        self.assertRegex(board, r"SL-0002\s+\| B\s+\| proposed")
+        self.ok(self.both(self.b, "claim", "PT-0003", "--agent", "late"))
+        self.ok(self.both(self.b, "check"))
+
+    def test_a_missing_claim_ref_does_not_leave_the_branches_stale(self):
+        # Clone before the branch moves, so a fetch that skipped the branches
+        # would leave the clone's origin/main behind.
+        c = str(Path(self.a).parent / "c")
+        self.ok(sh(Path(self.a).parent, "git", "clone", "-q", "origin.git", "c"))
+        self.ident(c)
+        self.push_a()
+        self.ok(sh(self.a, "git", "push", "-q", "origin", "--delete", "refs/claims/ledger"))
+        result = self.ledger(c, "board")
+        self.assertEqual(result.returncode, 12, result.stdout + result.stderr)
+        self.assertIn("claim ref", result.stderr)
+        self.assertEqual(sh(c, "git", "rev-parse", "origin/main").stdout.strip(),
+                         sh(self.a, "git", "rev-parse", "HEAD").stdout.strip())
+
     def test_check_catches_rewritten_partition_history(self):
         self.ok(self.both(self.a, "claim", "PT-0001", "--agent", "one"))
         self.append_event("partitions", "PT-0001", {
