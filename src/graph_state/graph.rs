@@ -37,12 +37,20 @@ pub struct StatePlan {
     pub scratch: Term,
     pub read_ahead: Term,
     pub output: Term,
+    pub sliding_window: Term,
+    pub engram: Term,
+    pub nextn: Term,
+    pub safety: Term,
 }
 
 impl StatePlan {
-    /// A plan whose byte-sized state terms are declared. The read-ahead term
+    /// A plan whose request-owned state terms are declared. The read-ahead term
     /// is passed as a `Term` so a caller states it: `Term::Unknown` when the
     /// contract gives no figure, never an implicit zero.
+    ///
+    /// The four model-state terms of the resource contract stay `Unknown`
+    /// here, so this plan alone is refused at admission. State them with
+    /// [`Self::with_model_terms`].
     pub fn declared(
         kv_tokens: u64,
         kv_bytes_per_token: u64,
@@ -58,7 +66,29 @@ impl StatePlan {
             scratch: Term::known(scratch_bytes),
             read_ahead,
             output: Term::known(output_bytes),
+            sliding_window: Term::Unknown("sliding-window attention not declared"),
+            engram: Term::Unknown("engram tables not declared"),
+            nextn: Term::Unknown("nextn state not declared"),
+            safety: Term::Unknown("safety margin not declared"),
         }
+    }
+
+    /// States the contract's four remaining demand terms: sliding-window
+    /// attention, engram tables, nextn state and the declared safety margin.
+    /// A graph that has none of the first three passes `Term::known(0)` for
+    /// each. The margin is a declared figure, never an implicit zero.
+    pub fn with_model_terms(
+        mut self,
+        sliding_window: Term,
+        engram: Term,
+        nextn: Term,
+        safety: Term,
+    ) -> Self {
+        self.sliding_window = sliding_window;
+        self.engram = engram;
+        self.nextn = nextn;
+        self.safety = safety;
+        self
     }
 }
 
@@ -237,6 +267,9 @@ fn match_all(
         .collect()
 }
 
+/// Close the demand of one declared step, `budget.step_tokens`. The contract
+/// defines the peak as the maximum over every declared step; this is the
+/// per-step primitive, and a caller that declares several steps closes each.
 fn admit(
     view: &ArtifactView,
     plan: &GraphPlan,
@@ -258,6 +291,10 @@ fn admit(
         scratch: plan.state.scratch,
         read_ahead: plan.state.read_ahead,
         output: plan.state.output,
+        sliding_window: plan.state.sliding_window,
+        engram: plan.state.engram,
+        nextn: plan.state.nextn,
+        safety: plan.state.safety,
     };
     Ok(close(budget, &demand)?)
 }

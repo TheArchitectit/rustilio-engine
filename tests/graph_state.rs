@@ -8,7 +8,7 @@ mod fixtures;
 
 use fixtures::{
     BIGRAM, EOS, F32_OP, Q6K_OP, VOCAB, budget, f32_bytes, graph_file, plan, prepare_toy,
-    q6k_block, toy_file,
+    model_terms, q6k_block, toy_file,
 };
 use rustilio_engine::artifact::DType;
 use rustilio_engine::graph_state::{
@@ -85,7 +85,7 @@ fn a_request_beyond_the_admitted_state_is_refused_before_execution() {
     let cpu = Cpu;
     let file = toy_file();
     let tight = GraphPlan {
-        state: StatePlan::declared(2, 8, 4, 16, Term::known(0), 16),
+        state: model_terms(StatePlan::declared(2, 8, 4, 16, Term::known(0), 16)),
         ..plan(&[F32_OP])
     };
     let graph = prepare(&cpu, &file.held, &file.view, &tight, &budget()).unwrap();
@@ -226,15 +226,17 @@ fn a_backend_of_another_kind_than_the_plan_is_refused() {
     assert!(error.to_string().contains("dense-f32"));
     assert_eq!(file.held.bytes_read(), 0);
 
-    let host = GraphPlan {
-        backend: BackendKind::Host,
+    // The same host backend under a plan that declares a device kind: the
+    // kinds disagree, so the plan is refused before any operator is matched.
+    let device = GraphPlan {
+        backend: BackendKind::Device,
         ..plan(&[F32_OP])
     };
     let error = refusal(prepare(
         &HostBackend,
         &file.held,
         &file.view,
-        &host,
+        &device,
         &budget(),
     ));
     assert!(matches!(
@@ -324,5 +326,88 @@ fn an_unknown_demand_term_is_refused_before_reading_any_tensor_byte() {
         }
         other => panic!("unexpected error: {other}"),
     }
+    assert_eq!(file.held.bytes_read(), 0);
+}
+
+#[test]
+fn an_unknown_term_is_refused_even_when_the_load_is_also_over_budget() {
+    let cpu = Cpu;
+    let file = toy_file();
+    let mut state = model_terms(StatePlan::declared(8, 8, 4, 16, Term::known(0), 16));
+    state.engram = Term::Unknown("engram tables not declared");
+    let unknown = GraphPlan {
+        state,
+        ..plan(&[F32_OP])
+    };
+    // The declared demand alone, 164 B, already exceeds this budget.
+    let tight = Budget {
+        tier: Tier::Ram,
+        usable_bytes: 100,
+        step_tokens: 16,
+    };
+    let error = refusal(prepare(&cpu, &file.held, &file.view, &unknown, &tight));
+    match error {
+        GraphError::Admission(AdmissionError::UnknownTerm { term, .. }) => {
+            assert_eq!(term, "engram");
+        }
+        other => panic!("unexpected error: {other}"),
+    }
+    assert_eq!(file.held.bytes_read(), 0);
+}
+
+#[test]
+fn a_plan_that_leaves_a_model_term_undeclared_is_refused() {
+    let cpu = Cpu;
+    let file = toy_file();
+    // `StatePlan::declared` states no sliding-window, engram, nextn or safety
+    // term. None of them may be read as zero.
+    let undeclared = GraphPlan {
+        state: StatePlan::declared(8, 8, 4, 16, Term::known(0), 16),
+        ..plan(&[F32_OP])
+    };
+    let error = refusal(prepare(
+        &cpu,
+        &file.held,
+        &file.view,
+        &undeclared,
+        &budget(),
+    ));
+    match error {
+        GraphError::Admission(AdmissionError::UnknownTerm { term, .. }) => {
+            assert_eq!(term, "sliding_window");
+        }
+        other => panic!("unexpected error: {other}"),
+    }
+    assert_eq!(file.held.bytes_read(), 0);
+}
+
+#[test]
+fn an_operator_bound_to_a_kernel_for_another_dtype_covers_nothing() {
+    let cpu = Cpu;
+    let file = graph_file(vec![(
+        "block",
+        DType::Q6K,
+        vec![1, 256],
+        q6k_block(),
+    )]);
+    // The declaration names Q6_K but binds the kernel that consumes F32.
+    const MIXED_UP: OperatorCapability = OperatorCapability {
+        name: "mixed-up",
+        layouts: &[DType::Q6K],
+        shapes: ShapeConstraint::Rank(2),
+        backend: BackendKind::Cpu,
+        kernel: rustilio_engine::graph_state::capability::Kernel::F32Matvec,
+    };
+    let error = refusal(prepare(
+        &cpu,
+        &file.held,
+        &file.view,
+        &plan(&[MIXED_UP]),
+        &budget(),
+    ));
+    let GraphError::Match(MatchError::Dtype { operators, .. }) = &error else {
+        panic!("unexpected error: {error}")
+    };
+    assert_eq!(operators.as_slice(), &["mixed-up"]);
     assert_eq!(file.held.bytes_read(), 0);
 }

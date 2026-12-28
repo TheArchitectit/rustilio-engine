@@ -117,8 +117,21 @@ pub fn plan(operators: &[OperatorCapability]) -> GraphPlan {
         primary: "bigram".to_owned(),
         backend: BackendKind::Cpu,
         operators: operators.to_vec(),
-        state: StatePlan::declared(8, 8, 4, 16, Term::known(0), 16),
+        // The toy graph has no sliding window, engram tables or nextn state,
+        // and its toy budget carries no separate safety margin.
+        state: StatePlan::declared(8, 8, 4, 16, Term::known(0), 16).with_model_terms(
+            Term::known(0),
+            Term::known(0),
+            Term::known(0),
+            Term::known(0),
+        ),
     }
+}
+
+/// State the four model-state terms for a graph that has none of them and no
+/// separate safety margin. Each is declared, never assumed.
+pub fn model_terms(state: StatePlan) -> StatePlan {
+    state.with_model_terms(Term::known(0), Term::known(0), Term::known(0), Term::known(0))
 }
 
 pub fn budget() -> Budget {

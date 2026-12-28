@@ -55,18 +55,26 @@ pub struct Demand {
     pub scratch: Term,
     pub read_ahead: Term,
     pub output: Term,
+    pub sliding_window: Term,
+    pub engram: Term,
+    pub nextn: Term,
+    pub safety: Term,
 }
 
 impl Demand {
-    /// Every term with its contract name, weights first.
-    pub fn terms(&self) -> [(&'static str, Term); 6] {
+    /// Every term with its contract name, in the contract's order.
+    pub fn terms(&self) -> [(&'static str, Term); 10] {
         [
             ("weights", self.weights),
             ("kv", self.kv),
             ("recurrent", self.recurrent),
+            ("sliding_window", self.sliding_window),
+            ("engram", self.engram),
+            ("nextn", self.nextn),
             ("scratch", self.scratch),
             ("read_ahead", self.read_ahead),
             ("output", self.output),
+            ("safety", self.safety),
         ]
     }
 }
