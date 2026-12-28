@@ -119,9 +119,10 @@ totals: 28 OK, 2 FAIL, 2 NOT_RUN
 FAIL proof-gate (openspec-proof) and completion-audit: the tracked baselines.
 NOT_RUN topology-hygiene (no external deny-list) and spec-state (no published
 specs at HEAD). No other gate FAILed.
-Inside the check-local composite the same suite reports 27 OK, 2 FAIL, 3
-NOT_RUN because the regression gate selects the working-tree diff (empty on a
-clean checkout); its named NOT_RUN is honest, not a P1.1 regression.
+Inside the check-local composite the same suite reports 28 OK, 2 FAIL, 2
+NOT_RUN at the final clean head. An earlier run on a dirty checkout reported
+the regression gate NOT_RUN (0 inputs, named); that is an honest empty-scope
+condition, not a P1.1 regression.
 
 $ bash scripts/check-local.sh
 release, openspec-sync, slice-ledger, floors, cargo and fixtures pass; exit=1
