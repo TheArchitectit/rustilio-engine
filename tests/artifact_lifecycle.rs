@@ -6,12 +6,11 @@
 use rustilio_engine::artifact::{
     AdmittedIdentity, ArtifactAdapter, ArtifactStore, ArtifactView, CandidateIdentity,
     CandidateLabel, CompanionInput, CompanionManifest, CompanionPart, Completeness, ComponentDecl,
-    Coverage, DType,
-    DependencyState, DescriptorStager, DigestState, EvidenceState, FileIdentity, FileLabel,
-    GgufAdapter, HeldArtifact, IngestError, LabelKind, LoadRequest, MetaValue, NativeAdapter,
-    NativeDirectory, NativeTensorDecl, PartRole, Requirement, ShardDescriptor, ShardInput,
-    ShardLoadRequest, ShardSet, SidecarRef, StagedBytes, Stager, TensorBinding, TensorView,
-    bind_companion, check_bindings, check_labels, label_artifact,
+    Coverage, DType, DependencyState, DescriptorStager, DigestState, EvidenceState, FileIdentity,
+    FileLabel, GgufAdapter, HeldArtifact, IngestError, LabelKind, LoadRequest, MetaValue,
+    NativeAdapter, NativeDirectory, NativeTensorDecl, PartRole, Requirement, ShardDescriptor,
+    ShardInput, ShardLoadRequest, ShardSet, SidecarRef, StagedBytes, Stager, TensorBinding,
+    TensorView, bind_companion, check_bindings, check_labels, label_artifact,
 };
 use sha2::{Digest, Sha256};
 use std::{
@@ -1388,7 +1387,8 @@ fn a_late_identity_bookkeeping_failure_does_not_publish() {
     let mut second = HeldArtifact::open(&path).unwrap();
     second.measure_whole_file(&whole).unwrap();
     assert_ne!(
-        first.identity().digest, second.identity().digest,
+        first.identity().digest,
+        second.identity().digest,
         "the rewritten bytes must measure differently"
     );
     assert_eq!(first.identity().len, second.identity().len);
