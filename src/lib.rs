@@ -212,10 +212,12 @@ impl Backend for Cpu {
             .collect())
     }
 
+    #[cfg(feature = "gguf")]
     fn supports_q6k_q8k(&self) -> bool {
         true
     }
 
+    #[cfg(feature = "gguf")]
     fn matvec_q6k_q8k(
         &self,
         rows: u32,
