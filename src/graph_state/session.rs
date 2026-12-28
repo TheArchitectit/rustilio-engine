@@ -119,8 +119,7 @@ impl<'g, 'b> Session<'g, 'b> {
             Ok(value) => Ok(value),
             Err(error) => {
                 self.failed = true;
-                self.state =
-                    RequestState::new(self.graph.state_plan().kv_tokens);
+                self.state = RequestState::new(self.graph.state_plan().kv_tokens);
                 Err(error)
             }
         }
@@ -218,7 +217,9 @@ impl<'g, 'b> Session<'g, 'b> {
             .checked_mul(std::mem::size_of::<f32>())
             .and_then(|bytes| u64::try_from(bytes).ok())
             .ok_or_else(|| {
-                GraphError::Session("activation scratch does not fit the admitted scratch term".to_owned())
+                GraphError::Session(
+                    "activation scratch does not fit the admitted scratch term".to_owned(),
+                )
             })?;
         if scratch_needed > term_bytes(self.graph.state_plan().scratch) {
             return Err(GraphError::Session(
