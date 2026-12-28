@@ -36,6 +36,6 @@ pub use meta::Meta;
 #[cfg(unix)]
 pub use qwen35::{Header, Identity, Oracle, Stop, Stream};
 #[cfg(unix)]
-pub use qwen35_step::State;
+pub use qwen35_step::{LayerTrace, State, Trace};
 #[cfg(unix)]
 pub mod qwen35;

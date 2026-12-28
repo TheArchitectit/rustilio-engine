@@ -314,6 +314,45 @@ mod tests {
         assert!(decode_block(&[], &mut short).is_err());
     }
 
+    /// The decoder against three blocks that a GGML build produced, held in
+    /// the tree with their 256 F32 bit patterns. The bytes come from outside
+    /// this oracle, so a wrong reading of the layout that the assembled block
+    /// above shares with the decoder shows here.
+    #[test]
+    fn three_blocks_from_ggml_decode_to_their_recorded_values() {
+        let text = std::str::from_utf8(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/q6k_ggml_oracle.txt"
+        )))
+        .expect("UTF-8");
+        let mut lines = text
+            .lines()
+            .filter(|line| line.starts_with("block ") || line.starts_with("bits "));
+        let mut blocks = 0;
+        while let Some(header) = lines.next() {
+            let hex = header.split_whitespace().nth(2).expect("the block bytes");
+            assert_eq!(hex.len(), BYTES * 2);
+            let packed: Vec<u8> = (0..BYTES)
+                .map(|index| u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16).expect("hex"))
+                .collect();
+            let bits = lines
+                .next()
+                .expect("the values")
+                .split_whitespace()
+                .skip(1)
+                .map(|word| u32::from_str_radix(word, 16).expect("hex"))
+                .collect::<Vec<_>>();
+            assert_eq!(bits.len(), VALUES);
+            let mut out = [0.0; VALUES];
+            decode_block(&packed, &mut out).expect("a whole block");
+            for (value, &bits) in out.iter().zip(&bits) {
+                assert_eq!(value.to_bits(), bits);
+            }
+            blocks += 1;
+        }
+        assert_eq!(blocks, 3);
+    }
+
     #[test]
     fn a_matrix_product_sums_each_row_in_column_order() {
         // Two rows of one block each, against an input holding 2 at its first

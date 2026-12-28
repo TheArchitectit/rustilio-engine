@@ -23,7 +23,7 @@ use super::meta::{self, Meta};
 use super::ops::{digest, largest};
 use super::q6k::thread_count;
 use super::qwen35_model::Model;
-use super::qwen35_step::{self, State};
+use super::qwen35_step::{self, State, Trace};
 
 /// The identity of the artifact an oracle is opened for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -168,6 +168,20 @@ impl Oracle {
     /// follow it, one per token of the vocabulary.
     pub fn step(&mut self, token: u32) -> Result<Vec<f32>, String> {
         qwen35_step::step(&self.model, &mut self.state, token, self.threads)
+    }
+
+    /// Evaluate one token and return its logits with the sizes of the state
+    /// in every layer. The step is the one `step` evaluates.
+    pub fn step_traced(&mut self, token: u32) -> Result<(Vec<f32>, Vec<Trace>), String> {
+        let mut trace = Vec::new();
+        let logits = qwen35_step::step_traced(
+            &self.model,
+            &mut self.state,
+            token,
+            self.threads,
+            Some(&mut trace),
+        )?;
+        Ok((logits, trace))
     }
 
     /// Evaluate a prompt and return the logits that follow its last token.

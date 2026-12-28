@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 use std::time::Instant;
 
-use rustilio_engine::oracle::{Inventory, Meta, Oracle, PinnedCase, Stop};
+use rustilio_engine::oracle::{Inventory, Meta, Oracle, PinnedCase, Stop, Trace};
 
 /// What the oracle produced at one compared position.
 pub struct Compared {
@@ -215,4 +215,25 @@ pub fn print_inventory(inventory: &Inventory) {
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Print the sizes of the state of the tokens in `trace`, one line per token
+/// and one per layer.
+pub fn print_trace(trace: &[Trace]) {
+    for token in trace {
+        println!(
+            "TRACE token={} position={} embedding={:.6e} normed={:.6e} layers={}",
+            token.token,
+            token.position,
+            token.embedding,
+            token.normed,
+            token.layers.len()
+        );
+        for layer in &token.layers {
+            println!(
+                "TRACE_LAYER layer={} hidden={:.6e} branch={:.6e} ffn={:.6e}",
+                layer.layer, layer.hidden, layer.branch, layer.feed_forward
+            );
+        }
+    }
 }
