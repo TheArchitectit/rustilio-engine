@@ -27,7 +27,7 @@ task, and does not authorize a download, a run or a release.
 
 | Candidate | Publisher | Total / active | Routing | Context | Publisher GGUF sizes | License |
 | --- | --- | --- | --- | --- | --- | --- |
-| Bienenelfe-Mini | Aleph Alpha | 11.9B / 0.65B | 6 of 384 experts + 1 shared, 50 all-MoE layers | 262K | IQ3_XXS 5.37 GB, IQ4_XS 6.57 GB, Q4_K_M ≈8 GB, Q6_K 10.8 GB | Apache 2.0 **with a research-only restriction in the model card — do not ship it in anything** |
+| Bienenelfe-Mini | Aleph Alpha | 11.9B / 0.65B | 6 of 384 experts + 1 shared, 50 all-MoE layers | 262K | IQ3_XXS 5.37 GB, IQ4_XS 6.57 GB, Q4_K_M about 8 GB, Q6_K 10.8 GB | Apache 2.0 **with a research-only restriction in the model card — do not ship it in anything** |
 | MiniCPM5-15B-A2.5B | OpenBMB | 15B / 2.5B | 16 of 160 experts + 1 shared | 524K | Q4_K_M 9.12 GB, Q8_0 16 GB, BF16 30 GB | See the publisher's model card before any use |
 
 ### Bienenelfe-Mini (Aleph Alpha)

@@ -82,7 +82,7 @@ two high bits of scale `4k + b` at bit `2k`.
 sub-block and high nibble for the last two.
 
 `IQ1_S` (256 values): per 32-value sub-block, `dl = d * (2 * ((qh >> 12) & 7) + 1)`,
-`delta = ±0.125` from `qh & 0x8000`, and four 11-bit grid rows
+`delta = +/-0.125` from `qh & 0x8000`, and four 11-bit grid rows
 `qs[l] | (((qh >> 3l) & 7) << 8)` into `iq1s_grid` (2048 rows of 8 `i8`).
 Output is `dl * (grid[j] + delta)`.
 
@@ -118,7 +118,7 @@ Each step lands as its own queue item; none of it needs a device.
 2. **33a `IQ2_XS`** — add the grid/sign tables (2 KiB + 128 B) behind a checked
    index, then a decoder that turns the item-21 group split into values. Accept
    the codec in `Kind` only in the same change.
-3. **33b `IQ1_S`** — add `iq1s_grid` (16 KiB) and the `±0.125` delta rule.
+3. **33b `IQ1_S`** — add `iq1s_grid` (16 KiB) and the `+/-0.125` delta rule.
 4. **33c `IQ1_M`** — same table as `IQ1_S`, plus the stitched block scale and
    the two delta-sign bit positions.
 5. **33d `Q2_0`** — **done**. The only codec that needs no table: the

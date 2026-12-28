@@ -19,7 +19,7 @@
 //! proof against the pinned reference values is `tests/iq2_xs_decoder.rs`.
 //!
 //! `IQ1_S` decodes end to end too (queue item 33b): its reference loop needs the
-//! 16 KiB [`IQ1S_GRID`] (2048 rows of eight `i8`) and the `±0.125` delta rule,
+//! 16 KiB [`IQ1S_GRID`] (2048 rows of eight `i8`) and the `+/-0.125` delta rule,
 //! and the proof against the pinned reference values is
 //! `tests/iq1_s_decoder.rs`. `IQ1_M` (queue item 33c) reuses the same grid with
 //! two 3-bit scales per 32-value sub-block and a block scale stitched out of the
