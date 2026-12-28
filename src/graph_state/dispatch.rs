@@ -11,9 +11,7 @@ use crate::{Backend, Error, Matrix, Result};
 pub fn kernel_available(backend: &dyn Backend, kernel: Kernel) -> bool {
     match kernel {
         Kernel::F32Matvec => true,
-        Kernel::Q6KQ8KMatvec => {
-            backend.kind() == BackendKind::Cpu && backend.supports_q6k_q8k()
-        }
+        Kernel::Q6KQ8KMatvec => backend.kind() == BackendKind::Cpu && backend.supports_q6k_q8k(),
     }
 }
 
