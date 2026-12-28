@@ -455,7 +455,7 @@ fn a_token_with_no_column_in_the_primary_tensor_is_refused() {
         "bigram",
         DType::F32,
         vec![4, 2],
-        f32_bytes(&[0.0, 3.0, 0.0, 3.0, 0.0, 0.0, 0.0, 3.0]),
+        f32_bytes(&[0.0, 3.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0]),
     )]);
     let graph = prepare_toy(&cpu, &file);
     let mut session = Session::new(&graph);
