@@ -131,7 +131,12 @@ pub fn plan(operators: &[OperatorCapability]) -> GraphPlan {
 /// State the four model-state terms for a graph that has none of them and no
 /// separate safety margin. Each is declared, never assumed.
 pub fn model_terms(state: StatePlan) -> StatePlan {
-    state.with_model_terms(Term::known(0), Term::known(0), Term::known(0), Term::known(0))
+    state.with_model_terms(
+        Term::known(0),
+        Term::known(0),
+        Term::known(0),
+        Term::known(0),
+    )
 }
 
 pub fn budget() -> Budget {
