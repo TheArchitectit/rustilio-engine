@@ -367,6 +367,7 @@ this run; the table stays as the close-out history it claims to be.
 | --- | --- | --- |
 | `rust-warnings` | inside the suite (`run-aiggp-gates.sh`) | `OK — 127 checked` (4 profiles) |
 | `slice-ledger` | `gates.yml` step and `check-local.sh` | `OK — 22 checked` |
+| `work-branches` | `gates.yml` step and `check-local.sh` | `OK — 1 checked; 1 open with a live claim, none landed or stale` in the `gates` run at `a13aff3` (run `52347824407`; the job's rebuild step stopped at its driver-source identity recheck because upstream moved mid-run). A local run the same day, before the undated branch was renamed, was `FAIL — 1 checked; 1 finding(s)` |
 
 `rust-warnings` (`scripts/gate-rust-warnings.py`) counts every rustc, clippy
 and rustdoc warning or error across four profiles — default features,
@@ -534,7 +535,7 @@ The same three FAILs as the branch run. The second NOT_RUN is `regression`,
 which is OK on a branch push and empty at the tag itself:
 
 ```
-regression                 NOT_RUN  0   gate-report: regression evaluated zero inputs — an empty scan is a failure, not a pass
+regression                 NOT_RUN  0   gate-report: regression evaluated zero inputs — an empty scan is a failure, never a green pass
 ```
 
 At the tag no commit follows the tagged checkpoint, so the gate has no range to

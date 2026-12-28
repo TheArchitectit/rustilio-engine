@@ -4,7 +4,9 @@
 Run from a consumer checkout after installing DevGate under .devgate. JSON is
 printed to stdout by default; use --human before status/next for boards or IDs.
 An agent name is an audit label, not an identity or authorization credential.
-Checkout reserves a partition. Check-in pushes and submits; it never accepts.
+Checkout reserves a partition and opens work/<UTC date>-<claimed id>-<claim
+handle>. Check-in pushes and submits; it never accepts. Finish-work lands and
+retires the branch; retire-work closes a landed or abandoned one.
 """
 # spec: collab-checkin-01, collab-status-01
 import argparse
@@ -81,6 +83,15 @@ def json_protocol(operation, tool, *args):
     return emit(operation, 0, data={"status": value})
 
 
+def ledger_status(unit):
+    """One set's ledger state, in the same envelope a partition status uses."""
+    value = read_json("slice_ledger.py", "status", unit, "--json")
+    state = value.get(unit) if isinstance(value, dict) else None
+    if not isinstance(state, dict):
+        raise Failure(1, "the slice ledger has no state for " + unit)
+    return emit("status", 0, data={"status": state})
+
+
 def claim_file(root, unit):
     path = Path(git(root, "rev-parse", "--git-path", "slice-claims/" + unit))
     return path if path.is_absolute() else root / path
@@ -141,7 +152,7 @@ def checkin(args):
 def checkout(args):
     command = ["bash", str(SOURCE / "collaboration_claim.sh"),
                args.unit, "--agent", args.agent]
-    for name in ("operator", "job", "slug"):
+    for name in ("operator", "job"):
         value = getattr(args, name)
         if value:
             command += ["--" + name, value]
@@ -167,9 +178,10 @@ def parser():
         p = sub.add_parser(name)
         if name == "status":
             p.add_argument("unit", nargs="?")
-    p = sub.add_parser("checkout", help="claim a partition and create work/<slug>")
+    p = sub.add_parser("checkout",
+                       help="claim a partition and open its dated, unique work/ branch")
     p.add_argument("unit", help="PT-nnnn, SL-nnnn, or a registry alias")
-    for name in ("agent", "operator", "job", "slug"):
+    for name in ("agent", "operator", "job"):
         p.add_argument("--" + name, default=os.environ.get("SLICE_AGENT") if name == "agent" else None,
                        required=name == "agent" and not os.environ.get("SLICE_AGENT"))
     p = sub.add_parser("check-in", help="push work/ and submit HEAD for independent review")
@@ -213,6 +225,12 @@ def main(argv=None):
             return (invoke(operation, [sys.executable, "-B", str(SOURCE / "slice_partitions.py"), "next"])
                     if args.human else json_protocol(operation, "slice_partitions.py", "next", "--json"))
         if operation == "status":
+            if args.unit and args.unit.startswith("SL-"):
+                # A set lives in the shared slice ledger, not the partition registry.
+                if args.human:
+                    return invoke(operation, [sys.executable, "-B", str(SOURCE / "slice_ledger.py"),
+                                             "status", args.unit])
+                return ledger_status(args.unit)
             if args.human:
                 command = [sys.executable, "-B", str(SOURCE / (
                     "slice_partitions.py" if args.unit else "slice_status.py"))]

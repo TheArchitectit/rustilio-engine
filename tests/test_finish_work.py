@@ -64,3 +64,6 @@ class FinishWork(unittest.TestCase):
         self.assertNotEqual(self.finish().returncode, 0)
         self.assertEqual(self.git('ls-remote', 'origin', 'main').split()[0], other)
         self.assertEqual(self.git('ls-remote', 'origin', 'work/example').split()[0], self.tip)
+
+if __name__ == "__main__":
+    unittest.main()
