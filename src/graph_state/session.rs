@@ -14,7 +14,9 @@ struct RequestState {
     odd_ones: bool,
     /// Activation scratch for the current step only.
     scratch: Vec<f32>,
-    /// Logits of the last step.
+    /// Logits of the last completed step. Empty until one completes and
+    /// empty again once the session is poisoned, so no refused or failed step
+    /// can be read as a result.
     output: Vec<f32>,
     /// Sampler bookkeeping. Only the deterministic greedy rule is used.
     sampler_steps: u64,
@@ -22,12 +24,12 @@ struct RequestState {
 }
 
 impl RequestState {
-    fn new(vocab: u32, kv_tokens: u64, output_bytes: u64) -> Self {
+    fn new(vocab: u32, kv_tokens: u64) -> Self {
         Self {
             kv: Vec::with_capacity(kv_tokens.min(4096) as usize),
             odd_ones: false,
             scratch: vec![0.0; vocab as usize],
-            output: vec![0.0; (output_bytes / 4) as usize],
+            output: Vec::new(),
             sampler_steps: 0,
             last: None,
         }
@@ -47,7 +49,7 @@ impl<'g, 'b> Session<'g, 'b> {
         let plan = graph.state_plan();
         Self {
             graph,
-            state: RequestState::new(spec.vocab, plan.kv_tokens, output_bytes(plan.output)),
+            state: RequestState::new(spec.vocab, plan.kv_tokens),
             failed: false,
         }
     }
@@ -62,7 +64,8 @@ impl<'g, 'b> Session<'g, 'b> {
         self.state.kv.len()
     }
 
-    /// The last step's logits, if any.
+    /// The last completed step's logits. Empty before the first step and
+    /// after an error.
     pub fn last_logits(&self) -> &[f32] {
         &self.state.output
     }
@@ -115,11 +118,8 @@ impl<'g, 'b> Session<'g, 'b> {
             Ok(value) => Ok(value),
             Err(error) => {
                 self.failed = true;
-                self.state = RequestState::new(
-                    self.graph.spec().vocab,
-                    self.graph.state_plan().kv_tokens,
-                    output_bytes(self.graph.state_plan().output),
-                );
+                self.state =
+                    RequestState::new(self.graph.spec().vocab, self.graph.state_plan().kv_tokens);
                 Err(error)
             }
         }
