@@ -145,6 +145,8 @@ Changes are written as [OpenSpec](https://github.com/Fission-AI/OpenSpec) packag
 
 A gate that cannot run reports `NOT_RUN` with its blocker, never PASS. Enforcement is not complete; CI is wired but unenrolled and unproven, so a green workflow is not evidence until its report lines exist. The [topology hygiene gate](docs/TOPOLOGY-HYGIENE.md) keeps infrastructure names out of commits.
 
+The historical `scripts/nvdriver/` harnesses in this tree are inert stubs that print `NOT_RUN HOLD` and exit 3. Never run the alpha.18 copies of them or the research parent's: those probe the host and GPU even in a dry run. The detail is in [alpha priorities](docs/ALPHA.md#historical-harness-safety).
+
 ## Ways to help
 
 - Run `python3 -B scripts/rebuild.py -- bash scripts/check-local.sh` and report your toolchain identities and the exact output, pass or fail.
@@ -153,18 +155,11 @@ A gate that cannot run reports `NOT_RUN` with its blocker, never PASS. Enforceme
 
 See the [contributing guide](CONTRIBUTING.md), the [documentation index](docs/README.md) and the [architecture notes](docs/architecture.md). Earlier alpha notes are in [docs/release-notes.md](docs/release-notes.md).
 
-## Integration safety note
+## Latest alpha: v0.1.0-alpha.33
 
-At alpha.18, P0.1b was **claimed**, not submitted or accepted. Do not run the
-historical `scripts/nvdriver/` harnesses from that tag or its research parent:
-even dry runs can probe the host and GPU. Use current `main`, where the scripts
-only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
+Changed: Make the README say what the engine actually does today, and widen the plan gate. The status and roadmap sections no longer state the GPU/CPU/pack position three times over, the stale "current queue" line is gone, the serving item names the near-term exposure scope, the quickstart is reframed as a smoke test followed by the device commands the qualification cell ran, and the alpha.18 integration-safety note moves into [alpha priorities](docs/ALPHA.md#historical-harness-safety) with one sentence left beside the gates. `scripts/check-product-plan.py` now accepts any sub-sprint letter (the `[ab]` pattern made a `P2.2c` brief invisible) and requires a child to belong to its own brief; a planted foreign child still fails the gate. This is documentation and gate tooling only: no engine behaviour, model path or speed claim changes.
 
-## Latest alpha: v0.1.0-alpha.32
-
-Changed: Record host-exposed serving as a near-term, owner-prioritized feature. A new requirement, `product-loopback-08`, keeps the loopback bind as the default and allows a non-loopback exposure only when exactly one scope is named — `allowlist` of client addresses, `lan`, `tailnet` or `any` — with a mandatory bearer credential, a declared `Host` allowlist, per-scope client admission and a refusal to start rather than widen an unresolvable scope. It carries seven unticked P2.2c tasks (TK-0096 through TK-0102), a sprint sub-plan and slice-registry rows. The same window resynced the README status to the GPU result, recorded the PT-0010 review verdicts and refreshed the request-lifecycle spec bindings. This is a docs-only proposal: no exposed mode, credential handling, scope resolver or host forward exists yet.
-
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.32`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.33`.
 
 ## Release history
 

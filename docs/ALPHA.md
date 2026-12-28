@@ -133,3 +133,13 @@ CI is wired but unenrolled and unproven: it runs the exact current toolchain
 preinstalled in the image (`RUST_VERSION`, rustc `RUST_COMMIT`, Cargo
 `CARGO_COMMIT`) and installs nothing.
 A green workflow is not evidence until a real run's report lines are recorded.
+
+## Historical harness safety
+
+The `scripts/nvdriver/` entry points in the current tree are inert stubs: each
+prints one fixed `NOT_RUN HOLD` line to stderr and exits 3. That was not always
+so. The copies carried by the `v0.1.0-alpha.18` tag and its research parent run
+real probes — even a dry run can touch the host and the GPU — and at that tag
+P0.1b was claimed, not submitted or accepted. Do not check those copies out to
+obtain the harnesses and do not dispatch them. Use current `main`, and take a
+harness revision only from a reviewed landing.
