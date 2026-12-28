@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-28T03:40:46Z",
+ "generated": "2026-12-28T04:18:15Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -442,7 +442,7 @@
     "sources": [
      {
       "path": "src/artifact/gguf.rs",
-      "sha256": "c955e89b364d019aa27d28d272fac14f4c66da1b92fa91005ba83e93628e8c00",
+      "sha256": "3c2464941e12c71bb9bcc6016d76c9a21dfd3aded8c96f7e47fd82bb874cbaaf",
       "lines": [
        1
       ]
@@ -468,7 +468,7 @@
     "sources": [
      {
       "path": "src/artifact/gguf.rs",
-      "sha256": "c955e89b364d019aa27d28d272fac14f4c66da1b92fa91005ba83e93628e8c00",
+      "sha256": "3c2464941e12c71bb9bcc6016d76c9a21dfd3aded8c96f7e47fd82bb874cbaaf",
       "lines": [
        1
       ]
@@ -508,7 +508,7 @@
     "sources": [
      {
       "path": "src/artifact/gguf.rs",
-      "sha256": "c955e89b364d019aa27d28d272fac14f4c66da1b92fa91005ba83e93628e8c00",
+      "sha256": "3c2464941e12c71bb9bcc6016d76c9a21dfd3aded8c96f7e47fd82bb874cbaaf",
       "lines": [
        1
       ]
@@ -2070,7 +2070,7 @@
     "sources": [
      {
       "path": "src/artifact/gguf/packed.rs",
-      "sha256": "aeb6aaa4ca6d239ab85fe168ceea0cc0eae338b97fa25ab9e9868f616c479954",
+      "sha256": "0cefffc8a30bf2fc8120a626efd8374af52ea02d568653ef0f488999134ba20d",
       "lines": [
        1
       ]
@@ -2086,11 +2086,27 @@
    },
    "product-efficiency-02": {
     "spec": "openspec/changes/product-efficiency/specs/packed-operators/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/packed_operators.rs",
+      "sha256": "79f6b38689bbeca5b645d69afa8e6d29333cdbab0781f756416e3895f397826b",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-efficiency-03": {
     "spec": "openspec/changes/product-efficiency/specs/packed-operators/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/packed_operators.rs",
+      "sha256": "79f6b38689bbeca5b645d69afa8e6d29333cdbab0781f756416e3895f397826b",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "parity-evidence": {
@@ -2583,7 +2599,7 @@
  },
  "summary": {
   "total": 256,
-  "proven": 121,
-  "unproven": 135
+  "proven": 123,
+  "unproven": 133
  }
 }

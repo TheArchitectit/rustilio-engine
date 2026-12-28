@@ -38,7 +38,7 @@ An operator SHALL decode only the quant family and block layout its capability d
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-02 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-02 | RECORD | `src/artifact/gguf/packed.rs`; `tests/packed_operators.rs` | Synthetic CPU evidence: [PT-0010](../../evidence/p41b.md). Exact independent GGML bits cover three pinned Q6_K rows and mixed F32/Q6_K dispatch; Q4_K is rejected. Real-model, laptop and device execution remain NOT_RUN; this row is not independent acceptance. |
 
 ### Requirement: Operator scratch is bounded and declared
 <!-- id: product-efficiency-03 -->
@@ -57,4 +57,4 @@ Every packed operator SHALL declare its maximum scratch bytes for a given shape,
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-03 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-03 | RECORD | `src/artifact/gguf/packed.rs`; `tests/packed_operators.rs` | Synthetic CPU evidence: [PT-0010](../../evidence/p41b.md). F32/Q6_K declare 0/64-byte scratch; tier, buffer and shape failures occur before weight reads. No allocator profiling, real model, laptop or device result is claimed; this row is not independent acceptance. |
