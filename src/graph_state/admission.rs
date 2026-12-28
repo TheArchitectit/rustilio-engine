@@ -1,10 +1,12 @@
 //! Admission against the P3.2a resource contract.
 //!
-//! The terms, the closure check and the fail-before-allocation rule are the
-//! ones written in `openspec/changes/product-measurement/resource-contract.md`
-//! (Sec. 4 and Sec. 7). Weights are physical resident bytes; a required term
-//! that is not declared is `Unknown`, never zero; an over-budget or unknown
-//! demand is refused before any tensor byte is read.
+//! The terms and the fail-before-allocation rule are the ones written in
+//! `openspec/changes/product-measurement/resource-contract.md` (Sec. 4 and
+//! Sec. 7). Weights are physical resident bytes; a required term that is not
+//! declared is `Unknown`, never zero; an over-budget or unknown demand is
+//! refused before any tensor byte is read. The contract names the limiting
+//! term as the one nearest its own budget or over it; no per-term budget is
+//! declared here, so the limiting term reported is the largest term.
 
 use std::fmt;
 
@@ -80,7 +82,8 @@ impl Demand {
 }
 
 /// A usable budget for one tier at one declared step. `usable_bytes` is the
-/// capacity minus reserves as the contract defines them.
+/// capacity minus reserves as the contract defines them. `step_tokens` labels
+/// the closure's result; no demand term is derived from it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Budget {
     pub tier: Tier,

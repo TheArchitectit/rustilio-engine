@@ -12,7 +12,8 @@ struct RequestState {
     kv: Vec<Token>,
     /// Repeat state carried across steps for the toy scoring rule.
     odd_ones: bool,
-    /// Activation scratch for the current step only.
+    /// Activation scratch for the current step only. Allocated per step, after
+    /// its size has been checked against the admitted scratch term.
     scratch: Vec<f32>,
     /// Logits of the last completed step. Empty until one completes and
     /// empty again once the session is poisoned, so no refused or failed step
@@ -24,11 +25,11 @@ struct RequestState {
 }
 
 impl RequestState {
-    fn new(vocab: u32, kv_tokens: u64) -> Self {
+    fn new(kv_tokens: u64) -> Self {
         Self {
             kv: Vec::with_capacity(kv_tokens.min(4096) as usize),
             odd_ones: false,
-            scratch: vec![0.0; vocab as usize],
+            scratch: Vec::new(),
             output: Vec::new(),
             sampler_steps: 0,
             last: None,
@@ -49,7 +50,7 @@ impl<'g, 'b> Session<'g, 'b> {
         let plan = graph.state_plan();
         Self {
             graph,
-            state: RequestState::new(spec.vocab, plan.kv_tokens),
+            state: RequestState::new(plan.kv_tokens),
             failed: false,
         }
     }
@@ -119,7 +120,7 @@ impl<'g, 'b> Session<'g, 'b> {
             Err(error) => {
                 self.failed = true;
                 self.state =
-                    RequestState::new(self.graph.spec().vocab, self.graph.state_plan().kv_tokens);
+                    RequestState::new(self.graph.state_plan().kv_tokens);
                 Err(error)
             }
         }
@@ -158,6 +159,9 @@ impl<'g, 'b> Session<'g, 'b> {
                 break;
             }
             tokens.push(best);
+            if tokens.len() == max_new {
+                break;
+            }
             logits = self.run_step(best)?;
         }
         Ok(tokens)
@@ -195,9 +199,30 @@ impl<'g, 'b> Session<'g, 'b> {
                 "primary tensor must be two-dimensional".to_owned(),
             ));
         };
-        if shape[0] > output_bytes(self.graph.state_plan().output) / 4 {
+        if token as u64 >= cols {
+            return Err(GraphError::Plan(format!(
+                "token {token} has no column in the primary tensor of {cols} columns"
+            )));
+        }
+        // Two buffers hold the logits after a step: the state's copy and the
+        // value returned to the caller. Both count against the output term.
+        let output_needed = shape[0].checked_mul(8).ok_or_else(|| {
+            GraphError::Session("logits do not fit the admitted output term".to_owned())
+        })?;
+        if output_needed > term_bytes(self.graph.state_plan().output) {
             return Err(GraphError::Session(
                 "logits do not fit the admitted output term".to_owned(),
+            ));
+        }
+        let scratch_needed = (cols as usize)
+            .checked_mul(std::mem::size_of::<f32>())
+            .and_then(|bytes| u64::try_from(bytes).ok())
+            .ok_or_else(|| {
+                GraphError::Session("activation scratch does not fit the admitted scratch term".to_owned())
+            })?;
+        if scratch_needed > term_bytes(self.graph.state_plan().scratch) {
+            return Err(GraphError::Session(
+                "activation scratch does not fit the admitted scratch term".to_owned(),
             ));
         }
         self.state.scratch.clear();
@@ -215,6 +240,8 @@ impl<'g, 'b> Session<'g, 'b> {
     }
 }
 
-fn output_bytes(term: crate::graph_state::admission::Term) -> u64 {
+/// The bytes a session may use under one admitted term. An unknown term
+/// admits nothing.
+fn term_bytes(term: crate::graph_state::admission::Term) -> u64 {
     term.value().unwrap_or(0)
 }

@@ -119,7 +119,7 @@ pub fn plan(operators: &[OperatorCapability]) -> GraphPlan {
         operators: operators.to_vec(),
         // The toy graph has no sliding window, engram tables or nextn state,
         // and its toy budget carries no separate safety margin.
-        state: StatePlan::declared(8, 8, 4, 16, Term::known(0), 16).with_model_terms(
+        state: StatePlan::declared(8, 8, 4, 16, Term::known(0), 32).with_model_terms(
             Term::known(0),
             Term::known(0),
             Term::known(0),

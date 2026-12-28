@@ -178,14 +178,21 @@ impl<'b> PreparedGraph<'b> {
     pub fn weights_digest(&self) -> [u8; 32] {
         use sha2::{Digest, Sha256};
         let mut hasher = Sha256::new();
+        // Every field is hashed with its byte length first, so two adjacent
+        // fields can never be read as one.
+        fn field(hasher: &mut Sha256, bytes: &[u8]) {
+            hasher.update((bytes.len() as u64).to_le_bytes());
+            hasher.update(bytes);
+        }
         for weight in &self.weights {
-            hasher.update(weight.name.as_bytes());
-            hasher.update(weight.dtype.label().as_bytes());
-            hasher.update(weight.kernel.label().as_bytes());
+            field(&mut hasher, weight.name.as_bytes());
+            field(&mut hasher, weight.dtype.label().as_bytes());
+            field(&mut hasher, weight.kernel.label().as_bytes());
+            field(&mut hasher, &(weight.shape.len() as u64).to_le_bytes());
             for dim in &weight.shape {
-                hasher.update(dim.to_le_bytes());
+                field(&mut hasher, &dim.to_le_bytes());
             }
-            hasher.update(&weight.bytes);
+            field(&mut hasher, &weight.bytes);
         }
         hasher.finalize().into()
     }
@@ -216,13 +223,26 @@ pub fn prepare<'b>(
     // a device plan, or the reverse, without a typed error.
     let kind = backend.kind();
     if kind != plan.backend {
-        return Err(GraphError::Match(MatchError::Backend {
+        return Err(GraphError::Match(MatchError::PlanKind {
             tensor: plan.primary.clone(),
-            backend: kind,
+            declared: plan.backend,
+            found: kind,
             operators: plan.operators.iter().map(|cap| cap.name).collect(),
         }));
     }
     let matched = match_all(view, plan.backend, &plan.operators)?;
+    // A matched operator is bound to one kernel. A backend that does not
+    // provide it refuses the tensor here, before any weight byte is read.
+    for (tensor, capability) in view.tensors.iter().zip(&matched) {
+        if !dispatch::kernel_available(backend, capability.kernel) {
+            return Err(GraphError::Match(MatchError::Kernel {
+                tensor: tensor.name.clone(),
+                operator: capability.name,
+                kernel: capability.kernel,
+                backend: kind,
+            }));
+        }
+    }
     let occupancy = admit(view, plan, budget)?;
 
     let mut weights = Vec::with_capacity(view.tensors.len());
@@ -267,9 +287,13 @@ fn match_all(
         .collect()
 }
 
-/// Close the demand of one declared step, `budget.step_tokens`. The contract
-/// defines the peak as the maximum over every declared step; this is the
-/// per-step primitive, and a caller that declares several steps closes each.
+/// Close the demand at the full admitted state, in one tier, under one
+/// budget. The contract defines the peak as the maximum over every declared
+/// step; this is the per-step primitive, and a caller that declares several
+/// steps closes each. The KV term is the whole admitted token capacity, which
+/// is the most any request can hold, so one closure covers every step a
+/// request can reach. `Budget.step_tokens` labels the result; it derives no
+/// term here.
 fn admit(
     view: &ArtifactView,
     plan: &GraphPlan,
