@@ -181,7 +181,7 @@ fn a_graph_no_family_takes_is_refused_by_prepare_naming_the_reason() {
     ));
     assert!(matches!(
         &error,
-        GraphError::Family(FamilyError::Tensor { shape, .. }) if shape.as_slice() == &[2, 2, 2]
+        GraphError::Family(FamilyError::Tensor { shape, .. }) if shape.as_slice() == [2, 2, 2]
     ));
     assert_eq!(cube.held.bytes_read(), 0);
 
@@ -197,7 +197,7 @@ fn a_graph_no_family_takes_is_refused_by_prepare_naming_the_reason() {
     ));
     assert!(matches!(
         &error,
-        GraphError::Family(FamilyError::Tensor { shape, .. }) if shape.as_slice() == &[2, 2]
+        GraphError::Family(FamilyError::Tensor { shape, .. }) if shape.as_slice() == [2, 2]
     ));
     assert_eq!(wide.held.bytes_read(), 0);
 
