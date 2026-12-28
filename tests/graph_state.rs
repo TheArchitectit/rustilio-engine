@@ -509,8 +509,10 @@ fn a_session_buffer_past_an_admitted_term_is_refused() {
     assert_eq!(file.held.bytes_read(), 0);
 
     // An unknown term is still refused as unknown, before either check.
+    let mut state = model_terms(StatePlan::declared(8, 8, 4, 8, Term::known(0), 32));
+    state.scratch = Term::Unknown("scratch not declared");
     let unknown = GraphPlan {
-        state: StatePlan::declared(8, 8, 4, Term::Unknown, Term::known(0), 32),
+        state,
         ..plan(&[F32_OP])
     };
     let error = refusal(prepare(&cpu, &file.held, &file.view, &unknown, &budget()));
