@@ -13,6 +13,7 @@ use crate::graph_state::capability::{
     BackendKind, Kernel, MatchError, OperatorCapability, TensorRequirement, match_tensor,
 };
 use crate::graph_state::dispatch;
+use crate::graph_state::session::check_step_buffers;
 use crate::{Backend, Error, ModelSpec, Result};
 
 /// A byte source for matched tensors. `HeldArtifact` is the production source;
