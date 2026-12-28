@@ -153,6 +153,10 @@ fn feed_forward(
 /// position, a softmax over every position seen so far, the sigmoid gate and
 /// the output projection. The key and the value of this position are kept in
 /// the cache.
+///
+/// The projection holds, per head, the query row and its gate row next to it;
+/// the keys follow, then the values. A fused projection and separate ones
+/// give the same rows.
 fn attention(
     weights: &Attention,
     keys: &mut Vec<f32>,
@@ -165,18 +169,18 @@ fn attention(
     let head = config.head_dim_k();
     let heads = config.head_count;
     let kv_heads = config.head_count_kv;
-    let q_len = head * heads;
+    let queries = 2 * head * heads;
     let kv_len = head * kv_heads;
     let rotary = config.rope_dimensions();
     let eps = config.rms_epsilon;
     let normed = rms_norm(x, &weights.norm, eps);
-    let mut mixed = vec![0.0_f32; q_len + 2 * kv_len];
+    let mut mixed = vec![0.0_f32; queries + 2 * kv_len];
     match (&weights.qkv, &weights.q, &weights.k, &weights.v) {
         (Some(qkv), _, _, _) => qkv.times(&normed, &mut mixed, threads)?,
         (None, Some(q), Some(k), Some(v)) => {
-            q.times(&normed, &mut mixed[..q_len], threads)?;
-            k.times(&normed, &mut mixed[q_len..q_len + kv_len], threads)?;
-            v.times(&normed, &mut mixed[q_len + kv_len..], threads)?;
+            q.times(&normed, &mut mixed[..queries], threads)?;
+            k.times(&normed, &mut mixed[queries..queries + kv_len], threads)?;
+            v.times(&normed, &mut mixed[queries + kv_len..], threads)?;
         }
         _ => return Err("an attention layer without its projections".to_string()),
     }
@@ -186,12 +190,12 @@ fn attention(
 
     let cache = rope_cache(position, rotary, config.rope_freq_base);
     for kv in 0..kv_heads {
-        let mut key = rms_norm(&mixed[q_len + kv * head..][..head], &weights.k_norm, eps);
+        let mut key = rms_norm(&mixed[queries + kv * head..][..head], &weights.k_norm, eps);
         rotate(&mut key, rotary, &cache);
         keys.extend(key);
     }
-    values.extend_from_slice(&mixed[q_len + kv_len..]);
-    let mut out = vec![0.0_f32; q_len];
+    values.extend_from_slice(&mixed[queries + kv_len..]);
+    let mut out = vec![0.0_f32; head * heads];
     softmax_attention(weights, &mixed, keys, values, &cache, &mut out, config);
     let mut block = vec![0.0_f32; x.len()];
     weights.output.times(&out, &mut block, threads)?;
@@ -212,14 +216,15 @@ fn softmax_attention(
     let head = config.head_dim_k();
     let heads = config.head_count;
     let kv_heads = config.head_count_kv;
-    let q_len = head * heads;
     let kv_len = head * kv_heads;
     let rotary = config.rope_dimensions();
     let eps = config.rms_epsilon;
     let positions = keys.len() / kv_len;
     let scale = config.attention_scale();
     for h in 0..heads {
-        let mut query = rms_norm(&mixed[h * head..][..head], &weights.q_norm, eps);
+        // The query row of the head, then its gate row.
+        let own = &mixed[h * 2 * head..];
+        let mut query = rms_norm(&own[..head], &weights.q_norm, eps);
         rotate(&mut query, rotary, cache);
         let kv = h / (heads / kv_heads);
         let mut scores = vec![0.0_f32; positions];
@@ -241,7 +246,7 @@ fn softmax_attention(
                 *sum += weight * other;
             }
         }
-        let gate = &mixed[q_len + 2 * kv_len + h * head..][..head];
+        let gate = &own[head..][..head];
         for j in 0..head {
             out[h * head + j] = sums[j] * sigmoid(gate[j]);
         }
