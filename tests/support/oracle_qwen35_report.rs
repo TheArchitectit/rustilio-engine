@@ -43,9 +43,9 @@ impl Outcome {
     /// The first index where the free stream leaves the expected one.
     fn first_free_mismatch(&self, case: &PinnedCase) -> Option<String> {
         let expected = &case.expected;
-        for (index, tokens) in self.free.iter().zip(expected).enumerate() {
-            if tokens != &expected[index] {
-                return Some(format!("{index}: {tokens} then {}", expected[index]));
+        for (index, (&tokens, &wanted)) in self.free.iter().zip(expected).enumerate() {
+            if tokens != wanted {
+                return Some(format!("{index}: {tokens} then {wanted}"));
             }
         }
         match (self.free.len(), expected.len()) {
