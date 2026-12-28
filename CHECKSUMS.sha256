@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-28T03:40:46Z
+# DevGate release checksums — generated 2026-12-28T14:55:14Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
@@ -29,7 +29,7 @@ c18b95d9ce644735583972ade96f85c39d1e425431cae27d9a75f4a25a3336aa  scripts/check-
 eb28dcde316c83343a41810e7500c8cc28d6a6c6524a1b7018dfd822788f8133  scripts/check-local.sh
 dba1789e492c94c650708e584bfde2f6aed6c4c9585b536092ad79f69ad348b3  scripts/check-nvdriver.py
 b9760d6e1790d07df1ccc917ca8e6ca52b98a1050aba4b972a5dc66604866e42  scripts/check-openspec-sync.py
-67226b8efbc0172613b723de3606aae49fb79287d1256695e400a9496ffb9111  scripts/check-product-plan.py
+d9805d8af18259e82a47686d4da478e4468059261eb02e4c5d8fc56a3db45e52  scripts/check-product-plan.py
 2c205b03b5e9e6e39e735f956e933f67215000b6a472c083c3448afd892bb558  scripts/check-qwen36-base.sh
 b5eaac495493ecc421cd3f6ec49d4f0893de706d2aefa0aa7e48d23bc4efd8b1  scripts/check-qwen36-block.sh
 3f2ef807225bb0353fdfaf0c689d63282c54568a3ac1ac457030f40f73a37b67  scripts/check-qwen36-chat-continuation.sh
