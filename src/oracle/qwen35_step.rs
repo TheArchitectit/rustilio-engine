@@ -154,7 +154,7 @@ pub fn step_traced(
     let normed = rms_norm(&hidden, &model.output_norm, eps);
     traced.normed = root_mean_square(&normed);
     traced.layers = layers;
-    if let Some(trace) = trace.as_deref_mut() {
+    if let Some(trace) = trace {
         trace.push(traced);
     }
     model.logits(&normed, threads)
