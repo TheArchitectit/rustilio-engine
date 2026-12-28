@@ -111,7 +111,7 @@ fn each_tensor_dispatches_only_to_an_operator_covering_its_dtype() {
     let cpu = Cpu;
     let tensors = vec![
         ("bigram", DType::F32, vec![4, 4], f32_bytes(&BIGRAM)),
-        ("block", DType::Q6K, vec![1, 256], q6k_block()),
+        ("block", DType::Q6K, vec![256, 1], q6k_block()),
     ];
     let file = graph_file(tensors);
     if !cfg!(feature = "gguf") {
@@ -155,6 +155,43 @@ fn each_tensor_dispatches_only_to_an_operator_covering_its_dtype() {
     let values = graph.project("block", &ones).unwrap();
     assert_eq!(values.len(), 1);
     assert!((values[0] + 8192.0).abs() < 1.0, "got {}", values[0]);
+}
+
+#[test]
+fn a_matrix_that_is_not_square_projects_by_its_stored_rows_in_each_direction() {
+    // A tensor's shape is in container order, fastest dimension first: the
+    // first count is the length of a stored row, which is the input the
+    // projection takes, and the second is the number of stored rows, one per
+    // output value. The square matrices of the other tests cannot tell the
+    // two counts apart, so both directions are checked here.
+    //
+    // Two inputs, three outputs: the rows are (1, 0), (0, 1) and (1, 1).
+    let wide = [1.0f32, 0.0, 0.0, 1.0, 1.0, 1.0];
+    // Three inputs, two outputs: the rows are (1, 0, 0) and (0, 0, 1).
+    let narrow = [1.0f32, 0.0, 0.0, 0.0, 0.0, 1.0];
+    let cpu = Cpu;
+    let file = graph_file(vec![
+        ("bigram", DType::F32, vec![4, 4], f32_bytes(&BIGRAM)),
+        ("wide", DType::F32, vec![2, 3], f32_bytes(&wide)),
+        ("narrow", DType::F32, vec![3, 2], f32_bytes(&narrow)),
+    ]);
+    let graph = prepare(&cpu, &file.held, &file.view, &plan(&[F32_OP]), &budget()).unwrap();
+
+    // Each projection takes as many inputs as a stored row holds and
+    // returns one value per stored row.
+    assert_eq!(
+        graph.project("wide", &[4.0, 9.0]).unwrap(),
+        vec![4.0, 9.0, 13.0]
+    );
+    assert_eq!(
+        graph.project("narrow", &[5.0, 7.0, 2.0]).unwrap(),
+        vec![5.0, 2.0]
+    );
+
+    // An input of the other count is refused, not padded or cut: reading the
+    // two counts the other way round would accept exactly these.
+    assert!(graph.project("wide", &[1.0, 1.0, 1.0]).is_err());
+    assert!(graph.project("narrow", &[1.0, 1.0]).is_err());
 }
 
 #[test]
@@ -400,7 +437,7 @@ fn a_plan_that_leaves_a_model_term_undeclared_is_refused() {
 #[test]
 fn an_operator_bound_to_a_kernel_for_another_dtype_covers_nothing() {
     let cpu = Cpu;
-    let file = graph_file(vec![("block", DType::Q6K, vec![1, 256], q6k_block())]);
+    let file = graph_file(vec![("block", DType::Q6K, vec![256, 1], q6k_block())]);
     // The declaration names Q6_K but binds the kernel that consumes F32.
     const MIXED_UP: OperatorCapability = OperatorCapability {
         name: "mixed-up",
@@ -450,11 +487,12 @@ fn generation_stops_once_the_last_token_is_known() {
 fn a_token_with_no_column_in_the_primary_tensor_is_refused() {
     let cpu = Cpu;
     // Four tokens in the vocabulary, two columns in the projection. A token
-    // is never scored as an all-zero input.
+    // is never scored as an all-zero input. The shape is in container order:
+    // two columns per stored row, then one row per token.
     let file = graph_file(vec![(
         "bigram",
         DType::F32,
-        vec![4, 2],
+        vec![2, 4],
         f32_bytes(&[0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 0.0]),
     )]);
     let graph = prepare_toy(&cpu, &file);

@@ -91,8 +91,12 @@ fn refused_backend(tensor: &str, operator: &'static str, backend: &dyn Backend) 
     )
 }
 
+/// The kernel's row and column counts of one matrix tensor. A tensor's shape
+/// is in container order, fastest dimension first: the first dimension is the
+/// length of a stored row, which is the input the projection takes, and the
+/// second is the number of stored rows, one per output value.
 fn matrix_shape(tensor: &str, shape: &[u64]) -> Result<(u32, u32)> {
-    let [rows, cols] = shape else {
+    let [cols, rows] = shape else {
         return Err(Error::Backend(format!(
             "tensor {tensor}: a projection must be declared two-dimensional"
         )));

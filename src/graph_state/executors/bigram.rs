@@ -4,12 +4,12 @@
 //! entry and one column per token id it can score. A step builds a one-hot
 //! input at the last token's column and reads the logits off the projection,
 //! through the tensor's matched operator. The family needs no state beyond the
-//! token list the session holds.
+//! token list the session holds, so its request state is empty.
 
 use crate::Token;
 use crate::artifact::{ArtifactView, DType, TensorView};
 use crate::graph_state::family::{
-    FamilyError, FamilyExecutor, FamilyFactory, FamilyId, FamilyTerms, StepLengths,
+    FamilyError, FamilyExecutor, FamilyFactory, FamilyId, FamilyTerms, RequestState, StepLengths,
 };
 use crate::graph_state::{GraphError, GraphPlan, GraphResult, PreparedGraph};
 
@@ -34,7 +34,8 @@ impl FamilyFactory for BigramFamily {
                 tensor: plan.primary.clone(),
             });
         };
-        let [rows, columns] = primary.shape.as_slice() else {
+        // Container order: the token columns are the fastest dimension.
+        let [columns, rows] = primary.shape.as_slice() else {
             return Err(mismatch(&plan.primary, primary));
         };
         if primary.dtype != DType::F32 || *rows != plan.spec.vocab as u64 {
@@ -86,7 +87,16 @@ impl FamilyExecutor for Bigram {
         }
     }
 
-    fn evaluate(&self, graph: &PreparedGraph<'_>, tokens: &[Token]) -> GraphResult<Vec<f32>> {
+    fn new_state(&self, _kv_tokens: u64) -> Box<dyn RequestState> {
+        Box::new(())
+    }
+
+    fn evaluate(
+        &self,
+        graph: &PreparedGraph<'_>,
+        tokens: &[Token],
+        _state: &mut dyn RequestState,
+    ) -> GraphResult<Vec<f32>> {
         let Some(&token) = tokens.last() else {
             return Err(GraphError::Session("no token to score".to_owned()));
         };
