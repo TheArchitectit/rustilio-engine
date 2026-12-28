@@ -33,8 +33,9 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
 - P4.1a checks immutable GGUF tensor descriptors, ranges, alignment and identity
   on a pinned synthetic F32/Q6_K fixture, and P4.1b records its packed-operator
   CPU tests (4 of 4 at the measured revision). Real-pack execution through the
-  packed operators remains `NOT_RUN`; the laptop result is the single endpoint
-  request above, not a pack run.
+  packed operators remains `NOT_RUN` and the packed-operator task rows remain
+  unticked; the laptop result is the single endpoint request above, not a pack
+  run.
 - P0.2b seeds the gate registry: every P0 and product gate is `NOT_RUN` with a
   named blocker and owner role; the offline matcher check passes on the printed
   CUDA parity literal and rejects doctored lines; the support matrix admits no
