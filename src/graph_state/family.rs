@@ -9,7 +9,15 @@
 //! family and no arithmetic of one; turning tokens into logits is the
 //! executor's work. A mismatch is refused with a typed error. It is never
 //! retried, relabelled or covered by a wider bound.
+//!
+//! A family that carries state across steps (attention keys and values, a
+//! recurrent state) states the bytes it needs, `prepare` checks them against
+//! the admitted terms, and the session then owns one state object per
+//! request. The family's executor creates the object, the session keeps it and
+//! hands it back at every step, and only the executor reads or writes it: the
+//! runtime never looks inside.
 
+use std::any::Any;
 use std::fmt;
 
 use crate::Token;
@@ -23,12 +31,16 @@ pub enum FamilyId {
     /// The toy bigram projection: one `F32` matrix whose columns are the
     /// token ids and whose rows are the next-token logits.
     Bigram,
+    /// The hybrid decoder of gated delta net and attention blocks with a
+    /// next-token head: the architecture the artifact files name `qwen35`.
+    Qwen35,
 }
 
 impl FamilyId {
     pub fn label(self) -> &'static str {
         match self {
             Self::Bigram => "bigram",
+            Self::Qwen35 => "qwen35",
         }
     }
 
@@ -36,6 +48,7 @@ impl FamilyId {
     pub fn factory(self) -> &'static dyn FamilyFactory {
         match self {
             Self::Bigram => &executors::bigram::FACTORY,
+            Self::Qwen35 => &executors::qwen35::FACTORY,
         }
     }
 }
@@ -65,10 +78,50 @@ pub trait FamilyExecutor {
     /// The request-owned state terms the family needs at one admitted token
     /// capacity. `prepare` checks that the plan admits at least this much.
     fn state_terms(&self, kv_tokens: u64) -> FamilyTerms;
-    /// Turn the tokens a session holds into the logits of the next token.
-    /// The executor reads only what the prepared graph exposes and keeps no
-    /// state of its own, so two sessions of one graph cannot share a buffer.
-    fn evaluate(&self, graph: &PreparedGraph<'_>, tokens: &[Token]) -> GraphResult<Vec<f32>>;
+    /// A new state object for one request, sized for the admitted token
+    /// capacity. The session owns it from then on; the executor itself holds
+    /// no state of a request, so two sessions of one graph cannot share one.
+    fn new_state(&self, kv_tokens: u64) -> Box<dyn RequestState>;
+    /// Turn the tokens a session holds into the logits of the next token,
+    /// carrying `state` across from the tokens it has already consumed.
+    ///
+    /// The contract: `tokens` extends the list the state has consumed, and the
+    /// executor consumes only the suffix that is new. A family whose state
+    /// holds nothing more than the token list scores the whole list. The
+    /// executor reads only what the prepared graph exposes.
+    fn evaluate(
+        &self,
+        graph: &PreparedGraph<'_>,
+        tokens: &[Token],
+        state: &mut dyn RequestState,
+    ) -> GraphResult<Vec<f32>>;
+}
+
+/// The state one request owns, as its family declares it.
+///
+/// The runtime creates it through the family's executor, keeps it for the
+/// life of the request, hands it back at every step, and replaces it when the
+/// request fails. It never reads or changes what the family keeps inside: the
+/// concrete type is the executor's, reached through [`Self::as_any_mut`].
+pub trait RequestState: Any {
+    /// The bytes the state holds, for the independence and capacity checks.
+    fn bytes(&self) -> u64;
+    /// Forget every token, back to the state a new request starts from.
+    fn clear(&mut self);
+    /// The state as its concrete type, for the executor that created it.
+    fn as_any_mut(&mut self) -> &mut dyn Any;
+}
+
+impl RequestState for () {
+    fn bytes(&self) -> u64 {
+        0
+    }
+
+    fn clear(&mut self) {}
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
 }
 
 /// The lengths, in `f32` entries, of the buffers of one step.
@@ -111,12 +164,22 @@ pub enum FamilyError {
         shape: Vec<u64>,
         requires: &'static str,
     },
+    /// A metadata key the family reads is not in the artifact view, or is not
+    /// stored as the kind of value the family reads.
+    Metadata {
+        family: FamilyId,
+        key: String,
+        found: &'static str,
+        requires: &'static str,
+    },
 }
 
 impl FamilyError {
     pub fn family(&self) -> FamilyId {
         match self {
-            Self::Missing { family, .. } | Self::Tensor { family, .. } => *family,
+            Self::Missing { family, .. }
+            | Self::Tensor { family, .. }
+            | Self::Metadata { family, .. } => *family,
         }
     }
 }
@@ -145,6 +208,16 @@ impl fmt::Display for FamilyError {
                     dims.join("x")
                 )
             }
+            Self::Metadata {
+                family,
+                key,
+                found,
+                requires,
+            } => write!(
+                out,
+                "family {} does not take the graph: metadata {key} is {found}, but the family requires {requires}",
+                family.label()
+            ),
         }
     }
 }

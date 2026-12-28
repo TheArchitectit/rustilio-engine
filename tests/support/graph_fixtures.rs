@@ -49,8 +49,9 @@ pub const F32_VECTOR_OP: OperatorCapability = OperatorCapability {
     kernel: Kernel::F32Vector,
 };
 
-/// A real 210-byte Q6_K block for one row of 256 columns: zero payload, unit
-/// scales and `d = 1.0`, so every dequantized element is `0 - 32 = -32`.
+/// A real 210-byte Q6_K block for one row of 256 values: zero payload, unit
+/// scales and `d = 1.0`, so every dequantized element is `0 - 32 = -32`. The
+/// tensor's shape in container order is `[256, 1]`: one row of 256.
 pub fn q6k_block() -> Vec<u8> {
     let mut block = vec![0u8; 210];
     for scale in &mut block[192..208] {

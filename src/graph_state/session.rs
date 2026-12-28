@@ -4,11 +4,13 @@
 //!
 //! The session holds no arithmetic and no branch of a model family. It keeps
 //! the token list, checks each token against the vocabulary and the admitted
-//! capacity, keeps the logits of the last step and runs the greedy loop; the
-//! graph's family executor turns the token list into logits.
+//! capacity and keeps the logits of the last step, runs the greedy loop, and
+//! owns the state object the family's executor declares for one request. It
+//! hands that object back at every step and never looks inside it; the graph's
+//! family executor turns the token list and the request state into logits.
 
 use crate::graph_state::admission::{AdmissionError, Term};
-use crate::graph_state::family::{FamilyTerms, StepLengths};
+use crate::graph_state::family::{FamilyExecutor, FamilyTerms, RequestState, StepLengths};
 use crate::graph_state::{GraphError, GraphResult, PreparedGraph, StatePlan};
 use crate::{Token, greedy_id};
 
@@ -79,7 +81,11 @@ fn admitted(term: Term) -> u64 {
 
 /// All mutable state one request owns. It is created from the admitted state
 /// plan and replaced (not shrunk) when the session is poisoned.
-struct RequestState {
+struct Owned {
+    /// The state the family's executor declared for this request. It is the
+    /// executor's own object: attention keys and values, a recurrent state, or
+    /// nothing. The session only hands it back.
+    family: Box<dyn RequestState>,
     /// Grows with each accepted token, up to the admitted token capacity.
     kv: Vec<Token>,
     /// Logits of the last completed step. Empty until one completes and
@@ -91,9 +97,10 @@ struct RequestState {
     last: Option<Token>,
 }
 
-impl RequestState {
-    fn new(kv_tokens: u64) -> Self {
+impl Owned {
+    fn new(executor: &dyn FamilyExecutor, kv_tokens: u64) -> Self {
         Self {
+            family: executor.new_state(kv_tokens),
             kv: Vec::with_capacity(kv_tokens.min(4096) as usize),
             output: Vec::new(),
             sampler_steps: 0,
@@ -105,7 +112,7 @@ impl RequestState {
 /// A live request. Nothing here reaches the prepared graph mutably.
 pub struct Session<'g, 'b> {
     graph: &'g PreparedGraph<'b>,
-    state: RequestState,
+    state: Owned,
     failed: bool,
 }
 
@@ -113,7 +120,7 @@ impl<'g, 'b> Session<'g, 'b> {
     pub fn new(graph: &'g PreparedGraph<'b>) -> Self {
         Self {
             graph,
-            state: RequestState::new(graph.state_plan().kv_tokens),
+            state: Owned::new(graph.executor(), graph.state_plan().kv_tokens),
             failed: false,
         }
     }
@@ -126,6 +133,12 @@ impl<'g, 'b> Session<'g, 'b> {
     /// The request state's token count, for independence checks.
     pub fn held_tokens(&self) -> usize {
         self.state.kv.len()
+    }
+
+    /// The bytes the request's family state holds. It is the family's own
+    /// figure, for the capacity checks; the session adds nothing to it.
+    pub fn state_bytes(&self) -> u64 {
+        self.state.family.bytes()
     }
 
     /// The last completed step's logits. Empty before the first step and
@@ -177,7 +190,10 @@ impl<'g, 'b> Session<'g, 'b> {
             Ok(value) => Ok(value),
             Err(error) => {
                 self.failed = true;
-                self.state = RequestState::new(self.graph.state_plan().kv_tokens);
+                // A failed step may have left the family state part-way
+                // through a token. The state is replaced, never cleared and
+                // reused.
+                self.state = Owned::new(self.graph.executor(), self.graph.state_plan().kv_tokens);
                 Err(error)
             }
         }
@@ -189,6 +205,7 @@ impl<'g, 'b> Session<'g, 'b> {
         }
         self.state.kv.clear();
         self.state.last = None;
+        self.state.family.clear();
         for &token in prompt {
             self.accept(token)?;
         }
@@ -244,7 +261,11 @@ impl<'g, 'b> Session<'g, 'b> {
     /// holds. The logits are kept as the last completed step's output only
     /// once the step has succeeded.
     fn score(&mut self) -> GraphResult<Vec<f32>> {
-        let logits = self.graph.executor().evaluate(self.graph, &self.state.kv)?;
+        let logits = self.graph.executor().evaluate(
+            self.graph,
+            &self.state.kv,
+            self.state.family.as_mut(),
+        )?;
         self.state.sampler_steps = self.state.sampler_steps.saturating_add(1);
         self.state.output.clear();
         self.state.output.extend_from_slice(&logits);
