@@ -325,6 +325,45 @@ fn containerfile_pins_match_the_requirement_versions() {
 }
 
 #[test]
+fn the_image_and_lane_use_an_exact_tag_contract() {
+    let requirements = read("ops/ci/fleet-image/REQUIREMENTS.md");
+    let containerfile = read("ops/ci/fleet-image/Containerfile");
+    let lane = read("ops/ci/nvdriver-lane/Containerfile");
+    // The image labels its own identity so a deployed runner can be asked what
+    // toolchain and framework commit it carries.
+    for needle in [
+        "org.opencontainers.image.version=\"${RUST_VERSION}\"",
+        "org.opencontainers.image.revision=\"${RUST_COMMIT}\"",
+        "devgate.cargo.commit=\"${CARGO_COMMIT}\"",
+        "devgate.aiggp.commit=\"${AIGGP_COMMIT}\"",
+        "devgate.toolchain=\"${RUST_VERSION}-${RUST_TARGET}\"",
+        "test \"$(rustup toolchain list | wc -l)\" -eq 1",
+    ] {
+        assert!(
+            containerfile.contains(needle),
+            "the image identity is missing {needle:?}"
+        );
+    }
+    // The tag names the two inputs that change content; a floating tag is out.
+    assert!(
+        requirements.contains("<RUST_VERSION>-aiggp<first 8 of AIGGP_COMMIT>"),
+        "REQUIREMENTS.md no longer states the tag contract"
+    );
+    assert!(
+        !containerfile.contains("devgate-runner-rustilio:local"),
+        "the Containerfile header still names a floating base tag"
+    );
+    assert!(
+        lane.contains("ARG BASE_IMAGE\n") && !lane.contains("ARG BASE_IMAGE="),
+        "the lane must require an explicit exact base tag, not default one"
+    );
+    assert!(
+        !lane.contains("devgate-runner-rustilio:local"),
+        "the lane still defaults to the floating base tag"
+    );
+}
+
+#[test]
 fn the_image_carries_the_rust_gate_surface() {
     let containerfile = read("ops/ci/fleet-image/Containerfile");
     // The Wave-4 Rust gate list named by REQUIREMENTS.md needs the component

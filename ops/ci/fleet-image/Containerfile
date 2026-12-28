@@ -1,10 +1,23 @@
-# Fleet runner image: localhost/devgate-runner-rustilio:local
+# Fleet runner image: localhost/devgate-runner-rustilio:<tag>
 #
 # The base CPU runner for the RUSTILIO engine. The engine is 100% Rust, so this
 # image must satisfy every Rust gate and every AIGGP gate-suite tool before any
 # job starts. The GPU acceptance lane builds on top of this tag
-# (ops/ci/nvdriver-lane/Containerfile, BASE_IMAGE=localhost/devgate-runner-rustilio:local)
-# and adds only the NVIDIA userspace and NVRTC; nothing GPU-specific lives here.
+# (ops/ci/nvdriver-lane/Containerfile) and adds only the NVIDIA userspace and
+# NVRTC; nothing GPU-specific lives here.
+#
+# Image tag contract: the tag names the two inputs that change content — the
+# per-run Rust release and the pinned framework commit:
+#
+#   localhost/devgate-runner-rustilio:<RUST_VERSION>-aiggp<first 8 of AIGGP_COMMIT>
+#
+# For the pin below that is localhost/devgate-runner-rustilio:1.100.1-aiggp3990af58
+# for the 1.100.1 release. A floating :local or :latest tag is never used: the
+# Rust release moves per run by design, so a runner that reports which tag it
+# runs reports its toolchain, and the lane below can require the exact one. The
+# image also labels its own identity (org.opencontainers.image.version,
+# .revision, devgate.cargo.commit, devgate.aiggp.commit, devgate.toolchain), so
+# `podman inspect` on the deployed container answers what it actually carries.
 #
 # The build fails closed: every requirement below is asserted after install, so a
 # missing tool, wrong toolchain or accidental kernel content stops the build
@@ -21,7 +34,8 @@
 #   python3 -B scripts/rebuild.py -- podman build \
 #       --build-arg RUST_VERSION --build-arg RUST_COMMIT \
 #       --build-arg CARGO_COMMIT \
-#       -t localhost/devgate-runner-rustilio:local ops/ci/fleet-image
+#       -t "localhost/devgate-runner-rustilio:<RUST_VERSION>-aiggp<AIGGP_COMMIT first 8>" \
+#       ops/ci/fleet-image
 #
 # The build context MUST contain a directory `aiggp/` that is a clean clone of
 # TheArchitectit/AIGGP-Agentic-Framework at AIGGP_COMMIT (below). The framework
@@ -69,6 +83,17 @@ ENV DEBIAN_FRONTEND=noninteractive \
     CARGO_HOME=/home/runner/.cargo \
     RUSTUP_HOME=/home/runner/.rustup \
     PATH="/home/runner/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+# --- Image identity ----------------------------------------------------------
+# The OCI labels let one `podman inspect` answer which toolchain and framework
+# commit a deployed runner actually carries, without trusting its tag alone.
+LABEL org.opencontainers.image.title="devgate-runner-rustilio" \
+      org.opencontainers.image.version="${RUST_VERSION}" \
+      org.opencontainers.image.revision="${RUST_COMMIT}" \
+      org.opencontainers.image.base.name="${BASE_IMAGE}" \
+      devgate.cargo.commit="${CARGO_COMMIT}" \
+      devgate.aiggp.commit="${AIGGP_COMMIT}" \
+      devgate.toolchain="${RUST_VERSION}-${RUST_TARGET}"
 
 # --- Build-argument validation (before any interpolation) --------------------
 # The values are checked as shell variables in a layer that runs before any
@@ -138,9 +163,16 @@ RUN set -eux; \
 # not be a submodule or vendored path (PREVENT-SUB-001).
 COPY aiggp/ /opt/devgate/
 
+# When the context clone still carries its history, the build also proves the
+# copied framework is the pinned commit rather than whatever a directory
+# happened to hold. A context stripped of .git falls back to the operator check
+# recorded in REQUIREMENTS.md; it never invents a green.
 RUN set -eux; \
     test -d /opt/devgate; \
     test -n "$(ls -A /opt/devgate)"; \
+    if test -d /opt/devgate/.git; then \
+        test "$(git -C /opt/devgate rev-parse HEAD)" = "${AIGGP_COMMIT}"; \
+    fi; \
     chown -R runner:runner /opt/devgate; \
     chmod -R a+rX /opt/devgate
 
@@ -196,6 +228,7 @@ RUN set -eux; \
     cargo clippy --version | grep -q "($short "; \
     test "${RUSTUP_TOOLCHAIN}" = "${RUST_VERSION}-${RUST_TARGET}"; \
     rustup toolchain list | grep -q "^${RUST_VERSION}-${RUST_TARGET}"; \
+    test "$(rustup toolchain list | wc -l)" -eq 1; \
     rustc --print target-list | grep -qx "${RUST_TARGET}"; \
     rustup component list --installed | grep -q '^rustfmt-'; \
     rustup component list --installed | grep -q '^clippy-'; \
