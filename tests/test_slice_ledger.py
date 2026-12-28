@@ -66,6 +66,22 @@ class LedgerTest(unittest.TestCase):
                          sh(self.a, "git", "rev-parse", "HEAD").stdout)
         self.ok(self.tool(self.b, "release", "A", "--agent", "one", "--reason", "done"))
 
+    def test_status_reads_a_set_from_the_ledger(self):
+        # The gate and retire-work.sh learn a claim's state through this call;
+        # a set (SL) lives in the ledger, a partition (PT) in the registry.
+        Path(self.a, "scripts").mkdir(exist_ok=True)
+        for name in ("collaboration.py", "collaboration_sessions.py", "slice_ledger.py",
+                     "slice_bridge.py", "slice_routing.py"):
+            Path(self.a, "scripts", name).write_bytes(Path(TOOL).with_name(name).read_bytes())
+        claim = self.ok(self.tool(self.a, "claim", "SL-0001", "--agent", "one")).stdout
+        handle = __import__("re").search(r"claim ([0-9a-f]{12})", claim).group(1)
+        p = self.ok(sh(self.a, sys.executable, "-B", "scripts/collaboration.py", "status", "SL-0001"))
+        state = json.loads(p.stdout)["status"]
+        self.assertEqual((state["state"], state["claim"]), ("claimed", handle))
+        p = sh(self.a, sys.executable, "-B", "scripts/collaboration.py", "status", "SL-0009")
+        self.assertEqual(p.returncode, 2)
+        self.assertEqual(json.loads(p.stdout)["ok"], False)
+
     def test_second_claim_is_rejected(self):
         self.ok(self.tool(self.a, "claim", "SL-0001", "--agent", "one"))
         p = self.tool(self.b, "claim", "SL-0001", "--agent", "two")

@@ -29,7 +29,7 @@ if git merge-base --is-ancestor "$tip" "$before"; then
 else
   [[ -n $abandon ]] || die "tip $tip is not in origin/main; pass --abandon to drop it on purpose"
   how='abandoned'
-  if [[ $branch =~ ^work/[0-9]{4}-[0-9]{2}-[0-9]{2}-(.*-)?([a-z]+)-([0-9]{4})-([0-9a-f]{12})$ ]]; then
+  if [[ $branch =~ ^work/[0-9]{4}-[0-9]{2}-[0-9]{2}-(.*-)?(sl|pt)-([0-9]{4})-([0-9a-f]{12})$ ]]; then
     id="${BASH_REMATCH[2]^^}-${BASH_REMATCH[3]}"
     status=$(python3 -B scripts/collaboration.py status "$id" 2>/dev/null |
       python3 -I -c 'import json,sys; print(json.load(sys.stdin)["status"]["state"])' 2>/dev/null) \
