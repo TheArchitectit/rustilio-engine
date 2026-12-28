@@ -320,11 +320,10 @@ mod tests {
     /// above shares with the decoder shows here.
     #[test]
     fn three_blocks_from_ggml_decode_to_their_recorded_values() {
-        let text = std::str::from_utf8(include_str!(concat!(
+        let text: &str = include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/tests/fixtures/q6k_ggml_oracle.txt"
-        )))
-        .expect("UTF-8");
+        ));
         let mut lines = text
             .lines()
             .filter(|line| line.starts_with("block ") || line.starts_with("bits "));
