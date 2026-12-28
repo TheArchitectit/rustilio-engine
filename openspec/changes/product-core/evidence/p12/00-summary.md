@@ -82,8 +82,10 @@ each test asserts (`measured` as passing assertions):
 
 `01-gates.txt` holds the captured lines. That commit is the slice's code with
 `main` at `79c1e2d1bb51b57a06695c0cf0f0f71374770a34` (`v0.1.0-alpha.37`)
-merged in. The commit after it changes this record and one sentence of the
-design text only. Everything in this section is `measured` at that head on one
+merged in. The commit after it, `e432713`, changes this record, the gate
+capture in `01-gates.txt`, one sentence of the design text and one row of the
+traceability map; no source or test file. Every commit after it changes this
+record, the reviewer note and the files that link to it. Everything in this section is `measured` at that head on one
 laptop-class development machine, under one guarded run whose wrapper
 verified its toolchain identities at both ends. No GPU, device or model was
 involved.
@@ -175,6 +177,8 @@ upstream moved while it ran and the wrapper refused it. Later runs at that
 head and at the head above passed. The cause of that one linker stop is
 `unverified`.
 
+## Honest gaps
+
 - Closure closes one declared step. No caller yet declares several steps and
   takes the maximum the contract defines.
 - The toy plan declares the sliding-window, engram and nextn terms and the
@@ -184,8 +188,6 @@ head and at the head above passed. The cause of that one linker stop is
 - A kernel's storage form is one dtype. The check added after the second
   review refuses a declaration whose kernel does not consume the dtype it
   names; it does not inspect the bytes a backend receives.
-## Honest gaps
-
 - No Q6_K decoder exists among the existing `quant_codecs` decoders, so the
   Q6_K row is not cross-checked against one. The fixture writes a real 210-byte
   block (unit scales, unit `d`, zero payload = `-32` per element); the positive
