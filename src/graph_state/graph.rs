@@ -250,7 +250,7 @@ pub fn prepare<'b>(
     // primary tensor, which is known here. A plan whose terms cannot hold
     // them is refused before any weight byte is read.
     let primary = view.tensor(&plan.primary).expect("checked above");
-    session::check_step_buffers(&primary.shape, &plan.state)?;
+    check_step_buffers(&primary.shape, &plan.state)?;
 
     let mut weights = Vec::with_capacity(view.tensors.len());
     for (tensor, capability) in view.tensors.iter().zip(&matched) {
