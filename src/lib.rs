@@ -20,6 +20,8 @@ pub mod ffn_shard;
 pub mod fixtures;
 #[cfg(feature = "gguf")]
 pub mod gguf;
+#[cfg(unix)]
+pub mod graph_state;
 #[cfg(feature = "gguf")]
 pub mod inkling2;
 #[cfg(feature = "inkling2-tokenizer")]
@@ -153,6 +155,14 @@ pub trait Backend {
         ))
     }
 
+    /// The category of execution unit this backend provides. Declared operator
+    /// capabilities are matched against this answer; the default keeps every
+    /// existing implementor compiling unchanged.
+    #[cfg(unix)]
+    fn kind(&self) -> graph_state::BackendKind {
+        graph_state::BackendKind::Host
+    }
+
     /// Bind a checked pipeline to this backend. Native device backends can
     /// keep activation values across all its steps without host round trips.
     fn prepare_pipeline<'a>(
@@ -210,6 +220,11 @@ impl Backend for Cpu {
             .chunks_exact(weights.cols() as usize)
             .map(|row| row.iter().zip(input).fold(0.0, |sum, (w, x)| sum + w * x))
             .collect())
+    }
+
+    #[cfg(unix)]
+    fn kind(&self) -> graph_state::BackendKind {
+        graph_state::BackendKind::Cpu
     }
 
     #[cfg(feature = "gguf")]
