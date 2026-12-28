@@ -2,7 +2,7 @@
 //!
 //! Queue item 34. A dense FFN is `down(silu(gate(x)) * up(x))` with
 //! `gate/up: [intermediate, hidden]` and `down: [hidden, intermediate]`
-//! (`docs/research/dense-targets.md`, both packs are row-major with the
+//! (`docs/history/dense-targets.md`, both packs are row-major with the
 //! intermediate dimension on `gate`'s row axis and `down`'s column axis).
 //!
 //! Splitting the *intermediate* dimension into `n` contiguous shards gives every
@@ -33,7 +33,7 @@
 use crate::{Backend, Cpu, Error, Matrix, Result};
 
 /// Intermediate values per GGML bank. Both dense targets use 256
-/// (`docs/research/dense-targets.md`: 78 banks for Glimmer, 68 for Qwen), and
+/// (`docs/history/dense-targets.md`: 78 banks for Glimmer, 68 for Qwen), and
 /// 256 is the block length of Q2_K/Q3_K/Q4_K and of the IQ series.
 pub const BANK: usize = 256;
 
