@@ -9,7 +9,7 @@ use rustilio_engine::{
 };
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine native-text <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine native-text-stream <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nSmolLM2 text requires cargo --features smollm2. Native CPU text requires cargo --features strata-native-index,inkling2-tokenizer. GGUF inspection requires cargo --features gguf. Local chat requires cargo --features local-chat-api. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
+const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine bank-ceiling <pack-dir> <prompt-set> [budget]\n  rustilio-engine native-text <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine native-text-stream <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nSmolLM2 text requires cargo --features smollm2. Native CPU text requires cargo --features strata-native-index,inkling2-tokenizer. GGUF inspection requires cargo --features gguf. Local chat requires cargo --features local-chat-api. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
 
 fn device(value: Option<&String>) -> Result<usize> {
     value.map_or(Ok(0), |v| {
@@ -311,6 +311,18 @@ fn run(args: &[String]) -> Result<()> {
                 ))
             }
         }
+        Some("bank-ceiling") if (3..=4).contains(&args.len()) => {
+            #[cfg(feature = "smollm2")]
+            {
+                bank_probe::run_bank_ceiling(args)
+            }
+            #[cfg(not(feature = "smollm2"))]
+            {
+                Err(Error::Backend(
+                    "bank-ceiling requires rebuilding with --features smollm2".into(),
+                ))
+            }
+        }
         Some("native-text" | "native-text-stream") if args.len() == 7 => {
             #[cfg(all(feature = "strata-native-index", feature = "inkling2-tokenizer"))]
             {
@@ -429,6 +441,9 @@ fn run(args: &[String]) -> Result<()> {
         )),
     }
 }
+
+#[cfg(feature = "smollm2")]
+mod bank_probe;
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();

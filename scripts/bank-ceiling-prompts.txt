@@ -1,0 +1,9 @@
+# Bank-ceiling prompt set, one prompt per line. Blank lines and lines starting
+# with '#' are ignored. These are plain completions: SmolLM2 tokenizes them
+# without a template, exactly like `rustilio-engine text cpu`.
+The capital of France is
+Write one short sentence about the sea.
+def fibonacci(n):
+List three colours in a single line:
+The quick brown fox jumps over the lazy dog.
+A small engine that packs weights should

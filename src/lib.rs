@@ -1,6 +1,8 @@
 // spec: qwen36-packed-text-chat-03
 //! Shared greedy token runtime and a small FP32 backend contract.
 
+pub mod async_ring;
+pub mod bank_ceiling;
 #[cfg(feature = "cuda")]
 pub mod cuda;
 #[cfg(all(feature = "cuda", target_os = "linux"))]
@@ -12,7 +14,9 @@ compile_error!(
 );
 #[cfg(unix)]
 pub mod artifact;
+pub mod dense_text;
 pub mod driver;
+pub mod ffn_shard;
 pub mod fixtures;
 #[cfg(feature = "gguf")]
 pub mod gguf;
@@ -29,6 +33,7 @@ pub mod local_chat_api;
 #[cfg(all(feature = "cuda", target_os = "linux"))]
 mod nvrtc_compat;
 pub mod pipeline;
+pub mod quant_codecs;
 #[cfg(feature = "gguf")]
 pub mod qwen36;
 #[cfg(feature = "gguf")]
@@ -45,6 +50,7 @@ pub mod qwen36_memory;
 pub mod qwen36_operators;
 #[cfg(feature = "qwen36-tokenizer")]
 pub mod qwen36_tokenizer;
+pub mod shard_manifest;
 #[cfg(feature = "smollm2")]
 pub mod smollm2;
 #[cfg(feature = "strata-native-index")]
