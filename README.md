@@ -165,11 +165,11 @@ historical `scripts/nvdriver/` harnesses from that tag or its research parent:
 even dry runs can probe the host and GPU. Use current `main`, where the scripts
 only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
 
-## Latest alpha: v0.1.0-alpha.28
+## Latest alpha: v0.1.0-alpha.29
 
-Changed: Enforce latest-only README release history in both committed-HEAD and candidate checks while preserving immutable historical tags. Record the regression and update the release contract, prevention evidence and provenance; align the README roadmap with the registered feature plan and current PT-0010 queue.
+Changed: Add the Qwen3.8 gated-delta/full-attention graph, explicit-CUDA loopback chat server, packed Q6_K projection work and Arch/CachyOS installation guide. Store request-owned full-attention K/V as Q4_0 blocks with FP16 scales; real HTTP generation and strict full-vector parity remain unaccepted.
 
-Verify: Run `bash scripts/check-local.sh` and the tagged `python3 -B scripts/check-release.py` postcheck; require `count=0 latest=v0.1.0-alpha.28`. The independent AIGGP suite is reported separately and remains non-green. Documentation and release-gate evidence establish no real-pack, model, GPU or laptop execution claim.
+Verify: Run `bash scripts/check-local.sh --candidate v0.1.0-alpha.29` before tagging and the tagged `python3 -B scripts/check-release.py` postcheck; require `count=0 latest=v0.1.0-alpha.29`. The independent AIGGP suite and independent review are reported separately. Compilation, fixtures and this release record establish no real-model GPU or endpoint claim.
 
 ## Release history
 
