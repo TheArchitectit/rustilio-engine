@@ -218,9 +218,7 @@ fn a_wrong_magic_a_truncation_and_a_wrong_count_are_refused() {
     assert!(Pins::load(&other).is_err());
 
     for cut in 0..good.len() {
-        let failure = Pins::load(&good[..cut])
-            .err()
-            .expect("a truncated file is refused");
+        let failure = Pins::load(&good[..cut]).expect_err("a truncated file is refused");
         assert!(failure.contains("truncated"), "cut {cut}: {failure}");
     }
 
