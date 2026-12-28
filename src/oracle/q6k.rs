@@ -232,7 +232,7 @@ fn q6k_rows(bytes: &[u8], x: &[f32], first: usize, out: &mut [f32]) {
             .zip(x.chunks(VALUES))
         {
             decode_block(bytes, &mut block).expect("a whole block per row");
-            sum = dot(&block, input);
+            sum += dot(&block, input);
         }
         *value = sum;
     }
@@ -350,6 +350,53 @@ mod tests {
             blocks += 1;
         }
         assert_eq!(blocks, 3);
+    }
+
+    #[test]
+    fn a_row_of_two_blocks_adds_both_blocks_to_its_sum() {
+        // A row of 512 values: the assembled block, then the same block
+        // under an F16 scale of 1 (bits 0x3C00), so its values are
+        // [2, -64, 0, 60] then [3, -96, 0, 90], each 32 times over.
+        let mut unit = assembled();
+        unit[F16_AT] = 0x00;
+        unit[F16_AT + 1] = 0x3C;
+        assert_eq!(f16_to_f32(0x3C00), 1.0);
+        let matrix = Matrix::q6k(1, 2 * VALUES, [assembled(), unit].concat())
+            .expect("two blocks in one row");
+        // An input of 2 at value 0, 4 at value 255, 1 at value 256 and 0.5
+        // at value 511, zero elsewhere:
+        //   2 * 3 + 4 * 135 + 1 * 2 + 0.5 * 90 = 6 + 540 + 2 + 45
+        let mut x = vec![0.0; 2 * VALUES];
+        x[0] = 2.0;
+        x[VALUES - 1] = 4.0;
+        x[VALUES] = 1.0;
+        x[2 * VALUES - 1] = 0.5;
+        let mut out = vec![0.0; 1];
+        matrix.times(&x, &mut out, 1).expect("shapes agree");
+        assert_eq!(out, vec![593.0]);
+        // Either block alone: the first gives 546, the second 47.
+        x[VALUES] = 0.0;
+        x[2 * VALUES - 1] = 0.0;
+        matrix.times(&x, &mut out, 1).expect("shapes agree");
+        assert_eq!(out, vec![546.0]);
+        x[0] = 0.0;
+        x[VALUES - 1] = 0.0;
+        x[VALUES] = 1.0;
+        x[2 * VALUES - 1] = 0.5;
+        matrix.times(&x, &mut out, 1).expect("shapes agree");
+        assert_eq!(out, vec![47.0]);
+        // Two such rows, split over threads, give the same sum.
+        let matrix = Matrix::q6k(
+            2,
+            2 * VALUES,
+            [assembled(), unit, assembled(), unit].concat(),
+        )
+        .expect("two blocks in each row");
+        let mut split = vec![0.0; 2];
+        matrix
+            .times(&x, &mut split, thread_count())
+            .expect("shapes agree");
+        assert_eq!(split, vec![47.0, 47.0]);
     }
 
     #[test]
