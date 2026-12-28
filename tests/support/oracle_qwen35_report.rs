@@ -1,0 +1,218 @@
+// spec: product-core-08
+//! The evaluation and the printed report of one pinned case, for
+//! `tests/oracle_qwen35.rs`.
+//!
+//! The report is one line per fact, each starting with a label, so the log
+//! can be read by a program: the digest lines between `ORACLE_DIGEST_BEGIN`
+//! and `ORACLE_DIGEST_END` are what fills the digest slots of the pin file.
+
+use std::collections::BTreeMap;
+use std::time::Instant;
+
+use rustilio_engine::oracle::{Inventory, Meta, Oracle, PinnedCase, Stop};
+
+/// What the oracle produced at one compared position.
+pub struct Compared {
+    pub digest: [u8; 32],
+    /// The token with the largest logit, the lowest id on a tie.
+    pub largest: u32,
+}
+
+/// What the oracle produced for one pinned case.
+pub struct Outcome {
+    /// Position `p` is the last prompt position for `p = 0`, then one per
+    /// expected token already fed.
+    pub compared: Vec<Compared>,
+    /// The tokens of the free greedy generation, without the stop token.
+    pub free: Vec<u32>,
+    pub stop: Stop,
+    pub seconds: f64,
+}
+
+impl Outcome {
+    /// The first compared position whose largest logit is not the expected
+    /// token, as `(position, largest, expected)`.
+    fn first_forced_mismatch(&self, case: &PinnedCase) -> Option<(usize, u32, u32)> {
+        self.compared
+            .iter()
+            .enumerate()
+            .find(|(position, compared)| compared.largest != wanted(case, *position))
+            .map(|(position, compared)| (position, compared.largest, wanted(case, position)))
+    }
+
+    /// The first index where the free stream leaves the expected one.
+    fn first_free_mismatch(&self, case: &PinnedCase) -> Option<String> {
+        let expected = &case.expected;
+        for (index, tokens) in self.free.iter().zip(expected).enumerate() {
+            if tokens != &expected[index] {
+                return Some(format!("{index}: {tokens} then {}", expected[index]));
+            }
+        }
+        match (self.free.len(), expected.len()) {
+            (shorter, longer) if shorter != longer => {
+                Some(format!("length: {} generated, {longer} expected", shorter))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// The token the largest logit must name at `position`.
+fn wanted(case: &PinnedCase, position: usize) -> u32 {
+    match case.expected.get(position) {
+        Some(&token) => token,
+        None => case.stop_token,
+    }
+}
+
+/// Evaluate one case: the prompt and the expected tokens, then a free
+/// generation from the same prompt.
+pub fn run_case(case: &PinnedCase, oracle: &mut Oracle) -> Outcome {
+    let started = Instant::now();
+    let mut logits = oracle
+        .evaluate(&case.prompt)
+        .unwrap_or_else(|failure| panic!("{}: the prompt is not evaluated: {failure}", case.id));
+    let mut compared = Vec::with_capacity(case.compared_positions());
+    for position in 0..case.compared_positions() {
+        compared.push(Compared {
+            digest: Oracle::digest(&logits),
+            largest: Oracle::largest(&logits).unwrap_or_else(|| {
+                panic!("{}: position {position}: a logit is not finite", case.id)
+            }),
+        });
+        if let Some(&token) = case.expected.get(position) {
+            logits = oracle.step(token).unwrap_or_else(|failure| {
+                panic!(
+                    "{}: position {position}: the token is not evaluated: {failure}",
+                    case.id
+                )
+            });
+        }
+    }
+    let stream = oracle
+        .generate(&case.prompt, case.stop_token, case.expected.len() + 1)
+        .unwrap_or_else(|failure| panic!("{}: the generation failed: {failure}", case.id));
+    Outcome {
+        compared,
+        free: stream.tokens,
+        stop: stream.stop,
+        seconds: started.elapsed().as_secs_f64(),
+    }
+}
+
+/// Print the report of one case.
+pub fn print_case(case: &PinnedCase, outcome: &Outcome) {
+    println!(
+        "CASE id={} prompt={} expected={} seconds={:.3}",
+        case.id,
+        case.prompt.len(),
+        case.expected.len(),
+        outcome.seconds
+    );
+    println!("ORACLE_DIGEST_BEGIN");
+    for (position, compared) in outcome.compared.iter().enumerate() {
+        let pin = match case.logit_digest(position) {
+            None => "empty".to_string(),
+            Some(pinned) if pinned == compared.digest => "match".to_string(),
+            Some(_) => "DIFFERS".to_string(),
+        };
+        println!(
+            "case={} position={} sha256={} argmax={} pin={pin}",
+            case.id,
+            position,
+            hex(&compared.digest),
+            compared.largest
+        );
+    }
+    println!("ORACLE_DIGEST_END");
+    let forced = match outcome.first_forced_mismatch(case) {
+        None => "none".to_string(),
+        Some((position, largest, expected)) => {
+            format!("{position}: {largest} then {expected}")
+        }
+    };
+    let free = match outcome.first_free_mismatch(case) {
+        None => "none".to_string(),
+        Some(first) => first,
+    };
+    println!(
+        "STREAM case={} stop={:?} first_forced_mismatch={forced} first_free_mismatch={free}",
+        case.id, outcome.stop
+    );
+}
+
+/// Every way the outcome differs from the pin.
+pub fn failures_of(case: &PinnedCase, outcome: &Outcome) -> Vec<String> {
+    let mut failures = Vec::new();
+    for (position, compared) in outcome.compared.iter().enumerate() {
+        let expected = wanted(case, position);
+        if compared.largest != expected {
+            failures.push(format!(
+                "{}: position {position}: the largest logit names {}, expected {expected}",
+                case.id, compared.largest
+            ));
+        }
+        if let Some(pinned) = case.logit_digest(position)
+            && pinned != compared.digest
+        {
+            failures.push(format!(
+                "{}: position {position}: the logit digest {} differs from the pinned {}",
+                case.id,
+                hex(&compared.digest),
+                hex(&pinned)
+            ));
+        }
+    }
+    if let Some(first) = outcome.first_free_mismatch(case) {
+        failures.push(format!(
+            "{}: the free stream leaves the expected one at {first}",
+            case.id
+        ));
+    }
+    if (case.stop_reason == "eos") != (outcome.stop == Stop::Eos) {
+        failures.push(format!(
+            "{}: the generation stopped on {:?}, the pin records the reason {}",
+            case.id, outcome.stop, case.stop_reason
+        ));
+    }
+    failures
+}
+
+/// Print the metadata keys, and the values of the architecture's own keys.
+pub fn print_metadata(meta: &BTreeMap<String, Meta>) {
+    println!("METADATA keys={}", meta.len());
+    for (key, value) in meta {
+        if key.starts_with("qwen35.") || key == "general.architecture" {
+            println!("META key={key} value={value:?}");
+        } else {
+            println!("META_KEY key={key}");
+        }
+    }
+}
+
+/// Print the tensor inventory: by type, by rank, and by name pattern.
+pub fn print_inventory(inventory: &Inventory) {
+    println!("INVENTORY tensors={}", inventory.tensors);
+    for (label, count) in &inventory.by_dtype {
+        println!("INVENTORY dtype={label} count={count}");
+    }
+    for (rank, count) in &inventory.by_rank {
+        println!("INVENTORY rank={rank} count={count}");
+    }
+    for pattern in &inventory.patterns {
+        let shape = pattern
+            .example_shape
+            .iter()
+            .map(u64::to_string)
+            .collect::<Vec<_>>()
+            .join("x");
+        println!(
+            "INVENTORY pattern={} count={} example={} shape={shape}",
+            pattern.pattern, pattern.count, pattern.example
+        );
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}

@@ -1,26 +1,39 @@
 #!/usr/bin/env python3
 """Write the pinned inputs of the P1.2b CPU oracle comparison.
 
-Usage: gen-graph-oracle-pins.py [--check]
+Usage: gen-graph-oracle-pins.py [--check [--digests LOG]] [--fill LOG]
 
-Reads only files already in the tree and writes
-tests/fixtures/graph_oracle/q35_pins.bin. The output holds token ids,
-digests and counts and nothing else; running it twice writes the same bytes.
+Reads only files already in the tree, and the log of an oracle run when one
+is named, and writes tests/fixtures/graph_oracle/q35_pins.bin. The output
+holds token ids, digests and counts and nothing else.
 
-  --check   write nothing; exit 1 if the file in the tree differs from the
-            bytes this script produces
+  --check            write nothing; exit 1 if the file in the tree differs
+                     from the bytes this script produces, digest slots aside:
+                     a slot may be empty (all zero) or hold a digest
+  --check --digests LOG
+                     the same, and every digest slot must equal the digest
+                     the oracle run in LOG printed for its position
+  --fill LOG         write the pin file with the digest slots filled from the
+                     digest block the oracle run in LOG printed; a slot the
+                     run did not cover stays empty
 
 The cases are the `rendered_ids` of rows S-1 to S-6 of the frozen corpus
 C-CAL-1 and the prompt ids of T-20 and LC-4096 from the recorded CPU
 reference runs. Their expected streams, stop tokens and stop reasons are the
-recorded reference values. Nothing here generates a token or a logit.
+recorded reference values. Nothing here generates a token or a logit: a digest
+is only ever copied from what the oracle printed.
 
-The pin format is documented in src/oracle/contract.rs (`Pins::load`). The
-per-position logit digests are written as zero: they stay empty until the
-oracle has run.
+The pin format is documented in src/oracle/contract.rs (`Pins::load`). A
+per-position logit digest is the SHA-256 of the oracle's logits at that
+position. It is empty, all zero, until the oracle has run for that position.
+
+The digest block of an oracle run log is the part between the lines
+`ORACLE_DIGEST_BEGIN` and `ORACLE_DIGEST_END`; each line of it reads
+`case=<id> position=<n> sha256=<64 hex digits> argmax=<token>`.
 """
 import hashlib
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -38,6 +51,8 @@ S6_IDS = ["S-1", "S-2", "S-3", "S-4", "S-5", "S-6"]
 REFERENCE_IDS = S6_IDS + ["T-20"]
 LC_RUNS = ["LC-4096-r0", "LC-4096-r1", "LC-4096-r2"]
 LC_ID = "LC-4096"
+KNOWN_IDS = REFERENCE_IDS + [LC_ID]
+DIGEST_LINE = re.compile(r"case=(\S+) position=(\d+) sha256=([0-9a-f]{64}) argmax=(\d+)")
 
 
 class PinError(Exception):
@@ -47,6 +62,12 @@ class PinError(Exception):
 def need(condition, message):
     if not condition:
         raise PinError(message)
+
+
+def read_text(path):
+    """The text of an oracle run log, as UTF-8 with undecodable bytes replaced."""
+    with Path(path).open("rb") as handle:
+        return handle.read().decode("utf-8", errors="replace")
 
 
 def read_json(path):
@@ -108,7 +129,36 @@ def jsonl_rows(path):
     return rows
 
 
-def build():
+def parse_digests(log):
+    """The digests of an oracle run log: case id -> {position: hex digest}."""
+    digests = {}
+    inside = False
+    seen_block = False
+    for line in log.splitlines():
+        line = line.strip()
+        if line == "ORACLE_DIGEST_BEGIN":
+            inside = True
+            seen_block = True
+            continue
+        if line == "ORACLE_DIGEST_END":
+            inside = False
+            continue
+        if not inside:
+            continue
+        found = DIGEST_LINE.fullmatch(line)
+        need(found is not None, "a digest line is not of the expected form")
+        case_id, position, digest = found.group(1), int(found.group(2)), found.group(3)
+        need(case_id in KNOWN_IDS, f"the log names the case {case_id}, which is not pinned")
+        slots = digests.setdefault(case_id, {})
+        need(position not in slots or slots[position] == digest,
+             f"{case_id}: the log holds two different digests for position {position}")
+        slots[position] = digest
+    need(seen_block, "the log holds no digest block")
+    return digests
+
+
+def build(digests=None):
+    """The pin file bytes, with `digests` (see `parse_digests`) in the slots."""
     sums, freeze = corpus_summaries()
     run = read_json(RUN_RECORD)
 
@@ -194,25 +244,92 @@ def build():
         blob += struct.pack("<I", case["stop_token"])
         reason = case["stop_reason"].encode("utf-8")
         blob += struct.pack("<I", len(reason)) + reason
-        # One all-zero SHA-256 per compared position: empty until the oracle has run.
-        blob += struct.pack("<I", 1 + len(case["expected"])) + bytes(32) * (1 + len(case["expected"]))
+        compared = 1 + len(case["expected"])
+        # One SHA-256 per compared position: all zero, empty, until the
+        # oracle has run for that position.
+        slots = [bytes(32)] * compared
+        filled = (digests or {}).get(case["id"])
+        if filled:
+            need(sorted(filled) == list(range(compared)),
+                 f"{case['id']}: the log covers {len(filled)} of {compared} compared positions")
+            slots = [bytes.fromhex(filled[position]) for position in range(compared)]
+        blob += struct.pack("<I", compared) + b"".join(slots)
     return bytes(blob), corpus_cases, eos, len(blob)
 
 
+def digest_slots(blob, cases):
+    """Where the pin file keeps its digest slots: [(offset, length)]."""
+    count = struct.Struct("<I")
+    at = 104
+    slots = []
+    for case in cases:
+        at += 4 + count.unpack_from(blob, at)[0]             # the case id
+        at += 4 + 4 * count.unpack_from(blob, at)[0]         # the prompt ids
+        at += 4 + 4 * count.unpack_from(blob, at)[0]         # the expected ids
+        at += 4                                             # the stop token
+        at += 4 + count.unpack_from(blob, at)[0]            # the stop reason
+        compared = count.unpack_from(blob, at)[0]
+        at += 4
+        slots.append((at, 32 * compared))
+        at += 32 * compared
+    need(at == len(blob), "the digest slots do not end at the end of the pin file")
+    return slots
+
+
+def without_digests(blob, cases):
+    """The pin file with every digest slot set to zero."""
+    cleared = bytearray(blob)
+    for offset, length in digest_slots(blob, cases):
+        cleared[offset:offset + length] = bytes(length)
+    return bytes(cleared)
+
+
+def filled_slots(blob, cases):
+    """How many digest slots hold a digest, and which cases are complete."""
+    counts = {}
+    for case, (offset, length) in zip(cases, digest_slots(blob, cases)):
+        slots = [blob[at:at + 32] for at in range(offset, offset + length, 32)]
+        counts[case["id"]] = sum(1 for slot in slots if slot != bytes(32))
+    return counts
+
+
 def main(argv):
-    if argv not in ([], ["--check"]):
+    fill = len(argv) >= 1 and argv[0] == "--fill"
+    log_at = 1 if fill else 2
+    if not (argv == []
+            or (fill and len(argv) == 2)
+            or argv == ["--check"]
+            or (len(argv) == 3 and argv[:2] == ["--check", "--digests"])):
         print(__doc__, file=sys.stderr)
         return 2
-    check = argv == ["--check"]
-    blob, cases, _eos, size = build()
+    log = read_text(argv[log_at]) if len(argv) > log_at else None
+    digests = parse_digests(log) if log is not None else None
+
+    empty, cases, _eos, size = build()
+    if argv[:1] == ["--fill"]:
+        blob = build(digests)[0]
+    else:
+        blob = empty
     digest = hashlib.sha256(blob).hexdigest()
-    if check:
+    if argv[:1] == ["--check"]:
         current = OUT.read_bytes() if OUT.exists() else b""
-        if current != blob:
-            print(f"DIFFERS: {OUT.name} in the tree is not what this script produces "
-                  f"(expected sha256 {digest})")
+        if argv[:2] == ["--check"]:
+            # Without a log only the slots' form is checked: each is empty
+            # or a full digest, which a cleared file can still show.
+            if len(current) != len(blob) or without_digests(current, cases) != blob:
+                print(f"DIFFERS: {OUT.name} in the tree is not what this script produces "
+                      f"(expected sha256 {digest})")
+                return 1
+            counts = filled_slots(current, cases)
+            print(f"OK: {OUT.name} matches apart from digest slots "
+                  f"(sha256 {digest}, {size} bytes); digest slots filled: " +
+                  ", ".join(f"{case_id} {count}" for case_id, count in counts.items()))
+            return 0
+        if current != build(digests)[0]:
+            print("DIFFERS: " + OUT.name + " in the tree differs from what this script "
+                  "produces with the digests of the log")
             return 1
-        print(f"OK: {OUT.name} matches (sha256 {digest}, {size} bytes)")
+        print(f"OK: {OUT.name} matches the log digests (sha256 {digest}, {size} bytes)")
         return 0
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(blob)
@@ -221,8 +338,9 @@ def main(argv):
     print(f"size {size}")
     print(f"cases {len(cases)}")
     for case in cases:
+        count = len(digests.get(case["id"], {})) if digests else 0
         print(f"{case['id']} prompt {len(case['prompt'])} expected {len(case['expected'])} "
-              f"stop {case['stop_token']} reason {case['stop_reason']}")
+              f"stop {case['stop_token']} reason {case['stop_reason']} digest slots filled {count}")
     return 0
 
 
