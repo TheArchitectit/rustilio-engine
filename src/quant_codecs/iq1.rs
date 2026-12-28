@@ -3,7 +3,7 @@ use super::*;
 /// `dequantize_row_iq1_s`: 32 groups of eight values. Each 32-value sub-block
 /// takes one 3-bit scale and one delta sign from its 16-bit `qh` word, and four
 /// 11-bit grid rows from `qs[8 bits] | (((qh >> 3l) & 7) << 8)`. Per element the
-/// reference computes `dl * (grid[j] + delta)` with `delta = ±0.125`, so the
+/// reference computes `dl * (grid[j] + delta)` with `delta = +/-0.125`, so the
 /// multiply order is kept: the delta is added to the signed table value first,
 /// then the group scale is applied. With `d = 0` that order reproduces the
 /// reference's `-0.0`, which folding the delta into a pre-scaled value would
@@ -117,7 +117,7 @@ pub fn iq1_m_groups(block: &[u8]) -> Result<Iq1M> {
 }
 
 /// `dequantize_row_iq1_m`: 32 groups of eight values, from the same 16 KiB
-/// [`IQ1S_GRID`] and the same `±0.125` delta rule as [`decode_iq1_s`], but with
+/// [`IQ1S_GRID`] and the same `+/-0.125` delta rule as [`decode_iq1_s`], but with
 /// two 3-bit scales per 32-value sub-block instead of one: rows 0 and 1 are
 /// scaled by `dl1` and rows 2 and 3 by `dl2`. The block has no `d` field, so the
 /// scale comes from `iq1_m_scale`'s four stitched nibbles, and the delta sign
