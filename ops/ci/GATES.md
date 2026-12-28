@@ -499,6 +499,14 @@ an empty scan is a failure, not a pass"), and `not-run-monitor` confirms
 those three rows resolved on their own evidence; this run proves enrollment, not
 gate health.
 
+Two environment notes from the same audit, neither a repo red: an ambient
+`.devgate` newer than the pin (`34f9f1a`, v1.10.1) reports `spec-index FAIL`
+because it expects a different `openspec/SHA-PROVENANCE.md` section format;
+run from the pinned `3990af58` it reports the same OK line and standard digest
+the CI run recorded. And `CHECKSUMS.sha256`'s header cites
+`python3 scripts/gen-checksums.py verify`; the tool lives at
+`.devgate/scripts/gen-checksums.py`. Both are recorded, not waived.
+
 The fleet image now carries a tag contract instead of the floating `:local`
 tag: `localhost/devgate-runner-rustilio:<RUST_VERSION>-aiggp<first 8 of
 AIGGP_COMMIT>`, plus OCI labels for the rustc/Cargo commits, the framework
