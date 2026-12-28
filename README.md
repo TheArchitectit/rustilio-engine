@@ -155,11 +155,11 @@ The historical `scripts/nvdriver/` harnesses in this tree are inert stubs that p
 
 See the [contributing guide](CONTRIBUTING.md), the [documentation index](docs/README.md) and the [architecture notes](docs/architecture.md). Earlier alpha notes are in [docs/release-notes.md](docs/release-notes.md).
 
-## Latest alpha: v0.1.0-alpha.33
+## Latest alpha: v0.1.0-alpha.34
 
-Changed: Make the README say what the engine actually does today, and widen the plan gate. The status and roadmap sections no longer state the GPU/CPU/pack position three times over, the stale "current queue" line is gone, the serving item names the near-term exposure scope, the quickstart is reframed as a smoke test followed by the device commands the qualification cell ran, and the alpha.18 integration-safety note moves into [alpha priorities](docs/ALPHA.md#historical-harness-safety) with one sentence left beside the gates. `scripts/check-product-plan.py` now accepts any sub-sprint letter (the `[ab]` pattern made a `P2.2c` brief invisible) and requires a child to belong to its own brief; a planted foreign child still fails the gate. This is documentation and gate tooling only: no engine behaviour, model path or speed claim changes.
+Changed: Make the checksums gate a landing gate and CI mode explicit. `scripts/finish-work.sh` now runs the release checksum verify against the reviewed tip and refuses to push on a digest mismatch; absent tooling or a non-tip HEAD reports `NOT_RUN` with the reason. `scripts/rebuild.py` no longer treats a `CI` environment variable as `--ci`, which had made the same command mean two things and failed three suites only on the runner; a regression test fails against the old line. The package requirement total test follows `product-loopback-08`, and a failing suite now prints the last lines of its own output instead of only a summary. Documentation only otherwise: no engine behaviour, model path or speed claim changes.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.33`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.34`.
 
 ## Release history
 
