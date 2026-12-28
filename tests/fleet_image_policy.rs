@@ -334,10 +334,15 @@ fn the_image_and_lane_use_an_exact_tag_contract() {
     for needle in [
         "org.opencontainers.image.version=\"${RUST_VERSION}\"",
         "org.opencontainers.image.revision=\"${RUST_COMMIT}\"",
+        "org.opencontainers.image.base.name=\"${BASE_IMAGE}\"",
         "devgate.cargo.commit=\"${CARGO_COMMIT}\"",
         "devgate.aiggp.commit=\"${AIGGP_COMMIT}\"",
         "devgate.toolchain=\"${RUST_VERSION}-${RUST_TARGET}\"",
         "test \"$(rustup toolchain list | wc -l)\" -eq 1",
+        // A pre-FROM ARG is empty in the stage; the base must be re-declared or
+        // .base.name labels nothing.
+        "\nARG BASE_IMAGE\n",
+        "git -C /opt/devgate rev-parse HEAD",
     ] {
         assert!(
             containerfile.contains(needle),
@@ -360,6 +365,10 @@ fn the_image_and_lane_use_an_exact_tag_contract() {
     assert!(
         !lane.contains("devgate-runner-rustilio:local"),
         "the lane still defaults to the floating base tag"
+    );
+    assert!(
+        lane.contains("*:local | *:latest)"),
+        "the lane no longer refuses a floating base tag at build time"
     );
 }
 
