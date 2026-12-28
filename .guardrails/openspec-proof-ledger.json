@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-28T06:16:39Z",
+ "generated": "2026-12-28T14:46:18Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -2460,6 +2460,10 @@
    "product-loopback-03": {
     "spec": "openspec/changes/product-loopback/specs/request-lifecycle/spec.md",
     "sources": []
+   },
+   "product-loopback-08": {
+    "spec": "openspec/changes/product-loopback/specs/request-lifecycle/spec.md",
+    "sources": []
    }
   },
   "residency-policy": {
@@ -2687,8 +2691,8 @@
   }
  },
  "summary": {
-  "total": 256,
+  "total": 257,
   "proven": 128,
-  "unproven": 128
+  "unproven": 129
  }
 }
