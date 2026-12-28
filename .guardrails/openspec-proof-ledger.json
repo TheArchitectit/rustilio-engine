@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-28T00:23:12Z",
+ "generated": "2026-12-28T00:43:01Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -430,21 +430,21 @@
     "sources": [
      {
       "path": "src/artifact/gguf.rs",
-      "sha256": "f38a0a48be604d89be654c13a620476f701fc526ca19e5488065b7174e8479e9",
+      "sha256": "39994c11dce94b81c542d6b5d3ed67a41d4062bda430130ef7b4b958fff0a2eb",
       "lines": [
        1
       ]
      },
      {
       "path": "src/artifact/mod.rs",
-      "sha256": "38e6d8c9aad4f4afae1d57c09a20ea5c025c6e295a27e86d584ebe18fb1fe6e8",
+      "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/artifact_lifecycle.rs",
-      "sha256": "cf2314e994d9434c143163fadc0c337630de434aba6e6ac47bc93e50383022c9",
+      "sha256": "752bd7d4ecf9eead156b5f1b93c5b790c8633c7c71280d8d5ea515fd7a949a74",
       "lines": [
        1
       ]
@@ -456,35 +456,35 @@
     "sources": [
      {
       "path": "src/artifact/gguf.rs",
-      "sha256": "f38a0a48be604d89be654c13a620476f701fc526ca19e5488065b7174e8479e9",
+      "sha256": "39994c11dce94b81c542d6b5d3ed67a41d4062bda430130ef7b4b958fff0a2eb",
       "lines": [
        1
       ]
      },
      {
       "path": "src/artifact/mod.rs",
-      "sha256": "38e6d8c9aad4f4afae1d57c09a20ea5c025c6e295a27e86d584ebe18fb1fe6e8",
+      "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
       "lines": [
        1
       ]
      },
      {
       "path": "src/artifact/native.rs",
-      "sha256": "3c143ccbd9aa66295091b9e3215e81dc3faffb76103b6bbb8a017951ae2e4484",
+      "sha256": "719e46f667f4d6eb6d398c7f5f01e26e09fc8078a87900a89e498d4797269e48",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/artifact_lifecycle.rs",
-      "sha256": "cf2314e994d9434c143163fadc0c337630de434aba6e6ac47bc93e50383022c9",
+      "sha256": "752bd7d4ecf9eead156b5f1b93c5b790c8633c7c71280d8d5ea515fd7a949a74",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/artifact_strata_adapter.rs",
-      "sha256": "41318f9945bb977c87179d7cfe2609f6e1065d0d983c5f924b048dfd8e42fda6",
+      "sha256": "9822b0429fb65e29662822dcb1a9a6fcf3a47a5cea297d0ccf784c4060c84c0c",
       "lines": [
        1
       ]
@@ -496,35 +496,35 @@
     "sources": [
      {
       "path": "src/artifact/gguf.rs",
-      "sha256": "f38a0a48be604d89be654c13a620476f701fc526ca19e5488065b7174e8479e9",
+      "sha256": "39994c11dce94b81c542d6b5d3ed67a41d4062bda430130ef7b4b958fff0a2eb",
       "lines": [
        1
       ]
      },
      {
       "path": "src/artifact/mod.rs",
-      "sha256": "38e6d8c9aad4f4afae1d57c09a20ea5c025c6e295a27e86d584ebe18fb1fe6e8",
+      "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
       "lines": [
        1
       ]
      },
      {
       "path": "src/artifact/native.rs",
-      "sha256": "3c143ccbd9aa66295091b9e3215e81dc3faffb76103b6bbb8a017951ae2e4484",
+      "sha256": "719e46f667f4d6eb6d398c7f5f01e26e09fc8078a87900a89e498d4797269e48",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/artifact_lifecycle.rs",
-      "sha256": "cf2314e994d9434c143163fadc0c337630de434aba6e6ac47bc93e50383022c9",
+      "sha256": "752bd7d4ecf9eead156b5f1b93c5b790c8633c7c71280d8d5ea515fd7a949a74",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/artifact_strata_adapter.rs",
-      "sha256": "41318f9945bb977c87179d7cfe2609f6e1065d0d983c5f924b048dfd8e42fda6",
+      "sha256": "9822b0429fb65e29662822dcb1a9a6fcf3a47a5cea297d0ccf784c4060c84c0c",
       "lines": [
        1
       ]
@@ -536,14 +536,14 @@
     "sources": [
      {
       "path": "src/artifact/mod.rs",
-      "sha256": "38e6d8c9aad4f4afae1d57c09a20ea5c025c6e295a27e86d584ebe18fb1fe6e8",
+      "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/artifact_lifecycle.rs",
-      "sha256": "cf2314e994d9434c143163fadc0c337630de434aba6e6ac47bc93e50383022c9",
+      "sha256": "752bd7d4ecf9eead156b5f1b93c5b790c8633c7c71280d8d5ea515fd7a949a74",
       "lines": [
        1
       ]
