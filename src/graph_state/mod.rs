@@ -24,7 +24,8 @@ pub use capability::{
     match_tensor,
 };
 pub use family::{
-    FamilyError, FamilyExecutor, FamilyFactory, FamilyId, FamilyTerms, StepLengths, open_family,
+    FamilyError, FamilyExecutor, FamilyFactory, FamilyId, FamilyTerms, RequestState, StepLengths,
+    open_family,
 };
 pub use graph::{GraphPlan, PreparedGraph, StatePlan, TensorSource, prepare};
 pub use session::Session;

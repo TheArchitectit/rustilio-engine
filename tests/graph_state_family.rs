@@ -252,18 +252,21 @@ fn the_family_executor_states_its_needs_and_scores_from_the_token_list() {
     let graph = prepare(&cpu, &file.held, &file.view, &plan, &budget()).unwrap();
     assert_eq!(graph.family(), FamilyId::Bigram);
     let executor = graph.executor();
-    assert_eq!(
-        executor.evaluate(&graph, &[0]).unwrap(),
-        vec![0.0, 3.0, 0.0, 0.0]
-    );
-    assert_eq!(
-        executor.evaluate(&graph, &[1, 2]).unwrap(),
-        vec![0.0, 0.0, 0.0, 3.0]
-    );
+    // Each call scores from the executor with a state of its own.
+    let score = |tokens: &[u32]| {
+        let mut state = executor.new_state(8);
+        executor.evaluate(&graph, tokens, state.as_mut()).unwrap()
+    };
+    assert_eq!(score(&[0]), vec![0.0, 3.0, 0.0, 0.0]);
+    assert_eq!(score(&[1, 2]), vec![0.0, 0.0, 0.0, 3.0]);
     // A token with no column is refused; it is never scored as zeros.
-    let error = executor.evaluate(&graph, &[7]).unwrap_err();
+    let error = executor
+        .evaluate(&graph, &[7], executor.new_state(8).as_mut())
+        .unwrap_err();
     assert!(error.to_string().contains("token 7 has no column"));
-    let error = executor.evaluate(&graph, &[]).unwrap_err();
+    let error = executor
+        .evaluate(&graph, &[], executor.new_state(8).as_mut())
+        .unwrap_err();
     assert!(matches!(error, GraphError::Session(_)));
 }
 
