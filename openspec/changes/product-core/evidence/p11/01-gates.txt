@@ -73,3 +73,62 @@ Proof binding: .guardrails/openspec-proof-ledger.json rebuilt after adding the
 P1.1 source markers; product-core-02..05 now bind src/artifact/mod.rs,
 src/artifact/gguf.rs and tests/artifact_lifecycle.rs by sha256. The proof gate
 still fails on the inherited unproven set; the drift findings are gone.
+
+Fix round (audit F1-F5 and LOW) at the post-audit head
+======================================================
+
+$ cargo fmt --all -- --check
+exit=0
+$ cargo test --locked
+98 passed; 0 failed (34 artifact integration tests + 1 artifact unit test + existing)
+$ cargo test --locked --features cuda
+132 passed; 0 failed; 2 ignored
+$ cargo test --locked --all-features
+232 passed; 0 failed; 108 ignored
+$ cargo clippy --locked --all-targets -- -D warnings
+exit=0
+$ cargo clippy --locked --all-targets --all-features -- -D warnings
+exit=0
+$ cargo build --locked --release
+exit=0
+
+$ openspec validate --all --strict          # pinned 1.14.3
+Totals: 63 passed, 0 failed (63 items)
+$ python3 -B tests/test_prevention.py
+PASS prevention gate: rows=6 named_tests=6 registry=AIGGP append_only=clean
+$ python3 -B tests/gen_floors.py
+12 suites ok; no floor decreased.
+
+$ python3 -B scripts/check-release.py       # cadence stop
+FAIL ... create v0.1.0-alpha.24 now
+$ git tag v0.1.0-alpha.24
+$ python3 -B scripts/check-release.py       # at the tagged commit
+PASS count=0 limit=5 remaining=5 latest=v0.1.0-alpha.24 next=v0.1.0-alpha.25
+Tag pushed and verified by git ls-remote (tag commit is the README release
+commit ae63c61; the fix commit a889dbb is its parent).
+
+$ DEVGATE_ROOT="$PWD/.devgate" python3 -B scripts/rebuild.py -- bash -c \
+    'set -e; cargo fmt --check && cargo test --locked && \
+     cargo test --locked --features cuda && \
+     cargo clippy --all-targets -- -D warnings && cargo build --release'
+PASS rebuild verified nvdriver f90b1ac62980344d53a52a640327dd82574ab4bc rust 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+exit=0
+
+$ DEVGATE_ROOT="$PWD/.devgate" bash scripts/run-aiggp-gates.sh
+totals: 28 OK, 2 FAIL, 2 NOT_RUN
+FAIL proof-gate (openspec-proof) and completion-audit: the tracked baselines.
+NOT_RUN topology-hygiene (no external deny-list) and spec-state (no published
+specs at HEAD). No other gate FAILed.
+Inside the check-local composite the same suite reports 27 OK, 2 FAIL, 3
+NOT_RUN because the regression gate selects the working-tree diff (empty on a
+clean checkout); its named NOT_RUN is honest, not a P1.1 regression.
+
+$ bash scripts/check-local.sh
+release, openspec-sync, slice-ledger, floors, cargo and fixtures pass; exit=1
+only from the embedded AIGGP suite's two tracked baseline FAILs (P0.2b F1
+composite condition).
+
+Proof ledger: rebuilt after the fix-round source changes; 119/255 proven,
+136 unproven + the gap manifest, no hash drift. The baseline proof FAIL remains.
+Deny-list scan of the fix diff: 0 findings for home paths, private IPv4,
+ULA/link-local IPv6, email, internal DNS suffixes, host labels, serials.
