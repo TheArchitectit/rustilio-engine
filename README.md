@@ -9,49 +9,17 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
 - **Fewer pack reads.** In one controlled run, an opt-in 256 MiB cache cut reads from 5,889 to 5,178 and logical read demand by about 882 MB.
 - **Our own code and design.** About 24,000 lines of Rust in `src/`, including the native cache layer, text streaming, command line, local chat API, pack verification and file I/O work. A lot of the features are our own design, and we reimplemented some we liked in other projects, starting with [Niko1221's Strata](https://github.com/Niko1221/Strata). No Strata files, weights, fixtures or kernels are included.
 - **Output gets checked.** On the pinned Inkling-2-Mini cases it has exercised, the native CPU path produces the same output tokens as a reference built from tagged [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38) CPU code. That is how we test our work on the way to the goal, not full parity. [Scope and known gaps](#what-the-reference-check-covers).
-- **62 reviewed slices.** The native baseline was built one slice at a time, and each passed a separate review before it landed.
+- **62 reviewed slices on the native baseline.** That baseline was built one slice at a time, each passing a separate review before it landed. The current product plan tracks its own, smaller slice registry; the two are not the same count.
 - **Text comes out.** In the pinned demo, a single `!` generates `pip install`, streamed or all at once, from a test file rebuilt from pinned ranges of the real model pack.
 
-**Status: alpha.** It is not yet a supported model runner, and it makes no speed or fit claim. It is no longer CPU-only in what it has proven: on the GPU qualification cell it has served an open-GGUF model and answered a real request (below). The owned 10.47 GB model pack has still never been run end to end.
+**Status: alpha.** It is not yet a supported model runner, and it makes no speed or fit claim. On the GPU qualification cell the engine has served an open-GGUF model and answered one real request; no owned model has run end to end, and the pack-path goal is still ahead on the [roadmap](#roadmap).
 
 ### Where the work stands (2026-12-28)
 
-- The engine's CUDA fixture kernels run on the 16 GiB Ada qualification cell:
-  three fixtures generate and stop at real EOS on the `cuda` backend.
-- The real-toolkit NVRTC pair passes 2/2 on both installed toolkits (CUDA 13.x
-  and the 12.4 pin) after the discovery assertion was made requirement-
-  conformant on a multi-toolkit host.
-- The owned portfolio is measured: 13 of 16 manifest rows digested (457.4 GB across 19 backing files,
-  whole-file SHA-256, per-shard joins recorded); the three compact decoders are
-  absent and unmeasured.
-- The first workload contract ran and recorded **FAIL**: no servable path for
-  the owned model families (the runtime is pinned to one prototype pack). The
-  corpus is frozen and the independent CPU reference produced its numbers on
-  the same artifact (reference-side only; not an engine claim).
-- The engine still runs no owned model end-to-end. The full 10.47 GB pack has
-  still never been run. No speed or fit claim is made.
-- P4.1a checks immutable GGUF tensor descriptors, ranges, alignment and identity
-  on a pinned synthetic F32/Q6_K fixture, and P4.1b records its packed-operator
-  CPU tests (4 of 4 at the measured revision). Real-pack execution through the
-  packed operators remains `NOT_RUN` and the packed-operator task rows remain
-  unticked; the laptop result is the single endpoint request above, not a pack
-  run.
-- P0.2b seeds the gate registry: every P0 and product gate is `NOT_RUN` with a
-  named blocker and owner role; the offline matcher check passes on the printed
-  CUDA parity literal and rejects doctored lines; the support matrix admits no
-  claim. The tracked suite still carries its two open `FAIL`s
-  (`completion-audit`, `openspec-proof`).
-- Product inference is GPU-only on open GGUF. The CPU work is test-phase
-  evidence (fixtures, prototypes, the independent oracle); no CPU product
-  backend, serving mode or fallback is planned. A same-cell P5.2 GPU
-  qualification is mandatory before any P6.1 release row.
-- **First real endpoint response (2026-12-28).** In the isolated single-GPU
-  guest, the engine served Qwen3.8 2B Q6_K through `serve-qwen35` and answered
-  one bounded `POST /v1/chat/completions` with non-empty generated content. The
-  run printed `CUDA parity PASS (atol=0.00001, rtol=0.00001)` before the
-  server's readiness line. This is one request on the qualification cell, not
-  a speed, quality or full-vector-parity claim; the timed request set and the
-  public evidence record remain open.
+- **On the GPU cell.** Fixture kernels generate and stop at real EOS on `cuda`; the real-toolkit NVRTC pair passes on both installed toolkits. The engine also served Qwen3.8 2B Q6_K through `serve-qwen35` and answered one bounded `POST /v1/chat/completions` with non-empty content after printing `CUDA parity PASS (atol=0.00001, rtol=0.00001)`. One request on the qualification cell — not a speed, quality or full-vector-parity claim.
+- **The owned portfolio is measured at the file.** 13 of 16 manifest rows digested (457.4 GB across 19 backing files, whole-file SHA-256, per-shard joins recorded); the three compact decoders are absent and unmeasured.
+- **What stays open.** No owned model has run end to end, the 10.47 GB pack has never been run, real-pack execution through the packed operators is `NOT_RUN`, and the same-cell P5.2 GPU qualification is mandatory before any P6.1 release row. The first workload contract ran and recorded `FAIL`: no servable path for the owned model families, because the runtime is pinned to one prototype pack (the independent CPU reference ran on the same frozen corpus and produced its numbers, reference-side only). Product inference stays GPU-only on open GGUF: the CPU work is test-phase evidence, never a product backend, serving mode or fallback.
+- **What the gates say about themselves.** P0.2b seeds the registry with every P0 and product gate `NOT_RUN` behind a named blocker and owner role, and the support matrix admits no claim. The tracked suite still carries its two open `FAIL`s (`completion-audit`, `openspec-proof`).
 
 To try it, [run three CPU fixtures](#quickstart) from a clean checkout. No GPU or model download needed. Every rebuild is one wrapped run; see [Before every rebuild](CONTRIBUTING.md#before-every-rebuild).
 
@@ -86,10 +54,11 @@ GGUF.
 - **Runs from input to streamed text.** Give it token IDs or raw text. The engine runs the native cache layer, scores the next token, feeds it back and can stream text as it arrives. One-shot and streaming commands run from a file-backed model pack.
 - **CPU fixtures from a clean checkout.** Three small integer models share one runtime and backend contract.
 - **Other bounded CPU slices.** Pinned Qwen3.6 ranges generate short continuations and stream them over a loopback chat API. SmolLM2 135M is checked token by token against an independent FP32 reference.
-- **CUDA math fixtures.** Fixture kernels match the CPU reference. Beyond the
-  fixtures, a Qwen3.8 2B Q6_K model has run on the GPU qualification cell and
-  answered one bounded chat request; no model path is accepted yet and the
-  same-cell P5.2 qualification is still open.
+- **CUDA math fixtures.** Fixture kernels match the CPU reference on the
+  qualification cell. Beyond the fixtures, the one served Qwen3.8 2B Q6_K chat
+  request under [where the work stands](#where-the-work-stands-2026-12-28) is
+  the only GPU model result; no model path is accepted and the same-cell P5.2
+  qualification is open.
 
 Each result is tied to its own artifact and input. A passing case is evidence for that case, not model support, usable context or performance.
 
@@ -141,8 +110,8 @@ The feature roadmap is the dependency-ordered [local inference plan](openspec/ch
 
 1. **Verified model core (P1).** Whole-artifact identity and shard joins, checked model adapters, immutable model state with request-owned state, and primary plus contrast graph contracts on one runtime.
 2. **Measurement and admission (P3).** Matched quality and performance benchmarks, explicit GPU/RAM/SSD resource budgets, 8k-primary/32k-stress admission, and rejection before an over-budget allocation. Method and resource contracts develop alongside the model core.
-3. **Packed and tiered execution (P4).** Mixed per-tensor quantized operators with bounded scratch, then GPU/RAM/SSD residency, read-ahead, spill accounting and cancellation. **Current queue:** PT-0010, P4.1 quant kernels and bounded scratch.
-4. **Local serving (P2).** Model-correct templates, stops, reasoning and structured tools; JSON/SSE behavior; overlapping sessions, cancellation, backpressure and per-session isolation.
+3. **Packed and tiered execution (P4).** Mixed per-tensor quantized operators with bounded scratch, then GPU/RAM/SSD residency, read-ahead, spill accounting and cancellation. P4.1 (quant kernels and bounded scratch, PT-0010) is landed; its real-pack execution is still `NOT_RUN`, and the next claimable item is whatever `python3 -B scripts/collaboration.py next` reports.
+4. **Local serving (P2).** Model-correct templates, stops, reasoning and structured tools; JSON/SSE behavior; overlapping sessions, cancellation, backpressure and per-session isolation. Near-term: an explicit host exposure — one declared scope (client allowlist, local network, tailnet or all interfaces) behind a mandatory bearer credential and a `Host` allowlist, with loopback remaining the default.
 5. **Qualified GPU inference (P5).** Stock fixture qualification, exact Qwen3.8 2B Q6_K calibration parity, then the primary GPU model path with measured transfers, rollback and same-cell qualification. Device work remains separately approved and fail-closed.
 6. **Daily-use release and expansion (P6).** A measured Qwen4 daily-use release with quality, tool, error and sustained-performance gates. A second graph, vision parity, speculative verification, wider product surfaces, multi-device and beyond-memory support each require separate qualification.
 
