@@ -1,16 +1,33 @@
 # Fleet runner image requirements
 
-This is the contract for `localhost/devgate-runner-rustilio:local`, the base CPU
+This is the contract for `localhost/devgate-runner-rustilio:<tag>`, the base CPU
 runner every RUSTILIO engine job runs in. The engine is 100% Rust; this image
 must carry every tool the Rust gates and the AIGGP gate suite invoke, at a
 reviewable pin, with a fail-closed build assertion for each. The image itself is
 [`Containerfile`](Containerfile) in this directory.
 
 The GPU acceptance lane does not add requirements here: it layers the NVIDIA
-userspace and NVRTC over this tag (`ops/ci/nvdriver-lane/Containerfile`,
-`BASE_IMAGE=localhost/devgate-runner-rustilio:local`). This image carries no
-NVIDIA library, kernel header, DKMS, `mokutil` or module content, and asserts
-that on build.
+userspace and NVRTC over the exact base tag (`ops/ci/nvdriver-lane/Containerfile`);
+an unset or floating base refuses the build. This image carries no NVIDIA
+library, kernel header, DKMS, `mokutil` or module content, and asserts that on
+build.
+
+## Image tag contract
+
+The tag names the two build inputs that change image content:
+
+```
+localhost/devgate-runner-rustilio:<RUST_VERSION>-aiggp<first 8 of AIGGP_COMMIT>
+```
+
+The Rust release moves per run by design, so a fixed tag would lie about the
+toolchain; a floating `:local` or `:latest` names nothing a runner can be held
+to. The tag names both, and the image labels the rest of its identity
+(`org.opencontainers.image.version`, `.revision`, `.base.name`,
+`devgate.cargo.commit`, `devgate.aiggp.commit`, `devgate.toolchain`), so
+`podman inspect` on a deployed container answers what it carries without
+trusting the tag alone. The lane image uses the same tag tail
+(`localhost/devgate-runner-nvdriver:<same tag>`).
 
 ## Pin discipline
 
@@ -48,7 +65,7 @@ is unchanged.
 | openspec CLI | **1.14.3** — `05-spec-guardrails-aiggp.md:933` (`@fission-ai/openspec@1.14.3`); `04-ci-runner-infra.md:126` | `openspec validate <change> --strict` / `openspec validate --all --strict` (`CONTRIBUTING.md:52,146`) | `openspec --version` contains `1.14.3` |
 | typescript | **5.9.3** (5.x pin; 7.x dropped the root compiler API) — the `semantic-scan` tool's named remedy | The AIGGP `semantic-scan.mjs` loads the compiler API from `/opt/devgate/node_modules` (Node resolution from the framework checkout) | `require('/opt/devgate/node_modules/typescript').createSourceFile` is a function and `ScriptTarget` exists |
 | libicu | Debian 13 `libicu-dev` — the .NET runner listener FailFasts without an ICU package (observed 2026-12-27 when the actions-runner base stopped shipping one) | The actions-runner listener and its regex/culture handling | `ldconfig -p` lists `libicu`; a listener smoke start at build time shows no ICU FailFast |
-| AIGGP framework | commit **3990af58bf649cff9b334025f81f38b182135d25** — `CONTRIBUTING.md:192` | DevGate gate tooling (`guardrails-scan.mjs`, `regression_check.py`, `silent-success-scan.sh`) | `/opt/devgate` exists and is non-empty; `COPY aiggp/` from the context |
+| AIGGP framework | commit **3990af58bf649cff9b334025f81f38b182135d25** — `CONTRIBUTING.md:192` | DevGate gate tooling (`guardrails-scan.mjs`, `regression_check.py`, `silent-success-scan.sh`) | `/opt/devgate` exists and is non-empty; `COPY aiggp/` from the context; when the context clone carries `.git`, `git -C /opt/devgate rev-parse HEAD` equals `AIGGP_COMMIT` |
 | runner user / PATH | `runner` (uid/gid 1001), `CARGO_HOME`/`RUSTUP_HOME` under `/home/runner`, `.cargo/bin` first in `PATH` | Jobs run unprivileged; `cargo` must resolve for `runner` | `cargo`/`rustc` resolve on `PATH`; `settings.toml` and `cargo/bin` exist |
 | WORKDIR | `/work`, owned by `runner` | Matches the runner work-dir convention | `install -d` then `WORKDIR /work` |
 | No kernel content | — | A device-free CPU image must not carry headers/DKMS/mokutil/modules | `! command -v dkms`; `! command -v mokutil`; `/lib/modules/*` empty |
@@ -130,7 +147,7 @@ Rust requirements. In full:
 | `python3` version | UNSET-OPERATOR | Follows the base distro; pin the distro digest to pin it |
 | rustup-init version | UNSET-OPERATOR | Bootstrapped from `sh.rustup.rs`; the toolchain it installs is the per-run `RUST_VERSION` and is asserted against `RUST_COMMIT` |
 | `RUST_VERSION` / `RUST_COMMIT` / `CARGO_COMMIT` | Per-run build args | Exported by `scripts/rebuild.py` from the official live stable manifest and tool probes; rustc and Cargo commits are distinct fields, never permanent pins and no defaults in the Containerfile |
-| AIGGP clone commit integrity | Operator check | The build context `aiggp/` must be `git rev-parse HEAD` == `3990af58bf649cff9b334025f81f38b182135d25` before build; the Containerfile asserts the directory is present and non-empty, not its provenance |
+| AIGGP clone commit integrity | Operator check; asserted at build when `.git` is present | `git -C /opt/devgate rev-parse HEAD` must equal `AIGGP_COMMIT`. The Containerfile asserts it whenever the copied clone carries `.git`; a context stripped of `.git` leaves the provenance to the operator, and the build says so rather than inventing a pass |
 
 ## Notes on scope
 

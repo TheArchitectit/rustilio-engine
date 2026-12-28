@@ -479,6 +479,18 @@ selects it (`d8054f5`), so the job means what the command line says.
 `tests/test_gate_wiring.py` guards both steps. A green workflow is still not
 gate proof: the next run's `gate-report:` lines are the evidence.
 
+The fleet image now carries a tag contract instead of the floating `:local`
+tag: `localhost/devgate-runner-rustilio:<RUST_VERSION>-aiggp<first 8 of
+AIGGP_COMMIT>`, plus OCI labels for the rustc/Cargo commits, the framework
+commit and the toolchain, and a build assertion that exactly one toolchain is
+installed. The GPU lane requires an explicit exact base tag and refuses a
+floating one. A runner therefore reports its toolchain by tag and by
+`podman inspect`, and a job that finds `RUSTUP_TOOLCHAIN` absent on a runner is
+evidence the runner is not the fleet image — the step above names it, but the
+right fix is deploying the tagged image. This supersedes the `:local` value in
+the 04-ci-runner-infra deployment table, which stays as the design history it
+is.
+
 ## Proof-gate disposition (tracked debt, never a green)
 
 Current ledger state (`dac96ae`, 2026-12-27): **36/62 requirements PROVEN**

@@ -18,16 +18,29 @@
 #   nvrtc/lib/libnvrtc.so.12
 #   nvrtc/lib/libnvrtc-builtins.so.12.8
 #
-# Build (on a podman host, then `podman save | ssh | podman load`):
-#   podman build -t localhost/devgate-runner-nvdriver:local ops/ci/nvdriver-lane
+# Build (on a podman host, then `podman save | ssh | podman load`). The base is
+# the exact tag the fleet image build produced — <RUST_VERSION>-aiggp<first 8 of
+# AIGGP_COMMIT> — never a floating :local or :latest:
+#   podman build --build-arg BASE_IMAGE=localhost/devgate-runner-rustilio:<tag> \
+#       -t localhost/devgate-runner-nvdriver:<tag> ops/ci/nvdriver-lane
 #
 # The build fails closed when a required library is missing or a stub libcuda.so
 # would shadow the driver.
 
-ARG BASE_IMAGE=localhost/devgate-runner-rustilio:local
+ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
 
 USER root
+
+# An unset or floating base is a refusal, not a fallback: the lane must layer
+# over a named fleet image tag, and the exact tag names its Rust toolchain.
+RUN set -eux; \
+    test -n "${BASE_IMAGE}"; \
+    case "${BASE_IMAGE}" in \
+        *:local | *:latest) \
+            echo "BASE_IMAGE must be an exact fleet image tag, not ${BASE_IMAGE}" >&2; \
+            exit 1 ;; \
+    esac
 
 COPY userspace/ /opt/nvidia/userspace/
 COPY nvrtc/ /opt/nvidia/nvrtc/
