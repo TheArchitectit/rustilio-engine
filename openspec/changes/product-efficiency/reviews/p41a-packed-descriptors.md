@@ -23,3 +23,11 @@ Recorded coordinator results at the code revision:
 - Repository AIGGP suite remains non-green: 26 OK, 4 FAIL, 2 NOT_RUN. This slice review does not relabel those failures.
 
 No model was admitted or run, no tokenizer generated output, no device was dispatched, and no P5 qualification is claimed.
+
+## Tick withdrawal at `02e7682`
+
+An independent audit of `02e7682197819b9f7407c2dd79778eb8d3d99d54` returned **FAIL**. That commit marked `4.1a.1` through `4.1a.5` complete while the owning slice `SL-0013` (P4.1) remains `proposed`, because its partition `PT-0010` (P4.1b quant kernels and bounded scratch) is still open. The commit therefore introduced five `TASK_CHECKED` findings ("a proposed task is marked complete") and left the generated board `openspec/slices/tracking.md` stale, showing the slice at `0/10` against five checked boxes.
+
+The proposed remedy of recording an accepted parent registry baseline for `SL-0013` was considered and rejected for this case: `SL-0013` is the P4.1 parent and must stay `proposed` until `4.1b`/`PT-0010` closes, so an accepted parent baseline would misrepresent the queue and would suppress a real remaining-work signal.
+
+The independent auditor withdraws only those five tick marks, returning the boxes to unchecked so the board again reads `0/10` and the partition stays `proposed`. This withdraws an invalid tick mark only. It does not reject or reverse the PT-0009 implementation or its recorded synthetic evidence; those remain as recorded above. No new code review was performed and no gate is claimed green by this withdrawal. The ticks can be restored once P4.1b/PT-0010 closes and a partition-compatible tick baseline exists.

@@ -2,11 +2,11 @@
 
 P4.1a: [entry and synthetic fixture evidence](evidence/p41a.md) and [independent review](reviews/p41a-packed-descriptors.md). Checkboxes are reserved for independent audit.
 
-- [x] 4.1a.1 Record the P0, P1.1, P3.1a and P3.2a entry evidence: pinned pack identity, resource contract and benchmark cell for this sprint.
-- [x] 4.1a.2 Define the immutable `TensorDescriptor` fields (quant/dtype, block, shape, offset, length, alignment, hash).
-- [x] 4.1a.3 Implement ingest checks against the inspected file and reject overlap, truncation and misalignment before any read.
-- [x] 4.1a.4 Add negative fixtures for truncated, overlapping, misaligned and label-mismatched descriptors; cross-check with an independent reader.
-- [x] 4.1a.5 Prove the descriptor set is stable across two loads and cannot be mutated by request state.
+- [ ] 4.1a.1 Record the P0, P1.1, P3.1a and P3.2a entry evidence: pinned pack identity, resource contract and benchmark cell for this sprint.
+- [ ] 4.1a.2 Define the immutable `TensorDescriptor` fields (quant/dtype, block, shape, offset, length, alignment, hash).
+- [ ] 4.1a.3 Implement ingest checks against the inspected file and reject overlap, truncation and misalignment before any read.
+- [ ] 4.1a.4 Add negative fixtures for truncated, overlapping, misaligned and label-mismatched descriptors; cross-check with an independent reader.
+- [ ] 4.1a.5 Prove the descriptor set is stable across two loads and cannot be mutated by request state.
 - [ ] 4.1b.1 Build the capability table mapping each supported quant family and block layout to one operator.
 - [ ] 4.1b.2 Compare each declared family to the independent CPU oracle on pinned ranges.
 - [ ] 4.1b.3 Exercise a heterogeneous per-tensor mixed-quant model without reinterpreting labels.
