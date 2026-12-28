@@ -178,11 +178,11 @@ historical `scripts/nvdriver/` harnesses from that tag or its research parent:
 even dry runs can probe the host and GPU. Use current `main`, where the scripts
 only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
 
-## Latest alpha: v0.1.0-alpha.31
+## Latest alpha: v0.1.0-alpha.32
 
-Changed: Record the first real endpoint response — in the isolated single-GPU guest the engine served Qwen3.8 2B Q6_K and answered one bounded chat request with non-empty content after `CUDA parity PASS` — and repair the evidence infrastructure: the openspec proof ledger is regenerated so every bound source hash matches the tree, and the product-efficiency provenance citations and manifest row are complete.
+Changed: Record host-exposed serving as a near-term, owner-prioritized feature. A new requirement, `product-loopback-08`, keeps the loopback bind as the default and allows a non-loopback exposure only when exactly one scope is named — `allowlist` of client addresses, `lan`, `tailnet` or `any` — with a mandatory bearer credential, a declared `Host` allowlist, per-scope client admission and a refusal to start rather than widen an unresolvable scope. It carries seven unticked P2.2c tasks (TK-0096 through TK-0102), a sprint sub-plan and slice-registry rows. The same window resynced the README status to the GPU result, recorded the PT-0010 review verdicts and refreshed the request-lifecycle spec bindings. This is a docs-only proposal: no exposed mode, credential handling, scope resolver or host forward exists yet.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.31`. The endpoint result is one request on the qualification cell, not a speed, quality or full-vector-parity claim.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.32`.
 
 ## Release history
 
