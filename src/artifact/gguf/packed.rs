@@ -322,14 +322,16 @@ impl PackedOperator<'_> {
         read_tensor_row(self.held, self.tensor, row, packed)?;
         match self.capability.kernel {
             PackedKernel::F32 => {
-                for (value, bytes) in output.iter_mut().zip(packed.chunks_exact(4)) {
-                    *value = f32::from_le_bytes(bytes.try_into().expect("four-byte F32 chunk"));
+                for (value, bytes) in output.iter_mut().zip(packed.as_chunks::<4>().0) {
+                    *value = f32::from_le_bytes(*bytes);
                 }
             }
             PackedKernel::Q6K => {
                 for (block, values) in packed
-                    .chunks_exact(Q6K_BLOCK_BYTES)
-                    .zip(output.chunks_exact_mut(Q6K_BLOCK_ELEMENTS))
+                    .as_chunks::<Q6K_BLOCK_BYTES>()
+                    .0
+                    .iter()
+                    .zip(output.as_chunks_mut::<Q6K_BLOCK_ELEMENTS>().0)
                 {
                     decode_q6k_block(block, values, &mut scratch[..Q6K_SCRATCH_BYTES]);
                 }
@@ -370,7 +372,7 @@ fn decode_q6k_block(block: &[u8], output: &mut [f32], scratch: &mut [u8]) {
     debug_assert_eq!(output.len(), Q6K_BLOCK_ELEMENTS);
     debug_assert_eq!(scratch.len(), Q6K_SCRATCH_BYTES);
     let d = f16_to_f32(u16::from_le_bytes([block[208], block[209]]));
-    for (index, slot) in scratch.chunks_exact_mut(4).enumerate() {
+    for (index, slot) in scratch.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         let factor = d * f32::from(block[192 + index] as i8);
         slot.copy_from_slice(&factor.to_le_bytes());
     }

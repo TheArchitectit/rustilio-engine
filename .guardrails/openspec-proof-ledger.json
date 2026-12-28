@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-28T04:18:15Z",
+ "generated": "2026-12-28T04:20:28Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -2070,7 +2070,7 @@
     "sources": [
      {
       "path": "src/artifact/gguf/packed.rs",
-      "sha256": "0cefffc8a30bf2fc8120a626efd8374af52ea02d568653ef0f488999134ba20d",
+      "sha256": "a4e8173a3c8648302c87433acb963272b72044555dde59e045a9a3b681a0a882",
       "lines": [
        1
       ]
