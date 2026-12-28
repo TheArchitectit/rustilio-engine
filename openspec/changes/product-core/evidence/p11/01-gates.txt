@@ -1,0 +1,75 @@
+P1.1 gate record (SL-0005, product-core)
+=========================================
+
+Captured on the implementation worktree at code commit e9ac7e2 and proof-ledger
+commit 405ab50 (HEAD at capture), with release tag v0.1.0-alpha.23 at b53217d.
+The evidence commit adds only this directory; no source or test file changes
+after that head. The independent auditor re-runs at the landed head.
+
+$ cargo fmt --all -- --check
+exit=0
+
+$ cargo test --locked
+86 passed; 0 failed (51 test binaries; includes the 23 artifact_lifecycle tests)
+
+$ cargo test --locked --features cuda
+120 passed; 0 failed; 2 ignored
+
+$ cargo test --locked --all-features
+220 passed; 0 failed; 108 ignored (pinned-asset tests that require owned files)
+
+$ cargo clippy --locked --all-targets -- -D warnings
+exit=0
+$ cargo clippy --locked --all-targets --all-features -- -D warnings
+exit=0
+
+$ cargo build --locked --release
+exit=0
+
+$ /tmp/openspec143/node_modules/.bin/openspec validate --all --strict
+Totals: 63 passed, 0 failed (63 items)
+
+$ python3 -B tests/test_prevention.py
+PASS prevention gate: rows=6 named_tests=6 registry=AIGGP append_only=clean
+
+$ python3 -B tests/gen_floors.py
+12 suites ok; test_prevention 23 tests >= floor 22; no floor decreased
+
+$ python3 -B scripts/check-release.py       # at tagged commit b53217d
+PASS count=0 limit=5 remaining=5 latest=v0.1.0-alpha.23 next=v0.1.0-alpha.24
+$ python3 -B scripts/check-release.py       # at HEAD 405ab50 (one post-tag commit)
+PASS count=1 limit=5 remaining=4 latest=v0.1.0-alpha.23 next=v0.1.0-alpha.24
+
+$ DEVGATE_ROOT="$PWD/.devgate" python3 -B scripts/rebuild.py -- bash -c \
+    'set -e; cargo fmt --check && cargo test --locked && \
+     cargo test --locked --features cuda && \
+     cargo clippy --all-targets -- -D warnings && cargo build --release'
+PASS nvdriver master f90b1ac62980344d53a52a640327dd82574ab4bc matches expected f90b1ac62980344d53a52a640327dd82574ab4bc
+PASS rebuild verified nvdriver f90b1ac62980344d53a52a640327dd82574ab4bc rust 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+exit=0
+
+$ DEVGATE_ROOT="$PWD/.devgate" bash scripts/run-aiggp-gates.sh
+totals: 28 OK, 2 FAIL, 2 NOT_RUN
+FAIL proof-gate (openspec-proof)      — tracked baseline; 137 remaining proof failures (136 unproven requirements + gap manifest), no hash drift
+FAIL completion-audit                 — tracked baseline; gate exited 1
+NOT_RUN topology-hygiene              — no external deny-list configured (named reason; the list is never tracked)
+NOT_RUN spec-state                    — no published specs found at HEAD (named reason)
+No other gate FAILed. No baseline FAIL was retried into green.
+
+$ bash scripts/check-local.sh           # with the matching local AIGGP overlay
+release gate PASS, openspec-sync OK (22 checked), slice-ledger OK (45 checked),
+floors all ok, cargo suite and three integer fixtures ok, rebuild identities PASS.
+exit=1 solely because the embedded AIGGP suite returns 1 on its two tracked
+baseline FAILs (openspec-proof, completion-audit); the floors and cargo portions
+are green. This is the inherited composite condition recorded by the P0.2b audit
+finding F1, not a P1.1 regression.
+
+Deny-list hygiene scan over origin/main..HEAD (4032 added lines, docs excluded
+from nothing):
+  absolute home path 0; private IPv4 0; ULA/link-local IPv6 0; email 0;
+  internal DNS suffix 0; host label 0; serial-like 0. Clean.
+
+Proof binding: .guardrails/openspec-proof-ledger.json rebuilt after adding the
+P1.1 source markers; product-core-02..05 now bind src/artifact/mod.rs,
+src/artifact/gguf.rs and tests/artifact_lifecycle.rs by sha256. The proof gate
+still fails on the inherited unproven set; the drift findings are gone.
