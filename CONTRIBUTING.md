@@ -298,6 +298,13 @@ inputs are tracked in `.guardrails/scope.json`, `openspec/gate-config.json` and
 with a named blocker, not a pass or waiver; a green scan is not a support claim
 or complete enforcement.
 
+One of those gates is the release checksum manifest. `CHECKSUMS.sha256` covers
+112 tracked scripts and binds them by digest, so editing any of them without
+the manifest is a `checksums` FAIL on the tag tree. After such an edit run
+`python3 -B .devgate/scripts/gen-checksums.py generate`, and before landing run
+`... verify`; a tag is never moved to cure the red — the regeneration lands
+after it, as `cbd4b73` did for the alpha.33 tree.
+
 ## Evidence, privacy, scope and help
 
 Label every nontrivial claim **inspected**, **measured**, **inferred** or
