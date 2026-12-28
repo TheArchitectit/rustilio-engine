@@ -73,6 +73,9 @@ pub enum Kernel {
     F32Matvec,
     /// `Q6_K` rows against `Q8_K` activations through the backend's Q6_K path.
     Q6KQ8KMatvec,
+    /// A dense `F32` vector scaling an input element-wise through
+    /// `Backend::scale_f32_vector`. A norm weight is stored this way.
+    F32Vector,
 }
 
 impl Kernel {
@@ -80,6 +83,7 @@ impl Kernel {
         match self {
             Self::F32Matvec => "f32-matvec",
             Self::Q6KQ8KMatvec => "q6k-q8k-matvec",
+            Self::F32Vector => "f32-vector",
         }
     }
 
@@ -88,6 +92,7 @@ impl Kernel {
         match self {
             Self::F32Matvec => DType::F32,
             Self::Q6KQ8KMatvec => DType::Q6K,
+            Self::F32Vector => DType::F32,
         }
     }
 }
