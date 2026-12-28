@@ -9,10 +9,7 @@
 use rustilio_engine::artifact::{
     ArtifactView, Coverage, DType, DigestState, FileIdentity, HeldArtifact, TensorView, Timestamp,
 };
-use rustilio_engine::graph_state::{
-    BackendKind, Budget, GraphPlan, Kernel, OperatorCapability, PreparedGraph, ShapeConstraint,
-    StatePlan, Tier, prepare,
-};
+use rustilio_engine::graph_state::{BackendKind, Budget, GraphPlan, Kernel, OperatorCapability, prepare, PreparedGraph, ShapeConstraint, StatePlan, Term, Tier};
 use rustilio_engine::{Cpu, ModelSpec};
 use tempfile::TempDir;
 
