@@ -1,0 +1,393 @@
+PT-0001 (P1.2a) gate capture
+===========================
+
+Head under test: 68fddc753542c601f89b9612ec015b07eaf71435
+Commits after it on the branch change this record and CHECKSUMS only.
+
+== 1. Cargo battery
+
+Command: scripts/rebuild.py -- bash -e -c 'cargo fmt --all -- --check &&
+cargo test --locked && cargo test --locked --all-features && cargo clippy --locked
+--all-targets --all-features -- -D warnings && cargo build --locked --release
+--all-features'; exit status 0.
+
+Wrapper identity line for the toolchain:
+PASS rust stable 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+The wrapper's two driver identity lines are left out on purpose: this repository
+does not record a driver commit. The run printed and re-checked both.
+
+Finished `test` profile [unoptimized + debuginfo] target(s) in 3.66s
+Running unittests src/lib.rs
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+Running unittests src/main.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/artifact_lifecycle.rs
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/artifact_strata_adapter.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/async_ring.rs
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/bank_ceiling.rs
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/citation_policy.rs
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+Running tests/claim_double_policy.rs
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+Running tests/cli.rs
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/dense_ffn_slice.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/dense_text.rs
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/double_scope_policy.rs
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+Running tests/driver.rs
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/driver_lane_policy.rs
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+Running tests/evidence_envelope_policy.rs
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/ffn_row_shard.rs
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+Running tests/fleet_image_policy.rs
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/gguf.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/gguf_q5_0.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/graph_state.rs
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda18.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda19.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda20.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda23.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda_head_link.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda_tail_static.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_core_global.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_core_static.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_final_core_global.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_first_core.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_full_output_head.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_layer_zero.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_output_head.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_prelude.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_repeat_entry.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_schedule.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_second_core_static.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_static.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_swa.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_text_chat.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_text_output.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_tokenizer.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/iq1_m_decoder.rs
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/iq1_s_decoder.rs
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/iq2_xs_decoder.rs
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/local_chat_api.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/native_static_cache.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/native_text_kv_plan.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/packed_descriptors.rs
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/packed_operators.rs
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/pipeline.rs
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/preflight.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/preflight_bin_test.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/preflight_error_boundary.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/preflight_ordering.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/q2_0_decoder.rs
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/q4_k_codec.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/q4_k_row_proof.rs
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/quant_codecs.rs
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/qwen35_intermediates.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/qwen35_oracle.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/resident.rs
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/runtime.rs
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/sessions.rs
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/shard_manifest.rs
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/smollm2.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/smollm2_batching.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/smollm2_bench.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/smollm2_speculative.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/strata_native_index.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Doc-tests rustilio_engine
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Finished `test` profile [unoptimized + debuginfo] target(s) in 29.72s
+Running unittests src/lib.rs
+test result: ok. 93 passed; 0 failed; 32 ignored; 0 measured; 0 filtered out; finished in 12.07s
+Running unittests src/main.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/artifact_lifecycle.rs
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/artifact_strata_adapter.rs
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/async_ring.rs
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/bank_ceiling.rs
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/citation_policy.rs
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+Running tests/claim_double_policy.rs
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+Running tests/cli.rs
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/dense_ffn_slice.rs
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/dense_text.rs
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/double_scope_policy.rs
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+Running tests/driver.rs
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/driver_lane_policy.rs
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+Running tests/evidence_envelope_policy.rs
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/ffn_row_shard.rs
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+Running tests/fleet_image_policy.rs
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/gguf.rs
+test result: ok. 2 passed; 0 failed; 24 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/gguf_q5_0.rs
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/graph_state.rs
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2.rs
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda18.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda19.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda20.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda23.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda_head_link.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_coda_tail_static.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_core_global.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_core_static.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_final_core_global.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_first_core.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_full_output_head.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_layer_zero.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_output_head.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_prelude.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_repeat_entry.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_schedule.rs
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_second_core_static.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_static.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_swa.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_text_chat.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_text_output.rs
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/inkling2_tokenizer.rs
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/iq1_m_decoder.rs
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/iq1_s_decoder.rs
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/iq2_xs_decoder.rs
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/local_chat_api.rs
+test result: ok. 10 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/native_static_cache.rs
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/native_text_kv_plan.rs
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/packed_descriptors.rs
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/packed_operators.rs
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/pipeline.rs
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/preflight.rs
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/preflight_bin_test.rs
+test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/preflight_error_boundary.rs
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/preflight_ordering.rs
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+Running tests/q2_0_decoder.rs
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/q4_k_codec.rs
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/q4_k_row_proof.rs
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/quant_codecs.rs
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/qwen35_intermediates.rs
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/qwen35_oracle.rs
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/resident.rs
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/runtime.rs
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/sessions.rs
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/shard_manifest.rs
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/smollm2.rs
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/smollm2_batching.rs
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/smollm2_bench.rs
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/smollm2_speculative.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/strata_native_index.rs
+test result: ok. 15 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 0.07s
+Doc-tests rustilio_engine
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.75s
+Finished `release` profile [optimized] target(s) in 40.66s
+
+== 2. AIGGP gate suite
+
+Command: DEVGATE_ROOT=.devgate bash scripts/run-aiggp-gates.sh; exit status 1.
+
+gate-report: pattern-scan OK — 997 checked
+gate-report: semantic-scan OK — 997 checked
+gate-report: secret-scan OK — 997 checked
+gate-report: topology-hygiene evaluated zero inputs — an empty scan is a failure, never a green pass
+gate-report: topology-hygiene NOT_RUN — 0 checked; no deny-list configured (subject sha256:none-declare…, standard sha256:926ce71e755d…)
+gate-report: silent-success OK — 3482 checked
+gate-report: regression OK — 40 checked
+gate-report: artifact-hygiene OK — 997 checked
+gate-report: baseline-ownership OK — 3482 checked
+gate-report: boundary OK — 997 checked
+gate-report: charset OK — 997 checked
+gate-report: corruption OK — 997 checked
+gate-report: encoding OK — 997 checked
+check-exec-bits: FAIL — 2 shebang'd file(s) committed without the exec bit:
+gate-report: exec-bits FAIL — 997 checked
+gate-report: manifest-join OK — 997 checked
+gate-report: version-truth OK — 997 checked
+gate-report: failure-registry OK — 997 checked
+gate-report: negative-controls OK — 3482 checked
+gate-report: rules-check OK — 48 checked
+gate-report: allowlist-health OK — 1 checked; 0 allowlist entries; net +0 (budget +25)
+gate-report: evidence-claim OK — 997 checked; 997 file(s) scanned; every mock/stub/deferred marker carries evidence
+gate-report: openspec-proof FAIL — 997 checked
+gate-report: proof negative control OK — 3 checked; canary, unproven refusal, hash-drift refusal
+gate-report: spec-traceability OK — 997 checked
+gate-report: spec-state evaluated zero inputs — an empty scan is a failure, never a green pass
+gate-report: spec-state NOT_RUN — 997 checked
+gate-report: spec-index FAIL — 997 checked
+gate-report: spec-gap-scan OK — 997 checked
+gate-report: spec-id-inventory OK — 3482 checked
+gate-report: checksums OK — 997 checked
+gate-report: completion-audit FAIL — 260 checked
+gate-report: openspec-validate FAIL — 63 checked
+gate-report: rust-warnings OK — 220 checked
+gate-report: not-run-monitor OK — 2 checked
+openspec-proof: 128/258 requirements proven at the current head; ledger .guardrails/openspec-proof-ledger.json
+openspec-proof: no acceptance claim — the manifest carries no independent acceptance of its entries (the platform is agent-run: the audit role's seale
+openspec-proof: not-in-ledger (1): aiggp-gate-wiring/gate-wire-06
+openspec-proof: HARD GATE FAILURE — 143 proof failure(s). Rebuild with --build after reviewing the drift.
+
+Baseline: the same suite on a clean checkout of main
+112c96b91bea60a49db51e2e181bf520755f6742 fails the same five gates
+(exec-bits, openspec-proof, spec-index, completion-audit, openspec-validate)
+with identical finding lines. Only the subject digest and the file count
+(989 on main, 997 here) differ. On this branch the proof ledger has one more
+stale binding than on main: qwen36-packed-text-chat-03 is bound to
+src/lib.rs, which this slice edits.
+
+== 3. Python-side gates
+
+python3 -B scripts/check-openspec-sync.py --repo .
+gate-report: openspec-sync OK — 22 checked; sets, claims, route and traceability maps
+exit status 0
+
+python3 -B tests/gen_floors.py
+test-floor: ok test_collaboration_workflow — 3 tests (floor 3)
+test-floor: ok test_collaborative_slices_protocol — 21 tests (floor 21)
+test-floor: ok test_collaborative_slices_setup — 20 tests (floor 20)
+test-floor: ok test_finish_work — 3 tests (floor 3)
+test-floor: ok test_gate_wiring — 8 tests (floor 8)
+test-floor: ok test_nvdriver_redaction — 7 tests (floor 7)
+test-floor: ok test_nvdriver_sync — 60 tests (floor 60)
+test-floor: ok test_openspec_sync — 11 tests (floor 11)
+test-floor: ok test_prevention — 24 tests (floor 22)
+test-floor: ok test_prevention_gate — 15 tests (floor 15)
+test-floor: ok test_product_plan — 31 tests (floor 31)
+test-floor: ok test_rebuild — 19 tests (floor 19)
+test-floor: ok test_release — 39 tests (floor 34)
+test-floor: ok test_slice_ledger — 15 tests (floor 15)
+test-floor: ok test_slices_tracker — 5 tests (floor 5)
+test-floor: ok test_topology_hygiene — 11 tests (floor 11)
+test-floor: ok test_work_branch_policy — 10 tests (floor 10)
+exit status 0
+
+python3 -B scripts/check-work-branches.py --repo .
+gate-report: work-branches OK — 1 checked; 1 open with a live claim, none landed or stale
+exit status 0
+
