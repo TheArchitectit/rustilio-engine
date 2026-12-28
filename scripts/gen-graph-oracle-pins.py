@@ -74,7 +74,14 @@ def corpus_summaries():
 
 
 def case_from_reference(case_id, prompt_ids):
-    """The recorded reference stream of one case."""
+    """The recorded reference stream of one case.
+
+    The stop token and the stop reason are the recorded reference values. For
+    T-20 that is stop token 248046 and stop reason `eos`: the reference run
+    stopped on the end-of-sequence token and not on the tool end token 248059
+    that the corpus names as the expected stop of a T-20 row. The pin does
+    not substitute the corpus expectation for the recorded result.
+    """
     record = read_json(RAW / f"{case_id}.json")
     need(record.get("prompt_ids") == prompt_ids,
          f"{case_id}: the recorded prompt ids differ from the corpus row")
@@ -129,6 +136,10 @@ def build():
     prompt_ids = ids_of(first.get("prompt_ids"), f"{LC_RUNS[0]}: prompt_ids")
     need(len(prompt_ids) == long_record["rendered_tokens"],
          "the recorded LC-4096 prompt length does not match the corpus record")
+    # LC-4096 has no single record: the reference was run three times (r0, r1,
+    # r2). All three must agree on the prompt ids, the generated ids, the stop
+    # token and the stop reason; the first run's values are pinned. A
+    # disagreement stops the script rather than choosing a run.
     for name in LC_RUNS[1:]:
         other = read_json(RAW / f"{name}.json")
         for field in ("prompt_ids", "generated_ids", "stop_token", "stop_reason"):

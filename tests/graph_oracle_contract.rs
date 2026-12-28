@@ -70,9 +70,7 @@ fn checked_corpus(sums: &str, corpus: &Path) -> Result<(), String> {
 /// The first array of integers that follows `"key":` in a JSON text.
 fn json_array(json: &str, key: &str) -> Vec<u32> {
     let marker = format!("\"{key}\":");
-    let start = json
-        .find(&marker)
-        .unwrap_or_else(|| panic!("no key {key}"));
+    let start = json.find(&marker).unwrap_or_else(|| panic!("no key {key}"));
     let rest = json[start + marker.len()..].trim_start();
     let rest = rest.strip_prefix('[').expect("the value is an array");
     let end = rest.find(']').expect("the array closes");
@@ -85,17 +83,13 @@ fn json_array(json: &str, key: &str) -> Vec<u32> {
 /// The number or quoted string that follows `"key":` in a JSON text.
 fn json_scalar(json: &str, key: &str) -> String {
     let marker = format!("\"{key}\":");
-    let start = json
-        .find(&marker)
-        .unwrap_or_else(|| panic!("no key {key}"));
+    let start = json.find(&marker).unwrap_or_else(|| panic!("no key {key}"));
     let rest = json[start + marker.len()..].trim_start();
     if let Some(quoted) = rest.strip_prefix('"') {
         let end = quoted.find('"').expect("the string closes");
         return quoted[..end].to_string();
     }
-    let end = rest
-        .find([',', '}'])
-        .expect("the value ends");
+    let end = rest.find([',', '}']).expect("the value ends");
     rest[..end].trim().to_string()
 }
 
@@ -155,7 +149,12 @@ fn cases_hold_the_recorded_streams() {
         let raw = text(&format!("{evidence}/evidence/wc03/raw/{}.json", case.id));
         assert_eq!(case.prompt, json_array(row, "rendered_ids"), "{}", case.id);
         assert_eq!(case.prompt, json_array(&raw, "prompt_ids"), "{}", case.id);
-        assert_eq!(case.expected, json_array(&raw, "generated_ids"), "{}", case.id);
+        assert_eq!(
+            case.expected,
+            json_array(&raw, "generated_ids"),
+            "{}",
+            case.id
+        );
         assert_eq!(case.stop_token.to_string(), json_scalar(&raw, "stop_token"));
         assert_eq!(case.stop_reason, json_scalar(&raw, "stop_reason"));
     }
@@ -212,7 +211,9 @@ fn a_wrong_magic_a_truncation_and_a_wrong_count_are_refused() {
     assert!(Pins::load(&other).is_err());
 
     for cut in 0..good.len() {
-        let failure = Pins::load(&good[..cut]).err().expect("a truncated file is refused");
+        let failure = Pins::load(&good[..cut])
+            .err()
+            .expect("a truncated file is refused");
         assert!(failure.contains("truncated"), "cut {cut}: {failure}");
     }
 
@@ -241,7 +242,11 @@ fn a_wrong_magic_a_truncation_and_a_wrong_count_are_refused() {
     assert_eq!(first.compared_positions(), 2);
     let mut miscounted = good.clone();
     miscounted[at..at + 4].copy_from_slice(&3_u32.to_le_bytes());
-    assert!(Pins::load(&miscounted).unwrap_err().contains("compares 3 positions"));
+    assert!(
+        Pins::load(&miscounted)
+            .unwrap_err()
+            .contains("compares 3 positions")
+    );
 }
 
 #[test]
@@ -333,9 +338,17 @@ fn a_value_that_is_not_finite_fails() {
         assert!(report.not_finite);
         assert!(!report.passes);
         let actual = [value, 2.0];
-        assert!(!compare_logits(&actual, &reference, WC03_TOLERANCE).unwrap().passes);
+        assert!(
+            !compare_logits(&actual, &reference, WC03_TOLERANCE)
+                .unwrap()
+                .passes
+        );
     }
-    assert!(!compare_logits(&[f32::NAN], &[f32::NAN], WC03_TOLERANCE).unwrap().passes);
+    assert!(
+        !compare_logits(&[f32::NAN], &[f32::NAN], WC03_TOLERANCE)
+            .unwrap()
+            .passes
+    );
 }
 
 #[test]
