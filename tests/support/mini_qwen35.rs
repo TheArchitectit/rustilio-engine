@@ -530,7 +530,7 @@ fn matrix(
 
 fn quantized(out: &mut Vec<MiniTensor>, name: &str, values: &mut Dense, placed: &[Placed]) {
     assert!(
-        values.shape[0] % QK as u64 == 0,
+        values.shape[0].is_multiple_of(QK as u64),
         "{name}: a Q6_K row is whole blocks"
     );
     place(values, name, placed);
@@ -629,10 +629,10 @@ pub fn f16_bits(value: f32) -> u16 {
 /// the block scale `scale`. Every value is a whole multiple of `scale` from
 /// -32 to 31 times it, or the call panics.
 pub fn q6k_bytes(values: &[f32], scale: f32) -> Vec<u8> {
-    assert_eq!(values.len() % QK, 0);
+    assert!(values.len().is_multiple_of(QK));
     let block_scale = f16_bits(scale);
     let mut out = Vec::with_capacity(values.len() / QK * Q6K_BLOCK_BYTES);
-    for block in values.chunks_exact(QK) {
+    for block in values.as_chunks::<QK>().0 {
         let quants: Vec<u8> = block
             .iter()
             .map(|&value| {

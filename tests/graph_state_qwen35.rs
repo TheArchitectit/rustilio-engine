@@ -398,7 +398,7 @@ fn the_logits_are_finite_and_of_the_vocabulary_length() {
     let file = MiniFile::small();
     let graph = prepared(&file, 8);
     for tokens in [&[0][..], &[7, 11][..], &[3, 4, 5, 6, 7][..]] {
-        let logits = score(&graph, &tokens);
+        let logits = score(&graph, tokens);
         assert_eq!(logits.len(), VOCAB as usize);
         assert!(
             logits.iter().all(|logit| logit.is_finite()),
