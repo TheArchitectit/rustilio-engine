@@ -165,11 +165,11 @@ historical `scripts/nvdriver/` harnesses from that tag or its research parent:
 even dry runs can probe the host and GPU. Use current `main`, where the scripts
 only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
 
-## Latest alpha: v0.1.0-alpha.27
+## Latest alpha: v0.1.0-alpha.28
 
-Changed: Add checked GGUF packed tensor descriptors and synthetic mixed F32/Q6_K fixtures, with independent review and PT-0009 acceptance. Trim accumulated README release sections and withdraw invalid parent-task tick marks without closing the remaining packed-operator queue. Real-pack and laptop execution remain NOT_RUN.
+Changed: Enforce latest-only README release history in both committed-HEAD and candidate checks while preserving immutable historical tags. Record the regression and update the release contract, prevention evidence and provenance; align the README roadmap with the registered feature plan and current PT-0010 queue.
 
-Verify: Run `bash scripts/check-local.sh` and the tagged `python3 -B scripts/check-release.py` postcheck; require `count=0 latest=v0.1.0-alpha.27`. The independent AIGGP suite is reported separately and remains non-green. Synthetic fixtures and CPU reference code establish no real-pack, model, GPU or laptop execution claim.
+Verify: Run `bash scripts/check-local.sh` and the tagged `python3 -B scripts/check-release.py` postcheck; require `count=0 latest=v0.1.0-alpha.28`. The independent AIGGP suite is reported separately and remains non-green. Documentation and release-gate evidence establish no real-pack, model, GPU or laptop execution claim.
 
 ## Release history
 
