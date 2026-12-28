@@ -124,7 +124,7 @@ One target, Qwen4-35B-A3B, is a single 38.58 GB file. It does not fit in 16 GiB.
 
 ## Roadmap
 
-The feature roadmap is the dependency-ordered [local inference plan](openspec/changes/local-inference-2026/sprint-plan.md); `python3 -B scripts/collaboration.py next` reports the live claimable queue. Items overlap where that plan's dependency graph allows. Product inference is GPU-only on open GGUF. CPU paths remain fixtures, prototypes and independent oracles, never a product mode or fallback.
+The feature roadmap is the dependency-ordered [local inference plan](openspec/changes/local-inference-2026/sprint-plan.md); `python3 -B scripts/collaboration.py next` reports the live claimable queue. Items overlap where that plan's dependency graph allows. Product inference is GPU-only on open GGUF. CPU paths remain fixtures, prototypes and independent oracles, never a product mode or fallback. Possible future graphs are recorded separately as [model candidates](docs/MODEL-CANDIDATES.md) — candidates only, with no support claim and no work authorization.
 
 1. **Verified model core (P1).** Whole-artifact identity and shard joins, checked model adapters, immutable model state with request-owned state, and primary plus contrast graph contracts on one runtime.
 2. **Measurement and admission (P3).** Matched quality and performance benchmarks, explicit GPU/RAM/SSD resource budgets, 8k-primary/32k-stress admission, and rejection before an over-budget allocation. Method and resource contracts develop alongside the model core.
