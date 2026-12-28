@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-28T00:43:01Z",
+ "generated": "2026-12-28T03:40:46Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -169,7 +169,7 @@
     "sources": [
      {
       "path": "tests/test_release.py",
-      "sha256": "59b9e1597fdd0bde7a471dbc765e46e9e4eed45394d1c8624e78015e9df0164f",
+      "sha256": "abf4023debbf4f3933ca7b1fa3e2f993c36e7151d4007ef467c0f6101ae0b4f4",
       "lines": [
        273,
        355
@@ -202,7 +202,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -214,7 +214,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -226,7 +226,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -238,7 +238,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -250,7 +250,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -262,7 +262,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -274,7 +274,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -286,7 +286,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -298,7 +298,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -310,7 +310,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -322,7 +322,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -334,7 +334,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -346,7 +346,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -358,7 +358,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -370,7 +370,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -382,7 +382,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -402,7 +402,19 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "lines": [
+       2
+      ]
+     }
+    ]
+   },
+   "alpha-release-discipline-25": {
+    "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
       "lines": [
        2
       ]
@@ -430,7 +442,7 @@
     "sources": [
      {
       "path": "src/artifact/gguf.rs",
-      "sha256": "39994c11dce94b81c542d6b5d3ed67a41d4062bda430130ef7b4b958fff0a2eb",
+      "sha256": "c955e89b364d019aa27d28d272fac14f4c66da1b92fa91005ba83e93628e8c00",
       "lines": [
        1
       ]
@@ -456,7 +468,7 @@
     "sources": [
      {
       "path": "src/artifact/gguf.rs",
-      "sha256": "39994c11dce94b81c542d6b5d3ed67a41d4062bda430130ef7b4b958fff0a2eb",
+      "sha256": "c955e89b364d019aa27d28d272fac14f4c66da1b92fa91005ba83e93628e8c00",
       "lines": [
        1
       ]
@@ -496,7 +508,7 @@
     "sources": [
      {
       "path": "src/artifact/gguf.rs",
-      "sha256": "39994c11dce94b81c542d6b5d3ed67a41d4062bda430130ef7b4b958fff0a2eb",
+      "sha256": "c955e89b364d019aa27d28d272fac14f4c66da1b92fa91005ba83e93628e8c00",
       "lines": [
        1
       ]
@@ -674,7 +686,7 @@
     "sources": [
      {
       "path": "src/main.rs",
-      "sha256": "d886a51ed559597bc4ddafad7cabad8139c3133e7d030c7998c615cb546fcd97",
+      "sha256": "ec09e2cd2186db41bf91c505a2fa7d0306035f2363a115df3164cc6d1cd41721",
       "lines": [
        180
       ]
@@ -1500,7 +1512,7 @@
     "sources": [
      {
       "path": "src/gguf.rs",
-      "sha256": "19b37b1985e5956d698296fc89e503206b729333366a3f07cd8ac5bbf0bb60dc",
+      "sha256": "1c1555c780faa9748f5d1a8de1567b20eb755672f03e227a0f26275935513b9a",
       "lines": [
        1
       ]
@@ -2055,7 +2067,22 @@
   "packed-operators": {
    "product-efficiency-01": {
     "spec": "openspec/changes/product-efficiency/specs/packed-operators/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/artifact/gguf/packed.rs",
+      "sha256": "aeb6aaa4ca6d239ab85fe168ceea0cc0eae338b97fa25ab9e9868f616c479954",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/packed_descriptors.rs",
+      "sha256": "a5a5b2cd9bf46f544956cba0c07efaccbc493c019ad3b81748536ee434307b28",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-efficiency-02": {
     "spec": "openspec/changes/product-efficiency/specs/packed-operators/spec.md",
@@ -2112,7 +2139,7 @@
     "sources": [
      {
       "path": "src/lib.rs",
-      "sha256": "f0f1b60ddaf72f66fd202a07fe8e7332d6e6ebb54e03b5425b957cd95ef7987f",
+      "sha256": "0fd81c4d5d9ea2d0255d5f148c171d2daa57023008d4cc0102292f8e31792772",
       "lines": [
        1
       ]
@@ -2154,7 +2181,7 @@
     "sources": [
      {
       "path": "src/gguf.rs",
-      "sha256": "19b37b1985e5956d698296fc89e503206b729333366a3f07cd8ac5bbf0bb60dc",
+      "sha256": "1c1555c780faa9748f5d1a8de1567b20eb755672f03e227a0f26275935513b9a",
       "lines": [
        1
       ]
@@ -2442,7 +2469,7 @@
     "sources": [
      {
       "path": "src/smollm2.rs",
-      "sha256": "2002cd4bf3c03dc36e630d06ee1654c7080408e571f7d02521059fe4cc22b34d",
+      "sha256": "70277bdf461db5984408e3b5c5e8e804e7b2185247d9405d0b460f79addec943",
       "lines": [
        1
       ]
@@ -2454,7 +2481,7 @@
     "sources": [
      {
       "path": "src/smollm2.rs",
-      "sha256": "2002cd4bf3c03dc36e630d06ee1654c7080408e571f7d02521059fe4cc22b34d",
+      "sha256": "70277bdf461db5984408e3b5c5e8e804e7b2185247d9405d0b460f79addec943",
       "lines": [
        1
       ]
@@ -2555,8 +2582,8 @@
   }
  },
  "summary": {
-  "total": 255,
-  "proven": 119,
-  "unproven": 136
+  "total": 256,
+  "proven": 121,
+  "unproven": 135
  }
 }

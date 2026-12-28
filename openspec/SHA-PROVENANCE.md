@@ -140,6 +140,16 @@ records provenance, not proof.
   - `new-this-wave` — the package is new in an uncommitted wave; it has no
     authored-at commit yet, only the base it was cut from.
 
+## alpha-release-discipline
+
+Authored-at: 2026-12-28
+Authored-against: `ab2513968b434547137e13d0800ebde80046f2d0`
+
+### Citations
+
+- `f706dbeb14852cb5495ef7926c209a7f0dfdf84a` — latest-only README enforcement, regression fixtures and release-cadence addendum.
+- `c14714639a3c10e298026248d7d398d03fc423d7` — fixed alpha cadence base cited by the package contract.
+
 ## Summary
 
 63 packages: **19 pinned**, **44 recorded-no-citations**, **0 new-this-wave**.
