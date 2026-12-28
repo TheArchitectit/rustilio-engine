@@ -519,6 +519,31 @@ right fix is deploying the tagged image. This supersedes the `:local` value in
 the 04-ci-runner-infra deployment table, which stays as the design history it
 is.
 
+### The tag run (2026-12-28, `v0.1.0-alpha.35`, run 52332640065)
+
+The first tag push after the enrollment fixes now gets past both breaks: the
+log shows `Switched to a new branch 'ci/v0.1.0-alpha.35'` and `runner
+toolchain: stable-x86_64-unknown-linux-gnu`, and the full suite ran. Totals
+line, verbatim:
+
+```
+totals: 27 OK, 3 FAIL, 2 NOT_RUN
+```
+
+The same three FAILs as the branch run. The second NOT_RUN is `regression`,
+which is OK on a branch push and empty at the tag itself:
+
+```
+regression                 NOT_RUN  0   gate-report: regression evaluated zero inputs — an empty scan is a failure, not a pass
+```
+
+At the tag no commit follows the tagged checkpoint, so the gate has no range to
+evaluate; that is the documented tagged-commit disposition, and the gate still
+says so rather than passing. `not-run-monitor` confirms both rows carry their
+reason: `not-run: 2/2 NOT_RUN rows carry the required reason`. So the tag event
+is enrolled exactly as a branch push is, and the only difference in the totals is
+this zero-input disposition — one OK moved to NOT_RUN.
+
 ## Proof-gate disposition (tracked debt, never a green)
 
 Current ledger state (`dac96ae`, 2026-12-27): **36/62 requirements PROVEN**
