@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-28T01:51:06Z
+# DevGate release checksums — generated 2026-12-28T03:40:46Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
@@ -43,7 +43,7 @@ bfe1aff0d50d8ab6de8fe9c4e3758709f7095a22075964e1fa072f2870221be2  scripts/check-
 01da598fb04be8a3c3276d249296364c14df63a5c8e6f1ff0d63b4d395cf3aa3  scripts/check-qwen36-local-stream.sh
 5dc0f35db1c47621e82bc3b1235ed341c440a6eeee1ff85f92230b420dedf720  scripts/check-qwen36-operators.sh
 faa20c9fcf0f22d5cdea9507eceae75e0844dbf1bed0a3525d5054a10e308e98  scripts/check-qwen36-stack.sh
-88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0  scripts/check-release.py
+61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196  scripts/check-release.py
 52c5c15dd7323f42d3786965db69199356f92c6ec2347a6faa8fb1e9284e99a8  scripts/check-smollm2-batching.sh
 3d6333b95b3f7bbfd66d9deb6d06063cb045751ee6bb65ef762e517fe9bae026  scripts/check-smollm2-speculative.sh
 28e8429763f27a738e76ed1309d6e401632da6156f6eaaa2126c49df1187917a  scripts/check-smollm2.sh
@@ -97,7 +97,7 @@ ab293c90aa28d26cad05317b1e57ec86ff9fdd89d8b6357f183129698835bc83  scripts/qwen36
 837eadfe7ec97e0ae26d7c34b59b9e866c31bb20d75c323358a5d5a38441c53c  scripts/qwen36-operators-oracle.py
 e7609355e103046274db9e49b093f1bc226173271c2b52ad0d521c3d4e10d25a  scripts/qwen36-stack-oracle.py
 e9dae12ff19847d2409dff8ae72a344c1763002a0fb0220eb3571bd721ac4990  scripts/rebuild.py
-17878de52e8befc786ef36fc50c2f5f9bf9eb293474dec8a0342495f76ef4edb  scripts/release_notes.py
+b4a8d5022c51fbc9b976e745c878a16f12817b7a67ae8ddb5f7a8abfb2cfe8f9  scripts/release_notes.py
 9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957  scripts/run-aiggp-gates.sh
 502aacec0128c07fce3f0ee2bd82ab9ef5192e58bb63256f8f607cf084149142  scripts/slice_bridge.py
 8376b7208b84e7e87f4e0945309f24e14918705ee817031bb7833e8c08875c41  scripts/slice_ledger.py

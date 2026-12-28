@@ -416,7 +416,7 @@ It SHALL NOT create a tag, cut a release, dispatch a workflow, access the networ
 ### Requirement: Current README history is latest-only at every release cut
 <!-- id: alpha-release-discipline-25 -->
 
-At every release cut, older per-release README sections SHALL be removed before candidate validation. At committed HEAD, in both default and candidate modes, the gate SHALL reject every visible level-2 heading exactly matching `v0.1.0-alpha.N` and name each offending heading and line, preserving the single `## Latest alpha:` record plus `## Release history` pointer convention. The rejection SHALL apply only to current HEAD and SHALL NOT rewrite or retroactively invalidate historical tag snapshots.
+At every release cut, older per-release README sections SHALL be removed before candidate validation. At committed HEAD, default and candidate modes SHALL reject each visible level-2 `v0.1.0-alpha.N` heading and name its line. This current-HEAD rule SHALL NOT rewrite or retroactively invalidate historical tag snapshots.
 
 #### Scenario: accumulated history at committed HEAD
 - **WHEN** committed HEAD contains a visible `## v0.1.0-alpha.N` section alongside the latest record
