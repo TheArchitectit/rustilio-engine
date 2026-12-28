@@ -15,7 +15,7 @@
 | PT-0011 | SL-0014 | P4.2 Tier plan and routing | proposed |  |  |  |  |
 | PT-0012 | SL-0014 | P4.2 Row gathers and amplification | proposed |  |  |  |  |
 | PT-0013 | SL-0014 | P4.2 Cancellation, spill and fallback | proposed |  |  |  | PT-0011, PT-0012 |
-| PT-0014 | SL-0015 | P5.1a Approved qualification cell | proposed |  |  |  |  |
+| PT-0014 | SL-0015 | P5.1a Approved qualification cell | claimed | claude-lead |  | 2026-12-28T21:51:19Z |  |
 | PT-0015 | SL-0016 | P5.1b Calibration parity and fit | proposed |  |  |  |  |
 | PT-0016 | SL-0017 | P5.2 Backend selection, parity and transfer | proposed |  |  |  |  |
 | PT-0017 | SL-0017 | P5.2 Split plan and rollback | proposed |  |  |  | PT-0016 |

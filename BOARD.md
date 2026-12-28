@@ -16,7 +16,7 @@
 | SL-0012 | P3.2b | proposed |  |  |  | SL-0006 |
 | SL-0013 | P4.1 | accepted |  |  |  |  |
 | SL-0014 | P4.2 | proposed |  |  |  | SL-0006 |
-| SL-0015 | P5.1a | proposed |  |  |  | D-LI-05 |
+| SL-0015 | P5.1a | proposed |  |  |  |  |
 | SL-0016 | P5.1b | proposed |  |  |  | SL-0015, SL-0006, calibration-backend |
 | SL-0017 | P5.2 | proposed |  |  |  | SL-0016, SL-0006, SL-0014 |
 | SL-0018 | P6.1 | proposed |  |  |  | SL-0006, SL-0007, SL-0008, SL-0010, SL-0012, SL-0014, SL-0017 |
