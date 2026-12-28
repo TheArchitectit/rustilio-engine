@@ -199,7 +199,8 @@ impl<'b> PreparedGraph<'b> {
 }
 
 /// Match every tensor, admit the plan, then read the matched weight bodies.
-/// No byte is read before the match and the closure have both passed.
+/// No byte is read before the match, the closure and the step-buffer check
+/// have all passed.
 pub fn prepare<'b>(
     backend: &'b dyn Backend,
     source: &dyn TensorSource,
@@ -244,6 +245,11 @@ pub fn prepare<'b>(
         }
     }
     let occupancy = admit(view, plan, budget)?;
+    // The session's logit buffers and activation input are sized by the
+    // primary tensor, which is known here. A plan whose terms cannot hold
+    // them is refused before any weight byte is read.
+    let primary = view.tensor(&plan.primary).expect("checked above");
+    session::check_step_buffers(&primary.shape, &plan.state)?;
 
     let mut weights = Vec::with_capacity(view.tensors.len());
     for (tensor, capability) in view.tensors.iter().zip(&matched) {

@@ -121,6 +121,12 @@ pub enum AdmissionError {
         tier: Tier,
         step_tokens: u32,
     },
+    /// A step's buffers need more than the plan admits under one term.
+    SessionTerm {
+        term: &'static str,
+        needed_bytes: u64,
+        admitted_bytes: u64,
+    },
 }
 
 impl AdmissionError {
@@ -129,6 +135,7 @@ impl AdmissionError {
             Self::UnknownTerm { term, .. } => term,
             Self::OverBudget { limiting, .. } => limiting,
             Self::Overflow { .. } => "total",
+            Self::SessionTerm { term, .. } => term,
         }
     }
 }
@@ -161,6 +168,14 @@ impl fmt::Display for AdmissionError {
                 out,
                 "admission refused on {} at {step_tokens} tokens: demand byte total overflows",
                 tier.label()
+            ),
+            Self::SessionTerm {
+                term,
+                needed_bytes,
+                admitted_bytes,
+            } => write!(
+                out,
+                "admission refused: a step needs {needed_bytes} B under the {term} term, which admits {admitted_bytes} B"
             ),
         }
     }
