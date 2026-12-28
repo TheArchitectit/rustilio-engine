@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-28T00:43:01Z",
+ "generated": "2026-12-28T01:41:36Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -75,11 +75,11 @@
      },
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "59e5f36863fa2309c90c90d8ba43ffb86d013b038800e9df23cf288a846c8fe3",
+      "sha256": "b67c67b844f88413d28a63cff6719b1b63828bbbc053da75ce41a39c57bd6a67",
       "lines": [
        1,
-       116,
-       152
+       117,
+       153
       ]
      }
     ]
@@ -103,10 +103,10 @@
      },
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "59e5f36863fa2309c90c90d8ba43ffb86d013b038800e9df23cf288a846c8fe3",
+      "sha256": "b67c67b844f88413d28a63cff6719b1b63828bbbc053da75ce41a39c57bd6a67",
       "lines": [
        1,
-       101
+       102
       ]
      }
     ]
@@ -130,10 +130,10 @@
      },
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "59e5f36863fa2309c90c90d8ba43ffb86d013b038800e9df23cf288a846c8fe3",
+      "sha256": "b67c67b844f88413d28a63cff6719b1b63828bbbc053da75ce41a39c57bd6a67",
       "lines": [
        1,
-       75
+       76
       ]
      }
     ]

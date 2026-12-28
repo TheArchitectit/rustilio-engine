@@ -7,6 +7,7 @@ The run below has no framework checkout, so every gate must terminate
 `NOT_RUN` with the absent item named -- never a silent drop, never green.
 Placeholder paths only; nothing here needs cargo or a GPU.
 """
+import hashlib
 import json
 import os
 import re
@@ -177,79 +178,137 @@ class GateWiring(unittest.TestCase):
         self.assertRegex(gates, re.compile(r"bash scripts/run-aiggp-gates\.sh"))
 
 
-HOLD = ("NOT_RUN HOLD: historical nvdriver evidence script; execution is not "
-        "dispatched (recover from the merge parent only)\n")
-
 NVD_SCRIPTS = (
     ROOT / "scripts" / "nvdriver" / "sprint02-baseline.sh",
     ROOT / "scripts" / "nvdriver" / "sprint03-evidence.sh",
 )
 
-NVD_ARGS = (
-    (),
-    ("--dry-run",),
+LIB = ROOT / "scripts" / "nvdriver" / "evidence-lib.sh"
+
+# Option/value pairs that historically swallowed --run as a value (the old
+# `${2:?...}` check only rejected empty values).
+SWALLOW_ARGS = (
     ("--out", "--run"),
-    ("--out", "bundle", "--run"),
-    ("--run",),
+    ("--expect-host", "--run"),
+    ("--host-class", "--run"),
 )
 
+SWALLOW_ARGS_SPRINT03 = SWALLOW_ARGS + (("--firmware-sha256", "--run"),)
 
-class NvdriverEvidenceInert(unittest.TestCase):
-    """The recovered sprint harnesses are inert notices. Only the replacement
-    files are executed here; the merge-parent bodies are never run. Empty PATH
-    and a temp cwd prove nothing external is resolved and nothing is written."""
+
+class NvdriverHarnessFailClosed(unittest.TestCase):
+    """The sprint harnesses are real code again (no-stub rule). These tests
+    pin their fail-closed contract in place of the old tests that pinned an
+    inert notice:
+
+    1. --run refuses without explicit approval and writes no bundle;
+    2. a deny-file match refuses even with approval;
+    3. option values can never swallow --run (need_value rejects any
+       option-like value with a usage error);
+    4. sourcing the library has no side effects;
+    5. the identity scrub redacts hostname, serial and UUID from captures;
+    6. dry-run writes only NOT_RUN placeholders and executes no capture."""
 
     @classmethod
     def setUpClass(cls):
         cls.bash = shutil.which("bash")
         assert cls.bash, "bash is required for the nvdriver regression"
 
-    def run_script(self, path, args):
+    def run_script(self, path, args, env_extra=None, files=None):
         with tempfile.TemporaryDirectory() as tmp:
+            env = {"PATH": os.environ.get("PATH", ""), "HOME": tmp}
+            env.update(env_extra or {})
+            for name, content in (files or {}).items():
+                (Path(tmp) / name).write_text(content, encoding="utf-8")
             run = subprocess.run(
                 [self.bash, str(path), *args], capture_output=True, text=True,
-                env={"PATH": ""}, cwd=tmp, timeout=60,
+                env=env, cwd=tmp, timeout=60,
             )
             leftovers = sorted(p.name for p in Path(tmp).iterdir())
-        return run, leftovers
+            texts = {str(p.relative_to(tmp)): p.read_text(encoding="utf-8", errors="replace")
+                     for p in Path(tmp).rglob("*") if p.is_file()}
+        return run, leftovers, texts
 
-    def assert_hold(self, run, leftovers, label):
-        self.assertEqual(run.returncode, 3, f"{label}: {run.stderr!r}")
-        self.assertEqual(run.stderr, HOLD, f"{label}: not the fixed notice")
-        self.assertEqual(run.stdout, "", f"{label}: stdout must stay silent")
-        self.assertEqual(leftovers, [], f"{label}: wrote output files")
-
-    def test_each_harness_holds_for_every_invocation(self):
+    def test_run_refuses_without_approval_and_writes_nothing(self):
         for path in NVD_SCRIPTS:
-            for args in NVD_ARGS:
-                with self.subTest(script=path.name, args=args):
-                    run, leftovers = self.run_script(path, args)
-                    self.assert_hold(run, leftovers, f"{path.name} {args}")
+            with self.subTest(script=path.name):
+                run, leftovers, _ = self.run_script(path, ("--run",))
+                self.assertEqual(run.returncode, 3, run.stderr)
+                self.assertIn("REFUSED (--run)", run.stderr)
+                self.assertEqual(leftovers, [], "refusal must write no bundle")
 
-    def test_library_holds_when_sourced_by_an_old_caller(self):
-        lib = ROOT / "scripts" / "nvdriver" / "evidence-lib.sh"
+    def test_deny_file_refuses_even_with_approval(self):
+        host = subprocess.run(["hostname"], capture_output=True,
+                              text=True, check=True).stdout.strip()
+        deny = "sha256:" + hashlib.sha256(host.encode("utf-8")).hexdigest() + "\n"
+        for path in NVD_SCRIPTS:
+            with self.subTest(script=path.name):
+                run, leftovers, _ = self.run_script(
+                    path, ("--run", "--expect-host", host),
+                    env_extra={"RUSTILIO_ALLOW_GPU": "1",
+                               "RUSTILIO_GPU_HOST_DENYLIST": "deny.txt"},
+                    files={"deny.txt": deny})
+                self.assertEqual(run.returncode, 3, run.stderr)
+                self.assertIn("denylist", run.stderr)
+                self.assertEqual(leftovers, ["deny.txt"],
+                                 "refusal must write no bundle")
+
+    def test_option_values_cannot_swallow_run(self):
+        cases = {NVD_SCRIPTS[0]: SWALLOW_ARGS, NVD_SCRIPTS[1]: SWALLOW_ARGS_SPRINT03}
+        for path in NVD_SCRIPTS:
+            for args in cases[path]:
+                with self.subTest(script=path.name, args=args):
+                    run, leftovers, _ = self.run_script(path, args)
+                    self.assertEqual(run.returncode, 2, run.stderr)
+                    self.assertIn("usage error", run.stderr)
+                    self.assertEqual(leftovers, [])
+
+    def test_library_sources_without_side_effects(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = subprocess.run(
-                [self.bash, "-c", '. "$1"; printf "AFTER:%s\\n" "$?"',
-                 "old-caller", str(lib)],
-                capture_output=True, text=True, env={"PATH": ""}, cwd=tmp,
-                timeout=60,
+                [self.bash, "-c", '. "$1"; echo SOURCED_OK', "old-caller", str(LIB)],
+                capture_output=True, text=True,
+                env={"PATH": os.environ.get("PATH", "")}, cwd=tmp, timeout=60,
             )
             leftovers = sorted(p.name for p in Path(tmp).iterdir())
-        self.assertEqual(run.returncode, 3, run.stderr)
-        self.assertEqual(run.stderr, HOLD)
-        self.assertEqual(run.stdout, "", "sourcing the old library must not continue")
-        self.assertEqual(leftovers, [])
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("SOURCED_OK", run.stdout)
+        self.assertEqual(leftovers, [], "sourcing must write nothing")
 
-    def test_replacements_carry_no_capture_or_argument_handling(self):
-        for path in NVD_SCRIPTS + (ROOT / "scripts" / "nvdriver" / "evidence-lib.sh",):
-            text = path.read_text(encoding="utf-8")
+    def test_identity_scrub_redacts_hostname_serial_uuid(self):
+        fixture = ("<serial_number>SN-SYNTHETIC-0001</serial_number>\n"
+                   "echo from synthetic-host\n"
+                   "UUID: GPU-00000000-0000-0000-0000-000000000001\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "capture.txt"
+            f.write_text(fixture, encoding="utf-8")
+            run = subprocess.run(
+                [self.bash, "-c",
+                 'HOST_NOW=synthetic-host; . "$1"; scrub_file "$2" synthetic-host; cat "$2"',
+                 "t", str(LIB), str(f)],
+                capture_output=True, text=True,
+                env={"PATH": os.environ.get("PATH", "")}, cwd=tmp, timeout=60,
+            )
+            out = run.stdout
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertNotIn("SN-SYNTHETIC-0001", out)
+        self.assertNotIn("synthetic-host", out)
+        self.assertNotIn("GPU-00000000-0000-0000-0000-000000000001", out)
+        self.assertGreaterEqual(out.count("sha256:"), 3)
+
+    def test_dry_run_writes_placeholders_and_probes_nothing(self):
+        for path in NVD_SCRIPTS:
             with self.subTest(script=path.name):
-                for banned in ("$1", "$@", "case ", "getopts", "hostname",
-                               "nvidia-smi", "nvidia", "uname", "dmesg", "lspci",
-                               "mkdir", "cargo", "git ", "sha256sum", ".sh\"",
-                               '"$0"', "BASH_SOURCE"):
-                    self.assertNotIn(banned, text)
+                run, leftovers, texts = self.run_script(
+                    path, ("--out", "bundle", "--dry-run"))
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertIn("DRY-RUN complete", run.stdout)
+                self.assertTrue(leftovers, "dry-run records the bundle shape")
+                bundle = texts.get("bundle/meta.json", "")
+                self.assertIn("NOT_RUN", bundle)
+                for name in ("bundle/check-cuda.log", "bundle/negative.log"):
+                    self.assertIn("dry-run", texts.get(name, ""),
+                                  f"{name}: dry-run must be a placeholder")
 
 
 if __name__ == "__main__":

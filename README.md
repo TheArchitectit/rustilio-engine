@@ -155,8 +155,12 @@ See the [contributing guide](CONTRIBUTING.md), the [documentation index](docs/RE
 
 At alpha.18, P0.1b was **claimed**, not submitted or accepted. Do not run the
 historical `scripts/nvdriver/` harnesses from that tag or its research parent:
-even dry runs can probe the host and GPU. Use current `main`, where the scripts
-only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
+even their dry runs probe the host and GPU. Use current `main`, where the
+harnesses are the reviewed rewrite: dry runs record the command plan and probe
+nothing, `--run` needs `RUSTILIO_ALLOW_GPU=1` and an explicitly matching
+`--expect-host`, option values can no longer swallow flags, and every capture
+is identity-scrubbed to `sha256:` hex (D-REV-1). The stable Clippy fix also
+follows the tag.
 
 ## Latest alpha: v0.1.0-alpha.24
 
