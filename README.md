@@ -21,7 +21,7 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
 - **What stays open.** No owned model has run end to end, the 10.47 GB pack has never been run, real-pack execution through the packed operators is `NOT_RUN`, and the same-cell P5.2 GPU qualification is mandatory before any P6.1 release row. The first workload contract ran and recorded `FAIL`: no servable path for the owned model families, because the runtime is pinned to one prototype pack (the independent CPU reference ran on the same frozen corpus and produced its numbers, reference-side only). Product inference stays GPU-only on open GGUF: the CPU work is test-phase evidence, never a product backend, serving mode or fallback.
 - **What the gates say about themselves.** P0.2b seeds the registry with every P0 and product gate `NOT_RUN` behind a named blocker and owner role, and the support matrix admits no claim. The tracked suite still carries its two open `FAIL`s (`completion-audit`, `openspec-proof`).
 
-To try it, [run three CPU fixtures](#quickstart) from a clean checkout. No GPU or model download needed. Every rebuild is one wrapped run; see [Before every rebuild](CONTRIBUTING.md#before-every-rebuild).
+To try it, [run the smoke test](#quickstart-a-smoke-test-then-the-gpu-path) from a clean checkout — three CPU fixtures, no GPU or model download — then the GPU commands if you have a card. Every rebuild is one wrapped run; see [Before every rebuild](CONTRIBUTING.md#before-every-rebuild).
 
 ## Where the ideas come from
 
@@ -73,9 +73,11 @@ Measured in one controlled run:
 
 These count how the engine asks for data. They are not measurements of disk traffic, memory use or run time.
 
-## Quickstart
+## Quickstart: a smoke test, then the GPU path
 
-Linux x86-64. The recorded runs used Rust `1.100.1`; it is not a pin or an enforced minimum — a rebuild takes the current official stable Rust and the latest canonical nvdriver identity through the wrapper. Set up the [per-session clean clone and writable toolchain](CONTRIBUTING.md#before-every-rebuild) first. No GPU, CUDA libraries or model download is needed.
+Nothing here is a supported runner yet, so the first thing to run is a smoke test: it proves the build and the shared runtime/backend contract on CPU fixtures, which is all the CPU path is for. The GPU path below is what the product work targets; its one recorded success is on the qualification cell.
+
+Linux x86-64. The recorded runs used Rust `1.100.1`; it is not a pin or an enforced minimum — a rebuild takes the current official stable Rust and the latest canonical nvdriver identity through the wrapper. Set up the [per-session clean clone and writable toolchain](CONTRIBUTING.md#before-every-rebuild) first. The smoke test needs no GPU, CUDA libraries or model download.
 
 ```sh
 git clone https://github.com/TheArchitectit/rustilio-engine.git
@@ -97,6 +99,17 @@ backend=cpu model=contextual tokens=[1] stop=Eos
 ```
 
 These are fixture integers, not text, and the CPU path is the test phase only. Dependencies are fetched on the first build.
+
+On a GPU machine with the CUDA toolkit installed, the same wrapper runs the device commands:
+
+```sh
+python3 -B scripts/rebuild.py -- cargo run --locked --features cuda -- check-cuda
+python3 -B scripts/rebuild.py -- cargo run --locked --features cuda -- run cuda bigram
+python3 -B scripts/rebuild.py -- cargo run --locked --features cuda,gguf,local-chat-api -- \
+  serve-qwen35 /path/to/model.gguf /path/to/tokenizer.json 8080 128
+```
+
+`check-cuda` and the `cuda` fixtures were exercised on the qualification cell, where the fixture kernels match the CPU reference and stop at real EOS. `serve-qwen35` is how the one recorded chat request was served. It binds `127.0.0.1` only and takes a complete open-GGUF model and its matching tokenizer that you supply — no weights ship with this repository. Do not proxy that listener; an explicit, authenticated exposed mode is proposed, not built. Lines beyond that single request — a timed request set, other models, another GPU — are `NOT_RUN`.
 
 Other examples are documented in their own guides and run through the same `python3 -B scripts/rebuild.py -- COMMAND` wrapper: the bounded [SmolLM2](docs/smollm2.md) and [Qwen3.6 GGUF](docs/qwen36-gguf.md) test-phase gates; the [native `.strata` path notes](docs/inkling2-native-index.md), a test-phase reference that is not the product format; and the full local pass in [the Claude Code guide](docs/claude-code.md). The native reader does not hash every weight byte, so verify your pack separately.
 
