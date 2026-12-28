@@ -34,15 +34,20 @@ in scope.
 
 Follow the [agent handoff](../docs/HANDOFF.md), including its separate agent and subagent check-ins.
 Use `python3 -B scripts/collaboration.py status` to see holders, sessions and blockers;
-`next` lists eligible PTs. Run `python3 -B scripts/collaboration.py checkout PT-nnnn --agent <id> --slug <slug>`
-before editing. A nonzero exit means stop. Keep the claim handle in this checkout,
+`next` lists eligible PTs. Run `python3 -B scripts/collaboration.py checkout PT-nnnn --agent <id>`
+before editing. It generates the branch name `work/<YYYY-MM-DD>-<claimed id>-<claim handle>`
+and opens that branch; the name is never chosen, so `--slug` is refused with exit 2. A nonzero
+exit means stop. Keep the claim handle in this checkout,
 use public session labels, heartbeat daily and include `Slice: SL-nnnn` in commits.
 Parent aliases are integration claims, not a substitute for PT checkout.
 
 Never leave a commit local-only. Push the work branch, verify its exact SHA, submit
 with `check-in` and obtain independent review. The lead uses
-`bash scripts/finish-work.sh work/<slug> <reviewed-full-sha>` after checks to land
+`bash scripts/finish-work.sh work/<branch> <reviewed-full-sha>` after checks to land
 on `main` and retire the branch. Keep any unmerged or advanced tip and report it.
+A branch that will not land is closed with
+`bash scripts/retire-work.sh work/<branch> <full-sha> --abandon` after its claim
+is released; the dropped SHA is cited in the release reason or audit record.
 Never clean up `slice-ledger`. A claim does not authorize device or model work.
 
 ## Branch and pull request rules
@@ -53,10 +58,19 @@ Never clean up `slice-ledger`. A claim does not authorize device or model work.
   `traceability.md` still goes through the sync gate and the review rules below.
 - Work from a fresh clone. The history was rewritten once; a stale clone that
   pushes can bring removed content back.
-- Branch naming: `work/<set-id>-<slug>`, for example `work/p01b-manifest`.
+- Branch naming: every branch under `work/` is dated in its name. A claim
+  opens `work/<YYYY-MM-DD>-<claimed id>-<claim handle>`, for example
+  `work/2026-12-28-pt-0001-87ae2e9e8cb2`; the claim generates the name and it is
+  never chosen, so `--slug` is refused. Other short-lived work uses
+  `work/<YYYY-MM-DD>-<label>`, for example `work/2026-12-28-manifest`.
+- No `work/` branch is left open. Every one is closed by
+  `scripts/finish-work.sh` when it lands, or by `scripts/retire-work.sh` with
+  `--abandon` once its claim is released. `scripts/check-work-branches.py`
+  reports leftovers: an undated name, a claim name without a live claim, a
+  landed branch still open, or a branch open for more than ten days.
 - `main` is the **only integration branch**. Use one clean checkout per person
   or agent session. The claim helper starts a fresh work branch from fetched
-  `origin/main`; choose `--slug` if a local name exists. Never switch someone
+  `origin/main`. Never switch someone
   else's checkout. Keep the original checkout and local handle for a live claim.
 - For rebuilds follow the authoritative
   [Before every rebuild](../CONTRIBUTING.md#before-every-rebuild) section. Each

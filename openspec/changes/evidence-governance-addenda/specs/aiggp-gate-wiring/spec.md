@@ -153,3 +153,34 @@ The declaration SHALL match the tree's real product-tier content: an empty bound
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | evidence-governance-addenda-02 | PARTIAL | `scripts/run-aiggp-gates.sh`, `fleet-manager/manifest.json` | NOT_RUN — the boundary gate is framework-side (untracked overlay) and the fleet CI runner is not enrolled; no executable test asserts the boundary declaration |
+
+### Requirement: Work branches are dated and closed
+<!-- id: gate-wire-06 -->
+
+Every `work/` branch SHALL carry a date in its name and SHALL be closed once it lands or is abandoned. A claim SHALL generate the name `work/<YYYY-MM-DD>-<claimed id>-<claim handle>`; the name SHALL never be chosen by the caller, and the `work-branches` gate SHALL report every `work/` branch left open without a live claim.
+
+#### Scenario: Dated unique name from the claim
+
+- **WHEN** a partition or set is claimed
+- **THEN** the claim opens `work/<UTC date>-<claimed id lowercased>-<claim handle>` and a supplied `--slug` is refused with exit 2
+
+#### Scenario: Landed branch is reported
+
+- **WHEN** a `work/` branch tip is already contained in `origin/main` and the branch is still open
+- **THEN** the `work-branches` gate reports `FAIL` naming that branch and its tip
+
+#### Scenario: Unlanded branch needs a released claim
+
+- **WHEN** a `work/` branch tip is not in `origin/main`
+- **THEN** it is retired only with `--abandon`, and a branch whose name encodes a live claim is refused until that claim is released
+
+#### Scenario: Unreachable origin is NOT_RUN
+
+- **WHEN** `origin` cannot be reached
+- **THEN** the `work-branches` gate reports `NOT_RUN` with zero checked and names the unreachable origin; it never reports `OK`
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| gate-wire-06 | PARTIAL | `scripts/collaboration_claim.sh`, `scripts/claim-set.sh`, `scripts/retire-work.sh`, `scripts/check-work-branches.py`, `.github/workflows/gates.yml`, `scripts/check-local.sh` | `tests/test_work_branch_policy.py` (9 tests: dated claim name, landed retirement, `--abandon` only for an unlanded tip, live claim refusal, compare-and-delete, each gate finding, `NOT_RUN` without origin). The local gate run at the implementing head is `FAIL` on one pre-existing undated branch; no CI run exists at that head |
