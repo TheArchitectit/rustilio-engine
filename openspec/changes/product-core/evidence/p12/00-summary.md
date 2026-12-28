@@ -5,8 +5,9 @@
 **State:** implemented and exercised by tests at the head recorded below.
 Four rounds of independent review are recorded in
 `../../reviews/p12a-graph-state.md`; each returned PASS WITH FINDINGS, and
-every finding is closed at this head. Acceptance on the claim ledger and
-the post-commit audit are pending. No task box is ticked here.
+every finding is closed at or before `a6bdee1`. The partition is
+accepted on the claim ledger at that commit; the post-commit audit is
+pending. No task box is ticked here.
 **Safety:** CPU only. No GPU, CUDA module, device, driver or model file is
 touched. Every fixture is synthetic and built by the test process; no owned
 weight body is fetched, read, loaded or run. No performance, device, fit,
@@ -262,6 +263,9 @@ head and at the head above passed. The cause of that one linker stop is
   toy plan declares `read_ahead = 0` explicitly rather than inferring it.
 - `Backend::kind()` defaults to `Host` for every existing implementor, and only
   `Cpu` overrides it. No device backend declares a kind yet.
+- A primary tensor with fewer than two dimensions is refused when the graph
+  is prepared. One with more than two passes that check, and its weights are
+  read, before execution refuses it with a string error.
 - `Budget.step_tokens` labels the closure result and derives no term. The
   KV term is the whole admitted token capacity, not the demand at that step.
 - The limiting term reported is the largest term. The contract names the term
@@ -287,5 +291,6 @@ sessions keep their own outputs, an errored session drops its state and
 perturbs nothing, an unsupported dtype or backend returns a typed error naming
 tensor and operators, and an over-budget or unknown-term load is refused
 before any allocation. The independent reviews are recorded in
-`../../reviews/p12a-graph-state.md`; acceptance on the claim ledger and the
-post-commit audit are still pending.
+`../../reviews/p12a-graph-state.md`; the partition is accepted on the claim
+ledger at `a6bdee1ee5d16a5cb1274481e6ba28ba5e91a8cf`, and the post-commit
+audit is still pending.

@@ -13,6 +13,7 @@ reviewer named beside it.
 | 1 | `4124b8d0b2fbb57e670b7146d96c7f849980568c` | PASS WITH FINDINGS: one MEDIUM, two LOW/MEDIUM, two LOW | none |
 | 2 | `e432713423fbb68581f95b0a5299f18206a29eaa` | PASS WITH FINDINGS: two LOW, on the record only | none after `4890094` |
 | 3 | `cb014b42f2ee9fb077b4aafda7de45b55e64084d` | PASS WITH FINDINGS: thirteen | five LOW on the record after the second look; none after the record's next commit |
+| 4 | `e8e2621fdb2f960e6ab10ce5b3ded7f93ec80f2b` | PASS WITH FINDINGS: five LOW, on the record only | none after `a6bdee1` |
 
 The code under review in round 2 is at
 `3dfd110c859374e2f5bd9039beac39677266d065`. The commit `e432713` above it
@@ -111,6 +112,17 @@ The battery passes at
 `d09993d2b210278c1a524fbe46482ca181110ec8` and in this note; neither commit
 changes a source or test file. The reviewer's verdict on them is recorded
 with the acceptance on the claim ledger.
+
+### The third look, at `a6bdee1`
+
+The reviewer passed the five record fixes and the moved step-buffer checks with
+no findings. It made two remarks that it did not count as findings: this
+table had no row for round 4 until the release record added one, and the
+step-buffer check refuses a primary tensor with fewer than two dimensions but
+not one with more. The evidence record states the second as a limit. The
+reviewer accepted the partition on the claim ledger at
+`a6bdee1ee5d16a5cb1274481e6ba28ba5e91a8cf`; the ledger's tip after the
+acceptance is `4ac8276b9f9765aab8fc847a3f640d52540a6e5f`.
 
 ## What the reviews do not cover
 
