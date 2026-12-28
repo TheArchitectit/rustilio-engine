@@ -479,6 +479,26 @@ selects it (`d8054f5`), so the job means what the command line says.
 `tests/test_gate_wiring.py` guards both steps. A green workflow is still not
 gate proof: the next run's `gate-report:` lines are the evidence.
 
+### The run that proves the fixes (2026-12-28, `e7de30e`, run 52330338424)
+
+Both fixes above went green together and the full suite ran to completion on
+the fleet runner. The totals line, copied verbatim:
+
+```
+totals: 28 OK, 3 FAIL, 1 NOT_RUN
+```
+
+Every pre-suite step passed for the first time in this window: `cargo fmt`,
+both `cargo test` profiles, `cargo clippy`, the release build and the suite.
+The three FAILs are the tracked debt, unchanged in kind from the 2026-12-27
+baseline: `proof-gate` (`gate-report: openspec-proof FAIL — 980 checked`),
+`completion-audit` (`259` checked), `openspec-validate` (`63` checked). The one
+NOT_RUN is `spec-state` with its reason ("no published specs found at HEAD —
+an empty scan is a failure, not a pass"), and `not-run-monitor` confirms
+`1/1 NOT_RUN rows carry the required reason`. A green workflow still needs
+those three rows resolved on their own evidence; this run proves enrollment, not
+gate health.
+
 The fleet image now carries a tag contract instead of the floating `:local`
 tag: `localhost/devgate-runner-rustilio:<RUST_VERSION>-aiggp<first 8 of
 AIGGP_COMMIT>`, plus OCI labels for the rustc/Cargo commits, the framework
