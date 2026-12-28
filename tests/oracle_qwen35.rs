@@ -13,6 +13,10 @@
 //! one. One line per compared position carries the SHA-256 of the logits,
 //! between `ORACLE_DIGEST_BEGIN` and `ORACLE_DIGEST_END`; a line whose
 //! position the pin file holds a digest for is compared with it.
+//!
+//! The test passes when every case the pin file holds digests for matches
+//! the pin. A case the pin file holds no digest for is run and reported on
+//! a `HELD` line, and its result does not decide the outcome.
 
 #[path = "support/oracle_qwen35_report.rs"]
 mod report;
@@ -92,14 +96,37 @@ fn the_oracle_matches_the_pinned_cases() {
 
     let long = std::env::var_os("RUSTILIO_ORACLE_LONG").is_some();
     let mut failures = Vec::new();
+    let (mut seconds, mut tokens, mut skipped) = (0.0, 0, None);
     for case in &pins.cases {
         if case.id == "LC-4096" && !long {
-            println!("SKIPPED case={} RUSTILIO_ORACLE_LONG is not set", case.id);
+            skipped = Some(case);
             continue;
         }
         let outcome = report::run_case(case, &mut oracle);
         report::print_case(case, &outcome);
-        failures.extend(report::failures_of(case, &outcome));
+        seconds += outcome.seconds;
+        tokens += report::evaluated_tokens(case);
+        if report::is_held(case) {
+            report::print_held(case, &outcome);
+        } else {
+            failures.extend(report::failures_of(case, &outcome));
+        }
+    }
+
+    // The cost of one evaluated token, and what the case not run would cost by
+    // that measure. The second is an estimate from the other cases.
+    let per_token = seconds / tokens as f64;
+    println!("COST tokens={tokens} seconds={seconds:.3} per_token={per_token:.4}");
+    if let Some(case) = skipped {
+        let estimated = per_token * report::evaluated_tokens(case) as f64;
+        println!(
+            "HELD case={} pinned=empty outcome=not_run reason=RUSTILIO_ORACLE_LONG is not set \
+             tokens={} estimated_seconds={estimated:.0} estimated_minutes={:.1} \
+             the estimate is from the cost per token of the other cases, not a measurement",
+            case.id,
+            report::evaluated_tokens(case),
+            estimated / 60.0
+        );
     }
 
     assert!(

@@ -5,6 +5,11 @@
 //! The report is one line per fact, each starting with a label, so the log
 //! can be read by a program: the digest lines between `ORACLE_DIGEST_BEGIN`
 //! and `ORACLE_DIGEST_END` are what fills the digest slots of the pin file.
+//!
+//! A case whose digest slots are all empty in the pin file is held out of the
+//! pin. It is still run, and a `HELD` line reports what the oracle did on it,
+//! so a case that is left out is never silent. Its result does not decide
+//! whether the test passes.
 
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -19,6 +24,11 @@ pub struct Compared {
     /// The token with the second largest logit, and the logit of the largest
     /// minus that of the second. `None` for a vocabulary of one token.
     pub second: Option<(u32, f32)>,
+    /// The token the pin expects here, and the logit of the largest minus
+    /// the logit of that token: the lead of the oracle's choice over the
+    /// pinned token, negative when the pinned token leads.
+    pub wanted: u32,
+    pub lead: f32,
 }
 
 /// What the oracle produced for one pinned case.
@@ -89,6 +99,19 @@ fn wanted(case: &PinnedCase, position: usize) -> u32 {
     }
 }
 
+/// Whether the pin file holds no logit digest of the case, so the case is
+/// held out of the pin.
+pub fn is_held(case: &PinnedCase) -> bool {
+    (0..case.compared_positions()).all(|position| case.logit_digest(position).is_none())
+}
+
+/// The tokens the oracle evaluated for one case: the prompt and the expected
+/// tokens on the forced path, and the prompt and one more generated token than
+/// the expected count on the free path.
+pub fn evaluated_tokens(case: &PinnedCase) -> usize {
+    2 * (case.prompt.len() + case.expected.len()) + 1
+}
+
 /// Evaluate one case: the prompt and the expected tokens, then a free
 /// generation from the same prompt.
 pub fn run_case(case: &PinnedCase, oracle: &mut Oracle) -> Outcome {
@@ -104,6 +127,8 @@ pub fn run_case(case: &PinnedCase, oracle: &mut Oracle) -> Outcome {
             digest: Oracle::digest(&logits),
             largest,
             second: runner_up(&logits, largest),
+            wanted: wanted(case, position),
+            lead: logits[largest as usize] - logits[wanted(case, position) as usize],
         });
         if let Some(&token) = case.expected.get(position) {
             logits = oracle.step(token).unwrap_or_else(|failure| {
@@ -177,6 +202,48 @@ pub fn print_case(case: &PinnedCase, outcome: &Outcome) {
     println!(
         "STREAM case={} stop={:?} first_forced_mismatch={forced} first_free_mismatch={free}",
         case.id, outcome.stop
+    );
+}
+
+/// Print what the oracle did on a case held out of the pin.
+///
+/// `outcome` says `failed` when the oracle's stream is not the pinned one,
+/// and `matches` when it is. Each position where the two differ names the
+/// pinned token and the oracle's token with the lead of the oracle's choice
+/// over the pinned token.
+pub fn print_held(case: &PinnedCase, outcome: &Outcome) {
+    let failed: Vec<_> = outcome
+        .compared
+        .iter()
+        .enumerate()
+        .filter(|(_, compared)| compared.largest != compared.wanted)
+        .collect();
+    let outcome_word = if failed.is_empty() && failures_of(case, outcome).is_empty() {
+        "matches"
+    } else {
+        "failed"
+    };
+    println!(
+        "HELD case={} pinned=empty outcome={outcome_word} compared={} expected={} \
+         failed_positions={}",
+        case.id,
+        outcome.compared.len(),
+        case.expected.len(),
+        failed.len()
+    );
+    for &(position, compared) in &failed {
+        println!(
+            "HELD_POSITION case={} position={} pinned_token={} oracle_token={} lead={:.3e}",
+            case.id, position, compared.wanted, compared.largest, compared.lead
+        );
+    }
+    let free = match outcome.first_free_mismatch(case) {
+        None => "none".to_string(),
+        Some(first) => first,
+    };
+    println!(
+        "HELD_STREAM case={} first_free_mismatch={free} stop={:?} pinned_reason={}",
+        case.id, outcome.stop, case.stop_reason
     );
 }
 

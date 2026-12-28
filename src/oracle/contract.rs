@@ -33,8 +33,9 @@ pub struct PinnedCase {
     /// then one per expected token.
     ///
     /// Each slot holds the SHA-256 of the oracle's logits at that position.
-    /// Every slot is zero, which means empty, until the oracle has run. The
-    /// pin file written before that run holds zero in every slot.
+    /// A slot is zero, which means empty, until the oracle has run for that
+    /// position and its stream is recorded as matching the pin. A case whose
+    /// oracle stream is not recorded as matching holds no digest.
     pub logit_digests: Vec<[u8; 32]>,
 }
 
@@ -269,8 +270,10 @@ impl Pins {
     /// string is its length followed by UTF-8 bytes. A case compares one more
     /// position than it has expected ids.
     ///
-    /// The per-position digests are the oracle's logit digests. They are empty,
-    /// all zero, until the oracle has run.
+    /// The per-position digests are the oracle's logit digests. A slot is
+    /// empty, all zero, for a position the oracle has not run for and for
+    /// every position of a case whose oracle stream is not recorded as
+    /// matching.
     ///
     /// A wrong magic, a truncated file, a count that does not match the bytes
     /// left and a byte after the last case are refused.

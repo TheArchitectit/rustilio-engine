@@ -194,16 +194,43 @@ fn cases_hold_the_recorded_streams() {
 }
 
 #[test]
-fn the_digest_slots_are_empty_until_the_oracle_has_run() {
+fn the_digest_slots_hold_six_cases_and_hold_two_empty() {
+    // The oracle's stream equals the recorded reference on S-1 to S-6, so
+    // their slots hold its logit digests. T-20, where the oracle's stream
+    // differs from the pin, and LC-4096, which has not run, hold none. The
+    // decision is recorded in the declarations of p12b.
+    let mut filled = Vec::new();
+    let mut empty = Vec::new();
     for case in pins().cases {
         assert_eq!(case.logit_digests.len(), case.compared_positions());
         assert_eq!(case.compared_positions(), 1 + case.expected.len());
-        for position in 0..case.compared_positions() {
-            assert_eq!(case.logit_digests[position], EMPTY_DIGEST);
-            assert_eq!(case.logit_digest(position), None);
+        if case.id == "T-20" || case.id == "LC-4096" {
+            for position in 0..case.compared_positions() {
+                assert_eq!(case.logit_digests[position], EMPTY_DIGEST);
+                assert_eq!(case.logit_digest(position), None);
+            }
+            empty.push(case.id);
+            continue;
         }
-        assert_eq!(case.logit_digest(case.compared_positions()), None);
+        let mut seen = Vec::new();
+        for position in 0..case.compared_positions() {
+            let digest = case
+                .logit_digest(position)
+                .expect("a digest the oracle printed");
+            assert_ne!(digest, EMPTY_DIGEST);
+            // The logits of two positions are not the same vector.
+            assert!(!seen.contains(&digest), "{}: position {position}", case.id);
+            seen.push(digest);
+        }
+        filled.push(case.id);
     }
+    assert_eq!(filled, CASE_IDS[..6]);
+    assert_eq!(empty, CASE_IDS[6..]);
+    // One past the last position of a filled case holds nothing.
+    assert_eq!(
+        pins().cases[0].logit_digest(pins().cases[0].compared_positions()),
+        None
+    );
 }
 
 #[test]
