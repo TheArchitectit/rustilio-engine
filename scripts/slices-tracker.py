@@ -206,7 +206,7 @@ def next_text(reg, states, sid):
         return "blocked — unblock when its named blocker clears"
     waiting = unmet(reg, states, sid)
     if not waiting:
-        return "claimable now — scripts/claim-set.sh %s --agent <id>" % reg[sid].get("alias", sid)
+        return "parent ready — check `python3 -B scripts/collaboration.py next` for PT availability"
     return "waiting on " + ", ".join(waiting)
 
 
@@ -245,13 +245,13 @@ def render(reg, order, states, req_map, scope, totals, source_note):
     lines.append("")
 
     ready_ids = ready(reg, order, states)
-    lines.append("## Parallel view — claimable now")
+    lines.append("## Parallel view — parent dependencies clear")
     lines.append("")
     if ready_ids:
-        lines.append("%d slice(s) satisfy the tool's `next` rule at once: **%s**." % (
+        lines.append("%d parent slice(s) have no unmet parent dependencies: **%s**." % (
             len(ready_ids), ", ".join(label(reg, s) for s in ready_ids)))
         lines.append("")
-        lines.append("These can be claimed and worked in parallel today, each on its own slice scope:")
+        lines.append("This snapshot does not include partition claims. Consult the live ledger before checkout:")
         lines.append("")
         for sid in ready_ids:
             lines.append("- **%s** — %s" % (label(reg, sid), next_text(reg, states, sid)))

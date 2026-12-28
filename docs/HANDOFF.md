@@ -1,0 +1,65 @@
+# RUSTILIO agent handoff
+
+RUSTILIO is building a GPU-only inference engine for open GGUF. CPU fixtures and an independent oracle are test tools, not a serving path or fallback. RAM and SSD are staging tiers. A green fixture is not a performance, quality or support claim.
+
+## Find work before editing
+
+Start from a fresh, full clone of `main`, one checkout per session. Read [CLAUDE.md](../CLAUDE.md), [SPRINTS](../openspec/SPRINTS.md), the [working agreement](../openspec/COLLABORATION.md) and the selected product change's sprint brief, `tasks.md` and `traceability.md`. Work only the named queue. Resolve disagreements in the owning capability, not a parallel package.
+
+```sh
+git fetch origin --tags
+# Export NVDRIVER_SOURCE pointing at your own clean full canonical clone.
+python3 -B scripts/check-nvdriver.py   # save the full run-start SHA outside the repo
+collab() { python3 -B scripts/collaboration.py "$@"; }
+collab status                         # JSON: holders, waiting_on, task_ids, sessions
+python3 -B scripts/slice_status.py     # human boards
+collab next                           # candidates, not reservations
+```
+
+At migration the ledger accepted P0.1a/b, P0.2a/b, P1.1, P3.1a and P3.2a. P4.1a (PT-0009, checked descriptors) was the next candidate. P1.2 still needed D-LI-02. Always use live `next`, not this snapshot. Check [task IDs](../openspec/slices/task-map.jsonl) and [parent acceptance rows](../openspec/slices/slice-scope.md). A blocker or an empty queue is not permission to invent work.
+
+## Writer: branch, commit, push
+
+Set `pt` to an offered PT ID, `agent` to a unique public session label, and `slug` to a fresh branch suffix. Never put infrastructure or personal details in the ledger. Stop on any nonzero result; inspect status before retrying.
+
+```sh
+collab checkout "$pt" --agent "$agent" --slug "$slug"   # claims, then creates work/$slug
+collab status "$pt"
+collab heartbeat "$pt" --agent "$agent"               # at least daily
+# Stage only intended files, including evidence and the independent review note.
+git commit -m "$summary" -m "Slice: $parent" -m 'Co-Authored-By: Claude Code <noreply@anthropic.com>'
+```
+
+Do not leave a commit only on disk. The lead runs the checks below, then `collab check-in "$pt" --agent "$agent" --evidence "$evidence"`. This pushes and verifies the work branch, then submits HEAD for independent review. It does **not** merge. For an unfinished checkpoint, push `git push -u origin HEAD:refs/heads/work/"$slug"` and compare `git ls-remote origin "refs/heads/work/$slug"` to `git rev-parse HEAD`; record the branch, SHA and remaining work. If blocked, use `collab block "$pt" --agent "$agent" --reason "$blocker_owner_expiry"`. Never abandon a branch silently or delete unmerged work.
+
+## Agents and subagents
+
+The PT holder delegates disjoint `TK-` IDs, not a second PT claim. In a separate checkout use the holder's delegated `--claim` for mutations when the local handle is absent. Use the returned `WRK-` ID as `run`. The `agent-*` aliases also work.
+
+```sh
+collab session-checkout "$pt" --holder "$agent" --worker "$worker" --tasks "$tk"
+collab session-checkpoint "$pt" --holder "$agent" --worker "$worker" --session "$run" --summary "$progress"
+collab session-status "$pt"
+collab session-check-in "$pt" --holder "$agent" --worker "$worker" --session "$run" --summary "$result" --evidence "$evidence" --push
+```
+
+Use a fresh `work/` branch for child commits. For a stopped session use `session-release` with holder, worker, session and `--reason`. Merge checked-in child commits into the PT branch without squashing. Close every session before PT check-in. Child check-in is neither PT submission nor acceptance. Retire child branches only after their exact tips are on remote main.
+
+## Checks and boundaries
+
+Use your own Rustup, Cargo home and target directory. Install the untracked AIGGP framework at `.devgate` (v1.10.1 for this integration). Never add it as a submodule. Every build is wrapped, including ad hoc cargo commands. `check-local.sh` wraps its own build. From a clean committed tree:
+
+```sh
+python3 -B scripts/slice_partitions.py --registry-ref HEAD check
+bash scripts/check-local.sh && DEVGATE_ROOT="$PWD/.devgate" python3 -B scripts/rebuild.py -- bash scripts/run-aiggp-gates.sh
+python3 -B scripts/check-nvdriver.py --verify-only --expect "$start_sha"
+```
+
+Quote the full final PASS line at handoff, never pin the driver source in the repo. Record exact revision, commands, outcomes and remaining gaps: PASS, FAIL or NOT_RUN with blocker, owner and expiry. No retry-to-green. No model access, download, LLM execution, GPU, driver or runner action here. Device work requires separate approval, a recovery owner and window, watchdog, switched power and alerts, in an isolated disposable VFIO guest with exactly one assigned GPU. The alternate driver needs its own approval. P6.1 requires same-cell P5.2 qualification.
+
+## Lead and independent reviewer: finish the branch
+
+1. Review the exact submitted SHA and evidence. On rejection use `collab reject "$pt" --agent "$reviewer" --reason "$reason"`; correct and resubmit. A review note and all evidence paths must exist **at the submitted SHA**. Do not squash or rebase away worker commits.
+2. After review and checks, the lead runs `bash scripts/finish-work.sh "work/$slug" "$submitted_sha"` in the writer checkout. It fast-forwards remote `main`, verifies ancestry, then retires that exact remote and local branch. If `main` diverged, retain work, merge current `origin/main` into the work branch, rerun checks and resubmit for review. Never force-push. For a [cadence release](RELEASING.md), push main and the new immutable tag atomically first, then use the helper for cleanup. No GitHub Release object without approval.
+3. Only an independent reviewer who did not participate accepts: `collab accept "$pt" --agent "$reviewer" --commit "$submitted_sha" --note "$note"`. Use the submitted SHA, not a later main tip. After every PT is accepted, `collab checkout "$parent" --agent "$integrator" --slug "$fresh_slug"` claims integration and creates its branch. Repeat the same review and landing sequence using the canonical SL ID. The parent must contain every accepted child.
+4. One independent post-land auditor owns all evidence-backed task ticks and checks derived records. The writer never self-accepts. Report the verified main SHA, ledger tip, cleanup result and any unresolved work. Never merge, recreate or delete `slice-ledger`.

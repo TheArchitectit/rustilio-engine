@@ -20,44 +20,43 @@ decision (`blocked_on`).
 | SL-0002 | P0.1b | accepted | claude-day-2026-12-27 | 3/15 | 0/2 | — | accepted — no action; evidence stands |
 | SL-0003 | P0.2a | accepted | — | 6/15 | 2/0 | — | accepted — no action; evidence stands |
 | SL-0004 | P0.2b | accepted | writer-p02b-2026-12-27 | 3/15 | 0/3 | — | accepted — no action; evidence stands |
-| SL-0005 | P1.1 | proposed | — | 4/8 | 0/7 | — | claimable now — scripts/claim-set.sh P1.1 --agent <id> |
-| SL-0006 | P1.2 | proposed | — | 4/8 | 0/6 | SL-0005, D-LI-02 | waiting on SL-0005, D-LI-02 |
+| SL-0005 | P1.1 | accepted | writer-p11-2026-12-28 | 4/8 | 0/7 | — | accepted — no action; evidence stands |
+| SL-0006 | P1.2 | proposed | — | 4/8 | 0/6 | D-LI-02 | waiting on D-LI-02 |
 | SL-0007 | P2.1 | proposed | — | 4/7 | 0/12 | SL-0006 | waiting on SL-0006 |
 | SL-0008 | P2.2 | proposed | — | 3/7 | 0/11 | SL-0006, SL-0007 | waiting on SL-0006, SL-0007 |
 | SL-0009 | P3.1a | accepted | writer-p31a-2026-12-27 | 5/13 | 0/4 | — | accepted — no action; evidence stands |
 | SL-0010 | P3.1b | proposed | — | 3/13 | 0/3 | SL-0006 | waiting on SL-0006 |
 | SL-0011 | P3.2a | accepted | writer-p32a-2026-12-27 | 3/13 | 0/6 | — | accepted — no action; evidence stands |
 | SL-0012 | P3.2b | proposed | — | 2/13 | 0/2 | SL-0006, SL-0013 | waiting on SL-0006, SL-0013 |
-| SL-0013 | P4.1 | proposed | — | 3/12 | 0/10 | SL-0005 | waiting on SL-0005 |
+| SL-0013 | P4.1 | proposed | — | 3/12 | 0/10 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
 | SL-0014 | P4.2 | proposed | — | 9/12 | 0/14 | SL-0006, SL-0013 | waiting on SL-0006, SL-0013 |
 | SL-0015 | P5.1a | proposed | — | 8/17 | 0/5 | D-LI-05 | waiting on D-LI-05 |
-| SL-0016 | P5.1b | proposed | — | 5/17 | 0/6 | SL-0015, SL-0005, SL-0006, SL-0013, calibration-backend | waiting on SL-0015, SL-0005, SL-0006, SL-0013, calibration-backend |
+| SL-0016 | P5.1b | proposed | — | 5/17 | 0/6 | SL-0015, SL-0006, SL-0013, calibration-backend | waiting on SL-0015, SL-0006, SL-0013, calibration-backend |
 | SL-0017 | P5.2 | proposed | — | 4/17 | 0/9 | SL-0016, SL-0006, SL-0013, SL-0014 | waiting on SL-0016, SL-0006, SL-0013, SL-0014 |
-| SL-0018 | P6.1 | proposed | — | 4/7 | 0/8 | SL-0005, SL-0006, SL-0007, SL-0008, SL-0010, SL-0012, SL-0013, SL-0014, SL-0017 | waiting on SL-0005, SL-0006, SL-0007, SL-0008, SL-0010, SL-0012, SL-0013, SL-0014, SL-0017 |
+| SL-0018 | P6.1 | proposed | — | 4/7 | 0/8 | SL-0006, SL-0007, SL-0008, SL-0010, SL-0012, SL-0013, SL-0014, SL-0017 | waiting on SL-0006, SL-0007, SL-0008, SL-0010, SL-0012, SL-0013, SL-0014, SL-0017 |
 | SL-0019 | P6.2a | proposed | — | 2/7 | 0/4 | SL-0018 | waiting on SL-0018 |
 | SL-0020 | P6.2b | proposed | — | 1/7 | 0/5 | SL-0019 | waiting on SL-0019 |
 
-## Parallel view — claimable now
+## Parallel view — parent dependencies clear
 
-1 slice(s) satisfy the tool's `next` rule at once: **SL-0005(P1.1)**.
+1 parent slice(s) have no unmet parent dependencies: **SL-0013(P4.1)**.
 
-These can be claimed and worked in parallel today, each on its own slice scope:
+This snapshot does not include partition claims. Consult the live ledger before checkout:
 
-- **SL-0005(P1.1)** — claimable now — scripts/claim-set.sh P1.1 --agent <id>
+- **SL-0013(P4.1)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
 
 ## Blocked and on what
 
-- **SL-0006(P1.2)** waits on SL-0005(P1.1) — checked artifact view and stable identity from P1.1; D-LI-02 (open decision)
+- **SL-0006(P1.2)** waits on D-LI-02 (open decision)
 - **SL-0007(P2.1)** waits on SL-0006(P1.2) — immutable prepared graph and request-owned state (P1.2); carries P1.1 artifact identity transitively
 - **SL-0008(P2.2)** waits on SL-0006(P1.2) — graph state and session contract (P1.2); SL-0007(P2.1) — pack-scoped text/tool contract and limits manifest (P2.1)
 - **SL-0010(P3.1b)** waits on SL-0006(P1.2) — real graph state the cells are measured on (P1.2)
 - **SL-0012(P3.2b)** waits on SL-0006(P1.2) — graph state and session contract (P1.2); SL-0013(P4.1) — a P4.1 allocation and packed-operator ranges (carries P1.1 stable identity transitively)
-- **SL-0013(P4.1)** waits on SL-0005(P1.1) — artifact identity/descriptor and P0 gate integrity via P1.1
 - **SL-0014(P4.2)** waits on SL-0006(P1.2) — graph state and admission contract (P1.2); SL-0013(P4.1) — audited packed-operator allocation and ranges (P4.1)
 - **SL-0015(P5.1a)** waits on D-LI-05 (open decision)
-- **SL-0016(P5.1b)** waits on SL-0015(P5.1a) — current same-cell P5.1a PASS (no NOT_RUN shortcut); SL-0005(P1.1) — P1.1 verified artifact identity for the calibration pack; SL-0006(P1.2) — P1.2 CPU reference tokens/logits for the calibration graph; SL-0013(P4.1) — P4.1 packed operators and the calibration backend; calibration-backend (open decision)
+- **SL-0016(P5.1b)** waits on SL-0015(P5.1a) — current same-cell P5.1a PASS (no NOT_RUN shortcut); SL-0006(P1.2) — P1.2 CPU reference tokens/logits for the calibration graph; SL-0013(P4.1) — P4.1 packed operators and the calibration backend; calibration-backend (open decision)
 - **SL-0017(P5.2)** waits on SL-0016(P5.1b) — P5.1b device-parity PASS; SL-0006(P1.2) — P1.2 CPU parity reference; SL-0013(P4.1) — P4.1 packed operators; SL-0014(P4.2) — P4.2 residency plan
-- **SL-0018(P6.1)** waits on SL-0005(P1.1) — P1.1 artifact identity; SL-0006(P1.2) — P1.2 graph state and CPU oracle; SL-0007(P2.1) — P2.1 text contract; SL-0008(P2.2) — P2.2 request lifecycle; SL-0010(P3.1b) — P3.1b measured cells; SL-0012(P3.2b) — P3.2b counters; SL-0013(P4.1) — P4.1 packed operators; SL-0014(P4.2) — P4.2 residency policy; SL-0017(P5.2) — P5.2 measured accelerated inference and the same-cell primary qualification; mandatory before P6.1 because product inference is GPU-only on open GGUF (D-LI-06 resolved for the GPU requirement); carries SL-0016 and SL-0015 transitively
+- **SL-0018(P6.1)** waits on SL-0006(P1.2) — P1.2 graph state and CPU oracle; SL-0007(P2.1) — P2.1 text contract; SL-0008(P2.2) — P2.2 request lifecycle; SL-0010(P3.1b) — P3.1b measured cells; SL-0012(P3.2b) — P3.2b counters; SL-0013(P4.1) — P4.1 packed operators; SL-0014(P4.2) — P4.2 residency policy; SL-0017(P5.2) — P5.2 measured accelerated inference and the same-cell primary qualification; mandatory before P6.1 because product inference is GPU-only on open GGUF (D-LI-06 resolved for the GPU requirement); carries SL-0016 and SL-0015 transitively
 - **SL-0019(P6.2a)** waits on SL-0018(P6.1) — P6.1 release candidate and measured core evidence
 - **SL-0020(P6.2b)** waits on SL-0019(P6.2a) — P6.2a second-graph release-envelope qualification
 
