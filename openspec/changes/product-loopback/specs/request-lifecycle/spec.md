@@ -54,23 +54,31 @@ Admission SHALL use the declared resource contract to accept, queue or reject a 
 ### Requirement: Host exposure is explicit, authenticated and bounded
 <!-- id: product-loopback-08 -->
 
-The HTTP server SHALL bind the loopback address by default and SHALL serve a non-loopback address only when that exposure is explicitly requested. An exposed server SHALL require a bearer credential on every request, SHALL answer only requests whose `Host` header is in a declared allowlist, and SHALL refuse to start an exposure without a credential or without an allowlist. Requests without a valid credential SHALL be rejected before any model work with a stable unauthorized class.
+The HTTP server SHALL bind the loopback address by default and SHALL serve a non-loopback address only when that exposure is explicitly requested. An exposure SHALL select exactly one declared scope — `allowlist` (named client addresses or CIDRs), `lan` (the host's own local-network addresses), `tailnet` (the tailnet interface and its documented address ranges) or `any` (every interface) — and SHALL bind and admit clients only within that scope. An exposed server SHALL require a bearer credential on every request, SHALL answer only requests whose `Host` header is in a declared allowlist, and SHALL refuse to start an exposure without a credential, without an allowlist, or without a resolvable scope. Requests without a valid credential or from a client outside the scope SHALL be rejected before any model work with a stable unauthorized or forbidden class. The scope SHALL never be inferred from a bind address, an interface list or an environment default.
 
 #### Scenario: Default start stays loopback-only
 - **WHEN** the server is started without an explicit exposure request
 - **THEN** it binds only the loopback address and behaves exactly as today, with no credential required
 
 #### Scenario: Exposed start demands a credential and an allowlist
-- **WHEN** a non-loopback bind is requested with a credential and a declared `Host` allowlist
-- **THEN** the server serves that address, accepts a request only with the valid bearer credential and an allowlisted `Host`, and rejects anything else before model work with the unauthorized or forbidden class
+- **WHEN** a non-loopback exposure is requested with a scope, a credential and a declared `Host` allowlist
+- **THEN** the server serves only that scope, accepts a request only with the valid bearer credential and an allowlisted `Host`, and rejects anything else before model work with the unauthorized or forbidden class
+
+#### Scenario: Each scope admits only its own clients
+- **WHEN** the exposure scope is `allowlist`, `lan`, `tailnet` or `any`
+- **THEN** `allowlist` admits only the named clients, `lan` admits only clients on the host's own local-network addresses, `tailnet` admits only clients in the declared tailnet interface and address ranges, and `any` admits every client — each still behind the credential and `Host` allowlist, with an out-of-scope client rejected as forbidden
+
+#### Scenario: An unresolvable scope is refused, never widened
+- **WHEN** an exposure names `lan` or `tailnet` and the host has no such address or interface to bind, or the named `allowlist` entries do not parse
+- **THEN** the server refuses to start and reports the unresolved scope, and it never substitutes a wider scope or an unauthenticated listener
 
 #### Scenario: Exposure without a credential or allowlist is refused
-- **WHEN** a non-loopback bind is requested with no credential, an empty credential, or no `Host` allowlist
+- **WHEN** a non-loopback exposure is requested with no credential, an empty credential, or no `Host` allowlist
 - **THEN** the server refuses to start and reports the missing requirement, and it never falls back to an unauthenticated listener
 
 #### Scenario: The exposure is recorded as evidence
 - **WHEN** an exposed-server run is recorded
-- **THEN** the record names the bind address class, the allowlist, the credential source (never the credential value), and the client result, and the CPU path is still never a product backend
+- **THEN** the record names the scope, the bind address class, the client allowlist, the `Host` allowlist, the credential source (never the credential value), and the client result, and the CPU path is still never a product backend
 
 #### Closure
 

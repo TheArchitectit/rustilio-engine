@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-28T14:46:18Z",
+ "generated": "2026-12-28T14:47:35Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
