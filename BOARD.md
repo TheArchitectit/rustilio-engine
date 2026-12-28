@@ -5,8 +5,8 @@
 | SL-0001 | P0.1a | accepted |  |  |  |  |
 | SL-0002 | P0.1b | accepted | claude-day-2026-12-27 |  | 2026-12-27T18:01:56Z |  |
 | SL-0003 | P0.2a | accepted |  |  |  |  |
-| SL-0004 | P0.2b | in_review | writer-p02b-2026-12-27 |  | 2026-12-27T22:02:49Z |  |
-| SL-0005 | P1.1 | proposed |  |  |  | SL-0004, D-LI-03 |
+| SL-0004 | P0.2b | accepted | writer-p02b-2026-12-27 |  | 2026-12-27T22:02:49Z |  |
+| SL-0005 | P1.1 | proposed |  |  |  | D-LI-03 |
 | SL-0006 | P1.2 | proposed |  |  |  | SL-0005, D-LI-02 |
 | SL-0007 | P2.1 | proposed |  |  |  | SL-0006 |
 | SL-0008 | P2.2 | proposed |  |  |  | SL-0006, SL-0007 |
@@ -19,6 +19,6 @@
 | SL-0015 | P5.1a | proposed |  |  |  | D-LI-05 |
 | SL-0016 | P5.1b | proposed |  |  |  | SL-0015, SL-0005, SL-0006, SL-0013, calibration-backend |
 | SL-0017 | P5.2 | proposed |  |  |  | SL-0016, SL-0006, SL-0013, SL-0014 |
-| SL-0018 | P6.1 | proposed |  |  |  | SL-0004, SL-0005, SL-0006, SL-0007, SL-0008, SL-0010, SL-0012, SL-0013, SL-0014, SL-0017 |
+| SL-0018 | P6.1 | proposed |  |  |  | SL-0005, SL-0006, SL-0007, SL-0008, SL-0010, SL-0012, SL-0013, SL-0014, SL-0017 |
 | SL-0019 | P6.2a | proposed |  |  |  | SL-0018 |
 | SL-0020 | P6.2b | proposed |  |  |  | SL-0019 |
