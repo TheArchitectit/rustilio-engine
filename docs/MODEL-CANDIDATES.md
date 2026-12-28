@@ -30,7 +30,7 @@ task, and does not authorize a download, a run or a release.
 | Candidate | Publisher | Total / active | Routing | Context | Publisher GGUF sizes | License |
 | --- | --- | --- | --- | --- | --- | --- |
 | Bienenelfe-Mini | Aleph Alpha | 11.9B / 0.65B | 6 of 384 experts + 1 shared, 50 all-MoE layers | 262K | IQ3_XXS 5.37 GB, IQ4_XS 6.57 GB, Q4_K_M about 8 GB, Q6_K 10.8 GB | Apache 2.0 **with a research-only restriction in the model card — do not ship it in anything** |
-| MiniCPM5-15B-A2.5B | OpenBMB | 15B / 2.5B | 16 of 160 experts + 1 shared | 524K | Q4_K_M 9.12 GB, Q8_0 16 GB, BF16 30 GB | Apache 2.0 per the model card; publisher GGUF conversions need their own identity/fidelity check |
+| MiniCPM5-15B-A2.5B | OpenBMB | 15B / 2.5B | 16 of 160 experts + 1 shared | 524K | Q4_K_M 9.12 GB, Q8_0 16 GB, BF16 30 GB | Apache 2.0 per the model card; any GGUF conversion needs its own identity and parity check (see the note below) |
 
 ### Bienenelfe-Mini (Aleph Alpha)
 
@@ -56,8 +56,8 @@ the shape the engine's second-graph work would want to exercise.
 that its BF16 GGUF matched the native checkpoint at only 387 of 589 sampled
 positions (65.70%). This was not a measurement of the publisher's GGUF files.
 Treat any GGUF conversion, official ones included, as needing its own identity
-and parity check before any result is believed; do not take a GGUF filename as evidence that the weights are
-the weights.
+and parity check before any result is believed; do not take a GGUF filename
+as evidence that the weights are the weights.
 
 ## Excluded from the register
 
@@ -78,7 +78,7 @@ registry process. Every row remains `NOT_RUN` until then.
 | --- | --- | --- | --- | --- | --- | --- |
 | M-small-1 | Qwen3.8 2B Q6_K | M-13 | first engine graph | 1.61 GB; current Phase 1 artifact | P5.1b engine gate passes | P1.2 CPU oracle, then P5.1b device parity |
 | M-small-2 | Bienenelfe-Mini (GGUF) | future | MoE 11.9B/0.65B, 50 all-MoE layers | 5.37-10.8 GB publisher quants | Phase 1 engine gate passes; identity, license and open-GGUF proof | Small-MoE graph + oracle; research-only, never ship |
-| M-small-3 | MiniCPM5-15B-A2.5B (GGUF) | future | MoE 15B/2.5B, 16/160 + shared | 9.12 GB Q4_K_M publisher quant | Phase 1 engine gate passes; conversion-fidelity check | Small-MoE graph + oracle; optional DSpark draft check |
+| M-small-3 | MiniCPM5-15B-A2.5B (GGUF) | future | MoE 15B/2.5B, 16/160 + shared | 9.12 GB Q4_K_M publisher quant | Phase 1 engine gate passes; conversion identity and parity check | Small-MoE graph + oracle; optional DSpark draft check |
 | M-small-4 | LFM2.5-8B-A1B | future | MoE 8B/1B, 32 experts, 4 active | lower quants fit target cards per research note | owned open GGUF identity + engine gate | Small-MoE bring-up |
 | M-small-5 | Velvet2-12B-A2.7B | future | MoE 12.6B/2.7B, 2 dense + 28 MoE | small enough for bring-up per note | owned GGUF + llama.cpp/support verified | Small-MoE graph + oracle |
 | M-medium-1 | Qwen4-35B-A3B | M-01 | MoE 256 experts/8 active, SSM+attention, nextn | 38.58 GB; expert streaming on 16 GiB | Phase 1 engine gate; P4 placement and P5 qualification | Daily primary candidate: measured GPU release gate |
