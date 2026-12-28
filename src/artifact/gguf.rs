@@ -6,7 +6,10 @@
 //! Evidence stays `SparseHeader` until an explicit whole-file stream.
 
 mod packed;
-pub use packed::{PackedIndex, TensorDescriptor};
+pub use packed::{
+    PACKED_OPERATOR_CAPABILITIES, OperatorCapability, PackedIndex, PackedOperator,
+    TensorDescriptor,
+};
 
 use super::{
     ArtifactAdapter, ArtifactView, DType, FileLabel, HeldArtifact, IngestError, LabelReport,
