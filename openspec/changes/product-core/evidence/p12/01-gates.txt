@@ -1,8 +1,8 @@
 PT-0001 (P1.2a) gate capture
 ===========================
 
-Head under test: 3dfd110c859374e2f5bd9039beac39677266d065
-Commits after it on the branch change this record and one design sentence only.
+Head under test: df51e174ce1bbe578c65eaf19ba6210b9b5215cf
+Commits after it on this branch change documents only: no source or test file.
 
 == 1. Cargo battery
 
@@ -16,7 +16,7 @@ PASS rust stable 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
 The wrapper's two driver identity lines are left out on purpose: this repository
 does not record a driver commit. The run printed and re-checked both.
 
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.07s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.99s
      Running unittests src/lib.rs
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
      Running unittests src/main.rs
@@ -30,9 +30,9 @@ test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
      Running tests/bank_ceiling.rs
 test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/citation_policy.rs
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
      Running tests/claim_double_policy.rs
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
      Running tests/cli.rs
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/dense_ffn_slice.rs
@@ -56,11 +56,11 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running tests/gguf_q5_0.rs
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/graph_state.rs
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/inkling2.rs
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/inkling2_coda18.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/inkling2_coda19.rs
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/inkling2_coda20.rs
@@ -121,26 +121,26 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
      Running tests/pipeline.rs
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/preflight.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/preflight_bin_test.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/preflight_error_boundary.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/preflight_ordering.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/q2_0_decoder.rs
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/q4_k_codec.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/q4_k_row_proof.rs
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/quant_codecs.rs
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/qwen35_intermediates.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/qwen35_oracle.rs
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/resident.rs
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/runtime.rs
@@ -161,13 +161,13 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
    Doc-tests rustilio_engine
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.29s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.41s
      Running unittests src/lib.rs
-test result: ok. 93 passed; 0 failed; 32 ignored; 0 measured; 0 filtered out; finished in 13.72s
+test result: ok. 93 passed; 0 failed; 32 ignored; 0 measured; 0 filtered out; finished in 13.85s
      Running unittests src/main.rs
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/artifact_lifecycle.rs
-test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
      Running tests/artifact_strata_adapter.rs
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/async_ring.rs
@@ -189,11 +189,11 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running tests/driver.rs
 test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/driver_lane_policy.rs
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
      Running tests/evidence_envelope_policy.rs
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
      Running tests/ffn_row_shard.rs
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
      Running tests/fleet_image_policy.rs
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/gguf.rs
@@ -201,7 +201,7 @@ test result: ok. 2 passed; 0 failed; 24 ignored; 0 measured; 0 filtered out; fin
      Running tests/gguf_q5_0.rs
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/graph_state.rs
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/inkling2.rs
 test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/inkling2_coda18.rs
@@ -222,8 +222,8 @@ test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; fini
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/inkling2_final_core_global.rs
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/inkling2_first_core.rs
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/inkling2_full_output_head.rs
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/inkling2_layer_zero.rs
@@ -255,7 +255,7 @@ test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
      Running tests/iq2_xs_decoder.rs
 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/local_chat_api.rs
-test result: ok. 10 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 10 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
      Running tests/native_static_cache.rs
 test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/native_text_kv_plan.rs
@@ -273,7 +273,7 @@ test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; fini
      Running tests/preflight_error_boundary.rs
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/preflight_ordering.rs
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
      Running tests/q2_0_decoder.rs
 test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/q4_k_codec.rs
@@ -299,54 +299,54 @@ test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; fini
      Running tests/smollm2_batching.rs
 test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/smollm2_bench.rs
-test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
      Running tests/smollm2_speculative.rs
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running tests/strata_native_index.rs
 test result: ok. 15 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 0.06s
    Doc-tests rustilio_engine
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.79s
-    Finished `release` profile [optimized] target(s) in 47.64s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.94s
+    Finished `release` profile [optimized] target(s) in 47.97s
 
 == 2. AIGGP gate suite
 
 Command: DEVGATE_ROOT=.devgate bash scripts/run-aiggp-gates.sh; exit status 1.
 
-gate-report: pattern-scan OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:3ff2dceef24a…)
-gate-report: semantic-scan OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:4cfde4335cb1…)
-gate-report: secret-scan OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:1d3658424b28…)
+gate-report: pattern-scan OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:3ff2dceef24a…)
+gate-report: semantic-scan OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:4cfde4335cb1…)
+gate-report: secret-scan OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:1d3658424b28…)
 gate-report: topology-hygiene evaluated zero inputs — an empty scan is a failure, never a green pass
 gate-report: topology-hygiene NOT_RUN — 0 checked; no deny-list configured (subject sha256:none-declare…, standard sha256:926ce71e755d…)
 gate-report: silent-success OK — 3483 checked (subject sha256:453d5bba7ec3…, standard sha256:2c84e6d7bea8…)
-gate-report: regression OK — 21 checked (subject sha256:1c7b3303c546…, standard sha256:ebf577eae7e8…)
-gate-report: artifact-hygiene OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:e98b50c94f8e…)
+gate-report: regression OK — 22 checked (subject sha256:71b4f594b565…, standard sha256:ebf577eae7e8…)
+gate-report: artifact-hygiene OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:e98b50c94f8e…)
 gate-report: baseline-ownership OK — 3483 checked (subject sha256:453d5bba7ec3…, standard sha256:4fe057e7b058…)
-gate-report: boundary OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:f10eb4b487ac…)
-gate-report: charset OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:fd5fb47ff632…)
-gate-report: corruption OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:aba364ce1192…)
-gate-report: encoding OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:f191ee90f927…)
-gate-report: exec-bits FAIL — 998 checked (subject sha256:1c7b3303c546…, standard sha256:515c43b88461…)
-gate-report: manifest-join OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:3bfe6f020a1b…)
-gate-report: version-truth OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:9dfe0f6c4b8a…)
-gate-report: failure-registry OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:ead3c2734e39…)
+gate-report: boundary OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:f10eb4b487ac…)
+gate-report: charset OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:fd5fb47ff632…)
+gate-report: corruption OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:aba364ce1192…)
+gate-report: encoding OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:f191ee90f927…)
+gate-report: exec-bits FAIL — 999 checked (subject sha256:71b4f594b565…, standard sha256:515c43b88461…)
+gate-report: manifest-join OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:3bfe6f020a1b…)
+gate-report: version-truth OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:9dfe0f6c4b8a…)
+gate-report: failure-registry OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:ead3c2734e39…)
 gate-report: negative-controls OK — 3483 checked (subject sha256:453d5bba7ec3…, standard sha256:9b95b7c145fe…)
 gate-report: rules-check OK — 48 checked (subject sha256:453d5bba7ec3…, standard sha256:6c44b3726efb…)
 gate-report: allowlist-health OK — 1 checked; 0 allowlist entries; net +0 (budget +25) (subject sha256:1d7de3039d56…, standard sha256:e3b0c44298fc…)
-gate-report: evidence-claim OK — 998 checked; 998 file(s) scanned; every mock/stub/deferred marker carries evidence (subject sha256:1c7b3303c546…, standard sha256:e3b0c44298fc…)
-gate-report: openspec-proof FAIL — 998 checked (subject sha256:1c7b3303c546…, standard sha256:e6cb17bb3abc…)
+gate-report: evidence-claim OK — 999 checked; 999 file(s) scanned; every mock/stub/deferred marker carries evidence (subject sha256:71b4f594b565…, standard sha256:e3b0c44298fc…)
+gate-report: openspec-proof FAIL — 999 checked (subject sha256:71b4f594b565…, standard sha256:e6cb17bb3abc…)
 gate-report: proof negative control OK — 3 checked; canary, unproven refusal, hash-drift refusal (subject sha256:453d5bba7ec3…, standard sha256:5b91e0a9c469…)
-gate-report: spec-traceability OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:6bd34a8b9828…)
+gate-report: spec-traceability OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:6bd34a8b9828…)
 gate-report: spec-state evaluated zero inputs — an empty scan is a failure, never a green pass
-gate-report: spec-state NOT_RUN — 998 checked (subject sha256:1c7b3303c546…, standard sha256:eecb89c3a43a…)
-gate-report: spec-index FAIL — 998 checked (subject sha256:1c7b3303c546…, standard sha256:2ff99bdc0a01…)
-gate-report: spec-gap-scan OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:f55b0f043753…)
+gate-report: spec-state NOT_RUN — 999 checked (subject sha256:71b4f594b565…, standard sha256:eecb89c3a43a…)
+gate-report: spec-index FAIL — 999 checked (subject sha256:71b4f594b565…, standard sha256:2ff99bdc0a01…)
+gate-report: spec-gap-scan OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:f55b0f043753…)
 gate-report: spec-id-inventory OK — 3483 checked (subject sha256:453d5bba7ec3…, standard sha256:5241b81b1ef8…)
-gate-report: checksums OK — 998 checked (subject sha256:1c7b3303c546…, standard sha256:056a79d56ca7…)
-gate-report: completion-audit FAIL — 260 checked (subject sha256:1c7b3303c546…, standard sha256:7cedd0b2977f…)
-gate-report: openspec-validate FAIL — 63 checked (subject sha256:1c7b3303c546…, standard sha256:ca136f0e9fd4…)
-gate-report: rust-warnings OK — 220 checked (subject sha256:1c7b3303c546…, standard sha256:8e82772745ab…)
-gate-report: not-run-monitor OK — 2 checked (subject sha256:1c7b3303c546…, standard sha256:eb7cc83a3c66…)
+gate-report: checksums OK — 999 checked (subject sha256:71b4f594b565…, standard sha256:056a79d56ca7…)
+gate-report: completion-audit FAIL — 260 checked (subject sha256:71b4f594b565…, standard sha256:7cedd0b2977f…)
+gate-report: openspec-validate FAIL — 63 checked (subject sha256:71b4f594b565…, standard sha256:ca136f0e9fd4…)
+gate-report: rust-warnings OK — 220 checked (subject sha256:71b4f594b565…, standard sha256:8e82772745ab…)
+gate-report: not-run-monitor OK — 2 checked (subject sha256:71b4f594b565…, standard sha256:eb7cc83a3c66…)
 
 openspec-proof: 128/258 requirements proven at the current head; ledger .guardrails/openspec-proof-ledger.json
 openspec-proof: no acceptance claim — the manifest carries no independent acceptance of its entries (the platform is agent-run: the audit role's sealed claim is the truth check) (1): __gap-manifest__
@@ -393,5 +393,5 @@ gate-report: work-branches OK — 1 checked; 1 open with a live claim, none land
 exit status 0
 
 python3 -B scripts/slice_ledger.py check
-gate-report: claim-ledger OK — 49 checked; 0 finding(s); tip 80c7e66a0a7e
+gate-report: claim-ledger OK — 49 checked; 0 finding(s); tip 0b24df63bf60
 exit status 0
