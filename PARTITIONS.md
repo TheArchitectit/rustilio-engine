@@ -11,7 +11,7 @@
 | PT-0007 | SL-0010 | P3.1b Measurement cells and review | proposed |  |  |  |  |
 | PT-0008 | SL-0012 | P3.2b Physical occupancy and counters | proposed |  |  |  |  |
 | PT-0009 | SL-0013 | P4.1 Checked descriptors and layout | accepted | writer-p41a-acceptance-2026-12-28 |  | 2026-12-28T03:17:54Z |  |
-| PT-0010 | SL-0013 | P4.1 Quant kernels and bounded scratch | proposed |  |  |  |  |
+| PT-0010 | SL-0013 | P4.1 Quant kernels and bounded scratch | claimed | pt0010-writer |  | 2026-12-28T04:15:16Z |  |
 | PT-0011 | SL-0014 | P4.2 Tier plan and routing | proposed |  |  |  |  |
 | PT-0012 | SL-0014 | P4.2 Row gathers and amplification | proposed |  |  |  |  |
 | PT-0013 | SL-0014 | P4.2 Cancellation, spill and fallback | proposed |  |  |  | PT-0011, PT-0012 |
