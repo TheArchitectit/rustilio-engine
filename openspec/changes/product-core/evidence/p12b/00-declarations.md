@@ -106,3 +106,38 @@ read through the container reader is inside this authorization.
 - A pass here is CPU evidence of agreement between two paths on one
   artifact. It is not a device result, a performance result or a quality
   result, and it does not change workload contract WC-03's recorded result.
+
+## Entry of 2026-12-28, after the oracle result
+
+This entry is written after a result was seen, and it changes no number above.
+It records one limit of this partition and the decision taken about it.
+
+The oracle's token stream equals the recorded reference on the six cases S-1 to
+S-6 at every teacher-forced position, with the pinned stop token and stop
+reason. It fails case T-20 at 2 of its 57 positions: at position 7 and at
+position 53 the largest logit of the oracle names another token than the
+pinned one. At both positions the pinned token is the oracle's second choice,
+behind by a lead of 0.048 and of 0.222 logits. The explanation offered is an
+inference from reading the reference: the reference rounds each activation
+block to an 8-bit type before a quantized product and the oracle multiplies
+exact F32 values. The reference holds no logits, so the inference is not
+tested here, and the oracle's arithmetic is not changed to test it.
+
+The decision, taken by the lead on 2026-12-28:
+
+- T-20 is recorded as a failed case of the oracle. It is not relabelled and it
+  is not retried under another setting.
+- The pin file holds the oracle's logit digests for S-1 to S-6 only. No logit
+  of the T-20 stream is recorded as the oracle's, and the runtime is compared
+  on S-1 to S-6 only.
+- The gated oracle test reports T-20 as failed at every run and leaves its
+  slots empty.
+- LC-4096 is recorded as not run. The measured cost is about 0.415 seconds
+  per evaluated token; the estimated cost of one run of LC-4096 is about 57
+  minutes, which is an estimate from the other cases and not a measurement.
+
+What this means for the partition: the oracle is anchored to the reference on
+six of the seven runnable cases. A pass of the runtime against the oracle is
+agreement on those six. Whether the two T-20 positions come from activation
+rounding in the reference or from a defect in the oracle is open, and it is
+a limit of this partition's evidence, not a property of the model.
