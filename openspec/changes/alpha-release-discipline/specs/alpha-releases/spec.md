@@ -413,6 +413,27 @@ It SHALL NOT create a tag, cut a release, dispatch a workflow, access the networ
 | --- | --- | --- | --- |
 | alpha-release-discipline-24 | PARTIAL | `scripts/check-release.py` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
 
+### Requirement: Current README history is latest-only at every release cut
+<!-- id: alpha-release-discipline-25 -->
+
+At every release cut, older per-release README sections SHALL be removed before candidate validation. At committed HEAD, in both default and candidate modes, the gate SHALL reject every visible level-2 heading exactly matching `v0.1.0-alpha.N` and name each offending heading and line, preserving the single `## Latest alpha:` record plus `## Release history` pointer convention. The rejection SHALL apply only to current HEAD and SHALL NOT rewrite or retroactively invalidate historical tag snapshots.
+
+#### Scenario: accumulated history at committed HEAD
+- **WHEN** committed HEAD contains a visible `## v0.1.0-alpha.N` section alongside the latest record
+- **THEN** default mode blocks and names the legacy heading and its line before a new tag can be validated
+
+#### Scenario: accumulated history in a release candidate
+- **WHEN** candidate mode evaluates committed HEAD with an older per-release section still present
+- **THEN** the candidate is refused until that section is removed, while the single latest record and Release history pointer pass
+
+#### Scenario: examples are not release history
+- **WHEN** a legacy-looking heading occurs only inside a fenced code block or HTML comment
+- **THEN** it is not treated as a visible accumulated release section
+
+#### Scenario: immutable historical layout
+- **WHEN** an existing valid historical tag contains old per-release sections but current HEAD is latest-only
+- **THEN** the historical tag remains readable and a clean later candidate can pass without moving or rewriting the tag
+
 ### Requirement: The local gate wiring calls the release gate first
 <!-- id: alpha-release-discipline-05 -->
 

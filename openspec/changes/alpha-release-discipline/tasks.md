@@ -37,6 +37,7 @@ This queue defines `scripts/check-release.py`, `scripts/release-policy.json`, `t
 - [ ] 5.2 Require the two plain lines `Changed: ...` then `Verify: ...`, separated by a blank line so Markdown renders them separately, with no other field shape. Evidence: fixture with valid lines, with missing or reordered lines, and with decorated fields.
 - [ ] 5.3 Require the section to change against the first parent and to differ from the previous release's section. Evidence: fixtures for unchanged, version-only and recycled summaries.
 - [ ] 5.4 Reject placeholders and cosmetic edits and print that human review is still required. Evidence: placeholder fixture blocks; a valid fixture prints the human-review notice.
+- [ ] 5.5 At every release cut, remove older visible `## v0.1.0-alpha.N` sections before candidate validation; reject them with heading and line details at committed HEAD in default and candidate modes, ignore fenced/commented examples, and leave historical tags unchanged. Evidence: `tests/test_release.py` latest-only default/candidate, clean-layout, hidden-example and immutable-history fixtures at a reviewed committed HEAD.
 
 ## F — Candidate preview
 

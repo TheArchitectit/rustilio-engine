@@ -20,6 +20,8 @@ Run `python3 -B scripts/check-release.py` to see the current count and next tag.
 
 ## Write the README release record
 
+At every release cut, before candidate validation, remove every older per-release section headed `## v0.1.0-alpha.N`. Keep exactly one `## Latest alpha:` record and the `## Release history` pointer to the immutable tags. The committed-HEAD and candidate checks reject accumulated legacy sections; they do not rewrite or retroactively invalidate historical tags.
+
 On the commit you intend to tag, add exactly one heading `## Latest alpha: v0.1.0-alpha.N` and exactly two plain lines. Leave a blank line between them so Markdown renders them as separate lines:
 
 ```markdown
@@ -74,7 +76,7 @@ Expect a pass with `count=0` and `latest=v0.1.0-alpha.N`. Confirm the tag is in 
 - **Shallow history or missing base.** Fetch full history and tags; do not fake the base.
 - **Count at the limit.** The open window has reached `max_changes` with no validated release. Finish the reviewed release record and tag it under authorization, or reduce the change set.
 - **Tag gap, duplicate or out-of-order.** Fix the tag sequence under maintainer review; do not silently retag an older commit.
-- **README failure.** Fix the heading or the two plain lines. Do not add a second heading or decorative fields.
+- **README failure.** Fix the heading or the two plain lines, and remove any accumulated `## v0.1.0-alpha.N` sections named with their line numbers. Do not add a second latest-release heading or decorative fields.
 - **Prevention failure.** Fix the named local regression test or its registry evidence in a reviewed change. Never delete, skip or weaken a named test to get green. The static workflow regression blocks any `.yml` or `.yaml` under `.github/workflows/` that carries the `cuda-nvdriver` basename or an `nvdriver` / `nvidia_rs` / GPU-lane marker, whatever its trigger; a relocated `.yml.disabled` template and unrelated CI are allowed.
 
 The gate never rewrites history to hide an overrun. An open window or a candidate at or above the limit is refused, not warned; only a window already closed by a validated tag, which cannot be rewritten, is recorded as a labelled overdue-recovery notice.

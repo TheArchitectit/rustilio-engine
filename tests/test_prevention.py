@@ -329,6 +329,23 @@ class ProcessRuleTests(unittest.TestCase):
         self.assertIn("write the file first, then every fix assertion re-reads the file from disk", self.rules)
         self.assertIn("An in-memory assertion is not a verification", self.rules)
 
+class ReleaseReadmeTests(unittest.TestCase):
+    def test_latest_only_cadence_regressions(self):
+        """Execute the black-box default/candidate and immutable-history cases."""
+        names = (
+            "test_default_rejects_accumulated_release_sections",
+            "test_candidate_rejects_accumulated_release_sections",
+            "test_latest_only_layout_and_history_pointer_pass",
+            "test_fenced_and_commented_legacy_headings_are_ignored",
+            "test_historical_tag_with_legacy_sections_allows_clean_candidate",
+        )
+        proc = subprocess.run(
+            [sys.executable, "-B", "tests/test_release.py",
+             *(f"TestReadmeValidation.{name}" for name in names)],
+            cwd=ROOT, capture_output=True, text=True, timeout=120)
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+
+
 class PreventionRegressionTests(unittest.TestCase):
     def test_no_driver_marked_workflow_under_actions(self):
         violations = scan_driver_workflows(ROOT)

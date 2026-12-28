@@ -172,7 +172,7 @@ Verify: Run `bash scripts/check-local.sh` and the tagged `python3 -B scripts/che
 
 ## Release history
 
-Only the latest release record stays in this README. Older records live in the `README.md` at each immutable alpha tag; browse them on [Releases](https://github.com/TheArchitectit/rustilio-engine/releases) or the [tags list](https://github.com/TheArchitectit/rustilio-engine/tags).
+Only the latest release record stays in this README. Older records live in the `README.md` at each immutable alpha tag; browse them on the [tags list](https://github.com/TheArchitectit/rustilio-engine/tags).
 
 ## License
 
