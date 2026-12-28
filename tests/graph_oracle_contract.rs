@@ -392,7 +392,7 @@ fn the_report_locates_the_largest_difference() {
     let actual = [1.0, -difference, 0.0, difference];
     let report = compare_logits(&reference, &actual, WC03_TOLERANCE).unwrap();
     assert!(report.passes);
-    assert_eq!(report.max_abs_diff, difference);
+    assert_eq!(report.max_abs_diff, f64::from(difference));
     assert_eq!(report.max_abs_diff_at, 1);
 }
 
