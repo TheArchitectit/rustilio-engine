@@ -157,6 +157,13 @@ before editing. A nonzero exit means stop. Keep the claim handle in this checkou
 use public session labels, heartbeat daily and include `Slice: SL-nnnn` in commits.
 Parent aliases are integration claims, not a substitute for PT checkout.
 
+Equivalent shell entry point (use one checkout method, not both):
+
+```text
+Before changing anything for a slice:
+  bash scripts/claim-set.sh PT-nnnn --agent <session-id> --slug <slug>
+```
+
 Never leave a commit local-only. Push the work branch, verify its exact SHA, submit
 with `check-in` and obtain independent review. The lead uses
 `bash scripts/finish-work.sh work/<slug> <reviewed-full-sha>` after checks to land
