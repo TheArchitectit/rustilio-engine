@@ -138,7 +138,8 @@ puts one, which is P6.2a after the one-model P6.1. Two constraints travel with
 the candidates and are binding if either is ever picked: Bienenelfe-Mini is
 research-only on its model card and must not be shipped in anything, and the
 publisher's MiniCPM5 GGUF conversions need their own identity and parity check
-(their BF16 GGUF matched the native checkpoint at 387/589 sampled positions).
+(a third party, Atomic Chat, reports its own BF16 GGUF matched the native
+checkpoint at 387/589 sampled positions; the publisher's files were not measured).
 No slice, task, requirement text, gate or work authorization is created by this
 note, and no model run, download or adapter work is authorized by it. The
 active test remains the staged Qwen3.8 2B Q6_K path.
