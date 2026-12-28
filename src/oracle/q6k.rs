@@ -358,9 +358,10 @@ mod tests {
 
         // A part holds its own rows and nothing of the rows around them.
         let part = dense.part(1, 1).expect("the second row");
-        part.times(&[2.0, 2.0, 4.0], &mut dense_out, 1)
+        let mut part_out = vec![0.0; 1];
+        part.times(&[2.0, 2.0, 4.0], &mut part_out, 1)
             .expect("shapes agree");
-        assert_eq!(dense_out, vec![0.0]);
+        assert_eq!(part_out, vec![0.0]);
         assert!(dense.part(1, 2).is_err());
     }
 }
