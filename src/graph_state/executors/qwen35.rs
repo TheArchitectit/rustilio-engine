@@ -402,7 +402,7 @@ impl Dims {
     fn check(&self) -> std::result::Result<(), FamilyError> {
         let unusable =
             |key: &'static str, requires: &'static str| metadata(key, UNUSABLE, requires);
-        if self.heads % self.kv_heads != 0 {
+        if !self.heads.is_multiple_of(self.kv_heads) {
             return Err(unusable(
                 HEAD_COUNT,
                 "a whole multiple of the key and value head count",
@@ -954,8 +954,8 @@ impl FamilyExecutor for Qwen35 {
                 state.consumed
             )));
         }
-        for position in state.consumed..tokens.len() {
-            self.token(graph, state, tokens[position], position)?;
+        for (position, &token) in tokens.iter().enumerate().skip(state.consumed) {
+            self.token(graph, state, token, position)?;
         }
         state.consumed = tokens.len();
         let normed = graph.scale(OUTPUT_NORM, &rms_norm(&state.hidden, self.dims.eps))?;
@@ -1268,7 +1268,8 @@ fn embedding_row(
     }
     let bytes = tensor.bytes();
     let row_blocks = hidden / QK;
-    for (block, values) in out.chunks_exact_mut(QK).enumerate() {
+    let (blocks, _) = out.as_chunks_mut::<QK>();
+    for (block, values) in blocks.iter_mut().enumerate() {
         let at = (token as usize * row_blocks + block) * Q6K_BLOCK_BYTES;
         let stored = bytes.get(at..at + Q6K_BLOCK_BYTES).ok_or_else(|| {
             GraphError::Backend(format!(
