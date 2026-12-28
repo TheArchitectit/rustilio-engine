@@ -15,7 +15,7 @@
 - [ ] 1.2a.2 Declare operator dtype/layout/shape/backend capabilities and match each tensor before execution with a typed refusal for unsupported combinations.
 - [ ] 1.2a.3 Apply the P3.2a resource contract at admission and reject an over-budget load before allocation.
 
-## P1.2b — independent oracle and two graphs
+## P1.2b — independent oracle, then cumulative model support
 - [ ] 1.2b.1 Build a CPU oracle on a separate path that runs the same artifact with pinned inputs, exact expected token streams, stops and EOS, and a logit tolerance recorded before the run.
-- [ ] 1.2b.2 Qualify the primary hybrid SSM + attention + sparse FFN graph state against the oracle when authorized.
-- [ ] 1.2b.3 Qualify the contrast dense-windowed or loop/SWA graph through the same contracts; record any family branch, token/stop/EOS mismatch or logit-tolerance change as a failed qualification.
+- [ ] 1.2b.2 Qualify the Phase 1 owned Qwen3.8 2B Q6_K graph against the oracle when authorized, including its supported state and operator set.
+- [ ] 1.2b.3 Qualify each later model's graph through the same contracts as its own phase starts; record any family branch, token/stop/EOS mismatch or logit-tolerance change as a failed qualification.
