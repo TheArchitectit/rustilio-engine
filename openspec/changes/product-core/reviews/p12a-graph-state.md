@@ -85,8 +85,32 @@ are corrected at
 `a920b6704ca06c7d57db73390ad7d02db993fccd`, which changes no source or test
 file. Two findings are closed as stated limits, not as changes: `step_tokens`
 still derives no term, and the limiting term is still the largest term. The
-record says both, and the record lists four further limits that the review
+record says both, and the record lists five further limits that the review
 brought to light.
+
+### Round 4, the second look, at `e8e2621`
+
+The reviewer answered each of the thirteen findings: eleven are closed and two
+are stated as limits. It found no defect that the code changes introduced. It
+reported five findings, all LOW and all on the record:
+
+- **A.** This note wrote the second look's result before there was one.
+- **B.** The record named four code commits where there were five.
+- **C.** This note said the record lists four further limits. It lists five.
+- **D.** The record said two reviews where this note records more.
+- **E.** The traceability map still called the independent review pending.
+
+It also made one observation and did not count it as a finding: a plan whose
+output or scratch term is too small for its primary tensor passed `prepare`
+and its weight bytes were read, and every session then failed at its first
+step. Both checks now run in `prepare`, after closure and before the first
+read, with a typed refusal.
+
+The battery passes at
+`aeed26eec49d06a6b6eb960138da5a7f6d3ff67f`. The five findings are closed at
+`d09993d2b210278c1a524fbe46482ca181110ec8` and in this note; neither commit
+changes a source or test file. The reviewer's verdict on them is recorded
+with the acceptance on the claim ledger.
 
 ## What the reviews do not cover
 
