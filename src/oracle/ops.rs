@@ -235,25 +235,34 @@ mod tests {
 
     #[test]
     fn a_delta_rule_output_is_scaled_by_the_root_of_the_state_size() {
-        // A zero state of two values, k = [1, 0], v = [4, 9], q = [1, 0],
+        // A zero state of two values, k = [1, 2], v = [4, 9], q = [1, 0],
         // beta 1, no decay.
         //   read:   0 and 0
         //   delta:  4 and 9
-        //   write:  S[0][0] = 4, S[0][1] = 9, the other values 0; by
-        //           column: [4, 0] then [9, 0]
-        //   output: column 0 against q is 4, column 1 is 0; each is divided
-        //           by sqrt(2)
+        //   write:  S[i][j] += k[i] * delta[j]: S[0] = [4, 9], S[1] = [8, 18];
+        //           by column: [4, 8] then [9, 18]
+        //   output: S^T q for q = [1, 0] is row 0 of S, [4, 9]; each value is
+        //           divided by sqrt(2)
         let mut state = vec![0.0; 4];
-        let out = delta_step(&mut state, &[1.0, 0.0], &[4.0, 9.0], &[1.0, 0.0], 1.0, 1.0);
-        assert_eq!(state, vec![4.0, 0.0, 9.0, 0.0]);
+        let out = delta_step(&mut state, &[1.0, 2.0], &[4.0, 9.0], &[1.0, 0.0], 1.0, 1.0);
+        assert_eq!(state, vec![4.0, 8.0, 9.0, 18.0]);
+        // A product with 1 / sqrt(2) may differ from a division by sqrt(2)
+        // in its last bit, so the values are compared with a tolerance.
         let root = 2.0_f32.sqrt();
-        assert_eq!(out, vec![4.0 / root, 0.0]);
-        assert!(out[0] < 4.0);
-        // Reading the same state with k and v zero and q = [1, 1]: nothing
-        // is written; column 0 reads 4 + 0, column 1 reads 9 + 0.
-        let out = delta_step(&mut state, &[0.0, 0.0], &[0.0, 0.0], &[1.0, 1.0], 1.0, 1.0);
-        assert_eq!(state, vec![4.0, 0.0, 9.0, 0.0]);
-        assert_eq!(out, vec![4.0 / root, 9.0 / root]);
+        near(&out, &[4.0 / root, 9.0 / root]);
+        // The same state read with q = [0, 1] is row 1 of S, [8, 18]. With k
+        // and v zero nothing is written, whatever the read returns.
+        let out = delta_step(&mut state, &[0.0, 0.0], &[0.0, 0.0], &[0.0, 1.0], 1.0, 1.0);
+        assert_eq!(state, vec![4.0, 8.0, 9.0, 18.0]);
+        near(&out, &[8.0 / root, 18.0 / root]);
+    }
+
+    /// Two vectors agree to within `1e-6` per value.
+    fn near(found: &[f32], expected: &[f32]) {
+        assert_eq!(found.len(), expected.len());
+        for (&value, &wanted) in found.iter().zip(expected) {
+            assert!((value - wanted).abs() < 1e-6, "{value} against {wanted}");
+        }
     }
 
     #[test]
