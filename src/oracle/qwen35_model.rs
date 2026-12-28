@@ -375,15 +375,19 @@ impl Reader<'_> {
             DType::Q6K => Matrix::q6k(rows, cols, bytes),
             DType::F32 => {
                 let values = bytes
-                    .chunks_exact(4)
-                    .map(|four| f32::from_le_bytes([four[0], four[1], four[2], four[3]]))
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|four| f32::from_le_bytes(*four))
                     .collect();
                 Matrix::f32(rows, cols, values)
             }
             DType::F16 => {
                 let values = bytes
-                    .chunks_exact(2)
-                    .map(|two| f16_to_f32(u16::from_le_bytes([two[0], two[1]])))
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|two| f16_to_f32(u16::from_le_bytes(*two)))
                     .collect();
                 Matrix::f32(rows, cols, values)
             }
