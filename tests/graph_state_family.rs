@@ -143,17 +143,21 @@ fn a_graph_no_family_takes_is_refused_by_prepare_naming_the_reason() {
         &primary_plan("bias", &[F32_VECTOR_OP]),
         &budget(),
     ));
-    assert!(matches!(
-        &error,
-        GraphError::Family(FamilyError::Tensor {
-            family: FamilyId::Bigram,
-            tensor,
-            dtype: DType::F32,
-            shape,
-            requires,
-        }) if tensor.as_str() == "bias" && shape.as_slice() == &[4]
-    ));
-    assert_eq!(requires, "an F32 matrix with one row per vocabulary entry");
+    let GraphError::Family(FamilyError::Tensor {
+        family,
+        tensor,
+        dtype,
+        shape,
+        requires,
+    }) = &error
+    else {
+        panic!("unexpected error: {error}")
+    };
+    assert_eq!(*family, FamilyId::Bigram);
+    assert_eq!(tensor.as_str(), "bias");
+    assert_eq!(*dtype, DType::F32);
+    assert_eq!(shape.as_slice(), &[4]);
+    assert_eq!(*requires, "an F32 matrix with one row per vocabulary entry");
     assert_eq!(
         error.to_string(),
         "family bigram does not take the graph: tensor bias is stored as F32 [4], but the family requires an F32 matrix with one row per vocabulary entry"
@@ -333,12 +337,12 @@ fn two_interleaved_sessions_keep_their_own_state_through_the_seam() {
     let mut got_b: Vec<u32> = Vec::new();
     for _ in 0..8 {
         let next_a = rustilio_engine::greedy_id(&logits_a, VOCAB).unwrap();
-        if next_a != fixtures::EOS {
+        if next_a != EOS {
             got_a.push(next_a);
             logits_a = a.step(next_a).unwrap();
         }
         let next_b = rustilio_engine::greedy_id(&logits_b, VOCAB).unwrap();
-        if next_b != fixtures::EOS {
+        if next_b != EOS {
             got_b.push(next_b);
             logits_b = b.step(next_b).unwrap();
         }
