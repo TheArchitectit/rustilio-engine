@@ -10,6 +10,8 @@ compile_error!(
     "unsupported pairing: the `cuda` feature is supported only on target_os = \"linux\"; \
      `cuda_soname` and `nvrtc_compat` depend on glibc loader symbols (RTLD_NEXT, dlsym, dladdr)"
 );
+#[cfg(unix)]
+pub mod artifact;
 pub mod driver;
 pub mod fixtures;
 #[cfg(feature = "gguf")]

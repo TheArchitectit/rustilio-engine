@@ -13,6 +13,10 @@ Before an artifact is admitted, the engine SHALL validate its manifest, tensor t
 - **WHEN** a reopen resolves to a different inode, a shard is missing, or coverage is partial
 - **THEN** ingest fails closed, no artifact is registered, and a partial set is never reported as a complete base
 
+#### Scenario: Duplicate or conflicting shards
+- **WHEN** two offered shards declare the same index, an index outside the declared count, or the same tensor name with a different dtype, shape, offset or span
+- **THEN** the join fails with the shard indexes and both facts, and no tensor from that set is admitted
+
 #### Closure
 
 | Requirement | State | Implementation | Verification |
