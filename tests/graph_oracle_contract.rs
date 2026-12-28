@@ -385,11 +385,14 @@ fn the_largest_logit_must_be_at_the_same_token() {
 fn the_report_locates_the_largest_difference() {
     // The largest logit is the same token in both vectors, so the only
     // reason to fail would be a difference outside the bound.
+    // The difference is a power of two, so the value the report holds is the
+    // value written here and not a rounding of it.
+    let difference = 1.0 / 1024.0;
     let reference = [1.0, 0.0, 0.0, 0.0];
-    let actual = [1.0, -1e-5, 0.0, 1e-5];
+    let actual = [1.0, -difference, 0.0, difference];
     let report = compare_logits(&reference, &actual, WC03_TOLERANCE).unwrap();
     assert!(report.passes);
-    assert_eq!(report.max_abs_diff, 1e-5);
+    assert_eq!(report.max_abs_diff, difference);
     assert_eq!(report.max_abs_diff_at, 1);
 }
 
