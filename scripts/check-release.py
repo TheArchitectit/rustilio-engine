@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# spec: alpha-release-discipline-06, alpha-release-discipline-07, alpha-release-discipline-08, alpha-release-discipline-09, alpha-release-discipline-10, alpha-release-discipline-11, alpha-release-discipline-12, alpha-release-discipline-13, alpha-release-discipline-14, alpha-release-discipline-15, alpha-release-discipline-16, alpha-release-discipline-17, alpha-release-discipline-18, alpha-release-discipline-19, alpha-release-discipline-20, alpha-release-discipline-21, alpha-release-discipline-24
+# spec: alpha-release-discipline-06, alpha-release-discipline-07, alpha-release-discipline-08, alpha-release-discipline-09, alpha-release-discipline-10, alpha-release-discipline-11, alpha-release-discipline-12, alpha-release-discipline-13, alpha-release-discipline-14, alpha-release-discipline-15, alpha-release-discipline-16, alpha-release-discipline-17, alpha-release-discipline-18, alpha-release-discipline-19, alpha-release-discipline-20, alpha-release-discipline-21, alpha-release-discipline-24, alpha-release-discipline-25
 """Offline alpha release cadence gate: local, read-only, stdlib plus Git.
 
 Measures substantive first-parent changes after the fixed alpha base, validates
@@ -377,6 +377,12 @@ def main(argv):
     ctx = Context(root, head, revs)
     if ctx.readme(head) is None:
         raise Gate("README.md is missing at HEAD; a release tree must carry it", 1)
+    legacy = rn.legacy_release_headings(ctx.readme(head))
+    if legacy:
+        detail = ", ".join(f"{title} at line {line}" for title, line in legacy)
+        raise Gate("HEAD README contains accumulated per-release history: " + detail
+                   + "; remove every legacy '## v0.1.0-alpha.N' section and keep only "
+                   "the Latest alpha record plus the Release history pointer", 1)
     releases = audit_releases(ctx, discover_tags(ctx))
     count, total, excluded = window_counts(ctx, releases)
     latest = releases[-1].tag if releases else None

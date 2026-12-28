@@ -469,6 +469,80 @@ class TestReadmeValidation(GateCase):
         self.assertFail(self.fx.run("--candidate", "v0.1.0-alpha.1"),
                         "README.md is missing")
 
+    def test_default_rejects_accumulated_release_sections(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.fx.change("src/two.txt")
+        self.fx.write("README.md", NOTE.format(
+            tag="v0.1.0-alpha.1",
+            changed="Add the first substantive fixture change and its release note.",
+            verify=VERIFY) + "\n## v0.1.0-alpha.1\n\nOld release details.\n")
+        self.fx.commit("accumulate old release section", "README.md")
+        self.assertFail(self.fx.run(), "accumulated per-release history",
+                        "v0.1.0-alpha.1 at line")
+
+    def test_candidate_rejects_accumulated_release_sections(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.fx.change("src/two.txt")
+        self.fx.write("README.md", NOTE.format(
+            tag="v0.1.0-alpha.2",
+            changed="Add the second substantive fixture change and prune old history.",
+            verify=VERIFY) + "\n## Release history\n\nSee immutable tags.\n\n"
+                      "## v0.1.0-alpha.1\n\nOld release details.\n")
+        self.fx.commit("candidate with old release section", "README.md")
+        self.assertFail(self.fx.run("--candidate", "v0.1.0-alpha.2"),
+                        "accumulated per-release history", "v0.1.0-alpha.1 at line")
+
+    def test_latest_only_layout_and_history_pointer_pass(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.fx.change("src/two.txt")
+        self.fx.write("README.md", NOTE.format(
+            tag="v0.1.0-alpha.2",
+            changed="Add the second substantive fixture change and latest-only history.",
+            verify=VERIFY) + "\n## Release history\n\nOlder records live at immutable tags.\n")
+        self.fx.commit("latest-only candidate", "README.md")
+        self.assertPass(self.fx.run("--candidate", "v0.1.0-alpha.2"))
+        self.fx.tag("v0.1.0-alpha.2")
+        self.assertPass(self.fx.run())
+
+    def test_fenced_and_commented_legacy_headings_are_ignored(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.write("README.md", NOTE.format(
+            tag="v0.1.0-alpha.1",
+            changed="Add the first substantive fixture change and its release note.",
+            verify=VERIFY) + "\n## Release history\n\n```markdown\n"
+                      "## v0.1.0-alpha.9\n```\n\n<!--\n## v0.1.0-alpha.8\n-->\n")
+        self.fx.commit("legacy heading examples", "README.md")
+        self.assertPass(self.fx.run("--candidate", "v0.1.0-alpha.1"))
+        self.fx.tag("v0.1.0-alpha.1")
+        self.assertPass(self.fx.run())
+
+    def test_historical_tag_with_legacy_sections_allows_clean_candidate(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.write("README.md", NOTE.format(
+            tag="v0.1.0-alpha.1",
+            changed="Add the first substantive fixture change and its release note.",
+            verify=VERIFY) + "\n## v0.1.0-alpha.1\n\nHistorical details stay immutable.\n")
+        self.fx.commit("historical layout", "README.md")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.fx.change("src/two.txt")
+        self.fx.write("README.md", NOTE.format(
+            tag="v0.1.0-alpha.2",
+            changed="Add the second substantive fixture change and clean current history.",
+            verify=VERIFY) + "\n## Release history\n\nOlder records live at immutable tags.\n")
+        self.fx.commit("clean current candidate", "README.md")
+        self.assertPass(self.fx.run("--candidate", "v0.1.0-alpha.2"))
+        tagged = self.fx.git("rev-parse", "v0.1.0-alpha.1^{commit}")
+        self.fx.tag("v0.1.0-alpha.2")
+        self.assertPass(self.fx.run())
+        self.assertEqual(self.fx.git("rev-parse", "v0.1.0-alpha.1^{commit}").stdout,
+                         tagged.stdout)
+
 
 class TestTagsAndCandidates(GateCase):
     def test_annotated_tag_passes(self) -> None:

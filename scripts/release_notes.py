@@ -26,6 +26,7 @@ SEMVER = re.compile(
     r"(?<![0-9A-Za-z])v?\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?(?![0-9A-Za-z])")
 WORD = re.compile(r"[A-Za-z0-9]+")
 SEMVER_TOKEN = "0semver0"
+LEGACY_RELEASE = re.compile(r"v0\.1\.0-alpha\.[1-9][0-9]*")
 # Words that carry no content on their own; a summary made only of these plus a
 # version is a version-bump template, not a recorded change.
 FILLER = {"bump", "bumped", "version", "versions", "the", "a", "an"}
@@ -105,6 +106,12 @@ def note_headings(text):
     """Visible level-2 headings that begin with the release-note prefix."""
     return [(lvl, title, idx) for lvl, title, idx in _scan(text)[2]
             if lvl == 2 and title.startswith(PREFIX)]
+
+
+def legacy_release_headings(text):
+    """Visible old per-release headings as (title, one-based line number)."""
+    return [(title, idx + 1) for level, title, idx in _scan(text)[2]
+            if level == 2 and LEGACY_RELEASE.fullmatch(title)]
 
 
 def _extract(text, expected):

@@ -195,8 +195,12 @@ The README is a standing deliverable, not a one-time write. Two rules:
    reference-check lines to the measured state of that window — what ran, what
    failed, what is measured. The release note's README summary is mandatory
    (the alpha-releases requirement), and the cut and the README update land in
-   the same commit. README and documentation-only updates also land from a short-lived
-   work branch (no pull request required).
+   the same commit. Before candidate validation, remove every older
+   `## v0.1.0-alpha.N` section: only the latest record and the Release history
+   pointer remain, and `scripts/check-release.py` rejects accumulated sections
+   at HEAD and in candidate mode without rewriting historical tags. README and
+   documentation-only updates also land from a short-lived work branch (no pull
+   request required).
 2. **At every measured milestone** (a contract execution, a device-cell result,
    a portfolio measurement), add a dated line to the README's status section
    before the milestone's evidence is cited anywhere else. Claims stay scoped:
