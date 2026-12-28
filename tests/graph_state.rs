@@ -486,7 +486,10 @@ fn a_session_buffer_past_an_admitted_term_is_refused() {
             admitted_bytes: 16,
         })
     ));
-    assert_eq!(error.to_string(), "admission refused: a step needs 32 B under the output term, which admits 16 B");
+    assert_eq!(
+        error.to_string(),
+        "admission refused: a step needs 32 B under the output term, which admits 16 B"
+    );
     assert_eq!(file.held.bytes_read(), 0);
 
     // The step's one-hot input needs 16 B of scratch; the plan admits 8.
@@ -513,7 +516,10 @@ fn a_session_buffer_past_an_admitted_term_is_refused() {
     let error = refusal(prepare(&cpu, &file.held, &file.view, &unknown, &budget()));
     assert!(matches!(
         &error,
-        GraphError::Admission(AdmissionError::UnknownTerm { term: "scratch", .. })
+        GraphError::Admission(AdmissionError::UnknownTerm {
+            term: "scratch",
+            ..
+        })
     ));
     assert_eq!(file.held.bytes_read(), 0);
 }
