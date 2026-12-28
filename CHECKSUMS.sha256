@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-28T15:23:55Z
+# DevGate release checksums — generated 2026-12-28T15:34:08Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
@@ -96,7 +96,7 @@ ab293c90aa28d26cad05317b1e57ec86ff9fdd89d8b6357f183129698835bc83  scripts/qwen36
 5591ab53c4c28b999510b2debdf8c69297f0257160cc8bd87af9f4472455e411  scripts/qwen36-head-oracle.py
 837eadfe7ec97e0ae26d7c34b59b9e866c31bb20d75c323358a5d5a38441c53c  scripts/qwen36-operators-oracle.py
 e7609355e103046274db9e49b093f1bc226173271c2b52ad0d521c3d4e10d25a  scripts/qwen36-stack-oracle.py
-87a0ee362de1caa12ec8e64552fb576d96e68a17062d4a83bb2768100dc14b83  scripts/rebuild.py
+288eb81647938dd8374c4fd70ec9a365d4a8b9c8cad880d6f55cf89c06b0eb1c  scripts/rebuild.py
 b4a8d5022c51fbc9b976e745c878a16f12817b7a67ae8ddb5f7a8abfb2cfe8f9  scripts/release_notes.py
 9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957  scripts/run-aiggp-gates.sh
 502aacec0128c07fce3f0ee2bd82ab9ef5192e58bb63256f8f607cf084149142  scripts/slice_bridge.py
