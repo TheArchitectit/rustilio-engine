@@ -5,6 +5,15 @@
 //! shapes, relative offsets and stored byte lengths. This adapter validates
 //! those declarations and maps them into the same `ArtifactView` the GGUF
 //! adapter produces. It is not a loader: it never decodes a weight.
+//!
+//! **Trust boundary.** `NativeDirectory` is caller-supplied metadata. This
+//! adapter bounds every range against the held descriptor's length, rejects
+//! overlaps and re-checks fixed-width geometry, but it does not re-derive
+//! names, shapes or offsets from the bytes (a bare native file has no
+//! self-describing directory this module can parse). STRATA callers must use
+//! `from_strata`, which reads the real index under the native container's own
+//! section digests; a bare native file is admitted only from a directory the
+//! caller already parsed and checked.
 
 use super::{
     ArtifactAdapter, ArtifactView, DType, FileLabel, HeldArtifact, IngestError, LabelReport,

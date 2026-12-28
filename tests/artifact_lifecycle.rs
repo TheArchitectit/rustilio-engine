@@ -4,12 +4,13 @@
 #![cfg(unix)]
 
 use rustilio_engine::artifact::{
-    ArtifactAdapter, ArtifactStore, ArtifactView, CompanionManifest, CompanionPart, Completeness,
-    ComponentDecl, Coverage, DType, DependencyState, DescriptorStager, DigestState, EvidenceState,
-    FileIdentity, FileLabel, GgufAdapter, HeldArtifact, IngestError, LabelKind, LoadRequest,
-    MetaValue, NativeAdapter, NativeDirectory, NativeTensorDecl, Requirement, ShardDescriptor,
-    ShardSet, SidecarRef, StagedBytes, Stager, TensorBinding, TensorView, bind_companion,
-    check_bindings, check_labels, label_artifact,
+    AdmittedIdentity, ArtifactAdapter, ArtifactStore, ArtifactView, CandidateIdentity,
+    CompanionInput, CompanionManifest, CompanionPart, Completeness, ComponentDecl, Coverage, DType,
+    DependencyState, DescriptorStager, DigestState, EvidenceState, FileIdentity, FileLabel,
+    GgufAdapter, HeldArtifact, IngestError, LabelKind, LoadRequest, MetaValue, NativeAdapter,
+    NativeDirectory, NativeTensorDecl, PartRole, Requirement, ShardDescriptor, ShardInput,
+    ShardLoadRequest, ShardSet, SidecarRef, StagedBytes, Stager, TensorBinding, TensorView,
+    bind_companion, check_bindings, check_labels, label_artifact,
 };
 use sha2::{Digest, Sha256};
 use std::{
@@ -503,7 +504,7 @@ fn a_complete_set_records_whole_file_evidence_only_when_every_shard_is_digested(
 // ---------------------------------------------------------------------------
 
 #[test]
-fn candidate_labelling_reads_only_the_header_prefix() {
+fn candidate_labelling_reads_a_bounded_prefix_without_a_digest() {
     let dir = unique_dir("header-only");
     // One 1 MiB F32 tensor: the header is tiny, the body dominates the file.
     let bytes = gguf_bytes(
@@ -525,7 +526,7 @@ fn candidate_labelling_reads_only_the_header_prefix() {
     );
     assert!(
         held.bytes_read() < 256 * 1024,
-        "header inspection must not stream the body: {} bytes",
+        "the bounded prefix must not stream the whole body: {} bytes",
         held.bytes_read()
     );
     fs::remove_dir_all(&dir).unwrap();
@@ -738,21 +739,15 @@ fn gguf_and_native_adapters_produce_the_same_checked_view() {
     ];
     for (name, path, adapter) in adapters {
         let held = HeldArtifact::open(path).unwrap();
-        let request = LoadRequest {
-            name,
-            adapter,
-            bindings: &[],
-            components: &[],
-            budget: None,
-        };
+        let request = LoadRequest::single(name, adapter);
         store.load(&held, &request, &mut DescriptorStager).unwrap();
     }
     let gguf_prepared = store.published("gguf").unwrap();
-    assert_eq!(gguf_prepared.view().tensors, gguf_view.tensors);
+    assert_eq!(gguf_prepared.view().unwrap().tensors, gguf_view.tensors);
     assert_eq!(gguf_prepared.staged_len(), 48);
     assert_eq!(
-        gguf_prepared.view().tensors,
-        store.published("native").unwrap().view().tensors
+        gguf_prepared.view().unwrap().tensors,
+        store.published("native").unwrap().view().unwrap().tensors
     );
 
     fs::remove_dir_all(&dir).unwrap();
@@ -825,13 +820,7 @@ impl Stager for MutatingStager {
 }
 
 fn load_request<'a>(name: &'a str, adapter: &'a dyn ArtifactAdapter) -> LoadRequest<'a> {
-    LoadRequest {
-        name,
-        adapter,
-        bindings: &[],
-        components: &[],
-        budget: None,
-    }
+    LoadRequest::single(name, adapter)
 }
 
 #[test]
@@ -940,11 +929,8 @@ fn an_over_budget_load_is_refused_before_any_staging() {
         drops,
     };
     let request = LoadRequest {
-        name: "model",
-        adapter: &GgufAdapter,
-        bindings: &[],
-        components: &[],
         budget: Some(47),
+        ..LoadRequest::single("model", &GgufAdapter)
     };
     assert_eq!(
         store.load(&held, &request, &mut stager).unwrap_err(),
@@ -1003,11 +989,8 @@ fn an_absent_required_component_records_dependency_unknown_and_fails_closed() {
         drops: Arc::new(AtomicUsize::new(0)),
     };
     let request = LoadRequest {
-        name: "deepseek",
-        adapter: &GgufAdapter,
-        bindings: &[],
         components: &component_decls(),
-        budget: None,
+        ..LoadRequest::single("deepseek", &GgufAdapter)
     };
     assert_eq!(
         store
@@ -1040,7 +1023,6 @@ fn the_unproven_companion_set_is_not_a_base_and_is_never_scrap() {
     );
     let companion_path = write_file(&dir, "engram-set-F32.gguf", &bytes);
     let companion = read_view(&companion_path);
-    let decls = component_decls();
     let unproven = vec![ComponentDecl::new(
         "engram_embd",
         "engram_embd",
@@ -1056,11 +1038,8 @@ fn the_unproven_companion_set_is_not_a_base_and_is_never_scrap() {
 
     let held = HeldArtifact::open(&companion_path).unwrap();
     let request = LoadRequest {
-        name: "engram-set",
-        adapter: &GgufAdapter,
-        bindings: &[],
         components: &unproven,
-        budget: None,
+        ..LoadRequest::single("engram-set", &GgufAdapter)
     };
     let error = store
         .load(&held, &request, &mut DescriptorStager)
@@ -1074,7 +1053,7 @@ fn the_unproven_companion_set_is_not_a_base_and_is_never_scrap() {
     );
     assert!(store.published("engram-set").is_none());
 
-    // A proving manifest binds it by identity, index, name, shape and dtype.
+    // A one-part proving manifest still refuses a contradictory declaration.
     let bindings: Vec<TensorBinding> = companion
         .tensors
         .iter()
@@ -1082,36 +1061,14 @@ fn the_unproven_companion_set_is_not_a_base_and_is_never_scrap() {
         .collect();
     let manifest = CompanionManifest {
         base: base.identity.clone(),
-        components: vec!["engram_embd".to_owned()],
+        components: Vec::new(),
         parts: vec![CompanionPart {
             declared_index: 2,
             identity: companion.identity.clone(),
             tensors: bindings,
         }],
     };
-    let binding = store
-        .bind_companion(&base, "engram-set", &manifest)
-        .unwrap();
-    assert_eq!(binding.declared_index, 2);
-    let combined = base.with_companion(&binding).unwrap();
-    assert_eq!(combined.tensors.len(), base.tensors.len() + 2);
-    let base_components =
-        rustilio_engine::artifact::check_artifact(base.clone(), &decls).unwrap_err();
-    assert!(matches!(
-        base_components,
-        IngestError::MissingComponents { .. }
-    ));
-    let components = rustilio_engine::artifact::ComponentTable::resolve(
-        &decls,
-        base.tensors.iter().map(|tensor| tensor.name.as_str()),
-    )
-    .unwrap()
-    .bound(&binding.components)
-    .unwrap();
-    assert_eq!(components.dependency_state(), DependencyState::Complete);
-    assert_eq!(store.bindings().len(), 1);
-
-    // A contradictory manifest is refused rather than reinterpreted.
+    assert!(bind_companion(&base, &companion, &manifest).is_ok());
     let mut wrong = manifest.clone();
     wrong.parts[0].tensors[0].shape = vec![999];
     assert!(matches!(
@@ -1119,6 +1076,177 @@ fn the_unproven_companion_set_is_not_a_base_and_is_never_scrap() {
         IngestError::UnprovenCompanion { .. }
     ));
 
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+fn companion_decls(expected: &[u32]) -> Vec<ComponentDecl> {
+    vec![
+        ComponentDecl::new("engram_gate", "engram_gate", Requirement::Required),
+        ComponentDecl::new("engram_kv", "engram_kv", Requirement::Required),
+        ComponentDecl::new("engram_embd", "engram_embd", Requirement::Required)
+            .with_expected_parts(expected.iter().copied()),
+    ]
+}
+
+fn companion_manifest(base: &ArtifactView, parts: &[(u32, &ArtifactView)]) -> CompanionManifest {
+    CompanionManifest {
+        base: base.identity.clone(),
+        components: vec!["engram_embd".to_owned()],
+        parts: parts
+            .iter()
+            .map(|(index, view)| CompanionPart {
+                declared_index: *index,
+                identity: view.identity.clone(),
+                tensors: view
+                    .tensors
+                    .iter()
+                    .map(|tensor| {
+                        TensorBinding::new(tensor.name.clone(), tensor.dtype, tensor.shape.clone())
+                    })
+                    .collect(),
+            })
+            .collect(),
+    }
+}
+
+#[test]
+fn a_proven_multi_part_companion_is_admitted_as_one_identity() {
+    let dir = unique_dir("companion-admit");
+    let base = base_view(&dir);
+    let base_held = HeldArtifact::open(dir.join("base-F32.gguf")).unwrap();
+
+    let part1_bytes = gguf_bytes(
+        &[],
+        &[TensorSpec::f32(
+            "engram_embd.blk.1.weight",
+            &[2],
+            vec![1u8; 8],
+        )],
+    );
+    let part14_bytes = gguf_bytes(
+        &[],
+        &[TensorSpec::f32(
+            "engram_embd.blk.14.weight",
+            &[2],
+            vec![2u8; 8],
+        )],
+    );
+    let part1_path = write_file(&dir, "engram-part1-F32.gguf", &part1_bytes);
+    let part14_path = write_file(&dir, "engram-part14-F32.gguf", &part14_bytes);
+    let part1 = read_view(&part1_path);
+    let part14 = read_view(&part14_path);
+    let manifest = companion_manifest(&base, &[(1, &part1), (14, &part14)]);
+    let decls = companion_decls(&[1, 14]);
+    let held1 = HeldArtifact::open(&part1_path).unwrap();
+    let held14 = HeldArtifact::open(&part14_path).unwrap();
+    let inputs = [
+        CompanionInput {
+            declared_index: 1,
+            held: &held1,
+            adapter: &GgufAdapter,
+            expected_digest: None,
+        },
+        CompanionInput {
+            declared_index: 14,
+            held: &held14,
+            adapter: &GgufAdapter,
+            expected_digest: None,
+        },
+    ];
+    let request = LoadRequest {
+        components: &decls,
+        companions: &inputs,
+        companion_manifest: Some(&manifest),
+        ..LoadRequest::single("combined", &GgufAdapter)
+    };
+    let mut store = ArtifactStore::new();
+    let prepared = store
+        .load(&base_held, &request, &mut DescriptorStager)
+        .unwrap();
+
+    match prepared.identity() {
+        AdmittedIdentity::WithCompanion { base, companions } => {
+            assert_eq!(base.residency(), base_held.identity().residency());
+            assert_eq!(companions.len(), 2);
+            assert_eq!(
+                companions
+                    .iter()
+                    .map(|(index, identity)| (*index, identity.residency()))
+                    .collect::<Vec<_>>(),
+                vec![
+                    (1, held1.identity().residency()),
+                    (14, held14.identity().residency())
+                ]
+            );
+        }
+        other => panic!("expected a companion identity, got {other:?}"),
+    }
+    assert_eq!(prepared.parts().len(), 3);
+    assert_eq!(prepared.parts()[0].role, PartRole::Base);
+    assert_eq!(prepared.parts()[1].role, PartRole::Companion);
+    assert_eq!(prepared.parts()[1].declared_index, 1);
+    assert_eq!(prepared.parts()[2].declared_index, 14);
+    assert_eq!(
+        prepared.payload("engram_embd.blk.1.weight").unwrap(),
+        &[1u8; 8],
+        "the part-1 tensor is read from the part-1 file, not the base frame"
+    );
+    assert_eq!(
+        prepared.payload("engram_embd.blk.14.weight").unwrap(),
+        &[2u8; 8]
+    );
+    assert_eq!(prepared.payload("engram_gate.weight").unwrap(), &[7u8; 16]);
+    let (_, part) = prepared.tensor("engram_embd.blk.14.weight").unwrap();
+    assert_eq!(part.declared_index, 14);
+    assert_eq!(
+        prepared.components().dependency_state(),
+        DependencyState::Complete
+    );
+    assert_eq!(store.bindings().len(), 1);
+    assert!(store.published("combined").is_some());
+
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_companion_with_the_wrong_expected_index_is_refused() {
+    let dir = unique_dir("companion-index");
+    let base = base_view(&dir);
+    let base_held = HeldArtifact::open(dir.join("base-F32.gguf")).unwrap();
+    let bytes = gguf_bytes(
+        &[],
+        &[TensorSpec::f32(
+            "engram_embd.blk.1.weight",
+            &[2],
+            vec![1u8; 8],
+        )],
+    );
+    let path = write_file(&dir, "engram-part1-F32.gguf", &bytes);
+    let part = read_view(&path);
+    let manifest = companion_manifest(&base, &[(1, &part)]);
+    let decls = companion_decls(&[2]);
+    let held = HeldArtifact::open(&path).unwrap();
+    let inputs = [CompanionInput {
+        declared_index: 1,
+        held: &held,
+        adapter: &GgufAdapter,
+        expected_digest: None,
+    }];
+    let request = LoadRequest {
+        components: &decls,
+        companions: &inputs,
+        companion_manifest: Some(&manifest),
+        ..LoadRequest::single("bad-index", &GgufAdapter)
+    };
+    let mut store = ArtifactStore::new();
+    let error = store
+        .load(&base_held, &request, &mut DescriptorStager)
+        .unwrap_err();
+    assert!(
+        matches!(error, IngestError::UnprovenCompanion { ref detail } if detail.contains("expects parts")),
+        "{error:?}"
+    );
+    assert!(store.is_empty());
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -1133,11 +1261,8 @@ fn a_required_companion_with_no_manifest_fails_before_staging() {
         drops: Arc::new(AtomicUsize::new(0)),
     };
     let request = LoadRequest {
-        name: "base",
-        adapter: &GgufAdapter,
-        bindings: &[],
         components: &component_decls(),
-        budget: None,
+        ..LoadRequest::single("base", &GgufAdapter)
     };
     let held = HeldArtifact::open(dir.join("base-F32.gguf")).unwrap();
     let error = store.load(&held, &request, &mut stager).unwrap_err();
@@ -1208,5 +1333,428 @@ fn the_identity_tuple_is_stable_across_a_plain_reopen() {
     assert_eq!(first.identity().residency(), second.identity().residency());
     let identity: &FileIdentity = first.identity();
     assert!(identity.digest.hex().is_none());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+// ---------------------------------------------------------------------------
+// Fix-round regressions: F1, F2, F4, F5, F7
+// ---------------------------------------------------------------------------
+
+#[test]
+fn a_late_identity_bookkeeping_failure_does_not_publish() {
+    use std::os::unix::fs::FileExt;
+
+    let dir = unique_dir("late-identity");
+    let bytes = gguf_bytes(&[], &[simple_f32_tensor("a")]);
+    let path = write_file(&dir, "model-F32.gguf", &bytes);
+    let first = HeldArtifact::open(&path).unwrap();
+    let mut store = ArtifactStore::new();
+    store
+        .load(
+            &first,
+            &load_request("first", &GgufAdapter),
+            &mut DescriptorStager,
+        )
+        .unwrap();
+    assert!(store.published("first").is_some());
+
+    // Rewrite in place with the same length and restore mtime. The ctime
+    // necessarily changes; the second load stages successfully and only fails
+    // at the final identity bookkeeping.
+    let original_mtime = first.identity().mtime;
+    {
+        let file = OpenOptions::new().write(true).open(&path).unwrap();
+        let mut rewritten = bytes.clone();
+        let last = rewritten.len() - 1;
+        rewritten[last] ^= 0xff;
+        file.write_all_at(&rewritten, 0).unwrap();
+        file.set_modified(
+            SystemTime::UNIX_EPOCH
+                + Duration::new(original_mtime.seconds as u64, original_mtime.nanos as u32),
+        )
+        .unwrap();
+    }
+    let second = HeldArtifact::open(&path).unwrap();
+    assert_eq!(first.identity().len, second.identity().len);
+    assert_eq!(first.identity().mtime, second.identity().mtime);
+    let drops = Arc::new(AtomicUsize::new(0));
+    let mut stager = FailingStager {
+        fail_at: usize::MAX,
+        calls: 0,
+        drops: Arc::clone(&drops),
+    };
+    let error = store
+        .load(&second, &load_request("second", &GgufAdapter), &mut stager)
+        .unwrap_err();
+    assert!(
+        matches!(error, IngestError::Identity { .. }),
+        "the late bookkeeping step must fail closed: {error:?}"
+    );
+    assert!(
+        store.published("second").is_none(),
+        "a failed load must not leave a published artifact"
+    );
+    assert!(store.published("first").is_some());
+    assert_eq!(
+        drops.load(Ordering::SeqCst),
+        1,
+        "the staged buffer must drop on the late failure"
+    );
+    assert_eq!(store.recorded_identities(), 1);
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_shard_set_is_admitted_as_one_artifact_from_its_own_files() {
+    let dir = unique_dir("shard-admit");
+    let mut paths = Vec::new();
+    for index in 0..3 {
+        let bytes = gguf_bytes(
+            &[],
+            &[TensorSpec::f32(
+                &format!("blk.{index}.weight"),
+                &[4],
+                vec![10 + index as u8; 16],
+            )],
+        );
+        paths.push(write_file(&dir, &format!("shard-{index}-F32.gguf"), &bytes));
+    }
+    let decls = [ComponentDecl::new("block0", "blk.0", Requirement::Required)];
+    let mut store = ArtifactStore::new();
+    let set = ShardSet::new(
+        3,
+        paths
+            .iter()
+            .enumerate()
+            .map(|(index, path)| ShardDescriptor::new(index as u32, read_view(path)))
+            .collect(),
+    );
+    let record = store.observe_set("set", &set, &decls);
+    assert_eq!(record.label.completeness, Completeness::Complete);
+    assert_eq!(record.tensor_count, 3);
+
+    let helds: Vec<HeldArtifact> = paths
+        .iter()
+        .map(|path| HeldArtifact::open(path).unwrap())
+        .collect();
+    let inputs: Vec<ShardInput> = helds
+        .iter()
+        .enumerate()
+        .map(|(index, held)| ShardInput {
+            declared_index: index as u32,
+            held,
+        })
+        .collect();
+    let request = ShardLoadRequest {
+        name: "set",
+        declared_count: 3,
+        adapter: &GgufAdapter,
+        bindings: &[],
+        components: &decls,
+        budget: None,
+        expected_digests: &[],
+    };
+    let prepared = store
+        .load_shards(&inputs, &request, &mut DescriptorStager)
+        .unwrap();
+    match prepared.identity() {
+        AdmittedIdentity::Shards {
+            declared_count,
+            parts,
+        } => {
+            assert_eq!(*declared_count, 3);
+            assert_eq!(parts.len(), 3);
+            assert_eq!(
+                parts
+                    .iter()
+                    .map(|(index, identity)| (*index, identity.residency()))
+                    .collect::<Vec<_>>(),
+                helds
+                    .iter()
+                    .enumerate()
+                    .map(|(index, held)| (index as u32, held.identity().residency()))
+                    .collect::<Vec<_>>()
+            );
+        }
+        other => panic!("expected a shard identity, got {other:?}"),
+    }
+    assert_eq!(prepared.parts().len(), 3);
+    assert!(
+        prepared
+            .parts()
+            .iter()
+            .all(|part| part.role == PartRole::Shard)
+    );
+    assert_eq!(prepared.tensors().count(), 3);
+    assert_eq!(prepared.payload("blk.0.weight").unwrap(), &[10u8; 16]);
+    assert_eq!(prepared.payload("blk.1.weight").unwrap(), &[11u8; 16]);
+    assert_eq!(prepared.payload("blk.2.weight").unwrap(), &[12u8; 16]);
+    assert!(
+        prepared.view().is_none(),
+        "a shard set has no single-file view"
+    );
+    assert!(store.published("set").is_some());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_shard_set_with_an_absent_component_fails_closed_with_its_identities() {
+    let dir = unique_dir("shard-component");
+    let names = [
+        "engram_gate.weight",
+        "engram_kv.weight",
+        "blk.0.attn.weight",
+    ];
+    let mut paths = Vec::new();
+    for (index, name) in names.iter().enumerate() {
+        let bytes = gguf_bytes(&[], &[simple_f32_tensor(name)]);
+        paths.push(write_file(&dir, &format!("shard-{index}-F32.gguf"), &bytes));
+    }
+    let decls = component_decls();
+    let mut store = ArtifactStore::new();
+    let set = ShardSet::new(
+        3,
+        paths
+            .iter()
+            .enumerate()
+            .map(|(index, path)| ShardDescriptor::new(index as u32, read_view(path)))
+            .collect(),
+    );
+    let record = store.observe_set("deepseek", &set, &decls);
+    assert_eq!(record.label.completeness, Completeness::Partial);
+    assert_eq!(
+        record.label.dependency,
+        DependencyState::MissingRequired(vec!["engram_embd".to_owned()])
+    );
+    match &record.identity {
+        CandidateIdentity::Set(parts) => {
+            assert_eq!(parts.len(), 3);
+            assert_eq!(parts[0].0, 0);
+            assert_eq!(parts[2].0, 2);
+        }
+        other => panic!("expected a shard candidate identity, got {other:?}"),
+    }
+
+    let helds: Vec<HeldArtifact> = paths
+        .iter()
+        .map(|path| HeldArtifact::open(path).unwrap())
+        .collect();
+    let inputs: Vec<ShardInput> = helds
+        .iter()
+        .enumerate()
+        .map(|(index, held)| ShardInput {
+            declared_index: index as u32,
+            held,
+        })
+        .collect();
+    let mut stager = FailingStager {
+        fail_at: usize::MAX,
+        calls: 0,
+        drops: Arc::new(AtomicUsize::new(0)),
+    };
+    let request = ShardLoadRequest {
+        name: "deepseek",
+        declared_count: 3,
+        adapter: &GgufAdapter,
+        bindings: &[],
+        components: &decls,
+        budget: None,
+        expected_digests: &[],
+    };
+    assert_eq!(
+        store
+            .load_shards(&inputs, &request, &mut stager)
+            .unwrap_err(),
+        IngestError::MissingComponents {
+            components: vec!["engram_embd".to_owned()]
+        }
+    );
+    assert_eq!(stager.calls, 0, "component refusal precedes staging");
+    assert!(store.is_empty());
+    assert!(store.candidate("deepseek").is_some());
+
+    // A missing declared shard is also typed before publish.
+    let request_missing = ShardLoadRequest {
+        name: "missing",
+        declared_count: 3,
+        adapter: &GgufAdapter,
+        bindings: &[],
+        components: &[],
+        budget: None,
+        expected_digests: &[],
+    };
+    assert_eq!(
+        store
+            .load_shards(&inputs[..1], &request_missing, &mut stager)
+            .unwrap_err(),
+        IngestError::MissingShard { index: 1 }
+    );
+    assert!(store.is_empty());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn candidate_records_carry_their_identity_tuple() {
+    let dir = unique_dir("candidate-identity");
+    let path = write_file(
+        &dir,
+        "model-F32.gguf",
+        &gguf_bytes(&[], &[simple_f32_tensor("a")]),
+    );
+    let view = read_view(&path);
+    let mut store = ArtifactStore::new();
+    let record = store.observe("single", &view, &[]);
+    match &record.identity {
+        CandidateIdentity::Single(identity) => {
+            assert_eq!(identity, &view.identity);
+            assert_eq!(identity.len, view.identity.len);
+            assert_eq!(identity.digest, DigestState::NotMeasured);
+            assert_eq!(identity.coverage, Coverage::SparseHeader);
+        }
+        other => panic!("expected a single candidate identity, got {other:?}"),
+    }
+
+    let set = ShardSet::new(
+        2,
+        [0u32, 1]
+            .into_iter()
+            .map(|index| {
+                let bytes = gguf_bytes(&[], &[simple_f32_tensor(&format!("t{index}"))]);
+                let path = write_file(&dir, &format!("cand-{index}.gguf"), &bytes);
+                ShardDescriptor::new(index, read_view(&path))
+            })
+            .collect(),
+    );
+    let set_record = store.observe_set("set", &set, &[]);
+    match &set_record.identity {
+        CandidateIdentity::Set(parts) => {
+            assert_eq!(parts.len(), 2);
+            assert_eq!(parts[0].1, set.shards[0].view.identity);
+            assert_eq!(parts[1].1, set.shards[1].view.identity);
+        }
+        other => panic!("expected a set candidate identity, got {other:?}"),
+    }
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn verify_same_rejects_differing_measured_digests() {
+    let dir = unique_dir("digest-identity");
+    let path = write_file(
+        &dir,
+        "model-F32.gguf",
+        &gguf_bytes(&[], &[simple_f32_tensor("a")]),
+    );
+    let held = HeldArtifact::open(&path).unwrap();
+    let mut left = held.identity().clone();
+    let mut right = held.identity().clone();
+    left.digest = DigestState::WholeFile([1u8; 32]);
+    right.digest = DigestState::WholeFile([2u8; 32]);
+    assert_eq!(
+        left.verify_same(&right).unwrap_err(),
+        IngestError::Identity {
+            field: rustilio_engine::artifact::IdentityField::Digest
+        }
+    );
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+fn measured_digest(held: &mut HeldArtifact) -> [u8; 32] {
+    let label = label_artifact(&GgufAdapter.read(held).unwrap(), &[]);
+    held.measure_whole_file(&label).unwrap()
+}
+
+#[test]
+fn an_expected_digest_requires_a_measured_whole_file_digest() {
+    let dir = unique_dir("digest-unmeasured");
+    let bytes = gguf_bytes(&[], &[simple_f32_tensor("a")]);
+    let path = write_file(&dir, "model-F32.gguf", &bytes);
+    let held = HeldArtifact::open(&path).unwrap();
+    let expected: [u8; 32] = Sha256::digest(&bytes).into();
+    let request = LoadRequest {
+        expected_digest: Some(expected),
+        ..LoadRequest::single("model", &GgufAdapter)
+    };
+    let mut store = ArtifactStore::new();
+    let mut stager = FailingStager {
+        fail_at: usize::MAX,
+        calls: 0,
+        drops: Arc::new(AtomicUsize::new(0)),
+    };
+    assert!(matches!(
+        store.load(&held, &request, &mut stager).unwrap_err(),
+        IngestError::DigestUnmeasured { .. }
+    ));
+    assert_eq!(stager.calls, 0);
+    assert!(store.is_empty());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn an_expected_digest_mismatch_is_rejected_before_publish() {
+    let dir = unique_dir("digest-mismatch");
+    let bytes = gguf_bytes(&[], &[simple_f32_tensor("a")]);
+    let path = write_file(&dir, "model-F32.gguf", &bytes);
+    let mut held = HeldArtifact::open(&path).unwrap();
+    measured_digest(&mut held);
+    let request = LoadRequest {
+        expected_digest: Some([0u8; 32]),
+        ..LoadRequest::single("model", &GgufAdapter)
+    };
+    let mut store = ArtifactStore::new();
+    let error = store
+        .load(&held, &request, &mut DescriptorStager)
+        .unwrap_err();
+    assert!(
+        matches!(error, IngestError::DigestMismatch { .. }),
+        "{error:?}"
+    );
+    assert!(store.is_empty());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_matching_expected_digest_is_accepted_and_published() {
+    let dir = unique_dir("digest-match");
+    let bytes = gguf_bytes(&[], &[simple_f32_tensor("a")]);
+    let path = write_file(&dir, "model-F32.gguf", &bytes);
+    let mut held = HeldArtifact::open(&path).unwrap();
+    let expected = measured_digest(&mut held);
+    assert_eq!(expected, <[u8; 32]>::from(Sha256::digest(&bytes)));
+    let request = LoadRequest {
+        expected_digest: Some(expected),
+        ..LoadRequest::single("model", &GgufAdapter)
+    };
+    let mut store = ArtifactStore::new();
+    let prepared = store.load(&held, &request, &mut DescriptorStager).unwrap();
+    match prepared.identity() {
+        AdmittedIdentity::Single(identity) => {
+            assert_eq!(identity.digest, DigestState::WholeFile(expected));
+            assert_eq!(identity.coverage, Coverage::WholeFile);
+        }
+        other => panic!("expected a single identity, got {other:?}"),
+    }
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn measure_whole_file_refuses_a_descriptor_that_changed_before_the_stream() {
+    let dir = unique_dir("measure-pre");
+    let bytes = gguf_bytes(&[], &[simple_f32_tensor("a")]);
+    let path = write_file(&dir, "model-F32.gguf", &bytes);
+    let mut held = HeldArtifact::open(&path).unwrap();
+    let label = label_artifact(&GgufAdapter.read(&held).unwrap(), &[]);
+    OpenOptions::new()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000))
+        .unwrap();
+    assert!(matches!(
+        held.measure_whole_file(&label).unwrap_err(),
+        IngestError::Identity { .. }
+    ));
+    assert_eq!(held.identity().digest, DigestState::NotMeasured);
+    assert_eq!(held.identity().coverage, Coverage::SparseHeader);
     fs::remove_dir_all(&dir).unwrap();
 }
