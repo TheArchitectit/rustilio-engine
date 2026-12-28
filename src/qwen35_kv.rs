@@ -32,8 +32,11 @@ impl Q4Vector {
             ));
         }
         let blocks = input
-            .chunks_exact(BLOCK)
+            .as_chunks::<BLOCK>()
+            .0
+            .iter()
             .map(|values| {
+                let values: &[f32] = values;
                 let mut signed_max = 0.0f32;
                 let mut abs_max = 0.0f32;
                 for &x in values {
@@ -84,6 +87,7 @@ impl Q4Vector {
         output
     }
 
+    #[cfg(test)]
     fn bytes(&self) -> usize {
         self.blocks.len() * (2 + PACKED)
     }
@@ -140,18 +144,16 @@ mod tests {
         }
         let decoded = Q4Vector::quantize(&input).unwrap().dequantize();
         assert_eq!(decoded.len(), BLOCK);
-        for i in 0..PACKED {
+        for (i, value) in decoded.iter().enumerate().take(PACKED) {
             assert!(
-                decoded[i] < -3.0,
-                "index {i} should decode from the low half, got {}",
-                decoded[i]
+                *value < -3.0,
+                "index {i} should decode from the low half, got {value}"
             );
         }
-        for i in PACKED..BLOCK {
+        for (i, value) in decoded.iter().enumerate().take(BLOCK).skip(PACKED) {
             assert!(
-                decoded[i] > 3.0,
-                "index {i} should decode from the high half, got {}",
-                decoded[i]
+                *value > 3.0,
+                "index {i} should decode from the high half, got {value}"
             );
         }
     }
