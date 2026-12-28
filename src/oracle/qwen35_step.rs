@@ -273,8 +273,8 @@ struct Delta<'a> {
 /// and the output projection.
 fn recurrent(
     weights: &Recurrent,
-    conv: &mut Vec<f32>,
-    delta: &mut Vec<f32>,
+    conv: &mut [f32],
+    delta: &mut [f32],
     x: &[f32],
     config: &Config,
     threads: usize,
@@ -317,7 +317,7 @@ fn recurrent(
         eps,
     };
     let mut out = vec![0.0_f32; config.value_dim()];
-    let per_thread = (heads + threads.max(1) - 1) / threads.max(1);
+    let per_thread = heads.div_ceil(threads.max(1));
     delta_heads(
         &parts,
         &conv_out,

@@ -125,7 +125,7 @@ impl Matrix {
                 let at = row * row_bytes;
                 let mut out = Vec::with_capacity(cols);
                 let mut block = [0.0_f32; VALUES];
-                for bytes in bytes[at..at + row_bytes].chunks_exact(BYTES) {
+                for bytes in bytes[at..at + row_bytes].as_chunks::<BYTES>().0 {
                     decode_block(bytes, &mut block).expect("a whole block per row");
                     out.extend_from_slice(&block);
                 }
@@ -186,7 +186,7 @@ impl Matrix {
             self.rows_into(x, 0, out);
             return Ok(());
         }
-        let per_thread = (rows + threads - 1) / threads;
+        let per_thread = rows.div_ceil(threads);
         std::thread::scope(|scope| {
             let input = &*x;
             let matrix = self;
@@ -225,11 +225,13 @@ fn q6k_rows(bytes: &[u8], x: &[f32], first: usize, out: &mut [f32]) {
     for (row, value) in out.iter_mut().enumerate() {
         let at = (first + row) * row_bytes;
         let mut sum = 0.0_f32;
-        for (at, input) in bytes[at..at + row_bytes]
-            .chunks_exact(BYTES)
+        for (bytes, input) in bytes[at..at + row_bytes]
+            .as_chunks::<BYTES>()
+            .0
+            .iter()
             .zip(x.chunks(VALUES))
         {
-            decode_block(at, &mut block).expect("a whole block per row");
+            decode_block(bytes, &mut block).expect("a whole block per row");
             sum = dot(&block, input);
         }
         *value = sum;
@@ -266,10 +268,12 @@ mod tests {
         // own, both filled the same way.
         for half in 0..2 {
             for l in 0..32 {
-                // Stored code = value + 32: 33, 0, 32 and 62.
-                block[half * 64 + l] = 0x1 | (0x0 << 4);
-                block[half * 64 + 32 + l] = 0x0 | (0xE << 4);
-                block[LOW_BYTES + half * 32 + l] = 2 | (0 << 2) | (2 << 4) | (3 << 6);
+                // Stored code = value + 32: 33, 0, 32 and 62. A code is
+                // a low nibble, a high nibble, then two high bits of the
+                // high byte: the second pair holds 2, 0, 2, 3.
+                block[half * 64 + l] = 0x01;
+                block[half * 64 + 32 + l] = 0xE0;
+                block[LOW_BYTES + half * 32 + l] = 0xE2;
             }
         }
         for (index, scale) in block[SCALE_AT..F16_AT].iter_mut().enumerate() {

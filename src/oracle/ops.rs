@@ -199,8 +199,8 @@ mod tests {
         rotate(&mut y, 4, &cache);
         assert_eq!(y[0], 3.0 * c0 - 0.5 * s0);
         assert_eq!(y[2], 3.0 * s0 + 0.5 * c0);
-        assert_eq!(y[1], -1.0 * c1 - 2.0 * s1);
-        assert_eq!(y[3], -1.0 * s1 + 2.0 * c1);
+        assert_eq!(y[1], -c1 - 2.0 * s1);
+        assert_eq!(y[3], -s1 + 2.0 * c1);
 
         // Position 0 turns nothing.
         let zero = rope_cache(0, 4, 10000.0);
