@@ -152,8 +152,8 @@ always requires explicit user approval.
 
 Follow the [agent handoff](docs/HANDOFF.md), including its separate agent and subagent check-ins.
 Use `python3 -B scripts/collaboration.py status` to see holders, sessions and blockers;
-`next` lists eligible PTs. Run `python3 -B scripts/collaboration.py checkout PT-nnnn --agent <id> --slug <slug>`
-before editing. A nonzero exit means stop. Keep the claim handle in this checkout,
+`next` lists eligible PTs. Run `python3 -B scripts/collaboration.py checkout PT-nnnn --agent <id>`
+before editing; it generates the dated, unique `work/` branch name. A nonzero exit means stop. Keep the claim handle in this checkout,
 use public session labels, heartbeat daily and include `Slice: SL-nnnn` in commits.
 Parent aliases are integration claims, not a substitute for PT checkout.
 
@@ -161,13 +161,16 @@ Equivalent shell entry point (use one checkout method, not both):
 
 ```text
 Before changing anything for a slice:
-  bash scripts/claim-set.sh PT-nnnn --agent <session-id> --slug <slug>
+  bash scripts/claim-set.sh PT-nnnn --agent <session-id>   # names the branch itself
 ```
 
 Never leave a commit local-only. Push the work branch, verify its exact SHA, submit
 with `check-in` and obtain independent review. The lead uses
-`bash scripts/finish-work.sh work/<slug> <reviewed-full-sha>` after checks to land
+`bash scripts/finish-work.sh work/<branch> <reviewed-full-sha>` after checks to land
 on `main` and retire the branch. Keep any unmerged or advanced tip and report it.
+Every `work/` branch is dated in its name and is closed by `finish-work.sh` or by
+`scripts/retire-work.sh` once its claim is released; `scripts/check-work-branches.py`
+is the gate for branches left open.
 Never clean up `slice-ledger`. A claim does not authorize device or model work.
 
 ## Process clarifications (2026-12-27, after the PROC-08..10 review)

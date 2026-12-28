@@ -54,10 +54,14 @@ class LedgerTest(unittest.TestCase):
             self.ok(sh(self.a, "git", *args))
         self.ok(sh(self.b, "git", "branch", "work/a"))
         cmd = ["bash", wrapper, "A", "--agent", "one"]
-        for extra in [[], ["--slug", "new", "--base", "origin/other"]]:
+        # A foreign base and a chosen slug are both refused before any claim;
+        # the branch name comes from the claim itself.
+        for extra in [["--base", "origin/other"], ["--slug", "new"]]:
             self.assertEqual(sh(self.b, *cmd, *extra).returncode, 2)
-        self.ok(sh(self.b, *cmd, "--slug", "new"))
-        self.assertEqual(sh(self.b, "git", "branch", "--show-current").stdout.strip(), "work/new")
+        self.ok(sh(self.b, *cmd))
+        claim = Path(self.b, ".git", "slice-claims", "SL-0001").read_text().strip()
+        branch = sh(self.b, "git", "branch", "--show-current").stdout.strip()
+        self.assertRegex(branch, r"^work/\d{4}-\d{2}-\d{2}-sl-0001-%s$" % claim)
         self.assertEqual(sh(self.b, "git", "rev-parse", "HEAD").stdout,
                          sh(self.a, "git", "rev-parse", "HEAD").stdout)
         self.ok(self.tool(self.b, "release", "A", "--agent", "one", "--reason", "done"))
