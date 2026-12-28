@@ -132,12 +132,18 @@ The decision, taken by the lead on 2026-12-28:
   on S-1 to S-6 only.
 - The gated oracle test reports T-20 as failed at every run and leaves its
   slots empty.
-- LC-4096 is recorded as not run. The measured cost is about 0.415 seconds
-  per evaluated token; the estimated cost of one run of LC-4096 is about 57
-  minutes, which is an estimate from the other cases and not a measurement.
+- LC-4096 is recorded as not run. The measured cost is between 0.41 and 0.45
+  seconds per evaluated token over three runs; the estimated cost of one run
+  of LC-4096 is between 57 and 61 minutes, which is an estimate from the other
+  cases and not a measurement.
 
 What this means for the partition: the oracle is anchored to the reference on
 six of the seven runnable cases. A pass of the runtime against the oracle is
 agreement on those six. Whether the two T-20 positions come from activation
 rounding in the reference or from a defect in the oracle is open, and it is
 a limit of this partition's evidence, not a property of the model.
+
+The cost figures were corrected in the entry's follow-up commit of the same
+day: the first version named one run's cost (0.415 seconds per token, about
+57 minutes) where three runs had given 0.41 to 0.45 seconds. The range is the
+measured one; no other number in this file changed.
