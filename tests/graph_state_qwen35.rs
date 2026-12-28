@@ -10,25 +10,34 @@
 //! its activation to Q8_K per block of 256 values, in steps of the block's
 //! largest value over 127, so a logit that one row of the head reads is known
 //! to within one such step of the largest value of the normalized state.
+//!
+//! The Q6_K kernel exists only in a build with the `gguf` feature. The tests
+//! that prepare a model are compiled with that feature; a build without it
+//! runs the one test that holds the kernel refusal.
 
 #![cfg(unix)]
 
 #[path = "support/mini_qwen35.rs"]
 mod mini;
 
-use mini::{BlockKind, Edit, MiniFile, MiniSpec, Placed};
+use mini::MiniFile;
+#[cfg(feature = "gguf")]
+use mini::{BlockKind, Edit, MiniSpec, Placed};
 use rustilio_engine::artifact::DType;
 use rustilio_engine::graph_state::executors::qwen35;
 use rustilio_engine::graph_state::{
-    BackendKind, Budget, FamilyError, FamilyId, FamilyTerms, GraphError, Kernel, MatchError,
-    PreparedGraph, Session, Term, Tier, prepare,
+    BackendKind, Budget, GraphError, Kernel, MatchError, PreparedGraph, Term, Tier, prepare,
 };
+#[cfg(feature = "gguf")]
+use rustilio_engine::graph_state::{FamilyError, FamilyId, FamilyTerms, Session};
 use rustilio_engine::{Cpu, ModelSpec};
 
 const VOCAB: u32 = 32;
 /// The RMS norm epsilon of the small model.
+#[cfg(feature = "gguf")]
 const EPSILON: f64 = 1e-6;
 /// The smallest value a weight of the synthetic file takes.
+#[cfg(feature = "gguf")]
 const SIXTEENTH: f32 = 1.0 / 16.0;
 
 fn spec() -> ModelSpec {
@@ -70,6 +79,7 @@ fn attempt(file: &MiniFile, kv_tokens: u64) -> Result<PreparedGraph<'_>, GraphEr
     )
 }
 
+#[cfg(feature = "gguf")]
 fn prepared(file: &MiniFile, kv_tokens: u64) -> PreparedGraph<'_> {
     attempt(file, kv_tokens).unwrap()
 }
@@ -80,25 +90,30 @@ fn refusal(result: Result<PreparedGraph<'_>, GraphError>) -> GraphError {
     result.err().expect("prepare must be refused")
 }
 
+#[cfg(feature = "gguf")]
 /// Whether `actual` is `expected` to within one Q8_K step of `largest`.
 fn near(actual: f32, expected: f64, largest: f64) -> bool {
     (f64::from(actual) - expected).abs() <= largest / 127.0 + 1e-5
 }
 
+#[cfg(feature = "gguf")]
 fn silu(x: f64) -> f64 {
     x / (1.0 + (-x).exp())
 }
 
+#[cfg(feature = "gguf")]
 fn sigmoid(x: f64) -> f64 {
     1.0 / (1.0 + (-x).exp())
 }
 
+#[cfg(feature = "gguf")]
 /// The RMS norm of a vector of `n` values that are all zero but one, `x`:
 /// the value at its own index.
 fn norm_of_one(x: f64, n: f64) -> f64 {
     x / (x * x / n + EPSILON).sqrt()
 }
 
+#[cfg(feature = "gguf")]
 /// The value at its own index after the delta net's unit-length scaling, for
 /// a vector of sixteen values that are all zero but it.
 fn unit(x: f64) -> f64 {
@@ -108,12 +123,14 @@ fn unit(x: f64) -> f64 {
     x / ((x * x / 16.0 + EPSILON / 16.0).sqrt() * 4.0)
 }
 
+#[cfg(feature = "gguf")]
 /// The logits of the last position for `tokens` on their own.
 fn score(graph: &PreparedGraph<'_>, tokens: &[u32]) -> Vec<f32> {
     Session::new(graph).prefill(tokens).unwrap()
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 fn the_family_is_chosen_and_every_tensor_is_matched_before_any_byte_is_read() {
     let file = MiniFile::small();
     let graph = prepared(&file, 8);
@@ -165,6 +182,7 @@ fn the_family_is_chosen_and_every_tensor_is_matched_before_any_byte_is_read() {
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 fn a_tensor_that_is_not_what_the_family_declares_is_refused_at_zero_bytes() {
     let model = MiniSpec::small();
     // A matrix with the right count of values in the wrong shape. Its rows
@@ -252,6 +270,7 @@ fn a_tensor_that_is_not_what_the_family_declares_is_refused_at_zero_bytes() {
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 fn a_missing_tensor_and_a_missing_or_mistyped_key_are_refused_by_name() {
     // A plan of a whole file states the same terms for the same sizes, so
     // the refusal is the family's and not the plan's.
@@ -330,6 +349,7 @@ fn a_missing_tensor_and_a_missing_or_mistyped_key_are_refused_by_name() {
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 fn a_request_past_the_admitted_capacity_is_refused_before_execution() {
     let file = MiniFile::small();
     let graph = prepared(&file, 4);
@@ -372,6 +392,7 @@ fn a_request_past_the_admitted_capacity_is_refused_before_execution() {
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 fn the_logits_are_finite_and_of_the_vocabulary_length() {
     let file = MiniFile::small();
     let graph = prepared(&file, 8);
@@ -399,6 +420,7 @@ fn the_logits_are_finite_and_of_the_vocabulary_length() {
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 fn one_prefill_scores_the_same_logits_as_a_prefill_and_single_steps() {
     let file = MiniFile::small();
     let graph = prepared(&file, 16);
@@ -424,6 +446,7 @@ fn one_prefill_scores_the_same_logits_as_a_prefill_and_single_steps() {
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 fn two_interleaved_sessions_keep_their_own_state() {
     let file = MiniFile::small();
     let graph = prepared(&file, 16);
@@ -456,6 +479,7 @@ fn two_interleaved_sessions_keep_their_own_state() {
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 fn a_hand_placed_delta_block_carries_its_state_from_one_token_to_the_next() {
     // One delta net block, every weight zero but these. Token 0 reaches
     // query 0, key 0 and value 0 of the block; token 1 reaches the query, the
@@ -524,6 +548,7 @@ fn a_hand_placed_delta_block_carries_its_state_from_one_token_to_the_next() {
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 fn a_hand_placed_attention_block_attends_to_the_earlier_token() {
     // One attention block, every weight zero but these. Token 0 reaches
     // key 0 and value 0; token 1 reaches query 0 and gate 0 of the first
@@ -574,6 +599,7 @@ fn a_hand_placed_attention_block_attends_to_the_earlier_token() {
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 fn the_feed_forward_block_adds_a_gated_product() {
     // One block whose mixer is zero: hidden entry 0 reaches feed-forward
     // entry 0 through the gate and the up projection, and that entry goes
@@ -598,6 +624,7 @@ fn the_feed_forward_block_adds_a_gated_product() {
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 fn a_model_of_zero_weights_scores_the_embedding_alone() {
     // With every matrix zero the trunk changes nothing: each token scores
     // its own embedding row through the final norm.
@@ -635,6 +662,7 @@ fn without_the_q6_k_kernel_the_quantized_tensors_are_refused_at_zero_bytes() {
 }
 
 #[test]
+#[cfg(feature = "gguf")]
 #[ignore = "reads the held model file named by RUSTILIO_Q35_MODEL"]
 fn the_held_file_prepares_and_scores_through_a_session() {
     let Some(path) = std::env::var_os("RUSTILIO_Q35_MODEL") else {
