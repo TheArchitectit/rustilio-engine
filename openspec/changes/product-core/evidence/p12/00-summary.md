@@ -33,14 +33,19 @@ refused request never exposes logits.
 | --- | --- | --- |
 | 1.2a.1 prepared/request split | `src/graph_state/graph.rs` (`PreparedGraph`), `src/graph_state/session.rs` (`Session`, `RequestState`) | `two_interleaved_sessions_keep_their_own_outputs`, `an_errored_session_is_unusable_and_perturbs_nothing`, `a_request_beyond_the_admitted_state_is_refused_before_execution` |
 | 1.2a.2 operator matching | `src/graph_state/capability.rs` (`OperatorCapability`, `TensorRequirement`, `match_tensor`, typed `MatchError`), `src/graph_state/dispatch.rs`, `Backend::kind` and `GraphPlan::backend` in `src/graph_state/mod.rs` | `each_tensor_dispatches_only_to_an_operator_covering_its_dtype`, `an_uncovered_tensor_is_refused_naming_tensor_operators_and_fact`, `a_tensor_with_no_operator_for_the_backend_is_refused`, `a_backend_of_another_kind_than_the_plan_is_refused`, `a_tensor_outside_every_operator_shape_is_refused` |
-| 1.2a.3 admission | `src/graph_state/admission.rs` (`Demand`, `Term`, `Budget`, `close`), `prepare` in `graph.rs` | `an_over_budget_load_is_refused_before_reading_any_tensor_byte`, `an_unknown_demand_term_is_refused_before_reading_any_tensor_byte` |
+| 1.2a.3 admission | `src/graph_state/admission.rs` (`Demand`, `Term`, `Budget`, `close`), `prepare` in `graph.rs` | `an_over_budget_load_is_refused_before_reading_any_tensor_byte`, `an_unknown_demand_term_is_refused_before_reading_any_tensor_byte`, `an_unknown_term_is_refused_even_when_the_load_is_also_over_budget`, `a_plan_that_leaves_a_model_term_undeclared_is_refused` |
 
 ## Admission terms used
 
 Terms follow `product-measurement/resource-contract.md` Sec. 4: weights as
 physical resident bytes (the sum of matched tensor spans), plus `kv`,
-`recurrent`, `scratch`, `read_ahead` and `output`. A term not declared is
-`Term::Unknown`, never zero (Sec. 7). Closure refuses an unknown term first and
+`recurrent`, `sliding_window`, `engram`, `nextn`, `scratch`, `read_ahead`,
+`output` and `safety`. A term not declared is `Term::Unknown`, never zero
+(Sec. 7). `StatePlan::declared` states the request-owned terms and leaves the
+sliding-window, engram, nextn and safety terms `Unknown`; `with_model_terms`
+states those four. Closure closes one declared step, `Budget.step_tokens`.
+The contract defines the peak as the maximum over every declared step; taking
+that maximum over several steps is left to the caller that declares them. Closure refuses an unknown term first and
 then an over-budget peak, naming the largest term. Admission runs after the
 match and before the first `TensorSource::read_tensor` call, so a refused plan
 reads zero tensor bytes.
@@ -51,7 +56,9 @@ Admission numbers in the tests (`measured`):
 | --- | --- | --- | --- |
 | accepted toy plan | 64 + 64 + 4 + 16 + 0 + 16 = 164 B (weights, kv, recurrent, scratch, read-ahead, output) | large enough | prepared; tensor bytes read |
 | over budget | the same 164 B | 100 B | refused, limiting term `weights`, 0 tensor bytes read |
-| unknown term | `read_ahead` not declared | any | refused before the over-budget test, 0 tensor bytes read |
+| unknown term | `read_ahead` not declared | large enough | refused as unknown, 0 tensor bytes read |
+| unknown term under a tight budget | `engram` not declared, the declared demand of 164 B alone exceeds the budget | 100 B | refused as unknown, not as over budget, 0 tensor bytes read |
+| undeclared model term | a plan from `StatePlan::declared` alone | large enough | refused as unknown, term `sliding_window`, 0 tensor bytes read |
 
 ## Refusal output
 
@@ -63,6 +70,7 @@ each test asserts (`measured` as passing assertions):
 | tensor with no covering operator | `tensor half: no declared operator accepts dtype F16 (operators tried: dense-f32)` |
 | operator on the wrong backend | `tensor <name>: no declared operator accepts backend <label> (operators tried: <names>)` |
 | backend of another kind than the plan | the same message shape, typed `MatchError::Backend`, with the backend's own kind (`cpu` or `host` in the two tests); raised before any operator is matched and before any tensor byte is read |
+| operator bound to a kernel for another dtype | the dtype refusal, naming the operator: a declaration whose kernel does not consume the dtype it names covers nothing |
 | tensor shape not accepted | `tensor <name>: no declared operator accepts shape [<dims>] (operators tried: <names>)`; the test asserts `shape [4x4]` and the operator name `tall-f32` |
 | unknown demand term | `admission refused on ram at 16 tokens: term read_ahead is unknown (<reason>)` |
 | over budget | `admission refused on ram at 16 tokens: demand 164 B exceeds budget 100 B, limiting term weights` |
@@ -70,18 +78,19 @@ each test asserts (`measured` as passing assertions):
 | token outside the vocabulary | `token 99 is outside the graph vocabulary` |
 | use of a failed session | `session is unusable after an earlier error` |
 
-## Verification at `6ce9cd17d19883658b3ffaa94e7f4e83cfe1c9b9`
+## Verification at `3dfd110c859374e2f5bd9039beac39677266d065`
 
 `01-gates.txt` holds the captured lines. That commit is the slice's code with
 `main` at `79c1e2d1bb51b57a06695c0cf0f0f71374770a34` (`v0.1.0-alpha.37`)
-merged in. Commits after it on the branch change this record only. Everything
-in this section is `measured` at that head on one laptop-class development
-machine, under one guarded run whose wrapper verified its toolchain
-identities at both ends. No GPU, device or model was involved.
+merged in. The commit after it changes this record and one sentence of the
+design text only. Everything in this section is `measured` at that head on one
+laptop-class development machine, under one guarded run whose wrapper
+verified its toolchain identities at both ends. No GPU, device or model was
+involved.
 
 - `cargo fmt --all -- --check`: clean.
-- `cargo test --locked`: all 72 result lines ok; the ten graph-state tests pass.
-- `cargo test --locked --all-features`: all 72 result lines ok; the ten
+- `cargo test --locked`: all 72 result lines ok; the 13 graph-state tests pass.
+- `cargo test --locked --all-features`: all 72 result lines ok; the 13
   graph-state tests pass again, including the Q6_K dispatch case.
 - `cargo clippy --locked --all-targets --all-features -- -D warnings`: clean.
 - `cargo build --locked --release --all-features`: clean.
@@ -89,7 +98,7 @@ identities at both ends. No GPU, device or model was involved.
   `work-branches OK — 1 checked; 1 open with a live claim`,
   `claim-ledger OK — 49 checked; 0 finding(s)`.
 
-The ten graph-state tests:
+The 13 graph-state tests:
 
 | Test | What it holds |
 | --- | --- |
@@ -99,10 +108,13 @@ The ten graph-state tests:
 | `each_tensor_dispatches_only_to_an_operator_covering_its_dtype` | every tensor goes to an operator that accepts its dtype |
 | `an_uncovered_tensor_is_refused_naming_tensor_operators_and_fact` | the error names the tensor, the operators tried and the fact that none fits |
 | `a_tensor_with_no_operator_for_the_backend_is_refused` | the error names the backend; no tensor byte is read |
-| `a_backend_of_another_kind_than_the_plan_is_refused` | a CPU backend under a device plan, and a host backend that reports another kind under a host plan, are refused before matching; no tensor byte is read |
+| `a_backend_of_another_kind_than_the_plan_is_refused` | a CPU backend under a device plan, and a host backend under a device plan, are refused before matching; no tensor byte is read |
 | `a_tensor_outside_every_operator_shape_is_refused` | a tensor whose shape no operator accepts is refused, naming tensor, shape and operators; no tensor byte is read |
+| `an_operator_bound_to_a_kernel_for_another_dtype_covers_nothing` | a declaration that names Q6_K and binds the F32 kernel matches nothing and is refused as an uncovered dtype |
 | `an_over_budget_load_is_refused_before_reading_any_tensor_byte` | a load past the budget is refused, naming the limiting term; no tensor byte is read |
 | `an_unknown_demand_term_is_refused_before_reading_any_tensor_byte` | an undeclared demand term is refused as unknown; no tensor byte is read |
+| `an_unknown_term_is_refused_even_when_the_load_is_also_over_budget` | with an unknown term and a demand over budget, the refusal is the unknown term |
+| `a_plan_that_leaves_a_model_term_undeclared_is_refused` | a plan that states no sliding-window, engram, nextn or safety term is refused, naming the first |
 
 Changes the lead made while bringing the module up (all `measured` by the
 battery above): a test helper that reads a refused `prepare` without formatting
@@ -111,19 +123,32 @@ starts empty (a poisoned session used to rebuild it with zero-filled logits,
 which the test rightly refused); two clippy corrections in dispatch and
 matching; named demand terms and formatting in the test.
 
-Changes made after the independent review of the module (all `measured` by the
-same battery):
+Changes made after the first independent review of the module:
 
-- A backend whose kind differs from the plan's declared backend kind is now
-  refused before any operator is matched. Before, a host backend could run
-  under a plan matched for a device kind.
-- `StatePlan::declared` takes an explicit `read_ahead` term. Before, the
-  read-ahead demand was not a named input and an undeclared one could not be
-  refused as unknown.
-- Three tests were added for those two refusals and the shape refusal, and two
-  expectations in them were corrected and tidied for clippy.
+- A backend whose kind differs from the plan's declared backend kind is
+  refused before any operator is matched.
+- `StatePlan::declared` takes an explicit `read_ahead` term.
+- Tests were added for the backend-kind and shape refusals.
 - The P1.2 task and design texts were aligned with the phased record and the
   interface as implemented.
+
+Changes made after the second independent review, at `4124b8d` (all
+`measured` by the battery above):
+
+| Finding | Change |
+| --- | --- |
+| A declaration could name a quantized dtype and bind the kernel that consumes F32, and nothing refused it | an operator covers a dtype only when it names the dtype and its kernel consumes that storage form; a new test holds it |
+| The state plan had no field for the contract's sliding-window, engram, nextn and safety terms, so they were admitted as if zero | the four terms are carried; a plan that leaves one undeclared is refused as an unknown term; two new tests hold it |
+| The record said the backend-kind test covered a host backend under a host plan; that case is refused at operator matching instead | the test's second case now uses a device plan, and the record is corrected |
+| No test had an unknown term and an over-budget load together | a new test holds that the unknown term is the refusal |
+| Closure was not described as a per-step primitive | the code and this record say that closure closes one declared step |
+
+Two battery runs before the passing one failed, and both are kept here:
+
+| Head under test | Result | Cause |
+| --- | --- | --- |
+| `9e63759c766888cd085a831cada3134b0f10a9db` | refused at `cargo fmt --all -- --check` | three layout differences in the new test code; corrected in the next commit |
+| `4e77a7c1110417bf410b61fed48ccbde8de92b28` | `cargo test --locked` failed: 11 passed, 2 failed in `tests/graph_state.rs` | two tests the lead wrote for the findings were wrong: one did not state the four model terms, the other named a primary tensor the fixture file does not hold; both corrected in the next commit |
 
 ## Gates that do not pass, and why
 
@@ -150,6 +175,15 @@ upstream moved while it ran and the wrapper refused it. Later runs at that
 head and at the head above passed. The cause of that one linker stop is
 `unverified`.
 
+- Closure closes one declared step. No caller yet declares several steps and
+  takes the maximum the contract defines.
+- The toy plan declares the sliding-window, engram and nextn terms and the
+  safety margin as zero bytes. Each is an explicit declaration for a graph
+  that has none of them; real byte figures for those terms are `unverified`
+  here.
+- A kernel's storage form is one dtype. The check added after the second
+  review refuses a declaration whose kernel does not consume the dtype it
+  names; it does not inspect the bytes a backend receives.
 ## Honest gaps
 
 - No Q6_K decoder exists among the existing `quant_codecs` decoders, so the
@@ -170,7 +204,7 @@ head and at the head above passed. The cause of that one linker stop is
 
 ## Verdict
 
-The four classes the sprint names pass at the head above, plus the backend-kind refusal: two interleaved
+The four classes the sprint names pass at the head above, plus the backend-kind refusal and the refusals added after the second review: two interleaved
 sessions keep their own outputs, an errored session drops its state and
 perturbs nothing, an unsupported dtype or backend returns a typed error naming
 tensor and operators, and an over-budget or unknown-term load is refused
