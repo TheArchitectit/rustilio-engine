@@ -1,10 +1,10 @@
 # Traceability — product efficiency (P4)
 
-Requirement names below are the exact `### Requirement:` headings in the capability specs. This change is heading-only (no ID markers) and `openspec/gate-config.json` stays advisory. No evidence row is complete: all cells are planned tests for proposed sprints.
+Requirement names below are the exact `### Requirement:` headings in the capability specs. Synthetic evidence is not a measured device cell.
 
 | Requirement (exact heading) | Sprint | Tasks | Evidence / test | Open gap |
 | --- | --- | --- | --- | --- |
-| Packed tensors are addressed by checked physical ranges | P4.1a | 4.1a.1–4.1a.5 | Descriptor accept plus truncated/overlap/misaligned/label negatives; stable identity across two loads | Pack bytes not inspected yet; no artifact identity recorded |
+| Packed tensors are addressed by checked physical ranges | P4.1a | 4.1a.1–4.1a.5 | [PT-0009 fixture and test names](evidence/p41a.md): two loads, negative cases and independent reader | Synthetic single-file GGUF only; real pack and laptop results NOT_RUN |
 | Each packed operator matches its declared quantization | P4.1b | 4.1b.1–4.1b.3, 4.1b.5 | CPU oracle differential per family on pinned ranges; mixed-quant dispatch test | Oracle coverage per family unproven; no model executed |
 | Operator scratch is bounded and declared | P4.1b | 4.1b.4–4.1b.5 | Under-budget success and over-budget failure before allocation; repeated-call growth check | Long-context and fused-shape scratch unmeasured |
 | Tier placement is a plan, not a label | P4.2a | 4.2a.1–4.2a.3, 4.2a.5 | Plan-before-allocate test; ledger reconciliation; beyond-memory reject cases | No fit measured on target hardware; P3 cells pending |

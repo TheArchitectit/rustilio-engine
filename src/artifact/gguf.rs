@@ -1,13 +1,12 @@
 // spec: product-core-02, product-core-03, product-core-04
 //! Bounded GGUF v3 directory adapter.
 //!
-//! Reads a bounded prefix from offset 0 through the held descriptor (a 64 KiB
-//! window, growing in steps to 32 MiB when the directory is larger), and
-//! derives the metadata, the declared tensor table and the absolute byte spans
-//! from it. When the header is smaller than the window the prefix can overlap
-//! the first body bytes; no tensor body is decoded, hashed or interpreted, and
-//! the evidence stays `SparseHeader` until an explicit whole-file stream. The
-//! result is the container-neutral `ArtifactView`.
+//! Read exactly the directory fields and alignment padding through the held
+//! descriptor, bounded by 32 MiB. No speculative read into the first tensor.
+//! Evidence stays `SparseHeader` until an explicit whole-file stream.
+
+mod packed;
+pub use packed::{PackedIndex, TensorDescriptor};
 
 use super::{
     ArtifactAdapter, ArtifactView, DType, FileLabel, HeldArtifact, IngestError, LabelReport,
@@ -34,7 +33,7 @@ pub struct GgufAdapter;
 
 impl ArtifactAdapter for GgufAdapter {
     fn read(&self, held: &HeldArtifact) -> Result<ArtifactView, IngestError> {
-        let directory = read_directory(held)?;
+        let directory = Directory::read(held)?;
         let mut tensors = Vec::with_capacity(directory.tensors.len());
         for raw in directory.tensors {
             let tensor = TensorView::new(raw.name, raw.dtype, raw.shape, raw.offset, raw.span)?;
@@ -88,37 +87,22 @@ impl ArtifactAdapter for GgufAdapter {
     }
 }
 
-/// Grow the header window only while the prefix is genuinely truncated. Bytes
-/// beyond the bounded prefix are not read; the prefix itself may include the
-/// first body bytes when the header is smaller than the window.
-fn read_directory(held: &HeldArtifact) -> Result<Directory, IngestError> {
-    let mut window = 64 * 1024usize;
-    loop {
-        let want = held.identity().len.min(window as u64) as usize;
-        let mut prefix = vec![0u8; want];
-        held.read_at(0, &mut prefix)?;
-        match Directory::parse(&prefix, held.identity().len) {
-            Ok(directory) => return Ok(directory),
-            Err(IngestError::Container { detail })
-                if detail == "truncated GGUF header"
-                    && want < held.identity().len as usize
-                    && window < MAX_HEADER_BYTES =>
-            {
-                window = (window * 4).min(MAX_HEADER_BYTES);
-            }
-            Err(error) => return Err(error),
-        }
-    }
-}
-
 fn check_overlaps(tensors: &[TensorView]) -> Result<(), IngestError> {
-    let mut intervals: Vec<(u64, u64)> = tensors
-        .iter()
-        .map(|tensor| (tensor.offset, tensor.offset + tensor.span))
-        .collect();
-    intervals.sort_unstable();
-    if intervals.windows(2).any(|pair| pair[0].1 > pair[1].0) {
-        return Err(container("overlapping tensor spans"));
+    let mut by_offset: Vec<_> = tensors.iter().collect();
+    by_offset.sort_unstable_by_key(|t| t.offset);
+    for pair in by_offset.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        if a.offset + a.span > b.offset {
+            return Err(container(format!(
+                "overlapping tensor spans: {} [{}..{}) and {} [{}..{})",
+                a.name,
+                a.offset,
+                a.offset + a.span,
+                b.name,
+                b.offset,
+                b.offset + b.span
+            )));
+        }
     }
     Ok(())
 }
@@ -138,22 +122,22 @@ struct Directory {
 }
 
 struct Input<'a> {
-    all: &'a [u8],
+    held: &'a HeldArtifact,
     at: usize,
+    scratch: Vec<u8>,
 }
 
-impl<'a> Input<'a> {
-    fn bytes(&mut self, count: usize) -> Result<&'a [u8], IngestError> {
+impl Input<'_> {
+    fn bytes(&mut self, count: usize) -> Result<&[u8], IngestError> {
         let end = self
             .at
             .checked_add(count)
-            .ok_or_else(|| container("header position overflow"))?;
-        let data = self
-            .all
-            .get(self.at..end)
-            .ok_or_else(|| container("truncated GGUF header"))?;
+            .filter(|&end| end <= MAX_HEADER_BYTES && end as u64 <= self.held.identity().len)
+            .ok_or_else(|| container("truncated GGUF header or directory exceeds limit"))?;
+        self.scratch.resize(count, 0);
+        self.held.read_at(self.at as u64, &mut self.scratch)?;
         self.at = end;
-        Ok(data)
+        Ok(&self.scratch)
     }
 
     fn u32(&mut self) -> Result<u32, IngestError> {
@@ -168,7 +152,7 @@ impl<'a> Input<'a> {
         Ok(u64::from_le_bytes(bytes))
     }
 
-    fn string(&mut self, limit: u64) -> Result<&'a str, IngestError> {
+    fn string(&mut self, limit: u64) -> Result<&str, IngestError> {
         let len = self.u64()?;
         if len > limit {
             return Err(container("GGUF string exceeds its limit"));
@@ -189,10 +173,12 @@ impl<'a> Input<'a> {
 }
 
 impl Directory {
-    fn parse(prefix: &[u8], file_len: u64) -> Result<Self, IngestError> {
+    fn read(held: &HeldArtifact) -> Result<Self, IngestError> {
+        let file_len = held.identity().len;
         let mut input = Input {
-            all: &prefix[..prefix.len().min(MAX_HEADER_BYTES)],
+            held,
             at: 0,
+            scratch: Vec::new(),
         };
         if input.bytes(4)? != b"GGUF" {
             return Err(container("not a GGUF container"));
@@ -211,8 +197,8 @@ impl Directory {
         let mut metadata = BTreeMap::new();
         let mut file_type = None;
         for _ in 0..metadata_count {
-            let key = input.string(MAX_NAME_BYTES)?;
-            if key.is_empty() || metadata.contains_key(key) {
+            let key = input.string(MAX_NAME_BYTES)?.to_owned();
+            if key.is_empty() || metadata.contains_key(&key) {
                 return Err(container("GGUF metadata key is empty or duplicated"));
             }
             let value = read_metadata_value(&mut input)?;
@@ -221,7 +207,7 @@ impl Directory {
             {
                 file_type = u32::try_from(number).ok();
             }
-            metadata.insert(key.to_owned(), value);
+            metadata.insert(key, value);
         }
         let alignment = match metadata.get("general.alignment") {
             None => 32,
@@ -253,9 +239,11 @@ impl Directory {
                 dtype: tag.to_string(),
             })?;
             let relative = input.u64()?;
-            if !relative.is_multiple_of(alignment) {
-                return Err(container("unaligned GGUF tensor offset"));
-            }
+            let invalid = |reason: &str| {
+                container(format!(
+                    "{name} at relative byte {relative}, shape {shape:?}: {reason}"
+                ))
+            };
             let (block, block_bytes) = dtype
                 .geometry()
                 .ok_or_else(|| container("GGUF tensor type has no geometry"))?;
@@ -263,14 +251,14 @@ impl Directory {
                 .iter()
                 .try_fold(1u64, |total, &dim| total.checked_mul(dim));
             let Some(elements) = elements else {
-                return Err(container("GGUF tensor element count overflow"));
+                return Err(invalid("GGUF tensor element count overflow"));
             };
-            if !elements.is_multiple_of(block) {
-                return Err(container("GGUF row is not a whole number of blocks"));
+            if !shape[0].is_multiple_of(block) {
+                return Err(invalid("GGUF row is not a whole number of blocks"));
             }
             let span = (elements / block)
                 .checked_mul(block_bytes)
-                .ok_or_else(|| container("GGUF tensor byte length overflow"))?;
+                .ok_or_else(|| invalid("GGUF tensor byte length overflow"))?;
             raw_tensors.push(RawTensor {
                 name,
                 dtype,
@@ -287,16 +275,28 @@ impl Directory {
         }
         let data_offset = input.at as u64;
         for tensor in &mut raw_tensors {
-            tensor.offset = data_offset
-                .checked_add(tensor.offset)
-                .ok_or_else(|| container("GGUF tensor start overflow"))?;
-            let end = tensor
-                .offset
-                .checked_add(tensor.span)
-                .ok_or_else(|| container("GGUF tensor end overflow"))?;
-            if end > file_len {
-                return Err(container("GGUF tensor extends beyond the file"));
+            let name = &tensor.name;
+            let relative = tensor.offset;
+            let span = tensor.span;
+            let start = data_offset.checked_add(relative).ok_or_else(|| {
+                container(format!(
+                    "{name}: start overflow at {data_offset}+{relative}, span {span}"
+                ))
+            })?;
+            let end = start
+                .checked_add(span)
+                .ok_or_else(|| container(format!("{name}: end overflow at {start}+{span}")))?;
+            if !start.is_multiple_of(alignment) {
+                return Err(container(format!(
+                    "{name} [{start}..{end}): unaligned for {alignment}"
+                )));
             }
+            if end > file_len {
+                return Err(container(format!(
+                    "{name} [{start}..{end}): extends beyond the file ({file_len})"
+                )));
+            }
+            tensor.offset = start;
         }
         Ok(Self {
             metadata,
