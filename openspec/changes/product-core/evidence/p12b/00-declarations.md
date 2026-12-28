@@ -1,0 +1,108 @@
+# P1.2b declarations, written before any result
+
+This record is written before the oracle reads a weight of the Phase 1
+artifact and before any comparison exists. It fixes what the comparison
+accepts, so that no bound is chosen after a result is seen. It is the
+pre-registration that requirement `product-core-08` and design decision D8
+call for. The results, when there are any, go in `00-summary.md`. A number
+in this file is not changed after a result exists; a change is a new dated
+entry at the end of this file that says what changed and why.
+
+## The artifact
+
+The Phase 1 owned artifact is portfolio manifest row M-13: Qwen3.8 2B in
+Q6_K, an open GGUF file. Its identity is its length and its whole-file
+SHA-256, both taken from the manifest row. A test that reads it checks the
+length and the digest before it reads any tensor byte. The file is never
+committed; a test that needs it is ignored by default and runs only when the
+local file is named.
+
+## The inputs
+
+Pinned inputs are token ids. They are:
+
+- the `rendered_ids` of the six rows S-1 to S-6 of the frozen corpus
+  `C-CAL-1`, and
+- the prompt ids of T-20 and LC-4096, from the recorded reference runs under
+  `openspec/changes/product-evidence/evidence/wc03`.
+
+The expected token stream, stop token and stop reason of each case are the
+ones recorded from the external CPU reference (llama.cpp) on 2026-12-27.
+They are in the tree already. Nothing in this partition regenerates them.
+
+## The logit tolerance
+
+Declared before the run:
+
+| Term | Value |
+| --- | --- |
+| absolute tolerance | `1e-3` |
+| relative tolerance | `1e-3` |
+| positions compared | every teacher-forced position of a pinned case: the last prompt position, then one per expected token |
+| values compared | the full vocabulary at each position |
+| pass condition | every value finite, and for every value the absolute difference is at most `1e-3 + 1e-3 * abs(oracle)`, and the largest logit is at the same token |
+
+The two numbers are the ones that workload contract WC-03 declares for
+this artifact (Sec. 1.2 and Appendix B, declared 2026-12-27). No number is
+invented for this partition. The basis is the arithmetic: a Q6_K weight is
+an exact small integer with an F16 scale, so both paths hold the same
+weights; the runtime quantizes each activation block to Q8_K before its
+integer product and the oracle does not. That step moves an element by at
+most 1/254 of its block's largest element.
+
+A comparison outside this bound is a failed qualification. It is recorded
+as one. The tolerance is not widened, a mismatch is not retried under
+another setting, and a failed case is not relabelled.
+
+The narrower pair that `tests/qwen35_oracle.rs` uses (`5e-4`, `5e-5`) is
+reported next to the result as information. It gates nothing.
+
+## What the oracle is pinned to
+
+The oracle in this repository is itself checked before it qualifies
+anything:
+
+1. Its token stream, stop token and stop reason must equal the recorded
+   external reference for each pinned case it runs. A difference is a failure
+   of the oracle, and the runtime is not compared against a failed oracle.
+2. Its logits at each compared position are digested, and the digest is
+   recorded, before the runtime produces a logit for that position.
+
+## The separate path
+
+The oracle and the graph-state runtime share four things and nothing else:
+the held file and its container reader, the bit-exact F16 to F32 conversion,
+the digest library and the comparison contract. They share no kernel, no
+operator, no model arithmetic and no way of choosing the largest logit. The
+oracle is a scalar F32 pass that dequantizes each Q6_K tile and multiplies;
+the runtime is the graph-state path through `prepare` and a session. The
+writer of the oracle is not the writer of the runtime's model adapter, and
+the reviewer of the oracle is neither.
+
+## The authorization for the run
+
+Task 1.2b.2 qualifies the graph "when authorized". The lead gives that
+authorization here, on 2026-12-28, on the user's instruction of the same
+day to start partition PT-0002 and to run all testing on the laptop. The
+authorization covers one CPU process on the test laptop reading the held
+M-13 file, through the gated test only. It authorizes no device, no driver,
+no service, no other artifact and no performance or quality claim. A header
+read through the container reader is inside this authorization.
+
+## Declared limits, written before the run
+
+- The text-to-token-ids path is not qualified here. The engine's tokenizer
+  loader refuses the tokenizer file of this model's family and its template
+  path renders an empty system block differently from the frozen corpus.
+  Every comparison starts from token ids.
+- The reference holds no logits. The oracle is anchored to the reference on
+  token ids, the stop token and the stop reason.
+- Cells T-20 and LC-4096 take thousands of steps on each path. Whether they
+  run in this partition is decided from the measured cost of S-6; a cell
+  that does not run is recorded as not run, with the measurement.
+- Task 1.2b.3 qualifies later models as their own phases start. This
+  partition delivers the contract, the pin format, the family seam and the
+  oracle module that they will use, and no comparison for any other model.
+- A pass here is CPU evidence of agreement between two paths on one
+  artifact. It is not a device result, a performance result or a quality
+  result, and it does not change workload contract WC-03's recorded result.
