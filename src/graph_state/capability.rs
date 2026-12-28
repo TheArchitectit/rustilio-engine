@@ -103,8 +103,11 @@ pub struct OperatorCapability {
 }
 
 impl OperatorCapability {
+    /// A declaration covers a dtype only when it names the dtype and its
+    /// kernel consumes exactly that storage form. A declaration that binds
+    /// one dtype to another's kernel therefore covers nothing.
     pub fn supports_dtype(self, dtype: DType) -> bool {
-        self.layouts.contains(&dtype)
+        self.layouts.contains(&dtype) && self.kernel.storage() == dtype
     }
 
     pub fn accepts_shape(self, shape: &[u64]) -> bool {
