@@ -7,7 +7,7 @@
 | P1.1a | Checked ingest, identity, shard join | P0 baseline | artifact engineer | independent spec auditor | M | alias and same-size-swap fixtures pass; partial sets labelled |
 | P1.1b | Tensor truth, GGUF/native view, transactional load | P1.1a | artifact engineer | independent spec auditor | M–L | valid mixed types pass, misleading filenames are reported and contradictory tensor manifests reject; failure injection leaves nothing registered |
 | P1.2a | Immutable model versus request state; operator matching | P1.1b + P3.2a resource contract; D-LI-02 | graph/runtime engineer | independent spec auditor | L | interleaved sessions independent; unsupported tensor refused; over-budget load rejected pre-allocation |
-| P1.2b | Independent CPU oracle; two owned graphs | P1.2a; D-LI-02 | graph/runtime engineer | oracle reviewer, not the author | L | exact same-artifact token stream, stop and EOS parity on both graphs; teacher-forced logits within a predeclared tolerance; no family branch in shared runtime |
+| P1.2b | Independent CPU oracle; Phase 1 graph, then cumulative model support | P1.2a; D-LI-02 | graph/runtime engineer | oracle reviewer, not the author | L | exact same-artifact token stream, stop and EOS parity on the Phase 1 graph; teacher-forced logits within a predeclared tolerance; no family branch in shared runtime |
 
 Effort is relative sizing, not a schedule. Owner and reviewer are roles; a named person is recorded only in an authorized execution window, and the writer is never the reviewer.
 
@@ -16,10 +16,10 @@ Effort is relative sizing, not a schedule. Owner and reviewer are roles; a named
 2. P1.1a is parallel-safe with P3.1 and P3.2; both inform it but do not block identity work.
 3. P1.1b follows P1.1a; the adapter view depends on the identity and shard join contract.
 4. P1.2a waits for P1.1b and the P3.2a resource contract; without it admission is a shape check, not a budget. P4.1 runs in parallel with P1.2 after the same P1.1 identity work and P3.2a contract, and additionally needs P3.1a.
-5. P1.2b follows P1.2a; the oracle needs the immutable/request state split, and the second graph reuses it.
+5. P1.2b follows P1.2a; the oracle needs the immutable/request state split. Phase 1 qualifies the owned Qwen3.8 2B Q6_K graph. Later models reuse the same contracts only as support is added one model at a time.
 6. P2 waits for P1.2 plus the admission contract; it inherits state isolation and bounds rather than re-deriving them.
 
-P1.2 is blocked on the parent decision D-LI-02 (ratify Qwen4 as the primary daily target and Muse or Inkling as the second graph). Both P1.2a and P1.2b carry D-LI-02 as a blocking parent, and no contrast graph is selected until D-LI-02 is ruled.
+P1.2 carried the parent decision D-LI-02. On 2026-12-28 the owner phased it (see [`../product-evidence/decisions.md`](../product-evidence/decisions.md) section 9): Phase 1 builds the runtime around the owned Qwen3.8 2B Q6_K graph; the Qwen4 daily primary and the Muse or Inkling second graph are later phases, not selected now. The D-LI-02 blocker is retired by that record; P1.2a and P1.2b still require the exact artifact identity and their normal entry dependencies.
 
 ## Stops and rollback
 - Stop at any unapproved model read, full-file acquisition, device action or live run; record `NOT_RUN` with the blocker and never substitute a header for a measurement.

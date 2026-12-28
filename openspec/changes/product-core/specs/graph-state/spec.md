@@ -43,20 +43,20 @@ Every operator SHALL declare the dtype or quant layout, shape constraints and ba
 | --- | --- | --- | --- |
 | product-core-07 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
 
-### Requirement: Independent CPU oracle over two owned graphs
+### Requirement: Independent CPU oracle over the owned graph
 <!-- id: product-core-08 -->
 
-Each owned graph SHALL be qualified against a CPU oracle implemented on a separate path from the operator under test and run on the same artifact, with pinned inputs; token streams, stops and EOS SHALL match exactly and deterministically, and finite teacher-forced logits SHALL agree within a tolerance declared before the run.
+Each graph selected for an active phase SHALL be qualified against a CPU oracle on a separate path, using the same artifact and pinned inputs. Token streams, stops and EOS SHALL match exactly and deterministically; finite teacher-forced logits SHALL agree within a tolerance declared before the run. The 2026-12-28 phased D-LI-02 record selects Qwen3.8 2B Q6_K for Phase 1, with the second graph left to a later phase and its own evidence.
 
-#### Scenario: Oracle agreement on both graphs
-- **WHEN** the primary hybrid recurrent-plus-attention graph and the contrast dense-windowed or loop/SWA graph run the pinned inputs on the same artifact
-- **THEN** token streams, stops and EOS match their independent same-artifact CPU oracles exactly, and teacher-forced logits are finite and agree within the declared tolerance
+#### Scenario: Oracle agreement on the selected graph
+- **WHEN** the graph selected for the active phase runs the pinned inputs on the same artifact
+- **THEN** token streams, stops and EOS match its independent same-artifact CPU oracle exactly, and teacher-forced logits are finite and agree within the declared tolerance
 
 #### Scenario: No cross-credit between second-graph gates
 - **WHEN** a P1.2b CPU-oracle result or a P5.2 device-path result is offered as evidence for another second-graph gate
 - **THEN** the claim is rejected, the receiving gate stays NOT_RUN without its own evidence, and no cross-credit is recorded (O-REV-1)
 
-P1.2b's second-graph oracle evidence supplies the runtime contract that the release-envelope second-graph qualification in product-release P6.2a consumes, but it is not cited in the device-path second-graph qualification in P5.2; each gate records its own evidence and neither cross-credits the other (O-REV-1).
+When the later second-graph phase runs, its P1.2b oracle evidence supplies the runtime contract that the release-envelope qualification in product-release P6.2a consumes, but it is not cited in the device-path second-graph qualification in P5.2; each gate records its own evidence and neither cross-credits the other (O-REV-1).
 
 #### Closure
 
@@ -64,10 +64,10 @@ P1.2b's second-graph oracle evidence supplies the runtime contract that the rele
 | --- | --- | --- | --- |
 | product-core-08 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
 
-### Requirement: One runtime and session contract executes two owned graphs
+### Requirement: One runtime and session contract extends beyond one graph
 <!-- id: product-core-01 -->
 
-One runtime and session contract SHALL execute two materially different owned graphs, and neither a mismatch nor a family-specific branch in the shared runtime SHALL be hidden by retrying, widening the logit tolerance or relabelling the result.
+Graph- and container-specific behavior SHALL stay in adapters. The runtime SHALL NOT hide a mismatch or a family-specific branch by retrying, widening the logit tolerance or relabelling the result. Phase 1 qualifies one owned graph; a later materially different graph SHALL pass this requirement and its own independent gate, with the second graph NOT_RUN in Phase 1.
 
 #### Scenario: Divergence or shared-runtime family branch
 - **WHEN** a token stream, stop or EOS differs, a teacher-forced logit is non-finite or exceeds tolerance, or the runtime needs a family-specific state path
