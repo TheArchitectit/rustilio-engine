@@ -174,7 +174,8 @@ def parser():
                        required=name == "agent" and not os.environ.get("SLICE_AGENT"))
     p = sub.add_parser("check-in", help="push work/ and submit HEAD for independent review")
     p.add_argument("unit")
-    p.add_argument("--agent", default=os.environ.get("SLICE_AGENT"), required=True)
+    p.add_argument("--agent", default=os.environ.get("SLICE_AGENT"),
+                   required=not os.environ.get("SLICE_AGENT"))
     p.add_argument("--evidence", nargs="+", required=True)
     p = sub.add_parser("integrate", help="claim completed parent integration")
     p.add_argument("unit")

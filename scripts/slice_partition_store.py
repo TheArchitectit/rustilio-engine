@@ -81,19 +81,22 @@ def board(reg, parts, parents, parts_st):
             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for pt, p in parts.items():
         st = parts_st[pt]
+        sid = p["slice"]
         waiting = part_unmet(parts, parts_st, pt) if st["state"] == "proposed" else []
-        parent_state = parents.get(p["slice"], {}).get("state", "unknown")
+        if st["state"] == "proposed" and sid in reg:
+            waiting.extend(d for d in parent_unmet(reg, parents, sid) if d not in waiting)
+        parent_state = parents.get(sid, {}).get("state", "unknown")
         if st["state"] == "proposed" and parent_state != "proposed":
             waiting.append("parent is %s" % parent_state)
         wait = ", ".join(waiting)
         if st["state"] == "blocked":
             wait = st.get("blocked_reason") or ""
         rows.append("| %s | %s | %s | %s | %s | %s | %s | %s |" % (
-            pt, p["slice"], p["title"].replace("|", "/"), st["state"],
+            pt, sid, p["title"].replace("|", "/"), st["state"],
             st["holder"] or "", st["job"] or "", st["last"] or "", wait))
     rows += ["", "## Active agent work sessions", "",
              "| Partition | Session | Worker | Task IDs | Last activity (UTC) |",
-             "| --- |" * 5]
+             "| --- | --- | --- | --- | --- |"]
     for pt, state in parts_st.items():
         for sid, run in state.get("sessions", {}).items():
             if run["state"] == "active":
@@ -152,11 +155,12 @@ class Store:
         return out
 
 
-    def part_state(self, tip, pt):
+    def part_state(self, tip, pt, part_row=None):
         if tip is None:
             raise ledger.Refused(3, "no slice-ledger branch")
         state = ledger.baseline({})
         state.update(scope_commit=None, scope_sha256=None)
+        loaded_row = part_row
         for event in self.v2_events(tip, pt):
             if event.get("slice") != pt or event.get("partition") != pt:
                 raise ledger.Refused(1, "%s: event identity/path mismatch" % pt)
@@ -167,8 +171,11 @@ class Store:
                              scope_sha256=event.get("scope_sha256"))
             elif event.get("type") == "release":
                 state.update(scope_commit=None, scope_sha256=None)
-            row = next((row for row in self._jsonl(PARTS) if row["id"] == pt), None) \
-                if event.get("type", "").startswith("session-") else None
+            row = None
+            if event.get("type", "").startswith("session-"):
+                if loaded_row is None:
+                    loaded_row = next((r for r in self._jsonl(PARTS) if r["id"] == pt), None)
+                row = loaded_row
             ledger.apply_event(state, event, row)
         return state
 
@@ -177,7 +184,8 @@ class Store:
             raise ledger.Refused(3, "no registry at %s:%s" % (self.ref, self.led.path))
         if tip is None:
             raise ledger.Refused(3, "no slice-ledger branch")
-        return self.parent_state(tip, reg), {pt: self.part_state(tip, pt) for pt in parts}
+        return self.parent_state(tip, reg), {
+            pt: self.part_state(tip, pt, parts[pt]) for pt in parts}
 
     def write(self, tip, reg, parts, parents, parts_st, pt, event, message):
         files = {}

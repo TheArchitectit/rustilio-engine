@@ -6,6 +6,7 @@ can pass the parent claim handle to the child explicitly for this trace API.
 """
 # spec: collab-sessions-01
 import argparse
+import copy
 import os
 import re
 import uuid
@@ -58,6 +59,9 @@ def push_revision(revision, remote):
     branch = ledger.git("branch", "--show-current").stdout.strip()
     if not branch.startswith("work/"):
         raise ledger.Refused(2, "--push requires a work/ branch in the child checkout")
+    head = ledger.git("rev-parse", "--verify", "HEAD^{commit}").stdout.strip()
+    if head != revision:
+        raise ledger.Refused(2, "--push requires --commit to match HEAD")
     ref = "refs/heads/" + branch
     ledger.git("push", remote, ref + ":" + ref)
     observed = ledger.git("ls-remote", "--heads", remote, ref).stdout.split()
@@ -119,11 +123,15 @@ def invoke(store, args):
         raise ledger.Refused(10, "%s parent is not proposed" % pt)
     validate_context(store, args, pt, states[pt])
     commit = revision(args)
-    branch = push_revision(commit, store.led.remote) if getattr(args, "push", False) else None
     if commit:
         for path in args.evidence:
             if ledger.git("cat-file", "-e", "%s:%s" % (commit, path), ok=False).returncode:
                 raise ledger.Refused(1, "session evidence %s does not exist at %s" % (path, commit[:12]))
+    if not args.session:
+        args.session = "WRK-" + uuid.uuid4().hex[:12]
+    preview = event(args, args.command, pt, states[pt], parts[pt], commit)
+    state_rules.apply(copy.deepcopy(states[pt]), preview, parts[pt])
+    branch = push_revision(commit, store.led.remote) if getattr(args, "push", False) else None
 
     def build(reg, parts, disp, parents, states):
         if pt not in parts:

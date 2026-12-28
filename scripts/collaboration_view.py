@@ -25,6 +25,8 @@ def status(reg, parts, disp, parents, states):
     for pt, row in parts.items():
         waiting = part_unmet(parts, states, pt)
         sid = row["slice"]
+        if states[pt]["state"] == "proposed" and sid in reg:
+            waiting.extend(d for d in parent_unmet(reg, parents, sid) if d not in waiting)
         if disposition_waiting(reg, disp, sid):
             waiting.append(disposition_waiting(reg, disp, sid))
         if parents.get(sid, {}).get("state") != "proposed":
