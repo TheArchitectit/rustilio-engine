@@ -318,7 +318,8 @@ class ProcessRuleTests(unittest.TestCase):
     def setUp(self):
         self.rules = " ".join((ROOT / "CLAUDE.md").read_text().split())
     def test_claim(self):
-        self.assertIn("Before changing anything for a slice: bash scripts/claim-set.sh", self.rules)
+        self.assertIn("scripts/collaboration.py checkout PT-nnnn", self.rules)
+        self.assertNotIn("scripts/claim-set.sh", self.rules)
         self.assertIn("Slice: SL-nnnn", self.rules)
     def test_gates(self):
         self.assertIn('bash scripts/check-local.sh && DEVGATE_ROOT="$PWD/.devgate" python3 -B scripts/rebuild.py -- bash scripts/run-aiggp-gates.sh', self.rules)

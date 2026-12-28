@@ -21,6 +21,7 @@ if [[ -f scripts/check-openspec-sync.py ]]; then
   fi
 fi
 
+git fetch --quiet origin +refs/claims/ledger:refs/claims/ledger 2>/dev/null || true
 python3 -B scripts/slice_ledger.py check
 
 if [[ -f scripts/check-work-branches.py ]]; then

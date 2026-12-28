@@ -5,8 +5,8 @@ Gate id: work-branches. Emits the uniform gate-report line.
 
 Checks, for every branch under refs/heads/work/* on origin:
   * the name is dated: work/YYYY-MM-DD-<label>
-  * a claim branch is work/<date>-<claimed id>-<claim handle>; the slice ledger
-    must show that claim live (claimed, in_review or blocked) under that handle
+  * a claim branch is work/<date>-<claimed partition>-<claim handle>; the claim
+    ledger must show that claim live (claimed, in_review or blocked) under it
   * a tip already contained in origin/main is landed and must be retired
   * an unlanded branch is stale ten days after the date in its name
 
@@ -29,10 +29,11 @@ import sys
 from pathlib import Path
 
 GATE = "work-branches"
+CLAIM_REF = "refs/claims/ledger"
 DATED = re.compile(r"^work/(\d{4}-\d{2}-\d{2})-([a-z0-9][a-z0-9-]*)$")
-# Only a partition (PT) or set (SL) claim names a branch this way; other
-# labels are plain dated work even when they end in digits.
-CLAIMED = re.compile(r"^(?:.*-)?(sl|pt)-(\d{4})-([0-9a-f]{12})$")
+# Only a partition (PT) claim names a branch this way; other labels are plain
+# dated work even when they end in digits. Slice claims are retired.
+CLAIMED = re.compile(r"^(?:.*-)?(pt)-(\d{4})-([0-9a-f]{12})$")
 LIVE = ("claimed", "in_review", "blocked")
 DEFAULT_STALE_DAYS = 10
 
@@ -88,8 +89,10 @@ def check(root: Path, stale_days: int = DEFAULT_STALE_DAYS) -> tuple[int, list[s
         return 3, [], "gate-report: %s NOT_RUN — 0 checked; origin has no main" % GATE
     git(root, "fetch", "-q", "origin",
         "refs/heads/main:refs/remotes/origin/main",
-        "refs/heads/slice-ledger:refs/remotes/origin/slice-ledger",
         "+refs/heads/work/*:refs/remotes/origin/work/*")
+    # The claim ref is fetched explicitly; an absent one is normal before init.
+    subprocess.run(["git", "fetch", "-q", "origin", "+%s:%s" % (CLAIM_REF, CLAIM_REF)],
+                   cwd=root, capture_output=True)
     today = datetime.datetime.now(datetime.timezone.utc).date()
     findings: list[str] = []
     live = 0

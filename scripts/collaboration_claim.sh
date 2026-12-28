@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Usage: collaboration_claim.sh <PT-ID|alias> --agent <id> [--operator <login>]
-# [--job <id>] [--base origin/main]
+# Usage: collaboration_claim.sh <PT-ID|partition alias> --agent <id>
+# [--operator <login>] [--job <id>] [--base origin/main]
+# Only a partition is claimable; a slice-level id is refused.
 # Metadata comes from fetched origin/main. Tools come from the installed DevGate.
 # Success records PARTITION_ID, SLICE_ID and SLICE_CLAIM under the local Git
 # claims directory; a plain script cannot modify its caller's environment.
@@ -40,7 +41,7 @@ for tool in slice_ledger.py slice_bridge.py slice_routing.py slice_partition_sto
 done
 case "$SET_ID" in
   PT-*) claim_output=$(python3 -B "$tooldir/slice_partitions.py" claim "$SET_ID" --agent "$AGENT" ${OPERATOR:+--operator "$OPERATOR"} ${JOB:+--job "$JOB"}) ;;
-  *) claim_output=$(python3 -B "$tooldir/slice_ledger.py" claim "$SET_ID" --agent "$AGENT" ${OPERATOR:+--operator "$OPERATOR"} ${JOB:+--job "$JOB"}) ;;
+  *) printf 'only a partition (PT-nnnn) is claimable; %s is not a partition\n' "$SET_ID" >&2; exit 2 ;;
 esac
 # The claim reports the canonical id and the handle. Both decide the branch
 # name, so neither a session label nor a slug can collide or drift.
