@@ -107,6 +107,11 @@ The checklist is the safety prerequisite the owner ruling D-LI-05 names. Until
 every line is recorded as satisfied for a specific window, every device gate in
 [gate-registry.md](gate-registry.md) stays `NOT_RUN`.
 
+Window record (2026-12-28): the owner named the cell, the supervision, the two
+waived recovery rows and the driver arm of the P5.1a window of that day in
+[decisions.md](decisions.md) Section 10. That entry covers one window on the
+early-testing cell of O-REV-11 and transfers to no other window.
+
 ---
 
 ## 4. Driver arms and the HOLD
