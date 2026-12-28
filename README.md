@@ -165,11 +165,11 @@ historical `scripts/nvdriver/` harnesses from that tag or its research parent:
 even dry runs can probe the host and GPU. Use current `main`, where the scripts
 only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
 
-## Latest alpha: v0.1.0-alpha.29
+## Latest alpha: v0.1.0-alpha.30
 
-Changed: Add the Qwen3.8 gated-delta/full-attention graph, explicit-CUDA loopback chat server, packed Q6_K projection work and Arch/CachyOS installation guide. Store request-owned full-attention K/V as Q4_0 blocks with FP16 scales; real HTTP generation and strict full-vector parity remain unaccepted.
+Changed: Correct the Qwen3.8 work from alpha.29. Restore the default-feature build (the chat server had called a `gguf`-gated kernel ungated, so `cargo test --locked` could not compile), fix a real Q4_0 K/V decode-order defect (dequantize interleaved the low and high nibble halves that quantization packs separately, reordering every decoded row), and resolve the clippy `-D warnings` findings across the library and the Qwen3.8 test targets. Record the packed-operator result at the final submitted revision. No operator arithmetic changed; real HTTP generation and strict full-vector parity remain unaccepted.
 
-Verify: Run `bash scripts/check-local.sh --candidate v0.1.0-alpha.29` before tagging and the tagged `python3 -B scripts/check-release.py` postcheck; require `count=0 latest=v0.1.0-alpha.29`. The independent AIGGP suite and independent review are reported separately. Compilation, fixtures and this release record establish no real-model GPU or endpoint claim.
+Verify: The cadence tag closes this window under the standing authorization; run the tagged `python3 -B scripts/check-release.py` postcheck and require `count=0 latest=v0.1.0-alpha.30`. The independent AIGGP suite and independent review are reported separately. Compilation, fixtures and this release record establish no real-model GPU or endpoint claim.
 
 ## Release history
 
