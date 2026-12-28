@@ -6,8 +6,9 @@ audit recorded PASS WITH FINDINGS at commit `3cf8a09` in
 the follow-up commit recorded by the slice ledger and the re-audit is pending.
 P1.2a is implemented and exercised by tests; its record, including the head
 each result was measured at and the gates that do not pass, is
-`evidence/p12/00-summary.md`. Independent review, acceptance and audit of P1.2a
-are pending, and P1.2b has no implementation. A green fixture is not a
+`evidence/p12/00-summary.md`. The independent reviews of P1.2a are recorded in
+`reviews/p12a-graph-state.md`; acceptance and audit of P1.2a are pending, and
+P1.2b has no implementation. A green fixture is not a
 model run, a fit claim, a usable-context claim or a quality result; no owned
 weight body was read by either slice's fixtures.
 

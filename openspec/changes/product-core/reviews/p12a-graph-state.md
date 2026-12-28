@@ -12,7 +12,7 @@ reviewer named beside it.
 | --- | --- | --- | --- |
 | 1 | `4124b8d0b2fbb57e670b7146d96c7f849980568c` | PASS WITH FINDINGS: one MEDIUM, two LOW/MEDIUM, two LOW | none |
 | 2 | `e432713423fbb68581f95b0a5299f18206a29eaa` | PASS WITH FINDINGS: two LOW, on the record only | none after `4890094` |
-| 3 | `cb014b42f2ee9fb077b4aafda7de45b55e64084d` | PASS WITH FINDINGS: thirteen | none after `a920b67` |
+| 3 | `cb014b42f2ee9fb077b4aafda7de45b55e64084d` | PASS WITH FINDINGS: thirteen | five LOW on the record after the second look; none after the record's next commit |
 
 The code under review in round 2 is at
 `3dfd110c859374e2f5bd9039beac39677266d065`. The commit `e432713` above it
