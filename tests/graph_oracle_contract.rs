@@ -67,10 +67,15 @@ fn checked_corpus(sums: &str, corpus: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// The first array of integers that follows `"key":` in a JSON text.
+/// The last array of integers that follows `"key":` in a JSON text.
+///
+/// A row of `t-20.jsonl` holds a `malformed` counterpart before its own
+/// fields, and that counterpart has a `rendered_ids` of its own. The last
+/// key of a line is the row's own; in a record that holds one array under
+/// the key the last is the only one.
 fn json_array(json: &str, key: &str) -> Vec<u32> {
     let marker = format!("\"{key}\":");
-    let start = json.find(&marker).unwrap_or_else(|| panic!("no key {key}"));
+    let start = json.rfind(&marker).unwrap_or_else(|| panic!("no key {key}"));
     let rest = json[start + marker.len()..].trim_start();
     let rest = rest.strip_prefix('[').expect("the value is an array");
     let end = rest.find(']').expect("the array closes");
@@ -376,8 +381,10 @@ fn the_largest_logit_must_be_at_the_same_token() {
 
 #[test]
 fn the_report_locates_the_largest_difference() {
-    let reference = [0.0, 0.0, 0.0, 0.0];
-    let actual = [0.0, -1e-5, 0.0, 1e-5];
+    // The largest logit is the same token in both vectors, so the only
+    // reason to fail would be a difference outside the bound.
+    let reference = [1.0, 0.0, 0.0, 0.0];
+    let actual = [1.0, -1e-5, 0.0, 1e-5];
     let report = compare_logits(&reference, &actual, WC03_TOLERANCE).unwrap();
     assert!(report.passes);
     assert_eq!(report.max_abs_diff, 1e-5);
