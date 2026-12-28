@@ -4,7 +4,7 @@
 //! `openspec/changes/product-core/evidence/p12b/00-declarations.md`, written
 //! before any comparison existed. Nothing here chooses a number of its own.
 
-use std::collections::HashMap;
+use std::collections::HashSet;
 
 /// A tolerance pair of the declared form `atol + rtol * abs(reference)`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -289,7 +289,7 @@ impl Pins {
         let count = reader.u32("case count")?;
 
         let mut cases = Vec::new();
-        let mut seen = HashMap::with_capacity((count as usize).min(bytes_left(&reader)));
+        let mut seen = HashSet::with_capacity((count as usize).min(bytes_left(&reader)));
         for _ in 0..count {
             let id = reader.text("case id")?;
             let prompt = reader.ids("prompt id")?;
@@ -311,7 +311,7 @@ impl Pins {
             if prompt.is_empty() {
                 return Err(format!("pin file: case {id} has an empty prompt"));
             }
-            if seen.insert(id.as_str(), ()).is_some() {
+            if !seen.insert(id.clone()) {
                 return Err(format!("pin file: case {id} appears twice"));
             }
             cases.push(PinnedCase {
