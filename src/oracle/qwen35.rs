@@ -15,7 +15,7 @@ use std::io::Read;
 
 use sha2::{Digest, Sha256};
 
-use crate::artifact::{GgufAdapter, HeldArtifact};
+use crate::artifact::{ArtifactAdapter, GgufAdapter, HeldArtifact};
 
 use super::config::Config;
 use super::inventory::Inventory;
@@ -218,7 +218,9 @@ fn whole_file_digest(held: &HeldArtifact) -> Result<[u8; 32], String> {
         }
         hasher.update(&buffer[..read]);
     }
-    hasher.finalize().into()
+    let mut out = [0_u8; 32];
+    out.copy_from_slice(&hasher.finalize());
+    Ok(out)
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -238,20 +240,28 @@ mod tests {
             len: held.identity().len + 1,
             sha256: [0_u8; 32],
         };
-        let failure = Oracle::open(&held, &expected).expect_err("the length differs");
+        let failure = refusal(&held, &expected);
         assert!(failure.contains("bytes long"), "{failure}");
 
         let expected = Identity {
             len: held.identity().len,
             sha256: whole_file_digest(&held).expect("the file is read"),
         };
-        let failure = Oracle::open(&held, &expected).expect_err("the file is not a container");
+        let failure = refusal(&held, &expected);
         assert!(failure.contains("container"), "{failure}");
 
         let mut wrong = expected;
         wrong.sha256[0] ^= 0xFF;
-        let failure = Oracle::open(&held, &wrong).expect_err("the digest differs");
+        let failure = refusal(&held, &wrong);
         assert!(failure.contains("SHA-256"), "{failure}");
+    }
+
+    /// The message of a refused open.
+    fn refusal(held: &HeldArtifact, expected: &Identity) -> String {
+        match Oracle::open(held, expected) {
+            Err(failure) => failure,
+            Ok(_) => panic!("the artifact is not the expected one"),
+        }
     }
 
     #[test]

@@ -30,9 +30,11 @@ pub use contract::{
     corpus_freeze_hash,
 };
 #[cfg(unix)]
+pub use inventory::{Inventory, Pattern};
+#[cfg(unix)]
 pub use meta::Meta;
 #[cfg(unix)]
-pub use qwen35::{Identity, Inventory, Oracle, Pattern, Stop, Stream};
+pub use qwen35::{Identity, Oracle, Stop, Stream};
 #[cfg(unix)]
 pub use qwen35_step::State;
 #[cfg(unix)]

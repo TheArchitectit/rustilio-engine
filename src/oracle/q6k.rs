@@ -327,7 +327,7 @@ mod tests {
             .expect("shapes agree");
         assert_eq!(split, out);
         assert_eq!(
-            matrix.row_values(0),
+            matrix.row_values(0).expect("the first row"),
             [
                 vec![3.0; 32],
                 vec![-96.0; 32],
