@@ -88,7 +88,7 @@ DEFAULT_GATES=(pattern-scan semantic-scan secret-scan topology-hygiene
     proof-negative-control traceability spec-state spec-index gap-scan
     id-inventory checksums completion-audit openspec-validate)
 GATE_IDS=("${DEFAULT_GATES[@]}")
-# Repo-local gate (AIGGP upstream candidate, like slice_ledger.py): the
+# Repo-local gate (AIGGP upstream candidate, like slice_ledger.py claim-ledger): the
 # compiler-warnings gate is proven in this repository first and moves to the
 # framework's suite once it earns its place. It scans the rustc, clippy and
 # rustdoc diagnostics across the feature profiles CI does not enforce.

@@ -21,7 +21,7 @@ class FinishWork(unittest.TestCase):
         self.git('config', 'user.email', 'writer@example.invalid')
         self.git('config', 'user.name', 'Fixture')
         self.git('commit', '-qm', 'base', '--allow-empty')
-        self.git('push', '-q', 'origin', 'main', 'main:slice-ledger')
+        self.git('push', '-q', 'origin', 'main', 'main:refs/claims/ledger')
         self.base = self.git('rev-parse', 'HEAD')
         self.git('switch', '-qc', 'work/example')
         self.git('commit', '-qm', 'work', '--allow-empty')
@@ -41,7 +41,7 @@ class FinishWork(unittest.TestCase):
             self.assertEqual(self.git('branch', '--list', 'work/example'), '')
             self.assertEqual(self.git('ls-remote', '--heads', 'origin', 'work/example'), '')
             self.assertEqual(self.git('ls-remote', 'origin', 'main').split()[0], self.tip)
-            self.assertEqual(self.git('ls-remote', 'origin', 'slice-ledger').split()[0], self.base)
+            self.assertEqual(self.git('ls-remote', 'origin', 'refs/claims/ledger').split()[0], self.base)
 
     def test_new_remote_tip_survives(self):
         other = self.git('commit-tree', 'HEAD^{tree}', '-p', self.tip, '-m', 'new work')
@@ -51,7 +51,7 @@ class FinishWork(unittest.TestCase):
         self.assertEqual(self.git('ls-remote', 'origin', 'main').split()[0], self.base)
 
     def test_divergence_dirty_tree_and_reserved_refs(self):
-        for name in ['main', 'slice-ledger', 'backup/pre-alpha']:
+        for name in ['main', 'refs/claims/ledger', 'backup/pre-alpha']:
             self.assertNotEqual(self.finish(name).returncode, 0)
         note = self.root / 'uncommitted'
         note.write_text('unfinished')

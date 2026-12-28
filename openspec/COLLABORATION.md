@@ -8,7 +8,7 @@ set authorizes the work that the set's brief describes and nothing else.
 
 - **Route and dependency map:** [`local-inference-2026/sprint-plan.md`](changes/local-inference-2026/sprint-plan.md) — the ordered stages, their dependencies and exit gates.
 - **Traceability map:** [`local-inference-2026/traceability.md`](changes/local-inference-2026/traceability.md) — requirement headings, tasks and evidence.
-- **Slice registry:** [IDs and dependencies](slices/registry.jsonl), [scope](slices/slice-scope.md) and [generated tracking snapshot](slices/tracking.md). Only the protected `slice-ledger` event log is live.
+- **Slice registry:** [IDs and dependencies](slices/registry.jsonl), [partitions](slices/partitions.jsonl), [scope](slices/slice-scope.md) and [generated tracking snapshot](slices/tracking.md). Only the claim ledger (the ref `refs/claims/ledger`) is live.
 - **Work queue:** [`local-inference-2026/tasks.md`](changes/local-inference-2026/tasks.md) and each child change's `tasks.md`.
 - **Briefs:** `sprints/` in the umbrella and in each child change.
 
@@ -20,10 +20,13 @@ box in `tasks.md` is checked only by the sprint that produced its evidence.
 
 A set is the alias of one registered slice,
 for example `P0.1a` or `P1.2`. A set has an entry dependency, deliverables,
-an exit gate and exactly one capability. Each remaining set is an integration gate. Claim a [partition](slices/partitions.jsonl)
-for implementation. The reviewed mappings live in `scripts/partition-scopes.py`;
-run it with `--write` only for a reviewed scope change, never renumber a live ID
-or regenerate the parent registry. The protected ledger already exists.
+an exit gate and exactly one capability. Claim a [partition](slices/partitions.jsonl)
+for implementation. A slice is never claimed: its state is derived, accepted
+when its registry baseline says accepted or every one of its partitions is
+accepted, otherwise proposed. The reviewed mappings live in
+`scripts/partition-scopes.py`; run it with `--write` only for a reviewed scope
+change, never renumber a live ID or regenerate the parent registry. The claim
+ledger already exists.
 
 Product inference is GPU-only on open GGUF weights. A CPU result in a set is
 test-phase evidence (fixtures, prototypes, the independent oracle), never a
@@ -35,11 +38,12 @@ in scope.
 Follow the [agent handoff](../docs/HANDOFF.md), including its separate agent and subagent check-ins.
 Use `python3 -B scripts/collaboration.py status` to see holders, sessions and blockers;
 `next` lists eligible PTs. Run `python3 -B scripts/collaboration.py checkout PT-nnnn --agent <id>`
-before editing. It generates the branch name `work/<YYYY-MM-DD>-<claimed id>-<claim handle>`
+before editing. It generates the branch name `work/<YYYY-MM-DD>-pt-nnnn-<claim handle>`
 and opens that branch; the name is never chosen, so `--slug` is refused with exit 2. A nonzero
 exit means stop. Keep the claim handle in this checkout,
 use public session labels, heartbeat daily and include `Slice: SL-nnnn` in commits.
-Parent aliases are integration claims, not a substitute for PT checkout.
+Only a partition is claimable; a slice alias or `SL-nnnn` is refused with exit 2.
+There is no integration claim.
 
 Never leave a commit local-only. Push the work branch, verify its exact SHA, submit
 with `check-in` and obtain independent review. The lead uses
@@ -48,7 +52,44 @@ on `main` and retire the branch. Keep any unmerged or advanced tip and report it
 A branch that will not land is closed with
 `bash scripts/retire-work.sh work/<branch> <full-sha> --abandon` after its claim
 is released; the dropped SHA is cited in the release reason or audit record.
-Never clean up `slice-ledger`. A claim does not authorize device or model work.
+The claim ledger at `refs/claims/ledger` is append-only: never rewrite, force-push
+or delete it, and never edit its generated boards by hand. A claim does not
+authorize device or model work.
+
+## Where claim state lives, and how to read it
+
+Claim state is on one git ref, `refs/claims/ledger`. It is a ref, not a branch,
+so it is never under `refs/heads/` and `git branch` never lists it. Its commit
+tree keeps the layout the tools write: `partitions/<PT>.jsonl`,
+`events/<SL>.jsonl` (read-only legacy history), `PARTITIONS.md` and `BOARD.md`.
+History is append-only: each new commit has the previous tip as its parent and
+is pushed plainly; a lost push race is refetched, revalidated and retried.
+
+A clone does not fetch this ref by default. Read it explicitly:
+
+```sh
+git fetch origin +refs/claims/ledger:refs/claims/ledger
+python3 -B scripts/collaboration.py status     # holders, sessions, blockers
+python3 -B scripts/collaboration.py next       # eligible partitions
+git show refs/claims/ledger:BOARD.md           # generated slice board
+git show refs/claims/ledger:PARTITIONS.md      # generated partition board
+python3 -B scripts/slice_ledger.py check       # replay gate: 0 OK, 1 FAIL, 3 NOT_RUN
+```
+
+A missing claim ref is `NOT_RUN` or a refusal, never an empty pass.
+
+## What was retired
+
+The `slice-ledger` branch is gone. Slice-level (SL) claims are retired: the
+integration claim that used to close a slice after its partitions is removed,
+and no tool writes a new `events/<SL>.jsonl` line. The old branch, its root and
+tip commits and a full event index are archived read-only in
+[docs/collaboration/claim-ledger-record.md](../docs/collaboration/claim-ledger-record.md).
+Legacy SL events stay readable for history and for the replay gate, and are
+never extended. `scripts/claim-set.sh` is deleted; use the partition flow below.
+
+The remote migration is performed by the lead at release, not by contributors.
+After it, readers must fetch the ref explicitly as shown above.
 
 ## Branch and pull request rules
 
@@ -144,8 +185,10 @@ gates stay `FAIL` or `NOT_RUN` until the findings are addressed.
    Integrate the evidence and reviewer note into `main`. After fetching, the
    reviewer accepts with `--commit <submitted-full-sha>` at the exact revision
    submitted for review (never a moving branch), `--note` and their own `--agent` identity.
-3. The protected `slice-ledger` branch stores events, not code. Never merge,
-   rewrite or manually edit it or its generated board. The [old set index](changes/local-inference-2026/sets.md)
+3. The claim ledger (`refs/claims/ledger`) stores events, not code. It is one
+   ref, never a branch. Never merge, rewrite or manually edit it or its
+   generated boards; each write appends a commit to the previous tip. The
+   [old set index](changes/local-inference-2026/sets.md)
    and [claim files](claims/README.md) are frozen audit inputs, not queues.
    Refresh the tracking snapshot from fetched refs with
    `python3 -B scripts/slices-tracker.py > openspec/slices/tracking.md`.

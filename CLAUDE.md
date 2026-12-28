@@ -155,14 +155,7 @@ Use `python3 -B scripts/collaboration.py status` to see holders, sessions and bl
 `next` lists eligible PTs. Run `python3 -B scripts/collaboration.py checkout PT-nnnn --agent <id>`
 before editing; it generates the dated, unique `work/` branch name. A nonzero exit means stop. Keep the claim handle in this checkout,
 use public session labels, heartbeat daily and include `Slice: SL-nnnn` in commits.
-Parent aliases are integration claims, not a substitute for PT checkout.
-
-Equivalent shell entry point (use one checkout method, not both):
-
-```text
-Before changing anything for a slice:
-  bash scripts/claim-set.sh PT-nnnn --agent <session-id>   # names the branch itself
-```
+Only a partition (PT-nnnn) is claimable; a slice alias or SL-nnnn is refused with exit 2. There is no integration claim.
 
 Never leave a commit local-only. Push the work branch, verify its exact SHA, submit
 with `check-in` and obtain independent review. The lead uses
@@ -171,13 +164,14 @@ on `main` and retire the branch. Keep any unmerged or advanced tip and report it
 Every `work/` branch is dated in its name and is closed by `finish-work.sh` or by
 `scripts/retire-work.sh` once its claim is released; `scripts/check-work-branches.py`
 is the gate for branches left open.
-Never clean up `slice-ledger`. A claim does not authorize device or model work.
+The claim ledger at `refs/claims/ledger` is append-only: never rewrite, force-push or delete it, and never edit its generated boards by hand. A claim does not authorize device or model work.
 
 ## Process clarifications (2026-12-27, after the PROC-08..10 review)
 
 All slices use `origin/main`. See [collaboration](openspec/COLLABORATION.md).
-Do not reuse work branches or move existing claim handles. The protected
-`slice-ledger` is append-only coordination data, not a development base.
+Do not reuse work branches or move existing claim handles. The protected claim ref
+`refs/claims/ledger` (not a branch) is append-only coordination data, never a
+development base.
 
 Pre-push runs BOTH gates, in this order:
   bash scripts/check-local.sh && DEVGATE_ROOT="$PWD/.devgate" python3 -B scripts/rebuild.py -- bash scripts/run-aiggp-gates.sh
@@ -221,7 +215,7 @@ work also lands it. The default sequence, after the wrapped pre-push gates run:
    Push by ref: `git push origin HEAD:main`. Verify by the ref's new sha
    (`git ls-remote origin main` equals the new HEAD), confirm ancestry
    (`git merge-base --is-ancestor <prev-main> <new-main>`), confirm no ignored
-   private path entered the tree, and re-read the live `slice-ledger` tip.
+   private path entered the tree, and re-read the live `refs/claims/ledger` tip.
 2. **Release on cadence, without asking.** `scripts/check-release.py` counts
    first-parent changes after the last tag. When an open window reaches the
    limit (O-REV-5), the agent finishes the README release record and cuts

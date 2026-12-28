@@ -1,6 +1,6 @@
 # Work sets — local inference 2026
 
-Frozen. Live state is on the slice-ledger branch.
+Frozen. Live state is on the claim ledger ref `refs/claims/ledger`.
 
 Historical map only. Keep rows and [claim records](../../claims/README.md)
 for the sync gate. Do not claim, schedule or update state here. Consult the
