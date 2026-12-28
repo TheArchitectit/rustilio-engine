@@ -21,9 +21,9 @@ decision (`blocked_on`).
 | SL-0003 | P0.2a | accepted | — | 6/15 | 2/0 | — | accepted — no action; evidence stands |
 | SL-0004 | P0.2b | accepted | writer-p02b-2026-12-27 | 3/15 | 0/3 | — | accepted — no action; evidence stands |
 | SL-0005 | P1.1 | accepted | writer-p11-2026-12-28 | 4/8 | 0/7 | — | accepted — no action; evidence stands |
-| SL-0006 | P1.2 | proposed | — | 4/8 | 0/6 | D-LI-02 | waiting on D-LI-02 |
-| SL-0007 | P2.1 | proposed | — | 4/7 | 0/12 | SL-0006 | waiting on SL-0006 |
-| SL-0008 | P2.2 | proposed | — | 3/7 | 0/11 | SL-0006, SL-0007 | waiting on SL-0006, SL-0007 |
+| SL-0006 | P1.2 | proposed | — | 4/8 | 0/6 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
+| SL-0007 | P2.1 | proposed | — | 4/8 | 0/12 | SL-0006 | waiting on SL-0006 |
+| SL-0008 | P2.2 | proposed | — | 4/8 | 0/11 | SL-0006, SL-0007 | waiting on SL-0006, SL-0007 |
 | SL-0009 | P3.1a | accepted | writer-p31a-2026-12-27 | 5/13 | 0/4 | — | accepted — no action; evidence stands |
 | SL-0010 | P3.1b | proposed | — | 3/13 | 0/3 | SL-0006 | waiting on SL-0006 |
 | SL-0011 | P3.2a | accepted | writer-p32a-2026-12-27 | 3/13 | 0/6 | — | accepted — no action; evidence stands |
@@ -39,15 +39,15 @@ decision (`blocked_on`).
 
 ## Parallel view — parent dependencies clear
 
-1 parent slice(s) have no unmet parent dependencies: **SL-0013(P4.1)**.
+2 parent slice(s) have no unmet parent dependencies: **SL-0006(P1.2), SL-0013(P4.1)**.
 
 This snapshot does not include partition claims. Consult the live ledger before checkout:
 
+- **SL-0006(P1.2)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
 - **SL-0013(P4.1)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
 
 ## Blocked and on what
 
-- **SL-0006(P1.2)** waits on D-LI-02 (open decision)
 - **SL-0007(P2.1)** waits on SL-0006(P1.2) — immutable prepared graph and request-owned state (P1.2); carries P1.1 artifact identity transitively
 - **SL-0008(P2.2)** waits on SL-0006(P1.2) — graph state and session contract (P1.2); SL-0007(P2.1) — pack-scoped text/tool contract and limits manifest (P2.1)
 - **SL-0010(P3.1b)** waits on SL-0006(P1.2) — real graph state the cells are measured on (P1.2)
@@ -71,7 +71,7 @@ available width even while a live claim holds a slice; an item marked
 - **Batch 1** — SL-0002(P0.1b), SL-0003(P0.2a)
 - **Batch 2** — SL-0004(P0.2b), SL-0009(P3.1a), SL-0011(P3.2a), SL-0015(P5.1a) *also gated: D-LI-05*
 - **Batch 3** — SL-0005(P1.1)
-- **Batch 4** — SL-0006(P1.2) *also gated: D-LI-02*, SL-0013(P4.1)
+- **Batch 4** — SL-0006(P1.2), SL-0013(P4.1)
 - **Batch 5** — SL-0007(P2.1), SL-0010(P3.1b), SL-0012(P3.2b), SL-0014(P4.2), SL-0016(P5.1b) *also gated: calibration-backend*
 - **Batch 6** — SL-0008(P2.2), SL-0017(P5.2)
 - **Batch 7** — SL-0018(P6.1)

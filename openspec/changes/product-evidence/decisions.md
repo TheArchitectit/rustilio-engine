@@ -17,7 +17,7 @@ threshold by itself and ticks no task box.
 | ID | State | Ratified value |
 | --- | --- | --- |
 | D-LI-01 | **RATIFIED** | H-DD-01..12 and the hardware envelope as stated in `openspec/changes/local-inference-2026/design.md:231-242` are the yardsticks. H-DD-04 remains an early feasibility hypothesis and is **never** a daily-driver target. The measured cell is the 16 GiB Ada product-qualification cell of owner ruling O-REV-9, whose envelope is consistent with the `<= 15.0 GiB` peak. |
-| D-LI-02 | **RATIFIED** | Qwen4-35B-A3B is the primary daily target and Muse is the preferred second graph. No substitution without a record. |
+| D-LI-02 | **RATIFIED; SUPERSEDED 2026-12-28** | Qwen4-35B-A3B is the primary daily target and Muse is the preferred second graph. No substitution without a record. **Current-model order is governed by the 2026-12-28 phased record in section 9.** |
 | D-LI-03 | **RATIFIED** | Whole-artifact ingest and digest is authorized for any object **named** in the portfolio manifest whose identity fields are complete, **including an expected whole-file SHA-256**. Every object without a stable identity stays header-coverage only. |
 
 A later owner decision supersedes a value here only through a new dated entry in
@@ -267,3 +267,49 @@ It changes no threshold, corpus, tolerance, candidate or contract. It is not a
 measurement and not a support claim. It records the owner's values only, so the
 P0.2b registry and safety envelope can cite them instead of inventing an owner
 or an expiry.
+
+## 9. Owner record: D-LI-02 phased model order (2026-12-28)
+
+**Status:** owner value recorded as given; this entry supersedes only D-LI-02's
+current-model value in Section 1 and the matching lines of Section 3.
+**Owner:** engineering owner, this session.
+**Recorded:** 2026-12-28.
+**Scope:** a documentation decision record. It changes no threshold, corpus,
+tolerance, hardware envelope or evidence class, and ticks no task box.
+
+### 9.1 D-LI-02 — phased model order, engine first
+
+- **Phase 1 (active):** make the engine work end to end on **small models
+  first** so its operators, state, serving and qualification paths can be
+  exercised. The first concrete artifact is the exact owned **Qwen3.8 2B
+  Q6_K** artifact in the M-13 row: one file, 1,606,323,584 B, whole-file
+  SHA-256 `0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df`,
+  architecture `qwen35`, 25 blocks. This is a first implementation vehicle,
+  not a product identity or a fit, quality, speed, context or support claim.
+- **Support is cumulative:** once the engine gate for a small model passes,
+  further models are added one at a time as their support is implemented and
+  qualified, including larger and mixed-quant graphs. A later model reuses the
+  same runtime, adapters and gates; no family-specific branch or silent
+  substitution is allowed. A model is never selected for loader convenience.
+- **Phase 2 (deferred):** Qwen4-35B-A3B is retained as the first **daily-primary
+  candidate** for the measured GPU release gate. Its `H-DD-01..03` and
+  `H-DD-05..09` thresholds remain the P6.1 daily-fit yardsticks, but its
+  qualification stays `NOT_RUN` until the Phase 1 engine gate passes. Phase 2
+  is not started by this record.
+- **Later expansion:** Muse 1.5 30B or Inkling-2-Mini is the second-graph
+  candidate for P6.2a, with its own independent gate and no cross-credit. No
+  second graph is selected or started now. Any substitution needs its own
+  dated owner record.
+- **No candidate insertion:** the 2026-12-28 candidate record in the parent
+  `sprint-plan.md` and its Bienenelfe-Mini / MiniCPM5 constraints remain
+  unchanged. No new model is authorized or added here.
+
+### 9.2 What this entry does not do
+
+It authorizes no model load, device or driver action, download or hardware
+window. A named primary does not prove completeness, fit, context, speed,
+quality or support. It creates no task, requirement or claim and changes no
+threshold; it sets the order in which the already-specified work consumes
+models. The prior D-LI-02 record remains as superseded history. The registry
+amendment that retires the SL-0006 blocker lands with the decision that
+justifies it; `next` is re-read before any slice is claimed.
