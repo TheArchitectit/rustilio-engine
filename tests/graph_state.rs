@@ -313,7 +313,7 @@ fn an_over_budget_load_is_refused_before_reading_any_tensor_byte() {
 fn an_unknown_demand_term_is_refused_before_reading_any_tensor_byte() {
     let cpu = Cpu;
     let file = toy_file();
-    let mut state = StatePlan::declared(8, 8, 4, 16, Term::known(0), 16);
+    let mut state = model_terms(StatePlan::declared(8, 8, 4, 16, Term::known(0), 16));
     state.read_ahead = Term::Unknown("read-ahead window not declared");
     let unknown = GraphPlan {
         state,
@@ -393,13 +393,11 @@ fn an_operator_bound_to_a_kernel_for_another_dtype_covers_nothing() {
         backend: BackendKind::Cpu,
         kernel: rustilio_engine::graph_state::capability::Kernel::F32Matvec,
     };
-    let error = refusal(prepare(
-        &cpu,
-        &file.held,
-        &file.view,
-        &plan(&[MIXED_UP]),
-        &budget(),
-    ));
+    let mixed = GraphPlan {
+        primary: "block".to_owned(),
+        ..plan(&[MIXED_UP])
+    };
+    let error = refusal(prepare(&cpu, &file.held, &file.view, &mixed, &budget()));
     let GraphError::Match(MatchError::Dtype { operators, .. }) = &error else {
         panic!("unexpected error: {error}")
     };
