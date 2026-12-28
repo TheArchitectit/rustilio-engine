@@ -50,10 +50,11 @@ Alternate candidate, and the better one for early speculative decoding: the
 publisher ships an 862 MB DSpark drafter as a separate sidecar GGUF, which is
 the shape the engine's second-graph work would want to exercise.
 
-**Conversion-fidelity warning.** The publisher's BF16 GGUF matched the native
-checkpoint at only 387 of 589 sampled positions (65.70%). Treat the official
-GGUF conversions as needing their own identity and parity check before any
-result is believed; do not take a GGUF filename as evidence that the weights are
+**Conversion-fidelity warning.** Atomic Chat, a third-party quantizer, reports
+that its BF16 GGUF matched the native checkpoint at only 387 of 589 sampled
+positions (65.70%). This was not a measurement of the publisher's GGUF files.
+Treat any GGUF conversion, official ones included, as needing its own identity
+and parity check before any result is believed; do not take a GGUF filename as evidence that the weights are
 the weights.
 
 ## Excluded from the register

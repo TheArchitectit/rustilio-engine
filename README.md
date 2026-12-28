@@ -12,6 +12,7 @@
 <p align="center">
   <a href="#why-rustilio">Why</a> ·
   <a href="#where-it-is-today">Status</a> ·
+  <a href="#model-goals">Models</a> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="#roadmap">Roadmap</a> ·
   <a href="#build-with-us-humans-and-agents">Build with us</a> ·
@@ -52,6 +53,14 @@ RUSTILIO is **alpha**. It is an engine under construction, not yet a general mod
 | **GPU / RAM / SSD placement** | The goal. Not built yet. |
 
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
+
+## Model goals
+
+<p align="center">
+  <a href="docs/MODEL-GOALS.md"><img src="docs/assets/model-ladder.svg" alt="Model ladder: Qwen3.8 2B is on the bench with a first recorded CUDA chat response. Qwen4-35B-A3B is the target and does not run yet. A second graph comes later, and none is selected." width="100%"></a>
+</p>
+
+**[Model goals and current status](docs/MODEL-GOALS.md):** why Qwen4 is the target, what stands between here and there, and the tiny MoE candidates on file.
 
 ## How a request flows
 
@@ -228,11 +237,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.35
+## Latest alpha: v0.1.0-alpha.36
 
-Changed: Enroll CI for real, and give the fleet image a tag contract. The gates workflow now attaches the triggering ref (a tag push had stopped at the wrapper's detached-HEAD binding) and names the runner toolchain for `rebuild.py --ci`; the first fully-enrolled run reports `28 OK, 3 FAIL, 1 NOT_RUN` at 980 checked, where the three FAILs are the tracked proof, completion and validator debt recorded in `ops/ci/GATES.md`. The fleet image tag names its Rust release and framework commit, labels its commits for `podman inspect`, asserts a single toolchain, and the GPU lane refuses a floating base. The late-identity lifecycle regression now measures a whole-file digest, so the bookkeeping check is content-derived instead of depending on filesystem timestamps. Documentation only otherwise: no engine behaviour, model path or speed claim changes.
+Changed: Show where the project is going and how to join it. A new model goals and status page covers the Qwen4 target, the phased bring-up order and two tiny MoE candidates, and a Build with us section shows how a slice is claimed, reviewed and accepted. D-LI-02 is now phased, small models first, which removes the decision blocker on P1.2. The MiniCPM5 conversion note now names Atomic Chat's BF16 GGUF as the file measured. Documentation and planning records only: no engine behaviour, model path or speed claim changes.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.35`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.36`.
 
 ## Release history
 
