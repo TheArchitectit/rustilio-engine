@@ -1,0 +1,666 @@
+// spec: product-core-06, product-core-07
+//! Stateful Qwen3.8 2B mixer components for the pinned packed `qwen35` layout.
+//!
+//! Projections are backend-selected; CPU is the test oracle, never a product
+//! serving fallback. The input is one normalized request-owned hidden state.
+//!
+//! The input is a supplied normalized hidden state, not a full token or decoder layer.
+use std::io::{Read, Seek};
+
+use crate::{
+    Backend, Error, PreparedMatvec, Result,
+    gguf::{Index, Metadata, TensorSpan},
+};
+
+const HIDDEN: usize = 2048;
+const KEY_HEADS: usize = 16;
+const VALUE_HEADS: usize = 16;
+const LINEAR_DIM: usize = 128;
+const VALUE_WIDTH: usize = VALUE_HEADS * LINEAR_DIM;
+const KEY_WIDTH: usize = KEY_HEADS * LINEAR_DIM;
+const CONV_WIDTH: usize = KEY_WIDTH * 2 + VALUE_WIDTH;
+const TAPS: usize = 4;
+const QUERY_HEADS: usize = 8;
+const KV_HEADS: usize = 2;
+const ATTENTION_DIM: usize = 256;
+const QUERY_WIDTH: usize = QUERY_HEADS * ATTENTION_DIM;
+const KV_WIDTH: usize = KV_HEADS * ATTENTION_DIM;
+const ROTARY_DIM: usize = 64;
+const MAX_TEXT_POSITIONS: usize = 1024;
+pub(crate) const TILE_ROWS: usize = 128;
+
+#[derive(Clone, Copy)]
+pub(crate) enum ProjectionStorage {
+    Resident,
+    FileBacked,
+}
+pub(crate) trait WeightSource: Read + Seek {}
+impl<T: Read + Seek> WeightSource for T {}
+
+fn model_error(message: impl std::fmt::Display) -> Error {
+    Error::Backend(format!("Qwen3.8 mixer: {message}"))
+}
+
+struct Layout {
+    epsilon: f32,
+    rope_base: f32,
+}
+impl Layout {
+    fn bind(index: &Index) -> Result<Self> {
+        if index.architecture() != Some("qwen35") {
+            return Err(model_error("expected a qwen35 GGUF"));
+        }
+        for (key, expected) in [
+            ("qwen35.block_count", 25),
+            ("qwen35.context_length", 262144),
+            ("qwen35.embedding_length", HIDDEN),
+            ("qwen35.feed_forward_length", 6144),
+            ("qwen35.nextn_predict_layers", 1),
+            ("qwen35.full_attention_interval", 4),
+            ("qwen35.attention.head_count", QUERY_HEADS),
+            ("qwen35.attention.head_count_kv", KV_HEADS),
+            ("qwen35.attention.key_length", ATTENTION_DIM),
+            ("qwen35.attention.value_length", ATTENTION_DIM),
+            ("qwen35.ssm.group_count", KEY_HEADS),
+            ("qwen35.ssm.time_step_rank", VALUE_HEADS),
+            ("qwen35.ssm.state_size", LINEAR_DIM),
+            ("qwen35.ssm.inner_size", VALUE_WIDTH),
+            ("qwen35.ssm.conv_kernel", TAPS),
+            ("qwen35.rope.dimension_count", ROTARY_DIM),
+        ] {
+            if index.metadata.get(key) != Some(&Metadata::U32(expected as u32)) {
+                return Err(model_error(format_args!(
+                    "unsupported shape metadata {key}"
+                )));
+            }
+        }
+        let f32_value = |key| match index.metadata.get(key) {
+            Some(Metadata::F32(x)) if x.is_finite() && *x > 0.0 => Ok(*x),
+            _ => Err(model_error(format_args!("invalid metadata {key}"))),
+        };
+        Ok(Self {
+            epsilon: f32_value("qwen35.attention.layer_norm_rms_epsilon")?,
+            rope_base: f32_value("qwen35.rope.freq_base")?,
+        })
+    }
+}
+
+fn tensor<'a>(index: &'a Index, layer: u32, suffix: &str, shape: &[u64]) -> Result<&'a TensorSpan> {
+    let name = format!("blk.{layer}.{suffix}");
+    match index.tensors.get(&name) {
+        Some(t) if t.shape() == shape => Ok(t),
+        _ => Err(model_error(format_args!(
+            "missing tensor or wrong shape: {name}"
+        ))),
+    }
+}
+
+enum ProjectionWeights<'a> {
+    Resident(Vec<(usize, Box<dyn PreparedMatvec + 'a>)>),
+    FileBacked(TensorSpan, &'a dyn Backend),
+}
+
+pub(crate) struct Projection<'a> {
+    weights: ProjectionWeights<'a>,
+    cols: usize,
+    rows: usize,
+    q8_activations: bool,
+}
+impl<'a> Projection<'a> {
+    pub(crate) fn prepare(
+        index: &Index,
+        layer: u32,
+        suffix: &str,
+        shape: (usize, usize),
+        file: &mut (impl Read + Seek),
+        backend: &'a dyn Backend,
+        storage: ProjectionStorage,
+    ) -> Result<Self> {
+        let (cols, rows) = shape;
+        let t = tensor(index, layer, suffix, &[cols as u64, rows as u64])?;
+        let weights = match storage {
+            ProjectionStorage::Resident => {
+                let mut tiles = Vec::new();
+                for start in (0..rows).step_by(TILE_ROWS) {
+                    let count = TILE_ROWS.min(rows - start);
+                    let decoded = t.read_rows(file, start as u64, count as u32)?;
+                    let handle = decoded.prepare(backend)?;
+                    if handle.shape() != (count as u32, cols as u32) {
+                        return Err(model_error("backend returned a different prepared shape"));
+                    }
+                    tiles.push((count, handle));
+                }
+                ProjectionWeights::Resident(tiles)
+            }
+            ProjectionStorage::FileBacked => ProjectionWeights::FileBacked(t.clone(), backend),
+        };
+        Ok(Self {
+            weights,
+            cols,
+            rows,
+            // llama.cpp explicitly raises the recurrent alpha/beta projections
+            // to F32. Every other Q6_K projection uses Q8_K activations.
+            q8_activations: !matches!(suffix, "ssm_alpha.weight" | "ssm_beta.weight"),
+        })
+    }
+    pub(crate) fn apply(
+        &self,
+        x: &[f32],
+        source: &mut Option<&mut dyn WeightSource>,
+    ) -> Result<Vec<f32>> {
+        validate(x, self.cols)?;
+        let mut result = Vec::with_capacity(self.rows);
+        let mut append = |count: usize, piece: Vec<f32>| {
+            if piece.len() != count || piece.iter().any(|v| !v.is_finite()) {
+                return Err(Error::InvalidLogits);
+            }
+            result.extend(piece);
+            Ok(())
+        };
+        match &self.weights {
+            ProjectionWeights::Resident(tiles) => {
+                for (count, tile) in tiles {
+                    append(*count, tile.apply(x)?)?;
+                }
+            }
+            ProjectionWeights::FileBacked(span, backend) => {
+                let file = source.as_deref_mut().ok_or(Error::Request(
+                    "file-backed Qwen3.8 projection requires its indexed source",
+                ))?;
+                for start in (0..self.rows).step_by(TILE_ROWS) {
+                    let count = TILE_ROWS.min(self.rows - start);
+                    if self.q8_activations
+                        && span.kind() == crate::gguf::Kind::Q6K
+                        && backend.supports_q6k_q8k()
+                    {
+                        let packed = span.read_packed_q6k_rows(file, start as u64, count as u32)?;
+                        append(count, backend.matvec_q6k_q8k(
+                            count as u32,
+                            self.cols as u32,
+                            &packed,
+                            x,
+                        )?)?;
+                        continue;
+                    }
+                    let decoded = span.read_rows(file, start as u64, count as u32)?;
+                    // Direct CPU projection consumes the checked tile and leaves
+                    // no prepared backend copy or retained projection weights.
+                    append(count, decoded.matvec(*backend, x)?)?;
+                }
+            }
+        }
+        Ok(result)
+    }
+}
+
+fn validate(x: &[f32], count: usize) -> Result<()> {
+    if x.len() != count || x.iter().any(|v| !v.is_finite()) {
+        return Err(Error::Request(
+            "Qwen3.8 mixer expects the declared finite vector",
+        ));
+    }
+    Ok(())
+}
+
+fn sigmoid(x: f32) -> f32 {
+    1.0 / (1.0 + (-x).exp())
+}
+fn silu(x: f32) -> f32 {
+    x * sigmoid(x)
+}
+fn softplus(x: f32) -> f32 {
+    x.max(0.0) + (-x.abs()).exp().ln_1p()
+}
+fn sum_sq(x: &[f32]) -> f32 {
+    x.iter().map(|v| v * v).sum()
+}
+fn dot(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b).map(|(x, y)| x * y).sum()
+}
+
+pub(crate) fn static_weights(
+    index: &Index,
+    layer: u32,
+    suffix: &str,
+    shape: &[u64],
+    file: &mut (impl Read + Seek),
+) -> Result<Vec<f32>> {
+    let span = tensor(index, layer, suffix, shape)?;
+    Ok(span.read_rows(file, 0, span.rows() as u32)?.into_weights())
+}
+
+// Carries a fully computed mixer output and uncommitted state. It borrows the
+// exact destination until it is either committed or dropped.
+pub(crate) struct ProposedMixer<'a> {
+    pub(crate) output: Vec<f32>,
+    pub(crate) core: Vec<f32>,
+    pub(crate) pre_output: Vec<f32>,
+    pub(crate) commit: Box<dyn FnOnce() + 'a>,
+}
+
+pub struct PreparedGatedDelta<'a> {
+    qkv: Projection<'a>,
+    gate: Projection<'a>,
+    alpha: Projection<'a>,
+    beta: Projection<'a>,
+    out: Projection<'a>,
+    dt: Vec<f32>,
+    a: Vec<f32>,
+    conv: Vec<f32>,
+    gamma: Vec<f32>,
+    epsilon: f32,
+}
+pub struct GatedDeltaSession<'a, 'b> {
+    model: &'a PreparedGatedDelta<'b>,
+    // Three previous raw convolution projections, oldest frame first.
+    history: Vec<f32>,
+    // Layout: value-head, key dimension, value dimension.
+    state: Vec<f32>,
+    accepted: usize,
+}
+impl<'a> PreparedGatedDelta<'a> {
+    pub fn prepare(
+        index: &Index,
+        layer: u32,
+        file: &mut (impl Read + Seek),
+        backend: &'a dyn Backend,
+    ) -> Result<Self> {
+        Self::prepare_with_storage(index, layer, file, backend, ProjectionStorage::Resident)
+    }
+
+    pub(crate) fn prepare_with_storage(
+        index: &Index,
+        layer: u32,
+        file: &mut (impl Read + Seek),
+        backend: &'a dyn Backend,
+        storage: ProjectionStorage,
+    ) -> Result<Self> {
+        let layout = Layout::bind(index)?;
+        if layer >= 24 || (layer + 1).is_multiple_of(4) {
+            return Err(Error::Request(
+                "requested layer is not a supported recurrent text layer",
+            ));
+        }
+        let a = static_weights(index, layer, "ssm_a", &[VALUE_HEADS as u64], file)?;
+        if a.iter().any(|&x| x > 0.0) {
+            return Err(model_error(
+                "decay weights must be nonpositive in packed GGUF",
+            ));
+        }
+        Ok(Self {
+            qkv: Projection::prepare(
+                index,
+                layer,
+                "attn_qkv.weight",
+                (HIDDEN, CONV_WIDTH),
+                file,
+                backend,
+                storage,
+            )?,
+            gate: Projection::prepare(
+                index,
+                layer,
+                "attn_gate.weight",
+                (HIDDEN, VALUE_WIDTH),
+                file,
+                backend,
+                storage,
+            )?,
+            alpha: Projection::prepare(
+                index,
+                layer,
+                "ssm_alpha.weight",
+                (HIDDEN, VALUE_HEADS),
+                file,
+                backend,
+                storage,
+            )?,
+            beta: Projection::prepare(
+                index,
+                layer,
+                "ssm_beta.weight",
+                (HIDDEN, VALUE_HEADS),
+                file,
+                backend,
+                storage,
+            )?,
+            out: Projection::prepare(
+                index,
+                layer,
+                "ssm_out.weight",
+                (VALUE_WIDTH, HIDDEN),
+                file,
+                backend,
+                storage,
+            )?,
+            dt: static_weights(index, layer, "ssm_dt.bias", &[VALUE_HEADS as u64], file)?,
+            conv: static_weights(
+                index,
+                layer,
+                "ssm_conv1d.weight",
+                &[TAPS as u64, CONV_WIDTH as u64],
+                file,
+            )?,
+            gamma: static_weights(index, layer, "ssm_norm.weight", &[LINEAR_DIM as u64], file)?,
+            a,
+            epsilon: layout.epsilon,
+        })
+    }
+
+    pub fn start(&self) -> GatedDeltaSession<'_, 'a> {
+        GatedDeltaSession {
+            model: self,
+            history: vec![0.0; (TAPS - 1) * CONV_WIDTH],
+            state: vec![0.0; VALUE_HEADS * LINEAR_DIM * LINEAR_DIM],
+            accepted: 0,
+        }
+    }
+}
+impl GatedDeltaSession<'_, '_> {
+    pub fn len(&self) -> usize {
+        self.accepted
+    }
+    pub fn is_empty(&self) -> bool {
+        self.accepted == 0
+    }
+    pub fn state(&self) -> &[f32] {
+        &self.state
+    }
+    pub fn history(&self) -> &[f32] {
+        &self.history
+    }
+
+    pub fn step(&mut self, input: &[f32]) -> Result<Vec<f32>> {
+        let ProposedMixer { output, commit, .. } = self.propose(input, None)?;
+        commit();
+        Ok(output)
+    }
+
+    pub(crate) fn propose(
+        &mut self,
+        input: &[f32],
+        mut source: Option<&mut dyn WeightSource>,
+    ) -> Result<ProposedMixer<'_>> {
+        validate(input, HIDDEN)?;
+        if self.accepted >= MAX_TEXT_POSITIONS {
+            return Err(Error::Request("Qwen3.8 local mixer position limit reached"));
+        }
+        let m = self.model;
+        let raw = m.qkv.apply(input, &mut source)?;
+        let z = m.gate.apply(input, &mut source)?;
+        let alpha = m.alpha.apply(input, &mut source)?;
+        let beta = m.beta.apply(input, &mut source)?;
+        let mut mixed = Vec::with_capacity(CONV_WIDTH);
+        for (i, weights) in m.conv.as_chunks::<TAPS>().0.iter().enumerate() {
+            let mut v = 0.0;
+            for (history, weight) in self.history.as_chunks::<CONV_WIDTH>().0.iter().zip(weights) {
+                v += history[i] * weight;
+            }
+            mixed.push(silu(v + raw[i] * weights[TAPS - 1]));
+        }
+        let (qk, values) = mixed.split_at_mut(KEY_WIDTH * 2);
+        for head in qk.as_chunks_mut::<LINEAR_DIM>().0 {
+            let r = (sum_sq(head) + m.epsilon).sqrt().recip();
+            for v in head {
+                *v *= r;
+            }
+        }
+        let mut next = self.state.clone();
+        let mut projected = vec![0.0; VALUE_WIDTH];
+        let mut core = vec![0.0; VALUE_WIDTH];
+        let q_scale = (LINEAR_DIM as f32).sqrt().recip();
+        for vh in 0..VALUE_HEADS {
+            // Packed GGUF V heads are tiled, unlike the original HF grouped order.
+            let kh = (vh % KEY_HEADS) * LINEAR_DIM;
+            let q = &qk[kh..kh + LINEAR_DIM];
+            let k = &qk[KEY_WIDTH + kh..KEY_WIDTH + kh + LINEAR_DIM];
+            let v_off = vh * LINEAR_DIM;
+            let g = (softplus(alpha[vh] + m.dt[vh]) * m.a[vh]).exp();
+            let b = sigmoid(beta[vh]);
+            let y = &mut projected[v_off..v_off + LINEAR_DIM];
+            let base = vh * LINEAR_DIM * LINEAR_DIM;
+            let tile = &mut next[base..base + LINEAR_DIM * LINEAR_DIM];
+            let mut correction = [0.0; LINEAR_DIM];
+            for (r, &kr) in tile.as_chunks_mut::<LINEAR_DIM>().0.iter_mut().zip(k) {
+                for (j, s) in r.iter_mut().enumerate() {
+                    *s *= g;
+                    correction[j] += *s * kr;
+                }
+            }
+            for j in 0..LINEAR_DIM {
+                correction[j] = (values[v_off + j] - correction[j]) * b;
+            }
+            for ((r, &kr), &qr) in tile
+                .as_chunks_mut::<LINEAR_DIM>()
+                .0
+                .iter_mut()
+                .zip(k)
+                .zip(q)
+            {
+                for (j, s) in r.iter_mut().enumerate() {
+                    *s += kr * correction[j];
+                    y[j] += *s * (qr * q_scale);
+                }
+            }
+            core[v_off..v_off + LINEAR_DIM].copy_from_slice(y);
+            let norm = (sum_sq(y) / (LINEAR_DIM as f32) + m.epsilon).sqrt().recip();
+            for j in 0..LINEAR_DIM {
+                y[j] *= norm * m.gamma[j] * silu(z[v_off + j]);
+            }
+        }
+        validate(&next, self.state.len())?;
+        let output = m.out.apply(&projected, &mut source)?;
+        let commit = Box::new(move || {
+            self.history.rotate_left(CONV_WIDTH);
+            self.history[(TAPS - 2) * CONV_WIDTH..].copy_from_slice(&raw);
+            self.state = next;
+            self.accepted += 1;
+        });
+        Ok(ProposedMixer { output, core, pre_output: projected, commit })
+    }
+}
+
+pub struct PreparedAttention<'a> {
+    query_gate: Projection<'a>,
+    key: Projection<'a>,
+    value: Projection<'a>,
+    out: Projection<'a>,
+    q_norm: Vec<f32>,
+    k_norm: Vec<f32>,
+    epsilon: f32,
+    frequencies: [f32; ROTARY_DIM / 2],
+}
+pub struct AttentionSession<'a, 'b> {
+    model: &'a PreparedAttention<'b>,
+    cache: Vec<(Vec<f32>, Vec<f32>)>,
+    limit: usize,
+}
+impl<'a> PreparedAttention<'a> {
+    pub fn prepare(
+        index: &Index,
+        layer: u32,
+        file: &mut (impl Read + Seek),
+        backend: &'a dyn Backend,
+    ) -> Result<Self> {
+        Self::prepare_with_storage(index, layer, file, backend, ProjectionStorage::Resident)
+    }
+
+    pub(crate) fn prepare_with_storage(
+        index: &Index,
+        layer: u32,
+        file: &mut (impl Read + Seek),
+        backend: &'a dyn Backend,
+        storage: ProjectionStorage,
+    ) -> Result<Self> {
+        let l = Layout::bind(index)?;
+        if layer >= 24 || !(layer + 1).is_multiple_of(4) {
+            return Err(Error::Request(
+                "requested layer is not a supported full-attention text layer",
+            ));
+        }
+        Ok(Self {
+            query_gate: Projection::prepare(
+                index,
+                layer,
+                "attn_q.weight",
+                (HIDDEN, QUERY_WIDTH * 2),
+                file,
+                backend,
+                storage,
+            )?,
+            key: Projection::prepare(
+                index,
+                layer,
+                "attn_k.weight",
+                (HIDDEN, KV_WIDTH),
+                file,
+                backend,
+                storage,
+            )?,
+            value: Projection::prepare(
+                index,
+                layer,
+                "attn_v.weight",
+                (HIDDEN, KV_WIDTH),
+                file,
+                backend,
+                storage,
+            )?,
+            out: Projection::prepare(
+                index,
+                layer,
+                "attn_output.weight",
+                (QUERY_WIDTH, HIDDEN),
+                file,
+                backend,
+                storage,
+            )?,
+            q_norm: static_weights(
+                index,
+                layer,
+                "attn_q_norm.weight",
+                &[ATTENTION_DIM as u64],
+                file,
+            )?,
+            k_norm: static_weights(
+                index,
+                layer,
+                "attn_k_norm.weight",
+                &[ATTENTION_DIM as u64],
+                file,
+            )?,
+            epsilon: l.epsilon,
+            frequencies: std::array::from_fn(|i| {
+                l.rope_base.powf(-((2 * i) as f32) / (ROTARY_DIM as f32))
+            }),
+        })
+    }
+    pub fn start(&self, limit: usize) -> Result<AttentionSession<'_, 'a>> {
+        if !(1..=MAX_TEXT_POSITIONS).contains(&limit) {
+            return Err(Error::Request("Qwen3.8 attention limit must be 1 to 1024"));
+        }
+        Ok(AttentionSession {
+            model: self,
+            cache: Vec::new(),
+            limit,
+        })
+    }
+}
+impl AttentionSession<'_, '_> {
+    pub fn len(&self) -> usize {
+        self.cache.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.cache.is_empty()
+    }
+    pub fn kv_at(&self, pos: usize) -> Option<(&[f32], &[f32])> {
+        self.cache
+            .get(pos)
+            .map(|(k, v)| (k.as_slice(), v.as_slice()))
+    }
+    pub fn step(&mut self, input: &[f32]) -> Result<Vec<f32>> {
+        let ProposedMixer { output, commit, .. } = self.propose(input, None)?;
+        commit();
+        Ok(output)
+    }
+    pub(crate) fn propose(
+        &mut self,
+        input: &[f32],
+        mut source: Option<&mut dyn WeightSource>,
+    ) -> Result<ProposedMixer<'_>> {
+        validate(input, HIDDEN)?;
+        if self.cache.len() == self.limit {
+            return Err(Error::Request("Qwen3.8 attention context limit reached"));
+        }
+        let m = self.model;
+        let mut wq = m.query_gate.apply(input, &mut source)?;
+        let mut k = m.key.apply(input, &mut source)?;
+        let v = m.value.apply(input, &mut source)?;
+        let p = self.cache.len() as f32;
+        for head in k.as_chunks_mut::<ATTENTION_DIM>().0 {
+            normalize_rotate(head, &m.k_norm, m.epsilon, &m.frequencies, p);
+        }
+        let mut combined = vec![0.0; QUERY_WIDTH];
+        for (h, head) in wq
+            .as_chunks_mut::<{ ATTENTION_DIM * 2 }>()
+            .0
+            .iter_mut()
+            .enumerate()
+        {
+            let (q, gate) = head.split_at_mut(ATTENTION_DIM);
+            normalize_rotate(q, &m.q_norm, m.epsilon, &m.frequencies, p);
+            let span = h / (QUERY_HEADS / KV_HEADS) * ATTENTION_DIM;
+            let keys_values = self
+                .cache
+                .iter()
+                .map(|(k, v)| (k.as_slice(), v.as_slice()))
+                .chain(std::iter::once((k.as_slice(), v.as_slice())));
+            let scale = (ATTENTION_DIM as f32).sqrt().recip();
+            let mut scores: Vec<_> = keys_values
+                .clone()
+                .map(|(key, _)| dot(q, &key[span..span + ATTENTION_DIM]) * scale)
+                .collect();
+            validate(&scores, self.cache.len() + 1)?;
+            let max = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            for x in &mut scores {
+                *x = (*x - max).exp();
+            }
+            let sum: f32 = scores.iter().sum();
+            let result_h = &mut combined[h * ATTENTION_DIM..(h + 1) * ATTENTION_DIM];
+            for (w, (_, val)) in scores.into_iter().zip(keys_values) {
+                for (y, &x) in result_h.iter_mut().zip(&val[span..span + ATTENTION_DIM]) {
+                    *y += (w / sum) * x;
+                }
+            }
+            for (y, &g) in result_h.iter_mut().zip(gate.iter()) {
+                *y *= sigmoid(g);
+            }
+        }
+        let output = m.out.apply(&combined, &mut source)?;
+        let commit = Box::new(move || self.cache.push((k, v)));
+        Ok(ProposedMixer { output, core: combined.clone(), pre_output: combined, commit })
+    }
+}
+
+fn normalize_rotate(
+    head: &mut [f32],
+    gamma: &[f32],
+    eps: f32,
+    frequencies: &[f32; ROTARY_DIM / 2],
+    p: f32,
+) {
+    let norm = (sum_sq(head) / (head.len() as f32) + eps).sqrt().recip();
+    for (x, &g) in head.iter_mut().zip(gamma) {
+        *x *= norm * g;
+    }
+    // On the text-only path all three position axes are equal. Rotate only
+    // the initial 64 dimensions, pairing the two halves of that section.
+    for (i, &frequency) in frequencies.iter().enumerate() {
+        let (s, c) = (p * frequency).sin_cos();
+        let j = i + ROTARY_DIM / 2;
+        let a = head[i];
+        let b = head[j];
+        head[i] = a * c - b * s;
+        head[j] = a * s + b * c;
+    }
+}

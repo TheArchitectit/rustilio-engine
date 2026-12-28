@@ -16,6 +16,10 @@ use std::{
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
 mod anthropic;
+#[cfg(feature = "cuda")]
+mod qwen35;
+#[cfg(feature = "cuda")]
+pub use qwen35::{QWEN35_MODEL_ID, Qwen35Answer, serve_verified_qwen35};
 
 pub const MODEL_ID: &str = "qwen3.6-35b-a3b";
 const CHAT_PATH: &str = "/v1/chat/completions";
@@ -29,6 +33,7 @@ const ANSWER: ChatOptions = ChatOptions {
 pub struct LoopbackChat {
     server: Server,
     port: u16,
+    model: &'static str,
     next: std::cell::Cell<u64>,
 }
 
@@ -337,12 +342,16 @@ impl LoopbackChat {
     /// A port of zero asks the OS for an available loopback port. No nonlocal
     /// bind form exists in this API.
     pub fn bind(port: u16) -> io::Result<Self> {
+        Self::bind_named(port, MODEL_ID)
+    }
+    pub fn bind_named(port: u16, model: &'static str) -> io::Result<Self> {
         let listener = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port))?;
         let port = listener.local_addr()?.port();
         let server = Server::from_listener(listener, None).map_err(io::Error::other)?;
         Ok(Self {
             server,
             port,
+            model,
             next: std::cell::Cell::new(0),
         })
     }
@@ -368,10 +377,11 @@ impl LoopbackChat {
                 route,
                 &body,
                 &self.request_stamp(),
+                self.model,
                 backend,
             ));
         }
-        let (input, max_new) = match Self::parse_openai(&req, &body) {
+        let (input, max_new) = match Self::parse_openai(&req, &body, self.model) {
             Ok(parsed) => parsed,
             Err(err) => return Ok(respond(req, err)),
         };
@@ -379,7 +389,7 @@ impl LoopbackChat {
         let (stamp, clock) = self.identity();
         let id = format!("chatcmpl-{stamp}");
         if input.stream {
-            let mut wire = Sse::new(req, id, clock);
+            let mut wire = Sse::new(req, id, clock, self.model);
             let result = drive_stream(backend, &messages, max_new, |text| wire.content(text));
             return Ok(wire.end(
                 result,
@@ -393,7 +403,7 @@ impl LoopbackChat {
                 (
                     200,
                     json!({
-                        "id":id,"object":"chat.completion","created":clock,"model":MODEL_ID,
+                        "id":id,"object":"chat.completion","created":clock,"model":self.model,
                         "choices":[{"index":0,"message":{"role":"assistant","content":answer.text},"finish_reason":finish}],
                         "usage":usage(answer.prompt_tokens, answer.completion_tokens),
                     }),
@@ -506,7 +516,11 @@ impl LoopbackChat {
         Ok(body)
     }
 
-    fn parse_openai(req: &Request, body: &[u8]) -> Result<(Input, usize), JsonResponse> {
+    fn parse_openai(
+        req: &Request,
+        body: &[u8],
+        model: &'static str,
+    ) -> Result<(Input, usize), JsonResponse> {
         let Ok(input) = serde_json::from_slice::<Input>(body) else {
             return Err(error(
                 400,
@@ -515,7 +529,7 @@ impl LoopbackChat {
                 "Malformed chat JSON or unsupported request field.",
             ));
         };
-        if input.model != MODEL_ID {
+        if input.model != model {
             return Err(error(
                 404,
                 "invalid_request_error",
@@ -747,13 +761,15 @@ struct Sse {
     writer: EventWriter,
     id: String,
     clock: u64,
+    model: &'static str,
 }
 impl Sse {
-    fn new(req: Request, id: String, clock: u64) -> Self {
+    fn new(req: Request, id: String, clock: u64, model: &'static str) -> Self {
         Self {
             writer: EventWriter::new(req),
             id,
             clock,
+            model,
         }
     }
     fn start(&mut self) -> io::Result<()> {
@@ -774,7 +790,7 @@ impl Sse {
         self.writer.end_http()
     }
     fn envelope(&self, choices: Value) -> Value {
-        json!({"id":self.id,"object":"chat.completion.chunk","created":self.clock,"model":MODEL_ID,"choices":choices})
+        json!({"id":self.id,"object":"chat.completion.chunk","created":self.clock,"model":self.model,"choices":choices})
     }
     fn frame(&self, delta: Value, reason: Value) -> Value {
         self.envelope(json!([{"index":0,"delta":delta,"finish_reason":reason}]))

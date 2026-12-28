@@ -7,7 +7,10 @@ use crate::{
 };
 use sha2::{Digest, Sha256};
 
-const TEMPLATE_SHA: &str = "55d4931433fe502b794226ee7f4d206a6bdd436ac9f80eb7d8ebb4c639f9ea0c";
+const QWEN36_TEMPLATE_SHA: &str =
+    "55d4931433fe502b794226ee7f4d206a6bdd436ac9f80eb7d8ebb4c639f9ea0c";
+const QWEN35_TEMPLATE_SHA: &str =
+    "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80";
 const IM_START: &str = "<|im_start|>";
 const IM_END: &str = "<|im_end|>";
 const MAX_TEXT_BYTES: usize = 256 * 1024;
@@ -46,11 +49,17 @@ impl Qwen36Chat {
         let Some(Metadata::Text(source)) = index.metadata.get("tokenizer.chat_template") else {
             return Err(Error::Shape("no packed Qwen3.6 chat template"));
         };
-        if index.architecture() != Some("qwen35moe")
-            || format!("{:x}", Sha256::digest(source.as_bytes())) != TEMPLATE_SHA
+        let digest = format!("{:x}", Sha256::digest(source.as_bytes()));
+        let recognized = matches!(
+            (index.architecture(), digest.as_str()),
+            (Some("qwen35moe"), QWEN36_TEMPLATE_SHA) | (Some("qwen35"), QWEN35_TEMPLATE_SHA)
+        );
+        if !recognized
             || index.metadata.get("tokenizer.ggml.eos_token_id") != Some(&Metadata::U32(248046))
         {
-            return Err(Error::Shape("unrecognized Qwen3.6 chat template or EOS"));
+            return Err(Error::Shape(
+                "unrecognized packed Qwen chat template or EOS",
+            ));
         }
         Ok(Self { _checked: () })
     }

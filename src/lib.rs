@@ -35,6 +35,14 @@ mod nvrtc_compat;
 pub mod pipeline;
 pub mod quant_codecs;
 #[cfg(feature = "gguf")]
+pub mod qwen35_block;
+#[cfg(feature = "qwen36-tokenizer")]
+pub mod qwen35_generate;
+#[cfg(feature = "gguf")]
+pub mod qwen35_head;
+#[cfg(feature = "gguf")]
+pub mod qwen35_operators;
+#[cfg(feature = "gguf")]
 pub mod qwen36;
 #[cfg(feature = "gguf")]
 pub mod qwen36_block;
@@ -124,6 +132,23 @@ impl<'a> Matrix<'a> {
 pub trait Backend {
     fn matvec(&self, weights: Matrix<'_>, input: &[f32]) -> Result<Vec<f32>>;
 
+    /// Whether this backend can consume GGML Q6_K rows with Q8_K activations.
+    /// Unsupported backends retain their explicit FP32 projection path.
+    fn supports_q6k_q8k(&self) -> bool {
+        false
+    }
+
+    fn matvec_q6k_q8k(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        let _ = (rows, cols, packed, input);
+        Err(Error::Backend("backend has no Q6_K x Q8_K projection".into()))
+    }
+
     /// Bind a checked pipeline to this backend. Native device backends can
     /// keep activation values across all its steps without host round trips.
     fn prepare_pipeline<'a>(
@@ -181,6 +206,20 @@ impl Backend for Cpu {
             .chunks_exact(weights.cols() as usize)
             .map(|row| row.iter().zip(input).fold(0.0, |sum, (w, x)| sum + w * x))
             .collect())
+    }
+
+    fn supports_q6k_q8k(&self) -> bool {
+        true
+    }
+
+    fn matvec_q6k_q8k(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        gguf::matvec_q6k_q8k(rows, cols, packed, input)
     }
 }
 

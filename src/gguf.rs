@@ -2,7 +2,7 @@
 //! Bounded little-endian GGUF v3 indexing and a small checked GGML row reader.
 use crate::{
     Backend, Error, Matrix, PreparedMatvec, Result,
-    quant_codecs::{Q2_0_BLOCK_BYTES, QK2_0, decode_q2_0_row},
+    quant_codecs::{Q2_0_BLOCK_BYTES, QK2_0, decode_q2_0_row, f16_to_f32},
 };
 use candle_core::quantized::{GgmlDType, ggml_file::qtensor_from_ggml};
 use sha2::{Digest, Sha256};
@@ -130,6 +130,33 @@ impl TensorSpan {
         self.read_checked(source, first, count, None)
     }
 
+    /// Read checked Q6_K blocks without dequantizing them. This retains the
+    /// integer weights required by the GGML Q6_K x Q8_K projection.
+    pub(crate) fn read_packed_q6k_rows(
+        &self,
+        source: &mut (impl Read + Seek + ?Sized),
+        first: u64,
+        count: u32,
+    ) -> Result<Vec<u8>> {
+        if self.kind != Kind::Q6K || self.shape[0] % 256 != 0 {
+            return Err(problem("packed Q6_K projection requires whole 256-value blocks"));
+        }
+        if count == 0 || first >= self.rows || u64::from(count) > self.rows - first {
+            return Err(problem("requested rows do not fit tensor"));
+        }
+        let elems = usize::try_from(self.shape[0] * u64::from(count)).map_err(problem)?;
+        if elems > MAX_ROW_ELEMENTS {
+            return Err(problem("row request exceeds decode limit"));
+        }
+        let used = usize::try_from(u64::from(count) * self.row_bytes).map_err(problem)?;
+        let mut raw = vec![0u8; used];
+        source
+            .seek(SeekFrom::Start(self.offset + first * self.row_bytes))
+            .map_err(problem)?;
+        source.read_exact(&mut raw).map_err(problem)?;
+        Ok(raw)
+    }
+
     /// Decode only if the actual slice matches a digest from a pinned reference.
     pub fn read_verified_rows(
         &self,
@@ -194,6 +221,104 @@ impl TensorSpan {
             count,
             weights,
         })
+    }
+}
+
+const QK_K: usize = 256;
+const Q6K_BLOCK_BYTES: usize = 210;
+
+/// Scalar GGML `ggml_vec_dot_q6_K_q8_K_generic`, including its eight FP32
+/// accumulation lanes. The AVX2 reference may differ only in FP32 reduction.
+pub(crate) fn matvec_q6k_q8k(
+    rows: u32,
+    cols: u32,
+    packed: &[u8],
+    input: &[f32],
+) -> Result<Vec<f32>> {
+    if rows == 0 || cols == 0 || cols as usize % QK_K != 0 {
+        return Err(problem("Q6_K projection requires a nonzero whole-block matrix"));
+    }
+    if input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
+        return Err(problem("Q6_K projection requires finite declared inputs"));
+    }
+    let blocks = cols as usize / QK_K;
+    let expected = (rows as usize)
+        .checked_mul(blocks)
+        .and_then(|n| n.checked_mul(Q6K_BLOCK_BYTES))
+        .ok_or_else(|| problem("Q6_K packed length overflow"))?;
+    if packed.len() != expected {
+        return Err(problem("Q6_K packed length does not match matrix shape"));
+    }
+    let activations: Vec<_> = input.chunks_exact(QK_K).map(quantize_q8k).collect();
+    let output: Vec<f32> = packed
+        .chunks_exact(blocks * Q6K_BLOCK_BYTES)
+        .map(|row| {
+            let mut sums = [0.0f32; 8];
+            for (weights, activation) in row.chunks_exact(Q6K_BLOCK_BYTES).zip(&activations) {
+                accumulate_q6k_q8k(weights, activation, &mut sums);
+            }
+            sums.into_iter().fold(0.0, |sum, x| sum + x)
+        })
+        .collect();
+    if output.len() != rows as usize || output.iter().any(|x| !x.is_finite()) {
+        return Err(Error::InvalidLogits);
+    }
+    Ok(output)
+}
+
+fn quantize_q8k(input: &[f32]) -> (f32, [i8; QK_K]) {
+    let mut signed_max = 0.0f32;
+    let mut abs_max = 0.0f32;
+    for &x in input {
+        if x.abs() > abs_max {
+            abs_max = x.abs();
+            signed_max = x;
+        }
+    }
+    let mut qs = [0i8; QK_K];
+    if abs_max == 0.0 {
+        return (0.0, qs);
+    }
+    let inverse_scale = -127.0 / signed_max;
+    for (q, &x) in qs.iter_mut().zip(input) {
+        *q = (inverse_scale * x).round().min(127.0) as i8;
+    }
+    (1.0 / inverse_scale, qs)
+}
+
+fn accumulate_q6k_q8k(
+    block: &[u8],
+    activation: &(f32, [i8; QK_K]),
+    sums: &mut [f32; 8],
+) {
+    let mut a = [0i8; QK_K];
+    for half in 0..2 {
+        let ql = half * 64;
+        let qh = 128 + half * 32;
+        let y = half * 128;
+        for l in 0..32 {
+            let low = block[ql + l];
+            let high = block[ql + l + 32];
+            let high_bits = block[qh + l];
+            a[y + l] = ((low & 0x0f) | ((high_bits & 3) << 4)) as i8 - 32;
+            a[y + l + 32] = ((high & 0x0f) | (((high_bits >> 2) & 3) << 4)) as i8 - 32;
+            a[y + l + 64] = ((low >> 4) | (((high_bits >> 4) & 3) << 4)) as i8 - 32;
+            a[y + l + 96] = ((high >> 4) | (((high_bits >> 6) & 3) << 4)) as i8 - 32;
+        }
+    }
+    let mut accum = [0i32; 8];
+    for group in 0..16 {
+        let scale = i32::from(block[192 + group] as i8);
+        for l in 0..8 {
+            let index = group * 16 + l;
+            let pair = i32::from(activation.1[index]) * i32::from(a[index])
+                + i32::from(activation.1[index + 8]) * i32::from(a[index + 8]);
+            accum[l] += scale * pair;
+        }
+    }
+    let d = f16_to_f32(u16::from_le_bytes([block[208], block[209]])) * activation.0;
+    for (sum, value) in sums.iter_mut().zip(accum) {
+        *sum += d * value as f32;
     }
 }
 
