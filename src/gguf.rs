@@ -139,7 +139,9 @@ impl TensorSpan {
         count: u32,
     ) -> Result<Vec<u8>> {
         if self.kind != Kind::Q6K || self.shape[0] % 256 != 0 {
-            return Err(problem("packed Q6_K projection requires whole 256-value blocks"));
+            return Err(problem(
+                "packed Q6_K projection requires whole 256-value blocks",
+            ));
         }
         if count == 0 || first >= self.rows || u64::from(count) > self.rows - first {
             return Err(problem("requested rows do not fit tensor"));
@@ -236,7 +238,9 @@ pub(crate) fn matvec_q6k_q8k(
     input: &[f32],
 ) -> Result<Vec<f32>> {
     if rows == 0 || cols == 0 || cols as usize % QK_K != 0 {
-        return Err(problem("Q6_K projection requires a nonzero whole-block matrix"));
+        return Err(problem(
+            "Q6_K projection requires a nonzero whole-block matrix",
+        ));
     }
     if input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
         return Err(problem("Q6_K projection requires finite declared inputs"));
@@ -286,11 +290,7 @@ fn quantize_q8k(input: &[f32]) -> (f32, [i8; QK_K]) {
     (1.0 / inverse_scale, qs)
 }
 
-fn accumulate_q6k_q8k(
-    block: &[u8],
-    activation: &(f32, [i8; QK_K]),
-    sums: &mut [f32; 8],
-) {
+fn accumulate_q6k_q8k(block: &[u8], activation: &(f32, [i8; QK_K]), sums: &mut [f32; 8]) {
     let mut a = [0i8; QK_K];
     for half in 0..2 {
         let ql = half * 64;

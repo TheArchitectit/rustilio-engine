@@ -2,8 +2,8 @@
 //! Explicit-CUDA Qwen3.8 loopback chat; there is no CPU serving fallback.
 use super::{
     ANSWER, Answer, ChatBackend, ChatMessage, ChatPrompt, Error, Failure, LoopbackChat,
-    PreparedModel, Qwen36Tokenizer, SafeText, StreamAnswer, StreamFailure, Token,
-    contains_marker, longest_marker, marker_prefix_hold, open_verified_pack,
+    PreparedModel, Qwen36Tokenizer, SafeText, StreamAnswer, StreamFailure, Token, contains_marker,
+    longest_marker, marker_prefix_hold, open_verified_pack,
 };
 use crate::{
     cuda::Cuda,
@@ -146,6 +146,7 @@ pub fn serve_verified_qwen35(
         tokenizer: &tokenizer,
     };
     let server = LoopbackChat::bind_named(port, QWEN35_MODEL_ID).map_err(input)?;
+    println!("Qwen3.8 KV cache: Q4_0 (32-value blocks, FP16 scales)");
     println!(
         "Qwen3.8 CUDA chat ready: http://127.0.0.1:{}/v1/chat/completions",
         server.port()

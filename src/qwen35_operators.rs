@@ -10,6 +10,7 @@ use std::io::{Read, Seek};
 use crate::{
     Backend, Error, PreparedMatvec, Result,
     gguf::{Index, Metadata, TensorSpan},
+    qwen35_kv::Q4Kv,
 };
 
 const HIDDEN: usize = 2048;
@@ -174,12 +175,10 @@ impl<'a> Projection<'a> {
                         && backend.supports_q6k_q8k()
                     {
                         let packed = span.read_packed_q6k_rows(file, start as u64, count as u32)?;
-                        append(count, backend.matvec_q6k_q8k(
-                            count as u32,
-                            self.cols as u32,
-                            &packed,
-                            x,
-                        )?)?;
+                        append(
+                            count,
+                            backend.matvec_q6k_q8k(count as u32, self.cols as u32, &packed, x)?,
+                        )?;
                         continue;
                     }
                     let decoded = span.read_rows(file, start as u64, count as u32)?;
@@ -456,7 +455,12 @@ impl GatedDeltaSession<'_, '_> {
             self.state = next;
             self.accepted += 1;
         });
-        Ok(ProposedMixer { output, core, pre_output: projected, commit })
+        Ok(ProposedMixer {
+            output,
+            core,
+            pre_output: projected,
+            commit,
+        })
     }
 }
 
@@ -472,7 +476,7 @@ pub struct PreparedAttention<'a> {
 }
 pub struct AttentionSession<'a, 'b> {
     model: &'a PreparedAttention<'b>,
-    cache: Vec<(Vec<f32>, Vec<f32>)>,
+    cache: Vec<Q4Kv>,
     limit: usize,
 }
 impl<'a> PreparedAttention<'a> {
@@ -573,10 +577,8 @@ impl AttentionSession<'_, '_> {
     pub fn is_empty(&self) -> bool {
         self.cache.is_empty()
     }
-    pub fn kv_at(&self, pos: usize) -> Option<(&[f32], &[f32])> {
-        self.cache
-            .get(pos)
-            .map(|(k, v)| (k.as_slice(), v.as_slice()))
+    pub fn kv_at(&self, pos: usize) -> Option<(Vec<f32>, Vec<f32>)> {
+        self.cache.get(pos).map(Q4Kv::dequantize)
     }
     pub fn step(&mut self, input: &[f32]) -> Result<Vec<f32>> {
         let ProposedMixer { output, commit, .. } = self.propose(input, None)?;
@@ -600,6 +602,8 @@ impl AttentionSession<'_, '_> {
         for head in k.as_chunks_mut::<ATTENTION_DIM>().0 {
             normalize_rotate(head, &m.k_norm, m.epsilon, &m.frequencies, p);
         }
+        let cached: Vec<_> = self.cache.iter().map(Q4Kv::dequantize).collect();
+        let quantized = Q4Kv::quantize(&k, &v)?;
         let mut combined = vec![0.0; QUERY_WIDTH];
         for (h, head) in wq
             .as_chunks_mut::<{ ATTENTION_DIM * 2 }>()
@@ -610,8 +614,7 @@ impl AttentionSession<'_, '_> {
             let (q, gate) = head.split_at_mut(ATTENTION_DIM);
             normalize_rotate(q, &m.q_norm, m.epsilon, &m.frequencies, p);
             let span = h / (QUERY_HEADS / KV_HEADS) * ATTENTION_DIM;
-            let keys_values = self
-                .cache
+            let keys_values = cached
                 .iter()
                 .map(|(k, v)| (k.as_slice(), v.as_slice()))
                 .chain(std::iter::once((k.as_slice(), v.as_slice())));
@@ -637,8 +640,13 @@ impl AttentionSession<'_, '_> {
             }
         }
         let output = m.out.apply(&combined, &mut source)?;
-        let commit = Box::new(move || self.cache.push((k, v)));
-        Ok(ProposedMixer { output, core: combined.clone(), pre_output: combined, commit })
+        let commit = Box::new(move || self.cache.push(quantized));
+        Ok(ProposedMixer {
+            output,
+            core: combined.clone(),
+            pre_output: combined,
+            commit,
+        })
     }
 }
 

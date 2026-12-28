@@ -7,8 +7,7 @@
 
 mod packed;
 pub use packed::{
-    PACKED_OPERATOR_CAPABILITIES, OperatorCapability, PackedIndex, PackedOperator,
-    TensorDescriptor,
+    OperatorCapability, PACKED_OPERATOR_CAPABILITIES, PackedIndex, PackedOperator, TensorDescriptor,
 };
 
 use super::{

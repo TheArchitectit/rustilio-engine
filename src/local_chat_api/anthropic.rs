@@ -2,8 +2,8 @@
 //! Plain-text Anthropic Messages over the shared local chat transport.
 use super::{
     ChatBackend, ChatMessage, EventWriter, JsonResponse, MAX_NEW, Request, ServeOutcome, Stop,
-    StreamAnswer, StreamFailure, drive_stream, error, failed, finish_reason, one_header,
-    respond, respond_with_id,
+    StreamAnswer, StreamFailure, drive_stream, error, failed, finish_reason, one_header, respond,
+    respond_with_id,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};

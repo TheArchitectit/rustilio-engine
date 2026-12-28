@@ -6,11 +6,16 @@ use rustilio_engine::{
     qwen35_block::{BlockOutput, PreparedBaseDecoder},
     qwen35_head::PreparedLmHead,
 };
-use std::{collections::BTreeMap, fs::File, io::{Read, Seek, SeekFrom}, path::{Path, PathBuf}};
+use std::{
+    collections::BTreeMap,
+    fs::File,
+    io::{Read, Seek, SeekFrom},
+    path::{Path, PathBuf},
+};
 
 const PROMPT: [u32; 28] = [
-    248045, 8678, 198, 248046, 198, 248045, 846, 198, 657, 279, 6511, 314, 9338, 13,
-    21134, 440, 799, 3299, 13, 248046, 198, 248045, 74455, 198, 248068, 271, 248069, 271,
+    248045, 8678, 198, 248046, 198, 248045, 846, 198, 657, 279, 6511, 314, 9338, 13, 21134, 440,
+    799, 3299, 13, 248046, 198, 248045, 74455, 198, 248068, 271, 248069, 271,
 ];
 
 struct Tensor {
@@ -58,8 +63,17 @@ fn last_row(tensor: &Tensor) -> &[f32] {
 
 fn compare_values(name: &str, expected: &[f32], actual: &[f32]) {
     assert_eq!(expected.len(), actual.len(), "{name}");
-    let max = expected.iter().zip(actual).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
-    let mean = expected.iter().zip(actual).map(|(a, b)| (a - b).abs()).sum::<f32>() / actual.len() as f32;
+    let max = expected
+        .iter()
+        .zip(actual)
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0f32, f32::max);
+    let mean = expected
+        .iter()
+        .zip(actual)
+        .map(|(a, b)| (a - b).abs())
+        .sum::<f32>()
+        / actual.len() as f32;
     let rms = (expected.iter().map(|x| x * x).sum::<f32>() / expected.len() as f32).sqrt();
     eprintln!("{name:32} max_abs={max:.8e} mean_abs={mean:.8e} reference_rms={rms:.8e}");
 }
@@ -91,20 +105,17 @@ impl Backend for Q8ActivationCpu {
             }
             let inverse_scale = -127.0 / signed_max;
             let scale = 1.0 / inverse_scale;
-            quantized.extend(block.iter().map(|&x| {
-                (inverse_scale * x).round().min(127.0) * scale
-            }));
+            quantized.extend(
+                block
+                    .iter()
+                    .map(|&x| (inverse_scale * x).round().min(127.0) * scale),
+            );
         }
         Cpu.matvec(weights, &quantized)
     }
 }
 
-fn project(
-    file: &mut File,
-    span: &TensorSpan,
-    input: &[f32],
-    backend: &dyn Backend,
-) -> Vec<f32> {
+fn project(file: &mut File, span: &TensorSpan, input: &[f32], backend: &dyn Backend) -> Vec<f32> {
     let mut output = Vec::with_capacity(span.rows() as usize);
     for start in (0..span.rows()).step_by(128) {
         let count = 128.min(span.rows() - start);
@@ -116,26 +127,29 @@ fn project(
 }
 
 fn q8_blocks(input: &[f32]) -> Vec<(f32, [i8; 256])> {
-    input.chunks_exact(256).map(|block| {
-        let mut signed_max = 0.0f32;
-        let mut abs_max = 0.0f32;
-        for &x in block {
-            if x.abs() > abs_max {
-                abs_max = x.abs();
-                signed_max = x;
+    input
+        .chunks_exact(256)
+        .map(|block| {
+            let mut signed_max = 0.0f32;
+            let mut abs_max = 0.0f32;
+            for &x in block {
+                if x.abs() > abs_max {
+                    abs_max = x.abs();
+                    signed_max = x;
+                }
             }
-        }
-        let mut qs = [0i8; 256];
-        if abs_max == 0.0 {
-            return (0.0, qs);
-        }
-        let inverse_scale = -127.0 / signed_max;
-        let scale = 1.0 / inverse_scale;
-        for (q, &x) in qs.iter_mut().zip(block) {
-            *q = (inverse_scale * x).round().min(127.0) as i8;
-        }
-        (scale, qs)
-    }).collect()
+            let mut qs = [0i8; 256];
+            if abs_max == 0.0 {
+                return (0.0, qs);
+            }
+            let inverse_scale = -127.0 / signed_max;
+            let scale = 1.0 / inverse_scale;
+            for (q, &x) in qs.iter_mut().zip(block) {
+                *q = (inverse_scale * x).round().min(127.0) as i8;
+            }
+            (scale, qs)
+        })
+        .collect()
 }
 
 fn q6k_q8k_accumulate(block: &[u8], activation: &(f32, [i8; 256]), sums: &mut [f32; 8]) {
@@ -178,7 +192,8 @@ fn packed_project(file: &mut File, span: &TensorSpan, input: &[f32]) -> Vec<f32>
     let mut raw = vec![0u8; row_bytes];
     let mut output = Vec::with_capacity(span.rows() as usize);
     for row in 0..span.rows() {
-        file.seek(SeekFrom::Start(span.offset() + row * row_bytes as u64)).unwrap();
+        file.seek(SeekFrom::Start(span.offset() + row * row_bytes as u64))
+            .unwrap();
         file.read_exact(&mut raw).unwrap();
         let mut sums = [0.0f32; 8];
         for (weights, activation) in raw.chunks_exact(210).zip(&activations) {
@@ -190,14 +205,34 @@ fn packed_project(file: &mut File, span: &TensorSpan, input: &[f32]) -> Vec<f32>
 }
 
 fn compare_layer(reference: &BTreeMap<String, Tensor>, layer: usize, output: &BlockOutput) {
-    compare(reference, &format!("attn_norm-{layer}"), &output.normalized_input);
-    let mixer = if (layer + 1).is_multiple_of(4) { "attn_output" } else { "linear_attn_out" };
+    compare(
+        reference,
+        &format!("attn_norm-{layer}"),
+        &output.normalized_input,
+    );
+    let mixer = if (layer + 1).is_multiple_of(4) {
+        "attn_output"
+    } else {
+        "linear_attn_out"
+    };
     if mixer == "linear_attn_out" {
-        compare(reference, &format!("final_output-{layer}"), &output.pre_output);
+        compare(
+            reference,
+            &format!("final_output-{layer}"),
+            &output.pre_output,
+        );
     }
     compare(reference, &format!("{mixer}-{layer}"), &output.mixer);
-    compare(reference, &format!("attn_residual-{layer}"), &output.mixer_residual);
-    compare(reference, &format!("attn_post_norm-{layer}"), &output.normalized_pre_ffn);
+    compare(
+        reference,
+        &format!("attn_residual-{layer}"),
+        &output.mixer_residual,
+    );
+    compare(
+        reference,
+        &format!("attn_post_norm-{layer}"),
+        &output.normalized_pre_ffn,
+    );
     compare(reference, &format!("ffn_out-{layer}"), &output.ffn);
     compare(reference, &format!("l_out-{layer}"), &output.values);
 }
@@ -214,10 +249,21 @@ fn first_projection_arithmetic() {
     ] {
         let span = &index.tensors[&format!("blk.0.{suffix}")];
         let packed = packed_project(&mut file, span, normalized);
-        compare_values(&format!("packed generic {captured}"), last_row(&reference[captured]), &packed);
-        for (label, backend) in [("FP32", &Cpu as &dyn Backend), ("Q8 activation", &Q8ActivationCpu)] {
+        compare_values(
+            &format!("packed generic {captured}"),
+            last_row(&reference[captured]),
+            &packed,
+        );
+        for (label, backend) in [
+            ("FP32", &Cpu as &dyn Backend),
+            ("Q8 activation", &Q8ActivationCpu),
+        ] {
             let actual = project(&mut file, span, normalized, backend);
-            compare_values(&format!("{label} {captured}"), last_row(&reference[captured]), &actual);
+            compare_values(
+                &format!("{label} {captured}"),
+                last_row(&reference[captured]),
+                &actual,
+            );
         }
     }
 }
@@ -239,7 +285,9 @@ fn compare_intermediates(backend: &dyn Backend) {
     for &token in &PROMPT[..PROMPT.len() - 1] {
         session.step_token(&mut file, token).unwrap();
     }
-    let result = head.step(&mut session, &mut file, PROMPT[PROMPT.len() - 1]).unwrap();
+    let result = head
+        .step(&mut session, &mut file, PROMPT[PROMPT.len() - 1])
+        .unwrap();
     for (layer, output) in result.base.layers.iter().enumerate() {
         compare_layer(&reference, layer, output);
     }

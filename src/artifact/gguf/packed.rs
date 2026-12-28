@@ -65,7 +65,6 @@ pub const PACKED_OPERATOR_CAPABILITIES: [OperatorCapability; 2] = [
     },
 ];
 
-
 /// Physical facts copied from the inspected directory, in GGUF dimension order.
 #[derive(Debug, PartialEq, Eq)]
 pub struct TensorDescriptor {
@@ -305,7 +304,10 @@ impl PackedOperator<'_> {
         }
         let range = self.tensor.row_range(row)?;
         let packed_len = usize::try_from(range.end - range.start).map_err(|_| {
-            container(format!("{}: packed row length does not fit this host", self.tensor.name))
+            container(format!(
+                "{}: packed row length does not fit this host",
+                self.tensor.name
+            ))
         })?;
         let output_len = (packed_len / self.capability.block_bytes as usize)
             * self.capability.block_elements as usize;
@@ -377,7 +379,11 @@ fn decode_q6k_block(block: &[u8], output: &mut [f32], scratch: &mut [u8]) {
         slot.copy_from_slice(&factor.to_le_bytes());
     }
     let scale = |index: usize| {
-        f32::from_le_bytes(scratch[index * 4..index * 4 + 4].try_into().expect("scale slot"))
+        f32::from_le_bytes(
+            scratch[index * 4..index * 4 + 4]
+                .try_into()
+                .expect("scale slot"),
+        )
     };
     for half in 0..2 {
         let ql = half * 64;
