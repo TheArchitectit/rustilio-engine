@@ -42,6 +42,13 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
   evidence (fixtures, prototypes, the independent oracle); no CPU product
   backend, serving mode or fallback is planned. A same-cell P5.2 GPU
   qualification is mandatory before any P6.1 release row.
+- **First real endpoint response (2026-12-28).** In the isolated single-GPU
+  guest, the engine served Qwen3.8 2B Q6_K through `serve-qwen35` and answered
+  one bounded `POST /v1/chat/completions` with non-empty generated content. The
+  run printed `CUDA parity PASS (atol=0.00001, rtol=0.00001)` before the
+  server's readiness line. This is one request on the qualification cell, not
+  a speed, quality or full-vector-parity claim; the timed request set and the
+  public evidence record remain open.
 
 To try it, [run three CPU fixtures](#quickstart) from a clean checkout. No GPU or model download needed. Every rebuild is one wrapped run; see [Before every rebuild](CONTRIBUTING.md#before-every-rebuild).
 
