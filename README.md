@@ -152,11 +152,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.34
+## Latest alpha: v0.1.0-alpha.35
 
-Changed: Make the checksums gate a landing gate and CI mode explicit. `scripts/finish-work.sh` now runs the release checksum verify against the reviewed tip and refuses to push on a digest mismatch; absent tooling or a non-tip HEAD reports `NOT_RUN` with the reason. `scripts/rebuild.py` no longer treats a `CI` environment variable as `--ci`, which had made the same command mean two things and failed three suites only on the runner; a regression test fails against the old line. The package requirement total test follows `product-loopback-08`, and a failing suite now prints the last lines of its own output instead of only a summary. Documentation only otherwise: no engine behaviour, model path or speed claim changes.
+Changed: Enroll CI for real, and give the fleet image a tag contract. The gates workflow now attaches the triggering ref (a tag push had stopped at the wrapper's detached-HEAD binding) and names the runner toolchain for `rebuild.py --ci`; the first fully-enrolled run reports `28 OK, 3 FAIL, 1 NOT_RUN` at 980 checked, where the three FAILs are the tracked proof, completion and validator debt recorded in `ops/ci/GATES.md`. The fleet image tag names its Rust release and framework commit, labels its commits for `podman inspect`, asserts a single toolchain, and the GPU lane refuses a floating base. The late-identity lifecycle regression now measures a whole-file digest, so the bookkeeping check is content-derived instead of depending on filesystem timestamps. Documentation only otherwise: no engine behaviour, model path or speed claim changes.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.34`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.35`.
 
 ## Release history
 
