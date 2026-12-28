@@ -1,5 +1,8 @@
-# DevGate release checksums — generated 2026-12-28T01:30:40Z
+# DevGate release checksums — generated 2026-12-28T01:44:50Z
 # Verify before use: python3 scripts/gen-checksums.py verify
+fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
+77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
+c4aae32d64e58f7680dcd7ed15c919d4b2d2c53eae0b291c3874088d7eaab5ea  scripts/check-dense-ffn-slice.sh
 9276ec5d6c14b427d3898e23ecf1a9b2cd2e827e799895c777df4bc9f57158dc  scripts/check-gate-lines.py
 0e89508dfa9957da4812d7621d4c7bdc07f94f2afca8a311c24d42bc78f2bd7e  scripts/check-inkling2-coda-head.sh
 e67da7844851836c0941a780b9c2b6ccda97701651ad61bf3223321958c38ac4  scripts/check-inkling2-coda-tail-static.sh
@@ -41,6 +44,8 @@ bfe1aff0d50d8ab6de8fe9c4e3758709f7095a22075964e1fa072f2870221be2  scripts/check-
 5dc0f35db1c47621e82bc3b1235ed341c440a6eeee1ff85f92230b420dedf720  scripts/check-qwen36-operators.sh
 faa20c9fcf0f22d5cdea9507eceae75e0844dbf1bed0a3525d5054a10e308e98  scripts/check-qwen36-stack.sh
 88e103cbdaabf98f222bb9f9bc95c532c9c91494c23105ada17f5007bb6a8be0  scripts/check-release.py
+52c5c15dd7323f42d3786965db69199356f92c6ec2347a6faa8fb1e9284e99a8  scripts/check-smollm2-batching.sh
+3d6333b95b3f7bbfd66d9deb6d06063cb045751ee6bb65ef762e517fe9bae026  scripts/check-smollm2-speculative.sh
 28e8429763f27a738e76ed1309d6e401632da6156f6eaaa2126c49df1187917a  scripts/check-smollm2.sh
 d250bb864e20dc68ffeeb4eb512c6c46186bfbfdd27ab78a29d2bdc998487b86  scripts/claim-set.sh
 7b618f74628de7f9c57046e9637f4cd6d235c20ec4e34628a989ba7bf20f8449  scripts/claims-status.py
@@ -79,6 +84,7 @@ e2f4e2584bca3e942447c6b09c66aae288f41d89207fa8caf6fe09b5ab606299  scripts/inklin
 1611582603df0c61b4e449ec8b4ca66df19f22ff3de86e2d6ba1185523764305  scripts/nvdriver/sprint02-baseline.sh
 9e6a47a3ebfc851f4c2ac54bbe85b2aa5b8ba879b87100b6a3c03daa7729cfec  scripts/nvdriver/sprint03-evidence.sh
 ad3f90f9f9ae44bec4997d6b333386a6fdc6c0b341eb0ea998c464b6c01f214c  scripts/partition-scopes.py
+a8349bdc1d96c390e91565de543474d4f158e5782394a5d74831b343f15f65d9  scripts/poc-ffn-bank-ceiling.py
 94be196d9634a733743957897eaf10b7264590fc4dc8d06615d7bb6972ef765b  scripts/qwen36-answer-oracle.py
 fe8158633e91351a5a050c13c0a4108b3f2f3396c4b79e42d080c62ac80e437f  scripts/qwen36-base-oracle.py
 a49b58e8053a833419d2bc0e5e0c7514edda954ec921e011911837dfce96fc2e  scripts/qwen36-block-oracle.py
