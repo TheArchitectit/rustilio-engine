@@ -477,22 +477,45 @@ fn a_session_buffer_past_an_admitted_term_is_refused() {
         state: model_terms(StatePlan::declared(8, 8, 4, 16, Term::known(0), 16)),
         ..plan(&[F32_OP])
     };
-    let graph = prepare(&cpu, &file.held, &file.view, &thin, &budget()).unwrap();
-    let mut session = Session::new(&graph);
-    let error = session.prefill(&[0]).unwrap_err();
-    assert!(error.to_string().contains("admitted output term"));
-    assert!(session.last_logits().is_empty());
+    let error = refusal(prepare(&cpu, &file.held, &file.view, &thin, &budget()));
+    assert!(matches!(
+        &error,
+        GraphError::Admission(AdmissionError::SessionTerm {
+            term: "output",
+            needed_bytes: 32,
+            admitted_bytes: 16,
+        })
+    ));
+    assert_eq!(error.to_string(), "admission refused: a step needs 32 B under the output term, which admits 16 B");
+    assert_eq!(file.held.bytes_read(), 0);
 
     // The step's one-hot input needs 16 B of scratch; the plan admits 8.
     let thin = GraphPlan {
         state: model_terms(StatePlan::declared(8, 8, 4, 8, Term::known(0), 32)),
         ..plan(&[F32_OP])
     };
-    let graph = prepare(&cpu, &file.held, &file.view, &thin, &budget()).unwrap();
-    let mut session = Session::new(&graph);
-    let error = session.prefill(&[0]).unwrap_err();
-    assert!(error.to_string().contains("admitted scratch term"));
-    assert!(session.last_logits().is_empty());
+    let error = refusal(prepare(&cpu, &file.held, &file.view, &thin, &budget()));
+    assert!(matches!(
+        &error,
+        GraphError::Admission(AdmissionError::SessionTerm {
+            term: "scratch",
+            needed_bytes: 16,
+            admitted_bytes: 8,
+        })
+    ));
+    assert_eq!(file.held.bytes_read(), 0);
+
+    // An unknown term is still refused as unknown, before either check.
+    let unknown = GraphPlan {
+        state: StatePlan::declared(8, 8, 4, Term::Unknown, Term::known(0), 32),
+        ..plan(&[F32_OP])
+    };
+    let error = refusal(prepare(&cpu, &file.held, &file.view, &unknown, &budget()));
+    assert!(matches!(
+        &error,
+        GraphError::Admission(AdmissionError::UnknownTerm { term: "scratch", .. })
+    ));
+    assert_eq!(file.held.bytes_read(), 0);
 }
 
 #[test]

@@ -2,8 +2,48 @@
 //! A request session: it borrows the prepared graph immutably and owns every
 //! mutable byte a request can touch.
 
-use crate::graph_state::{GraphError, GraphResult, PreparedGraph};
+use crate::graph_state::admission::{AdmissionError, Term};
+use crate::graph_state::{GraphError, GraphResult, PreparedGraph, StatePlan};
 use crate::{Token, greedy_id};
+
+/// Whether the terms the plan admits can hold the buffers of one step: two
+/// logit buffers and one activation input, all sized by the primary tensor's
+/// shape `[rows, columns]`. `prepare` runs this check before any weight byte
+/// is read, so a prepared graph always passes it.
+pub(crate) fn check_step_buffers(
+    shape: &[u64],
+    plan: &StatePlan,
+) -> std::result::Result<(), GraphError> {
+    let Some(&cols) = shape.get(1) else {
+        return Err(GraphError::Plan(
+            "primary tensor must be two-dimensional".to_owned(),
+        ));
+    };
+    // Two buffers hold the logits after a step: the state's copy and the value
+    // returned to the caller. Both count against the output term.
+    let logits = shape[0].saturating_mul(8);
+    if logits > admitted(plan.output) {
+        return Err(GraphError::Admission(AdmissionError::SessionTerm {
+            term: "output",
+            needed_bytes: logits,
+            admitted_bytes: admitted(plan.output),
+        }));
+    }
+    let input = cols.saturating_mul(std::mem::size_of::<f32>() as u64);
+    if input > admitted(plan.scratch) {
+        return Err(GraphError::Admission(AdmissionError::SessionTerm {
+            term: "scratch",
+            needed_bytes: input,
+            admitted_bytes: admitted(plan.scratch),
+        }));
+    }
+    Ok(())
+}
+
+/// The bytes a term admits. An unknown term admits nothing.
+fn admitted(term: Term) -> u64 {
+    term.value().unwrap_or(0)
+}
 
 /// All mutable state one request owns. It is created from the admitted state
 /// plan and replaced (not shrunk) when the session is poisoned.
@@ -12,8 +52,8 @@ struct RequestState {
     kv: Vec<Token>,
     /// Repeat state carried across steps for the toy scoring rule.
     odd_ones: bool,
-    /// Activation scratch for the current step only. Allocated per step, after
-    /// its size has been checked against the admitted scratch term.
+    /// Activation scratch for the current step only. Its size is checked
+    /// against the admitted scratch term when the graph is prepared.
     scratch: Vec<f32>,
     /// Logits of the last completed step. Empty until one completes and
     /// empty again once the session is poisoned, so no refused or failed step
@@ -201,29 +241,6 @@ impl<'g, 'b> Session<'g, 'b> {
                 "token {token} has no column in the primary tensor of {cols} columns"
             )));
         }
-        // Two buffers hold the logits after a step: the state's copy and the
-        // value returned to the caller. Both count against the output term.
-        let output_needed = shape[0].checked_mul(8).ok_or_else(|| {
-            GraphError::Session("logits do not fit the admitted output term".to_owned())
-        })?;
-        if output_needed > term_bytes(self.graph.state_plan().output) {
-            return Err(GraphError::Session(
-                "logits do not fit the admitted output term".to_owned(),
-            ));
-        }
-        let scratch_needed = (cols as usize)
-            .checked_mul(std::mem::size_of::<f32>())
-            .and_then(|bytes| u64::try_from(bytes).ok())
-            .ok_or_else(|| {
-                GraphError::Session(
-                    "activation scratch does not fit the admitted scratch term".to_owned(),
-                )
-            })?;
-        if scratch_needed > term_bytes(self.graph.state_plan().scratch) {
-            return Err(GraphError::Session(
-                "activation scratch does not fit the admitted scratch term".to_owned(),
-            ));
-        }
         self.state.scratch.clear();
         self.state.scratch.resize(cols as usize, 0.0);
         if let Some(slot) = self.state.scratch.get_mut(token as usize) {
@@ -237,10 +254,4 @@ impl<'g, 'b> Session<'g, 'b> {
         self.state.output.extend_from_slice(&logits);
         Ok(logits)
     }
-}
-
-/// The bytes a session may use under one admitted term. An unknown term
-/// admits nothing.
-fn term_bytes(term: crate::graph_state::admission::Term) -> u64 {
-    term.value().unwrap_or(0)
 }
