@@ -257,7 +257,7 @@ pub(crate) fn matvec_q6k_q8k(
         .as_chunks::<QK_K>()
         .0
         .iter()
-        .map(quantize_q8k)
+        .map(|chunk| quantize_q8k(chunk))
         .collect();
     let output: Vec<f32> = packed
         .chunks_exact(blocks * Q6K_BLOCK_BYTES)
