@@ -145,9 +145,10 @@ impl Config {
                 return Err(format!("metadata key {ARCH}.{name}: the value is zero"));
             }
         }
+        // The attention heads and the linear-attention heads are independent:
+        // each value head shares a key head, which is the one relation.
         for (name, left, right) in [
             ("attention.head_count", self.head_count, self.head_count_kv),
-            ("attention.head_count", self.head_count, self.group_count),
             ("ssm.time_step_rank", self.time_step_rank, self.group_count),
             ("embedding_length", self.embedding_length, self.head_count),
         ] {
@@ -375,6 +376,18 @@ mod tests {
         five.insert("qwen35.block_count".into(), Meta::Unsigned(5));
         let five = Config::from_metadata(&five).expect("the keys are read");
         assert_eq!(five.recurrent, vec![true, true, true, false, true]);
+
+        // The attention heads and the key heads of a linear-attention layer
+        // are independent: fewer attention heads than key heads is valid.
+        let mut wide = base();
+        wide.insert("qwen35.attention.head_count".into(), Meta::Unsigned(8));
+        wide.insert("qwen35.ssm.group_count".into(), Meta::Unsigned(16));
+        wide.insert("qwen35.ssm.time_step_rank".into(), Meta::Unsigned(32));
+        wide.insert("qwen35.ssm.inner_size".into(), Meta::Unsigned(256));
+        let wide = Config::from_metadata(&wide).expect("the keys are read");
+        assert_eq!(wide.head_dim_k(), 8);
+        assert_eq!(wide.key_dim(), 128);
+        assert_eq!(wide.conv_dim(), 512);
 
         let mut stated = base();
         stated.insert("qwen35.attention.key_length".into(), Meta::Unsigned(8));
