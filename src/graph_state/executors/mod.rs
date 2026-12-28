@@ -6,3 +6,4 @@
 //! has accepted the graph in `prepare`.
 
 pub mod bigram;
+pub mod qwen35;
