@@ -15,6 +15,7 @@ This is the index for the alpha merge `461c9ca`. [`../README.md`](../README.md) 
 | Review the plan | [review index](review-2026/README.md) | [gap register](review-2026/gaps.md), [umbrella proposal](../openspec/changes/local-inference-2026/proposal.md) |
 | Ship an alpha release | [release guide](RELEASING.md) | [CONTRIBUTING](../CONTRIBUTING.md), [SPRINTS](../openspec/SPRINTS.md) |
 | Understand the PR salvage | [PR recovery map](review-2026/pr-recovery.md) | [recover-cpu-verification](../openspec/changes/recover-cpu-verification/proposal.md), [recover-packed-dense](../openspec/changes/recover-packed-dense/proposal.md) |
+| Install on Arch or CachyOS | [Arch installation](INSTALL-ARCH.md) | [GPU plan](GPU-PLAN.md) |
 | Work on the alternate driver | [research index](research/alternate-driver-support/README.md) | the five numbered notes |
 
 ## Rules and architecture

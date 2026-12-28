@@ -1,0 +1,156 @@
+// spec: product-loopback-01, product-loopback-04
+//! Explicit-CUDA Qwen3.8 loopback chat; there is no CPU serving fallback.
+use super::{
+    ANSWER, Answer, ChatBackend, ChatMessage, ChatPrompt, Error, Failure, LoopbackChat,
+    PreparedModel, Qwen36Tokenizer, SafeText, StreamAnswer, StreamFailure, Token,
+    contains_marker, longest_marker, marker_prefix_hold, open_verified_pack,
+};
+use crate::{
+    cuda::Cuda,
+    gguf::{Index, MAX_HEADER_BYTES},
+    qwen35_generate::FileBackedQwen35,
+    qwen36_chat::Qwen36Chat,
+    qwen36_tokenizer::TEXT_IDS,
+};
+use std::io::{Read, Seek};
+
+pub const QWEN35_MODEL_ID: &str = "qwen3.8-2b-q6_k";
+
+pub struct Qwen35Answer<'a, 'i, 'b, F> {
+    pub model: &'a FileBackedQwen35<'i, 'b, F>,
+    pub tokenizer: &'a Qwen36Tokenizer,
+}
+
+impl<F, R> Qwen35Answer<'_, '_, '_, F>
+where
+    F: Fn() -> crate::Result<R>,
+    R: Read + Seek + 'static,
+{
+    fn render_prompt(&self, messages: &[ChatMessage<'_>]) -> Result<ChatPrompt, Failure> {
+        self.model
+            .chat_prompt(self.tokenizer, messages, ANSWER)
+            .map_err(|e| match e {
+                Error::Request(msg) => Failure::Invalid(msg),
+                _ => Failure::Backend,
+            })
+    }
+
+    fn prompt(&self, messages: &[ChatMessage<'_>]) -> Result<ChatPrompt, Failure> {
+        let prompt = self.render_prompt(messages)?;
+        if prompt.ids.len() >= self.model.spec().max_context {
+            return Err(Failure::Context);
+        }
+        Ok(prompt)
+    }
+}
+
+impl<F, R> ChatBackend for Qwen35Answer<'_, '_, '_, F>
+where
+    F: Fn() -> crate::Result<R>,
+    R: Read + Seek + 'static,
+{
+    fn count_prompt(&self, messages: &[ChatMessage<'_>]) -> Result<usize, Failure> {
+        self.render_prompt(messages).map(|p| p.ids.len())
+    }
+
+    fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
+        let prompt = self.prompt(messages)?;
+        let output = self
+            .model
+            .generate_chat_prompt(self.tokenizer, &prompt, max_new)
+            .map_err(|_| Failure::Backend)?;
+        let marked = self
+            .tokenizer
+            .encode(&output.text)
+            .map_err(|_| Failure::Backend)?;
+        if output
+            .generation
+            .tokens
+            .iter()
+            .chain(&marked)
+            .any(|&id| !TEXT_IDS.contains(&id))
+        {
+            return Err(Failure::UnsupportedOutput);
+        }
+        let markers: Vec<String> = self.tokenizer.control_tokens().collect();
+        if contains_marker(&output.text, &markers)
+            || marker_prefix_hold(&output.text, &markers, longest_marker(&markers)) != 0
+        {
+            return Err(Failure::UnsupportedOutput);
+        }
+        Ok(Answer {
+            text: output.text,
+            prompt_tokens: prompt.ids.len(),
+            completion_tokens: output.generation.tokens.len(),
+            stop: output.generation.stop,
+        })
+    }
+
+    fn stream(
+        &self,
+        messages: &[ChatMessage<'_>],
+        max_new: usize,
+        emit: &mut dyn FnMut(&str) -> std::io::Result<()>,
+    ) -> Result<StreamAnswer, StreamFailure> {
+        let prompt = self.prompt(messages)?;
+        let mut tokens = Vec::with_capacity(max_new);
+        let mut text = SafeText::new(self.tokenizer);
+        let generation =
+            self.model
+                .observe_chat_prompt(self.tokenizer, &prompt, max_new, |id: Token| {
+                    if !TEXT_IDS.contains(&id) {
+                        return Err(StreamFailure::from(Failure::UnsupportedOutput));
+                    }
+                    tokens.push(id);
+                    text.send(&self.tokenizer.decode(&tokens)?, false, emit)
+                })?;
+        text.send(&self.tokenizer.decode(&tokens)?, true, emit)?;
+        Ok(StreamAnswer {
+            prompt_tokens: prompt.ids.len(),
+            completion_tokens: generation.tokens.len(),
+            stop: generation.stop,
+        })
+    }
+}
+
+/// Serve only the pinned Qwen3.8 artifact through an explicitly selected GPU.
+pub fn serve_verified_qwen35(
+    pack: &std::path::Path,
+    tokenizer: &std::path::Path,
+    port: u16,
+    max_context: usize,
+    device: usize,
+) -> crate::Result<()> {
+    const PACK_SIZE: u64 = 1_606_323_584;
+    const PACK_SHA: &str = "0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df";
+    fn input(error: std::io::Error) -> Error {
+        Error::Backend(format!("Qwen3.8 local chat setup: {error}"))
+    }
+    if !(1..=1024).contains(&max_context) {
+        return Err(Error::Request("Qwen3.8 context must be 1 to 1024"));
+    }
+    let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
+    let tokenizer = Qwen36Tokenizer::load(tokenizer)?;
+    let mut pack = open()?;
+    let mut prefix = Vec::new();
+    (&mut pack)
+        .take(MAX_HEADER_BYTES as u64)
+        .read_to_end(&mut prefix)
+        .map_err(input)?;
+    let index = Index::parse_prefix(&prefix, PACK_SIZE)?;
+    Qwen36Chat::bind(&index)?;
+    let gpu = Cuda::new(device)?;
+    let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context)?;
+    let backend = Qwen35Answer {
+        model: &model,
+        tokenizer: &tokenizer,
+    };
+    let server = LoopbackChat::bind_named(port, QWEN35_MODEL_ID).map_err(input)?;
+    println!(
+        "Qwen3.8 CUDA chat ready: http://127.0.0.1:{}/v1/chat/completions",
+        server.port()
+    );
+    loop {
+        server.serve_one(&backend).map_err(input)?;
+    }
+}

@@ -1,8 +1,8 @@
 // spec: qwen36-anthropic-local-messages-01
 //! Plain-text Anthropic Messages over the shared local chat transport.
 use super::{
-    ChatBackend, ChatMessage, EventWriter, JsonResponse, MAX_NEW, MODEL_ID, Request, ServeOutcome,
-    Stop, StreamAnswer, StreamFailure, drive_stream, error, failed, finish_reason, one_header,
+    ChatBackend, ChatMessage, EventWriter, JsonResponse, MAX_NEW, Request, ServeOutcome, Stop,
+    StreamAnswer, StreamFailure, drive_stream, error, failed, finish_reason, one_header,
     respond, respond_with_id,
 };
 use serde::Deserialize;
@@ -115,7 +115,12 @@ fn invalid(code: &str, message: &str) -> JsonResponse {
     error(400, "invalid_request_error", code, message)
 }
 
-fn read(req: &Request, route: Route, body: &[u8]) -> Result<Dialog, JsonResponse> {
+fn read(
+    req: &Request,
+    route: Route,
+    body: &[u8],
+    model: &'static str,
+) -> Result<Dialog, JsonResponse> {
     if req
         .url()
         .split_once('?')
@@ -156,7 +161,7 @@ fn read(req: &Request, route: Route, body: &[u8]) -> Result<Dialog, JsonResponse
             "Malformed Messages JSON or unsupported request field, block or thinking mode.",
         )
     })?;
-    if input.model != MODEL_ID {
+    if input.model != model {
         return Err(error(
             404,
             "invalid_request_error",
@@ -264,9 +269,10 @@ pub(super) fn serve(
     route: Route,
     body: &[u8],
     stamp: &str,
+    model: &'static str,
     backend: &impl ChatBackend,
 ) -> ServeOutcome {
-    let dialog = match read(&req, route, body) {
+    let dialog = match read(&req, route, body, model) {
         Ok(parsed) => parsed,
         Err(err) => return respond_error(req, err, stamp),
     };
@@ -283,7 +289,7 @@ pub(super) fn serve(
             Ok(tokens) => tokens,
             Err(err) => return respond_error(req, failed(err), stamp),
         };
-        let mut wire = MessagesStream::new(req, id, prompt_tokens);
+        let mut wire = MessagesStream::new(req, id, prompt_tokens, model);
         let result = drive_stream(backend, &typed, dialog.max_tokens, |text| {
             wire.content(text)
         });
@@ -302,6 +308,7 @@ pub(super) fn serve(
                     200,
                     message(
                         &id,
+                        model,
                         blocks,
                         Some(&answer.stop),
                         answer.prompt_tokens,
@@ -317,12 +324,13 @@ pub(super) fn serve(
 
 fn message(
     id: &str,
+    model: &'static str,
     content: Value,
     stop: Option<&Stop>,
     prompt: usize,
     completion: usize,
 ) -> Value {
-    json!({"id":id,"type":"message","role":"assistant","model":MODEL_ID,"content":content,
+    json!({"id":id,"type":"message","role":"assistant","model":model,"content":content,
         "stop_reason":stop.map(stop_reason),"stop_sequence":null,"usage":usage(prompt,completion)})
 }
 
@@ -342,15 +350,17 @@ fn usage(prompt: usize, completion: usize) -> Value {
 struct MessagesStream {
     out: EventWriter,
     id: String,
+    model: &'static str,
     prompt: usize,
     block_open: bool,
 }
 
 impl MessagesStream {
-    fn new(req: Request, id: String, prompt: usize) -> Self {
+    fn new(req: Request, id: String, prompt: usize, model: &'static str) -> Self {
         Self {
             out: EventWriter::new(req),
             id,
+            model,
             prompt,
             block_open: false,
         }
@@ -362,7 +372,7 @@ impl MessagesStream {
 
     fn start(&mut self) -> io::Result<()> {
         if self.out.start()? {
-            self.send("message_start",json!({"type":"message_start","message":message(&self.id,json!([]),None,self.prompt,0)}))?;
+            self.send("message_start",json!({"type":"message_start","message":message(&self.id,self.model,json!([]),None,self.prompt,0)}))?;
         }
         Ok(())
     }
