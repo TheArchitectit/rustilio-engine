@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-27T21:48:55Z",
+ "generated": "2026-12-28T00:23:12Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -60,6 +60,13 @@
       ]
      },
      {
+      "path": "scripts/check-gate-lines.py",
+      "sha256": "9276ec5d6c14b427d3898e23ecf1a9b2cd2e827e799895c777df4bc9f57158dc",
+      "lines": [
+       2
+      ]
+     },
+     {
       "path": "scripts/run-aiggp-gates.sh",
       "sha256": "9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957",
       "lines": [
@@ -81,6 +88,13 @@
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
     "sources": [
      {
+      "path": "scripts/check-gate-lines.py",
+      "sha256": "9276ec5d6c14b427d3898e23ecf1a9b2cd2e827e799895c777df4bc9f57158dc",
+      "lines": [
+       2
+      ]
+     },
+     {
       "path": "scripts/run-aiggp-gates.sh",
       "sha256": "9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957",
       "lines": [
@@ -100,6 +114,13 @@
    "gate-wire-03": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
     "sources": [
+     {
+      "path": "scripts/check-gate-lines.py",
+      "sha256": "9276ec5d6c14b427d3898e23ecf1a9b2cd2e827e799895c777df4bc9f57158dc",
+      "lines": [
+       2
+      ]
+     },
      {
       "path": "scripts/run-aiggp-gates.sh",
       "sha256": "9c12e71cec1641489b1919e3e13c469702c774c6bbb8961548d122966ed13957",
@@ -406,19 +427,128 @@
   "artifact-lifecycle": {
    "product-core-02": {
     "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/artifact/gguf.rs",
+      "sha256": "f38a0a48be604d89be654c13a620476f701fc526ca19e5488065b7174e8479e9",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/artifact/mod.rs",
+      "sha256": "38e6d8c9aad4f4afae1d57c09a20ea5c025c6e295a27e86d584ebe18fb1fe6e8",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/artifact_lifecycle.rs",
+      "sha256": "cf2314e994d9434c143163fadc0c337630de434aba6e6ac47bc93e50383022c9",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-core-03": {
     "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/artifact/gguf.rs",
+      "sha256": "f38a0a48be604d89be654c13a620476f701fc526ca19e5488065b7174e8479e9",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/artifact/mod.rs",
+      "sha256": "38e6d8c9aad4f4afae1d57c09a20ea5c025c6e295a27e86d584ebe18fb1fe6e8",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/artifact/native.rs",
+      "sha256": "3c143ccbd9aa66295091b9e3215e81dc3faffb76103b6bbb8a017951ae2e4484",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/artifact_lifecycle.rs",
+      "sha256": "cf2314e994d9434c143163fadc0c337630de434aba6e6ac47bc93e50383022c9",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/artifact_strata_adapter.rs",
+      "sha256": "41318f9945bb977c87179d7cfe2609f6e1065d0d983c5f924b048dfd8e42fda6",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-core-04": {
     "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/artifact/gguf.rs",
+      "sha256": "f38a0a48be604d89be654c13a620476f701fc526ca19e5488065b7174e8479e9",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/artifact/mod.rs",
+      "sha256": "38e6d8c9aad4f4afae1d57c09a20ea5c025c6e295a27e86d584ebe18fb1fe6e8",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/artifact/native.rs",
+      "sha256": "3c143ccbd9aa66295091b9e3215e81dc3faffb76103b6bbb8a017951ae2e4484",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/artifact_lifecycle.rs",
+      "sha256": "cf2314e994d9434c143163fadc0c337630de434aba6e6ac47bc93e50383022c9",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/artifact_strata_adapter.rs",
+      "sha256": "41318f9945bb977c87179d7cfe2609f6e1065d0d983c5f924b048dfd8e42fda6",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-core-05": {
     "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/artifact/mod.rs",
+      "sha256": "38e6d8c9aad4f4afae1d57c09a20ea5c025c6e295a27e86d584ebe18fb1fe6e8",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/artifact_lifecycle.rs",
+      "sha256": "cf2314e994d9434c143163fadc0c337630de434aba6e6ac47bc93e50383022c9",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "baseline-ledger": {
@@ -1982,7 +2112,7 @@
     "sources": [
      {
       "path": "src/lib.rs",
-      "sha256": "5781799be03d2f509989673735d327ef8b9aad1ccd89e8fd47218f446c20e009",
+      "sha256": "f0f1b60ddaf72f66fd202a07fe8e7332d6e6ebb54e03b5425b957cd95ef7987f",
       "lines": [
        1
       ]
@@ -2426,7 +2556,7 @@
  },
  "summary": {
   "total": 255,
-  "proven": 115,
-  "unproven": 140
+  "proven": 119,
+  "unproven": 136
  }
 }
