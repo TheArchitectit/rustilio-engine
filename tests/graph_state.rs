@@ -201,7 +201,9 @@ fn an_over_budget_load_is_refused_before_reading_any_tensor_byte() {
         panic!("unexpected error: {error}");
     };
     assert_eq!(*limiting, "weights");
-    assert_eq!(*demand_bytes, 64 + 64 + 4 + 16 + 0 + 16);
+    // weights + kv + recurrent + scratch + read-ahead + output
+    let (kv, recurrent, scratch, read_ahead, output) = (64, 4, 16, 0, 16);
+    assert_eq!(*demand_bytes, 64 + kv + recurrent + scratch + read_ahead + output);
     assert_eq!(file.held.bytes_read(), 0);
 }
 
