@@ -72,20 +72,22 @@ fn the_oracle_matches_the_pinned_cases() {
 
     // The sizes of the state in every layer, for the first token of the first
     // case and for the last token of its prompt. A token is evaluated once.
-    if let Some(case) = pins.cases.first() {
-        if let Some((&first, rest)) = case.prompt.split_first() {
-            oracle.reset();
-            let (_, trace) = oracle
-                .step_traced(first)
-                .expect("the first token is evaluated");
-            report::print_trace(&trace);
-            let (last, before) = rest.split_last().expect("a prompt of two tokens");
-            let _ = oracle.extend(before).expect("the prompt is evaluated");
-            let (_, trace) = oracle
-                .step_traced(*last)
-                .expect("the last prompt token is evaluated");
-            report::print_trace(&trace);
-        }
+    if let Some((&first, rest)) = pins
+        .cases
+        .first()
+        .and_then(|case| case.prompt.split_first())
+    {
+        oracle.reset();
+        let (_, trace) = oracle
+            .step_traced(first)
+            .expect("the first token is evaluated");
+        report::print_trace(&trace);
+        let (last, before) = rest.split_last().expect("a prompt of two tokens");
+        let _ = oracle.extend(before).expect("the prompt is evaluated");
+        let (_, trace) = oracle
+            .step_traced(*last)
+            .expect("the last prompt token is evaluated");
+        report::print_trace(&trace);
     }
 
     let long = std::env::var_os("RUSTILIO_ORACLE_LONG").is_some();
