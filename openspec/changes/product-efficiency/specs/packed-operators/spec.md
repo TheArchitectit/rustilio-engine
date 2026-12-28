@@ -19,7 +19,7 @@ The engine SHALL address every packed tensor through an immutable descriptor dec
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-01 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-01 | RECORD | `src/artifact/gguf/packed.rs`; `tests/packed_descriptors.rs` | Synthetic single-file evidence: [PT-0009](../../evidence/p41a.md) and [independent review](../../reviews/p41a-packed-descriptors.md). Real-pack execution and laptop results remain NOT_RUN; this row is not independent acceptance or a device qualification. |
 
 ### Requirement: Each packed operator matches its declared quantization
 <!-- id: product-efficiency-02 -->
