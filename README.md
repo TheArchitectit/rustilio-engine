@@ -129,8 +129,9 @@ Product inference is GPU-only on open GGUF; a CPU pack run below is an independe
 
 ## How the work is run
 
-Integrate code only on `main`. Before starting a slice, read the
-[collaboration guide](openspec/COLLABORATION.md) and run `python3 scripts/claims-status.py`.
+Start with the [agent handoff](docs/HANDOFF.md) and [collaboration guide](openspec/COLLABORATION.md).
+Run `python3 -B scripts/collaboration.py next` before checkout. Commit and push on
+`work/`, integrate only on `main`, then verify and retire the merged branch.
 The protected `slice-ledger` stores live events, not a second codebase. Each
 person or session owns a clean checkout, its claim, a writable Rustup and Cargo
 home, a per-session `NVDRIVER_SOURCE` clone and its own target directory. Before

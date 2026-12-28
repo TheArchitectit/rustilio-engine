@@ -48,7 +48,8 @@ class LedgerTest(unittest.TestCase):
         wrapper = str(Path(TOOL).with_name("claim-set.sh"))
         code = Path(self.a, "scripts/slice_ledger.py")
         code.parent.mkdir()
-        code.write_bytes(Path(TOOL).read_bytes())
+        for name in ("slice_ledger.py", "slice_bridge.py", "slice_routing.py"):
+            (code.parent / name).write_bytes(Path(TOOL).with_name(name).read_bytes())
         for args in [("add", "."), ("commit", "-qm", "ledger"), ("push", "origin", "main")]:
             self.ok(sh(self.a, "git", *args))
         self.ok(sh(self.b, "git", "branch", "work/a"))
