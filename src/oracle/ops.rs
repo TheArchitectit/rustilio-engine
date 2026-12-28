@@ -79,8 +79,8 @@ pub fn rotate(x: &mut [f32], n_rot: usize, cache: &[(f32, f32)]) {
 /// `state` is stored by column: `state[j * n + i]` is `S[i][j]`. In order:
 /// every value decays by `decay`; the row `S[.][j]` is read against `k`;
 /// `delta[j] = (v[j] - sum) * beta`; `S[i][j] += k[i] * delta[j]`. The
-/// returned vector is `S^T q`, one value per column, before `S` is changed
-/// again by a later call.
+/// returned vector is `S^T q / sqrt(n)`, one value per column, the state as
+/// it is after this step.
 pub fn delta_step(
     state: &mut [f32],
     k: &[f32],
@@ -106,13 +106,14 @@ pub fn delta_step(
             state[j * n + i] += k[i] * delta[j];
         }
     }
+    let scale = 1.0 / (n as f32).sqrt();
     let mut out = vec![0.0_f32; n];
     for j in 0..n {
         let mut sum = 0.0_f32;
         for i in 0..n {
             sum += state[j * n + i] * q[i];
         }
-        out[j] = sum;
+        out[j] = sum * scale;
     }
     out
 }
@@ -230,6 +231,29 @@ mod tests {
         let out = delta_step(&mut state, &[1.0], &[0.0], &[1.0], 1.0, 1.0);
         assert_eq!(state, vec![0.0]);
         assert_eq!(out, vec![0.0]);
+    }
+
+    #[test]
+    fn a_delta_rule_output_is_scaled_by_the_root_of_the_state_size() {
+        // A zero state of two values, k = [1, 0], v = [4, 9], q = [1, 0],
+        // beta 1, no decay.
+        //   read:   0 and 0
+        //   delta:  4 and 9
+        //   write:  S[0][0] = 4, S[0][1] = 9, the other values 0; by
+        //           column: [4, 0] then [9, 0]
+        //   output: column 0 against q is 4, column 1 is 0; each is divided
+        //           by sqrt(2)
+        let mut state = vec![0.0; 4];
+        let out = delta_step(&mut state, &[1.0, 0.0], &[4.0, 9.0], &[1.0, 0.0], 1.0, 1.0);
+        assert_eq!(state, vec![4.0, 0.0, 9.0, 0.0]);
+        let root = 2.0_f32.sqrt();
+        assert_eq!(out, vec![4.0 / root, 0.0]);
+        assert!(out[0] < 4.0);
+        // Reading the same state with k and v zero and q = [1, 1]: nothing
+        // is written; column 0 reads 4 + 0, column 1 reads 9 + 0.
+        let out = delta_step(&mut state, &[0.0, 0.0], &[0.0, 0.0], &[1.0, 1.0], 1.0, 1.0);
+        assert_eq!(state, vec![4.0, 0.0, 9.0, 0.0]);
+        assert_eq!(out, vec![4.0 / root, 9.0 / root]);
     }
 
     #[test]
