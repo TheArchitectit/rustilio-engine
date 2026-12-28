@@ -7,8 +7,10 @@ does a plain push. If someone else pushed first the push is rejected as
 non-fast-forward; we refetch, re-validate and retry. This file never
 force-pushes and never touches your working tree or index.
 
-Slice (SL) claims are retired: the only claimable unit is a partition (PT).
-The lifecycle commands for a slice exit 2 with a pointer to partition claims.
+Slice (SL) claims are retired: the only claimable unit is a partition (PT),
+and a partition id is not accepted here: use slice_partitions.py for a
+partition claim, check-in, submission or acceptance. The slice lifecycle
+commands exit 2 with a pointer to the partition tool.
 What remains here is the read-only surface (status/board/next), the append-only
 gate replay (`check`) and the helpers the partition tools import.
 
@@ -504,8 +506,8 @@ def main(argv=None):
             else:
                 print("\n".join(line(reg, states, k) for k in reg if states[k]["holder"] and states[k]["state"] != "accepted") or "no live claims")
         else:
-            raise Refused(2, "slice-level %s is retired; claim a partition and use "
-                             "scripts/collaboration.py (PT-nnnn)" % c)
+            raise Refused(2, "%s is a retired slice-level command; partition claims use "
+                             "scripts/slice_partitions.py %s PT-nnnn" % (c, c))
         return 0
     except Refused as exc:
         print("refused: %s" % exc, file=sys.stderr)
