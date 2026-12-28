@@ -129,8 +129,9 @@ Product inference is GPU-only on open GGUF; a CPU pack run below is an independe
 
 ## How the work is run
 
-Integrate code only on `main`. Before starting a slice, read the
-[collaboration guide](openspec/COLLABORATION.md) and run `python3 scripts/claims-status.py`.
+Start with the [agent handoff](docs/HANDOFF.md) and [collaboration guide](openspec/COLLABORATION.md).
+Run `python3 -B scripts/collaboration.py next` before checkout. Commit and push on
+`work/`, integrate only on `main`, then verify and retire the merged branch.
 The protected `slice-ledger` stores live events, not a second codebase. Each
 person or session owns a clean checkout, its claim, a writable Rustup and Cargo
 home, a per-session `NVDRIVER_SOURCE` clone and its own target directory. Before
@@ -157,6 +158,12 @@ At alpha.18, P0.1b was **claimed**, not submitted or accepted. Do not run the
 historical `scripts/nvdriver/` harnesses from that tag or its research parent:
 even dry runs can probe the host and GPU. Use current `main`, where the scripts
 only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
+
+## Latest alpha: v0.1.0-alpha.25
+
+Changed: Activate AIGGP partition checkout for 95 tasks under 13 remaining product slices, retain all 20 parent identities and the live coordination ledger, and add verified main landing and branch retirement. The agent handoff covers worker check-ins, independent review and recovery. This release changes collaboration tooling, not device or model qualification.
+
+Verify: Run `python3 -B scripts/check-release.py` at the tag for `count=0 latest=v0.1.0-alpha.25`, `python3 -B scripts/partition-scopes.py` for 21 partitions, and `python3 -B -m unittest tests.test_finish_work` for safe landing and cleanup. The ledger is live; consult `python3 -B scripts/collaboration.py next` rather than relying on a static claim list.
 
 ## Latest alpha: v0.1.0-alpha.24
 

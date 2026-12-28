@@ -20,9 +20,10 @@ box in `tasks.md` is checked only by the sprint that produced its evidence.
 
 A set is the alias of one registered slice,
 for example `P0.1a` or `P1.2`. A set has an entry dependency, deliverables,
-an exit gate and exactly one capability. Sets are the unit of claiming,
-branching and review. Do not claim a stage as a whole; claim the sub-sprint
-you will finish.
+an exit gate and exactly one capability. Each remaining set is an integration gate. Claim a [partition](slices/partitions.jsonl)
+for implementation. The reviewed mappings live in `scripts/partition-scopes.py`;
+run it with `--write` only for a reviewed scope change, never renumber a live ID
+or regenerate the parent registry. The protected ledger already exists.
 
 Product inference is GPU-only on open GGUF weights. A CPU result in a set is
 test-phase evidence (fixtures, prototypes, the independent oracle), never a
@@ -31,32 +32,23 @@ in scope.
 
 ## Claim before you work
 
-```text
-Before changing anything for a slice:
-  bash scripts/claim-set.sh <SET-ID> --agent <session-id> --operator <github-login>
-Any nonzero exit means stop: do not work on that slice.
-See what is taken: python3 scripts/claims-status.py
-Other commands (works on every branch):
-  git show origin/main:scripts/slice_ledger.py | python3 - next
-  git show origin/main:scripts/slice_ledger.py | python3 - heartbeat <ID> --agent <session-id>
-  git show origin/main:scripts/slice_ledger.py | python3 - submit <ID> --agent <session-id> --evidence <paths>
-  git show origin/main:scripts/slice_ledger.py | python3 - release <ID> --agent <session-id> --reason "<why>"
-A different session accepts: ... accept <ID> --agent <reviewer-id> --note <reviewer-note-path>
-Send a heartbeat at least daily on long work. Add "Slice: SL-nnnn" to commit messages.
-Agent ids must not contain host or infrastructure names; the ledger is public.
-```
+Follow the [agent handoff](../docs/HANDOFF.md), including its separate agent and subagent check-ins.
+Use `python3 -B scripts/collaboration.py status` to see holders, sessions and blockers;
+`next` lists eligible PTs. Run `python3 -B scripts/collaboration.py checkout PT-nnnn --agent <id> --slug <slug>`
+before editing. A nonzero exit means stop. Keep the claim handle in this checkout,
+use public session labels, heartbeat daily and include `Slice: SL-nnnn` in commits.
+Parent aliases are integration claims, not a substitute for PT checkout.
 
-Claims go straight to the ledger: `claim-set.sh` writes one commit on the
-`slice-ledger` branch and pushes it immediately, so there is no claim file to
-merge and no claim to wait on. A claim is not ownership of the capability spec;
-update the existing capability and obtain independent review for a requirement change. Owner and
-reviewer are roles, not named assignees; the writer and the reviewer are
-different sessions.
+Never leave a commit local-only. Push the work branch, verify its exact SHA, submit
+with `check-in` and obtain independent review. The lead uses
+`bash scripts/finish-work.sh work/<slug> <reviewed-full-sha>` after checks to land
+on `main` and retire the branch. Keep any unmerged or advanced tip and report it.
+Never clean up `slice-ledger`. A claim does not authorize device or model work.
 
 ## Branch and pull request rules
 
 - **README and other documentation-only updates do not need a pull request.**
-  Push them straight to `main`. Keep them small and honest.
+  Use the same short-lived work branch and verified landing sequence.
 - A change that touches `sets.md`, a claim record, `tasks.md` or
   `traceability.md` still goes through the sync gate and the review rules below.
 - Work from a fresh clone. The history was rewritten once; a stale clone that
@@ -136,8 +128,8 @@ gates stay `FAIL` or `NOT_RUN` until the findings are addressed.
    verdict; the post-commit audit owns evidence-backed task ticks. Do not accept
    with open slice tasks.
    Integrate the evidence and reviewer note into `main`. After fetching, the
-   reviewer accepts with `--commit origin/main` at the reviewed integration SHA
-   (or specify its exact SHA), `--note` and their own `--agent` identity.
+   reviewer accepts with `--commit <submitted-full-sha>` at the exact revision
+   submitted for review (never a moving branch), `--note` and their own `--agent` identity.
 3. The protected `slice-ledger` branch stores events, not code. Never merge,
    rewrite or manually edit it or its generated board. The [old set index](changes/local-inference-2026/sets.md)
    and [claim files](claims/README.md) are frozen audit inputs, not queues.
