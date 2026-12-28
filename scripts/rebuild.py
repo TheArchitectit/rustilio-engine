@@ -328,7 +328,7 @@ class _Parser(argparse.ArgumentParser):
 def main(argv=None):
     parser = _Parser(description="Wrap a rebuild in the live nvdriver and Rust identities.")
     parser.add_argument("--ci", action="store_true",
-                        help="require the preinstalled exact toolchain; install nothing")
+                        help="require the preinstalled exact toolchain; install nothing (explicit: the CI environment variable alone does not select it)")
     parser.add_argument("--source", help="dedicated nvdriver clone (default: $NVDRIVER_SOURCE)")
     parser.add_argument("--keep-target", action="store_true",
                         help="keep the unique CARGO_TARGET_DIR after the run")
@@ -348,7 +348,7 @@ def main(argv=None):
         if not source.strip():
             raise Stop(NOT_RUN, "NVDRIVER_SOURCE must name the explicit per-session clone")
         source = str(Path(source).expanduser().resolve())
-        ci = args.ci or os.environ.get("CI", "").strip().lower() not in ("", "0", "false", "no")
+        ci = args.ci
 
         manifest = stable_identity()
         run_sha, start_line = check_nvdriver(source)

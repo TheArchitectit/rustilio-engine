@@ -163,6 +163,23 @@ class RebuildWrapper(unittest.TestCase):
                           f"rust {VERSION} {COMMIT}", out)
             self.assertFalse(Path(data["CARGO_TARGET_DIR"]).exists())
     # spec: drv-lane-08
+    def test_ci_environment_alone_does_not_select_ci_mode(self):
+        # A GitHub runner exports CI=true. Without --ci the wrapper must still
+        # probe the local toolchain, or the same command means two things.
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "nvdriver"
+            source.mkdir()
+            start = f"PASS nvdriver main {RUN_SHA} up to date"
+            end = f"PASS nvdriver main {RUN_SHA} matches expected {RUN_SHA}"
+            code, out, err, log, calls = self.call(
+                ["--source", str(source), "--", sys.executable, "-c", "pass"],
+                checks=[(RUN_SHA, start), (RUN_SHA, end)],
+                manifests=[MANIFEST, MANIFEST],
+                env={"CI": "true"})
+            self.assertEqual(0, code, err)
+            self.assertEqual(1, len(calls["local"]), "local probe must run under CI=true")
+            self.assertEqual(1, len(calls["ci"]), "only the after-check uses the installed probe")
+    # spec: drv-lane-08
     def test_rebuild_requires_an_explicit_nvdriver_source(self):
         marker = Path(tempfile.mkdtemp()) / "ran"
         self.addCleanup(shutil.rmtree, marker.parent, True)
