@@ -282,8 +282,8 @@ fn structured_block_follows_the_reference_arithmetic() {
         } else {
             IQ1S_DELTA
         };
-        for l in 0..4 {
-            for (j, &magnitude) in ROWS[l].iter().enumerate() {
+        for (l, row) in ROWS.iter().enumerate() {
+            for (j, &magnitude) in row.iter().enumerate() {
                 let expected = dl * (f32::from(magnitude) + delta);
                 let at = 32 * sub + 8 * l + j;
                 assert_eq!(

@@ -120,7 +120,7 @@ pub fn iq1_m_groups(block: &[u8]) -> Result<Iq1M> {
 /// [`IQ1S_GRID`] and the same `±0.125` delta rule as [`decode_iq1_s`], but with
 /// two 3-bit scales per 32-value sub-block instead of one: rows 0 and 1 are
 /// scaled by `dl1` and rows 2 and 3 by `dl2`. The block has no `d` field, so the
-/// scale comes from [`iq1_m_scale`]'s four stitched nibbles, and the delta sign
+/// scale comes from `iq1_m_scale`'s four stitched nibbles, and the delta sign
 /// bits are bit 3 (rows 0, 2) and bit 7 (rows 1, 3) of the sub-block's two `qh`
 /// bytes, which also carry the rows' high three index bits as `(qh << 8) & 0x700`
 /// and `(qh << 4) & 0x700`. The multiply order is the reference's:
