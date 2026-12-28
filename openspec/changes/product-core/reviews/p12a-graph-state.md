@@ -132,3 +132,22 @@ acceptance is `4ac8276b9f9765aab8fc847a3f640d52540a6e5f`.
   zero bytes. No real byte figure for those terms is reviewed.
 - Acceptance on the claim ledger and the post-commit audit are separate
   records. This note is neither.
+
+## Later note of 2026-12-28: a finding against the accepted work, not a review
+
+This note is added by the records pass of partition PT-0002. No reviewer took
+part in it, no verdict above changes, and no round above reports this finding.
+
+While the records were brought into line with the code, a reading of
+`src/graph_state/dispatch.rs` found that `matrix_shape` names the two
+dimensions of a projection in the other order from the one the container
+declares. The reading is the same at `a6bdee1`, so the partition was accepted
+with this code. The function, the lines, the effect on a non-square matrix
+and the tests that do not hold the container's order are recorded in
+`openspec/changes/product-core/evidence/p12/00-summary.md`, in the section
+"Finding against the accepted work". The effect is `inferred` from reading
+and was not run.
+
+The finding is not corrected on the branch that holds this note. The
+correction belongs to partition PT-0002 and lands on a second branch; the
+evidence record names that commit when it lands.

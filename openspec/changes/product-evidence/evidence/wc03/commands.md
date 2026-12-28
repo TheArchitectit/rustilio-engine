@@ -99,3 +99,63 @@ wc03_ref gen "$M13_GGUF" <prompt.txt> 512 4608 <stop_ids> <out.json>
 `NOT_RUN`: teacher-forced logits are compared on matched positions between the
 runtime and the reference; there is no runtime-side stream for M-13, so no
 matched position exists. No reference-only logits are recorded as a comparison.
+
+## Entry of 2026-12-28: what the CPU oracle of P1.2b adds to this record
+
+Written by the records pass of partition PT-0002. Nothing above is changed.
+Every statement here is `inspected` in the file named beside it. Nothing was
+run for this entry. The oracle run it rests on is the one recorded in the
+dated entry at the end of
+`openspec/changes/product-core/evidence/p12b/00-declarations.md`.
+
+No statement above is contradicted. Five are explained further.
+
+1. **The types of the tensors.** `inspect-gguf` above reports 140 tensors of
+   type 0 and 195 of type 14. So the file does not hold every tensor in one
+   type. The reader of the CPU oracle decodes three types for this family,
+   Q6_K, F32 and F16, and refuses any other by name (`decode` in
+   `src/oracle/qwen35_model.rs`, lines 363 to 386). Whether a given tensor
+   of the held file is Q6_K or F32 is not recorded in this tree: the only
+   record of the file's tensors is the type count above.
+2. **The shape of the trunk.** The commit messages of the branch record
+   what the oracle printed and read from the held file; no captured output
+   is in this tree. The trunk holds 24 layers, and the 25th block is the
+   prediction layer (message of `4236bd0`). The header holds 335 tensors,
+   195 Q6_K and 140 F32, in 25 blocks (message of `0170b42`). The oracle
+   reads a trunk layer's tensors under `blk.<layer>.<name>`
+   (`src/oracle/qwen35_model.rs`, lines 136 to 238) and reads no prediction
+   layer in its main pass. The per-tensor table of the held file is not in
+   this tree, so this entry gives no count of tensors per type for each
+   block.
+3. **The logit comparison.** It stays `NOT_RUN`. This tree holds no logits of
+   a runtime and no logits of the reference for this artifact. What exists
+   now is one thing: a digest of the oracle's logits at each compared
+   position of the cases S-1 to S-6, in
+   `tests/fixtures/graph_oracle/q35_pins.bin`. A digest is not a logit value
+   and it is not a comparison.
+4. **The token stream.** "No engine-side token stream exists for M-13 at this
+   revision" stands for `efbd62f`, the revision it was written at. Two things
+   exist on 2026-12-28:
+   - The CPU oracle of P1.2b, in this repository, produces a stream for
+     M-13. It equals the reference stream recorded above at every
+     teacher-forced position of S-1 to S-6, with the pinned stop token and
+     stop reason. It differs from it at 2 of the 57 positions of T-20,
+     position 7 and position 53. T-20 is recorded as a failed case of the
+     oracle, and its cause is open.
+   - The engine gained a Qwen3.8 text path in `src/qwen35_generate.rs` and
+     `src/qwen35_head.rs` (commit `43f06b1`, 2026-12-28). It is not run
+     against M-13 in this tree, and no stream of it is recorded. The
+     comparison of the runtime against the oracle is not yet measured.
+5. **The empty system block.** The frozen corpus renders a system message
+   with empty content as one `system` block with no text
+   (`openspec/changes/product-evidence/corpora/c-cal-1/README.md`, "System
+   prompt", and `scripts/wc03-calibration-corpus.py`, line 98). The template
+   path of the engine writes no `system` block when the merged system and
+   developer text is empty (`src/qwen36_chat.rs`, lines 136 to 148). So the
+   two paths give different text, and different token ids, for a prompt with
+   an empty system message. P1.2b therefore compares from token ids. The
+   engine's tokenizer loader also refuses the tokenizer file of this family:
+   it accepts one file of 12,807,982 bytes with the digest it pins
+   (`src/qwen36_tokenizer.rs`, lines 6 to 7 and 22 to 33), and the family's
+   file is 12,809,320 bytes. Neither path is used for the reference stream
+   above, which the family tokenizer produced.
