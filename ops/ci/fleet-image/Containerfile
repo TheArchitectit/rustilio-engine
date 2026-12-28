@@ -50,6 +50,10 @@
 ARG BASE_IMAGE=debian:13-slim
 FROM ${BASE_IMAGE}
 
+# A pre-FROM ARG is empty inside the stage, so re-declare the base to carry it
+# into the identity labels below.
+ARG BASE_IMAGE
+
 # --- Per-run and pinned inputs ----------------------------------------------
 # Each pin and its source are recorded in REQUIREMENTS.md. Values the tree does
 # not name are marked UNSET-OPERATOR and are the infrastructure operator's to set.
