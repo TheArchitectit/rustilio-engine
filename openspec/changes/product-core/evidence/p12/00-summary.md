@@ -295,3 +295,145 @@ before any allocation. The independent reviews are recorded in
 `../../reviews/p12a-graph-state.md`; the partition is accepted on the claim
 ledger at `a6bdee1ee5d16a5cb1274481e6ba28ba5e91a8cf`. The post-commit audit
 is recorded in `docs/review-2026/audit/p12a-2026-12-28.md`.
+
+## Later finding of 2026-12-28 (PT-0002): the code has changed since the acceptance
+
+This section is added by the records pass of partition PT-0002 (slice
+SL-0006, phase P1.2b). It is written after the acceptance named under
+"Verdict". It changes no text above it and no verdict. Every statement here
+is `inspected` in the file named beside it, on branch
+`work/2026-12-28-pt-0002-1ccddf80bf71` at
+`082adceb03b4bda35da4e68cdef5a27cab600001`, unless it carries another label.
+Nothing was run to write this section. A statement about what a test holds is
+read from the test's source and carries no run. The `measured` values above
+were measured at the head named there and are not measured again here.
+
+### Rows of the state map that no longer exist
+
+| Row above | What the code holds on this branch |
+| --- | --- |
+| `odd_ones: bool`, repeat/parity state carried across steps | The field is gone and its state was not moved. At `3fac44f`, the commit this branch starts from, `RequestState` held `odd_ones`, `accept` toggled it and `Session::repeat_odd` returned it (`src/graph_state/session.rs` at that commit, lines 54, 113 to 114 and 220). On this branch no file under `src/graph_state/` names `odd_ones` or `repeat_odd`. The commit that removed them, `fe2de69ad03569cc6f40b387d99c232b82cd7e3d`, says in its message that the session drops the repeat state. The bigram executor holds no state of a request: its only fields are the two lengths of the primary tensor (`Bigram`, `src/graph_state/executors/bigram.rs`), and it declares no recurrent bytes (`recurrent_bytes: 0`, line 82). `src/fixtures.rs` keeps a field of that name for the fixture model, outside the graph-state runtime. |
+| `scratch: Vec<f32>`, per-step activation input | `RequestState` has no step buffer (`src/graph_state/session.rs`, lines 82 to 92). The bigram executor builds the one-hot input of a step as a local vector, as long as the activation length it declares (`evaluate`, `src/graph_state/executors/bigram.rs`, line 89 onward). The check this row describes is still made before any weight byte is read: `check_step_buffers` (`src/graph_state/session.rs`, lines 21 to 34) runs in `prepare` at `src/graph_state/graph.rs` line 337. |
+| `last: Option<Token>`, repeat-state cursor | The field exists (`src/graph_state/session.rs`, line 91). It is set by `accept` for every accepted token (line 239) and read in one place, to refuse a step that runs before a prefill (line 199). It is not given to the executor. The token the bigram family scores is the last token of the session's token list, which `score` passes to `evaluate`. The words "repeat-state cursor" in the row above no longer hold. The field marks that a prefill has run. |
+
+### What replaced the rows: the family seam
+
+The lengths of a step and the request-state needs are stated by a family
+executor, and the plan names the family:
+
+- `GraphPlan` carries `family: FamilyId` (`src/graph_state/graph.rs`, line
+  111). `FamilyId` has one value, `Bigram` (`src/graph_state/family.rs`, lines
+  22 to 25).
+- `FamilyFactory` checks the primary tensor's facts and returns a
+  `FamilyExecutor` (`src/graph_state/family.rs`, lines 47 to 55).
+  `open_family` calls the factory of the plan's family (lines 161 to 166).
+- `FamilyExecutor` states `step_lengths` (the count of logits and the length of
+  the activation input of one step), `state_terms` (the bytes of one held token
+  and the recurrent, sliding-window, engram and nextn bytes) and scores a token
+  list in `evaluate` (lines 58 to 72).
+- `prepare` runs `open_family`, then `check_step_buffers`, then
+  `check_state_terms`, and reads the first tensor byte only after all three
+  return (`src/graph_state/graph.rs`, lines 336 to 338 and the read loop after
+  them).
+
+### Limits stated above, read against the code as it is now
+
+- **Step buffers.** The paragraph after the table of record corrections and the
+  verdict sentence still hold, with one addition: the two checks now run at the
+  lengths the family declares, not at lengths taken from the primary tensor.
+- **Rank of the primary tensor.** The bullet that says a tensor of more than two
+  dimensions passes the check and is read before execution refuses it no longer
+  holds. The bigram factory refuses a primary tensor of any other rank than two
+  with a typed `GraphError::Family` before any tensor byte is read. The test
+  `a_graph_no_family_takes_is_refused_by_prepare_naming_the_reason`
+  (`tests/graph_state_family.rs`, line 134) gives shapes of one, three and two
+  dimensions and checks that no byte was read.
+- **The F32 copy.** The bullet on the transient copy still holds. `f32_values`
+  (`src/graph_state/dispatch.rs`, lines 70 to 81) allocates one `f32` for each
+  four stored bytes on every call of the F32 kernel, and no term admits it.
+- **The Q6_K decoder.** The first sentence of that bullet is true as written and
+  its consequence is not. `src/quant_codecs` still has no Q6_K decoder. The CPU
+  oracle now has one: `decode_block` in `src/oracle/q6k.rs`, line 20. The test
+  `three_blocks_from_ggml_decode_to_their_recorded_values` (same file, line 322)
+  reads `tests/fixtures/q6k_ggml_oracle.txt` and checks that the decoder's 256
+  values for each of three blocks have the bit patterns GGML produced. This
+  checks the decoder of the oracle. It does not check the runtime's
+  `Q6KQ8KMatvec` kernel, which is still covered only under `--features gguf`.
+
+### Finding against the accepted work: a projection's two dimensions are read the other way round
+
+**Where.** `matrix_shape`, in `src/graph_state/dispatch.rs`, lines 94 to 116. It
+is called at line 29. Its two numbers go to `Matrix::new(rows, cols, &values)`
+at line 32 and to `backend.matvec_q6k_q8k(rows, cols, packed, input)` at line
+39. It reads the declared shape at line 95:
+
+```rust
+    let [rows, cols] = shape else {
+```
+
+and returns the two names at line 115:
+
+```rust
+    Ok((rows, cols))
+```
+
+**The order the container declares.** A tensor's declared shape is "in
+container order, fastest dimension first" (`src/graph_state/graph.rs`, line
+156). Two readers in this repository show which dimension is which:
+
+- `matrix_of` in `src/oracle/qwen35_model.rs` is documented "A
+  two-dimensional tensor whose fastest dimension is its columns" and compares
+  its column count with the first declared dimension.
+- The engine's Qwen3.8 2B head takes the embedding, whose shape it requires to
+  be `[HIDDEN_WIDTH, QWEN35_VOCAB]` (`src/qwen35_head.rs`, lines 12, 43 and
+  57), that is `[2048, 248320]`. The head reads 2048 values of hidden state
+  into it.
+
+So the first declared dimension is the count of inputs a row takes, and the
+second is the count of rows. `matrix_shape` names the first `rows` and the
+second `cols`.
+
+**Effect on a non-square matrix.** `inferred` from reading `src/lib.rs`; not
+run. `Matrix::new` checks only that the stored count is the product of the two
+numbers (line 116), so it accepts either order. For a tensor stored with 2048
+inputs in each of 248320 rows, the runtime builds a matrix of 2048 rows with
+248320 columns. `check_input` then demands an input of 248320 values (line 129),
+where the matrix takes 2048. The CPU `matvec` cuts the stored values into rows
+of 248320 values (line 235), so it returns 2048 sums, where the matrix has
+248320 rows, and each sum adds together values that belong to different rows.
+For a square matrix both orders cut the stored values into the same rows and
+the result is the same.
+
+**Why the tests did not catch it.** `inferred` from reading; not run.
+
+- The toy graph has one tensor of shape `[4, 4]`
+  (`tests/support/graph_fixtures.rs`, line 116), which is square, and every
+  test that reaches a projection on it gets the same result under either
+  order.
+- The two tests that give a projection another shape are written to the order
+  the runtime uses. `a_token_with_no_column_in_the_primary_tensor_is_refused`
+  (`tests/graph_state.rs`, lines 450 to 467) declares `[4, 2]` and its comment
+  calls this four tokens in the vocabulary and two columns in the projection.
+  Under `--features gguf`,
+  `each_tensor_dispatches_only_to_an_operator_covering_its_dtype` (same file,
+  line 110) projects a Q6_K block declared `[1, 256]` as one row of 256
+  values.
+- No test compares the runtime's product for a non-square tensor with a
+  product worked out from the container's order.
+
+**What a correction meets.** The bigram family reads the shape in the same
+order as `matrix_shape`: it takes the first dimension as the count of
+vocabulary rows and the second as the count of columns
+(`src/graph_state/executors/bigram.rs`, lines 37 to 45), and its stated
+requirement is "an F32 matrix with one row per vocabulary entry". The two tests
+named above hold that order as well. The correction is therefore not a change
+to `matrix_shape` alone. It touches the runtime's reading, the bigram family's
+reading and the tests written to the present order, and it needs a test that
+compares a non-square product with the container's order.
+
+**Status.** The reading is the same in the accepted commit: `matrix_shape` is
+in `src/graph_state/dispatch.rs` at `a6bdee1` with the same two lines. The
+partition was accepted with this code, and no review round names it. The code
+is not changed on this branch at `082adce`. The correction belongs to partition
+PT-0002 and lands on a second branch. This note names that commit when it
+lands.
