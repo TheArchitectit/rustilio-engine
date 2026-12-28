@@ -318,13 +318,7 @@ fn recurrent(
     };
     let mut out = vec![0.0_f32; config.value_dim()];
     let per_thread = heads.div_ceil(threads.max(1));
-    delta_heads(
-        &parts,
-        &conv_out,
-        delta.as_mut_slice(),
-        per_thread,
-        &mut out,
-    );
+    delta_heads(&parts, &conv_out, delta, per_thread, &mut out);
     let mut block = vec![0.0_f32; x.len()];
     weights.output.times(&out, &mut block, threads)?;
     Ok(block)
