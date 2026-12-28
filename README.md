@@ -124,13 +124,14 @@ One target, Qwen4-35B-A3B, is a single 38.58 GB file. It does not fit in 16 GiB.
 
 ## Roadmap
 
-Product inference is GPU-only on open GGUF; a CPU pack run below is an independent oracle gate for that path, never a product mode.
+The feature roadmap is the dependency-ordered [local inference plan](openspec/changes/local-inference-2026/sprint-plan.md); `python3 -B scripts/collaboration.py next` reports the live claimable queue. Items overlap where that plan's dependency graph allows. Product inference is GPU-only on open GGUF. CPU paths remain fixtures, prototypes and independent oracles, never a product mode or fallback.
 
-1. Finish evaluating the head-tile work.
-2. Run the full 10.47 GB pack on CPU as an independent oracle check against the reference.
-3. Define and review the [evidence rules for the next milestone](docs/ALPHA.md).
-4. Verify the device path on named hardware, against the CPU baseline. See the [GPU plan](docs/GPU-PLAN.md).
-5. Tiered placement of weights and state across GPU, RAM and SSD, long context and multi-device work, each measured before it is claimed, with a same-cell P5.2 GPU qualification mandatory before any P6.1 release row.
+1. **Verified model core (P1).** Whole-artifact identity and shard joins, checked model adapters, immutable model state with request-owned state, and primary plus contrast graph contracts on one runtime.
+2. **Measurement and admission (P3).** Matched quality and performance benchmarks, explicit GPU/RAM/SSD resource budgets, 8k-primary/32k-stress admission, and rejection before an over-budget allocation. Method and resource contracts develop alongside the model core.
+3. **Packed and tiered execution (P4).** Mixed per-tensor quantized operators with bounded scratch, then GPU/RAM/SSD residency, read-ahead, spill accounting and cancellation. **Current queue:** PT-0010, P4.1 quant kernels and bounded scratch.
+4. **Local serving (P2).** Model-correct templates, stops, reasoning and structured tools; JSON/SSE behavior; overlapping sessions, cancellation, backpressure and per-session isolation.
+5. **Qualified GPU inference (P5).** Stock fixture qualification, exact Qwen3.8 2B Q6_K calibration parity, then the primary GPU model path with measured transfers, rollback and same-cell qualification. Device work remains separately approved and fail-closed.
+6. **Daily-use release and expansion (P6).** A measured Qwen4 daily-use release with quality, tool, error and sustained-performance gates. A second graph, vision parity, speculative verification, wider product surfaces, multi-device and beyond-memory support each require separate qualification.
 
 ## How the work is run
 
