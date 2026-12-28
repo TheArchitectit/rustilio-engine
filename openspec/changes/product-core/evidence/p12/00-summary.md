@@ -3,9 +3,9 @@
 **Slice:** PT-0001 (tasks TK-0001, TK-0002, TK-0003; tasks 1.2a.1, 1.2a.2,
 1.2a.3), change `product-core`.
 **State:** implemented and exercised by tests at the head recorded below.
-Two rounds of independent review are recorded in
-`../../reviews/p12a-graph-state.md`; both returned PASS WITH FINDINGS, and
-every finding is closed by a later commit. Acceptance on the claim ledger and
+Four rounds of independent review are recorded in
+`../../reviews/p12a-graph-state.md`; each returned PASS WITH FINDINGS, and
+every finding is closed at this head. Acceptance on the claim ledger and
 the post-commit audit are pending. No task box is ticked here.
 **Safety:** CPU only. No GPU, CUDA module, device, driver or model file is
 touched. Every fixture is synthetic and built by the test process; no owned
@@ -18,8 +18,8 @@ quality or support claim is made.
 | --- | --- |
 | `weights: Vec<PreparedWeight>` — each matched tensor's name, dtype, shape, operator name, kernel and stored bytes | `kv: Vec<Token>` — accepts tokens up to the admitted capacity |
 | `operator: &'static str`, `kernel: Kernel` per weight — the match decision | `odd_ones: bool` — repeat/parity state carried across steps |
-| `spec: ModelSpec` (vocab, EOS, max context) | `scratch: Vec<f32>` — per-step activation input, allocated after its size is checked against the admitted scratch term |
-| `state: StatePlan` — the admitted capacities and terms | `output: Vec<f32>` — the last completed step's logits; with the value returned to the caller, one of two logit buffers, and both count against the admitted output term |
+| `spec: ModelSpec` (vocab, EOS, max context) | `scratch: Vec<f32>` — per-step activation input; its size is checked against the admitted scratch term when the graph is prepared |
+| `state: StatePlan` — the admitted capacities and terms | `output: Vec<f32>` — the last completed step's logits; with the value returned to the caller, one of two logit buffers, and both count against the admitted output term when the graph is prepared |
 | `occupancy: Occupancy` — the accepted closure result | `sampler_steps: u64` — greedy sampler bookkeeping |
 | `backend: &dyn Backend` — borrowed immutably, never switched | `last: Option<Token>` — repeat-state cursor |
 
@@ -52,7 +52,8 @@ request can hold, so one closure covers every step a request can reach. The
 contract defines the peak as the maximum over every declared step; a caller
 that declares several steps closes each of them. `Budget.step_tokens` only
 labels the result. Closure refuses an unknown term first and then an
-over-budget peak. It names the largest term as the limiting term, because no
+over-budget peak. After closure and before the first read it checks that the
+admitted output and scratch terms can hold the step's buffers. It names the largest term as the limiting term, because no
 per-term budget is declared here. Admission runs after the match and before
 the first `TensorSource::read_tensor` call, so a refused plan reads zero
 tensor bytes.
@@ -79,8 +80,8 @@ each test asserts (`measured` as passing assertions):
 | operator on the wrong backend | `tensor <name>: no declared operator accepts backend <label> (operators tried: <names>)` |
 | backend of another kind than the plan | `tensor bigram: the plan declares backend kind device but the backend is of kind cpu (operators tried: dense-f32)`, typed `MatchError::PlanKind`; raised before any operator is matched and before any tensor byte is read |
 | operator bound to a kernel the backend does not provide | `tensor block: operator q6k-q8k is bound to kernel q6k-q8k-matvec, which a backend of kind cpu does not provide`, typed `MatchError::Kernel`; raised by `prepare` before any tensor byte is read |
-| logit buffers past the admitted output term | `logits do not fit the admitted output term` |
-| step input past the admitted scratch term | `activation scratch does not fit the admitted scratch term` |
+| logit buffers past the admitted output term | `admission refused: a step needs 32 B under the output term, which admits 16 B`, typed `AdmissionError::SessionTerm`; raised by `prepare` before any tensor byte is read |
+| step input past the admitted scratch term | `admission refused: a step needs 16 B under the scratch term, which admits 8 B`, typed `AdmissionError::SessionTerm`; raised by `prepare` before any tensor byte is read |
 | token with no column in the primary tensor | `graph plan: token 2 has no column in the primary tensor of 2 columns` |
 | operator bound to a kernel for another dtype | the dtype refusal, naming the operator: a declaration whose kernel does not consume the dtype it names covers nothing |
 | tensor shape not accepted | `tensor <name>: no declared operator accepts shape [<dims>] (operators tried: <names>)`; the test asserts `shape [4x4]` and the operator name `tall-f32` |
@@ -90,13 +91,14 @@ each test asserts (`measured` as passing assertions):
 | token outside the vocabulary | `token 99 is outside the graph vocabulary` |
 | use of a failed session | `session is unusable after an earlier error` |
 
-## Verification at `df51e174ce1bbe578c65eaf19ba6210b9b5215cf`
+## Verification at `aeed26eec49d06a6b6eb960138da5a7f6d3ff67f`
 
 `01-gates.txt` holds the captured lines. That commit is the slice's code with
 `main` at `79c1e2d1bb51b57a06695c0cf0f0f71374770a34` (`v0.1.0-alpha.37`)
-merged in. The four code commits from `1e4a538` to this head close the
-findings of the third independent review; the commits between `e432713` and
-`1e4a538` change documents only, and so does every commit after this head.
+merged in. The code commits from `1e4a538` to this head close the
+findings of the third independent review and the step-buffer check its second
+look proposed; the commits between `e432713` and `1e4a538` change documents
+only, and so does every commit after this head.
 Everything in this section is `measured` at that head on one
 laptop-class development machine, under one guarded run whose wrapper
 verified its toolchain identities at both ends. No GPU, device or model was
@@ -133,7 +135,7 @@ The 17 graph-state tests:
 | `a_plan_that_leaves_a_model_term_undeclared_is_refused` | a plan that states no sliding-window, engram, nextn or safety term is refused, naming the first |
 | `generation_stops_once_the_last_token_is_known` | with two admitted places in the state, one prompt token and two new tokens are produced; a third new token is refused as past the admitted state |
 | `a_token_with_no_column_in_the_primary_tensor_is_refused` | a token past the primary tensor's column count is refused as a plan error; a token with a column is scored |
-| `a_session_buffer_past_an_admitted_term_is_refused` | a step whose two logit buffers exceed the admitted output term, or whose input exceeds the admitted scratch term, is refused and leaves no logits |
+| `a_session_buffer_past_an_admitted_term_is_refused` | a plan that cannot hold the two logit buffers under its output term, or the step input under its scratch term, is refused by `prepare` with a typed error and no tensor byte read; an unknown scratch term is still refused as unknown |
 | `a_demand_equal_to_the_budget_is_accepted_and_one_byte_more_is_refused` | a demand equal to the budget is accepted; one byte less in the budget is refused |
 
 Changes the lead made while bringing the module up (all `measured` by the
@@ -168,8 +170,8 @@ by the battery at the head above):
 
 | Finding | Change |
 | --- | --- |
-| A step kept two logit buffers against an output term that admitted one | both buffers count against the admitted output term; a step past it is refused |
-| The step's activation input was never checked against the admitted scratch term | the input is checked against the term before it is allocated |
+| A step kept two logit buffers against an output term that admitted one | both buffers count against the admitted output term; a plan that cannot hold them is refused |
+| The step's activation input was never checked against the admitted scratch term | the input counts against the admitted scratch term; a plan that cannot hold it is refused |
 | Generation always ran one step more than the tokens it returned | generation stops once the last requested token is known |
 | A token past the primary tensor's column count was scored as an all-zero input | it is refused as a plan error |
 | A quantized tensor was admitted and read before the kernel refused it at execution | `prepare` refuses a tensor whose matched operator needs a kernel the backend does not provide, before any byte is read |
@@ -182,6 +184,23 @@ by the battery at the head above):
 | The record placed two declarations in a module that only re-exports them | the record names the defining files |
 | The design text listed a `dtypes` field that the operator declaration does not have | the design text lists the fields as declared |
 
+Changes made after the second look at the third review, at `e8e2621` (all
+`measured` by the battery at the head above):
+
+| Finding | Change |
+| --- | --- |
+| The reviewer note wrote the second look's result before there was one | the note records the second look and its findings |
+| The record named four code commits where there were five | the count is no longer stated: the code commits are named by their first and last |
+| The reviewer note said the record lists four further limits | the note gives the right count |
+| The record said two reviews where the note records more | the record gives the count from the note |
+| The traceability map still called the independent review pending | the map states that the reviews are recorded and acceptance is pending |
+
+The second look also made one observation and did not count it as a finding: a
+plan whose output or scratch term is too small for its primary tensor passed
+`prepare` and its weight bytes were read, and every session then failed at
+its first step. Both checks now run in `prepare`, after closure and before the
+first read, with a typed refusal.
+
 Battery runs before the passing one failed, and all are kept here:
 
 | Head under test | Result | Cause |
@@ -192,6 +211,10 @@ Battery runs before the passing one failed, and all are kept here:
 | `2d413be4a9a461299b9ba899f5dbf7bf182d4eff` | `cargo test --locked` failed: 15 passed, 2 failed in `tests/graph_state.rs`; the build also reported one unused variable | two new tests the lead wrote expected more tokens than the toy stream produces and the peak of the wrong column; the variable was removed; all three corrected in the next commit |
 | `9f6cc0e73ca0cdc644b575bf473ed44b069e8a55` | `cargo test --locked` failed: 16 passed, 1 failed in `tests/graph_state.rs` | the same test's column held two equal peaks, and the greedy rule keeps the lowest token id on a tie |
 | `7b47a97ac237fea70bb392af60fa9238f1fcfc09` | `cargo test --locked` failed: 16 passed, 1 failed in `tests/graph_state.rs` | the second attempt held two equal peaks as well; the column now has one |
+| `4145656e60428b1c4d5618234b37db40aa8308e5` | refused at `cargo fmt --all -- --check` | two layout differences in the new test code; corrected in the next commit |
+| `72a0032e349ac52583bb01d1ab9911f3ff344733` | the crate did not compile | the new call in `prepare` named the check through a module that was not in scope |
+| `0a8b5479bd590c6406e08591db713fd513c6fd33` | the crate did not compile | the import was added and the call still named the module; the call now uses the imported name |
+| `e5c5b4dc49f58bdcd14044d4663849f4bef5aaf8` | the test crate did not compile | the new assertion for an unknown term built the plan with a constructor that takes a byte count; it now states the term on the plan |
 
 ## Gates that do not pass, and why
 
