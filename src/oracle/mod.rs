@@ -8,6 +8,6 @@
 mod contract;
 
 pub use contract::{
-    LogitReport, LogitTolerance, PinnedCase, Pins, WC03_TOLERANCE, compare_logits,
+    EMPTY_DIGEST, LogitReport, LogitTolerance, PinnedCase, Pins, WC03_TOLERANCE, compare_logits,
     corpus_freeze_hash,
 };
