@@ -17,6 +17,12 @@ use rustilio_engine::graph_state::{
 };
 use rustilio_engine::{Cpu, Token, greedy_id};
 
+/// The error of a refused prepare. The prepared graph is not printable, so
+/// the test reads the error without formatting the success value.
+fn refusal<T>(result: Result<T, GraphError>) -> GraphError {
+    result.err().expect("prepare must be refused")
+}
+
 #[test]
 fn two_interleaved_sessions_keep_their_own_outputs() {
     let cpu = Cpu;
@@ -141,7 +147,7 @@ fn an_uncovered_tensor_is_refused_naming_tensor_operators_and_fact() {
         ("bigram", DType::F32, vec![4, 4], f32_bytes(&BIGRAM)),
         ("half", DType::F16, vec![4, 4], vec![0u8; 32]),
     ]);
-    let error = prepare(&cpu, &file.held, &file.view, &plan(&[F32_OP]), &budget()).unwrap_err();
+    let error = refusal(prepare(&cpu, &file.held, &file.view, &plan(&[F32_OP]), &budget()));
     let GraphError::Match(MatchError::Dtype {
         tensor,
         dtype,
@@ -166,7 +172,7 @@ fn a_tensor_with_no_operator_for_the_backend_is_refused() {
         backend: BackendKind::Device,
         ..plan(&[F32_OP])
     };
-    let error = prepare(&cpu, &file.held, &file.view, &device, &budget()).unwrap_err();
+    let error = refusal(prepare(&cpu, &file.held, &file.view, &device, &budget()));
     assert!(matches!(
         error,
         GraphError::Match(MatchError::Backend {
@@ -185,7 +191,7 @@ fn an_over_budget_load_is_refused_before_reading_any_tensor_byte() {
         usable_bytes: 100,
         step_tokens: 16,
     };
-    let error = prepare(&cpu, &file.held, &file.view, &plan(&[F32_OP]), &tight).unwrap_err();
+    let error = refusal(prepare(&cpu, &file.held, &file.view, &plan(&[F32_OP]), &tight));
     let GraphError::Admission(AdmissionError::OverBudget {
         limiting,
         demand_bytes,
@@ -209,7 +215,7 @@ fn an_unknown_demand_term_is_refused_before_reading_any_tensor_byte() {
         state,
         ..plan(&[F32_OP])
     };
-    let error = prepare(&cpu, &file.held, &file.view, &unknown, &budget()).unwrap_err();
+    let error = refusal(prepare(&cpu, &file.held, &file.view, &unknown, &budget()));
     match error {
         GraphError::Admission(AdmissionError::UnknownTerm { term, .. }) => {
             assert_eq!(term, "read_ahead");
