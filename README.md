@@ -14,7 +14,7 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
 
 **Status: alpha.** It is not yet a supported model runner, and it makes no speed or fit claim. The full 10.47 GB model pack has never been run end to end.
 
-### Where the work stands (2026-12-27)
+### Where the work stands (2026-12-28)
 
 - The engine's CUDA fixture kernels run on the 16 GiB Ada qualification cell:
   three fixtures generate and stop at real EOS on the `cuda` backend.
@@ -30,6 +30,9 @@ RUSTILIO is an independent local inference engine written in Rust. The goal is t
   the same artifact (reference-side only; not an engine claim).
 - The engine still runs no owned model end-to-end. The full 10.47 GB pack has
   still never been run. No speed or fit claim is made.
+- P4.1a checks immutable GGUF tensor descriptors, ranges, alignment and identity
+  on a pinned synthetic F32/Q6_K fixture. Real-pack execution and laptop results
+  remain `NOT_RUN`; the P4.1b packed-operator queue is still open.
 - P0.2b seeds the gate registry: every P0 and product gate is `NOT_RUN` with a
   named blocker and owner role; the offline matcher check passes on the printed
   CUDA parity literal and rejects doctored lines; the support matrix admits no
@@ -57,6 +60,8 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values in the chained global-layer traces fall outside the reference criterion; they are [recorded as measured](docs/inkling2-global-prelude.md), not adjusted. Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md).
 
 The quickstart does not rerun the parity comparisons. Those tests are opt-in and need reference data you fetch yourself. The [native index](docs/inkling2-native-index.md) lists the pins, the inputs and what each test checks.
+
+Separately, the P4.1a descriptor tests cross-check physical ranges and types with an independent GGUF reader on a synthetic 648-byte F32/Q6_K fixture. They do not decode a real model, execute packed operators or qualify a device.
 
 ## How it was checked
 
@@ -159,11 +164,11 @@ historical `scripts/nvdriver/` harnesses from that tag or its research parent:
 even dry runs can probe the host and GPU. Use current `main`, where the scripts
 only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
 
-## Latest alpha: v0.1.0-alpha.26
+## Latest alpha: v0.1.0-alpha.27
 
-Changed: Reconcile five development branches and recover packed Q2_0 rows, scalar quantization references, shard planning, bounded scheduling and CPU test harnesses. The [history index](docs/history/README.md) identifies the preserved tips and superseded work. The engine retains open-handle inspection and Q5_0. CPU reference work does not establish GPU inference, speed or model support. No device workflow was reactivated.
+Changed: Add checked GGUF packed tensor descriptors and synthetic mixed F32/Q6_K fixtures, with independent review and PT-0009 acceptance. Trim accumulated README release sections and withdraw invalid parent-task tick marks without closing the remaining packed-operator queue. Real-pack and laptop execution remain NOT_RUN.
 
-Verify: At `e91476c5f17656e35c56545c3f45378e52d651bc`, wrapped default tests passed 222/222 and all-feature tests passed 382 with 113 ignored; Clippy then failed on fixture loops. The next commit updated those loops, a rustdoc link and historical transcript formatting. Run `bash scripts/check-local.sh` with the required source environment for the tagged tree. OpenSpec proof, provenance and completion checks remain unresolved; no new model or device run is claimed.
+Verify: Run `bash scripts/check-local.sh` and the tagged `python3 -B scripts/check-release.py` postcheck; require `count=0 latest=v0.1.0-alpha.27`. The independent AIGGP suite is reported separately and remains non-green. Synthetic fixtures and CPU reference code establish no real-pack, model, GPU or laptop execution claim.
 
 ## Release history
 
