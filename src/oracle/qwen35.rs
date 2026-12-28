@@ -15,7 +15,7 @@ use std::io::Read;
 
 use sha2::{Digest, Sha256};
 
-use crate::artifact::{ArtifactAdapter, GgufAdapter, HeldArtifact};
+use crate::artifact::{ArtifactAdapter, GgufAdapter, HeldArtifact, TensorView};
 
 use super::config::Config;
 use super::inventory::Inventory;
@@ -51,6 +51,15 @@ pub struct Stream {
     pub stop: Stop,
 }
 
+/// The header of a container: its metadata, and its tensors counted and
+/// listed by name. It is read from the start of the file; no tensor byte
+/// is read.
+pub struct Header {
+    pub metadata: BTreeMap<String, Meta>,
+    pub inventory: Inventory,
+    tensors: Vec<TensorView>,
+}
+
 /// The oracle over one held artifact.
 pub struct Oracle {
     model: Model,
@@ -61,39 +70,54 @@ pub struct Oracle {
 }
 
 impl Oracle {
+    /// The length and the whole-file SHA-256 of a held file.
+    pub fn identify(held: &HeldArtifact) -> Result<Identity, String> {
+        Ok(Identity {
+            len: held.identity().len,
+            sha256: whole_file_digest(held)?,
+        })
+    }
+
+    /// The header of a container.
+    pub fn inspect(held: &HeldArtifact) -> Result<Header, String> {
+        let view = GgufAdapter
+            .read(held)
+            .map_err(|failure| format!("the container is not read: {failure}"))?;
+        Ok(Header {
+            inventory: Inventory::of(&view.tensors),
+            metadata: meta::read(held)?,
+            tensors: view.tensors,
+        })
+    }
+
     /// Open the artifact after checking that it is the expected one.
     ///
     /// The length is compared first, then the SHA-256 of the whole file, and
     /// only then is the container read. A metadata key or a tensor the oracle
     /// does not support is refused by name.
     pub fn open(held: &HeldArtifact, expected: &Identity) -> Result<Self, String> {
-        let len = held.identity().len;
-        if len != expected.len {
+        let found = Self::identify(held)?;
+        if found.len != expected.len {
             return Err(format!(
-                "the artifact is {len} bytes long, the pin names {} bytes",
-                expected.len
+                "the artifact is {} bytes long, the pin names {} bytes",
+                found.len, expected.len
             ));
         }
-        let sha256 = whole_file_digest(held)?;
-        if sha256 != expected.sha256 {
+        if found.sha256 != expected.sha256 {
             return Err(format!(
                 "the artifact's SHA-256 is {}, the pin names {}",
-                hex(&sha256),
+                hex(&found.sha256),
                 hex(&expected.sha256)
             ));
         }
-        let view = GgufAdapter
-            .read(held)
-            .map_err(|failure| format!("the container is not read: {failure}"))?;
-        let inventory = Inventory::of(&view.tensors);
-        let metadata = meta::read(held)?;
-        let config = Config::from_metadata(&metadata)?;
-        let model = Model::load(held, config, &view.tensors)?;
+        let header = Self::inspect(held)?;
+        let config = Config::from_metadata(&header.metadata)?;
+        let model = Model::load(held, config, &header.tensors)?;
         let state = State::new(&model);
         Ok(Self {
             model,
-            metadata,
-            inventory,
+            metadata: header.metadata,
+            inventory: header.inventory,
             state,
             threads: thread_count(),
         })
@@ -243,12 +267,11 @@ mod tests {
         let failure = refusal(&held, &expected);
         assert!(failure.contains("bytes long"), "{failure}");
 
-        let expected = Identity {
-            len: held.identity().len,
-            sha256: whole_file_digest(&held).expect("the file is read"),
-        };
+        let expected = Oracle::identify(&held).expect("the file is read");
         let failure = refusal(&held, &expected);
         assert!(failure.contains("container"), "{failure}");
+        // The header of a file that is not a container is refused as well.
+        assert!(Oracle::inspect(&held).is_err());
 
         let mut wrong = expected;
         wrong.sha256[0] ^= 0xFF;

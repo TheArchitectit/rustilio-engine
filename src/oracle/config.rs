@@ -89,6 +89,12 @@ impl Config {
         Ok(config)
     }
 
+    /// The number of trunk layers. The blocks the file holds after the trunk
+    /// are prediction layers, which the forward pass does not evaluate.
+    pub fn trunk_layers(&self) -> usize {
+        self.block_count - self.nextn_predict_layers
+    }
+
     /// The dimension of a key head: `attention.key_length`, else the
     /// embedding over the head count.
     pub fn head_dim_k(&self) -> usize {
@@ -144,6 +150,13 @@ impl Config {
             if value == 0 {
                 return Err(format!("metadata key {ARCH}.{name}: the value is zero"));
             }
+        }
+        if self.nextn_predict_layers >= self.block_count {
+            return Err(format!(
+                "metadata key {ARCH}.nextn_predict_layers: {} prediction layers \
+                 over {} blocks",
+                self.nextn_predict_layers, self.block_count
+            ));
         }
         // The attention heads and the linear-attention heads are independent:
         // each value head shares a key head, which is the one relation.
@@ -364,6 +377,7 @@ mod tests {
         assert_eq!(config.rope_dimensions(), 16);
         assert_eq!(config.rope_freq_base, 10_000.0);
         assert_eq!(config.nextn_predict_layers, 0);
+        assert_eq!(config.trunk_layers(), 2);
         assert_eq!(config.attention_scale, None);
         assert_eq!(config.attention_scale(), 0.25);
         assert_eq!(config.key_dim(), 16);
@@ -400,6 +414,7 @@ mod tests {
         assert_eq!(stated.rope_dimensions(), 4);
         assert_eq!(stated.attention_scale(), 0.5);
         assert_eq!(stated.nextn_predict_layers, 1);
+        assert_eq!(stated.trunk_layers(), 1);
     }
 
     #[test]

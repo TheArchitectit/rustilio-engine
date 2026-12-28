@@ -89,8 +89,9 @@ impl Model {
         let embedding = reader.matrix("token_embd.weight", None, Some(embd))?;
         let vocab = embedding.rows();
         let output = reader.optional_matrix("output.weight", Some(vocab), Some(embd))?;
-        let mut layers = Vec::with_capacity(config.block_count);
-        for layer in 0..config.block_count {
+        let trunk = config.trunk_layers();
+        let mut layers = Vec::with_capacity(trunk);
+        for layer in 0..trunk {
             layers.push(if config.recurrent[layer] {
                 Layer::Recurrent(Recurrent::load(&reader, &config, layer)?)
             } else {

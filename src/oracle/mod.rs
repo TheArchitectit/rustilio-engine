@@ -34,7 +34,7 @@ pub use inventory::{Inventory, Pattern};
 #[cfg(unix)]
 pub use meta::Meta;
 #[cfg(unix)]
-pub use qwen35::{Identity, Oracle, Stop, Stream};
+pub use qwen35::{Header, Identity, Oracle, Stop, Stream};
 #[cfg(unix)]
 pub use qwen35_step::State;
 #[cfg(unix)]

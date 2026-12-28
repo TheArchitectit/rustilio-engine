@@ -42,14 +42,32 @@ fn the_oracle_matches_the_pinned_cases() {
         len: pins.artifact_len,
         sha256: pins.artifact_sha256,
     };
+    // The identity is checked first, then the header is printed, so that a
+    // refusal of the weights still leaves a record of what the file holds.
+    let found = Oracle::identify(&held).expect("the artifact is read");
+    assert_eq!(
+        found.len, expected.len,
+        "the artifact is not the pinned one: {} bytes against {}",
+        found.len, expected.len
+    );
+    assert_eq!(
+        found.sha256,
+        expected.sha256,
+        "the artifact is not the pinned one: its SHA-256 is {}",
+        hex(&found.sha256)
+    );
+    let header = Oracle::inspect(&held).expect("the container is read");
+    report::print_metadata(&header.metadata);
+    report::print_inventory(&header.inventory);
     let mut oracle = Oracle::open(&held, &expected).expect("the oracle opens the artifact");
     println!(
-        "OPEN seconds={:.1} vocabulary={} threads={}",
+        "OPEN seconds={:.1} vocabulary={} threads={} layers={}",
         started.elapsed().as_secs_f64(),
         oracle.vocabulary(),
         std::thread::available_parallelism()
             .map(|n| n.get())
-            .unwrap_or(1)
+            .unwrap_or(1),
+        oracle.config().trunk_layers()
     );
 
     report::print_metadata(oracle.metadata());
@@ -72,4 +90,9 @@ fn the_oracle_matches_the_pinned_cases() {
         "the oracle differs from the pins:\n{}",
         failures.join("\n")
     );
+}
+
+/// A digest as lowercase hex.
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
