@@ -244,15 +244,13 @@ def check(store):
                 elif not state["note"] or ledger.git(
                         "cat-file", "-e", "%s:%s" % (state["commit"], state["note"]), ok=False).returncode:
                     findings.append("%s: reviewer note missing at accepted commit" % pt)
-        for finding in findings:
-            print("[slice-partitions] " + finding, file=sys.stderr)
         for sid, event in parent_scopes.items():
             if parents[sid]["state"] in ("claimed", "in_review", "blocked"):
                 error = live_scope_error(store, event, sid=sid, at_claim=True)
                 if error:
                     findings.append(error)
         for finding in findings:
-            print("[slice-partitions] " + finding, file=sys.stderr)
+            print("[claim-ledger] " + finding, file=sys.stderr)
         report("FAIL" if findings else "OK", "%d parents; %d partitions; %d finding(s); tip %s" % (
             len(reg), len(parts), len(findings), tip[:12]))
         return 1 if findings else 0

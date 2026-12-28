@@ -250,6 +250,20 @@ class PartitionTest(unittest.TestCase):
         self.assertEqual(sh(c, "git", "rev-parse", "origin/main").stdout.strip(),
                          sh(self.a, "git", "rev-parse", "HEAD").stdout.strip())
 
+    def test_a_push_on_a_stale_tip_is_rejected_and_claims_nothing(self):
+        self.ok(self.both(self.a, "claim", "PT-0001", "--agent", "one"))
+        self.ok(sh(self.b, "git", "fetch", "-q", "origin", "+refs/claims/ledger:refs/claims/ledger"))
+        old = sh(self.b, "git", "rev-parse", "refs/claims/ledger").stdout.strip()
+        self.ok(self.both(self.a, "claim", "PT-0002", "--agent", "one"))
+        tree = sh(self.b, "git", "rev-parse", old + "^{tree}").stdout.strip()
+        late = sh(self.b, "git", "commit-tree", tree, "-p", old, "-m", "built on a stale tip").stdout.strip()
+        result = sh(self.b, "git", "push", "-q", "origin", late + ":refs/claims/ledger")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("rejected", result.stderr)
+        self.assertEqual(sh(self.b, "git", "ls-remote", "origin", "refs/claims/ledger").stdout.split()[0],
+                         sh(self.a, "git", "ls-remote", "origin", "refs/claims/ledger").stdout.split()[0])
+        self.assertIn("PT-0002", self.ok(self.both(self.a, "status")).stdout)
+
     def test_check_catches_rewritten_partition_history(self):
         self.ok(self.both(self.a, "claim", "PT-0001", "--agent", "one"))
         self.append_event("partitions", "PT-0001", {

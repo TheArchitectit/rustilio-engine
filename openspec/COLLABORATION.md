@@ -80,7 +80,9 @@ A missing claim ref is `NOT_RUN` or a refusal, never an empty pass.
 
 ## What was retired
 
-The `slice-ledger` branch is gone. Slice-level (SL) claims are retired: the
+The `slice-ledger` branch is retired: it is deleted when the lead performs
+the release migration below, and until then it is history only. Slice-level
+(SL) claims are retired: the
 integration claim that used to close a slice after its partitions is removed,
 and no tool writes a new `events/<SL>.jsonl` line. The old branch, its root and
 tip commits and a full event index are archived read-only in
