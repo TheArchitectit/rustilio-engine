@@ -15,6 +15,19 @@ current=$(git branch --show-current)
 [[ $current == "$branch" || $current == main ]] || die 'run from the reviewed branch or main'
 git fetch -q origin refs/heads/main:refs/remotes/origin/main
 before=$(git rev-parse origin/main)
+# Checksum gate: a tracked script edited without CHECKSUMS.sha256 is a red tag
+# tree. It enumerates the covered set through git, so it runs in the checkout
+# only when HEAD is the reviewed tip. The tooling lives in the untracked
+# .devgate clone: its absence is NOT_RUN with a named blocker, not a pass.
+root=$(git rev-parse --show-toplevel)
+generator=$root/.devgate/scripts/gen-checksums.py
+if [[ ! -f $generator ]]; then
+  printf 'finish-work: checksums gate NOT_RUN — .devgate tooling absent\n' >&2
+elif [[ $(git rev-parse HEAD) != "$tip" ]]; then
+  printf 'finish-work: checksums gate NOT_RUN — HEAD is not the reviewed tip\n' >&2
+elif ! python3 -B "$generator" --repo "$root" verify >&2; then
+  die "checksums verify failed at $tip; regenerate the manifest in the work commit"
+fi
 remote=$(git ls-remote --heads origin "$ref")
 local_tip=$(git rev-parse -q --verify "$ref" || :)
 [[ -z $local_tip || $local_tip == "$tip" ]] || die 'local branch moved; kept it'
