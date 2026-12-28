@@ -162,9 +162,9 @@ Authored-against: `ab2513968b434547137e13d0800ebde80046f2d0`
 
 ## Summary
 
-63 packages: **19 pinned**, **44 recorded-no-citations**, **0 new-this-wave**.
+63 packages: **20 pinned**, **43 recorded-no-citations**, **0 new-this-wave**.
 
-- pinned: `alpha-release-discipline`, `alternate-driver-support`, `cuda-loader-interposer-bound`, `device-parity-window-2026-12-26`, `driver-offline-preflight`, `evidence-governance-addenda`, `external-audit-wave3-corrections`, `external-audit-wave4-remediation`, `external-pr4-integration`, `inkling2-raw-tokenizer`, `local-inference-2026`, `nvrtc-pin-first-only`, `orev-ruling-bindings`, `product-evidence`, `product-measurement`, `qwen36-local-chat-stream`, `recover-cpu-verification`, `recover-packed-dense`, `review-wave2-corrections`.
+- pinned: `alpha-release-discipline`, `alternate-driver-support`, `cuda-loader-interposer-bound`, `device-parity-window-2026-12-26`, `driver-offline-preflight`, `evidence-governance-addenda`, `external-audit-wave3-corrections`, `external-audit-wave4-remediation`, `external-pr4-integration`, `inkling2-raw-tokenizer`, `local-inference-2026`, `nvrtc-pin-first-only`, `orev-ruling-bindings`, `product-efficiency`, `product-evidence`, `product-measurement`, `qwen36-local-chat-stream`, `recover-cpu-verification`, `recover-packed-dense`, `review-wave2-corrections`.
 - Updated for integration from `b2a6db0e689aa9ded8ba595bfbb714c13553ebd1`.
   Authorship uses the integrated mainline anchor; citations include the current policy text.
   The notes below describe earlier passes, not the current table.
@@ -210,8 +210,13 @@ Authored-against: `ab2513968b434547137e13d0800ebde80046f2d0`
   `19e8f131d44d60d749304a298872ee39763a2b96` took the contributor's
   `design.md` correction, and the claims adjudication
   `cb2b67382a2cd804b01ef7042ce0ada6ff94a991` edits it again; its row records
-  the latter. It still cites no full 40-character SHA, so it stays
-  `recorded-no-citations`.
+  the latter. The PT-0010 wave then added full-SHA citations
+  `a866c2995e9ae70a48345fbc631797477e266521` (packed-operator implementation
+  revision) and `fd36a77cf9f29abaabf0ab43dbd0667110077e15` (GGML source cited by
+  the independently generated Q6_K oracle fixture), so it records `pinned`.
+  *(Dated correction, 2026-12-28: the earlier note here said it still cited no
+  full 40-character SHA and classified it `recorded-no-citations`; that was
+  stale against the package's own citation list above.)*
 - `qwen36-local-chat-stream` flips `recorded-no-citations` to `pinned`: its
   last commit advanced to `cb3fcae823b72f1a28648f7c33bd7aa34e826c27` and its
   `design.md` cites `5bc3e238d916f48a861bac2f8a1990a0e9b7e98d`, the Unsloth
@@ -275,7 +280,7 @@ Authored-against: `ab2513968b434547137e13d0800ebde80046f2d0`
 | orev-ruling-bindings | a79a91b9d64c857392569d012effeef7c1309ccc | 2026-12-27 | 9d4428710bf331ca5786827c2b0e24ece7e019a0 | pinned |
 | product-accelerator | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
 | product-core | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
-| product-efficiency | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
+| product-efficiency | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | a866c2995e9ae70a48345fbc631797477e266521,fd36a77cf9f29abaabf0ab43dbd0667110077e15 | pinned |
 | product-evidence | 721694d1dbc1f54efc48aaf48cdad60ceb187704 | 2026-12-27 | 0a71ba5bac476d79a6733d6819b5b47e3079bfba,14a54d72362ff3c92d15acc19fd3054cf20bc3b6,1820a6faa7e6a807beddfc1f2e8f2354fb57dbc2,1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5,1c138bc84bfbcafa3a6ccc56f1bfb440c55cd2ee,237d04487aef89b40e1b564bda5843308ac71b48,258b785db9ba3a2cedd95996c3157655021e5675,2f48f3c70173b3ce40216c83735c348e43f1dfe4,2ffc8446403a1d22cc9d2a7122e740ae07e8c273,37d35e86c7cc61e5f2b6fb68b9ecd8dab94c5fe6,383927b4c12b3bc09a2cea0501d9c0d0f8c18031,3ae67e9a4f331576fbbf5fdec6e6428e5bb18381,4402c5433cb73d35ea24bac423b7fd91a114c02b,64fb4681fa3ecdfc911a2b4589a127be35c0dccc,6a8ef2c7143326d79bc1732b2d65b370d5ff9371,91eb3c22e7e3986030e2304a5d6c77d7672c3494,9695fbbb145421e19e387b7c301afd9e16eaf416,9af7285f07c47c76d19f56409bd15683e6c9ef7b,c60d54507345ee33f3cfeec5b720d2f775ec5632,c689397cb7e4e889ec59af124fc8d7953b53b583,c82c1361f1205b29e785e840039473653795b25f,ca0a9221f6031a716f1d80f171c4b19d9b5a68c0,d294ebbc8d5e252b604a51d05d60132492d8176d,e26e8ad74e547a85e3c723c7410cee2ffe87cedf,ef99e8ec645046f6ed764c3ae829712014e2f67b,f390221ab376ebcab06a9778c6a1984918aea957,fadc8872b0e10858efb96555345068954fee97d8,fd36a77cf9f29abaabf0ab43dbd0667110077e15 | pinned |
 | product-loopback | 570538ccd39b68ab8480c77131d107a46090094f | 2026-12-27 | none | recorded-no-citations |
 | product-measurement | 504fe84b1551776a8bb82a47f4d36cc231df4112 | 2026-12-27 | 188dfdea0f5a984d3d601fccac968eb017c4ef3e | pinned |

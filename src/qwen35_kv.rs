@@ -72,9 +72,13 @@ impl Q4Vector {
         let mut output = Vec::with_capacity(self.values);
         for block in &self.blocks {
             let delta = block.delta.to_f32();
-            for i in 0..PACKED {
-                output.push((i32::from(block.quants[i] & 0x0f) - 8) as f32 * delta);
-                output.push((i32::from(block.quants[i] >> 4) - 8) as f32 * delta);
+            // Packing stores the first 16 low nibbles and then 16 high nibbles,
+            // so decoding must restore that same half-by-half order.
+            for packed in &block.quants {
+                output.push((i32::from(packed & 0x0f) - 8) as f32 * delta);
+            }
+            for packed in &block.quants {
+                output.push((i32::from(packed >> 4) - 8) as f32 * delta);
             }
         }
         output
@@ -123,6 +127,32 @@ mod tests {
         let step = 16.0 / 8.0;
         for (original, actual) in input.iter().zip(decoded) {
             assert!((original - actual).abs() <= step * 0.51);
+        }
+    }
+
+    #[test]
+    fn q4_decode_restores_low_half_then_high_half() {
+        // One block whose first 16 values sit at the low extreme and whose last
+        // 16 sit at the high extreme. Interleaved decoding would swap halves.
+        let mut input = vec![0.0f32; BLOCK];
+        for (i, slot) in input.iter_mut().enumerate() {
+            *slot = if i < PACKED { -8.0 } else { 8.0 };
+        }
+        let decoded = Q4Vector::quantize(&input).unwrap().dequantize();
+        assert_eq!(decoded.len(), BLOCK);
+        for i in 0..PACKED {
+            assert!(
+                decoded[i] < -3.0,
+                "index {i} should decode from the low half, got {}",
+                decoded[i]
+            );
+        }
+        for i in PACKED..BLOCK {
+            assert!(
+                decoded[i] > 3.0,
+                "index {i} should decode from the high half, got {}",
+                decoded[i]
+            );
         }
     }
 
