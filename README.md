@@ -159,7 +159,13 @@ historical `scripts/nvdriver/` harnesses from that tag or its research parent:
 even dry runs can probe the host and GPU. Use current `main`, where the scripts
 only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
 
-## Latest alpha: v0.1.0-alpha.25
+## Latest alpha: v0.1.0-alpha.26
+
+Changed: Reconcile five development branches and recover packed Q2_0 rows, scalar quantization references, shard planning, bounded scheduling and CPU test harnesses. The [history index](docs/history/README.md) identifies the preserved tips and superseded work. The engine retains open-handle inspection and Q5_0. CPU reference work does not establish GPU inference, speed or model support. No device workflow was reactivated.
+
+Verify: At `e91476c5f17656e35c56545c3f45378e52d651bc`, wrapped default tests passed 222/222 and all-feature tests passed 382 with 113 ignored; Clippy then failed on fixture loops. The next commit updated those loops, a rustdoc link and historical transcript formatting. Run `bash scripts/check-local.sh` with the required source environment for the tagged tree. OpenSpec proof, provenance and completion checks remain unresolved; no new model or device run is claimed.
+
+## v0.1.0-alpha.25
 
 Changed: Adopt the AIGGP multi-writer workflow for 95 tasks under 13 remaining product slices, retain all 20 parent identities and the live coordination ledger, and add verified main landing and branch retirement. The agent handoff covers worker check-ins, independent review and recovery. This release changes collaboration tooling, not device or model qualification.
 
