@@ -75,7 +75,9 @@ fn checked_corpus(sums: &str, corpus: &Path) -> Result<(), String> {
 /// the key the last is the only one.
 fn json_array(json: &str, key: &str) -> Vec<u32> {
     let marker = format!("\"{key}\":");
-    let start = json.rfind(&marker).unwrap_or_else(|| panic!("no key {key}"));
+    let start = json
+        .rfind(&marker)
+        .unwrap_or_else(|| panic!("no key {key}"));
     let rest = json[start + marker.len()..].trim_start();
     let rest = rest.strip_prefix('[').expect("the value is an array");
     let end = rest.find(']').expect("the array closes");
