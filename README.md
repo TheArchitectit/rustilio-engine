@@ -125,7 +125,7 @@ Live claim state is on the generated boards in the claim ledger, the ref `refs/c
 
 ## Build with us: humans and agents
 
-RUSTILIO is built so that a person or a coding agent can pick up one bounded piece of work, prove it, and have someone else check it. The unit of that work is the **slice**.
+RUSTILIO is built so that a person or a coding agent can pick up one bounded piece of work, prove it, and have someone else check it. The roadmap is divided into **slices**, and each slice into smaller **partitions**. The partition is the piece you pick up.
 
 <p align="center">
   <img src="docs/assets/slice-loop.svg" alt="How a slice reaches main: specify, claim, build and gate, independent review, land, audit. A review can reject work with reasons, and it goes back to be fixed and resubmitted." width="100%">
@@ -137,8 +137,8 @@ RUSTILIO is built so that a person or a coding agent can pick up one bounded pie
 | --- | --- |
 | **Spec** | An [OpenSpec](https://github.com/Fission-AI/OpenSpec) package under [`openspec/changes/`](openspec/changes/): proposal, design, tasks and requirements, each requirement written as SHALL with WHEN / THEN scenarios. |
 | **Slice** (`SL-`) | One step of the roadmap with its dependencies and acceptance rows ([scope](openspec/slices/slice-scope.md)). There are 20. |
-| **Partition** (`PT-`) | The only claimable unit: a bounded piece of a slice with its own task IDs (`TK-`). A slice is never claimed; its state is derived from its partitions. |
-| **Claim ledger** | The git ref `refs/claims/ledger` (not a branch): an append-only event log of every partition claim, submission, rejection and acceptance. `BOARD.md` and `PARTITIONS.md` are generated on it. A clone does not fetch it, so read it with `git fetch origin +refs/claims/ledger:refs/claims/ledger` first. The retired `slice-ledger` branch and its full event history are archived read-only in [the claim-ledger record](docs/collaboration/claim-ledger-record.md). |
+| **Partition** (`PT-`) | The only claimable unit: a bounded piece of a slice with its own requirements and task IDs (`TK-`). There are 21. A slice is never claimed; its state is derived from its partitions. |
+| **Claim ledger** | The git ref `refs/claims/ledger`: an append-only event log of every partition claim, submission, rejection and acceptance. It is a ref, not a branch. `BOARD.md` and `PARTITIONS.md` are generated on it. |
 | **Gates** | Automated checks that report `PASS`, `FAIL` or `NOT_RUN`. There is no skip, and no retrying until green. |
 
 ### The rules that keep it honest
@@ -147,9 +147,40 @@ RUSTILIO is built so that a person or a coding agent can pick up one bounded pie
 - **Writers do not approve their own work.** A separate reviewer session accepts or rejects it at an exact commit.
 - **Rejections stay on the record**, with their reasons.
 - **Task boxes are ticked after landing**, by an auditor, against evidence.
-- **Accepted means that partition, at that commit.** A slice reads accepted only when its baseline says so or every one of its partitions is accepted. It does not mean every repository gate is green.
+- **Accepted means that partition, at that commit.** A slice reads accepted when its recorded baseline says so, when its earlier slice-level events ended in acceptance, or when every one of its partitions is accepted. Acceptance does not mean every repository gate is green.
 
 Session names in the claim ledger are audit labels, not verified identities.
+
+### The life of a partition
+
+| State | Meaning |
+| --- | --- |
+| `proposed` | Open. It can be claimed once its slice is open, its package is active and its dependencies are accepted. |
+| `claimed` | One session holds it and works on a dated `work/` branch. |
+| `in_review` | The work is submitted at one exact commit for independent review. |
+| `blocked` | The claim is stopped with a named blocker, an owner and an expiry. |
+| `accepted` | A reviewer who did not write the work accepted that exact commit. |
+
+Only one session holds a partition at a time. A rejection sends it back to `claimed` and stays on the record with its reason. A slice is never claimed: when every one of its partitions is accepted, the slice reads accepted.
+
+### Where claims are recorded
+
+Claim state lives on one git ref, `refs/claims/ledger`. A ref is a name that points at a commit. This one is not a branch: `git branch` never lists it, it cannot be checked out by accident, and nothing is merged into it. The repository's code history and its claim history are separate.
+
+- **What it holds:** one event file per partition and two generated boards, `BOARD.md` for slices and `PARTITIONS.md` for partitions. No code.
+- **How it grows:** every write appends one commit to the latest tip and is pushed without force. If two writers race, one wins and the other re-reads the ledger and retries.
+- **How it is checked:** each write is confirmed by reading the remote ref back, and a replay gate refuses a rewritten history or a hand-edited ref.
+
+A clone does not fetch this ref, so read it by name:
+
+```sh
+git fetch origin +refs/claims/ledger:refs/claims/ledger
+python3 -B scripts/collaboration.py --human status    # holders, sessions, blockers
+python3 -B scripts/collaboration.py next              # partitions you may claim
+git show refs/claims/ledger:PARTITIONS.md             # the partition board
+```
+
+Claim state used to be kept on a branch named `slice-ledger`, and a whole slice could be claimed. That branch was retired at `v0.1.0-alpha.37`: its history was moved unchanged to the claim ref and the branch was deleted. The earlier slice-level events are still read when a slice's state is derived. Its root and tip commits and a full index of its events are kept in [the claim-ledger record](docs/collaboration/claim-ledger-record.md).
 
 ### If you are an agent
 
@@ -167,12 +198,13 @@ The working loop, once `next` offers a partition:
 
 ```sh
 collab() { python3 -B scripts/collaboration.py "$@"; }
-collab checkout PT-nnnn --agent <session-label>                        # claim + dated work/ branch
-# build, test, commit with a "Slice: SL-nnnn" line
-collab check-in PT-nnnn --agent <session-label> --evidence <path>      # push + submit for review
+collab checkout PT-nnnn --agent <session-label>                     # claim it and open a dated work/ branch
+# build, test, commit with a "Slice: SL-nnnn" line naming the partition's slice
+collab check-in PT-nnnn --agent <session-label> --evidence <path>   # push and submit for review
+collab heartbeat PT-nnnn --agent <session-label>                     # daily while the claim is held
 ```
 
-Submitting does not merge. A reviewer checks the exact commit and can reject it. The claim generates the branch name itself (`work/<UTC date>-<claimed id>-<claim handle>`), so no name is chosen by hand.
+Submitting does not merge. A reviewer checks the exact commit and can reject it. The claim generates the branch name itself (`work/<UTC date>-pt-nnnn-<claim handle>`), so no name is chosen by hand. A slice id is refused: only a partition can be claimed.
 Reviewed work lands with [`scripts/finish-work.sh`](scripts/finish-work.sh), never by force-push, and then the reviewer records the acceptance. A branch that will not land is closed with [`scripts/retire-work.sh`](scripts/retire-work.sh) after its claim is released, and [`scripts/check-work-branches.py`](scripts/check-work-branches.py) is the gate that reports any `work/` branch left open. The [agent handoff](docs/HANDOFF.md) has the full sequence, including delegating tasks to subagents.
 
 `next` can come back empty when the remaining work is waiting on a dependency, a blocked parent slice or an owner decision. The boards show which.
@@ -185,7 +217,7 @@ The same rules apply to you, and you can run the same commands. What stays with 
 - **Hardware and infrastructure:** device and driver windows, CI image builds, runner enrollment and GitHub Release objects need separate authorization.
 - **Judgment:** reading a review, challenging a claim, and testing on hardware the project has not tried.
 
-Claiming writes to the claim ref, so it needs push access. Without it, start with an [issue](https://github.com/TheArchitectit/rustilio-engine/issues): name the partition you want, or post a check result.
+Claiming writes to the claim ref, so it needs push access. The ref is append-only: it is never force-pushed, rewritten or deleted, and its boards are never edited by hand. Without it, start with an [issue](https://github.com/TheArchitectit/rustilio-engine/issues): name the partition you want, or post a check result.
 
 ### A real slice: review catches what tests missed
 
@@ -240,7 +272,7 @@ It does not cover the full 10.47 GB pack, long context, sampling, other models o
 
 ## Latest alpha: v0.1.0-alpha.37
 
-Changed: Move claim state off a branch and onto one git ref. Every claim, submission, review and acceptance now lives on `refs/claims/ledger`, a ref that is not under `refs/heads/`; each write still appends a commit to the previous tip and is pushed plainly, and a lost race is retried. Slice-level claims are retired: the only claimable unit is a partition (`PT-nnnn`) worked on a generated `work/<date>-pt-nnnn-<handle>` branch, `scripts/claim-set.sh` is gone, and a slice id is refused with exit 2. A slice's state is now derived, never claimed: accepted when its registry baseline says so or every partition is accepted, otherwise proposed. The CI step and gate-report prefix are renamed `claim-ledger`, generated boards say `claim-ledger/v1`, and the old branch and its full event history are archived read-only in `docs/collaboration/claim-ledger-record.md`. The lead performs the remote migration at release: move the existing history to the new ref without rewriting it, then delete the branch. Readers fetch the ref explicitly (`git fetch origin +refs/claims/ledger:refs/claims/ledger`). Documentation and claim tooling only: no engine behaviour, model path or speed claim changes.
+Changed: Move claim state off a branch and onto one git ref. Every claim, submission, review and acceptance now lives on `refs/claims/ledger`, a ref that is not under `refs/heads/`; each write still appends a commit to the previous tip and is pushed plainly, and a lost race is retried. Slice-level claims are retired: the only claimable unit is a partition (`PT-nnnn`) worked on a generated `work/<date>-pt-nnnn-<handle>` branch, `scripts/claim-set.sh` is gone, and a slice id is refused with exit 2. A slice's state is now derived, never claimed: accepted when its registry baseline says so, when its earlier slice-level events end in acceptance, or when every partition is accepted, otherwise proposed. The CI step and gate-report prefix are renamed `claim-ledger`, generated boards say `claim-ledger/v1`, and the retired branch's root and tip commits and full event index are archived read-only in `docs/collaboration/claim-ledger-record.md`. At this release the existing history was moved to the new ref without rewriting it and the `slice-ledger` branch was deleted. Readers fetch the ref explicitly (`git fetch origin +refs/claims/ledger:refs/claims/ledger`). Documentation and claim tooling only: no engine behaviour, model path or speed claim changes.
 
 Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.37`.
 
