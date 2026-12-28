@@ -147,7 +147,13 @@ fn an_uncovered_tensor_is_refused_naming_tensor_operators_and_fact() {
         ("bigram", DType::F32, vec![4, 4], f32_bytes(&BIGRAM)),
         ("half", DType::F16, vec![4, 4], vec![0u8; 32]),
     ]);
-    let error = refusal(prepare(&cpu, &file.held, &file.view, &plan(&[F32_OP]), &budget()));
+    let error = refusal(prepare(
+        &cpu,
+        &file.held,
+        &file.view,
+        &plan(&[F32_OP]),
+        &budget(),
+    ));
     let GraphError::Match(MatchError::Dtype {
         tensor,
         dtype,
@@ -191,7 +197,13 @@ fn an_over_budget_load_is_refused_before_reading_any_tensor_byte() {
         usable_bytes: 100,
         step_tokens: 16,
     };
-    let error = refusal(prepare(&cpu, &file.held, &file.view, &plan(&[F32_OP]), &tight));
+    let error = refusal(prepare(
+        &cpu,
+        &file.held,
+        &file.view,
+        &plan(&[F32_OP]),
+        &tight,
+    ));
     let GraphError::Admission(AdmissionError::OverBudget {
         limiting,
         demand_bytes,
@@ -203,7 +215,10 @@ fn an_over_budget_load_is_refused_before_reading_any_tensor_byte() {
     assert_eq!(*limiting, "weights");
     // weights + kv + recurrent + scratch + read-ahead + output
     let (kv, recurrent, scratch, read_ahead, output) = (64, 4, 16, 0, 16);
-    assert_eq!(*demand_bytes, 64 + kv + recurrent + scratch + read_ahead + output);
+    assert_eq!(
+        *demand_bytes,
+        64 + kv + recurrent + scratch + read_ahead + output
+    );
     assert_eq!(file.held.bytes_read(), 0);
 }
 
