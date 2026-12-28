@@ -23,8 +23,10 @@
 - [ ] 2.2b.3 Define fairness order and the documented retryable overload class.
 - [ ] 2.2b.4 Reject beyond-memory Flash-Next and DeepSeek packs before allocation.
 - [ ] 2.2b.5 Add lifecycle counters and prove the next request succeeds after overload.
-- [ ] 2.2c.1 Add an explicit bind option: loopback by default, non-loopback only when named.
-- [ ] 2.2c.2 Require a bearer credential for any exposed bind, from an env var or file path, never logged or committed.
+- [ ] 2.2c.1 Add an explicit exposure scope: loopback by default, `allowlist`, `lan`, `tailnet` or `any` only when named.
+- [ ] 2.2c.2 Require a bearer credential for any exposed scope, from an env var or file path, never logged or committed.
 - [ ] 2.2c.3 Add a declared `Host` allowlist checked before routing and refuse exposure without it or without a credential.
 - [ ] 2.2c.4 Add the unauthorized and forbidden status classes to the limits manifest and reject before model work.
 - [ ] 2.2c.5 Add a single-use guest host port forward for external client testing and prove it is torn down with the run.
+- [ ] 2.2c.6 Resolve each scope to its addresses and admit only in-scope clients; refuse an unresolvable scope instead of widening.
+- [ ] 2.2c.7 Prove per-scope admission and refusal with one allowed and one denied client per scope.
