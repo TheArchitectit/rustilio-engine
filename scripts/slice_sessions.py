@@ -139,8 +139,6 @@ def invoke(store, args):
         if parents[parts[pt]["slice"]]["state"] != "proposed":
             raise ledger.Refused(10, "%s parent is not proposed" % pt)
         validate_context(store, args, pt, states[pt])
-        if not args.session:
-            args.session = "WRK-" + uuid.uuid4().hex[:12]
         item = event(args, args.command, pt, states[pt], parts[pt], commit)
         if branch:
             item["branch"] = branch

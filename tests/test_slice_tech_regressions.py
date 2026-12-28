@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Targeted regression tests for collaborative work-slice tooling."""
 import io
-import json
 import os
 import subprocess
 import sys
@@ -263,6 +262,25 @@ class TestSliceTechRegressions(unittest.TestCase):
                 with self.assertRaises(slice_ledger.Refused) as ctx:
                     slice_sessions.invoke(fake_store, args_old)
                 self.assertIn("match HEAD", str(ctx.exception))
+                self.assertEqual(_git(work, "ls-remote", "--heads", "origin").stdout.strip(), "")
+
+                # Wrong worker fails state_rules.apply BEFORE pushing.
+                args_wrong_worker = mock.MagicMock(
+                    command="session-check-in",
+                    partition="PT-0001",
+                    agent="holder-a",
+                    worker="worker-other",
+                    operator=None,
+                    claim="0123456789ab",
+                    session="WRK-0123456789ab",
+                    commit="HEAD",
+                    summary="done",
+                    evidence=["b.txt"],
+                    push=True,
+                )
+                with self.assertRaises(slice_ledger.Refused) as ctx2:
+                    slice_sessions.invoke(fake_store, args_wrong_worker)
+                self.assertIn("does not own this session", str(ctx2.exception))
                 self.assertEqual(_git(work, "ls-remote", "--heads", "origin").stdout.strip(), "")
             finally:
                 os.chdir(old_cwd)

@@ -275,7 +275,7 @@ def guard_integration(store, sid, state, type_, commit=None, reviewer=None):
         for pt, part in parts.items():
             if part["slice"] != sid:
                 continue
-            child = store.part_state(store.led.tip(), pt)
+            child = store.part_state(store.led.tip(), pt, part_row=part)
             if reviewer and (reviewer == child["holder"] or any(
                     run["worker"] == reviewer for run in child.get("sessions", {}).values())):
                 raise ledger.Refused(1, "%s reviewer participated in %s" % (sid, pt))
