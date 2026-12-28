@@ -1,1 +1,2 @@
 {"agent": "writer-p41a-2026-12-28", "claim": "828cd201dfde", "partition": "PT-0009", "scope_commit": "42282a07178366acaeef003f9694841804194850", "scope_sha256": "4559c5fdcd770f808aec91c8f428c58a3856e77d2ca147ae9410e506e2c2f616", "slice": "PT-0009", "ts": "2026-12-28T02:09:24Z", "type": "claim"}
+{"agent": "writer-p41a-2026-12-28", "claim": "828cd201dfde", "partition": "PT-0009", "slice": "PT-0009", "ts": "2026-12-28T02:12:17Z", "type": "heartbeat"}
