@@ -1,6 +1,6 @@
 # Tasks — P4
 
-P4.1a: [entry and synthetic fixture evidence](evidence/p41a.md). Checkboxes are reserved for independent audit.
+P4.1a: [entry and synthetic fixture evidence](evidence/p41a.md) and [independent review](reviews/p41a-packed-descriptors.md). Checkboxes are reserved for independent audit.
 
 - [ ] 4.1a.1 Record the P0, P1.1, P3.1a and P3.2a entry evidence: pinned pack identity, resource contract and benchmark cell for this sprint.
 - [ ] 4.1a.2 Define the immutable `TensorDescriptor` fields (quant/dtype, block, shape, offset, length, alignment, hash).
