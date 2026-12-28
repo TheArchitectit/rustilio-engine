@@ -84,7 +84,7 @@ fn encode(codec: Codec, values: &[f32]) -> Vec<u8> {
         Codec::F32 => values.iter().flat_map(|v| v.to_le_bytes()).collect(),
         Codec::Q8_0 => {
             let mut out = Vec::new();
-            for block in values.chunks_exact(32) {
+            for block in values.as_chunks::<32>().0 {
                 let max = block.iter().fold(0.0f32, |m, v| m.max(v.abs()));
                 let scale = max / 127.0;
                 let inverse = if scale == 0.0 { 0.0 } else { 1.0 / scale };

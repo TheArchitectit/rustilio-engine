@@ -435,7 +435,7 @@ fn a_two_block_row_decodes_block_by_block() {
     row.extend_from_slice(&a);
     row.extend_from_slice(&b);
     let mut decoded = Vec::new();
-    for packed in row.chunks_exact(IQ1_S_BLOCK_BYTES) {
+    for packed in row.as_chunks::<IQ1_S_BLOCK_BYTES>().0 {
         decoded.extend(decode_iq1_s(packed).expect("row block"));
     }
     assert_eq!(decoded.len(), 2 * QK_K);

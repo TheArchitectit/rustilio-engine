@@ -250,7 +250,7 @@ fn a_negative_block_scale_keeps_the_reference_signed_zero() {
     assert_eq!(negative_zeros, 32);
     assert_eq!(decoded[0], 2.0);
     assert_eq!(decoded[1].to_bits(), 0x8000_0000);
-    assert!(!decoded.iter().any(|value| *value == -2.0));
+    assert!(!decoded.contains(&-2.0));
 }
 
 /// Block F has `d = +0.0` and codes 3, 2, 1, 0 in each byte, so the only
