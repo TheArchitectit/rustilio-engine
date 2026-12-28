@@ -367,7 +367,7 @@ this run; the table stays as the close-out history it claims to be.
 | --- | --- | --- |
 | `rust-warnings` | inside the suite (`run-aiggp-gates.sh`) | `OK — 127 checked` (4 profiles) |
 | `slice-ledger` | `gates.yml` step and `check-local.sh` | `OK — 22 checked` |
-| `work-branches` | `gates.yml` step and `check-local.sh` | `FAIL — 1 checked; 1 finding(s), 0 open with a live claim` (local run 2026-12-28, one undated name; no CI run at this head yet) |
+| `work-branches` | `gates.yml` step and `check-local.sh` | `OK — 1 checked; 1 open with a live claim, none landed or stale` in the `gates` run at `a13aff3` (run `52347824407`; the job's rebuild step stopped at its driver-source identity recheck because upstream moved mid-run). A local run the same day, before the undated branch was renamed, was `FAIL — 1 checked; 1 finding(s)` |
 
 `rust-warnings` (`scripts/gate-rust-warnings.py`) counts every rustc, clippy
 and rustdoc warning or error across four profiles — default features,
