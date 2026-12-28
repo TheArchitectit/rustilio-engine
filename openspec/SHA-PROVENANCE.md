@@ -140,6 +140,16 @@ records provenance, not proof.
   - `new-this-wave` — the package is new in an uncommitted wave; it has no
     authored-at commit yet, only the base it was cut from.
 
+## product-efficiency
+
+Authored-at: 2026-12-28
+Authored-against: `3e9d7bc766676d587152a7b24317b4a90deee176`
+
+### Citations
+
+- `a866c2995e9ae70a48345fbc631797477e266521` — F32/Q6_K capability dispatch, bounded-scratch row decode, mixed GGUF and independent GGML oracle tests (implementation revision; the submitted successor adds evidence).
+- `fd36a77cf9f29abaabf0ab43dbd0667110077e15` — GGML source commit cited by the independently generated Q6_K oracle fixture.
+
 ## alpha-release-discipline
 
 Authored-at: 2026-12-28
