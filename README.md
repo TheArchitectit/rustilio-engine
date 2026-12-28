@@ -1,86 +1,73 @@
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="RUSTILIO: a local LLM inference engine written in Rust, built to run models a different way" width="100%">
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-BSD--3--Clause-2b2d30" alt="License: BSD-3-Clause"></a>
+  <img src="https://img.shields.io/badge/written%20in-Rust-b4531f" alt="Written in Rust">
+  <a href="https://github.com/TheArchitectit/rustilio-engine/tags"><img src="https://img.shields.io/badge/status-alpha-6d6f73" alt="Status: alpha"></a>
+  <a href="https://github.com/sponsors/TheArchitectit"><img src="https://img.shields.io/badge/sponsor-GitHub%20Sponsors-b4531f" alt="Sponsor on GitHub"></a>
+</p>
+
+<p align="center">
+  <a href="#why-rustilio">Why</a> ·
+  <a href="#where-it-is-today">Status</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#sponsor">Sponsor</a>
+</p>
+
 # RUSTILIO Engine
 
-**Our own engine, built to run models a different way.**
+**Our own inference engine, built to run models larger than your graphics card on hardware you already have.**
 
 *Rust Unified Serving and Tensor Inference Layer with Interchangeable Operators.*
 
-RUSTILIO is an independent local inference engine written in Rust. The goal is to run models larger than your graphics card on hardware you already have, by placing weights and state across GPU, RAM and SSD. Product inference is **GPU-only on open GGUF** weights; RAM and SSD are staging tiers inside a run. The CPU path is the test phase only — fixtures, prototypes and the independent oracle — never a product backend, serving mode or fallback. The point is not to outrun another engine or to copy one. It is to run things differently. That placement is still ahead on the [roadmap](#roadmap). The work so far starts where it has to: how the engine reads and keeps model data, and whether what comes out is right.
+A big model does not have to live entirely on the GPU. RUSTILIO's aim is to treat GPU memory, system RAM and SSD as one hierarchy, and to decide what belongs where. Inference runs on the GPU with open GGUF weights. RAM and SSD hold what is waiting its turn.
 
-- **Fewer pack reads.** In one controlled run, an opt-in 256 MiB cache cut reads from 5,889 to 5,178 and logical read demand by about 882 MB.
-- **Our own code and design.** About 24,000 lines of Rust in `src/`, including the native cache layer, text streaming, command line, local chat API, pack verification and file I/O work. A lot of the features are our own design, and we reimplemented some we liked in other projects, starting with [Niko1221's Strata](https://github.com/Niko1221/Strata). No Strata files, weights, fixtures or kernels are included.
-- **Output gets checked.** On the pinned Inkling-2-Mini cases it has exercised, the native CPU path produces the same output tokens as a reference built from tagged [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38) CPU code. That is how we test our work on the way to the goal, not full parity. [Scope and known gaps](#what-the-reference-check-covers).
-- **62 reviewed slices on the native baseline.** That baseline was built one slice at a time, each passing a separate review before it landed. The current product plan tracks its own, smaller slice registry; the two are not the same count.
-- **Text comes out.** In the pinned demo, a single `!` generates `pip install`, streamed or all at once, from a test file rebuilt from pinned ranges of the real model pack.
+The project is young and moving fast: first commit on December 22, 2026, and by December 28 it had more than 600 commits, over 30 alpha tags and its **first chat response served through CUDA**.
 
-**Status: alpha.** It is not yet a supported model runner, and it makes no speed or fit claim. On the GPU qualification cell the engine has served an open-GGUF model and answered one real request; no owned model has run end to end, and the pack-path goal is still ahead on the [roadmap](#roadmap).
+## Why RUSTILIO
 
-### Where the work stands (2026-12-28)
+Take one target model, Qwen4-35B-A3B: a single 38.58 GB file. It does not fit in 16 GiB. Keeping attention on the GPU and streaming the experts helps, but the file also holds a 14.08 GB per-layer embedding table read in 88-byte rows, while memory moves in 4 KiB pages. The spine, the expert banks and the narrow row reads each need their own budget.
 
-- **On the GPU cell.** Fixture kernels generate and stop at real EOS on `cuda`; the real-toolkit NVRTC pair passes on both installed toolkits. The engine also served Qwen3.8 2B Q6_K through `serve-qwen35` and answered one bounded `POST /v1/chat/completions` with non-empty content after printing `CUDA parity PASS (atol=0.00001, rtol=0.00001)`. One request on the qualification cell — not a speed, quality or full-vector-parity claim.
-- **The owned portfolio is measured at the file.** 13 of 16 manifest rows digested (457.4 GB across 19 backing files, whole-file SHA-256, per-shard joins recorded); the three compact decoders are absent and unmeasured.
-- **What stays open.** No owned model has run end to end, the 10.47 GB pack has never been run, real-pack execution through the packed operators is `NOT_RUN`, and the same-cell P5.2 GPU qualification is mandatory before any P6.1 release row. The first workload contract ran and recorded `FAIL`: no servable path for the owned model families, because the runtime is pinned to one prototype pack (the independent CPU reference ran on the same frozen corpus and produced its numbers, reference-side only). Product inference stays GPU-only on open GGUF: the CPU work is test-phase evidence, never a product backend, serving mode or fallback.
-- **What the gates say about themselves.** P0.2b seeds the registry with every P0 and product gate `NOT_RUN` behind a named blocker and owner role, and the support matrix admits no claim. The tracked suite still carries its two open `FAIL`s (`completion-audit`, `openspec-proof`).
+That planner is what we are building toward. The point is not to outrun another engine or to copy one. It is to run things differently, and to start with the part that has to be right first: how the engine reads and keeps model data, and whether what comes out is correct.
 
-To try it, [run the smoke test](#quickstart-a-smoke-test-then-the-gpu-path) from a clean checkout — three CPU fixtures, no GPU or model download — then the GPU commands if you have a card. Every rebuild is one wrapped run; see [Before every rebuild](CONTRIBUTING.md#before-every-rebuild).
+- **Our own code and design.** A Rust engine with its own cache layer, pack verification, file I/O, text streaming, command line and local chat API.
+- **Checked against references.** Model paths are compared with independent implementations before we build on them.
+- **Built in the open with coding agents.** Writer and reviewer sessions are separate, work is specified before it is built, and gates that cannot run say so.
 
-## Where the ideas come from
+## Where it is today
 
-- [Strata](https://github.com/Niko1221/Strata), by Niko1221 and the Strata contributors ([MIT](https://github.com/Niko1221/Strata/blob/v0.2.38/LICENSE)). RUSTILIO reimplements selected Strata behavior and tests it against tagged v0.2.38.
-- [Basalt](https://github.com/jesdga95/basalt), a secondary reference for execution and drafting.
-- [llama.cpp](https://github.com/ggml-org/llama.cpp) and [Ollama](https://github.com/ollama/ollama) inform the device and offload work.
+RUSTILIO is **alpha**. It is an engine under construction, not yet a general model runner, and it makes no speed or fit claims.
 
-RUSTILIO is not affiliated with or endorsed by these projects. More in [scope and lineage](docs/architecture.md#scope-and-lineage).
-
-## What the reference check covers
-
-The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU code. The claim is about output tokens: the native CPU path picks the same ones on the pinned SQ10 Inkling-2-Mini-Strata cases that were exercised.
-
-It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values in the chained global-layer traces fall outside the reference criterion; they are [recorded as measured](docs/inkling2-global-prelude.md), not adjusted. Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md).
-
-The quickstart does not rerun the parity comparisons. Those tests are opt-in and need reference data you fetch yourself. The [native index](docs/inkling2-native-index.md) lists the pins, the inputs and what each test checks.
-
-Separately, the P4.1a descriptor tests cross-check physical ranges and types with an independent GGUF reader on a synthetic 648-byte F32/Q6_K fixture. They do not decode a real model, execute packed operators or qualify a device.
-
-## How it was checked
-
-For each of the 62 slices, the reviewer replayed the change on the exact accepted base, then rebuilt the reference provider and fixtures from pinned sources. A fast run with debug assertions never stood in for an unoptimized run that timed out.
-
-## What it does today
-
-All of the CPU items below are test-phase evidence (fixtures, prototypes and the
-independent oracle), not product serving; the product target is GPU-only on open
-GGUF.
-
-- **Runs from input to streamed text.** Give it token IDs or raw text. The engine runs the native cache layer, scores the next token, feeds it back and can stream text as it arrives. One-shot and streaming commands run from a file-backed model pack.
-- **CPU fixtures from a clean checkout.** Three small integer models share one runtime and backend contract.
-- **Other bounded CPU slices.** Pinned Qwen3.6 ranges generate short continuations and stream them over a loopback chat API. SmolLM2 135M is checked token by token against an independent FP32 reference.
-- **CUDA math fixtures.** Fixture kernels match the CPU reference on the
-  qualification cell. Beyond the fixtures, the one served Qwen3.8 2B Q6_K chat
-  request under [where the work stands](#where-the-work-stands-2026-12-28) is
-  the only GPU model result; no model path is accepted and the same-cell P5.2
-  qualification is open.
-
-Each result is tied to its own artifact and input. A passing case is evidence for that case, not model support, usable context or performance.
-
-## Less work at the file boundary
-
-Measured in one controlled run:
-
-| Change | Result |
+| Capability | Where it stands |
 | --- | --- |
-| Opt-in 256 MiB weight-retention cache | Model-pack reads fell from 5,889 to 5,178, and logical read demand by about 882 MB |
-| Opt-in positioned reads (Unix) | Bytes are fetched by offset, without moving the file cursor or issuing pack seeks |
+| **CUDA chat serving** | First response recorded: Qwen3.8 2B Q6_K, one bounded `/v1/chat/completions` request on a single-GPU test guest. Matrix-vector products run on the card; other operators still run on the CPU. Output parity and timing are not yet measured. |
+| **CUDA kernels** | Test fixtures match the CPU reference, including on a 4 GiB RTX 3050 Ti laptop GPU ([record](docs/qa/2026-12-27-ga107m-early-cell.md)). |
+| **Local chat APIs** | OpenAI-style and Anthropic-style loopback endpoints for pinned Qwen3.6 ranges, exercised with official SDKs on the CPU test path ([SDK gate](docs/qwen36-local-sdk.md), [Messages](docs/qwen36-local-anthropic.md)). |
+| **Text generation** | One-shot and streamed generation from a file-backed model pack on the CPU test path. |
+| **Model checks** | SmolLM2 135M matched token by token against an independent FP32 reference. Selected Inkling-2-Mini cases match [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38). |
+| **GPU / RAM / SSD placement** | The goal. Not built yet. |
 
-These count how the engine asks for data. They are not measurements of disk traffic, memory use or run time.
+The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
-## Quickstart: a smoke test, then the GPU path
+## How a request flows
 
-Nothing here is a supported runner yet, so the first thing to run is a smoke test: it proves the build and the shared runtime/backend contract on CPU fixtures, which is all the CPU path is for. The GPU path below is what the product work targets; its one recorded success is on the qualification cell.
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="Request flow: chat template and tokenizer, runtime loop, model adapter and backend contract, CUDA on the GPU plus host CPU operators. Tiered GPU, RAM and SSD placement is planned." width="100%">
+</p>
 
-Linux x86-64. The recorded runs used Rust `1.100.1`; it is not a pin or an enforced minimum — a rebuild takes the current official stable Rust and the latest canonical nvdriver identity through the wrapper. Set up the [per-session clean clone and writable toolchain](CONTRIBUTING.md#before-every-rebuild) first. The smoke test needs no GPU, CUDA libraries or model download.
+One request loop and one backend contract are shared by every model adapter. If you ask for CUDA and it fails, the request stops. It never quietly drops to CPU. The [architecture notes](docs/architecture.md) follow a request through the code.
+
+## Quickstart
+
+Linux x86-64. Start with a smoke test: three tiny fixtures, no GPU and no model download. Builds go through a wrapper that checks for the current stable Rust (via `rustup`) and a clean clone of the [nvdriver](https://github.com/nvdriver/nvdriver) source. It only reads that source; nothing is installed or loaded. Details are in [Before every rebuild](CONTRIBUTING.md#before-every-rebuild).
 
 ```sh
 git clone https://github.com/TheArchitectit/rustilio-engine.git
+git clone https://github.com/nvdriver/nvdriver.git nvdriver-src
+export NVDRIVER_SOURCE="$PWD/nvdriver-src"
 cd rustilio-engine
 
 python3 -B scripts/rebuild.py -- cargo test --locked
@@ -90,7 +77,7 @@ python3 -B scripts/rebuild.py -- cargo run --locked -- run cpu residual
 python3 -B scripts/rebuild.py -- cargo run --locked -- run cpu contextual
 ```
 
-Expected output:
+Expected output from the three runs (integers, not text):
 
 ```text
 backend=cpu model=bigram tokens=[1, 2] stop=Eos
@@ -98,62 +85,72 @@ backend=cpu model=residual tokens=[2, 1] stop=Eos
 backend=cpu model=contextual tokens=[1] stop=Eos
 ```
 
-These are fixture integers, not text, and the CPU path is the test phase only. Dependencies are fetched on the first build.
+### On an NVIDIA GPU
 
-On a GPU machine with the CUDA toolkit installed, the same wrapper runs the device commands:
+With the CUDA toolkit installed:
 
 ```sh
 python3 -B scripts/rebuild.py -- cargo run --locked --features cuda -- check-cuda
 python3 -B scripts/rebuild.py -- cargo run --locked --features cuda -- run cuda bigram
 python3 -B scripts/rebuild.py -- cargo run --locked --features cuda,gguf,local-chat-api -- \
-  serve-qwen35 /path/to/model.gguf /path/to/tokenizer.json 8080 128
+  serve-qwen35 /path/to/Qwen3.8-2B-Q6_K.gguf /path/to/tokenizer.json 8080 128
 ```
 
-`check-cuda` and the `cuda` fixtures were exercised on the qualification cell, where the fixture kernels match the CPU reference and stop at real EOS. `serve-qwen35` is how the one recorded chat request was served. It binds `127.0.0.1` only and takes a complete open-GGUF model and its matching tokenizer that you supply — no weights ship with this repository. Do not proxy that listener; an explicit, authenticated exposed mode is proposed, not built. Lines beyond that single request — a timed request set, other models, another GPU — are `NOT_RUN`.
+`serve-qwen35` accepts one pinned model file and tokenizer, with a context of up to 1024. You supply them; no weights ship with this repository. The [Arch and CachyOS guide](docs/INSTALL-ARCH.md) lists their checksums and a sample request. The server binds `127.0.0.1` only and has no authentication, so do not proxy it.
 
-Other examples are documented in their own guides and run through the same `python3 -B scripts/rebuild.py -- COMMAND` wrapper: the bounded [SmolLM2](docs/smollm2.md) and [Qwen3.6 GGUF](docs/qwen36-gguf.md) test-phase gates; the [native `.strata` path notes](docs/inkling2-native-index.md), a test-phase reference that is not the product format; and the full local pass in [the Claude Code guide](docs/claude-code.md). The native reader does not hash every weight byte, so verify your pack separately.
-
-## Why this is hard
-
-One target, Qwen4-35B-A3B, is a single 38.58 GB file. It does not fit in 16 GiB. Keeping attention on the GPU and streaming the experts helps, but the file also holds a 14.08 GB per-layer embedding table read in 88-byte rows, while memory moves in 4 KiB pages. So the engine has to budget at least three things separately: the spine, the expert banks and the narrow row reads. That planner does not exist yet, and nothing here is a fit claim.
+More paths: [SmolLM2](docs/smollm2.md), [Qwen3.6 GGUF](docs/qwen36-gguf.md) and the [native `.strata` reference](docs/inkling2-native-index.md).
 
 ## Roadmap
 
-The feature roadmap is the dependency-ordered [local inference plan](openspec/changes/local-inference-2026/sprint-plan.md); `python3 -B scripts/collaboration.py next` reports the live claimable queue. Items overlap where that plan's dependency graph allows. Product inference is GPU-only on open GGUF. CPU paths remain fixtures, prototypes and independent oracles, never a product mode or fallback. Possible future graphs are recorded separately as [model candidates](docs/MODEL-CANDIDATES.md) — candidates only, with no support claim and no work authorization.
+| Phase | What it delivers | Stage |
+| --- | --- | --- |
+| **P1 · Verified model core** | Whole-model identity, checked adapters, immutable weights with per-request state | Planned work, first adapters in place |
+| **P2 · Local serving** | Templates, stops, reasoning and tools, overlapping sessions, cancellation, and authenticated access beyond loopback | Loopback chat works; the rest is ahead |
+| **P3 · Measurement and admission** | Quality and speed benchmarks, explicit GPU/RAM/SSD budgets, rejecting over-budget loads before allocating | Ahead |
+| **P4 · Packed and tiered execution** | Quantized operators, then GPU/RAM/SSD residency and read-ahead | Packed operators landed and CPU-tested; not yet run on a real pack |
+| **P5 · Qualified GPU inference** | Output parity and measured qualification on a real model | First CUDA response recorded; qualification ahead |
+| **P6 · Daily use** | A measured Qwen4 release, then more models, vision and multi-GPU | Ahead |
 
-1. **Verified model core (P1).** Whole-artifact identity and shard joins, checked model adapters, immutable model state with request-owned state, and primary plus contrast graph contracts on one runtime.
-2. **Measurement and admission (P3).** Matched quality and performance benchmarks, explicit GPU/RAM/SSD resource budgets, 8k-primary/32k-stress admission, and rejection before an over-budget allocation. Method and resource contracts develop alongside the model core.
-3. **Packed and tiered execution (P4).** Mixed per-tensor quantized operators with bounded scratch, then GPU/RAM/SSD residency, read-ahead, spill accounting and cancellation. P4.1 (quant kernels and bounded scratch, PT-0010) is landed; its real-pack execution is still `NOT_RUN`, and the next claimable item is whatever `python3 -B scripts/collaboration.py next` reports.
-4. **Local serving (P2).** Model-correct templates, stops, reasoning and structured tools; JSON/SSE behavior; overlapping sessions, cancellation, backpressure and per-session isolation. Near-term: an explicit host exposure — one declared scope (client allowlist, local network, tailnet or all interfaces) behind a mandatory bearer credential and a `Host` allowlist, with loopback remaining the default.
-5. **Qualified GPU inference (P5).** Stock fixture qualification, exact Qwen3.8 2B Q6_K calibration parity, then the primary GPU model path with measured transfers, rollback and same-cell qualification. Device work remains separately approved and fail-closed.
-6. **Daily-use release and expansion (P6).** A measured Qwen4 daily-use release with quality, tool, error and sustained-performance gates. A second graph, vision parity, speculative verification, wider product surfaces, multi-device and beyond-memory support each require separate qualification.
+The full dependency-ordered plan is in the [local inference sprint plan](openspec/changes/local-inference-2026/sprint-plan.md). Possible later models are listed as [candidates](docs/MODEL-CANDIDATES.md), with no support claim.
 
-## How the work is run
+## Sponsor
 
-Start with the [agent handoff](docs/HANDOFF.md) and [collaboration guide](openspec/COLLABORATION.md).
-Run `python3 -B scripts/collaboration.py next` before checkout. Commit and push on
-`work/`, integrate only on `main`, then verify and retire the merged branch.
-The protected `slice-ledger` stores live events, not a second codebase. Each
-person or session owns a clean checkout, its claim, a writable Rustup and Cargo
-home, a per-session `NVDRIVER_SOURCE` clone and its own target directory. Before
-every rebuild, follow [Before every rebuild](CONTRIBUTING.md#before-every-rebuild):
-`python3 -B scripts/rebuild.py -- COMMAND` wraps the whole run and requires the
-latest canonical nvdriver tip and latest official stable Rust at run start and
-again after the command.
+RUSTILIO is independent and open source. The road ahead is the hard and interesting part: GPU parity on a real model, then tiered memory that lets bigger models run on smaller cards. If you want to see that happen, sponsorship supports the continued work.
 
-Changes are written as [OpenSpec](https://github.com/Fission-AI/OpenSpec) packages before they are built. The [Agent Guardrails Template](https://github.com/TheArchitectit/agent-guardrails-template) supplies the working rules for agent-written code: separate writer and auditor sessions, evidence labels and fail-closed gates. The [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework) checks the tree against them.
+- [GitHub Sponsors](https://github.com/sponsors/TheArchitectit)
+- [Buy Me a Coffee](https://www.buymeacoffee.com/TheArchitectit)
 
-A gate that cannot run reports `NOT_RUN` with its blocker, never PASS. Enforcement is not complete; CI is wired but unenrolled and unproven, so a green workflow is not evidence until its report lines exist. The [topology hygiene gate](docs/TOPOLOGY-HYGIENE.md) keeps infrastructure names out of commits.
+A star or a test report helps too.
 
-The historical `scripts/nvdriver/` harnesses in this tree are inert stubs that print `NOT_RUN HOLD` and exit 3. Never run the alpha.18 copies of them or the research parent's: those probe the host and GPU even in a dry run. The detail is in [alpha priorities](docs/ALPHA.md#historical-harness-safety).
+## Contributing
 
-## Ways to help
+Good first contributions:
 
-- Run `python3 -B scripts/rebuild.py -- bash scripts/check-local.sh` and report your toolchain identities and the exact output, pass or fail.
+- Run `python3 -B scripts/rebuild.py -- bash scripts/check-local.sh` and report your toolchain and the exact output, pass or fail.
 - Take one bounded evidence check from `scripts/` and record the result.
-- Find a sentence in the docs that claims more than its evidence and fix its label.
+- Find a sentence in the docs that claims more than its evidence and fix it.
 
-See the [contributing guide](CONTRIBUTING.md), the [documentation index](docs/README.md) and the [architecture notes](docs/architecture.md). Earlier alpha notes are in [docs/release-notes.md](docs/release-notes.md).
+Start with the [contributing guide](CONTRIBUTING.md), the [agent handoff](docs/HANDOFF.md) and the [documentation index](docs/README.md).
+
+### How the work is run
+
+Changes are written as [OpenSpec](https://github.com/Fission-AI/OpenSpec) packages before they are built. The [Agent Guardrails Template](https://github.com/TheArchitectit/agent-guardrails-template) supplies the working rules for agent-written code, and the [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework) supplies the gates. Enforcement is not complete yet: CI is wired but does not currently pass, so results are checked locally. A [topology hygiene gate](docs/TOPOLOGY-HYGIENE.md) keeps infrastructure names out of commits.
+
+Work happens on `work/` branches and lands on `main` after checks; see the [collaboration guide](openspec/COLLABORATION.md). The old `scripts/nvdriver/` harnesses are inert stubs. Never run the alpha.18 copies, which probe the host and GPU even in a dry run ([why](docs/ALPHA.md#historical-harness-safety)).
+
+## Credits
+
+- [Strata](https://github.com/Niko1221/Strata), by Niko1221 and the Strata contributors ([MIT](https://github.com/Niko1221/Strata/blob/v0.2.38/LICENSE)). RUSTILIO reimplements selected Strata behavior and tests it against tagged v0.2.38. No Strata files, weights, fixtures or kernels are included.
+- [Basalt](https://github.com/jesdga95/basalt), a secondary reference for execution and drafting.
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) and [Ollama](https://github.com/ollama/ollama) inform the device and offload work. The IQ1 codebook comes from ggml ([MIT](docs/licenses/ggml-MIT.txt)).
+
+RUSTILIO is not affiliated with or endorsed by these projects. More in [scope and lineage](docs/architecture.md#scope-and-lineage).
+
+## What the reference check covers
+
+The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU code. The claim is about output tokens: the native CPU path picks the same ones on the pinned SQ10 Inkling-2-Mini cases it has exercised.
+
+It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
 ## Latest alpha: v0.1.0-alpha.34
 
@@ -168,10 +165,3 @@ Only the latest release record stays in this README. Older records live in the `
 ## License
 
 [BSD 3-Clause](LICENSE). Copyright (c) 2026, TheArchitectit.
-
-## Sponsor
-
-If the project is useful to you, sponsorship supports continued work:
-
-- GitHub Sponsors: <https://github.com/sponsors/TheArchitectit>
-- Buy Me a Coffee: <https://www.buymeacoffee.com/TheArchitectit>
