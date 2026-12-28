@@ -117,7 +117,7 @@ pub fn plan(operators: &[OperatorCapability]) -> GraphPlan {
         primary: "bigram".to_owned(),
         backend: BackendKind::Cpu,
         operators: operators.to_vec(),
-        state: StatePlan::declared(8, 8, 4, 16, 16),
+        state: StatePlan::declared(8, 8, 4, 16, Term::known(0), 16),
     }
 }
 

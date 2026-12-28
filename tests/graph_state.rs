@@ -12,10 +12,10 @@ use fixtures::{
 };
 use rustilio_engine::artifact::DType;
 use rustilio_engine::graph_state::{
-    AdmissionError, BackendKind, Budget, GraphError, GraphPlan, MatchError, Session, StatePlan,
-    Term, Tier, prepare,
+    AdmissionError, BackendKind, Budget, GraphError, GraphPlan, MatchError, OperatorCapability,
+    Session, ShapeConstraint, StatePlan, Term, Tier, prepare,
 };
-use rustilio_engine::{Cpu, Token, greedy_id};
+use rustilio_engine::{Backend, Cpu, Matrix, Token, greedy_id};
 
 /// The error of a refused prepare. The prepared graph is not printable, so
 /// the test reads the error without formatting the success value.
@@ -85,10 +85,12 @@ fn a_request_beyond_the_admitted_state_is_refused_before_execution() {
     let cpu = Cpu;
     let file = toy_file();
     let tight = GraphPlan {
-        state: StatePlan::declared(2, 8, 4, 16, 16),
+        state: StatePlan::declared(2, 8, 4, 16, Term::known(0), 16),
         ..plan(&[F32_OP])
     };
     let graph = prepare(&cpu, &file.held, &file.view, &tight, &budget()).unwrap();
+    assert_eq!(graph.occupancy().total_bytes, 64 + 64 + 4 + 16 + 0 + 16);
+    assert!(file.held.bytes_read() > 0);
 
     let mut refused = Session::new(&graph);
     let error = refused.prefill(&[0, 1, 2]).unwrap_err();
@@ -170,8 +172,36 @@ fn an_uncovered_tensor_is_refused_naming_tensor_operators_and_fact() {
     assert!(error.to_string().contains("F16"));
 }
 
+/// A backend that answers `Host`: the default every existing implementor has.
+struct HostBackend;
+impl Backend for HostBackend {
+    fn matvec(&self, _weights: Matrix<'_>, _input: &[f32]) -> rustilio_engine::Result<Vec<f32>> {
+        unreachable!("a refused match must not execute")
+    }
+}
+
 #[test]
 fn a_tensor_with_no_operator_for_the_backend_is_refused() {
+    let cpu = Cpu;
+    let file = toy_file();
+    let host = GraphPlan {
+        backend: BackendKind::Host,
+        ..plan(&[F32_OP])
+    };
+    let error = refusal(prepare(&cpu, &file.held, &file.view, &host, &budget()));
+    assert!(matches!(
+        &error,
+        GraphError::Match(MatchError::Backend {
+            backend: BackendKind::Host,
+            ..
+        })
+    ));
+    assert!(error.to_string().contains("cpu"));
+    assert_eq!(file.held.bytes_read(), 0);
+}
+
+#[test]
+fn a_backend_of_another_kind_than_the_plan_is_refused() {
     let cpu = Cpu;
     let file = toy_file();
     let device = GraphPlan {
@@ -179,13 +209,62 @@ fn a_tensor_with_no_operator_for_the_backend_is_refused() {
         ..plan(&[F32_OP])
     };
     let error = refusal(prepare(&cpu, &file.held, &file.view, &device, &budget()));
+    let GraphError::Match(MatchError::Backend {
+        tensor, backend, ..
+    }) = &error
+    else {
+        panic!("unexpected error: {error}")
+    };
+    assert_eq!(tensor.as_str(), "bigram");
+    assert_eq!(*backend, BackendKind::Cpu);
+    assert!(error.to_string().contains("dense-f32"));
+    assert_eq!(file.held.bytes_read(), 0);
+
+    let host = GraphPlan {
+        backend: BackendKind::Host,
+        ..plan(&[F32_OP])
+    };
+    let error = refusal(prepare(
+        &HostBackend,
+        &file.held,
+        &file.view,
+        &host,
+        &budget(),
+    ));
     assert!(matches!(
-        error,
+        &error,
         GraphError::Match(MatchError::Backend {
-            backend: BackendKind::Device,
+            backend: BackendKind::Host,
             ..
         })
     ));
+    assert_eq!(file.held.bytes_read(), 0);
+}
+
+#[test]
+fn a_tensor_outside_every_operator_shape_is_refused() {
+    let cpu = Cpu;
+    let file = toy_file();
+    const TALL: OperatorCapability = OperatorCapability {
+        name: "tall-f32",
+        shapes: ShapeConstraint::Exact(&[8, 2]),
+        ..F32_OP
+    };
+    let error = refusal(prepare(
+        &cpu,
+        &file.held,
+        &file.view,
+        &plan(&[TALL]),
+        &budget(),
+    ));
+    let GraphError::Match(MatchError::Shape { tensor, shape, .. }) = &error else {
+        panic!("unexpected error: {error}")
+    };
+    assert_eq!(tensor.as_str(), "bigram");
+    assert_eq!(shape.as_slice(), &[4, 4]);
+    assert!(error.to_string().contains("shape [4x4]"));
+    assert!(error.to_string().contains("tall-f32"));
+    assert_eq!(file.held.bytes_read(), 0);
 }
 
 #[test]
@@ -226,7 +305,7 @@ fn an_over_budget_load_is_refused_before_reading_any_tensor_byte() {
 fn an_unknown_demand_term_is_refused_before_reading_any_tensor_byte() {
     let cpu = Cpu;
     let file = toy_file();
-    let mut state = StatePlan::declared(8, 8, 4, 16, 16);
+    let mut state = StatePlan::declared(8, 8, 4, 16, Term::known(0), 16);
     state.read_ahead = Term::Unknown("read-ahead window not declared");
     let unknown = GraphPlan {
         state,
