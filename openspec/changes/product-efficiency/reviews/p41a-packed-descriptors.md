@@ -8,6 +8,12 @@ The reviewer independently reconstructed the 648-byte fixture, verified SHA-256 
 
 The submitted successor adds this review record and final command outcomes only. It does not change Rust code, fixtures or task acceptance. The independent reviewer must inspect that exact submitted successor before acceptance; this note is not self-acceptance and does not mark any task complete.
 
+## Successor review and correction
+
+An independent Sonnet review of `33dd529df1c4336e83bf9f87ed5c76d0244817e2` returned **FAIL** because `specs/packed-operators/spec.md` still said no implementation or review existed, contradicting this note and the traceability links. The reviewer independently reproduced the fixture identity and ranges, found no code correctness defect, and verified that the successor changed no Rust code or task boxes. Its full findings are retained in the session workflow journal `wf_220e0ec2-89d`; that local journal is not a committed evidence path.
+
+The next revision corrects the closure to name the implementation and synthetic evidence, while preserving the real-pack/laptop NOT_RUN boundary. This is a new review row after an evidence correction, not a retry of an unchanged red result. Final independent review of that exact revision remains pending.
+
 Recorded coordinator results at the code revision:
 
 - Default tests: 226 passed, 0 failed.
