@@ -62,25 +62,18 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
         let mut logits = Vec::with_capacity(QWEN35_VOCAB as usize);
         for first in (0..QWEN35_VOCAB).step_by(ROW_TILE as usize) {
             let count = (QWEN35_VOCAB - first).min(ROW_TILE);
-            let scores = if self.span.kind() == crate::gguf::Kind::Q6K
-                && self.backend.supports_q6k_q8k()
-            {
-                let packed = self.span.read_packed_q6k_rows(
-                    source,
-                    u64::from(first),
-                    count,
-                )?;
-                self.backend.matvec_q6k_q8k(
-                    count,
-                    HIDDEN_WIDTH as u32,
-                    &packed,
-                    hidden,
-                )?
-            } else {
-                self.span
-                    .read_rows(source, u64::from(first), count)?
-                    .matvec(self.backend, hidden)?
-            };
+            let scores =
+                if self.span.kind() == crate::gguf::Kind::Q6K && self.backend.supports_q6k_q8k() {
+                    let packed = self
+                        .span
+                        .read_packed_q6k_rows(source, u64::from(first), count)?;
+                    self.backend
+                        .matvec_q6k_q8k(count, HIDDEN_WIDTH as u32, &packed, hidden)?
+                } else {
+                    self.span
+                        .read_rows(source, u64::from(first), count)?
+                        .matvec(self.backend, hidden)?
+                };
             if scores.len() != count as usize || scores.iter().any(|x| !x.is_finite()) {
                 return Err(Error::InvalidLogits);
             }

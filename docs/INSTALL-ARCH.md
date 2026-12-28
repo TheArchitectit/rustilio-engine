@@ -43,6 +43,9 @@ to run the engine; the installer must not attempt a live driver swap.
 For the GA107M laptop target, the measured fixture cell is 4 GiB VRAM and
 `sm_86`. That is a cell fact, not a claim that every model fits. The staged
 Qwen3.8 implementation currently accepts a context from 1 through 1024 tokens.
+Full-attention K/V is stored per request as Q4_0 blocks (32 values, 4-bit
+payloads and FP16 scales) and decoded into bounded FP32 attention workspace;
+recurrent state and that transient workspace are not Q4.
 
 ## 2. Source and rebuild identity
 
@@ -71,11 +74,16 @@ needed.
 Build the CUDA server through the required wrapper:
 
 ```sh
-python3 -B scripts/rebuild.py -- \
-  cargo build --locked --release --features cuda,local-chat-api
+python3 -B scripts/rebuild.py -- sh -c '
+  cargo build --locked --release --features cuda,local-chat-api &&
+  mkdir -p target/release &&
+  cp "$CARGO_TARGET_DIR/release/rustilio-engine" target/release/rustilio-engine
+'
 ```
 
-The resulting executable is `target/release/rustilio-engine`. Building does not
+The wrapper uses a unique temporary target directory and removes it after the
+run. This command copies the verified executable to
+`target/release/rustilio-engine` before that cleanup. Building does not
 initialize a GPU.
 
 ## 3. Model and tokenizer
@@ -144,6 +152,7 @@ target/release/rustilio-engine serve-qwen35 \
   8080 1024 0
 ```
 
+Startup reports `Qwen3.8 KV cache: Q4_0 (32-value blocks, FP16 scales)`.
 Wait for this readiness line before sending a request:
 
 ```text

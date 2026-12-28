@@ -180,7 +180,7 @@ impl<R> Qwen35GenerationSession<'_, '_, '_, R> {
         self.accepted.as_ref()?.recurrent_at(layer)
     }
 
-    pub fn kv_at(&self, layer: usize, pos: usize) -> Option<(&[f32], &[f32])> {
+    pub fn kv_at(&self, layer: usize, pos: usize) -> Option<(Vec<f32>, Vec<f32>)> {
         self.accepted.as_ref()?.kv_at(layer, pos)
     }
 }

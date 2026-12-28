@@ -122,9 +122,11 @@ impl Backend for Q8ActivationCpu {
             }
             let inverse_scale = -127.0 / signed_max;
             let scale = 1.0 / inverse_scale;
-            quantized.extend(block.iter().map(|&x| {
-                (inverse_scale * x).round().min(127.0) * scale
-            }));
+            quantized.extend(
+                block
+                    .iter()
+                    .map(|&x| (inverse_scale * x).round().min(127.0) * scale),
+            );
         }
         Cpu.matvec(weights, &quantized)
     }
@@ -140,13 +142,42 @@ fn diagnose_q8_activation_projection_gap() {
     let mut session = prepared.start_session().unwrap();
     let expected = oracle();
     for (name, token, reference, actual) in [
-        ("prompt", None, &expected[..QWEN35_VOCAB as usize], session.prefill(&PROMPT).unwrap()),
-        ("forced", Some(57590), &expected[QWEN35_VOCAB as usize..], Vec::new()),
+        (
+            "prompt",
+            None,
+            &expected[..QWEN35_VOCAB as usize],
+            session.prefill(&PROMPT).unwrap(),
+        ),
+        (
+            "forced",
+            Some(57590),
+            &expected[QWEN35_VOCAB as usize..],
+            Vec::new(),
+        ),
     ] {
-        let actual = if token.is_some() { session.decode(57590).unwrap() } else { actual };
-        let max = reference.iter().zip(&actual).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
-        let mean = reference.iter().zip(&actual).map(|(a, b)| (a - b).abs()).sum::<f32>() / reference.len() as f32;
-        eprintln!("Q8 activation diagnostic {name}: max_abs={max:.8e} mean_abs={mean:.8e} greedy={}", greedy_id(&actual, QWEN35_VOCAB).unwrap());
-        eprintln!("strict parity remains: {:?}", check_parity(reference, &actual, ATOL, RTOL));
+        let actual = if token.is_some() {
+            session.decode(57590).unwrap()
+        } else {
+            actual
+        };
+        let max = reference
+            .iter()
+            .zip(&actual)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0f32, f32::max);
+        let mean = reference
+            .iter()
+            .zip(&actual)
+            .map(|(a, b)| (a - b).abs())
+            .sum::<f32>()
+            / reference.len() as f32;
+        eprintln!(
+            "Q8 activation diagnostic {name}: max_abs={max:.8e} mean_abs={mean:.8e} greedy={}",
+            greedy_id(&actual, QWEN35_VOCAB).unwrap()
+        );
+        eprintln!(
+            "strict parity remains: {:?}",
+            check_parity(reference, &actual, ATOL, RTOL)
+        );
     }
 }

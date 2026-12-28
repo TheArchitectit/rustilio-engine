@@ -41,6 +41,8 @@ pub mod qwen35_generate;
 #[cfg(feature = "gguf")]
 pub mod qwen35_head;
 #[cfg(feature = "gguf")]
+mod qwen35_kv;
+#[cfg(feature = "gguf")]
 pub mod qwen35_operators;
 #[cfg(feature = "gguf")]
 pub mod qwen36;
@@ -146,7 +148,9 @@ pub trait Backend {
         input: &[f32],
     ) -> Result<Vec<f32>> {
         let _ = (rows, cols, packed, input);
-        Err(Error::Backend("backend has no Q6_K x Q8_K projection".into()))
+        Err(Error::Backend(
+            "backend has no Q6_K x Q8_K projection".into(),
+        ))
     }
 
     /// Bind a checked pipeline to this backend. Native device backends can

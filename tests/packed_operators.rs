@@ -5,7 +5,8 @@
 
 use rustilio_engine::artifact::{
     ArtifactAdapter, DType, GgufAdapter, HeldArtifact, IngestError, TensorBinding,
-    gguf::{PACKED_OPERATOR_CAPABILITIES, PackedIndex}, label_artifact,
+    gguf::{PACKED_OPERATOR_CAPABILITIES, PackedIndex},
+    label_artifact,
 };
 use std::io::Write;
 use tempfile::NamedTempFile;
@@ -159,15 +160,21 @@ fn unsupported_family_and_every_bad_budget_or_shape_fail_before_weight_reads() {
             required: 64
         })
     ));
-    assert!(operator
-        .decode_row(0, &mut packed[..209], &mut output, &mut scratch, 64)
-        .is_err());
-    assert!(operator
-        .decode_row(0, &mut packed, &mut output[..255], &mut scratch, 64)
-        .is_err());
-    assert!(operator
-        .decode_row(3, &mut packed, &mut output, &mut scratch, 64)
-        .is_err());
+    assert!(
+        operator
+            .decode_row(0, &mut packed[..209], &mut output, &mut scratch, 64)
+            .is_err()
+    );
+    assert!(
+        operator
+            .decode_row(0, &mut packed, &mut output[..255], &mut scratch, 64)
+            .is_err()
+    );
+    assert!(
+        operator
+            .decode_row(3, &mut packed, &mut output, &mut scratch, 64)
+            .is_err()
+    );
     assert_eq!(held.bytes_read(), before);
     assert!(output.iter().all(|value| value.is_nan()));
     assert_eq!(packed, [0; 210]);

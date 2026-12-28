@@ -340,7 +340,7 @@ impl BaseDecoderSession<'_, '_, '_> {
         }
     }
 
-    pub fn kv_at(&self, layer: usize, position: usize) -> Option<(&[f32], &[f32])> {
+    pub fn kv_at(&self, layer: usize, position: usize) -> Option<(Vec<f32>, Vec<f32>)> {
         match &self.layers.get(layer)?.mixer {
             MixerState::Attention(s) => s.kv_at(position),
             MixerState::Delta(_) => None,
@@ -385,13 +385,7 @@ impl BaseDecoderSession<'_, '_, '_> {
             &self.model.final_norm,
             self.model.epsilon,
         )?;
-        let output = finish(
-            source,
-            BaseDecoderOutput {
-                hidden,
-                layers,
-            },
-        )?;
+        let output = finish(source, BaseDecoderOutput { hidden, layers })?;
         for commit in pending {
             commit();
         }
