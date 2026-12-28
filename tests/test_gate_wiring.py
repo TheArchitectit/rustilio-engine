@@ -123,6 +123,13 @@ class GateWiring(unittest.TestCase):
         )
         # Full history for the slice ledger and the range/tree scanners.
         self.assertRegex(text, r"fetch-depth:\s*0")
+        # A tag or PR ref checks out detached; the job attaches the triggering
+        # ref so the wrapper's attached-branch binding holds on every event.
+        self.assertIn('git checkout -B "ci/$GITHUB_REF_NAME" "$GITHUB_SHA"', text)
+        # rebuild.py --ci refuses an unset RUSTUP_TOOLCHAIN; the job names the
+        # runner's active toolchain for it rather than relying on ambient env.
+        self.assertIn("rustup show active-toolchain", text)
+        self.assertIn("printf 'RUSTUP_TOOLCHAIN=%s", text)
         # Every CI job owns a fresh source clone; no shared or private path is
         # hardcoded, and the wrapper receives it explicitly.
         self.assertIn('source="$RUNNER_TEMP/upstream-source"', text)

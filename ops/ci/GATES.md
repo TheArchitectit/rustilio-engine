@@ -456,6 +456,29 @@ smaller in count than the 2026-12-27 baseline:
   content remediation or a pin downgrade (a gate weakening), so it stays open
   for the operator; it is not claimed green.
 
+## 2026-12-28: the two enrollment breaks behind the failure runs
+
+Two wiring breaks kept every `gates` run from reaching the suite after the
+`be97fd9` landing; they were found from the runs' own log lines, not assumed:
+
+- **Detached tag checkout.** `actions/checkout` attaches a branch on a branch
+  push but leaves a tag push (and a pull request ref) detached. `rebuild.py`
+  binds a run to an attached branch and re-queries it after the command, so the
+  `v0.1.0-alpha.34` run stopped at `FAIL: the engine checkout is a detached
+  HEAD` in five seconds. The job now attaches the triggering ref in its own
+  clone (`git checkout -B ci/$GITHUB_REF_NAME $GITHUB_SHA`); nothing is pushed.
+- **Unset `RUSTUP_TOOLCHAIN`.** On the branch run the same landing stopped at
+  `FAIL: CI requires an explicit RUSTUP_TOOLCHAIN matching the active
+  toolchain` — the runner no longer carries the fleet-image `ENV` for it. A new
+  step names the runner's active toolchain into the job environment; the
+  wrapper still refuses a mismatch and still requires the live stable release
+  with every compiler commit. Nothing is installed.
+
+`--ci` is explicit in the step and the `CI` environment variable no longer
+selects it (`d8054f5`), so the job means what the command line says.
+`tests/test_gate_wiring.py` guards both steps. A green workflow is still not
+gate proof: the next run's `gate-report:` lines are the evidence.
+
 ## Proof-gate disposition (tracked debt, never a green)
 
 Current ledger state (`dac96ae`, 2026-12-27): **36/62 requirements PROVEN**

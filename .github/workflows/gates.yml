@@ -52,6 +52,15 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      # A tag push (and a pull request ref) leaves the checkout detached, and
+      # rebuild.py binds a run to the repository root, a clean tree, an
+      # attached branch and HEAD, then re-queries all of it after the command.
+      # A run that cannot be re-bound to the same branch is refused, so a tag
+      # run would never reach the gates. Attach the triggering ref inside this
+      # job's own clone; nothing is pushed from it.
+      - name: Attach the triggering ref
+        run: git checkout -B "ci/$GITHUB_REF_NAME" "$GITHUB_SHA"
+
       # Each job gets its own clean full upstream source clone outside the
       # engine tree. The configured URL is validated by rebuild.py against the
       # canonical upstream; no shared checkout or private host path is stored
@@ -92,6 +101,25 @@ jobs:
 
       - name: python test floors
         run: python3 -B tests/gen_floors.py
+
+      # rebuild.py --ci runs no rustup update and refuses an unset
+      # RUSTUP_TOOLCHAIN before probing, because an ambient value is the one
+      # thing that could silently select a second installed compiler. The job
+      # names the runner's active toolchain here, from the same rustup the
+      # probe reads; the wrapper still proves that name is the active one and
+      # that it equals the live stable release, rustc, Cargo, rustfmt and
+      # Clippy commits included, or fails closed. Nothing is installed.
+      - name: Name the runner toolchain
+        run: |
+          toolchain=$(rustup show active-toolchain | awk '{print $1}')
+          case $toolchain in
+            *[!A-Za-z0-9._-]* | "")
+              printf 'gate-report: runner-toolchain NOT_RUN — rustup named no exact toolchain\n' >&2
+              exit 2
+              ;;
+          esac
+          printf 'RUSTUP_TOOLCHAIN=%s\n' "$toolchain" >> "$GITHUB_ENV"
+          printf 'runner toolchain: %s\n' "$toolchain"
 
       # The guarded run: rebuild.py --ci verifies the preinstalled toolchain
       # (RUSTUP_TOOLCHAIN, no installs, no update), records the engine HEAD and

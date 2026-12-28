@@ -36,7 +36,7 @@ exits nonzero; the child's own status is returned only after the identity and
 engine checks pass.
 
 Local runs execute `rustup update stable --no-self-update` before probing. In
-CI (`--ci`, or a truthy `CI` variable) nothing is installed: an explicitly set
+CI (`--ci`; the environment never selects it) nothing is installed: an explicitly set
 `RUSTUP_TOOLCHAIN` must name the active preinstalled toolchain and match the
 live stable release exactly. A missing source, a failed live query, drift, or a
 mismatch is fail closed. Exit 0 is a verified run with a zero-status child;
