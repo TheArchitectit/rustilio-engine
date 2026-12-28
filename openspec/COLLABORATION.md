@@ -100,6 +100,10 @@ Because every commit names the previous tip, the history can only grow. The
 replay gate refuses a rewritten event log, a merge commit in the ledger, an
 event that does not match its file, and a hand-edited ref.
 
+The old ledger branch had a hosting-service rule against force-push and
+deletion. Branch rules do not cover this ref, so that protection now comes
+from the tools and the replay gate. Never force-push or delete the ref.
+
 ### How to read it
 
 A clone does not fetch this ref, so fetch it by name first:
@@ -126,7 +130,7 @@ prints one line, `gate-report: claim-ledger OK` or `FAIL`, and exits 0, 1 or
 | `proposed` | Open. It may be claimed when its slice is proposed, its package is active and every dependency is accepted | The start; also `release` or `reopen` |
 | `claimed` | One session holds it on a dated `work/` branch | `checkout` |
 | `in_review` | Work is submitted at an exact commit for independent review | `check-in` |
-| `blocked` | A claim is stopped with a named blocker, an owner role and an expiry | `block` |
+| `blocked` | A claim is stopped with a recorded reason that names the blocker | `block` |
 | `accepted` | A reviewer who did not write the work accepted that exact commit | `accept` |
 
 A partition may hold only one holder at a time. The writer submits and never

@@ -125,7 +125,7 @@ Live claim state is on the generated boards in the claim ledger, the ref `refs/c
 
 ## Build with us: humans and agents
 
-RUSTILIO is built so that a person or a coding agent can pick up one bounded piece of work, prove it, and have someone else check it. The roadmap is divided into **slices**, and each slice into smaller **partitions**. The partition is the piece you pick up.
+RUSTILIO is built so that a person or a coding agent can pick up one bounded piece of work, prove it, and have someone else check it. The roadmap is divided into **slices**, and larger slices into smaller **partitions**. The partition is the piece you pick up.
 
 <p align="center">
   <img src="docs/assets/slice-loop.svg" alt="How a slice reaches main: specify, claim, build and gate, independent review, land, audit. A review can reject work with reasons, and it goes back to be fixed and resubmitted." width="100%">
@@ -158,7 +158,7 @@ Session names in the claim ledger are audit labels, not verified identities.
 | `proposed` | Open. It can be claimed once its slice is open, its package is active and its dependencies are accepted. |
 | `claimed` | One session holds it and works on a dated `work/` branch. |
 | `in_review` | The work is submitted at one exact commit for independent review. |
-| `blocked` | The claim is stopped with a named blocker, an owner and an expiry. |
+| `blocked` | The claim is stopped with a recorded reason that names the blocker. |
 | `accepted` | A reviewer who did not write the work accepted that exact commit. |
 
 Only one session holds a partition at a time. A rejection sends it back to `claimed` and stays on the record with its reason. A slice is never claimed: when every one of its partitions is accepted, the slice reads accepted.
@@ -170,6 +170,7 @@ Claim state lives on one git ref, `refs/claims/ledger`. A ref is a name that poi
 - **What it holds:** one event file per partition and two generated boards, `BOARD.md` for slices and `PARTITIONS.md` for partitions. No code.
 - **How it grows:** every write appends one commit to the latest tip and is pushed without force. If two writers race, one wins and the other re-reads the ledger and retries.
 - **How it is checked:** each write is confirmed by reading the remote ref back, and a replay gate refuses a rewritten history or a hand-edited ref.
+- **What GitHub does not enforce:** the old ledger branch had a hosting-service rule against force-push and deletion. Branch rules do not cover this ref, so that protection now comes from the tools and the replay gate. Never force-push or delete the ref.
 
 A clone does not fetch this ref, so read it by name:
 
