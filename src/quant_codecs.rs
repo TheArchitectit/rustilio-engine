@@ -85,7 +85,7 @@ fn u16_at(block: &[u8], offset: usize) -> u16 {
 
 /// IEEE binary16 to binary32, matching `GGML_FP16_TO_FP32` for the finite and
 /// non-finite cases the codec blocks can carry.
-fn f16_to_f32(bits: u16) -> f32 {
+pub(crate) fn f16_to_f32(bits: u16) -> f32 {
     let sign = if bits & 0x8000 != 0 { -1.0 } else { 1.0 };
     let exponent = (bits >> 10) & 0x1f;
     let mantissa = bits & 0x03ff;
