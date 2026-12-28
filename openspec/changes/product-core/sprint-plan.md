@@ -19,7 +19,7 @@ Effort is relative sizing, not a schedule. Owner and reviewer are roles; a named
 5. P1.2b follows P1.2a; the oracle needs the immutable/request state split, and the second graph reuses it.
 6. P2 waits for P1.2 plus the admission contract; it inherits state isolation and bounds rather than re-deriving them.
 
-P1.2 is blocked on the parent decision D-LI-02 (ratify Qwen4 as the primary daily target and Muse or Inkling as the second graph). Both P1.2a and P1.2b carry D-LI-02 as a blocking parent, and no contrast graph is selected until D-LI-02 is ruled.
+P1.2 carried the parent decision D-LI-02. On 2026-12-28 the owner phased it (see [`../product-evidence/decisions.md`](../product-evidence/decisions.md) section 9): Phase 1 builds the runtime around the owned Qwen3.8 2B Q6_K graph; the Qwen4 daily primary and the Muse or Inkling second graph are later phases, not selected now. The D-LI-02 blocker is retired by that record; P1.2a and P1.2b still require the exact artifact identity and their normal entry dependencies.
 
 ## Stops and rollback
 - Stop at any unapproved model read, full-file acquisition, device action or live run; record `NOT_RUN` with the blocker and never substitute a header for a measurement.
