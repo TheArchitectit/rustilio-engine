@@ -23,11 +23,12 @@ mod mini;
 use mini::MiniFile;
 #[cfg(feature = "gguf")]
 use mini::{BlockKind, Edit, MiniSpec, Placed};
+#[cfg(feature = "gguf")]
 use rustilio_engine::artifact::DType;
 use rustilio_engine::graph_state::executors::qwen35;
-use rustilio_engine::graph_state::{
-    BackendKind, Budget, GraphError, Kernel, MatchError, PreparedGraph, Term, Tier, prepare,
-};
+#[cfg(not(feature = "gguf"))]
+use rustilio_engine::graph_state::{BackendKind, Kernel, MatchError};
+use rustilio_engine::graph_state::{Budget, GraphError, PreparedGraph, Term, Tier, prepare};
 #[cfg(feature = "gguf")]
 use rustilio_engine::graph_state::{FamilyError, FamilyId, FamilyTerms, Session};
 use rustilio_engine::{Cpu, ModelSpec};
