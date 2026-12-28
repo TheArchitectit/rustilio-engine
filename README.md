@@ -172,11 +172,11 @@ historical `scripts/nvdriver/` harnesses from that tag or its research parent:
 even dry runs can probe the host and GPU. Use current `main`, where the scripts
 only report `NOT_RUN HOLD`. The stable Clippy fix also follows the tag.
 
-## Latest alpha: v0.1.0-alpha.30
+## Latest alpha: v0.1.0-alpha.31
 
-Changed: Correct the Qwen3.8 work from alpha.29. Restore the default-feature build (the chat server had called a `gguf`-gated kernel ungated, so `cargo test --locked` could not compile), fix a real Q4_0 K/V decode-order defect (dequantize interleaved the low and high nibble halves that quantization packs separately, reordering every decoded row), and resolve the clippy `-D warnings` findings across the library and the Qwen3.8 test targets. Record the packed-operator result at the final submitted revision. No operator arithmetic changed; real HTTP generation and strict full-vector parity remain unaccepted.
+Changed: Record the first real endpoint response — in the isolated single-GPU guest the engine served Qwen3.8 2B Q6_K and answered one bounded chat request with non-empty content after `CUDA parity PASS` — and repair the evidence infrastructure: the openspec proof ledger is regenerated so every bound source hash matches the tree, and the product-efficiency provenance citations and manifest row are complete.
 
-Verify: The cadence tag closes this window under the standing authorization; run the tagged `python3 -B scripts/check-release.py` postcheck and require `count=0 latest=v0.1.0-alpha.30`. The independent AIGGP suite and independent review are reported separately. Compilation, fixtures and this release record establish no real-model GPU or endpoint claim.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.31`. The endpoint result is one request on the qualification cell, not a speed, quality or full-vector-parity claim.
 
 ## Release history
 
