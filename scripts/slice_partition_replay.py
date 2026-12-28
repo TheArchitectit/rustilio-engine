@@ -45,14 +45,20 @@ def live_scope_error(store, event, pt=None, sid=None, at_claim=False):
     return None
 
 
-def derived_parents(reg, parts, states):
-    """A slice's state from its partitions, for replay-time eligibility."""
+def derived_parents(reg, parts, states, replayed):
+    """A slice's state from its partitions, for replay-time eligibility.
+
+    `replayed` holds the slice-level state as replayed so far, so a slice the
+    archived slice-level events end in accepted stays accepted here too.
+    """
     out = {}
     for sid, row in reg.items():
         state = ledger.baseline(row)
         mine = [pt for pt in parts if parts[pt]["slice"] == sid]
         base = (row.get("baseline") or {}).get("state", "proposed")
-        if base == "accepted" or (mine and all(states[pt]["state"] == "accepted" for pt in mine)):
+        archived = replayed.get(sid, {}).get("state", "proposed")
+        if (base == "accepted" or archived == "accepted"
+                or (mine and all(states[pt]["state"] == "accepted" for pt in mine))):
             state["state"] = "accepted"
         out[sid] = state
     return out
@@ -60,7 +66,7 @@ def derived_parents(reg, parts, states):
 
 def _replay(st, event, parents, reg, disp, parts, states, findings, pt):
     if event.get("type") == "claim" and pt in parts:
-        parents = derived_parents(reg, parts, states)
+        parents = derived_parents(reg, parts, states, parents)
         if not eligible(reg, parts, disp, parents, states, pt):
             sid = parts[pt]["slice"]
             reasons = []
@@ -221,7 +227,7 @@ def check(store):
                                 findings.append(error)
                         if event["type"] == "release":
                             partition_scopes.pop(key, None)
-        derived = derived_parents(reg, parts, states)
+        derived = derived_parents(reg, parts, states, parents)
         for pt, p in parts.items():
             state, sid = states[pt], p["slice"]
             if state["state"] in ("claimed", "in_review", "blocked") and pt in partition_scopes:

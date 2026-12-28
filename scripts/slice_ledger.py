@@ -67,11 +67,12 @@ class Ledger:
 
     # ---------- reading ----------
     def fetch(self):
-        # Elide the claim ref: a clone does not fetch it by default, and an
-        # absent claim ref is normal before init, so this fetch may be a no-op.
+        # The branches are fetched on their own: a missing claim ref must not
+        # leave them stale. A clone does not fetch the claim ref, and an absent
+        # claim ref is normal before init, so that fetch may be a no-op.
         git("fetch", "--quiet", self.remote,
-            "+refs/heads/*:refs/remotes/%s/*" % self.remote,
-            "+%s:%s" % (REF, REF), ok=False)
+            "+refs/heads/*:refs/remotes/%s/*" % self.remote)
+        git("fetch", "--quiet", self.remote, "+%s:%s" % (REF, REF), ok=False)
 
     def tip(self):
         out = git("ls-remote", self.remote, REF).stdout.split()
