@@ -19,8 +19,8 @@ from pathlib import Path
 REQ = re.compile(r"^###\s+Requirement:\s*(.+?)\s*$", re.M)
 SCEN = re.compile(r"^####\s+Scenario:\s*(.+?)\s*$", re.M)
 ADDED = re.compile(r"^##\s+ADDED Requirements\s*$", re.M)
-CHILD = re.compile(r"^##\s+(P\d\.\d[ab])\b", re.M)
-CHILD_ANY = re.compile(r"P\d\.\d[ab]")
+CHILD = re.compile(r"^##\s+(P\d\.\d[a-z])\b", re.M)
+CHILD_ANY = re.compile(r"P\d\.\d[a-z]")
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 CHECKED = re.compile(r"^[ \t]*-\s*\[[xX]\]", re.M)
 OPEN = re.compile(r"^[ \t]*-\s*\[\s\]", re.M)
@@ -140,7 +140,7 @@ def _check_links(change_dir, rel, text, add):
 def _check_foreign(root, cid, add):
     """Resolve a cross-package child ref against the expected sibling brief."""
     where = "traceability.md"
-    m = re.match(r"P(\d)\.(\d)[ab]$", cid)
+    m = re.match(r"P(\d)\.(\d)[a-z]$", cid)
     peer = next((s for s in PLAN.values()
                  if s.phase is not None and m and s.phase == int(m.group(1))), None)
     if peer is None or not 1 <= int(m.group(2)) <= len(peer.sprints):
@@ -235,9 +235,10 @@ def validate_change(change_dir, spec):
         docs[rel] = text
         ids = CHILD.findall(text)
         if spec.phase is not None and not ids:
-            add("error", "SPRINT_NO_CHILD", rel, "no '## Pn.Na/b' child headings")
+            add("error", "SPRINT_NO_CHILD", rel, "no '## Pn.N<letter>' child headings")
         for cid in ids:
-            if spec.phase is not None and cid not in {f"P{spec.phase}.{i}a", f"P{spec.phase}.{i}b"}:
+            if spec.phase is not None and re.fullmatch(
+                    rf"P{spec.phase}\.{i}[a-z]", cid) is None:
                 add("error", "UNEXPECTED_CHILD", rel, f"child {cid} does not belong in this brief")
             if cid in defined:
                 add("error", "DUP_CHILD", rel, f"child {cid} already defined in {defined[cid]}")
