@@ -7,8 +7,8 @@
 mod fixtures;
 
 use fixtures::{
-    BIGRAM, EOS, F32_OP, Q6K_OP, VOCAB, budget, f32_bytes, graph_file, plan, prepare_toy,
-    model_terms, q6k_block, toy_file,
+    BIGRAM, EOS, F32_OP, Q6K_OP, VOCAB, budget, f32_bytes, graph_file, model_terms, plan,
+    prepare_toy, q6k_block, toy_file,
 };
 use rustilio_engine::artifact::DType;
 use rustilio_engine::graph_state::{
@@ -384,12 +384,7 @@ fn a_plan_that_leaves_a_model_term_undeclared_is_refused() {
 #[test]
 fn an_operator_bound_to_a_kernel_for_another_dtype_covers_nothing() {
     let cpu = Cpu;
-    let file = graph_file(vec![(
-        "block",
-        DType::Q6K,
-        vec![1, 256],
-        q6k_block(),
-    )]);
+    let file = graph_file(vec![("block", DType::Q6K, vec![1, 256], q6k_block())]);
     // The declaration names Q6_K but binds the kernel that consumes F32.
     const MIXED_UP: OperatorCapability = OperatorCapability {
         name: "mixed-up",
