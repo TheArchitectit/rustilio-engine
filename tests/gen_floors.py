@@ -26,7 +26,7 @@ FLOORS = REPO / "tests" / "expected-counts.json"
 
 
 def run_suite(name):
-    """Run one suite; returns (count, returncode, summary_line)."""
+    """Run one suite; returns (count, returncode, summary_line, tail)."""
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join([str(REPO / "tests"), str(REPO)])
     p = subprocess.run([sys.executable, "-m", "unittest", "tests.%s" % name],
@@ -35,7 +35,7 @@ def run_suite(name):
     tail = out.strip().splitlines()
     summary = tail[-1] if tail else "no output"
     m = re.search(r"Ran (\d+) tests?", out)
-    return (int(m.group(1)) if m else 0), p.returncode, summary
+    return (int(m.group(1)) if m else 0), p.returncode, summary, tail
 
 
 def main(argv=None):
@@ -46,11 +46,15 @@ def main(argv=None):
     doc = json.loads(FLOORS.read_text(encoding="utf-8"))
     counts, failed = {}, 0
     for name in sorted(doc):
-        count, rc, summary = run_suite(name)
+        count, rc, summary, tail = run_suite(name)
         counts[name] = count
         floor = doc[name]
         if rc != 0:
             print("test-floor: FAIL %s — %s" % (name, summary))
+            # a failing suite must say why in the same log, not only in a
+            # discarded capture. Bounded so an error dump cannot flood CI.
+            for line in tail[-40:]:
+                print("test-floor:   | " + line)
             failed += 1
         elif count < floor:
             print("test-floor: FAIL %s — %d collected < floor %d"
