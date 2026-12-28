@@ -10,7 +10,11 @@ Exit codes: 0 ok | 1 refused or gate FAIL | 2 usage | 3 gate NOT_RUN
             10 already held | 11 dependency or blocker unmet
             12 remote unreachable or push refused (fail closed) | 13 lost race
 """
+# spec: collab-release-01
 import argparse, datetime, json, os, random, signal, subprocess, sys, tempfile, time, uuid
+
+# Keep this executable and its imported form on one module/exception identity.
+sys.modules.setdefault("slice_ledger", sys.modules[__name__])
 
 VERSION = "slice-ledger/v1"
 BRANCH = "slice-ledger"
@@ -39,6 +43,14 @@ def git(*args, data=None, env=None, ok=True):
     if ok and p.returncode:
         raise Refused(12, "git %s failed: %s" % (args[0], p.stderr.strip()[:300]))
     return p
+
+
+def verify_push(remote, branch, commit):
+    """Verify the authoritative ref immediately after every ledger write."""
+    observed = git("ls-remote", "--heads", remote, "refs/heads/" + branch).stdout.split()
+    if observed != [commit, "refs/heads/" + branch]:
+        raise Refused(13, "remote ledger ref did not retain the pushed revision; re-read status")
+    return commit
 
 
 class Ledger:
@@ -124,6 +136,7 @@ class Ledger:
             commit = self.write(tip, reg, key, event, "%s %s by %s" % (event["type"], key, event["agent"]))
             p = git("push", "--quiet", self.remote, "%s:refs/heads/%s" % (commit, BRANCH), ok=False)
             if not p.returncode:
+                verify_push(self.remote, BRANCH, commit)
                 return key, event
             moved = moved or self.tip() != tip
             time.sleep(random.uniform(0.2, 1.5))
@@ -136,14 +149,15 @@ def baseline(r):
     b = r.get("baseline") or {}
     return {"state": b.get("state", "proposed"), "holder": None, "claim": None, "job": None,
             "since": None, "last": None, "commit": b.get("commit"), "prior": None,
-            "evidence": b.get("evidence", []), "note": b.get("note")}
+            "evidence": b.get("evidence", []), "note": b.get("note"),
+            "blocked_reason": b.get("blocked_reason")}
 
 
 def age_hours(stamp, at):
     return (at - datetime.datetime.strptime(stamp, FMT)).total_seconds() / 3600.0
 
 
-def apply_event(st, e):
+def apply_event(st, e, part=None):
     """The whole state machine. Raises on any illegal transition."""
     t, s = e["type"], st["state"]
     mine = e.get("claim") == st["claim"]
@@ -155,7 +169,8 @@ def apply_event(st, e):
     if t == "claim":
         if s != "proposed":
             raise Refused(10, "%s is %s, held by %s (job %s)" % (e["slice"], s, st["holder"], st["job"]))
-        st.update(state="claimed", holder=e["agent"], claim=e["claim"], job=e.get("job"), since=e["ts"])
+        st.update(state="claimed", holder=e["agent"], claim=e["claim"], job=e.get("job"),
+                  since=e["ts"], blocked_reason=None)
     elif t == "heartbeat":
         need(s in ("claimed", "blocked") and mine, "not your live claim")
     elif t == "submit":
@@ -166,6 +181,9 @@ def apply_event(st, e):
         need(s == "in_review", "not in review")
         need(e["agent"] != st["holder"], "reviewer must differ from holder")
         need(e.get("note"), "needs reviewer note")
+        need(not any(run["worker"] == e["agent"] and run["parent_claim"] == st["claim"]
+                     for run in st.get("sessions", {}).values()), "reviewer participated in the claim")
+        need(e.get("commit") == st["commit"], "accepted commit differs from submitted commit")
         st.update(state="accepted", note=e["note"], commit=e["commit"])
     elif t == "reject":
         need(s == "in_review", "not in review")
@@ -174,20 +192,26 @@ def apply_event(st, e):
     elif t == "block":
         need(s in ("claimed", "in_review") and mine, "not your live claim")
         need(e.get("reason"), "needs a named blocker, owner and expiry")
-        st.update(state="blocked", prior=s)
+        st.update(state="blocked", prior=s, blocked_reason=e["reason"])
     elif t == "unblock":
         need(s == "blocked" and mine, "not your blocked claim")
-        st.update(state=st["prior"])
+        st.update(state=st["prior"], blocked_reason=None)
     elif t == "release":
+        need(not any(run["state"] == "active" and run["parent_claim"] == st["claim"]
+                     for run in st.get("sessions", {}).values()),
+             "close active work sessions before release")
         need(s in ("claimed", "blocked"), "nothing to release")
         if not mine:
             need(age_hours(st["last"], datetime.datetime.strptime(e["ts"], FMT)) >= STALE_HOURS,
                  "not yours and not stale")
         need(e.get("reason"), "needs a reason")
-        st.update(state="proposed", holder=None, claim=None, job=None, since=None)
+        st.update(state="proposed", holder=None, claim=None, job=None, since=None, blocked_reason=None)
     elif t == "reopen":
         need(s == "accepted" and e.get("reason"), "needs an accepted slice and a reason")
-        st.update(state="proposed", holder=None, claim=None, job=None, since=None, commit=None)
+        st.update(state="proposed", holder=None, claim=None, job=None, since=None, commit=None,
+                  blocked_reason=None)
+    elif t.startswith("session-"):
+        load_sibling("slice_session_state").apply(st, e, part)
     else:
         raise Refused(1, "unknown event %s" % t)
     st["last"] = e["ts"]
@@ -218,6 +242,8 @@ def board(reg, states):
     for k, r in reg.items():
         st = states[k]
         wait = ", ".join(unmet(reg, states, k)) if st["state"] == "proposed" else ""
+        if st["state"] == "blocked":
+            wait = st.get("blocked_reason") or ""
         rows.append("| %s | %s | %s | %s | %s | %s | %s |" % (
             k, r.get("alias", ""), st["state"], st["holder"] or "", st["job"] or "", st["since"] or "", wait))
     return "\n".join(rows) + "\n"
@@ -258,107 +284,48 @@ def ev(a, key, type_, **extra):
     return e
 
 
+def load_sibling(name):
+    """Load a named sibling without trusting the caller's Python import path."""
+    if name in sys.modules:
+        return sys.modules[name]
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().with_name(name + ".py")
+    if path.is_file():
+        spec = importlib.util.spec_from_file_location(name, str(path))
+        module = importlib.util.module_from_spec(spec)
+    else:
+        import types
+        text = git("show", "origin/main:scripts/%s.py" % name).stdout
+        module = types.ModuleType(name)
+        module.__file__ = "origin/main:scripts/%s.py" % name
+    sys.modules[name] = module
+    try:
+        if path.is_file():
+            spec.loader.exec_module(module)
+        else:
+            exec(compile(text, module.__file__, "exec"), module.__dict__)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+    return module
+
+
+def _route():
+    # This bootstrap must also work when v1 itself was piped on stdin.
+    return load_sibling("slice_bridge").load("slice_routing")
+
+
 def do_claim(led, a):
-    cid = uuid.uuid4().hex[:12]
-
-    def build(st, states, reg, key):
-        if st["state"] != "proposed":
-            raise Refused(10, line(reg, states, key))
-        missing = unmet(reg, states, key)
-        if missing:
-            raise Refused(11, "%s blocked, waiting on %s" % (key, ", ".join(missing)))
-        return ev(a, key, "claim", claim=cid, operator=a.operator, job=a.job)
-
-    key, _ = led.transact(a.slice, build)
-    with open(handle_path(key), "w") as f:
-        f.write(cid)
-    return key, cid
+    return _route().claim(led, a)
 
 
 def change(led, a, type_, **extra):
-    def build(st, states, reg, key):
-        fields = dict(extra, claim=my_claim(a, key))
-        if type_ in ("accept", "reject", "reopen"):
-            fields.pop("claim")
-        if type_ in ("submit", "accept"):
-            sha = git("rev-parse", "--verify", (fields.get("commit") or "HEAD") + "^{commit}").stdout.strip()
-            fields["commit"] = sha
-            where = "%s/%s" % (led.remote, reg[key].get("integration", led.default))
-            if type_ == "submit" and not git("branch", "-r", "--contains", sha).stdout.strip():
-                raise Refused(1, "commit %s is not pushed" % sha[:8])
-            if type_ == "accept":
-                if git("merge-base", "--is-ancestor", sha, where, ok=False).returncode:
-                    raise Refused(1, "commit %s is not on %s yet" % (sha[:8], where))
-                for path in [fields.get("note")] + st["evidence"]:
-                    if not path or git("cat-file", "-e", "%s:%s" % (sha, path), ok=False).returncode:
-                        raise Refused(1, "%s does not exist at %s" % (path, sha[:8]))
-        return ev(a, key, type_, **fields)
-
-    return led.transact(a.slice, build)
-
-
-def handed_in(led, key, cid):
-    """True once the job itself has submitted the slice under this claim."""
-    led.fetch()
-    st = led.states(led.tip(), led.registry())[key]
-    return st["claim"] == cid and st["state"] in ("in_review", "accepted")
+    return _route().change(led, a, type_, **extra)
 
 
 def do_run(led, a):
-    """Claim, run a command under the claim, then release or submit. For cron jobs."""
-    cmd = a.cmd[1:] if a.cmd[:1] == ["--"] else a.cmd
-    if not cmd:
-        raise Refused(2, "run needs: -- command ...")
-    try:
-        key, cid = do_claim(led, a)
-    except Refused as exc:
-        print("SLICE %s job=%s NOT STARTED (exit %d): %s" % (a.slice, a.job, exc.code, exc))
-        return exc.code
-    a.slice, a.claim = key, cid
-    log = a.log or os.path.join(tempfile.gettempdir(), "slice-%s-%s.log" % (key, cid))
-
-    def stop(signum, frame):
-        raise KeyboardInterrupt
-
-    signal.signal(signal.SIGTERM, stop)
-    rc, why, child = 1, "wrapper interrupted", None
-    try:
-        with open(log, "a") as out:
-            child = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, preexec_fn=os.setpgrp,
-                                     env=dict(os.environ, SLICE_ID=key, SLICE_CLAIM=cid, SLICE_AGENT=a.agent))
-            beat, submitted = time.time(), False
-            while child.poll() is None:
-                time.sleep(1)
-                if not submitted and time.time() - beat >= a.heartbeat_minutes * 60:
-                    beat = time.time()
-                    try:
-                        change(led, a, "heartbeat")
-                    except Refused as exc:
-                        if exc.code == 1:
-                            submitted = handed_in(led, key, cid)
-                            if not submitted:      # released or taken: stop working
-                                raise
-                        print("heartbeat not sent: %s" % exc, file=sys.stderr)
-        rc, why = child.returncode, "command exit %d" % child.returncode
-    except KeyboardInterrupt:
-        rc = 143
-    except Refused as exc:
-        rc, why = exc.code, "claim lost: %s" % exc
-    finally:
-        if child and child.poll() is None:
-            os.killpg(child.pid, signal.SIGKILL)
-    try:
-        if handed_in(led, key, cid):
-            pass
-        elif rc == 0 and a.on_success == "submit":
-            change(led, a, "submit", commit="HEAD", evidence=a.evidence)
-        else:
-            change(led, a, "release", reason="job %s: %s" % (a.job, why))
-    except Refused as exc:
-        print("SLICE %s job=%s: work ended (%s) but ledger update FAILED: %s. Log: %s" % (key, a.job, why, exc, log))
-        return rc or exc.code
-    print("NO_REPLY" if rc == 0 else "SLICE %s job=%s FAILED: %s. Claim released. Log: %s" % (key, a.job, why, log))
-    return rc
+    return _route().run(led, a)
 
 
 def check(led):
@@ -449,7 +416,7 @@ def main(argv=None):
             p.add_argument("--operator")
             p.add_argument("--job", required=name == "run")
         if name in ("submit", "accept"):
-            p.add_argument("--commit", default="HEAD")
+            p.add_argument("--commit")
         if name in ("submit", "run"):
             p.add_argument("--evidence", nargs="+", required=name == "submit")
         if name == "accept":
@@ -484,6 +451,7 @@ def main(argv=None):
                 return 0
             commit = led.write(None, reg, None, None, "init slice ledger")
             git("push", "--quiet", led.remote, "%s:refs/heads/%s" % (commit, BRANCH))
+            verify_push(led.remote, BRANCH, commit)
             print("ledger initialised")
         elif c in ("status", "board", "next"):
             led.fetch()
@@ -492,7 +460,7 @@ def main(argv=None):
                 raise Refused(3 if reg is None else 12, "no registry" if reg is None else "no ledger")
             states = led.states(tip, reg)
             if c == "next":
-                print("\n".join(line(reg, states, k) for k in ready(reg, states)) or "nothing is claimable")
+                print(_route().next_units(led, a))
             elif a.json:
                 keys = [resolve(reg, a.slice)] if a.slice else list(reg)
                 print(json.dumps({k: dict(states[k], alias=reg[k].get("alias")) for k in keys}, indent=2))
