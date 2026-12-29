@@ -52,7 +52,7 @@ accumulator, not reuse of the decode, is what this scalar decoder needs.
 | 64 words, 8 tokens | 6.8 s | 3.2 s |
 | 512 words, 1 token | 47.3 s | 23.5 s |
 | 512 words, 64 tokens | 51.5 s | 26.4 s |
-| 2048 words, 1 token | 243 s | 118.7 s |
+| 2048 words, 1 token | 243 s | 116.3 s |
 
 The attribution splits the window's own before state:
 

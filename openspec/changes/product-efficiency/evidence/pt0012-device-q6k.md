@@ -29,7 +29,7 @@ the laptop's RTX 3050 Ti, Q4_0 KV, context 32768.
 | --- | --- | --- |
 | 32-token answer on a tiny prompt | 45.8 s | 3.4 s |
 | 512 words, 1 token | 47.3 s | 23.5 s |
-| 2048 words, 1 token | 243 s | 118.7 s |
+| 2048 words, 1 token | 243 s | 116.3 s |
 | KV A/B, 2048 words, 1 token (Q4_0 / Q8_0 / F16) | — | 116.3 / 148.9 / 220.2 s |
 
 The attribution that names the cause: before the head fix, one decoded token
