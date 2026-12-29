@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-29T18:25:19Z",
+ "generated": "2026-12-29T20:32:48Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -432,7 +432,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/anthropic.rs",
-      "sha256": "051ec0db466e9899fe69b329774879f6acbf440c60943af5299f38c1ddc8f316",
+      "sha256": "b6f00adba99a7ebd224faa7cc18227a7dc23cdc29c8dd27217b67de5b7d86eeb",
       "lines": [
        1
       ]
@@ -1274,7 +1274,7 @@
     "sources": [
      {
       "path": "src/graph_state/executors/qwen35.rs",
-      "sha256": "f33e318a6922c6b4a2014d56a0da681d062e3c09d644587ca57d14514d093b46",
+      "sha256": "5e78e7576282193d58647a41de7d4b62899a963b852e04ba966341b22b4a506f",
       "lines": [
        1
       ]
@@ -1328,7 +1328,7 @@
      },
      {
       "path": "src/graph_state/session.rs",
-      "sha256": "03994229838897201331de4d63659e1bf39537950c070a8bc277c06086c5a05f",
+      "sha256": "8596d3e149f57b54a612a01ffd928cce271e6d96e9258c0d21dd7ddca39e45d7",
       "lines": [
        1
       ]
@@ -1702,7 +1702,7 @@
     "sources": [
      {
       "path": "src/gguf.rs",
-      "sha256": "3d081c74c4ec900fbe3a3d3fe40b3d672dd56631c418a87c50a99acf614d4819",
+      "sha256": "9b72ed43a5816bb72bfb2595b36702469c24cfbd6f174a8038051b7d275670d6",
       "lines": [
        1
       ]
@@ -1910,7 +1910,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "00bc37ee0aa5e3da97d65552350ae0b7c8570fd5277df15108d04589e87727e3",
+      "sha256": "20318c502c03653d2acfcd2d8de0276d18551aa31e79c47709ffd58bc5dc4524",
       "lines": [
        1
       ]
@@ -1922,7 +1922,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "00bc37ee0aa5e3da97d65552350ae0b7c8570fd5277df15108d04589e87727e3",
+      "sha256": "20318c502c03653d2acfcd2d8de0276d18551aa31e79c47709ffd58bc5dc4524",
       "lines": [
        1
       ]
@@ -1932,6 +1932,32 @@
    "qwen36-local-chat-api-03": {
     "spec": "openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md",
     "sources": []
+   },
+   "qwen36-local-chat-api-04": {
+    "spec": "openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md",
+    "sources": [
+     {
+      "path": "src/local_chat_api.rs",
+      "sha256": "20318c502c03653d2acfcd2d8de0276d18551aa31e79c47709ffd58bc5dc4524",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/local_chat_api/models.rs",
+      "sha256": "7bd4ff48f1633c6839ee623beef2b35babb6b7f1c541edd0f7cbcb21ed08209b",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/local_chat_api_models.rs",
+      "sha256": "ec17002d302d5e00f006f947c5047a182720dda54e4664a3145e36d11e1d23f8",
+      "lines": [
+       40
+      ]
+     }
+    ]
    }
   },
   "local-chat-stream": {
@@ -1940,7 +1966,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "00bc37ee0aa5e3da97d65552350ae0b7c8570fd5277df15108d04589e87727e3",
+      "sha256": "20318c502c03653d2acfcd2d8de0276d18551aa31e79c47709ffd58bc5dc4524",
       "lines": [
        1
       ]
@@ -1989,7 +2015,15 @@
    },
    "minicpm5-packed-moe-02": {
     "spec": "openspec/changes/minicpm5-packed-moe/specs/minicpm5-packed-moe/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/minicpm5.rs",
+      "sha256": "d431cd245d68c894181b79f918b94f1704080f6659c6be0d64236df19545ecf7",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "nvdriver-ci-lane": {
@@ -2362,7 +2396,7 @@
     "sources": [
      {
       "path": "src/lib.rs",
-      "sha256": "aa4b8e375ee3bb87d84107077213cc609ce5359333452f8c784a87de5a967669",
+      "sha256": "fc0c1a38af17b5c4f3966e2e6eb18784e7f7f1baedf37bd3db0d7441b68b52c9",
       "lines": [
        1
       ]
@@ -2404,7 +2438,7 @@
     "sources": [
      {
       "path": "src/gguf.rs",
-      "sha256": "3d081c74c4ec900fbe3a3d3fe40b3d672dd56631c418a87c50a99acf614d4819",
+      "sha256": "9b72ed43a5816bb72bfb2595b36702469c24cfbd6f174a8038051b7d275670d6",
       "lines": [
        1
       ]
@@ -2579,8 +2613,22 @@
     "spec": "openspec/changes/product-loopback/specs/request-lifecycle/spec.md",
     "sources": [
      {
+      "path": "src/local_chat_api/lifecycle.rs",
+      "sha256": "ee0ceac1dfbe22c5fee9c4dbab68b95353b78f010207aac442533216e352ef1d",
+      "lines": [
+       1
+      ]
+     },
+     {
       "path": "src/local_chat_api/qwen35.rs",
       "sha256": "60b2a92c588433ce6d5abf281dc5d8e9403318c4bfe2b977ac5dc6a9339944f0",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/request_lifecycle.rs",
+      "sha256": "daec37d88813a555fb2ef9281c8a1e5ea3e6ea28d0a8dfff9b1bfcd7f527b3ea",
       "lines": [
        1
       ]
@@ -2597,6 +2645,20 @@
    "product-loopback-02": {
     "spec": "openspec/changes/product-loopback/specs/request-lifecycle/spec.md",
     "sources": [
+     {
+      "path": "src/graph_state/session.rs",
+      "sha256": "8596d3e149f57b54a612a01ffd928cce271e6d96e9258c0d21dd7ddca39e45d7",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/request_isolation.rs",
+      "sha256": "6048d3fd72f43bc99818836edea01ad324ba7fedac20b617fdcef42d9deaeee6",
+      "lines": [
+       1
+      ]
+     },
      {
       "path": "tests/support/qwen35_chat_budget.rs",
       "sha256": "d809778021439fcbb645c8fa4115abd64332786024ab31a16439d4bc51c86303",
@@ -2923,7 +2985,29 @@
    },
    "product-measurement-04": {
     "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/graph_state/occupancy.rs",
+      "sha256": "603dff4d302be765bb5b0516979e335d9ad09d26a23e2c6734d7c94179e9068c",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/graph_state/occupancy_types.rs",
+      "sha256": "dc29b5151b7faf47a115e4ef5b6eb814d2abbe0a6ea81ad67b810a2576e73323",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/resource_occupancy.rs",
+      "sha256": "747efcee8f3f9f0cb168b1ca68141fddd3ed4e6de24bf168284f8fe4166e3d8b",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-measurement-11": {
     "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
@@ -2935,7 +3019,29 @@
    },
    "product-measurement-13": {
     "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/graph_state/occupancy.rs",
+      "sha256": "603dff4d302be765bb5b0516979e335d9ad09d26a23e2c6734d7c94179e9068c",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/graph_state/occupancy_types.rs",
+      "sha256": "dc29b5151b7faf47a115e4ef5b6eb814d2abbe0a6ea81ad67b810a2576e73323",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/resource_occupancy.rs",
+      "sha256": "747efcee8f3f9f0cb168b1ca68141fddd3ed4e6de24bf168284f8fe4166e3d8b",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "smollm2-cpu": {
@@ -2970,7 +3076,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "00bc37ee0aa5e3da97d65552350ae0b7c8570fd5277df15108d04589e87727e3",
+      "sha256": "20318c502c03653d2acfcd2d8de0276d18551aa31e79c47709ffd58bc5dc4524",
       "lines": [
        1
       ]
@@ -3080,8 +3186,8 @@
   }
  },
  "summary": {
-  "total": 260,
-  "proven": 139,
-  "unproven": 121
+  "total": 261,
+  "proven": 143,
+  "unproven": 118
  }
 }
