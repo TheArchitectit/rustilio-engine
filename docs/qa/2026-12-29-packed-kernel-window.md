@@ -54,6 +54,8 @@ accumulator, not reuse of the decode, is what this scalar decoder needs.
 | 512 words, 64 tokens | 51.5 s | 26.4 s |
 | 2048 words, 1 token | 243 s | 116.3 s |
 
+The "before" column is not one epoch: 45.8 s is the pre-window number for the 32-token row, while 6.8 / 47.3 / 51.5 / 243 s were measured after the head and layout steps and before the split-K and fused attention steps, which is why each row compares against the immediately preceding state rather than the original endpoint. The 2048-word row re-confirmed at 116-117 s after the regrouped-attention experiment was reverted.
+
 The attribution splits the window's own before state:
 
 | Depth | Mixer ms/token | FFN ms/token |

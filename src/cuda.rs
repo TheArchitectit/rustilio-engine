@@ -1,14 +1,20 @@
 //! Initial synchronous, single-device CUDA backend. No CPU fallback.
 // spec: drv-sel-01, drv-sel-02, drv-sel-05, drv-sel-06
 
+mod packed;
+mod pipeline;
+
 use crate::nvrtc_compat;
-use crate::pipeline::{Layer, Pipeline, PipelineWorkspace, PreparedPipeline, check_width};
+use crate::pipeline::{Layer, Pipeline, PreparedPipeline, check_width};
 use crate::{Backend, Error, Matrix, PreparedMatvec, Result};
 use cudarc::{
     driver::{CudaContext, CudaFunction, CudaSlice, CudaStream, LaunchConfig, PushKernelArg},
     nvrtc::Ptx,
 };
 use std::sync::Arc;
+
+use packed::{CudaPacked, packed_grid, transpose_packed};
+use pipeline::{CudaLayer, CudaPipeline};
 
 pub(crate) const KERNEL: &str = include_str!("../cuda/matvec.cu");
 /// PTX architecture the offline parity target is compiled for.
@@ -228,7 +234,7 @@ impl Cuda {
         cols: u32,
         input: &[f32],
     ) -> Result<Vec<f32>> {
-        let blocks = crate::gguf::packed_blocks(cols, weights_dev.len())?;
+        let blocks = crate::gguf::packed_blocks(rows, cols, weights_dev.len())?;
         if input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
             return Err(Error::Shape(
                 "Q6_K projection requires finite declared inputs",
@@ -340,14 +346,6 @@ impl Cuda {
     }
 }
 
-fn packed_grid(count: u32, chunks: u32) -> LaunchConfig {
-    LaunchConfig {
-        grid_dim: (count.div_ceil(BLOCK_ROWS), chunks, 1),
-        block_dim: (BLOCK_ROWS, 1, 1),
-        shared_mem_bytes: 0,
-    }
-}
-
 fn vector_grid(count: u32) -> LaunchConfig {
     LaunchConfig {
         grid_dim: (count.div_ceil(BLOCK_ROWS), 1, 1),
@@ -356,11 +354,11 @@ fn vector_grid(count: u32) -> LaunchConfig {
     }
 }
 
-struct CudaWeights<'a> {
+pub(super) struct CudaWeights<'a> {
     backend: &'a Cuda,
-    data: CudaSlice<f32>,
-    rows: u32,
-    cols: u32,
+    pub(super) data: CudaSlice<f32>,
+    pub(super) rows: u32,
+    pub(super) cols: u32,
 }
 
 impl PreparedMatvec for CudaWeights<'_> {
@@ -371,45 +369,6 @@ impl PreparedMatvec for CudaWeights<'_> {
     fn apply(&self, input: &[f32]) -> Result<Vec<f32>> {
         self.backend
             .apply_resident(&self.data, self.rows, self.cols, input)
-    }
-}
-
-/// Packed Q6_K rows rearranged from row-major to `(block byte, row)` so that
-/// consecutive threads in a warp read consecutive addresses.
-fn transpose_packed(rows: u32, packed: &[u8]) -> Vec<u8> {
-    let rows = rows as usize;
-    let row_bytes = packed.len() / rows;
-    let mut out = vec![0u8; packed.len()];
-    const TILE: usize = 64;
-    for k0 in (0..row_bytes).step_by(TILE) {
-        for r0 in (0..rows).step_by(TILE) {
-            let k1 = (k0 + TILE).min(row_bytes);
-            let r1 = (r0 + TILE).min(rows);
-            for r in r0..r1 {
-                for k in k0..k1 {
-                    out[k * rows + r] = packed[r * row_bytes + k];
-                }
-            }
-        }
-    }
-    out
-}
-
-struct CudaPacked<'a> {
-    backend: &'a Cuda,
-    data: CudaSlice<u8>,
-    rows: u32,
-    cols: u32,
-}
-
-impl PreparedMatvec for CudaPacked<'_> {
-    fn shape(&self) -> (u32, u32) {
-        (self.rows, self.cols)
-    }
-
-    fn apply(&self, input: &[f32]) -> Result<Vec<f32>> {
-        self.backend
-            .apply_packed(&self.data, self.rows, self.cols, input)
     }
 }
 
@@ -430,7 +389,7 @@ impl Backend for Cuda {
         packed: &[u8],
         input: &[f32],
     ) -> Result<Vec<f32>> {
-        crate::gguf::packed_blocks(cols, packed.len())?;
+        crate::gguf::packed_blocks(rows, cols, packed.len())?;
         let data = self
             .stream
             .clone_htod(&transpose_packed(rows, packed))
@@ -444,7 +403,7 @@ impl Backend for Cuda {
         cols: u32,
         packed: &[u8],
     ) -> Result<Option<Box<dyn PreparedMatvec + 'a>>> {
-        crate::gguf::packed_blocks(cols, packed.len())?;
+        crate::gguf::packed_blocks(rows, cols, packed.len())?;
         let data = self
             .stream
             .clone_htod(&transpose_packed(rows, packed))
@@ -510,197 +469,8 @@ impl Cuda {
     }
 }
 
-enum CudaLayer<'a> {
-    Linear(CudaWeights<'a>),
-    Relu,
-    AddInput,
-}
-
-struct CudaPipeline<'a> {
-    backend: &'a Cuda,
-    layers: Vec<CudaLayer<'a>>,
-    widths: (u32, u32),
-}
-
-// spec: session-resident-activations-02
-impl PreparedPipeline for CudaPipeline<'_> {
-    fn widths(&self) -> (u32, u32) {
-        self.widths
-    }
-
-    fn start(&self) -> Result<Box<dyn PipelineWorkspace + '_>> {
-        let alloc = |width: u32| {
-            self.backend
-                .stream
-                .alloc_zeros::<f32>(width as usize)
-                .map_err(cuda_error("workspace allocation"))
-        };
-        let mut activations = vec![alloc(self.widths.0)?];
-        for layer in &self.layers {
-            if let CudaLayer::Linear(weights) = layer {
-                activations.push(alloc(weights.rows)?);
-            }
-        }
-        Ok(Box::new(CudaWorkspace {
-            pipeline: self,
-            activations,
-            failed: false,
-        }))
-    }
-}
-
-struct CudaWorkspace<'a> {
-    pipeline: &'a CudaPipeline<'a>,
-    // Index 0 is the unmodified original input. The remaining entries are the
-    // exact outputs of successive linear layers, overwritten on every evaluation.
-    activations: Vec<CudaSlice<f32>>,
-    failed: bool,
-}
-
-impl CudaWorkspace<'_> {
-    fn enqueue(&mut self, input: &[f32], output: &mut [f32]) -> Result<()> {
-        let gpu = self.pipeline.backend;
-        gpu.stream
-            .memcpy_htod(input, &mut self.activations[0])
-            .map_err(cuda_error("workspace input transfer"))?;
-        let mut current = 0;
-        for layer in &self.pipeline.layers {
-            match layer {
-                CudaLayer::Linear(weights) => {
-                    let (prior, next) = self.activations.split_at_mut(current + 1);
-                    gpu.dispatch_matvec(
-                        &weights.data,
-                        weights.rows,
-                        weights.cols,
-                        &prior[current],
-                        &mut next[0],
-                    )?;
-                    current += 1;
-                }
-                CudaLayer::Relu => gpu.dispatch_pointwise(&mut self.activations[current], None)?,
-                CudaLayer::AddInput => {
-                    let (original, rest) = self
-                        .activations
-                        .split_first_mut()
-                        .expect("validated pipeline has input");
-                    gpu.dispatch_pointwise(&mut rest[current - 1], Some(original))?;
-                }
-            }
-        }
-        gpu.stream
-            .memcpy_dtoh(&self.activations[current], output)
-            .map_err(cuda_error("workspace output transfer"))?;
-        Ok(())
-    }
-}
-
-impl PipelineWorkspace for CudaWorkspace<'_> {
-    fn evaluate(&mut self, input: &[f32]) -> Result<Vec<f32>> {
-        if self.failed {
-            return Err(Error::Backend(
-                "CUDA pipeline workspace already failed".into(),
-            ));
-        }
-        check_width(input, self.pipeline.widths.0)?;
-        let mut output = vec![0.0; self.pipeline.widths.1 as usize];
-        let enqueue = self.enqueue(input, &mut output);
-        // Drain submitted work before borrowed host input/output can go out of
-        // scope, including late copy/launch error paths. Keep the first error.
-        let sync = self
-            .pipeline
-            .backend
-            .stream
-            .synchronize()
-            .map_err(cuda_error("workspace synchronization"));
-        let result = enqueue.and(sync);
-        self.failed = result.is_err();
-        result.map(|()| output)
-    }
-}
-
 // The `dlopen` alias decision table lives in `cuda_soname`'s test module
 // (`cuda_soname::tests`), next to the helper and the bound it documents.
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// nvrtc-sel-03: `check-cuda` reports the generation that produced the
-    /// loaded PTX as `nvrtc=<major>.<minor>`. This asserts the rendered string
-    /// and both version components; the real module load that supplies the
-    /// pair is device-gated and is not covered here.
-    // spec: nvrtc-sel-03
-    /// A packed Q6_K matrix keeps its rows on the device and reduces them with
-    /// the same products as the CPU reference. Device-gated: run with
-    /// `cargo test --lib packed_q6k -- --ignored`.
-    #[cfg(feature = "gguf")]
-    #[test]
-    #[ignore = "requires a CUDA device"]
-    fn packed_q6k_rows_match_the_cpu_reference() {
-        fn encode(scales: &[i8; 16], codes: &[u8; 256]) -> [u8; 210] {
-            let mut block = [0u8; 210];
-            for half in 0..2usize {
-                let base = half * 128;
-                for l in 0..32usize {
-                    for (slot, index) in [
-                        (0usize, base + l),
-                        (1, base + l + 32),
-                        (2, base + l + 64),
-                        (3, base + l + 96),
-                    ] {
-                        let code = codes[index];
-                        match slot {
-                            0 => block[half * 64 + l] |= code & 0x0f,
-                            1 => block[half * 64 + l + 32] |= code & 0x0f,
-                            2 => block[half * 64 + l] |= (code & 0x0f) << 4,
-                            _ => block[half * 64 + l + 32] |= (code & 0x0f) << 4,
-                        }
-                        block[128 + half * 32 + l] |= (code >> 4) << (2 * slot);
-                    }
-                }
-            }
-            for (slot, &scale) in block[192..208].iter_mut().zip(scales) {
-                *slot = scale as u8;
-            }
-            block[208..210].copy_from_slice(&0x3c00u16.to_le_bytes());
-            block
-        }
-        let rows = 3u32;
-        let blocks = 2usize;
-        let cols = (blocks * 256) as u32;
-        let packed: Vec<u8> = (0..(rows as usize * blocks))
-            .flat_map(|n| {
-                let scales = std::array::from_fn(|g| ((n * 7 + g * 3) % 17) as i8 - 8);
-                let codes = std::array::from_fn(|i| ((n * 13 + i * 5) % 64) as u8);
-                encode(&scales, &codes)
-            })
-            .collect();
-        let input: Vec<f32> = (0..cols)
-            .map(|i| ((i * 37 % 23) as f32 - 11.) / 9.)
-            .collect();
-        let expected = crate::gguf::matvec_q6k_q8k(rows, cols, &packed, &input).unwrap();
-        let gpu = Cuda::new(0).unwrap();
-        let handle = gpu.prepare_packed(rows, cols, &packed).unwrap().unwrap();
-        assert_eq!(handle.shape(), (rows, cols));
-        let actual = handle.apply(&input).unwrap();
-        for (want, got) in expected.iter().zip(&actual) {
-            assert!((want - got).abs() <= 1e-4, "{want} != {got}");
-        }
-    }
-
-    #[test]
-    fn description_reports_the_nvrtc_generation() {
-        let text = describe_device(
-            0,
-            "NVIDIA GeForce RTX 4090",
-            (8, 9),
-            "proprietary (proc_version)",
-            (12, 4),
-        );
-        assert!(text.contains("nvrtc=12.4"), "major.minor form: {text}");
-        // The pair is rendered whole at the end of the line: a major-only
-        // truncation would fail the exact suffix.
-        let other = describe_device(1, "NVIDIA A100", (8, 0), "nvdriver (proc_version)", (10, 3));
-        assert!(other.ends_with(", nvrtc=10.3"), "major.minor form: {other}");
-    }
-}
+mod tests;
