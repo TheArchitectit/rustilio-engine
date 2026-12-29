@@ -288,7 +288,7 @@
         "content": "string or non-empty ordered text blocks",
         "thinking": "omitted or disabled",
         "temperature": "absent or 0",
-        "max_tokens": "1 to 32 on Messages; rejected on count"
+        "max_tokens": "1 to 96 on Messages; rejected on count"
       },
       "unknown": "denied",
       "source": {
@@ -570,37 +570,5 @@
     "bodies": "any body over bounds.body_bytes",
     "note": "Refusal is the documented status class; there is no fallback, external contact or success envelope."
   },
-  "conflicts": [
-    {
-      "field": "bounds.output_tokens",
-      "source_value": 96,
-      "source": {
-        "file": "src/local_chat_api.rs",
-        "line": 27
-      },
-      "stale_records": [
-        {
-          "value": 32,
-          "file": "docs/qwen36-local-api.md",
-          "line": 21
-        },
-        {
-          "value": 32,
-          "file": "docs/qwen36-local-anthropic.md",
-          "line": 14
-        },
-        {
-          "value": 32,
-          "file": "openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md",
-          "line": 30
-        },
-        {
-          "value": 32,
-          "file": "openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md",
-          "line": 37
-        }
-      ],
-      "note": "The ceiling rose from 32 to 96 at ec04189 during this partition's window. The source is authoritative for the manifest; these records still say 32 and are reported, not silently rewritten."
-    }
-  ]
+  "conflicts": []
 }
