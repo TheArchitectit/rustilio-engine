@@ -6,7 +6,7 @@
 | PT-0002 | SL-0006 | P1.2 Independent oracle and two graphs | accepted | claude-lead |  | 2026-12-29T02:44:15Z |  |
 | PT-0003 | SL-0007 | P2.1 Pack text and tool contract | accepted | agent-pt0003-20261229 |  | 2026-12-29T02:57:48Z |  |
 | PT-0004 | SL-0007 | P2.1 JSON, SSE and client limits | accepted | agent-pt0004-20261229 |  | 2026-12-29T03:16:14Z |  |
-| PT-0005 | SL-0008 | P2.2 Request lifecycle and isolation | in_review | agent-pt0005-20261229 |  | 2026-12-29T05:07:34Z |  |
+| PT-0005 | SL-0008 | P2.2 Request lifecycle and isolation | blocked | agent-pt0005-20261229 |  | 2026-12-29T05:20:35Z | Independent review REJECT at 207832eb2f9ffed5605fe3098adaefb5de79097a: out-of-scope unauthenticated exposure, decoder 1024 cap, CPU limits and request contract regressions, unverified settings. Hold for independent ledger rejection and release recovery. Owner: PT-0005 holder. Re-evaluate by 2026-12-30T05:00:00Z. |
 | PT-0006 | SL-0008 | P2.2 Bounded admission | proposed |  |  |  | PT-0005 |
 | PT-0007 | SL-0010 | P3.1b Measurement cells and review | accepted | agent-pt0007-20261229 |  | 2026-12-29T05:06:43Z |  |
 | PT-0008 | SL-0012 | P3.2b Physical occupancy and counters | proposed |  |  |  |  |
