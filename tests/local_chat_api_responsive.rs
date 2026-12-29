@@ -16,7 +16,7 @@ use rustilio_engine::{
 use serde_json::json;
 use std::sync::{
     Arc, Mutex,
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicUsize, Ordering},
     mpsc,
 };
 
@@ -28,14 +28,19 @@ struct Slow {
     entered: mpsc::Sender<()>,
     release: Mutex<mpsc::Receiver<()>>,
     prompt_tokens: usize,
+    calls: AtomicUsize,
 }
 impl ChatBackend for Slow {
     fn count_prompt(&self, _: &[ChatMessage<'_>]) -> Result<usize, Failure> {
         Ok(self.prompt_tokens)
     }
     fn complete(&self, _: &[ChatMessage<'_>], _: usize) -> Result<Answer, Failure> {
-        let _ = self.entered.send(());
-        let _ = self.release.lock().unwrap().recv();
+        // Only the first call is held in flight; later calls answer at once so
+        // the post-overload retry can succeed.
+        if self.calls.fetch_add(1, Ordering::SeqCst) == 0 {
+            let _ = self.entered.send(());
+            let _ = self.release.lock().unwrap().recv();
+        }
         Ok(Answer {
             text: "done".to_string(),
             prompt_tokens: self.prompt_tokens,
@@ -115,6 +120,7 @@ fn control_answers_during_generation_and_concurrent_inference_is_retryable() {
                 entered,
                 release: Mutex::new(release_rx),
                 prompt_tokens: 2,
+                calls: AtomicUsize::new(0),
             };
             inference_loop(server, &backend, requests);
             Ok(())
