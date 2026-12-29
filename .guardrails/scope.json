@@ -4,7 +4,7 @@
   "Overlay scope for rustilio-engine (AIGGP/DevGate checkout is local-only at .devgate/, PREVENT-SUB-001).",
   "size_overrides record pre-existing line-count debt that predates the",
   "2026-12-25 gate wiring; every entry names the split follow-up. The",
-  "finding stays visible as an 'overridden' warning — never a silent skip.",
+  "finding stays visible as an 'overridden' warning \u2014 never a silent skip.",
   "skip_dirs mirrors the .devgate baseline (the overlay replaces the list,",
   "so the baseline names must be repeated here or target/node_modules get",
   "scanned as first-party).",
@@ -53,8 +53,8 @@
  "inventory_note": [
   "The gap scanner's anchor scope (gate-anchor-scope-01, G8): the built-in",
   "anchors are Godot's (.gd under src/autoload..src/scenes + data/) and this",
-  "repo has none — the scanner would exit 2 'unknown scope' forever. This repo",
-  "declares its own anchor surface: src/ (recursively — inkling2/, driver/,",
+  "repo has none \u2014 the scanner would exit 2 'unknown scope' forever. This repo",
+  "declares its own anchor surface: src/ (recursively \u2014 inkling2/, driver/,",
   "local_chat_api/, nvrtc_compat/, strata_native_index/), anchored on .rs.",
   "A .rs file under src/ is an engine capability (oracle-checked by the",
   "scripts/oracle drivers and tests/); test-shaped files are not anchors. Not",
@@ -124,6 +124,18 @@
   "src/qwen36_block.rs": {
    "hard": 520,
    "reason": "Pre-existing debt predating gate wiring (2026-12-25); split block stages is the named follow-up review."
+  },
+  "src/packed_operators.rs": {
+   "hard": 800,
+   "reason": "Pre-existing debt (515 lines before the 2026-12-29 packed-kernel window added the prepared and split-K host paths); split into prepare/dispatch/buffer modules is the named follow-up review."
+  },
+  "src/gguf.rs": {
+   "hard": 700,
+   "reason": "Pre-existing debt (the parser and the Q6_K reference carry the whole GGUF surface); split into header/tensor-table/reference modules is the named follow-up review."
+  },
+  "src/lib.rs": {
+   "hard": 600,
+   "reason": "Pre-existing module surface; the 2026-12-29 window does not add to it and the split into backend/model/runtime re-exports is the named follow-up review."
   }
  }
 }

@@ -5,147 +5,17 @@
 //! Q5_1, Q5_0, Q4_1, Q4_0); Q4_0 is the default. Every type stores 32-value
 //! blocks; the persistent cache never expands to FP32, and attention decodes
 //! one block at a time while it computes a token.
+use crate::{Error, Result};
 use half::f16;
 
-use crate::{Error, Result};
+mod blocks;
 
-const BLOCK: usize = 32;
-const PACKED: usize = BLOCK / 2;
-
-/// The accepted cache types, named as llama.cpp names them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum KvType {
-    F16,
-    Q8_0,
-    Q5_1,
-    Q5_0,
-    Q4_1,
-    Q4_0,
-}
-
-impl KvType {
-    pub(crate) fn parse(name: &str) -> Option<Self> {
-        match name {
-            "F16" => Some(Self::F16),
-            "Q8_0" => Some(Self::Q8_0),
-            "Q5_1" => Some(Self::Q5_1),
-            "Q5_0" => Some(Self::Q5_0),
-            "Q4_1" => Some(Self::Q4_1),
-            "Q4_0" => Some(Self::Q4_0),
-            _ => None,
-        }
-    }
-
-    pub(crate) fn name(self) -> &'static str {
-        match self {
-            Self::F16 => "F16",
-            Self::Q8_0 => "Q8_0",
-            Self::Q5_1 => "Q5_1",
-            Self::Q5_0 => "Q5_0",
-            Self::Q4_1 => "Q4_1",
-            Self::Q4_0 => "Q4_0",
-        }
-    }
-}
-
-struct Block8 {
-    delta: f16,
-    quants: [i8; BLOCK],
-}
-
-struct Block5 {
-    delta: f16,
-    offset: f16,
-    quants: [u8; BLOCK],
-}
-
-struct Block5_0 {
-    delta: f16,
-    high: [u8; 4],
-    quants: [u8; PACKED],
-}
-
-struct Block4 {
-    delta: f16,
-    offset: f16,
-    quants: [u8; PACKED],
-}
-
-struct Block4_0 {
-    delta: f16,
-    quants: [u8; PACKED],
-}
-
-enum Storage {
-    F16(Vec<f16>),
-    Q8(Vec<Block8>),
-    Q5(Vec<Block5>),
-    Q5_0(Vec<Block5_0>),
-    Q4(Vec<Block4>),
-    Q4_0(Vec<Block4_0>),
-}
-
-pub(crate) struct KvVector {
-    storage: Storage,
-    values: usize,
-}
-
-fn signed_max(values: &[f32]) -> f32 {
-    let mut signed = 0.0f32;
-    let mut abs = 0.0f32;
-    for &x in values {
-        if x.abs() > abs {
-            signed = x;
-            abs = x.abs();
-        }
-    }
-    signed
-}
-
-/// Q4_0 dot fused into the read: each packed byte is the two values 32 apart.
-fn q4_0_dot(blocks: &[Block4_0], q: &[f32]) -> f32 {
-    let mut total = 0.0f32;
-    for (b, block) in blocks.iter().enumerate() {
-        let delta = block.delta.to_f32();
-        let q = &q[b * BLOCK..(b + 1) * BLOCK];
-        let (mut sum0, mut sum1, mut sum2, mut sum3) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
-        for i in (0..PACKED).step_by(2) {
-            let low = block.quants[i];
-            let high = block.quants[i + 1];
-            sum0 += (i32::from(low & 0x0f) - 8) as f32 * q[i];
-            sum1 += (i32::from(low >> 4) - 8) as f32 * q[i + PACKED];
-            sum2 += (i32::from(high & 0x0f) - 8) as f32 * q[i + 1];
-            sum3 += (i32::from(high >> 4) - 8) as f32 * q[i + 1 + PACKED];
-        }
-        total += delta * ((sum0 + sum1) + (sum2 + sum3));
-    }
-    total
-}
-
-/// Q4_0 accumulate fused the same way, one scale per block.
-fn q4_0_add_scaled(blocks: &[Block4_0], weight: f32, out: &mut [f32]) {
-    for (b, block) in blocks.iter().enumerate() {
-        let scale = block.delta.to_f32() * weight;
-        let out = &mut out[b * BLOCK..(b + 1) * BLOCK];
-        for i in (0..PACKED).step_by(2) {
-            let low = block.quants[i];
-            let high = block.quants[i + 1];
-            out[i] += scale * (i32::from(low & 0x0f) - 8) as f32;
-            out[i + PACKED] += scale * (i32::from(low >> 4) - 8) as f32;
-            out[i + 1] += scale * (i32::from(high & 0x0f) - 8) as f32;
-            out[i + 1 + PACKED] += scale * (i32::from(high >> 4) - 8) as f32;
-        }
-    }
-}
-
-fn stored(delta: f32) -> Result<f16> {
-    let value = f16::from_f32(delta);
-    if value.is_finite() {
-        Ok(value)
-    } else {
-        Err(Error::InvalidLogits)
-    }
-}
+pub use blocks::KvType;
+pub(crate) use blocks::KvVector;
+use blocks::{
+    BLOCK, Block4, Block4_0, Block5, Block5_0, Block8, PACKED, Storage, q4_0_add_scaled, q4_0_dot,
+    signed_max, stored,
+};
 
 impl KvVector {
     fn quantize(kind: KvType, input: &[f32]) -> Result<Self> {

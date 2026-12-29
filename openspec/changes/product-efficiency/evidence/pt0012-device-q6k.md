@@ -32,6 +32,8 @@ the laptop's RTX 3050 Ti, Q4_0 KV, context 32768.
 | 2048 words, 1 token | 243 s | 116.3 s |
 | KV A/B, 2048 words, 1 token (Q4_0 / Q8_0 / F16) | — | 116.3 / 148.9 / 220.2 s |
 
+The before column mixes epochs: 45.8 s predates the window, the other before values were taken after the head and layout steps and before split-K and the fused attention walk. The 2048-word row re-confirmed at 116-117 s after the regrouping experiment was reverted.
+
 The attribution that names the cause: before the head fix, one decoded token
 read about 620 MiB of artifact, all of it the tied head; the 24 base layers
 were already resident.
