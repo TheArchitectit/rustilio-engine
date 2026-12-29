@@ -155,3 +155,8 @@ No device, driver, model, download or CI action. No gate `PASS`, no measurement
 and no support claim. It does not clear the `nvdriver` HOLD, schedule a window
 or sign the checklist. The next step is the independent audit of every
 gate-integrity spec scenario against this record at the landed head.
+
+Amendment (2026-12-29): for the driver-support window of record Section 11,
+the single-GPU condition's VFIO-only and bare-metal lines are amended for
+that window only. The cell is opened bare-metal on its own hardware; every
+other condition holds unchanged. No later window inherits this amendment.
