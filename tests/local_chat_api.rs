@@ -757,7 +757,7 @@ fn anthropic_rejects_unsupported_input_with_its_error_envelope() {
     let mut cases = Vec::new();
     for (field, value, code) in [
         ("model", json!("other"), "model_not_found"),
-        ("max_tokens", json!(33), "invalid_token_budget"),
+        ("max_tokens", json!(97), "invalid_token_budget"),
         ("max_tokens", json!(0), "invalid_token_budget"),
         (
             "thinking",

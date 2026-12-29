@@ -176,7 +176,7 @@ fn read(
             .ok_or_else(|| {
                 invalid(
                     "invalid_token_budget",
-                    "Set max_tokens to a positive integer no greater than 32.",
+                    "Set max_tokens to a positive integer no greater than 96.",
                 )
             })?,
         Route::Count
