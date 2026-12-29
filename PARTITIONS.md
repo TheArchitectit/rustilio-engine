@@ -3,7 +3,7 @@
 | Partition | Slice | Title | State | Holder | Job | Last activity (UTC) | Waiting on |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | PT-0001 | SL-0006 | P1.2 Graph ownership and operator matching | accepted | claude-lead |  | 2026-12-28T19:41:58Z |  |
-| PT-0002 | SL-0006 | P1.2 Independent oracle and two graphs | claimed | claude-lead |  | 2026-12-28T20:25:56Z |  |
+| PT-0002 | SL-0006 | P1.2 Independent oracle and two graphs | in_review | claude-lead |  | 2026-12-29T02:43:15Z |  |
 | PT-0003 | SL-0007 | P2.1 Pack text and tool contract | proposed |  |  |  |  |
 | PT-0004 | SL-0007 | P2.1 JSON, SSE and client limits | proposed |  |  |  | PT-0003 |
 | PT-0005 | SL-0008 | P2.2 Request lifecycle and isolation | proposed |  |  |  |  |
