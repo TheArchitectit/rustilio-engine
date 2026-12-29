@@ -80,8 +80,10 @@ impl std::error::Error for SpillError {}
 /// consumes the entry; `discard` drops an entry at teardown without counting a
 /// transfer. Implementations count every figure at the transfer itself.
 pub trait SpillSink {
-    /// Write `bytes` as the segment's spilled home and count the transfer.
-    fn spill(&mut self, segment: &str, bytes: &[u8]) -> Result<u64, SpillError>;
+    /// Write `bytes` as the segment's spilled home and count the transfer. A
+    /// byte count that disagrees with `declared` is refused with `LengthMismatch`
+    /// before anything is written.
+    fn spill(&mut self, segment: &str, declared: u64, bytes: &[u8]) -> Result<u64, SpillError>;
     /// Move the segment's spilled bytes back and count the transfer.
     fn reread(&mut self, segment: &str) -> Result<Vec<u8>, SpillError>;
     /// Drop the segment's spilled bytes at teardown; not a counted transfer.
@@ -120,10 +122,17 @@ impl<S: Write + Read + Seek> SpillStore<S> {
 }
 
 impl<S: Write + Read + Seek> SpillSink for SpillStore<S> {
-    fn spill(&mut self, segment: &str, bytes: &[u8]) -> Result<u64, SpillError> {
+    fn spill(&mut self, segment: &str, declared: u64, bytes: &[u8]) -> Result<u64, SpillError> {
         if self.entries.contains_key(segment) {
             return Err(SpillError::DuplicateSegment {
                 segment: segment.to_owned(),
+            });
+        }
+        if bytes.len() as u64 != declared {
+            return Err(SpillError::LengthMismatch {
+                segment: segment.to_owned(),
+                expected: declared,
+                actual: bytes.len() as u64,
             });
         }
         let offset = self.next_offset;

@@ -9,7 +9,7 @@ use rustilio_engine::residency::route::{
     Boundary, BudgetDecision, BudgetError, CancelToken, FallbackAction, FallbackCandidate,
     IllegalReduction, Route, RouteRun, Segment, SegmentOutcome, StopReason, TierLedger,
 };
-use rustilio_engine::residency::spill::SpillStore;
+use rustilio_engine::residency::spill::{SpillError, SpillStore};
 use rustilio_engine::residency::TierPlan;
 use std::io::Cursor;
 
@@ -533,4 +533,24 @@ fn payload_length_mismatch_rejects_and_releases() {
     );
     assert_eq!(ledger.used(Tier::Gpu), 0);
     assert_eq!(run.report().stop, Some(StopReason::Rejected(error)));
+}
+
+#[test]
+fn spill_store_refuses_a_declared_length_mismatch() {
+    let mut sink = store();
+    // Three payload bytes offered against a declared four is refused before any
+    // write, so the tier holds nothing and no bytes are counted.
+    let error = sink.spill("segment", 4, &payload(3)).unwrap_err();
+    assert_eq!(
+        error,
+        SpillError::LengthMismatch {
+            segment: "segment".to_owned(),
+            expected: 4,
+            actual: 3,
+        }
+    );
+    assert!(!sink.contains("segment"));
+    assert_eq!(sink.spilled_len("segment"), None);
+    assert_eq!(sink.stats().spilled_bytes, 0);
+    assert_eq!(sink.stats().spill_events, 0);
 }
