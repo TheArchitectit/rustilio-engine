@@ -50,7 +50,7 @@ RUSTILIO is **alpha**. It is an engine under construction, not yet a general mod
 | **Local chat APIs** | OpenAI-style and Anthropic-style loopback endpoints for pinned Qwen3.6 ranges, exercised with official SDKs on the CPU test path ([SDK gate](docs/qwen36-local-sdk.md), [Messages](docs/qwen36-local-anthropic.md)). |
 | **Text generation** | One-shot and streamed generation from a file-backed model pack on the CPU test path. |
 | **Model checks** | SmolLM2 135M matched token by token against an independent FP32 reference. Selected Inkling-2-Mini cases match [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38). |
-| **GPU / RAM / SSD placement** | The goal. Not built yet. |
+| **GPU / RAM / SSD placement** | First tier exists: a bounded RAM read cache in front of the file-backed Qwen3.8 weights, with the placement plan printed before the backend is allocated, cumulative hit/miss/bytes-read counters after each request and a declared (not yet enforced) reject threshold. The SSD tier and the per-tier ledger are not built. |
 
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
@@ -271,11 +271,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.42
+## Latest alpha: v0.1.0-alpha.43
 
-Changed: Land P2.1 (PT-0004), the pinned local transport limits, and the first measured laptop endpoint answers. The limits manifest and corpus now pin every bound, route and status class to the source line that carries it, the suite binds each cited line to its token, and four independent-review rounds closed the pins that cited return statements, the evidence sentence that claimed coverage the suite did not have, and the ceiling correction reaching all seven records that restated it, including the `orev-ruling-bindings` id home. The QA record `docs/qa/2026-12-29-laptop-endpoint-generation.md` carries three greedy requests served on the laptop's GPU at a 32-token budget: the acceptance request stopped on its own in 3 tokens, the explain and primes requests were clipped by the budget after 599 and 557 seconds with about 17 to 78 seconds per completion token over the whole request, and the twelve primes came back exactly. P4.2a's entry evidence now names that number as the baseline the residency work has to move, with throughput, prefill/decode split and every cell budget still NOT_RUN.
+Changed: Record D-LI-12, the owner ruling that dedicates 90% of host RAM and 50% of the observed free local NVMe to the tiered cache as capacity shares, with H-DD-01 still binding the RAM figure, and land PT-0011, the first tier: `src/residency.rs` adds a bounded, least-recently-used byte-range cache in front of the file-backed Qwen3.8 weights with a 4 MiB declared read-ahead window, a miss that fills at most the window, a bypass above the budget and a zero budget that passes through; the local chat server builds the placement plan from the parsed header index and prints it before the CUDA backend exists and before the first weight byte is read, then prints the process-cumulative counters after every request. The record names what it does not show: no endpoint-time effect, no per-route attribution, no SSD tier, no per-tier ledger, no Qwen4 lead cell and no threshold enforcement. Also in this window: the run-010 QA rows for the 96-token ceiling, and the procedure rule that records land on a claimed work branch like code.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.42`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.43`.
 
 ## Release history
 
