@@ -67,10 +67,11 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
             let mut packed = Vec::new();
             for first in (0..QWEN35_VOCAB).step_by(ROW_TILE as usize) {
                 let count = (QWEN35_VOCAB - first).min(ROW_TILE);
-                packed.extend_from_slice(
-                    head.span
-                        .read_packed_q6k_rows(source, u64::from(first), count)?,
-                );
+                packed.extend_from_slice(&head.span.read_packed_q6k_rows(
+                    source,
+                    u64::from(first),
+                    count,
+                )?);
             }
             let handle = head
                 .backend
