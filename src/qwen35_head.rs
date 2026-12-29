@@ -76,9 +76,13 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
             let handle = head
                 .backend
                 .prepare_packed(QWEN35_VOCAB, HIDDEN_WIDTH as u32, &packed)?
-                .ok_or(Error::Shape("Qwen3.8 head backend cannot hold the vocabulary"))?;
+                .ok_or(Error::Shape(
+                    "Qwen3.8 head backend cannot hold the vocabulary",
+                ))?;
             if handle.shape() != (QWEN35_VOCAB, HIDDEN_WIDTH as u32) {
-                return Err(Error::Shape("Qwen3.8 head backend returned a different shape"));
+                return Err(Error::Shape(
+                    "Qwen3.8 head backend returned a different shape",
+                ));
             }
             head.resident = Some(handle);
         }
