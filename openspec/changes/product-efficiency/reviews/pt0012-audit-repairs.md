@@ -3,7 +3,9 @@
 - **Reviewer:** independent session, no writer context.
 - **Reviewed revisions:** `75b1ff13c2783fff431af03dce40cc13be5d2e53`, then
   `9178bbc`, then the branch tip named at acceptance.
-- **Verdict:** PASS at the final revision.
+- **Verdict:** PASS at the final revision, on the scope listed in the next line.
+  The gather/policy engine code that landed alongside the split is not in
+  this record's scope and is adjudicated in `pt0012-gather-policy.md`.
 - **Scope:** the residency split (`src/residency/mod.rs`,
   `src/residency/reader.rs`), `.guardrails/openspec-proof-ledger.json`,
   `openspec/changes/product-efficiency/evidence/pt0012-audit-repairs.md`, and
