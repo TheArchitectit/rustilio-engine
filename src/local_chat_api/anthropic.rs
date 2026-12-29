@@ -284,6 +284,10 @@ pub(super) fn serve(
         }
     };
     life.validated();
+    let _permit = match server.try_admit(life) {
+        Ok(permit) => permit,
+        Err(response) => return respond_error(req, response, stamp),
+    };
     life.admitted();
     life.running();
     let typed = dialog.typed();
