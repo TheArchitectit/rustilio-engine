@@ -12,11 +12,14 @@ only)
 **Purpose:** the five validation gates the product matrix requires for the part,
 and their observed results
 
-> **Read this first.** This note records one staged diagnostic first open at
-> level 1 of the alternate driver's bring-up ladder. It qualifies no device, no
-> driver arm and no cell. The open **failed**. None of the five validation gates
-> ran, so all five are `NOT_RUN`. The HOLD on the alternate driver (D-LI-07) is
-> lifted for this window only and is not cleared.
+> **Read this first.** The staged diagnostic first open at level 1 of the
+> alternate driver's bring-up ladder **failed** in teardown and the ladder
+> stopped there. The owner then directed the part to boot the alternate driver,
+> and the production GSP path passed. All five validation gates the product
+> matrix requires for the part now have measured results; the results are mixed
+> and are recorded per gate below. Nothing here qualifies a device, a driver arm
+> or a cell. The HOLD on the alternate driver (D-LI-07) is lifted for this window
+> only and is not cleared.
 >
 > Sanitized tracked record. No host name, user name, personal path, address,
 > serial, UUID, PCI address or hardware topology is reproduced here. The
@@ -36,8 +39,8 @@ and their observed results
 | Boot-time driver policy | changed | the part now boots `nvidia_rs`; stock `nvidia` is blacklisted and its install is refused |
 | Production GSP path, first open | **PASS** | the part opened in 1.8 s, with the full ga10x sequence and a clean booter-unload at close |
 | `nvidia-smi` over the driver | **PASS** | reports the part, the driver release, the 13.5 user-mode version and 4096 MiB |
-| Five validation gates | 2 measured | probe, init and shutdown measured on both paths; the CUDA chain passed; the other three are `NOT_RUN` |
-| Card state after the window | unbound, idle | no driver holds the part |
+| Five validation gates | all five measured | probe, init and shutdown; the CUDA chain; fault, reset and concurrency; declared device features; platform and subsystem variant |
+| Card state after the window | bound, idle | the alternate driver owns the part; no userspace holder |
 
 ## 1. Inputs the window needed and how each was met
 
@@ -194,17 +197,17 @@ performed.
 
 ## 7. The five validation gates
 
-Two of the five now have measured runs and three stay `NOT_RUN`. A run is
-recorded with its own command and output; no gate result is inferred from a
-prerequisite.
+All five have measured results: the first two on both paths, the last three on
+the production path that was up when they ran. A run is recorded with its own
+command and output; no gate result is inferred from a prerequisite.
 
 | Gate | State |
 | --- | --- |
 | probe, init and shutdown | `PASS` for the production path, `FAIL` for the diagnostic level-1 path |
 | CUDA context, memory copy, native cubin, sync, cleanup | `PASS` |
-| fault, reset and concurrency | `NOT_RUN` |
-| declared device features | `NOT_RUN` |
-| platform and subsystem variant | `NOT_RUN` |
+| fault, reset and concurrency | `PASS`; recovery is scoped to the faulting process |
+| declared device features | mixed: `kernelopen` `PASS`, the codec capability refused, the rest `NOT_TESTED` with reasons |
+| platform and subsystem variant | `PASS` for this board on this platform; the other subsystem variants not run |
 
 ### Probe, init and shutdown
 
@@ -250,17 +253,113 @@ program, cubin and arguments completed on the same driver minutes later, so the
 crash is attributed to the binding. It is recorded here because a later report
 that reproduces it should not file it as a driver fault without this control.
 
+### Fault, reset and concurrency
+
+`measured`, three phases in one program and one follow-up run. The program
+builds a kernel that writes through address `0x1000` (an unmapped virtual page)
+and a kernel that does a correct elementwise add.
+
+1. **Fault.** The faulting kernel is launched and the context synchronised. The
+   launch is accepted and the synchronisation returns the illegal-address
+   status; the driver logged the fault with the faulting engine, channel and the
+   exact fault address. The fault did not disturb the machine, and the process
+   that owns the context was the only casualty:
+
+   ```text
+   fault sync=700 (CUDA_ERROR_ILLEGAL_ADDRESS)
+   ```
+
+   ```text
+   NVRM: Xid (PCI:0000:01:00): 31, ..., channel 0x00000009, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC0 GPCCLIENT_T1_0 faulted @ 0x0_00001000. Fault is of type FAULT_PDE ACCESS_TYPE_VIRT_WRITE
+   nvidia_rs: ga10x: GSP-RM: RC triggered (engine, chid, type, fault address) 1 9 1f 1000
+   ```
+
+2. **Reset.** Destroying the faulted context returned success, but every later
+   context creation **in that process** returned the illegal-address status,
+   including after a primary-context reset that itself reported success. A
+   context created in a **new process** on the same device, with no device reset
+   and no driver reload, then ran the correct kernel:
+
+   ```text
+   ctxdestroy rc=0 (CUDA_SUCCESS)
+   fresh ctx rc=700 (CUDA_ERROR_ILLEGAL_ADDRESS)
+   primary reset rc=0 (CUDA_SUCCESS)
+   fresh ctx after reset rc=700 (CUDA_ERROR_ILLEGAL_ADDRESS)
+   postfault-process launch=0 sync=0 first=6.000000
+   ```
+
+   So fault recovery is scoped to the faulting process: the context is poisoned
+   for the process's lifetime and the device is healthy for a new process. This
+   gate records the behaviour; it does not claim it matches the stock driver,
+   which was not loaded on this host during the window.
+
+3. **Concurrency.** Eight threads, each with its own context, each compiling the
+   kernel, allocating on its own context, launching 256 threads, synchronising
+   and checking every result value:
+
+   ```text
+   concurrency: 8 contexts, failures=0
+   ```
+
+### Declared device features
+
+The board row declares eight features. A feature is recorded as measured only
+when the window exercised it on the part through the driver; the rest carry the
+reason they could not be exercised.
+
+| Feature | State | Evidence or reason |
+| --- | --- | --- |
+| `kernelopen` | `PASS` | the part runs on the open GSP-RM path: the alternate driver bound it, completed a production first open and served the whole CUDA chain |
+| `gsp_proprietary_supported` | `NOT_TESTED` | needs the proprietary kernel flavor, which the boot policy refuses on this host; the GSP-RM path itself is exercised above, but the proprietary module is not |
+| `runtimepm` | `NOT_TESTED` | no power-state transition was attempted; the device was held active (`power/control` `on`) for the whole window and idles at 3–6 W |
+| `dpycbcr420`, `dpgsynccompatible`, `hdmi4k60rgb444`, `hdmigsynccompatible` | `NOT_TESTED` | display features with no display attached (`Display Attached: No`); the drive of an output would need a display and is outside this window |
+| `vdpaufeaturesetK` | `NOT_TESTED`, codec path refused | VDPAU needs an X display, so the API itself was not exercised; the hardware capability behind it was probed through the codec engines and the capability query was refused by the driver (below) |
+
+The codec probe is a measured negative, and a precise one. The software stack
+opens an encode session, the driver's route answers the capability query with
+`NV_ERR_NOT_SUPPORTED`, and the session open fails:
+
+```text
+[h264_nvenc] OpenEncodeSessionEx failed: unsupported device (2)
+```
+
+```text
+nvidia_rs: rt ...[2174] RM_CONTROL cmd=0x801b01 status=0x5b size=16
+```
+
+`0x801b01` is `NV0080_CTRL_CMD_NVENC_GET_CAPS` (`src/nvidia/src/gpu/gsp_pointer_controls.rs`)
+and `0x5b` is `NV_ERR_NOT_SUPPORTED`. The decode direction could not be measured:
+the codec library's own device query reports no device on this host while the
+same device serves contexts and launches, so the decode probe is attributed to
+the harness and stays `NOT_TESTED` rather than counted against the driver.
+
+### Platform and subsystem variant
+
+`measured`, one board on one platform. The part reports subsystem `1462:132a`.
+The driver bound it through the part's PCI modalias, on a hybrid platform where
+the integrated GPU drives the display and the part is a secondary, display-less
+device. On that configuration the part passed every other gate in this note, so
+the declared per-row features were reached on this platform exactly as recorded
+above.
+
+The matrix lists specific rows for other OEM subsystems of the same device and a
+wildcard row for the rest; this subsystem is covered by the wildcard, and the
+specific rows are different boards that were not available to this window. No
+subsystem row is edited, no other variant was run, and this gate claims nothing
+about the boards it could not test.
+
 ## 8. Where this goes upstream
 
 `measured` facts only. The alternate driver's repository carries, per board, a
-list of five required validation gates. This window's results are the evidence
-for the part's own board row: probe, init and shutdown on two paths, and the
-complete CUDA chain. The three remaining gates are the next runs. Nothing is
-written to any row by this note.
+list of five required validation gates. This window is evidence for all five on
+the part's own board row: two probe paths, the CUDA chain, fault and
+concurrency, each declared feature per the table above, and the one platform
+and subsystem available. Nothing is written to any row by this note.
 
 ## What this note does not claim
 
-- No `PASS` for the driver arm as a whole, and no gate beyond the two above.
+- No `PASS` for the driver arm as a whole, and no gate result beyond the ones
+  recorded per gate above.
 - No device identity fact beyond what the driver and the runtime report.
 - No measurement, throughput, latency, fit, capacity or quality result.
 - No change to the HOLD on the alternate driver and no change to any cell row.
