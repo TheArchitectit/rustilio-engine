@@ -93,6 +93,7 @@ pub fn compile_ada_ptx() -> Result<String> {
 pub struct Cuda {
     stream: Arc<CudaStream>,
     matvec: CudaFunction,
+    matvec_q6k: CudaFunction,
     relu: CudaFunction,
     add_input: CudaFunction,
     description: String,
@@ -162,12 +163,14 @@ impl Cuda {
                 .map_err(cuda_error("kernel lookup"))
         };
         let matvec = load("matvec_f32")?;
+        let matvec_q6k = load("matvec_q6k_q8k")?;
         let relu = load("relu_f32")?;
         let add_input = load("add_input_f32")?;
         let stream = ctx.new_stream().map_err(cuda_error("stream creation"))?;
         Ok(Self {
             stream,
             matvec,
+            matvec_q6k,
             relu,
             add_input,
             description: describe_device(
@@ -213,6 +216,63 @@ impl Cuda {
         self.stream
             .synchronize()
             .map_err(cuda_error("stream synchronization"))?;
+        Ok(output)
+    }
+
+    /// Quantize the activation against the resident Q6_K rows and reduce both
+    /// in one launch; weights never return to the host.
+    fn apply_packed(
+        &self,
+        weights_dev: &CudaSlice<u8>,
+        rows: u32,
+        cols: u32,
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        let blocks = crate::gguf::packed_blocks(cols, weights_dev.len())?;
+        if input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
+            return Err(Error::Shape(
+                "Q6_K projection requires finite declared inputs",
+            ));
+        }
+        let mut q8 = Vec::with_capacity(cols as usize);
+        let mut scales = Vec::with_capacity(blocks);
+        for chunk in input.as_chunks::<256>().0 {
+            let (scale, values) = crate::gguf::quantize_q8k(chunk);
+            scales.push(scale);
+            q8.extend(values);
+        }
+        let q8_dev = self
+            .stream
+            .clone_htod(&q8)
+            .map_err(cuda_error("input transfer"))?;
+        let scales_dev = self
+            .stream
+            .clone_htod(&scales)
+            .map_err(cuda_error("scale transfer"))?;
+        let mut output_dev = self
+            .stream
+            .alloc_zeros::<f32>(rows as usize)
+            .map_err(cuda_error("output allocation"))?;
+        let mut args = self.stream.launch_builder(&self.matvec_q6k);
+        args.arg(&mut output_dev)
+            .arg(weights_dev)
+            .arg(&q8_dev)
+            .arg(&scales_dev)
+            .arg(&rows)
+            .arg(&cols);
+        // SAFETY: the packed length was checked against the shape, the
+        // activation quant covers every column, and each thread owns one row.
+        unsafe { args.launch(vector_grid(rows)) }.map_err(cuda_error("Q6_K launch"))?;
+        let mut output = vec![0.0_f32; rows as usize];
+        self.stream
+            .memcpy_dtoh(&output_dev, &mut output)
+            .map_err(cuda_error("output transfer"))?;
+        self.stream
+            .synchronize()
+            .map_err(cuda_error("stream synchronization"))?;
+        if output.iter().any(|x| !x.is_finite()) {
+            return Err(Error::InvalidLogits);
+        }
         Ok(output)
     }
 
@@ -303,7 +363,47 @@ impl PreparedMatvec for CudaWeights<'_> {
     }
 }
 
+struct CudaPacked<'a> {
+    backend: &'a Cuda,
+    data: CudaSlice<u8>,
+    rows: u32,
+    cols: u32,
+}
+
+impl PreparedMatvec for CudaPacked<'_> {
+    fn shape(&self) -> (u32, u32) {
+        (self.rows, self.cols)
+    }
+
+    fn apply(&self, input: &[f32]) -> Result<Vec<f32>> {
+        self.backend
+            .apply_packed(&self.data, self.rows, self.cols, input)
+    }
+}
+
 impl Backend for Cuda {
+    fn prepare_packed<'a>(
+        &'a self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+    ) -> Result<Option<Box<dyn PreparedMatvec + 'a>>> {
+        crate::gguf::packed_blocks(cols, packed.len())?;
+        let data = self
+            .stream
+            .clone_htod(packed)
+            .map_err(cuda_error("weight transfer"))?;
+        self.stream
+            .synchronize()
+            .map_err(cuda_error("weight upload synchronization"))?;
+        Ok(Some(Box::new(CudaPacked {
+            backend: self,
+            data,
+            rows,
+            cols,
+        })))
+    }
+
     fn matvec(&self, weights: Matrix<'_>, input: &[f32]) -> Result<Vec<f32>> {
         weights.check_input(input)?;
         self.prepare_matvec(weights)?.apply(input)
@@ -474,6 +574,64 @@ mod tests {
     /// and both version components; the real module load that supplies the
     /// pair is device-gated and is not covered here.
     // spec: nvrtc-sel-03
+    /// A packed Q6_K matrix keeps its rows on the device and reduces them with
+    /// the same products as the CPU reference. Device-gated: run with
+    /// `cargo test --lib packed_q6k -- --ignored`.
+    #[cfg(feature = "gguf")]
+    #[test]
+    #[ignore = "requires a CUDA device"]
+    fn packed_q6k_rows_match_the_cpu_reference() {
+        fn encode(scales: &[i8; 16], codes: &[u8; 256]) -> [u8; 210] {
+            let mut block = [0u8; 210];
+            for half in 0..2usize {
+                let base = half * 128;
+                for l in 0..32usize {
+                    for (slot, index) in [
+                        (0usize, base + l),
+                        (1, base + l + 32),
+                        (2, base + l + 64),
+                        (3, base + l + 96),
+                    ] {
+                        let code = codes[index];
+                        match slot {
+                            0 => block[half * 64 + l] |= code & 0x0f,
+                            1 => block[half * 64 + l + 32] |= code & 0x0f,
+                            2 => block[half * 64 + l] |= (code & 0x0f) << 4,
+                            _ => block[half * 64 + l + 32] |= (code & 0x0f) << 4,
+                        }
+                        block[128 + half * 32 + l] |= (code >> 4) << (2 * slot);
+                    }
+                }
+            }
+            for (slot, &scale) in block[192..208].iter_mut().zip(scales) {
+                *slot = scale as u8;
+            }
+            block[208..210].copy_from_slice(&0x3c00u16.to_le_bytes());
+            block
+        }
+        let rows = 3u32;
+        let blocks = 2usize;
+        let cols = (blocks * 256) as u32;
+        let packed: Vec<u8> = (0..(rows as usize * blocks))
+            .flat_map(|n| {
+                let scales = std::array::from_fn(|g| ((n * 7 + g * 3) % 17) as i8 - 8);
+                let codes = std::array::from_fn(|i| ((n * 13 + i * 5) % 64) as u8);
+                encode(&scales, &codes)
+            })
+            .collect();
+        let input: Vec<f32> = (0..cols)
+            .map(|i| ((i * 37 % 23) as f32 - 11.) / 9.)
+            .collect();
+        let expected = crate::gguf::matvec_q6k_q8k(rows, cols, &packed, &input).unwrap();
+        let gpu = Cuda::new(0).unwrap();
+        let handle = gpu.prepare_packed(rows, cols, &packed).unwrap().unwrap();
+        assert_eq!(handle.shape(), (rows, cols));
+        let actual = handle.apply(&input).unwrap();
+        for (want, got) in expected.iter().zip(&actual) {
+            assert!((want - got).abs() <= 1e-4, "{want} != {got}");
+        }
+    }
+
     #[test]
     fn description_reports_the_nvrtc_generation() {
         let text = describe_device(

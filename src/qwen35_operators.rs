@@ -35,7 +35,9 @@ pub(crate) const TILE_ROWS: usize = 128;
 #[derive(Clone, Copy)]
 pub(crate) enum ProjectionStorage {
     Resident,
-    FileBacked,
+    /// Keep the packed rows resident when the backend can reduce against them
+    /// on the device; otherwise stream them from the artifact.
+    PackedOrFile,
 }
 pub(crate) trait WeightSource: Read + Seek {}
 impl<T: Read + Seek> WeightSource for T {}
@@ -101,6 +103,7 @@ fn tensor<'a>(index: &'a Index, layer: u32, suffix: &str, shape: &[u64]) -> Resu
 enum ProjectionWeights<'a> {
     Resident(Vec<(usize, Box<dyn PreparedMatvec + 'a>)>),
     FileBacked(TensorSpan, &'a dyn Backend),
+    Packed(Box<dyn PreparedMatvec + 'a>),
 }
 
 pub(crate) struct Projection<'a> {
@@ -135,7 +138,23 @@ impl<'a> Projection<'a> {
                 }
                 ProjectionWeights::Resident(tiles)
             }
-            ProjectionStorage::FileBacked => ProjectionWeights::FileBacked(t.clone(), backend),
+            ProjectionStorage::PackedOrFile => {
+                let resident = if t.kind() == crate::gguf::Kind::Q6K {
+                    let packed = t.read_packed_q6k_rows(file, 0, rows as u32)?;
+                    backend.prepare_packed(rows as u32, cols as u32, &packed)?
+                } else {
+                    None
+                };
+                match resident {
+                    Some(handle) if handle.shape() == (rows as u32, cols as u32) => {
+                        ProjectionWeights::Packed(handle)
+                    }
+                    Some(_) => {
+                        return Err(model_error("backend returned a different prepared shape"));
+                    }
+                    None => ProjectionWeights::FileBacked(t.clone(), backend),
+                }
+            }
         };
         Ok(Self {
             weights,
@@ -165,6 +184,9 @@ impl<'a> Projection<'a> {
                 for (count, tile) in tiles {
                     append(*count, tile.apply(x)?)?;
                 }
+            }
+            ProjectionWeights::Packed(handle) => {
+                append(handle.shape().0 as usize, handle.apply(x)?)?
             }
             ProjectionWeights::FileBacked(span, backend) => {
                 let file = source.as_deref_mut().ok_or(Error::Request(

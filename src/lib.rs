@@ -190,6 +190,18 @@ pub trait Backend {
         pipeline::prepare_host(self, plan)
     }
 
+    /// Upload packed Q6_K rows once and reduce against them on the backend.
+    /// The default keeps the host streaming path.
+    fn prepare_packed<'a>(
+        &'a self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+    ) -> Result<Option<Box<dyn PreparedMatvec + 'a>>> {
+        let _ = (rows, cols, packed);
+        Ok(None)
+    }
+
     /// Bind validated weights to this backend. The default owns a host copy;
     /// device backends can upload once and retain their native allocation.
     fn prepare_matvec<'a>(&'a self, weights: Matrix<'_>) -> Result<Box<dyn PreparedMatvec + 'a>> {

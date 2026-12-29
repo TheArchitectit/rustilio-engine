@@ -303,7 +303,7 @@ impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {
                     layer,
                     source,
                     backend,
-                    ProjectionStorage::FileBacked,
+                    ProjectionStorage::PackedOrFile,
                 )
             })
             .collect::<Result<Vec<_>>>()?;
