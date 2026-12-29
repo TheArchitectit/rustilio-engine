@@ -1,0 +1,400 @@
+{
+  "schema": "rustilio.transport-corpus/v1",
+  "note": "One corpus, rendered once non-streaming and once streaming by the independent oracle. Outcomes are synthetic; no model, SDK or socket runs at this revision.",
+  "model": "qwen3.6-35b-a3b",
+  "cases": [
+    {
+      "id": "TC-01",
+      "family": "openai",
+      "title": "One token, default usage",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "budget": 1
+      },
+      "outcome": {
+        "kind": "stopped",
+        "text": "Hello",
+        "stop": "token_limit",
+        "prompt_tokens": 13,
+        "completion_tokens": 1
+      },
+      "expect": {
+        "status": 200,
+        "content": "Hello",
+        "finish_reason": "length",
+        "stop_reason": "token_limit",
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TC-02",
+      "family": "openai",
+      "title": "Multi token, split usage on the stream",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "budget": 2,
+        "include_usage": true
+      },
+      "outcome": {
+        "kind": "stopped",
+        "text": "Hello!",
+        "stop": "token_limit",
+        "prompt_tokens": 13,
+        "completion_tokens": 2
+      },
+      "expect": {
+        "status": 200,
+        "content": "Hello!",
+        "finish_reason": "length",
+        "stop_reason": "token_limit",
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TC-03",
+      "family": "openai",
+      "title": "Empty successful answer at EOS",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "budget": 4
+      },
+      "outcome": {
+        "kind": "stopped",
+        "text": "",
+        "stop": "eos",
+        "prompt_tokens": 13,
+        "completion_tokens": 0
+      },
+      "expect": {
+        "status": 200,
+        "content": "",
+        "finish_reason": "stop",
+        "stop_reason": "eos",
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TC-04",
+      "family": "openai",
+      "title": "Text answer at EOS",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "budget": 8
+      },
+      "outcome": {
+        "kind": "stopped",
+        "text": "Ready.",
+        "stop": "eos",
+        "prompt_tokens": 21,
+        "completion_tokens": 2
+      },
+      "expect": {
+        "status": 200,
+        "content": "Ready.",
+        "finish_reason": "stop",
+        "stop_reason": "eos",
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TC-05",
+      "family": "openai",
+      "title": "Context exhaustion stays length and keeps its cause",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "budget": 32
+      },
+      "outcome": {
+        "kind": "stopped",
+        "text": "abc",
+        "stop": "context_limit",
+        "prompt_tokens": 1024,
+        "completion_tokens": 3
+      },
+      "expect": {
+        "status": 200,
+        "content": "abc",
+        "finish_reason": "length",
+        "stop_reason": "context_limit",
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TC-06",
+      "family": "openai",
+      "title": "Unknown model is refused before model work",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "budget": 1,
+        "model": "not-a-model"
+      },
+      "outcome": {
+        "kind": "rejected",
+        "status": 404,
+        "code": "model_not_found"
+      },
+      "expect": {
+        "status": 404,
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TC-07",
+      "family": "openai",
+      "title": "Body over the 64 KiB bound",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "budget": 1,
+        "body_bytes": 65537
+      },
+      "outcome": {
+        "kind": "rejected",
+        "status": 413,
+        "code": "request_too_large"
+      },
+      "expect": {
+        "status": 413,
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TC-08",
+      "family": "openai",
+      "title": "Budget outside 1 to 96",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "budget": 97
+      },
+      "outcome": {
+        "kind": "rejected",
+        "status": 400,
+        "code": "invalid_token_budget"
+      },
+      "expect": {
+        "status": 400,
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TC-09",
+      "family": "openai",
+      "title": "Unsupported route",
+      "request": {
+        "method": "POST",
+        "path": "/v1/responses",
+        "budget": 1
+      },
+      "outcome": {
+        "kind": "rejected",
+        "status": 404,
+        "code": "not_found"
+      },
+      "expect": {
+        "status": 404,
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TC-10",
+      "family": "openai",
+      "title": "Failure before any answer frame",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "budget": 4
+      },
+      "outcome": {
+        "kind": "failed",
+        "status": 503,
+        "code": "inference_failed",
+        "after_text": null
+      },
+      "expect": {
+        "status": 503,
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TC-11",
+      "family": "openai",
+      "title": "Failure after partial output",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "budget": 8
+      },
+      "outcome": {
+        "kind": "failed",
+        "status": 503,
+        "code": "inference_failed",
+        "after_text": "Hel",
+        "prompt_tokens": 13
+      },
+      "expect": {
+        "status": 503,
+        "no_success_finish": true
+      }
+    },
+    {
+      "id": "TC-12",
+      "family": "openai",
+      "title": "Disconnect after partial output",
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "budget": 8
+      },
+      "outcome": {
+        "kind": "disconnected",
+        "after_text": "Hel",
+        "prompt_tokens": 13
+      },
+      "expect": {
+        "no_terminal": true,
+        "no_success_finish": true
+      }
+    },
+    {
+      "id": "TA-01",
+      "family": "anthropic",
+      "title": "Messages text success maps EOS to end_turn",
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "budget": 4,
+        "version": "2026-10-21"
+      },
+      "outcome": {
+        "kind": "stopped",
+        "text": "Hello",
+        "stop": "eos",
+        "prompt_tokens": 13,
+        "completion_tokens": 1
+      },
+      "expect": {
+        "status": 200,
+        "content": "Hello",
+        "stop_reason": "end_turn",
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TA-02",
+      "family": "anthropic",
+      "title": "Empty success has message events and no text block",
+      "request": {
+        "method": "POST",
+        "path": "/v1/v1/messages",
+        "budget": 4,
+        "version": "2023-06-01"
+      },
+      "outcome": {
+        "kind": "stopped",
+        "text": "",
+        "stop": "eos",
+        "prompt_tokens": 13,
+        "completion_tokens": 0
+      },
+      "expect": {
+        "status": 200,
+        "content": "",
+        "stop_reason": "end_turn",
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TA-03",
+      "family": "anthropic",
+      "title": "Token limit maps to max_tokens",
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "budget": 2,
+        "version": "2026-10-21"
+      },
+      "outcome": {
+        "kind": "stopped",
+        "text": "Hel",
+        "stop": "token_limit",
+        "prompt_tokens": 13,
+        "completion_tokens": 2
+      },
+      "expect": {
+        "status": 200,
+        "content": "Hel",
+        "stop_reason": "max_tokens",
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TA-04",
+      "family": "anthropic",
+      "title": "Failure after a partial text delta",
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "budget": 8,
+        "version": "2026-10-21"
+      },
+      "outcome": {
+        "kind": "failed",
+        "status": 503,
+        "code": "inference_failed",
+        "after_text": "Hel",
+        "prompt_tokens": 13
+      },
+      "expect": {
+        "status": 503,
+        "no_success_finish": true
+      }
+    },
+    {
+      "id": "TA-05",
+      "family": "anthropic",
+      "title": "Count tokens without opening generation",
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages/count_tokens",
+        "version": "2026-10-21",
+        "budget": null
+      },
+      "outcome": {
+        "kind": "counted",
+        "input_tokens": 13
+      },
+      "expect": {
+        "status": 200,
+        "input_tokens": 13,
+        "terminal_markers": 0
+      }
+    },
+    {
+      "id": "TA-06",
+      "family": "anthropic",
+      "title": "Unpinned anthropic-version refused",
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "budget": 2,
+        "version": "2025-01-01"
+      },
+      "outcome": {
+        "kind": "rejected",
+        "status": 400,
+        "code": "unsupported_anthropic_version"
+      },
+      "expect": {
+        "status": 400,
+        "terminal_markers": 0
+      }
+    }
+  ]
+}

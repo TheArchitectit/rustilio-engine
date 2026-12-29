@@ -1,0 +1,16 @@
+(captured gate dashes transliterated to '-'; content otherwise verbatim)
+
+head 44aa643172d53d3acfcdc4e111f647c9143a4053 branch work/2026-12-29-pt-0004-649bd4d4ac3c
+
+$ python3 -B scripts/check-product-plan.py openspec/changes/product-loopback
+0 error(s), 0 warning(s)
+(the tree-wide run at this head reports 59 error(s), 0 warning(s); none are in product-loopback)
+
+$ python3 -B scripts/check-openspec-sync.py
+gate-report: openspec-sync OK - 22 checked; sets, claims, route and traceability maps (subject sha256:16e39e18c2e7, standard sha256:b9760d6e1790)
+
+$ python3 -B scripts/slice_partitions.py --registry-ref HEAD check
+gate-report: claim-ledger OK - 20 parents; 21 partitions; 0 finding(s); tip de96d30a54e2
+
+$ python3 -B scripts/slice_ledger.py check
+gate-report: claim-ledger OK - 49 checked; 0 finding(s); tip de96d30a54e2

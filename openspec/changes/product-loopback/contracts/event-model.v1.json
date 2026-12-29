@@ -1,0 +1,49 @@
+{
+  "schema": "rustilio.event-model/v1",
+  "note": "One canonical event sequence per request; the JSON body is its collapsed view. Declared from the inspected local transport, not from Strata defaults. Nothing here is a model-output claim.",
+  "envelope": {
+    "request_id": "same string on every event of one request (JSON id, SSE chunk id; Anthropic msg_/req_)",
+    "model": "the single manifest model id",
+    "created": "one clock value per request, shared by JSON and SSE",
+    "note": "Identity is carried by the envelope, never inferred from content."
+  },
+  "events": {
+    "role": {"payload": {"content": ""}, "note": "opens an OpenAI success even when the answer is empty"},
+    "delta": {"payload": {"text": "non-empty"}, "note": "answer text only; flushed before the next decode"},
+    "finish": {"payload": {"finish_reason": ["stop", "length"]}},
+    "usage": {"payload": {"prompt_tokens": "count", "completion_tokens": "count", "total_tokens": "sum"}},
+    "error": {"payload": {"status": "HTTP status", "code": "declared code", "phase": ["pre_stream", "post_partial"]}}
+  },
+  "stop_map": {
+    "eos": {"openai": "stop", "anthropic": "end_turn"},
+    "token_limit": {"openai": "length", "anthropic": "max_tokens"},
+    "context_limit": {"openai": "length", "anthropic": "max_tokens"},
+    "note": "The distinct local cause survives on the JSON stop header; the SSE viewers see only the collapsed reason, as on the pinned Strata layout."
+  },
+  "terminals": {
+    "openai_json": {"markers": 0, "success": "chat.completion envelope", "failure": "non-success error envelope"},
+    "openai_sse": {"markers": 1, "marker": "[DONE]", "success": "one finish frame then marker", "failure": "one error frame then marker"},
+    "anthropic_json": {"markers": 0, "success": "message envelope", "failure": "non-success error envelope"},
+    "anthropic_sse": {"markers": 1, "marker": "message_stop", "success": "message_stop", "failure": "one error event, no message_stop, then close"}
+  },
+  "usage_layouts": {
+    "json": "always one usage object on the success envelope",
+    "openai_sse_inline": "usage on the finish chunk (default)",
+    "openai_sse_split": "finish chunk, then an empty-choice chunk carrying usage when include_usage is set"
+  },
+  "declared_differences": {
+    "stop_header": "X-Rustilio-Stop-Reason is on the JSON success only; the stream does not repeat it",
+    "object": "chat.completion for JSON, chat.completion.chunk for SSE frames",
+    "sse_only_frames": ["role", "delta"],
+    "json_only_fields": ["choices[0].message.content", "X-Rustilio-Stop-Reason"]
+  },
+  "invariants": [
+    "A request records exactly one outcome: stopped, rejected, failed, cancelled or disconnected.",
+    "Only stopped emits a success finish; rejected, failed, cancelled and disconnected never do.",
+    "OpenAI SSE emits exactly one [DONE]; Anthropic SSE emits message_stop on success or one error event and no message_stop on failure.",
+    "No finish frame or success usage follows an error frame.",
+    "A disconnect emits no terminal marker and no synthesized finish.",
+    "content, usage, finish reason and request identity normalize equal across JSON and SSE for the same accepted request.",
+    "A pre-stream failure is a non-success HTTP JSON envelope on both transports; no SSE frame has been opened."
+  ]
+}
