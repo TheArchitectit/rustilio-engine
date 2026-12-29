@@ -22,3 +22,4 @@
 {"alias": "P6.4", "change": "qwen36-local-chat-api", "depends_on": [], "id": "SL-0022", "integration": "main"}
 {"alias": "P6.5", "change": "minicpm5-packed-moe", "depends_on": ["SL-0021", "SL-0005", "SL-0006"], "dep_notes": {"SL-0021": "PT-0022 routed-expert CPU binding and publisher-GGUF identity", "SL-0005": "P1.1 verified artifact identity", "SL-0006": "P1.2 graph state and CPU oracle"}, "id": "SL-0023", "integration": "main"}
 {"alias": "P6.6", "change": "qwen36-local-chat-api", "depends_on": ["SL-0022", "SL-0008"], "dep_notes": {"SL-0022": "the loopback models route and its guard", "SL-0008": "the bounded admission and retryable overload contract"}, "id": "SL-0024", "integration": "main"}
+{"alias": "P5.2b", "change": "product-accelerator", "depends_on": ["SL-0006", "SL-0013"], "dep_notes": {"SL-0006": "P1.2 graph state and CPU oracle", "SL-0013": "P4.1 packed operators and ranges"}, "id": "SL-0025", "integration": "main"}
