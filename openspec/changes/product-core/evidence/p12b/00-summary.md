@@ -5,8 +5,9 @@
 **State:** DRAFT. This record is started by the records pass and is
 completed by the lead. It states what exists on branch
 `work/2026-12-28-pt-0002-1ccddf80bf71` at
-`082adceb03b4bda35da4e68cdef5a27cab600001`. It states no result that is not
-in a file or a commit message on that branch.
+`082adceb03b4bda35da4e68cdef5a27cab600001`. A section added later names the
+head it ran at. The record states no result that is not in a file or a commit
+message on that branch.
 **Safety:** CPU only. One owned artifact is read, the Phase 1 artifact M-13,
 and only by the CPU oracle in a gated test that runs only when the local file
 is named. No GPU, driver, device or service is involved. No performance,
@@ -72,6 +73,62 @@ in the message of the commit named in its second column.
 The run that filled the pin file is the one at `bf7a2cc`; a second, separate
 run printed the same digests (message of `03d60d4`).
 
+## Runtime against the oracle
+
+`measured`, 2026-12-29. The declared comparison of
+`tests/graph_oracle_qwen35.rs` ran at `488a516` on the test laptop, CPU only,
+in the release profile with every feature, through
+`pt0002-cycle.sh --check-gated graph_oracle_qwen35`. The comparison is the one
+`00-declarations.md` pre-registers: the full vocabulary at every teacher-forced
+position of each pinned case, `atol` and `rtol` `1e-3`, pass when every value is
+finite, within the bound and the largest logit is at the same token.
+
+**Result: all six compared cases fail.** No case passes, at any position, under
+the declared pair.
+
+| Case | Positions | Passed | Worst absolute difference | Case seconds |
+| --- | --- | --- | --- | --- |
+| S-1 | 2 | 0 | `5.901465e-1` at position 0 | 28.887 |
+| S-2 | 4 | 0 | `5.954342e-1` | 37.795 |
+| S-3 | 4 | 0 | `6.464405e-1` | 35.126 |
+| S-4 | 6 | 0 | `6.051270e-1` | 37.611 |
+| S-5 | 17 | 0 | `7.747664e-1` at position 12 | 52.386 |
+| S-6 | 3 | 0 | `5.891157e-1` | 33.069 |
+| T-20 | 0 of 58 | not compared | pin holds no digest | |
+| LC-4096 | 0 of 4 | not compared | pin holds no digest | |
+
+The largest logit agrees with the oracle at all 36 compared positions: the
+runtime and the oracle name the same token everywhere. The difference is in the
+size of the logits, not in the choice.
+
+The history that leads to this result is two states of the runtime: at `2c28316`
+the comparison failed at all 36 positions with maximum differences between 24 and
+35 logits and different tokens; `488a516` fixed three defects (Q6_K group scales
+read as unsigned rather than signed, the delta mixer normalizing the whole
+projection rather than once per key head, grouped attention mapping query heads
+to key heads round-robin rather than in consecutive groups) and brought every
+position to agreement in the largest logit and the differences into the `0.36` to
+`0.77` band.
+
+## What the difference is made of
+
+`inspected` in code: the graph projects every quantized matrix through the
+`q6k-q8k` operator, which quantizes its activation to Q8_K before the integer
+product (`src/graph_state/executors/qwen35.rs` module note and the operator's
+own documentation). The oracle multiplies exact F32 activations.
+
+`inferred`, not measured: that activation quantization is the whole of the
+remaining difference. A one-pass diagnostic of the last session compared the
+token embedding row, the Q6_K decode and the per-layer hidden values of the two
+paths and found every one of them at or below about `1e-3` relative on case S-1;
+that diagnostic was not kept, so this record does not claim it as evidence. The
+declared basis for the tolerance — one activation element moves by at most
+`1/254` of its block's largest element — did not bound what 24 layers accumulate.
+
+No tolerance number is changed by this result and no case is relabelled. A
+failed qualification is recorded as one, and the graph requirement
+`product-core-08` stays open.
+
 ## Declared limits
 
 - The comparison starts from token ids. The engine's tokenizer loader refuses
@@ -91,10 +148,10 @@ run printed the same digests (message of `03d60d4`).
 
 Nothing in this section is a result.
 
-- **The runtime against the oracle.** `NOT_RUN`. No logit of the graph-state
-  runtime for the Phase 1 artifact exists, so no runtime logit has been
-  compared with an oracle logit. Requirement `product-core-08` stays open and
-  task 1.2b.2 stays unticked.
+- **The runtime against the oracle.** `FAIL` at `488a516`, as the section
+  above records it: 36 of 36 compared positions outside the declared pair, the
+  largest logit at the same token everywhere. Requirement `product-core-08`
+  stays open and task 1.2b.2 stays unticked.
 - **LC-4096 on the oracle path.** `NOT_RUN`.
 - **The cause of the two T-20 positions.** Open.
 - **The text-to-token-ids path.** Not qualified.
