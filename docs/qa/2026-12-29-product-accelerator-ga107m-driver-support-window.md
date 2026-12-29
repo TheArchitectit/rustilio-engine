@@ -33,7 +33,10 @@ and their observed results
 | Diagnostic level 1, forward path | reached | the three GSP-RM boot milestones logged (stage 3 = boot complete) |
 | Diagnostic level 1, teardown | **FAIL** | the SEC2 booter unload timed out; the open returned `EIO` (5) |
 | Level 2 and above | not attempted | a timeout is a stop signal; the ladder does not advance past a failed level |
-| Five validation gates | `NOT_RUN` (5 of 5) | the first open must pass before any gate runs |
+| Boot-time driver policy | changed | the part now boots `nvidia_rs`; stock `nvidia` is blacklisted and its install is refused |
+| Production GSP path, first open | **PASS** | the part opened in 1.8 s, with the full ga10x sequence and a clean booter-unload at close |
+| `nvidia-smi` over the driver | **PASS** | reports the part, the driver release, the 13.5 user-mode version and 4096 MiB |
+| Five validation gates | `NOT_RUN` (5 of 5) | no gate has been run; the passes above are prerequisites, not gates |
 | Card state after the window | unbound, idle | no driver holds the part |
 
 ## 1. Inputs the window needed and how each was met
@@ -131,19 +134,69 @@ level argument is accepted and not used, and the diagnostic sequence is the same
 for every level below the one the path refuses. A later level would have
 repeated this sequence, not extended it.
 
-## 5. Card state at the end of the window
+## 5. The production GSP path, after a restart
 
-`measured`. The part is unbound from every driver and idle. The module that
-ran the open remains loaded and pinned by the unconfirmed unload, so the
-alternate driver's own unload is refused until the host is restarted. The
-restore to the pre-window driver assignment has **not** happened and is
-recorded here as pending, with the reason. Running no reboot, shutdown or power
-action is part of this window's authorization.
+`measured`. The owner directed that the part be made to boot the alternate
+driver rather than the stock one, and granted the restart for it. Three facts
+had to hold before the boot could carry the alternate driver:
 
-## 6. The five validation gates
+1. The boot policy. A modprobe configuration file blacklists the stock modules,
+   installs them to a command that refuses, points the legacy character-major
+   alias at the alternate driver, and passes the alternate driver its own
+   options; a modules-load entry asks for the alternate module; and the built
+   module is installed into the running kernel's updates directory.
+2. The initramfs. The first restart did **not** work: the old image carried the
+   stock module and loaded it at 2.2 s, before the root file system's policy
+   existed, so the stock driver took the part and the alternate module that the
+   boot policy loaded later could not claim it. The image was rebuilt and its
+   contents read back to confirm the policy is inside it.
+3. The policy holds after the restart. `modprobe` refuses the stock module, the
+   alternate module is the only NVIDIA module loaded, and it owns the part.
 
-`NOT_RUN`, all five. The first open must pass before any of them runs, and it
-failed at level 1. No gate was run to make a row pass.
+`measured`, on the second restart:
+
+```text
+nvidia_rs 0000:01:00.0: Rust PCI/DMA preparation complete; runtime engines armed for first open
+nvidia_rs: /dev/nvidia-rsctl protocol 2 (runtime_engines=1)
+```
+
+A single open of the part's control node, with the production GSP path and no
+diagnostic level, then returned success in 1.8 s and logged the full sequence:
+the BAR1 window mapped 1:1 over the video memory, the four runlists live, the
+copy-engine scrubber active, the interrupt and firmware queues set up, and at
+close the booter-unload reported its clean result with the window register
+cleared. The kernel-side video memory in use at teardown was recorded by the
+driver on the same lines.
+
+`measured`. `nvidia-smi` then reported the part through the driver:
+
+| Field | Value |
+| --- | --- |
+| Kernel module version | 620.85.02 |
+| User-mode version | 13.5 |
+| Memory | 4096 MiB |
+| Idle power, temperature | 6 W, 42 °C |
+
+The legacy device nodes are bound by a helper that the window ran by hand. The
+boot-time service for those nodes is not installed, so a later restart returns
+the part to the alternate driver with its own nodes only; a userspace tool that
+opens the legacy names needs the helper run again first. That is recorded as the
+state, not as a step taken.
+
+## 6. Card state at the end of the window
+
+`measured`. The part runs the alternate driver, claimed at boot, with a passing
+production first open and a passing `nvidia-smi` read. The stock driver is
+refused by policy. This is the opposite of the note's first state and is what
+the owner asked for; the restore to the pre-window assignment remains available
+by removing the configuration file and rebuilding the image, and it has not been
+performed.
+
+## 7. The five validation gates
+
+`NOT_RUN`, all five. The prerequisites above now hold — a passing first open, a
+passing userland read — but no gate has been run. No gate result is inferred
+from a prerequisite.
 
 | Gate | State |
 | --- | --- |
