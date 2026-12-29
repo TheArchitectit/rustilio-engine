@@ -1,0 +1,61 @@
+{
+  "schema": "rustilio.text-contract/v1",
+  "pack_id": "M-06",
+  "family": "muse-glimmer-30b",
+  "role": "second-graph",
+  "identity": {
+    "manifest_row": "M-06",
+    "asset_len_bytes": 8713868480,
+    "sha256": "205230d283b27562125ea803718f3a6ecc609b5d12573546ca17a1153f750717"
+  },
+  "declared_geometry": {
+    "architecture": "muse-glimmer",
+    "blocks": 52,
+    "context_tokens": 1048576,
+    "query_heads": 32,
+    "kv_heads": 2,
+    "sliding_window": 2048,
+    "embedding": 6656,
+    "ffn": 19968
+  },
+  "template": {
+    "revision": null,
+    "sha256": null,
+    "dialect": null,
+    "measured": false
+  },
+  "specials": {
+    "eos_token_id": null,
+    "end_of_turn_id": null,
+    "additional_stop_ids": []
+  },
+  "stops": {
+    "decoded_stop_strings": [],
+    "hold_back_bytes": 0
+  },
+  "bounds": {
+    "context_tokens": 1048576,
+    "output_tokens": null
+  },
+  "reasoning": {
+    "mode": "disabled-only",
+    "channels": [],
+    "markers": []
+  },
+  "tool_dialect": {
+    "style": null,
+    "events": [],
+    "strict": true
+  },
+  "rejection_policy_ref": "rejection-rules.v1.json",
+  "contract_state": "partially-unmeasured",
+  "unmeasured": [
+    "template.revision",
+    "template.sha256",
+    "template.dialect",
+    "specials.eos_token_id",
+    "specials.end_of_turn_id",
+    "bounds.output_tokens",
+    "tool_dialect.style"
+  ]
+}

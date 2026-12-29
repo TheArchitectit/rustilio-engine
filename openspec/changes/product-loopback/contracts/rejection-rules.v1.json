@@ -1,0 +1,23 @@
+{
+  "schema": "rustilio.text-rejection-rules/v1",
+  "note": "Status classes are the design.md admission table. A code is never interchanged with another class. rejected and failed are terminal outcomes; neither is a success finish.",
+  "rules": {
+    "malformed_json": {"status": 400, "outcome": "rejected", "retryable": false},
+    "unknown_field": {"status": 400, "outcome": "rejected", "retryable": false},
+    "bad_role": {"status": 400, "outcome": "rejected", "retryable": false},
+    "unsupported_content_type": {"status": 400, "outcome": "rejected", "retryable": false},
+    "unsupported_pack": {"status": 400, "outcome": "rejected", "retryable": false},
+    "header_only_pack": {"status": 400, "outcome": "rejected", "retryable": false},
+    "undeclared_reasoning": {"status": 400, "outcome": "rejected", "retryable": false},
+    "undeclared_stop": {"status": 400, "outcome": "rejected", "retryable": false},
+    "template_mismatch": {"status": 400, "outcome": "rejected", "retryable": false},
+    "tool_json_split": {"status": 400, "outcome": "rejected", "retryable": false},
+    "tool_json_truncated": {"status": 400, "outcome": "rejected", "retryable": false},
+    "tool_schema_invalid": {"status": 400, "outcome": "rejected", "retryable": false},
+    "unknown_model": {"status": 404, "outcome": "rejected", "retryable": false},
+    "body_over_bound": {"status": 413, "outcome": "rejected", "retryable": false},
+    "queue_full": {"status": 429, "outcome": "rejected", "retryable": true},
+    "capacity_contention": {"status": 429, "outcome": "rejected", "retryable": true},
+    "inference_failure": {"status": 503, "outcome": "failed", "retryable": false}
+  }
+}

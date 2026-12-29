@@ -1,0 +1,62 @@
+{
+  "schema": "rustilio.text-contract/v1",
+  "pack_id": "M-01",
+  "family": "qwen4-35b-a3b",
+  "role": "primary",
+  "identity": {
+    "manifest_row": "M-01",
+    "asset_len_bytes": 38576714016,
+    "sha256": "06d5917479db26c1e49feb09d6b2ee3b2e4606f8018e3d6ea9492e273833b118"
+  },
+  "declared_geometry": {
+    "architecture": "qwen4exp",
+    "blocks": 41,
+    "context_tokens": 1048576,
+    "experts": 256,
+    "experts_active": 8,
+    "embedding": 2048,
+    "ssm_inner": 4096,
+    "ssm_blocks": 30,
+    "nextn_layers": 1
+  },
+  "template": {
+    "revision": null,
+    "sha256": null,
+    "dialect": null,
+    "measured": false
+  },
+  "specials": {
+    "eos_token_id": null,
+    "end_of_turn_id": null,
+    "additional_stop_ids": []
+  },
+  "stops": {
+    "decoded_stop_strings": [],
+    "hold_back_bytes": 0
+  },
+  "bounds": {
+    "context_tokens": 1048576,
+    "output_tokens": null
+  },
+  "reasoning": {
+    "mode": "disabled-only",
+    "channels": [],
+    "markers": []
+  },
+  "tool_dialect": {
+    "style": null,
+    "events": [],
+    "strict": true
+  },
+  "rejection_policy_ref": "rejection-rules.v1.json",
+  "contract_state": "partially-unmeasured",
+  "unmeasured": [
+    "template.revision",
+    "template.sha256",
+    "template.dialect",
+    "specials.eos_token_id",
+    "specials.end_of_turn_id",
+    "bounds.output_tokens",
+    "tool_dialect.style"
+  ]
+}
