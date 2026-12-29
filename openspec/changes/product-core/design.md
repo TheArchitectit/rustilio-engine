@@ -57,4 +57,6 @@ performance.
 - A finding against the accepted work of P1.2a, the reading of a projection's
   two dimensions in `src/graph_state/dispatch.rs`, is recorded in
   `evidence/p12/00-summary.md` in the section dated 2026-12-28. It is not
-  corrected on this branch.
+  corrected on this branch. Correction, 2026-12-29: the correction landed at
+  `6ad2c53`; the sentence above is true of this addendum's own `082adce`
+  snapshot.
