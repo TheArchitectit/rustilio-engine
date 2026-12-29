@@ -405,10 +405,11 @@ implemented.
 - **RAM tier.** The tiered-cache budget is **90% of usable host RAM** at session
   start, 61,847,529,062 B (57.6 GiB) of the ratified 64 GiB envelope. The
   remaining 10%, 6,871,947,674 B (6.4 GiB), is the non-cache reserve for the OS
-  and other processes and is not available to the engine. Cached artifact bytes
-  are file-backed and reclaimable; they do not raise the process-anonymous
-  resident bytes that H-DD-01's 52 GiB host-RSS ceiling bounds, and every
-  anonymous staging buffer the engine holds counts in that H-DD-01 term.
+  and other processes and is not available to the engine. The cache is engine
+  memory, so H-DD-01's 52 GiB anonymous-RSS ceiling still binds the process:
+  the effective budget on a 64 GiB host is the smaller of the 90% share and the
+  H-DD-01 headroom, and an engine that needs more must first have H-DD-01
+  amended, which this record does not do.
 - **SSD tier.** The tiered-cache budget is **50% of the free local NVMe observed
   at session start**. The other 50% stays with the OS, the artifact itself and
   any other user. The SSD tier is cache and staging only; a placement plan never
