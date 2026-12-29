@@ -5,6 +5,7 @@ use std::io::{Read, Seek};
 use crate::{
     Backend, Error, Result, Token,
     gguf::{Index, Metadata, TensorSpan},
+    qwen35_kv::KvType,
     qwen35_operators::{
         AttentionSession, GatedDeltaSession, PreparedAttention, PreparedGatedDelta, Projection,
         ProjectionStorage, ProposedMixer, WeightSource, static_weights,
@@ -188,10 +189,14 @@ impl<'index, 'backend> PreparedDecoderBlock<'index, 'backend> {
             .into_weights())
     }
 
-    fn start_with_limit(&self, limit: usize) -> Result<DecoderBlockSession<'_, 'index, 'backend>> {
+    fn start_with_limit(
+        &self,
+        limit: usize,
+        kv: KvType,
+    ) -> Result<DecoderBlockSession<'_, 'index, 'backend>> {
         let mixer = match &self.mixer {
             Mixer::Delta(m) => MixerState::Delta(m.start()),
-            Mixer::Attention(m) => MixerState::Attention(m.start(limit)?),
+            Mixer::Attention(m) => MixerState::Attention(m.start(limit, kv)?),
         };
         Ok(DecoderBlockSession { block: self, mixer })
     }
@@ -250,6 +255,7 @@ pub struct PreparedBaseDecoder<'index, 'backend> {
     layers: Vec<PreparedDecoderBlock<'index, 'backend>>,
     final_norm: Vec<f32>,
     epsilon: f32,
+    kv: KvType,
 }
 
 pub struct BaseDecoderSession<'session, 'index, 'backend> {
@@ -271,6 +277,7 @@ impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {
         index: &'index Index,
         source: &mut (impl Read + Seek),
         backend: &'backend dyn Backend,
+        kv: KvType,
     ) -> Result<Self> {
         if index.architecture() != Some("qwen35") {
             return Err(Error::Shape("Qwen3.8 decoder requires qwen35 metadata"));
@@ -304,6 +311,7 @@ impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {
             layers,
             final_norm,
             epsilon,
+            kv,
         })
     }
 
@@ -316,7 +324,7 @@ impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {
         let layers = self
             .layers
             .iter()
-            .map(|layer| layer.start_with_limit(limit))
+            .map(|layer| layer.start_with_limit(limit, self.kv))
             .collect::<Result<Vec<_>>>()?;
         Ok(BaseDecoderSession {
             layers,
@@ -443,6 +451,7 @@ mod tests {
             layers: Vec::new(),
             final_norm: Vec::new(),
             epsilon: 1e-6,
+            kv: KvType::Q4_0,
         };
         for limit in [1, 1024, 1025, 32_768] {
             assert_eq!(decoder.start(limit).unwrap().limit, limit);

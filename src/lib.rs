@@ -44,7 +44,9 @@ pub mod qwen35_generate;
 #[cfg(feature = "gguf")]
 pub mod qwen35_head;
 #[cfg(feature = "gguf")]
-mod qwen35_kv;
+pub mod qwen35_kv;
+#[cfg(feature = "gguf")]
+pub use qwen35_kv::KvType;
 #[cfg(feature = "gguf")]
 pub mod qwen35_operators;
 #[cfg(feature = "gguf")]

@@ -520,8 +520,20 @@ file. Environment overrides file, then positional context, then the 32,768
 engine default. Omitted `max_new` uses context; prompt tokens count toward
 that context. The Qwen3.6 contract is unchanged.
 
-Inferred payload at 32,768 positions: six attention layers times two K/V
-arrays times 512 values times 18 bytes per 32 values = 3,456 bytes per
-position, or 108 MiB. This is grow-on-demand host Q4_0 storage, not reserved
-VRAM or a total memory estimate. Long-context quality, selectable formats,
-independent capacity, service management and web controls remain NOT_RUN.
+Inferred payload at 32,768 positions for the default Q4_0 type: six
+attention layers times two K/V arrays times 512 values times 18 bytes per 32
+values = 3,456 bytes per position, or 108 MiB. This is grow-on-demand host
+storage, not reserved VRAM or a total memory estimate.
+
+The K/V type is now a setting, added the same day after the owner's list. The
+file key and the `RUSTILIO_CHAT_KV_TYPE` override accept the llama.cpp cache
+type names `F16`, `Q8_0`, `Q5_1`, `Q5_0`, `Q4_1` and `Q4_0`; Q4_0 stays the
+default and any other name is refused at launch, before the artifact opens
+(inspected in `src/qwen35_kv.rs` and `src/local_chat_api/settings.rs`). There
+is deliberately no Q6 type: llama.cpp exposes no Q6 K/V cache, so matching it
+means not offering one. Attention decodes one 32-value block at a time inside
+its dot products instead of expanding the whole cache per token.
+
+Long-context quality, the memory each type actually saves on the device, and
+any device run at a non-default type remain NOT_RUN; the unit evidence is the
+QA note of this branch.

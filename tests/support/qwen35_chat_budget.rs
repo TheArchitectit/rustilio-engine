@@ -59,10 +59,10 @@ fn exercise(
 #[test]
 fn listener_budgets_are_isolated_and_invalid_input_never_reaches_the_backend() {
     for (context, max) in [(0, None), (32769, None), (128, Some(0)), (128, Some(129))] {
-        assert!(Settings::new(context, max).is_err());
+        assert!(Settings::new(context, max, None).is_err());
     }
-    let large = LoopbackChat::bind_qwen35(0, Settings::new(32768, None).unwrap()).unwrap();
-    let small = LoopbackChat::bind_qwen35(0, Settings::new(128, Some(64)).unwrap()).unwrap();
+    let large = LoopbackChat::bind_qwen35(0, Settings::new(32768, None, None).unwrap()).unwrap();
+    let small = LoopbackChat::bind_qwen35(0, Settings::new(128, Some(64), None).unwrap()).unwrap();
     let cpu = LoopbackChat::bind(0).unwrap();
     for messages in [false, true] {
         exercise(&large, QWEN35_MODEL_ID, json!({}), messages, Some(32768));

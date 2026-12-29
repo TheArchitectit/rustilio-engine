@@ -203,3 +203,29 @@ fn every_control_marker_reencodes_to_its_own_id() {
         assert_eq!(enc, [id], "marker {marker:?}");
     }
 }
+
+#[test]
+fn kv_type_is_a_settings_value_with_the_llama_cpp_names() {
+    for name in ["F16", "Q8_0", "Q5_1", "Q5_0", "Q4_1", "Q4_0"] {
+        assert_eq!(
+            crate::local_chat_api::settings::Settings::new(256, None, Some(name))
+                .unwrap()
+                .kv
+                .name(),
+            name
+        );
+    }
+    assert_eq!(
+        crate::local_chat_api::settings::Settings::new(256, None, None)
+            .unwrap()
+            .kv
+            .name(),
+        "Q4_0"
+    );
+    for bad in ["Q16", "Q6_K", "q4_0"] {
+        assert!(
+            crate::local_chat_api::settings::Settings::new(256, None, Some(bad)).is_err(),
+            "{bad}"
+        );
+    }
+}
