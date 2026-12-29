@@ -149,6 +149,18 @@ faster or better than the current target, or that the engine supports their
 architectures. No adapter, no graph contract, no measurement and no gate exists
 for either.
 
+## Ordering decision, 2026-12-29
+
+Owner ordering for the prepped, shippable models: smallest active parameters
+first — Qwen3.8 2B (M-13, serving), then MiniCPM5-15B-A2.5B (2.5B active,
+Q4_K_M 9.12 GB; routed experts verified on CPU under PT-0022), then
+Inkling-2-Mini. Qwen4-35B-A3B keeps the Phase 2 daily-primary jump: that
+order is goal-driven (the product target), not size-driven. Bienenelfe-Mini
+stays research-only and never ships. MiniCPM5's remaining gate before a
+served graph is the publisher-GGUF identity and parity check; the named
+vehicle is the P6.2a second-graph release envelope (PT-0020), which the
+registry sequences after the P6.1 release candidate.
+
 ## Related
 
 - [Local inference plan](../openspec/changes/local-inference-2026/sprint-plan.md)

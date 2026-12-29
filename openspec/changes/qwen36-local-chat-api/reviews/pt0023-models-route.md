@@ -43,3 +43,15 @@ split the existing override names.
 The compile and suite disposition is the writer's battery record at the code
 under review; the reviewer ran no cargo or rustc. This note is a review record,
 not a measurement or a release claim.
+
+## Holder follow-up, 2026-12-29
+
+The terminal-outcome fix for the `/v1/models` early return landed with this
+partition's execution line: the route now records exactly one terminal
+outcome (`Terminal::from_outcome` / `from_status` per arm) before returning,
+which the accept-time audit verified. The accept-time audit verdict is PASS;
+its two findings are dispositioned here. The stale proof ledger observed at
+the accepted head was rebuilt at the PT-0006 merged head and stays current.
+F-P23a (the release reason attributing the rows-15-16 refresh to the merge)
+is append-only and is adjudicated in `pt0023-scope-and-closure.md`; no
+history was rewritten.
