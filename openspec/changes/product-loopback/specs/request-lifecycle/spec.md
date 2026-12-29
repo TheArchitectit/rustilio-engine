@@ -7,9 +7,10 @@ Each admitted request SHALL follow one recorded state path from validation throu
 #### Scenario: A normal request ends exactly once
 - **WHEN** a request finishes by EOS, stop string, token limit or context limit
 - **THEN** it reports the matching stop reason once, with no later success, error or usage event for the same request
-#### Scenario: A request without a stated budget still ends once
-- **WHEN** a request states no token budget and the endpoint runs it to the configured server limit
-- **THEN** it reports the token-limit stop reason once at that limit, and a stated budget outside the accepted range is refused before any model work
+#### Scenario: A CUDA Qwen3.8 request omits its output budget
+- **WHEN** an admitted request omits both output budget fields
+- **THEN** generation ends once at EOS, context exhaustion or the configured output limit, whichever occurs first, with the actual stop reason
+- **AND** a stated zero, conflicting or over-limit budget is refused before inference; Qwen3.6 still requires its own explicit budget
 #### Scenario: Failure or cancellation ends the request once
 - **WHEN** inference fails, the client cancels, or the peer disconnects during any phase
 - **THEN** the request records that single terminal outcome, discards its session state and never emits a success finish afterward

@@ -1,8 +1,8 @@
 // spec: qwen36-anthropic-local-messages-01
 //! Plain-text Anthropic Messages over the shared local chat transport.
 use super::{
-    ChatBackend, ChatMessage, EventWriter, JsonResponse, Request, ServeOutcome, Stop, StreamAnswer,
-    StreamFailure, drive_stream, error, failed, finish_reason, max_new_limit, one_header, respond,
+    ChatBackend, ChatMessage, EventWriter, JsonResponse, MAX_NEW, Request, ServeOutcome, Stop,
+    StreamAnswer, StreamFailure, drive_stream, error, failed, finish_reason, one_header, respond,
     respond_with_id,
 };
 use serde::Deserialize;
@@ -119,7 +119,7 @@ fn read(
     req: &Request,
     route: Route,
     body: &[u8],
-    model: &'static str,
+    server: &super::LoopbackChat,
 ) -> Result<Dialog, JsonResponse> {
     if req
         .url()
@@ -161,7 +161,7 @@ fn read(
             "Malformed Messages JSON or unsupported request field, block or thinking mode.",
         )
     })?;
-    if input.model != model {
+    if input.model != server.model {
         return Err(error(
             404,
             "invalid_request_error",
@@ -169,22 +169,18 @@ fn read(
             "The requested model is not loaded.",
         ));
     }
+    let limit = server.output_limit.unwrap_or(MAX_NEW);
     let max_tokens = match route {
-        // An explicit budget outside the accepted range is refused; an absent
-        // one runs to the server limit.
-        Route::Messages => match input.max_tokens {
-            Some(n) if (1..=max_new_limit()).contains(&n) => n,
-            Some(_) => {
-                return Err(invalid(
+        Route::Messages => input
+            .max_tokens
+            .or(server.output_limit)
+            .filter(|n| (1..=limit).contains(n))
+            .ok_or_else(|| {
+                invalid(
                     "invalid_token_budget",
-                    &format!(
-                        "Set max_tokens to a positive integer no greater than {}.",
-                        max_new_limit()
-                    ),
-                ));
-            }
-            None => max_new_limit(),
-        },
+                    &format!("Set max_tokens to a positive integer no greater than {limit}."),
+                )
+            })?,
         Route::Count
             if input.max_tokens.is_some()
                 || input.stream.is_some()
@@ -275,10 +271,11 @@ pub(super) fn serve(
     route: Route,
     body: &[u8],
     stamp: &str,
-    model: &'static str,
+    server: &super::LoopbackChat,
     backend: &impl ChatBackend,
 ) -> ServeOutcome {
-    let dialog = match read(&req, route, body, model) {
+    let model = server.model;
+    let dialog = match read(&req, route, body, server) {
         Ok(parsed) => parsed,
         Err(err) => return respond_error(req, err, stamp),
     };

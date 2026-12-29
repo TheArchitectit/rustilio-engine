@@ -490,9 +490,16 @@ package):
 - **Configurable settings.** KV-cache type and size, context length and the
   other serve parameters are settings, not positional arguments, so a cell can
   be changed without a rebuild or a source edit. The KV types to offer are the
-  standard quantized set — Q4, Q5, Q6, Q8 and F16 — matching what llama.cpp
-  exposes, added 2026-12-29 with an owner instruction to match it; each type
-  is a code change in the KV layout and its kernels, not a value alone.
+  requested formats: Q4, Q5, Q6, Q8, F16 and Q16. Specify exact layouts,
+  supported K/V combinations and capacity units before enabling them. Q16
+  needs its own definition; do not assume it means F16. Validate capacity
+  against context and the tier budget before allocation, report effective
+  values and refuse unsupported choices rather than silently substituting.
+- **GPU residency (SL-0014, P4.2).** Prioritize keeping packed weights on
+  the device after reserving measured headroom for context state, runtime
+  allocations and scratch. Account for KV placement separately. Compare
+  transfer bytes, peak memory, prefill and decode at matched context and
+  output parity before making a speed claim. A RAM cache is not device residency.
 - **Modular endpoint.** The serving path is composed of replaceable parts so a
   model, a KV configuration or a backend can change independently.
 - **Live restart without a reboot.** A settings change or a model swap restarts
@@ -502,27 +509,19 @@ package):
   terminal session; the driver claim stays outside the service.
 - **Web interface, later.** A browser UI over the same settings surface, so
   configuration does not depend on the command line.
-- **Mesh access.** The endpoint is reachable from the owner's private mesh. The
-  guard admits loopback always and the shared mesh block only when the server is
-  explicitly bound to a mesh address; the Host header must still name the bound
-  address.
+- **Mesh access.** PT-0006 owns explicit scope, verified peers, bearer
+  authentication and Host allowlisting. An address range alone is not identity.
 
-## 16. Chat runtime settings: context and budget from a file (2026-12-29)
+## 16. CUDA chat context and budget (2026-12-29)
 
-**Status:** implemented on the serving path and gated; recorded as the first
-step of Section 15, not its whole scope.
+**Status:** PT-0005 rework, not accepted or deployed. Target: Qwen3.8 CUDA
+reads `context` and optional `max_new` once per listener from the chat JSON
+file. Environment overrides file, then positional context, then the 32,768
+engine default. Omitted `max_new` uses context; prompt tokens count toward
+that context. The Qwen3.6 contract is unchanged.
 
-What landed, labelled: the session context and the per-request run budget are
-read once at launch from `~/.config/rustilio/chat.json` (`context`, `max_new`),
-overridable by `RUSTILIO_CHAT_CONTEXT` and `RUSTILIO_CHAT_MAX_NEW`, with the
-launch argument as the last resort (inspected in `src/local_chat_api/settings.rs`).
-An explicit budget outside the accepted range is still refused; an absent one
-runs to the server limit, so the stop reason and the single terminal outcome of
-`product-loopback-01` are unchanged. The accepted context is capped at 32,768,
-the position limit of the mixer and attention cache, which was raised with it
-(inspected in `src/qwen35_operators.rs`).
-
-What is not yet done and stays backlog from Section 15: the KV type is still
-fixed Q4_0 with size derived from the context, so the Q4/Q5/Q6/Q8/F16 setting is
-NOT_RUN; the service interface and the web surface are NOT_RUN. No measured
-claim is made here beyond the QA note of this branch.
+Inferred payload at 32,768 positions: six attention layers times two K/V
+arrays times 512 values times 18 bytes per 32 values = 3,456 bytes per
+position, or 108 MiB. This is grow-on-demand host Q4_0 storage, not reserved
+VRAM or a total memory estimate. Long-context quality, selectable formats,
+independent capacity, service management and web controls remain NOT_RUN.

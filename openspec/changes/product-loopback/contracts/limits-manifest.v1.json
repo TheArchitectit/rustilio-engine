@@ -19,7 +19,7 @@
       "value": "127.0.0.1",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 348
+        "line": 349
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -30,7 +30,7 @@
       "value": "Host must equal 127.0.0.1:<port> or localhost:<port>",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 435
+        "line": 443
       },
       "status": 403,
       "code": "local_only"
@@ -39,7 +39,7 @@
       "value": "any Origin header is refused",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 436
+        "line": 444
       },
       "status": 403,
       "code": "local_only"
@@ -48,7 +48,7 @@
       "value": "HTTP/1.1",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 595
+        "line": 604
       },
       "doc": {
         "file": "docs/qwen36-local-stream.md",
@@ -59,7 +59,7 @@
       "value": "Content-Length only; Transfer-Encoding refused",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 475
+        "line": 483
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -70,7 +70,7 @@
       "value": "POST",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 453
+        "line": 461
       },
       "status": 405,
       "code": "method_not_allowed",
@@ -126,7 +126,7 @@
       "max": 128,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 587
+        "line": 596
       },
       "status": 400,
       "code": "invalid_messages"
@@ -266,7 +266,7 @@
       "unknown": "denied",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 287
+        "line": 288
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -309,7 +309,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 441
+        "line": 449
       }
     },
     {
@@ -319,7 +319,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 449
+        "line": 457
       }
     },
     {
@@ -329,7 +329,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 457
+        "line": 465
       }
     },
     {
@@ -339,7 +339,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 468
+        "line": 476
       }
     },
     {
@@ -349,7 +349,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 480
+        "line": 488
       }
     },
     {
@@ -359,7 +359,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 489
+        "line": 497
       }
     },
     {
@@ -370,7 +370,7 @@
       "rules_code": "body_over_bound",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 497
+        "line": 505
       }
     },
     {
@@ -380,7 +380,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 513
+        "line": 521
       }
     },
     {
@@ -391,7 +391,7 @@
       "rules_code": "malformed_json",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 529
+        "line": 533
       }
     },
     {
@@ -402,7 +402,7 @@
       "rules_code": "unknown_model",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 536
+        "line": 540
       }
     },
     {
@@ -412,7 +412,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 551
+        "line": 555
       }
     },
     {
@@ -422,7 +422,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 563
+        "line": 568
       }
     },
     {
@@ -432,7 +432,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 583
+        "line": 592
       }
     },
     {
@@ -443,7 +443,7 @@
       "rules_code": "bad_role",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 591
+        "line": 600
       }
     },
     {
@@ -453,7 +453,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 599
+        "line": 608
       }
     },
     {
@@ -463,7 +463,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 661
+        "line": 670
       }
     },
     {
@@ -474,7 +474,7 @@
       "rules_code": "inference_failure",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 667
+        "line": 676
       }
     },
     {
@@ -484,7 +484,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 673
+        "line": 682
       }
     },
     {
@@ -494,7 +494,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 679
+        "line": 688
       }
     },
     {
@@ -545,7 +545,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/anthropic.rs",
-        "line": 188
+        "line": 190
       }
     },
     {
@@ -555,7 +555,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/anthropic.rs",
-        "line": 194
+        "line": 196
       }
     }
   ],

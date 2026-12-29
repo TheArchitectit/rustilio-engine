@@ -117,7 +117,7 @@ fn loopback_chat_has_structured_stops_usage_and_errors() {
     let mut tools = body("ok", 1);
     tools["tools"] = json!([]);
     let mut both = body("ok", 1);
-    both["max_tokens"] = json!(32769);
+    both["max_tokens"] = json!(99);
     for (method, path, req, extra, status, code) in [
         ("GET", PATH, String::new(), "", 405, "method_not_allowed"),
         ("POST", "/v1/responses", String::new(), "", 404, "not_found"),
@@ -128,7 +128,7 @@ fn loopback_chat_has_structured_stops_usage_and_errors() {
             tools.to_string(),
             "",
             400,
-            "unsupported_chat_option",
+            "invalid_chat_request",
         ),
         (
             "POST",
@@ -233,7 +233,7 @@ fn unsupported_stream_options_and_http_version_are_rejected_before_inference() {
         wire::request("POST", PATH, port, &input.to_string(), ""),
     );
     assert_eq!(status, 400);
-    assert_eq!(data["error"]["code"], "unsupported_chat_option");
+    assert_eq!(data["error"]["code"], "invalid_chat_request");
     assert_eq!(fixture.calls.get(), 0);
 }
 
@@ -757,7 +757,7 @@ fn anthropic_rejects_unsupported_input_with_its_error_envelope() {
     let mut cases = Vec::new();
     for (field, value, code) in [
         ("model", json!("other"), "model_not_found"),
-        ("max_tokens", json!(32769), "invalid_token_budget"),
+        ("max_tokens", json!(97), "invalid_token_budget"),
         ("max_tokens", json!(0), "invalid_token_budget"),
         (
             "thinking",
@@ -1033,3 +1033,7 @@ fn official_anthropic_sdk_reads_messages_count_and_failures() {
     assert_eq!(backend.completions.get(), 2);
     assert_eq!(backend.counts.get(), 4);
 }
+
+#[cfg(feature = "cuda")]
+#[path = "support/qwen35_chat_budget.rs"]
+mod qwen35_chat_budget;
