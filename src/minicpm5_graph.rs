@@ -16,8 +16,7 @@ use std::io::{Read, Seek};
 /// Bytes of the pinned publisher artifact (`MiniCPM5-15B-A2.5B-Q4_K_M.gguf`).
 pub const PACK_BYTES: u64 = 9_115_883_936;
 /// LFS SHA-256 of the pinned publisher artifact, from the PT-0022 evidence.
-pub const PACK_SHA256: &str =
-    "658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523";
+pub const PACK_SHA256: &str = "658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523";
 /// Publisher repository commit the pack was pinned at (PT-0022 evidence).
 pub const REPOSITORY_COMMIT: &str = "b88a7997e986940c7c55bb6f584ff73d2322ae66";
 /// Vocabulary rows the pack declares (`tokenizer.ggml.tokens` length).
@@ -180,7 +179,9 @@ impl<'index, 'backend> PreparedMiniCpm5<'index, 'backend> {
         max_context: usize,
     ) -> Result<Self> {
         if index.architecture() != Some("minicpm5_moe") {
-            return Err(Error::Shape("MiniCPM5 graph requires minicpm5_moe metadata"));
+            return Err(Error::Shape(
+                "MiniCPM5 graph requires minicpm5_moe metadata",
+            ));
         }
         if index.logical_bytes() != PACK_BYTES {
             return Err(Error::Shape(
@@ -298,8 +299,15 @@ impl Session<'_, '_, '_> {
         }
         let caches = &mut self.caches;
         for (layer, cache) in model.layers.iter().zip(caches.iter_mut()) {
-            let attended =
-                attention(layer, cache, source, position, model.rope_base, model.epsilon, &hidden)?;
+            let attended = attention(
+                layer,
+                cache,
+                source,
+                position,
+                model.rope_base,
+                model.epsilon,
+                &hidden,
+            )?;
             let mut residual = add(&hidden, &attended)?;
             let ffn_input = rms(&residual, &layer.ffn_norm, model.epsilon)?;
             let ffn = match &layer.ffn {
@@ -320,7 +328,14 @@ impl Session<'_, '_, '_> {
         let terminal = rms(&hidden, &model.final_norm, model.epsilon)?;
         // The head projects all vocabulary rows; the shared runtime selects the
         // greedy id and applies EOS.
-        project(model.head, source, 0, VOCAB, model_backend(model), &terminal)
+        project(
+            model.head,
+            source,
+            0,
+            VOCAB,
+            model_backend(model),
+            &terminal,
+        )
     }
 }
 
@@ -340,7 +355,9 @@ impl ModelSession for Session<'_, '_, '_> {
 
     fn decode(&mut self, token: Token) -> Result<Vec<f32>> {
         if self.is_empty() {
-            return Err(Error::Request("MiniCPM5 decode requires successful prefill"));
+            return Err(Error::Request(
+                "MiniCPM5 decode requires successful prefill",
+            ));
         }
         self.step(token)
     }
@@ -362,15 +379,27 @@ fn bind_layer<'index, 'backend>(
 ) -> Result<LayerGraph<'index, 'backend>> {
     let prefix = format!("blk.{layer}.");
     let query = Linear::new(
-        tensor(index, &format!("{prefix}attn_q.weight"), &[HIDDEN as u64, QUERY_WIDTH as u64])?,
+        tensor(
+            index,
+            &format!("{prefix}attn_q.weight"),
+            &[HIDDEN as u64, QUERY_WIDTH as u64],
+        )?,
         backend,
     )?;
     let key = Linear::new(
-        tensor(index, &format!("{prefix}attn_k.weight"), &[HIDDEN as u64, KV_WIDTH as u64])?,
+        tensor(
+            index,
+            &format!("{prefix}attn_k.weight"),
+            &[HIDDEN as u64, KV_WIDTH as u64],
+        )?,
         backend,
     )?;
     let value = Linear::new(
-        tensor(index, &format!("{prefix}attn_v.weight"), &[HIDDEN as u64, KV_WIDTH as u64])?,
+        tensor(
+            index,
+            &format!("{prefix}attn_v.weight"),
+            &[HIDDEN as u64, KV_WIDTH as u64],
+        )?,
         backend,
     )?;
     let attention_gate = Linear::new(

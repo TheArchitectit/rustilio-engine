@@ -34,10 +34,10 @@ pub mod inkling2_tokenizer;
 pub mod kv_cache;
 #[cfg(feature = "local-chat-api")]
 pub mod local_chat_api;
-#[cfg(feature = "local-chat-api")]
-pub mod minicpm5_chat;
 #[cfg(feature = "gguf")]
 pub mod minicpm5;
+#[cfg(feature = "local-chat-api")]
+pub mod minicpm5_chat;
 #[cfg(feature = "gguf")]
 pub mod minicpm5_graph;
 #[cfg(all(feature = "cuda", target_os = "linux"))]

@@ -93,7 +93,9 @@ impl MiniCpm5Chat {
         if index.metadata.get("tokenizer.ggml.eos_token_id") != Some(&Metadata::U32(EOS))
             || index.metadata.get("tokenizer.ggml.bos_token_id") != Some(&Metadata::U32(BOS))
         {
-            return Err(Error::Shape("MiniCPM5 chat requires the pinned BOS/EOS rows"));
+            return Err(Error::Shape(
+                "MiniCPM5 chat requires the pinned BOS/EOS rows",
+            ));
         }
         Ok(Self { _checked: () })
     }

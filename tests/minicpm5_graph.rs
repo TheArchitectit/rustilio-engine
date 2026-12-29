@@ -2,8 +2,9 @@
 
 use rustilio_engine::ModelSession;
 use rustilio_engine::{
-    Cpu, Token, check_parity, greedy_id,
+    Cpu, Token, check_parity,
     gguf::Index,
+    greedy_id,
     minicpm5_graph::{Identity, PACK_BYTES, PreparedMiniCpm5, VOCAB, verify_identity},
 };
 use serde::Deserialize;
@@ -84,7 +85,10 @@ fn real_minicpm5_graph_greedy_is_deterministic_and_matches_reference() {
     let first = model.generate(&prompt, 8).expect("greedy run");
     let second = model.generate(&prompt, 8).expect("greedy run");
     assert_eq!(first, second, "greedy stream must be deterministic");
-    println!("minicpm5 greedy tokens {:?} stop {:?}", first.tokens, first.stop);
+    println!(
+        "minicpm5 greedy tokens {:?} stop {:?}",
+        first.tokens, first.stop
+    );
 
     // Teacher-forced logits at the final prompt position must be finite and full.
     let mut session = model.start_session().unwrap();
@@ -103,7 +107,10 @@ fn real_minicpm5_graph_greedy_is_deterministic_and_matches_reference() {
     let reference: Reference =
         serde_json::from_reader(File::open(reference_path).unwrap()).unwrap();
     assert_eq!(prompt, reference.prompt, "reference prompt mismatch");
-    assert_eq!(first.tokens, reference.tokens, "greedy token stream mismatch");
+    assert_eq!(
+        first.tokens, reference.tokens,
+        "greedy token stream mismatch"
+    );
     let error = check_parity(&reference.logits, &logits, reference.atol, reference.rtol)
         .expect("teacher-forced logits within the declared tolerance");
     println!("minicpm5 teacher-forced logits max error {error:e}");

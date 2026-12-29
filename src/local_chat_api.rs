@@ -26,9 +26,9 @@ mod models;
 #[cfg(feature = "cuda")]
 mod qwen35;
 pub use lifecycle::{Lifecycle, Phase, Terminal};
+pub use minicpm5::{MINICPM5_MODEL_ID, MiniCpm5Answer, serve_verified_minicpm5};
 #[cfg(feature = "cuda")]
 pub use qwen35::{QWEN35_MODEL_ID, Qwen35Answer, serve_verified_qwen35};
-pub use minicpm5::{MINICPM5_MODEL_ID, MiniCpm5Answer, serve_verified_minicpm5};
 
 pub const MODEL_ID: &str = "qwen3.6-35b-a3b";
 const CHAT_PATH: &str = "/v1/chat/completions";

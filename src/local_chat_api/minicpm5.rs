@@ -29,7 +29,10 @@ fn unsupported_output() -> Failure {
 }
 
 impl MiniCpm5Answer<'_, '_, '_> {
-    fn render(&self, messages: &[ChatMessage<'_>]) -> Result<crate::minicpm5_chat::ChatPrompt, Failure> {
+    fn render(
+        &self,
+        messages: &[ChatMessage<'_>],
+    ) -> Result<crate::minicpm5_chat::ChatPrompt, Failure> {
         self.chat
             .prompt(self.tokenizer, messages, ANSWER)
             .map_err(|e| match e {
@@ -38,7 +41,10 @@ impl MiniCpm5Answer<'_, '_, '_> {
             })
     }
 
-    fn prompt(&self, messages: &[ChatMessage<'_>]) -> Result<crate::minicpm5_chat::ChatPrompt, Failure> {
+    fn prompt(
+        &self,
+        messages: &[ChatMessage<'_>],
+    ) -> Result<crate::minicpm5_chat::ChatPrompt, Failure> {
         let prompt = self.render(messages)?;
         if prompt.ids.len() >= self.model.spec().max_context {
             return Err(Failure::Context);
@@ -47,7 +53,10 @@ impl MiniCpm5Answer<'_, '_, '_> {
     }
 
     fn text(&self, tokens: &[Token]) -> Result<String, Failure> {
-        let text = self.tokenizer.decode(tokens).map_err(|_| Failure::Backend)?;
+        let text = self
+            .tokenizer
+            .decode(tokens)
+            .map_err(|_| Failure::Backend)?;
         if text.contains("<|im_start|>") || text.contains("<|im_end|>") {
             return Err(unsupported_output());
         }
