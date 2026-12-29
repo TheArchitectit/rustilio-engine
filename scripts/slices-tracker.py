@@ -45,7 +45,7 @@ REBUILD_NOTE = (
     " device path (SL-0017); CPU fixtures cannot satisfy this dependency."
 )
 
-REQ_ROW = re.compile(r"^\|\s*(product-[a-z0-9]+-\d+)\s*\|\s*[^|]*\|\s*(SL-\d{4})\s*\|")
+REQ_ROW = re.compile(r"^\|\s*([a-z0-9]+(?:-[a-z0-9]+)*-\d+)\s*\|\s*[^|]*\|\s*(SL-\d{4})\s*\|")
 SCOPE_HEAD = re.compile(r"^##\s+(SL-\d{4})\b.*package:\s*([A-Za-z0-9_-]+)")
 SCOPE_TASKS = re.compile(r"^-\s+\*\*Owned tasks:\*\*\s*(.+)$")
 BOARD_ROW = re.compile(r"^\|\s*(SL-\d{4})\s*\|")
