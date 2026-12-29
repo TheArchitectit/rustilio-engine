@@ -35,6 +35,7 @@ pub(crate) const TILE_ROWS: usize = 128;
 #[derive(Clone, Copy)]
 pub(crate) enum ProjectionStorage {
     Resident,
+    FileBacked,
     /// Keep the packed rows resident when the backend can reduce against them
     /// on the device; otherwise stream them from the artifact.
     PackedOrFile,
@@ -138,9 +139,20 @@ impl<'a> Projection<'a> {
                 }
                 ProjectionWeights::Resident(tiles)
             }
+            ProjectionStorage::FileBacked => ProjectionWeights::FileBacked(t.clone(), backend),
             ProjectionStorage::PackedOrFile => {
                 let resident = if t.kind() == crate::gguf::Kind::Q6K {
-                    let packed = t.read_packed_q6k_rows(file, 0, rows as u32)?;
+                    // The span reader bounds one call's element count, so the
+                    // whole matrix is read tile by tile and uploaded once.
+                    let mut packed = Vec::with_capacity(rows * (cols / 256) * 210);
+                    for start in (0..rows).step_by(TILE_ROWS) {
+                        let count = TILE_ROWS.min(rows - start);
+                        packed.extend_from_slice(&t.read_packed_q6k_rows(
+                            file,
+                            start as u64,
+                            count as u32,
+                        )?);
+                    }
                     backend.prepare_packed(rows as u32, cols as u32, &packed)?
                 } else {
                     None
