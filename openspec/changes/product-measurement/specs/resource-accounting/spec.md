@@ -80,7 +80,7 @@ Counters SHALL report per-tier physical bytes, logical referenced bytes, bytes r
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-measurement-04 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no occupancy counter or hardlink dedupe implementation exists; review-enforced; counter ownership is later path work |
+| product-measurement-04 | PARTIAL | `src/graph_state/occupancy.rs` | `tests/resource_occupancy.rs` (`cargo test --locked --test resource_occupancy`, 6/6 PASS); `openspec/changes/product-measurement/evidence/p32b-counters.md` records counter schema, P1.1/P4 mapping, synthetic CPU/hardlink proofs, and explicit `NOT_RUN` entries for live real-model/Class R cells pending `D-LI-05` |
 
 ### Requirement: Occupancy counts every live allocation in its physical pool
 <!-- id: product-measurement-13 -->
@@ -96,4 +96,4 @@ Runtime occupancy SHALL count each distinct live allocation, replica, staging bu
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-measurement-13 | RECORD | `openspec/changes/product-measurement/design.md` | NOT_RUN - docs-only contract: no occupancy counter or hardlink dedupe implementation exists; review-enforced; counter ownership is later path work |
+| product-measurement-13 | PARTIAL | `src/graph_state/occupancy.rs` | `tests/resource_occupancy.rs` (`cargo test --locked --test resource_occupancy`, 6/6 PASS); proves live-allocation/replica/staging/cache accounting, proven vs unproven page sharing, virtual-mapping exclusion, and shared CPU/GPU pool overcommit rejection before allocation; live Class R cells remain `NOT_RUN` pending `D-LI-05` |
