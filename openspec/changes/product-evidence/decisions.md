@@ -537,3 +537,16 @@ its dot products instead of expanding the whole cache per token.
 Long-context quality, the memory each type actually saves on the device, and
 any device run at a non-default type remain NOT_RUN; the unit evidence is the
 QA note of this branch.
+
+## 17. Tailnet reach during bring-up (2026-12-29)
+
+**Status:** temporary bring-up exception, not the product exposure path.
+
+The engine still binds loopback and admits only a loopback Host. For owner
+reach during bring-up, a Host-rewriting TCP proxy on the tailnet address
+forwards to the loopback listener; it is unauthenticated, so every tailnet
+peer can use the model while it runs, and it is stopped with the listener.
+The owner's ruling: the bearer key becomes an engine setting once the web
+interface exists, and PT-0006 owns authenticated exposure, the Host
+allowlist and the declared scope. Until then no wider network ever sees the
+listener.
