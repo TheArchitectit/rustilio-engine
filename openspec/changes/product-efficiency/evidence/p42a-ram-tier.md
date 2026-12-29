@@ -59,7 +59,7 @@ RAM tier and the counters requirement product-efficiency-05 asks for.
 | `the_budget_is_the_share_of_ram_clamped_below_the_rss_ceiling` | The 15 GiB and 64 GiB rows of the policy table above. |
 | `the_plan_declares_each_tier_before_the_first_read` | The plan line reports every tier, the artifact bytes, the zero SSD backing and the declared reject threshold. |
 | `the_line_reports_every_counter` | The stats line carries every counter key, including the physical bytes read. |
-| `the_reported_window_never_exceeds_the_budget` | A window above the budget is reported as the budget, the effective fill bound. |
+| `the_reported_window_never_exceeds_the_budget` | A window above the budget is reported as the budget, the effective read-ahead bound. |
 | `a_request_exactly_the_budget_flushes_the_cache_and_fills` | A request equal to the budget evicts the retained range and occupies the budget. |
 
 Reproduce: `cargo test --locked --all-features residency` under the repository
