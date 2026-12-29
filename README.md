@@ -271,11 +271,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.52
+## Latest alpha: v0.1.0-alpha.53
 
-Changed: Land the PT-0023 qwen36 local chat API models route: GET /v1/models and /v1/models/{id} answered from the bound model id without opening a backend, the local-only and Host-allowlist refusals on the shared loopback transport, and the route recording exactly one terminal outcome per request, with the independent review and adjudication records. Repair the audit citation findings in the PT-0008 and PT-0005 records: full-SHA citations, the occupancy attribution, and the append-only ledger note. The PT-0013 cancellation and spill work and the PT-0006 bounded admission are not in this release; their partitions stay in flight.
+Changed: Land the PT-0006 P2.2 bounded admission and exposure work: accept, queue and reject against the P3.2a admission contract with bounded queue length, in-flight sessions, per-stream buffers and per-tier bytes, the documented retryable overload class and lifecycle counters; loopback-default exposure requiring an explicit scope, a bearer credential and a Host allowlist, the unauthorized and forbidden status classes, IPv4 and IPv6 scope resolution with the top-aligned CIDR mask repair, and per-scope admission, with the independent review record, the merged-head compile and clippy repairs and the holder follow-up. Integrate the AIGGP v1.11.1 collaborative-slices amendment into the local gate clone: the non-branch claim ref, PT-only derived slice state, generated work branch names and compare-and-delete landing and retirement. The PT-0013 cancellation and spill work is not in this release; its partition stays in flight.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.52`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.53`.
 
 ## Release history
 
