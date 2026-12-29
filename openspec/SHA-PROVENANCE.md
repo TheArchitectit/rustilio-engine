@@ -162,6 +162,15 @@ Authored-against: `ab2513968b434547137e13d0800ebde80046f2d0`
 - `f706dbeb14852cb5495ef7926c209a7f0dfdf84a` — latest-only README enforcement, regression fixtures and release-cadence addendum.
 - `c14714639a3c10e298026248d7d398d03fc423d7` — fixed alpha cadence base cited by the package contract.
 
+## minicpm5-packed-moe
+
+Authored-at: 2026-12-29
+Authored-against: `80edb1068e04c44fc4a31f27a85fbd143f851ccb`
+
+### Citations
+
+- `b88a7997e986940c7c55bb6f584ff73d2322ae66` — upstream openbmb/MiniCPM5-15B-A2.5B-GGUF commit pinning the Q4_K_M pack (9,115,883,936 bytes, LFS SHA-256 658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523).
+
 ## Summary
 
 63 packages: **20 pinned**, **43 recorded-no-citations**, **0 new-this-wave**.
