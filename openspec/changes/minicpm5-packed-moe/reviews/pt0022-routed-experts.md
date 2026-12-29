@@ -10,9 +10,9 @@
   rows, the provenance section and the checksum manifest.
 - **Rounds:** round 1 ACCEPT at `52742ec` with one medium evidence-envelope
   finding (the oracle lived only on the authoring host) plus two low
-  traceability findings and one nit; round 2 ACCEPT at `97d4c6a` with two nits
-  (the reproduction command lacked its redirection; the oracle holds the pack
-  resident); ACCEPT at `3f35959`.
+  traceability findings and one nit; round 2 ACCEPT at `97d4c6a` with one low
+  finding (the reproduction command lacked its redirection) and one nit (the
+  oracle holds the pack resident); ACCEPT at `3f35959`.
 
 ## What the reviewer verified
 
@@ -34,12 +34,11 @@
 - Both `requirement-tasks` rows carry the `sha256` of the committed spec; the
   provenance section cites the upstream commit and every backticked hex token is
   40 characters.
-- The in-tree oracle is stdlib only, its digest reproduces the pinned
-  `out_sha256`, and its JSON matches the contract the test consumes. The writer
-  re-ran the tracked oracle from its committed path and reproduced
-  `be14512b03f17dff6cac79c87fb118a8df35a18074951df1e63ad652de5fe7ac`; the
-  reviewer took that re-run as the writer's record rather than repeating it
-  beside an active battery on the 15 GB host.
+- The in-tree oracle is stdlib only and its JSON matches the contract the test
+  consumes; the writer re-ran it from its committed path and reproduced the
+  pinned `be14512b03f17dff6cac79c87fb118a8df35a18074951df1e63ad652de5fe7ac`.
+  The reviewer recorded that re-run as the writer's evidence rather than
+  repeating it beside an active battery on the 15 GB host.
 - Size limits: `src/minicpm5.rs` 281 (soft 300), `tests/minicpm5.rs` 84, the
   touched `src/lib.rs` inside its existing override, the oracle 276 lines.
 
