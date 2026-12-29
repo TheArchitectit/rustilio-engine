@@ -59,3 +59,26 @@ Acceptance for this capability SHALL rest on the range-backed harness against ve
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | qwen36-local-chat-api-03 | PARTIAL | `src/local_chat_api.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+
+### Requirement: The loopback server lists the model it is running
+<!-- id: qwen36-local-chat-api-04 -->
+
+The loopback-only adapter SHALL answer GET `/v1/models` and GET `/v1/models/{id}` for the model it is currently bound to, without opening a backend or running inference, behind the same local-client guard as the chat route.
+
+#### Scenario: List the running model
+- **WHEN** a local client sends GET `/v1/models`
+- **THEN** HTTP success returns `object: "list"` carrying exactly the bound model's id with `object: "model"`, and no backend is opened
+
+#### Scenario: One model by id
+- **WHEN** a local client sends GET `/v1/models/<bound id>`, or any other id
+- **THEN** the bound id returns the single model object and any other id is a `model_not_found` client error
+
+#### Scenario: Wrong method and remote callers are refused
+- **WHEN** a non-GET method targets the models route, or a non-local client requests any route
+- **THEN** the reply is a `method_not_allowed` error advertising `Allow: GET`, or the existing `local_only` refusal, before any model state is touched
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-local-chat-api-04 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0023; the route, its guard and the zero-backend test land through that partition |
