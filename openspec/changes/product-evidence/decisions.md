@@ -477,3 +477,29 @@ must be re-emitted for the new artifact before any weight read, and a failed
 load must leave the previous model serving or the endpoint stopped cleanly —
 never half-loaded. It lands in an existing capability when scheduled,
 not as a parallel package.
+
+## 15. Owner backlog: endpoint settings, live configuration and a service interface (2026-12-29)
+
+**Status:** backlog recorded, not scheduled. No package, task row or run is
+authorized by this entry.
+
+The owner's directions, recorded as backlog to be worked through the existing
+OpenSpec slices (an addendum to the serving capability, never a parallel
+package):
+
+- **Configurable settings.** KV-cache type and size, context length and the
+  other serve parameters are settings, not positional arguments, so a cell can
+  be changed without a rebuild or a source edit.
+- **Modular endpoint.** The serving path is composed of replaceable parts so a
+  model, a KV configuration or a backend can change independently.
+- **Live restart without a reboot.** A settings change or a model swap restarts
+  the endpoint (see Section 14), never the machine.
+- **System service.** The endpoint runs as a managed system service with a
+  restart policy and recorded state, instead of a process held open by a
+  terminal session; the driver claim stays outside the service.
+- **Web interface, later.** A browser UI over the same settings surface, so
+  configuration does not depend on the command line.
+- **Mesh access.** The endpoint is reachable from the owner's private mesh. The
+  guard admits loopback always and the shared mesh block only when the server is
+  explicitly bound to a mesh address; the Host header must still name the bound
+  address.

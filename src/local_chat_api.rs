@@ -30,9 +30,25 @@ const ANSWER: ChatOptions = ChatOptions {
     preserve_thinking: false,
 };
 
+/// A request peer is accepted from loopback always, and from the shared
+/// address block `100.64.0.0/10` only when the server was explicitly bound to a
+/// non-loopback address: a mesh-bind operator has opted into mesh clients, and
+/// the Host check still requires the bound address.
+fn peer_allowed(peer: std::net::IpAddr, bind_ip: Ipv4Addr) -> bool {
+    if peer.is_loopback() {
+        return true;
+    }
+    let std::net::IpAddr::V4(v4) = peer else {
+        return false;
+    };
+    let [first, second, ..] = v4.octets();
+    !bind_ip.is_loopback() && first == 100 && (64..=127).contains(&second)
+}
+
 pub struct LoopbackChat {
     server: Server,
     port: u16,
+    bind_ip: Ipv4Addr,
     model: &'static str,
     next: std::cell::Cell<u64>,
 }
@@ -339,18 +355,28 @@ impl Message {
 }
 
 impl LoopbackChat {
-    /// A port of zero asks the OS for an available loopback port. No nonlocal
-    /// bind form exists in this API.
+    /// A port of zero asks the OS for an available loopback port. The bind
+    /// address is loopback unless `RUSTILIO_CHAT_BIND` names another IPv4
+    /// address (for example a private mesh address); a request is still
+    /// accepted only when its Host header names the bound address or loopback,
+    /// so the anti-rebinding guard holds on either bind form.
     pub fn bind(port: u16) -> io::Result<Self> {
         Self::bind_named(port, MODEL_ID)
     }
     pub fn bind_named(port: u16, model: &'static str) -> io::Result<Self> {
-        let listener = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port))?;
+        let bind_ip = match std::env::var("RUSTILIO_CHAT_BIND") {
+            Ok(raw) => raw.parse::<Ipv4Addr>().map_err(|_| {
+                io::Error::other("RUSTILIO_CHAT_BIND must be a dotted IPv4 address")
+            })?,
+            Err(_) => Ipv4Addr::LOCALHOST,
+        };
+        let listener = TcpListener::bind(SocketAddrV4::new(bind_ip, port))?;
         let port = listener.local_addr()?.port();
         let server = Server::from_listener(listener, None).map_err(io::Error::other)?;
         Ok(Self {
             server,
             port,
+            bind_ip,
             model,
             next: std::cell::Cell::new(0),
         })
@@ -431,8 +457,10 @@ impl LoopbackChat {
     }
 
     fn read_body(&self, req: &mut Request, is_anthropic: bool) -> Result<Vec<u8>, JsonResponse> {
-        if req.remote_addr().is_none_or(|a| !a.ip().is_loopback())
-            || !matches!(one_header(req,"Host"), Some(h) if h==format!("127.0.0.1:{}",self.port)||h==format!("localhost:{}",self.port))
+        if req
+            .remote_addr()
+            .is_none_or(|a| !peer_allowed(a.ip(), self.bind_ip))
+            || !matches!(one_header(req,"Host"), Some(h) if h==format!("127.0.0.1:{}",self.port)||h==format!("localhost:{}",self.port)||h==format!("{}:{}",self.bind_ip,self.port))
             || req.headers().iter().any(|h| h.field.equiv("Origin"))
         {
             return Err(error(
@@ -957,6 +985,21 @@ pub fn serve_verified_model(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::net::{IpAddr, Ipv4Addr};
+
+    #[test]
+    fn a_mesh_peer_is_admitted_only_on_an_explicit_mesh_bind() {
+        let peer = IpAddr::V4(Ipv4Addr::new(100, 102, 35, 8));
+        let loopback_bind = Ipv4Addr::LOCALHOST;
+        let mesh_bind = Ipv4Addr::new(100, 102, 35, 72);
+        assert!(!peer_allowed(peer, loopback_bind));
+        assert!(peer_allowed(peer, mesh_bind));
+        assert!(peer_allowed(IpAddr::V4(Ipv4Addr::LOCALHOST), loopback_bind));
+        assert!(!peer_allowed(
+            IpAddr::V4(Ipv4Addr::new(192, 168, 1, 9)),
+            mesh_bind
+        ));
+    }
 
     #[test]
     fn text_gate_withholds_fragmented_control_and_incomplete_scalars() {
