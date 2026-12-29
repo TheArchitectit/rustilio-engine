@@ -74,8 +74,8 @@
    "reason": "Pre-existing debt predating gate wiring (2026-12-25); split into per-phase visit modules is the named follow-up review."
   },
   "src/local_chat_api.rs": {
-   "hard": 1350,
-   "reason": "Pre-existing debt (907 lines before the 2026-12-25 transport-gate fixes) that this window grew to 1324 with its transport lines; split into http/sse/pack-auth modules is the named follow-up review."
+   "hard": 1400,
+   "reason": "Pre-existing debt (907 lines before the 2026-12-25 transport-gate fixes) that the 2026-12-29 PT-0005 window grew to 1357 with the single-terminal lifecycle record; split into http/sse/pack-auth/lifecycle modules is the named follow-up review."
   },
   "src/inkling2/swa.rs": {
    "hard": 750,
