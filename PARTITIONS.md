@@ -7,7 +7,7 @@
 | PT-0003 | SL-0007 | P2.1 Pack text and tool contract | accepted | agent-pt0003-20261229 |  | 2026-12-29T02:57:48Z |  |
 | PT-0004 | SL-0007 | P2.1 JSON, SSE and client limits | accepted | agent-pt0004-20261229 |  | 2026-12-29T03:16:14Z |  |
 | PT-0005 | SL-0008 | P2.2 Request lifecycle and isolation | accepted | claude-lead |  | 2026-12-29T20:21:40Z |  |
-| PT-0006 | SL-0008 | P2.2 Bounded admission | claimed | claude-lead |  | 2026-12-29T20:25:42Z |  |
+| PT-0006 | SL-0008 | P2.2 Bounded admission | in_review | claude-lead |  | 2026-12-29T21:52:15Z |  |
 | PT-0007 | SL-0010 | P3.1b Measurement cells and review | accepted | agent-pt0007-20261229 |  | 2026-12-29T05:06:43Z |  |
 | PT-0008 | SL-0012 | P3.2b Physical occupancy and counters | accepted | wizzense-pt0008-20261229 |  | 2026-12-29T19:20:27Z |  |
 | PT-0009 | SL-0013 | P4.1 Checked descriptors and layout | accepted | writer-p41a-acceptance-2026-12-28 |  | 2026-12-28T03:17:54Z |  |
