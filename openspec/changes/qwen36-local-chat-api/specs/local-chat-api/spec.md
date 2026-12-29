@@ -82,3 +82,39 @@ The loopback-only adapter SHALL answer GET `/v1/models` and GET `/v1/models/{id}
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | qwen36-local-chat-api-04 | PARTIAL | `src/local_chat_api.rs`, `src/local_chat_api/models.rs` | NOT_RUN - `tests/local_chat_api_models.rs` (`models_route_lists_the_running_model_without_a_backend`: drives list, one bound id, unknown id `model_not_found`, non-GET `405` with `Allow: GET`, Origin `403` and foreign-Host `403` over a real socket, its backend counting and refusing every entry point, with a control chat request proving the counter can move; landed `3978062..ccbca64`, ledger rebound `de0ddd1`, read-only code review ACCEPT at `de0ddd1` per `openspec/changes/qwen36-local-chat-api/reviews/pt0023-models-route.md`; suite NOT executed at a recorded head by that review). Does NOT cover: cargo/test execution at this head; non-loopback peer refusal is asserted via Host/Origin headers, not a real off-host socket; the listing is the bound id only |
+
+### Requirement: Context-bounded request and response budgets
+<!-- id: qwen36-local-chat-api-05 -->
+The loopback adapter SHALL accept chat JSON bodies up to the served context's token capacity and SHALL accept any positive max_tokens or max_completion_tokens that fits the remaining context, refusing only what cannot fit, and the bound model listing SHALL advertise the served context.
+
+#### Scenario: Body above the old fixed cap
+- **WHEN** a local client sends a chat body larger than 64 KiB whose tokens fit the served context
+- **THEN** the request is accepted and answered instead of refused with request_too_large
+
+#### Scenario: Budget beyond the remaining context
+- **WHEN** max_tokens or max_completion_tokens exceeds the remaining context after the prompt
+- **THEN** the refusal names the served context, and the bound model listing reports that context
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-local-chat-api-05 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0025; the context-bounded body and token budgets and the advertised context land through that partition |
+
+### Requirement: Responsive control routes during inference
+<!-- id: qwen36-local-chat-api-06 -->
+While one inference request is in flight, the loopback adapter SHALL still answer the control routes and SHALL answer a second concurrent inference request with the documented retryable overload class rather than leaving the connection unanswered.
+
+#### Scenario: Listing during generation
+- **WHEN** one client is generating and another sends GET /v1/models
+- **THEN** the listing answers without waiting for the generation to finish
+
+#### Scenario: Concurrent inference is retryable
+- **WHEN** a second inference request arrives while one is in flight
+- **THEN** it receives the retryable overload class, and the next request after the first completes succeeds
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-local-chat-api-06 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0025; the worker-thread serving, the inference mutex and the retryable overload land through that partition |

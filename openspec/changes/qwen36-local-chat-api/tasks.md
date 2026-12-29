@@ -9,3 +9,9 @@
 - [ ] Answer one model by id and a stable model_not_found client error for anything else.
 - [ ] Refuse non-GET methods with method_not_allowed advertising Allow: GET.
 - [ ] Extend the loopback suite with the route matrix and a zero-backend assertion.
+- [ ] Remove the fixed 64 KiB chat body cap; bound the accepted body by the served context and update the admission contract, limits manifest and tests.
+- [ ] Accept any positive max_tokens or max_completion_tokens that fits the remaining context, name the context in the refusal, and advertise the served context on GET /v1/models.
+- [ ] Serve connections on worker threads with one inference at a time behind a mutex so the control routes answer during generation.
+- [ ] Answer a second concurrent inference request with the documented retryable overload class instead of an unanswered connection; prove the next request succeeds after the overload.
+- [ ] Extend the loopback suite: a body above the old cap is accepted, the context bound is enforced, /v1/models answers during an in-flight generation, and the overload is retryable.
+- [ ] Record evidence rows and open gaps for the context-bounded budgets and the responsive control plane.

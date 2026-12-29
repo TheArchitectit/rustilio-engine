@@ -35,3 +35,21 @@ The MiniCPM5 adapter SHALL require validated architecture, metadata, tensor kind
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | minicpm5-packed-moe-02 | PASS | `src/minicpm5.rs` | The same real-range test reproduces the reference selection, weights and output (max error 8.23e-7, tolerances 1e-3 atol / 1e-4 rtol) and refuses an unavailable payload; unit tests cover the bias selection, the tie order and the silu form; evidence `evidence/pt0022-real-ranges.md` |
+
+### Requirement: Served MiniCPM5 graph bring-up
+<!-- id: minicpm5-packed-moe-03 -->
+The MiniCPM5 adapter SHALL serve the pinned publisher GGUF as a bound graph whose identity is verified before any conversion, and whose deterministic greedy token stream and teacher-forced logits on a pinned input agree with the independent CPU reference within a tolerance declared before the run.
+
+#### Scenario: Publisher-GGUF identity before a served graph
+- **WHEN** the served graph binds the pinned MiniCPM5 pack
+- **THEN** the repository commit, file byte count and LFS digest match the PT-0022 evidence record, and a mismatch refuses the bind
+
+#### Scenario: Same-artifact token parity
+- **WHEN** the bound graph runs the pinned input on the CPU backend and on the stock device
+- **THEN** both produce the declared greedy token stream, stops and EOS, and finite teacher-forced logits within the predeclared tolerance; any mismatch is FAIL
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| minicpm5-packed-moe-03 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0024; the identity-gated served graph, its CPU parity and the stock-device reproduction land through that partition |
