@@ -426,3 +426,36 @@ implemented.
   order, bounded read-ahead window and hit/miss counters are the implementation.
   No new package is opened for this directive; it is recorded in these existing
   homes.
+
+## 13. Owner record: device runs execute bare metal; no guest is a run target (2026-12-29)
+
+**Status:** owner direction recorded. This entry amends the executor clause of
+the safety envelope platform-wide and retires the VFIO-only disposable-guest
+requirement for device runs. It amends no other safety condition, threshold,
+corpus or contract and authorizes no run.
+
+The owner's direction, recorded: the platform is a GPU interface being built
+for real hardware, so the runs that judge it happen on the hardware itself.
+Building and testing toward a VM is not the goal; the earlier disposable-guest
+requirement is withdrawn. Container support is future work only — it is not a
+short-term goal and nothing is built toward it.
+
+- **Executor.** Device runs, qualification runs and supervised fixture-parity
+  checks execute bare metal on the approved machine that owns exactly one GPU,
+  with the display on the integrated GPU. The run is a driver process started
+  from a tracked procedure; nothing else on the machine is changed.
+- **Refused.** Multi-GPU device work stays forbidden, and no container, VM or
+  passthrough guest is a run target. A run whose envelope names a guest is
+  outside the envelope.
+- **Unchanged.** The recorded safety approval (host, window, power-cycle
+  authority, watchdog, restart alert), the pre-provisioned stock vendor driver,
+  the no-install/load/unload/reset rule, the fixture gate before any model
+  step, and every D-REV-3/D-REV-4 cross-crediting rule hold exactly as written.
+  No agent runs a reboot, shutdown or power action.
+- **Where this lands.** `CLAUDE.md`'s product GPU gate and sequencing section;
+  C3 of the [safety envelope](safety-envelope.md); the single-GPU requirement of
+  [product-accelerator](../product-accelerator/specs/device-qualification/spec.md)
+  and the qualification-run requirement of
+  [device-parity-window-2026-12-26](../device-parity-window-2026-12-26/specs/device-qualification/spec.md).
+  Section 11's window-scoped amendment is subsumed by this platform-wide
+  executor rule; its driver-arm and HOLD clauses are unchanged.

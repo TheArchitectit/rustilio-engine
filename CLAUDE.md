@@ -24,11 +24,13 @@ from another cell never cross-credits it (D-REV-3). The independent stock
 P5.1a/b controls and a current same-cell nvdriver PASS stay mandatory in
 addition, never replaced or waived (D-REV-4); a failure on either arm stops the
 P5 row. Hardware and the alternate driver stay on HOLD. Qualification,
-model-workload and unattended device runs are VFIO-only inside an isolated
-disposable guest on approved dedicated hardware with exactly one assigned GPU;
-bare-metal qualification work is forbidden. Supervised fixture-parity device-lane
-checks are the only other class and feed no P5 row. No driver install, module
-load or reset happens outside the approved window.
+model-workload and unattended device runs execute bare metal on the approved
+machine that owns exactly one GPU; the run is a driver (engine) process started
+from a tracked procedure and nothing else on the machine is changed. No
+container, VM or passthrough guest is a run target; container support is future
+work only and is not built toward. Supervised fixture-parity device-lane checks
+are the only other class and feed no P5 row. No driver install, module load,
+reset, reboot or power cycle happens outside the approved window.
 
 ## Mandatory nvdriver source gate
 
