@@ -36,6 +36,25 @@ The attribution that names the cause: before the head fix, one decoded token
 read about 620 MiB of artifact, all of it the tied head; the 24 base layers
 were already resident.
 
+## Gates at the submitted head
+
+- `cargo fmt --check`, `cargo test --locked`, `cargo test --locked --all-features`
+  (154 result lines, all ok), `cargo clippy --all-targets --all-features -D warnings`,
+  the release build and the three CPU fixtures: pass. The guarded run verified
+  the paired nvdriver identity and the stable toolchain at both ends.
+- The AIGGP gate fleet reports 23 OK / 6 FAIL / 3 NOT_RUN. The same six gates
+  fail at the `v0.1.0-alpha.43` tag with the pinned framework (measured on a
+  scratch clone of this tree at that tag): `charset` (a doubled ellipsis in an
+  older product-loopback evidence text), `manifest-join` (two test names
+  declared and not wired), `semantic-scan` (no TypeScript compiler API on this
+  host: the gate evaluated nothing, a tooling error), `proof-gate` and
+  `completion-audit` (the two FAILs `ops/ci/GATES.md` tracks as known), and
+  `openspec-validate` (product-loopback). None is caused by this window, and
+  none is waived here.
+- `spec-index` also failed at the start of the window; it is fixed in this
+  branch by regenerating the index with the pinned framework (`d876263`), a
+  one-line link the generator adds.
+
 ## What this does not show
 
 - `NOT_RUN`: any quant family other than Q6_K and Q4_0 KV. The P4.1b "
