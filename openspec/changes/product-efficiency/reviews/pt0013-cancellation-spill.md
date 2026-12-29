@@ -95,3 +95,14 @@ Requirement product-efficiency:product-efficiency-06 / slice SL-0014 / TK-0055..
 
 - python3 -B scripts/check-openspec-sync.py: PASS — 22 checked (subject sha256:16e39e18c2e7, standard sha256:b9760d6e1790) (measured).
 - Rust integration test target: NOT_RUN (forbidden to compile); the missing-trait import that was the round-2 blocker is resolved by inspection.
+
+## Lead test repair, 2026-12-29 (post-merge smoke)
+
+The pre-battery smoke compile/run found one test defect the writer could not
+see (cargo is forbidden for writers): `every_reduction_is_refused_as_a_fallback_and_identity_is_kept`
+asserted `report.stop == Some(Complete)` after executing both segments, but
+`RouteRun::advance` sets `Complete` on the call after the last segment. The
+test now observes that completion boundary explicitly (`Boundary::Stopped
+{ reason: Complete, next: None }`) before asserting the report; the file is
+also rustfmt-clean. Smoke at the merged head: lib 149, residency_route 11,
+resource_occupancy 6, clippy -D warnings clean, fmt clean.
