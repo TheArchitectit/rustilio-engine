@@ -54,7 +54,7 @@ An accelerator SHALL be described as supporting a model only after that model's 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-10 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-accelerator-10 | RECORD | `tests/calibration_parity.rs` | NOT_RUN - the calibration parity harness drives the P4.1 packed path (`FileBackedQwen35`) against the P1.2 CPU reference on the pinned Qwen3.8 2B Q6_K artifact under the tolerance predeclared in `openspec/changes/product-accelerator/evidence/pt0015-calibration-parity.md`; no stock-device run exists because no current same-cell P5.1a PASS does (blocker and owner named in that note), so no exact deterministic token stream, stop or EOS is claimed. |
 
 ### Requirement: Device parity is judged within a predeclared tolerance
 <!-- id: product-accelerator-02 -->
@@ -138,7 +138,7 @@ A gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status ma
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-13 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-accelerator-13 | RECORD | `openspec/changes/product-accelerator/evidence/pt0015-calibration-parity.md` | NOT_RUN - the calibration-parity evidence keeps the primary model Qwen4 35B-A3B BEHAVIOR-PENDING (a non-gate label, never a gate value or an evidence class) and records the device gate row NOT_RUN with a named blocker, owner and expiry; no passing whole-file device run exists. |
 
 ### Requirement: Batched prefill for the served dense graph
 <!-- id: product-accelerator-18 -->
