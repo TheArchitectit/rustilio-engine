@@ -88,7 +88,7 @@ separate cell and is never cross-credited (D-REV-3).
 | --- | --- | --- | --- | --- | --- |
 | GPU | 16 GiB = 17,179,869,184 B | 1 GiB = 1,073,741,824 B (6.25%) | 15.0 GiB = 16,106,127,360 B | H-DD-01 GPU peak `<= 15.0 GiB` | nameplate `inspected`; reserve `inferred`; usable `inspected` |
 | RAM | 64 GiB = 68,719,476,736 B | 12 GiB = 12,884,901,888 B (18.75%) | 52 GiB = 55,834,574,848 B | H-DD-01 host RSS `<= 52 GiB` | nameplate `inspected`; reserve `inferred`; usable `inspected` |
-| RAM tiered cache | 64 GiB = 68,719,476,736 B | 10% = 6,871,947,674 B (6.4 GiB) kept for the OS and other processes | 57.6 GiB = 61,847,529,062 B | D-LI-12 (2026-12-29) | share by owner ruling; cached artifact bytes are file-backed and reclaimable |
+| RAM tiered cache | 64 GiB = 68,719,476,736 B | 10% = 6,871,947,674 B (6.4 GiB) kept for the OS and other processes | 57.6 GiB = 61,847,529,062 B, and never above the H-DD-01 headroom | D-LI-12 (2026-12-29) | share by owner ruling; the cache is engine memory and H-DD-01 still binds |
 | SSD | observed free local NVMe at session start | 50% of observed free, kept for the OS, the artifact and other users | 50% of observed free local NVMe | D-LI-12 (2026-12-29) | share by owner ruling `inspected`; capacity `unverified` until observed on a cell |
 
 The GPU and RAM reserves are *derived* so the usable budget equals the ratified
@@ -97,9 +97,10 @@ statement of the ratified envelope, not a measured reserve. The tiered-cache
 shares in the last two rows are the owner ruling of D-LI-12
 ([decisions](../product-evidence/decisions.md) Sec. 12): 90% of host RAM to the
 cache, 50% of observed free local NVMe to the cache. They are capacity shares,
-not reservations: the file-backed cache does not raise the anonymous RSS that
-H-DD-01 bounds, a placement plan never counts cache or SSD bytes as resident,
-and the SSD figure is still not observed until a cell reports it. A SSD staging
+not reservations: the RAM cache is engine memory, so its budget is the smaller
+of the 90% share and the H-DD-01 headroom, a placement plan never counts cache
+or SSD bytes as resident, and the SSD figure is still not observed until a cell
+reports it. A SSD staging
 demand in the worked cases stays bounded by backing-file bytes (Sec. 5).
 
 ### 3.2 Class R (real cell) capacity - observed
