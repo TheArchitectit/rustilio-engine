@@ -58,11 +58,14 @@ extern "C" __global__ void matvec_q6k_q8k(
             weights + (unsigned long long)row * row_bytes + b * 210;
         const signed char *scales = (const signed char *)(block + 192);
         int sums[16];
+#pragma unroll
         for (int g = 0; g < 16; ++g) sums[g] = 0;
+#pragma unroll
         for (int half = 0; half < 2; ++half) {
             const unsigned char *ql = block + half * 64;
             const unsigned char *qh = block + 128 + half * 32;
             const int base = half * 128;
+#pragma unroll
             for (int l = 0; l < 32; ++l) {
                 const int low = ql[l];
                 const int high = ql[l + 32];
@@ -85,6 +88,7 @@ extern "C" __global__ void matvec_q6k_q8k(
             (unsigned short)(block[208] | (block[209] << 8));
         const float d = half_to_float(raw) * input_scales[b];
         float sum = 0.0f;
+#pragma unroll
         for (int g = 0; g < 16; ++g) sum += d * (float)scales[g] * (float)sums[g];
         total += sum;
     }
