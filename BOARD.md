@@ -23,4 +23,4 @@
 | SL-0019 | P6.2a | proposed |  |  |  | SL-0018 |
 | SL-0020 | P6.2b | proposed |  |  |  | SL-0019 |
 | SL-0021 | P6.3 | accepted |  |  |  |  |
-| SL-0022 | P6.4 | proposed |  |  |  |  |
+| SL-0022 | P6.4 | accepted |  |  |  |  |

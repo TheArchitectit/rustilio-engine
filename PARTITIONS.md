@@ -24,7 +24,7 @@
 | PT-0020 | SL-0019 | P6.2a Second graph release envelope | proposed |  |  |  |  |
 | PT-0021 | SL-0020 | P6.2b Independent expansion tracks | proposed |  |  |  |  |
 | PT-0022 | SL-0021 | Bind MiniCPM5-15B-A2.5B and verify its routed experts on CPU | accepted | claude-lead |  | 2026-12-29T18:53:48Z |  |
-| PT-0023 | SL-0022 | List the bound model on the loopback server | in_review | claude-lead |  | 2026-12-29T21:08:50Z |  |
+| PT-0023 | SL-0022 | List the bound model on the loopback server | accepted | claude-lead |  | 2026-12-29T21:09:01Z |  |
 
 ## Active agent work sessions
 
