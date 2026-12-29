@@ -15,10 +15,12 @@ owned by the sub-sprint whose deliverable implements it; the `Shared with`
 column names the other slice, and no requirement id or text is changed.
 
 **Bound / total in the tracker.** For a slice, `bound` is the number of
-requirement ids this table assigns to it and `total` is the number of requirement
-ids in its change package. A value like `3/15` means the slice owns 3 of the 15
-requirements in its package; `15/15` would mean one slice owns the whole
-package (the shape this revision removes).
+requirement ids this table assigns to it and `total` is the number of those
+tracked ids in its change package. A value like `3/15` means the slice owns 3 of
+the 15 requirements in its package; `15/15` would mean one slice owns the whole
+package (the shape this revision removes). For a change package the total counts
+only the ids assigned in this table, so `qwen36-local-chat-api` renders `1/1`
+while its spec also carries -01..-03 outside the per-requirement ledger rows.
 
 ## Ownership table
 
@@ -114,8 +116,8 @@ Every requirement id in the seven product packages is assigned exactly once
 above: 15 + 8 + 8 + 13 + 12 + 17 + 7 = 80. The change-package ids claimed by an
 open partition are assigned to the slice that executes it
 (minicpm5-packed-moe-01/-02 to SL-0021, qwen36-local-chat-api-04 to SL-0022);
-qwen36-local-chat-api-01..-03 were delivered with the earlier loopback chat
-work, before the ledger tracked per-requirement rows, and stay closed in their
-change spec. `scripts/slices-tracker.py` sums the table by package to print
+qwen36-local-chat-api-01..-03 are assigned outside the per-requirement
+ledger rows (they predate them); their closure rows stay PARTIAL/NOT_RUN in
+their change spec, exactly as that spec records. `scripts/slices-tracker.py` sums the table by package to print
 `bound/total` per slice; a package shortfall or a duplicate id is a generator
 error, not a silent pass.

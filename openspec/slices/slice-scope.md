@@ -153,3 +153,17 @@ claimable and reviewable on this scope alone.
 - **Owned tasks:** 4.1, 4.2, 4.3, 4.4, 4.5
 - **Acceptance rows:** native-container, vision-embedding and speculative-verifier tracks are each dispositioned independently; an unobserved track stays NOT_RUN with an owner; a bundled or inherited claim is rejected.
 - **Consumed artifacts:** SL-0019 P6.2a second-graph release-envelope qualification.
+
+## SL-0021 (P6.3) — package: minicpm5-packed-moe
+
+- **Owned requirements:** minicpm5-packed-moe-01, minicpm5-packed-moe-02
+- **Owned tasks:** 1.1, 1.2, 1.3, 1.4, 1.5
+- **Acceptance rows:** the pinned MiniCPM5-15B-A2.5B GGUF indexes with alignment, bounds and overlap checks against an independent reader; the layer-one routed transform over the separate Q4_K gate/up and Q6_K down expert spans reproduces the reference top-16 sigmoid-weighted selection, normalized weights and combined output within tolerance, and fails closed on unavailable ranges and non-finite inputs; evidence `evidence/pt0022-real-ranges.md`.
+- **Consumed artifacts:** the provider-pinned MiniCPM5 pack (repo commit, file, byte count, LFS digest) as the real-range oracle.
+
+## SL-0022 (P6.4) — package: qwen36-local-chat-api
+
+- **Owned requirements:** qwen36-local-chat-api-04
+- **Owned tasks:** 1.1, 1.2, 1.3, 1.4, 1.5
+- **Acceptance rows:** GET `/v1/models` returns `object: "list"` carrying exactly the bound model id without opening a backend; GET `/v1/models/<bound id>` returns the single model object and any other id a `model_not_found` client error; non-GET methods are refused with `method_not_allowed` advertising `Allow: GET` and remote callers keep the existing `local_only` refusal; the loopback suite carries the route matrix and a zero-backend assertion.
+- **Consumed artifacts:** the loopback chat route and its local-client guard from the earlier qwen36-local-chat-api work.
