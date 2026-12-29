@@ -112,6 +112,21 @@ class WorkBranchPolicy(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn("refs/heads/" + name, self.remote_heads())
 
+    def test_abandon_is_allowed_when_the_live_claim_is_a_different_handle(self):
+        # The stale-branch shape the liveness guard exists for: the branch
+        # carries an old handle while a different claim is live (PT-0022's
+        # scope rebind), so the branch is not that claim's work and must be
+        # retirable. Only a live claim equal to the branch handle refuses.
+        name = "work/" + TODAY + "-pt-0001-" + HANDLE
+        tip = self.branch(name)
+        (self.client / "claim-state.json").write_text(
+            json.dumps({"PT-0001": {"state": "claimed", "claim": "b1c2d3e4f5a6"}}))
+        done = retire(self.client, name, tip, "--abandon")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("refs/heads/" + name, self.remote_heads())
+        self.assertIn("abandoned", done.stdout)
+        self.assertIn(tip, done.stdout)
+
     def test_a_slice_label_is_plain_work_not_a_claim(self):
         # Slice claims are retired; an sl- label names no live claim.
         self.branch("work/" + TODAY + "-sl-0006-" + HANDLE)
