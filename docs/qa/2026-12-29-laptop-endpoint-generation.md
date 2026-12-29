@@ -43,6 +43,7 @@ divided by completion tokens, not a decode-only rate.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 009 | 32 | acceptance | 30 | 3 | 234.518 | 78.173 | `stop` |
 | 009 | 32 | explain | 43 | 32 | 599.272 | 18.727 | `length` |
+| 009 | 32 | primes | 41 | 32 | 556.542 | 17.392 | `length` |
 
 ## Output
 
@@ -62,6 +63,28 @@ The GPU is designed
 
 It stopped at the 32-token budget mid-sentence, on the first paragraph, which
 is the reason the shared ceiling was raised to 96 before the next run.
+
+The primes request returned the twelve primes exactly, one per line, from 2 to
+37, and then stopped at the budget before the sentence that would have said how
+many it listed:
+
+```text
+2
+3
+5
+7
+11
+13
+17
+19
+23
+29
+31
+37
+```
+
+Nothing in the twelve numbers is wrong; the clip removed only the closing
+sentence.
 
 ## What this does not show
 
