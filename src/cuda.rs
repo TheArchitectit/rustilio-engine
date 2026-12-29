@@ -382,6 +382,12 @@ impl PreparedMatvec for CudaPacked<'_> {
 }
 
 impl Backend for Cuda {
+    /// The kernel `matvec_q6k_q8k` is compiled into this backend, so Q6_K
+    /// spans reduce on the device instead of decoding to F32 per call.
+    fn supports_q6k_q8k(&self) -> bool {
+        true
+    }
+
     fn prepare_packed<'a>(
         &'a self,
         rows: u32,
