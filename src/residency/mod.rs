@@ -1,5 +1,7 @@
-// spec: product-efficiency-04, product-efficiency-05
-//! Tiered residency: a bounded RAM read cache in front of the artifact file.
+// spec: product-efficiency-04, product-efficiency-05, product-efficiency-07, product-efficiency-08, product-efficiency-09, product-efficiency-10, product-efficiency-11, product-efficiency-12
+//! Tiered residency: a bounded RAM read cache in front of the artifact file,
+//! checked row gathers without whole-table promotion, and separated expert-bank
+//! versus row-table placement policies.
 //!
 //! Owner ruling D-LI-12 dedicates 90% of host RAM to the tiered cache, keeping
 //! 10% for the OS and other processes. The cache is engine memory, so the
@@ -10,6 +12,9 @@
 use std::collections::BTreeMap;
 use std::io::{self, Read, Seek, SeekFrom};
 
+pub mod gather;
+mod gather_types;
+pub mod policy;
 mod reader;
 
 pub use reader::CachedReader;
