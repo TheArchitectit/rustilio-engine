@@ -17,6 +17,10 @@ The engine SHALL emit an explicit placement plan assigning each tensor or segmen
 - **WHEN** no legal assignment fits the declared budgets
 - **THEN** the engine takes the declared visible fallback or rejects before allocating, and never marks the run as fitting
 
+#### Scenario: Tier shares reported
+- **WHEN** the plan reports per-tier bytes for the RAM and SSD cache tiers
+- **THEN** it reports them against the D-LI-12 shares (90% of host RAM, 50% of the free local NVMe observed at session start) and never counts cached or staged bytes as resident
+
 #### Closure
 
 | Requirement | State | Implementation | Verification |

@@ -389,3 +389,39 @@ Recorded for this window only:
 - **Reversibility.** The part returns to its pre-window driver assignment at
   the end of the window, and the restore is recorded. A failed restore is a
   finding.
+
+## 12. Owner record: D-LI-12, the tiered-cache shares of RAM and SSD (2026-12-29)
+
+**Status:** owner value recorded as given. This entry supplies the two tier
+budgets the resource contract held at `BLOCKED: architect input`. It amends no
+H-DD value, declares no observed capacity and authorizes no allocation or run.
+
+The owner's instruction, recorded: the engine should use a tiered cache the way
+Strata does — dedicate 90% of host RAM and 50% of free local NVMe to the cache so
+the model is offloaded through the tiers instead of re-read from the artifact
+file. Feature work comes first; other models follow once the features are
+implemented.
+
+- **RAM tier.** The tiered-cache budget is **90% of usable host RAM** at session
+  start, 61,847,529,062 B (57.6 GiB) of the ratified 64 GiB envelope. The
+  remaining 10%, 6,871,947,674 B (6.4 GiB), is the non-cache reserve for the OS
+  and other processes and is not available to the engine. Cached artifact bytes
+  are file-backed and reclaimable; they do not raise the process-anonymous
+  resident bytes that H-DD-01's 52 GiB host-RSS ceiling bounds, and every
+  anonymous staging buffer the engine holds counts in that H-DD-01 term.
+- **SSD tier.** The tiered-cache budget is **50% of the free local NVMe observed
+  at session start**. The other 50% stays with the OS, the artifact itself and
+  any other user. The SSD tier is cache and staging only; a placement plan never
+  counts SSD bytes as resident.
+- **Binding rule.** These are capacity shares, not reservations. The resource
+  contract's `budget_tier = usable_capacity_tier - reserves_tier` still closes
+  every plan, a missing observation still fails before allocation, and no plan
+  counts cache bytes as a fit. Eviction order and the visible fallback-or-reject
+  threshold stay P4.2b's declaration.
+- **Where this lands.** The [resource contract](../product-measurement/resource-contract.md)
+  worksheet and term-source table carry the shares; the
+  [residency-policy spec](../product-efficiency/specs/residency-policy/spec.md)
+  requirement product-efficiency-04 reports them per tier; and P4.2a's route
+  order, bounded read-ahead window and hit/miss counters are the implementation.
+  No new package is opened for this directive; it is recorded in these existing
+  homes.

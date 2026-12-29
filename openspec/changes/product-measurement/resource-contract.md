@@ -88,15 +88,19 @@ separate cell and is never cross-credited (D-REV-3).
 | --- | --- | --- | --- | --- | --- |
 | GPU | 16 GiB = 17,179,869,184 B | 1 GiB = 1,073,741,824 B (6.25%) | 15.0 GiB = 16,106,127,360 B | H-DD-01 GPU peak `<= 15.0 GiB` | nameplate `inspected`; reserve `inferred`; usable `inspected` |
 | RAM | 64 GiB = 68,719,476,736 B | 12 GiB = 12,884,901,888 B (18.75%) | 52 GiB = 55,834,574,848 B | H-DD-01 host RSS `<= 52 GiB` | nameplate `inspected`; reserve `inferred`; usable `inspected` |
-| SSD | `BLOCKED: architect input` | not declared | not declared | none ratified | `unverified` |
+| RAM tiered cache | 64 GiB = 68,719,476,736 B | 10% = 6,871,947,674 B (6.4 GiB) kept for the OS and other processes | 57.6 GiB = 61,847,529,062 B | D-LI-12 (2026-12-29) | share by owner ruling; cached artifact bytes are file-backed and reclaimable |
+| SSD | observed free local NVMe at session start | 50% of observed free, kept for the OS, the artifact and other users | 50% of observed free local NVMe | D-LI-12 (2026-12-29) | share by owner ruling `inspected`; capacity `unverified` until observed on a cell |
 
 The GPU and RAM reserves are *derived* so the usable budget equals the ratified
 H-DD-01 peak/RSS ceilings: `16 - 15 = 1 GiB` and `64 - 52 = 12 GiB`. They are a
-statement of the ratified envelope, not a measured reserve. The SSD nameplate and
-reserve are not in the ratified envelope; they are recorded
-`BLOCKED: architect input` and are **not** used to accept anything. A SSD staging
-demand in the worked cases is bounded by backing-file bytes (Sec. 5), which does not
-need the SSD capacity figure.
+statement of the ratified envelope, not a measured reserve. The tiered-cache
+shares in the last two rows are the owner ruling of D-LI-12
+([decisions](../product-evidence/decisions.md) Sec. 12): 90% of host RAM to the
+cache, 50% of observed free local NVMe to the cache. They are capacity shares,
+not reservations: the file-backed cache does not raise the anonymous RSS that
+H-DD-01 bounds, a placement plan never counts cache or SSD bytes as resident,
+and the SSD figure is still not observed until a cell reports it. A SSD staging
+demand in the worked cases stays bounded by backing-file bytes (Sec. 5).
 
 ### 3.2 Class R (real cell) capacity - observed
 
@@ -256,7 +260,7 @@ must map onto, so P3.2b can bind each counter to a term:
 | Term | Source class | Source / owner | Notes |
 | --- | --- | --- | --- |
 | GPU/RAM capacity (Class D) | `inspected` | ratified envelope + H-DD-01 (D-LI-01) | nameplate-plus-margin; not observed |
-| SSD capacity | `unverified` | `BLOCKED: architect input` | not used to accept anything |
+| Tiered-cache shares (RAM 90%, SSD 50% of free) | ruling `inspected`; capacity `unverified` | D-LI-12 ([decisions](../product-evidence/decisions.md) Sec. 12; owner, 2026-12-29) | shares declared; no capacity observed; never counted as resident |
 | Capacity (Class R) | `measured` (required) | O-REV-9 cell, D-LI-05 (owner) | `NOT_RUN` now |
 | `W_tier` | `measured` | portfolio manifest M-01..M-16 (P0.1b) | backing bytes; residency per pool is P1.2/P4.2 |
 | `KV(s)`, `REC`, `SWA(s)`, `ENG`, `NEXTN` | `unverified` (unknown) | P1.2 graph state (model-integration; expiry `2027-03-31`) | real bytes unknown until P1.2; engram `ENG` unknown where `engram_embd` absent |
