@@ -1,0 +1,125 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "rustilio.text-contract/v1",
+  "title": "Pack-scoped text contract v1",
+  "description": "One request contract keyed by a pinned pack identity. Family names and file headers are candidate metadata, never contract evidence. A null field is unmeasured, never an inferred default. The validator refuses any contract that presents a null measurement as measured.",
+  "type": "object",
+  "required": [
+    "schema",
+    "pack_id",
+    "family",
+    "role",
+    "identity",
+    "declared_geometry",
+    "template",
+    "specials",
+    "stops",
+    "bounds",
+    "reasoning",
+    "tool_dialect",
+    "rejection_policy_ref",
+    "contract_state",
+    "unmeasured"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "rustilio.text-contract/v1"},
+    "pack_id": {"type": "string", "pattern": "^M-[0-9]{2}$"},
+    "family": {"type": "string", "minLength": 1},
+    "role": {"enum": ["primary", "second-graph", "calibration"]},
+    "identity": {
+      "type": "object",
+      "required": ["manifest_row", "asset_len_bytes", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "manifest_row": {"type": "string", "pattern": "^M-[0-9]{2}$"},
+        "asset_len_bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "declared_geometry": {
+      "type": "object",
+      "required": ["architecture"],
+      "additionalProperties": {
+        "type": ["integer", "string", "null"]
+      },
+      "properties": {
+        "architecture": {"type": "string", "minLength": 1}
+      }
+    },
+    "template": {
+      "type": "object",
+      "required": ["revision", "sha256", "dialect", "measured"],
+      "additionalProperties": false,
+      "properties": {
+        "revision": {"type": ["string", "null"]},
+        "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "dialect": {"enum": ["chatml", "other", null]},
+        "measured": {"type": "boolean"}
+      }
+    },
+    "specials": {
+      "type": "object",
+      "required": ["eos_token_id", "end_of_turn_id", "additional_stop_ids"],
+      "additionalProperties": false,
+      "properties": {
+        "eos_token_id": {"type": ["integer", "null"], "minimum": 0},
+        "end_of_turn_id": {"type": ["integer", "null"], "minimum": 0},
+        "additional_stop_ids": {
+          "type": "array",
+          "items": {"type": "integer", "minimum": 0},
+          "uniqueItems": true
+        }
+      }
+    },
+    "stops": {
+      "type": "object",
+      "required": ["decoded_stop_strings", "hold_back_bytes"],
+      "additionalProperties": false,
+      "properties": {
+        "decoded_stop_strings": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "hold_back_bytes": {"type": "integer", "minimum": 0}
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "required": ["context_tokens", "output_tokens"],
+      "additionalProperties": false,
+      "properties": {
+        "context_tokens": {"type": ["integer", "null"], "minimum": 1},
+        "output_tokens": {"type": ["integer", "null"], "minimum": 1}
+      }
+    },
+    "reasoning": {
+      "type": "object",
+      "required": ["mode", "channels", "markers"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {"enum": ["disabled-only", "declared"]},
+        "channels": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "markers": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    },
+    "tool_dialect": {
+      "type": "object",
+      "required": ["style", "events", "strict"],
+      "additionalProperties": false,
+      "properties": {
+        "style": {"enum": ["typed-json", null]},
+        "events": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "strict": {"const": true}
+      }
+    },
+    "rejection_policy_ref": {"const": "rejection-rules.v1.json"},
+    "contract_state": {"enum": ["measured", "partially-unmeasured"]},
+    "unmeasured": {
+      "type": "array",
+      "items": {"type": "string"},
+      "uniqueItems": true
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "schema": "rustilio.tool-dialect/v1",
+  "note": "A synthetic typed tool dialect used only to exercise the parser contract. The marker vocabulary is declared here and is not claimed as any real pack's dialect; a real pack declares its own style in its contract.",
+  "dialect": {
+    "style": "typed-json",
+    "open_marker": "<|tool_call|>",
+    "close_marker": "<|/tool_call|>",
+    "event_type": "ToolEvent",
+    "event_fields": ["id", "name", "arguments"]
+  },
+  "complete": [
+    {
+      "id": "TD-01",
+      "pack_id": "M-13",
+      "assistant_text": "<|tool_call|>{\"id\":\"call_1\",\"name\":\"get_weather\",\"arguments\":{\"city\":\"Cairo\",\"unit\":\"celsius\"}}<|/tool_call|>",
+      "expect": {
+        "events": [
+          {"id": "call_1", "name": "get_weather", "arguments": {"city": "Cairo", "unit": "celsius"}}
+        ],
+        "finish": "tool_call",
+        "answer_text": ""
+      }
+    },
+    {
+      "id": "TD-02",
+      "pack_id": "M-13",
+      "tool_result": {"call_id": "call_1", "content": "{\"celsius\": 31}"},
+      "re_render": {
+        "role": "tool",
+        "call_id": "call_1",
+        "rendered": "<|im_start|>tool\n{\"celsius\": 31}<|im_end|>\n"
+      }
+    }
+  ],
+  "malformed": [
+    {
+      "id": "TD-M1",
+      "pack_id": "M-13",
+      "assistant_text": "<|tool_call|>{\"id\":\"call_1\",\"name\":\"get_weather\",\"arguments\":{\"city\":\"Cairo\"}",
+      "expect": {"code": "tool_json_split", "answer_text": ""}
+    },
+    {
+      "id": "TD-M2",
+      "pack_id": "M-13",
+      "assistant_text": "<|tool_call|>{\"id\":\"call_1\",\"name\":\"get_weather\",\"arguments\":{\"city\":",
+      "expect": {"code": "tool_json_truncated", "answer_text": ""}
+    },
+    {
+      "id": "TD-M3",
+      "pack_id": "M-13",
+      "assistant_text": "<|tool_call|>{\"id\":\"call_1\",\"name\":\"get_weather\",\"arguments\":\"Cairo\"}<|/tool_call|>",
+      "expect": {"code": "tool_schema_invalid", "answer_text": ""}
+    },
+    {
+      "id": "TD-M4",
+      "pack_id": "M-13",
+      "assistant_text": "<|tool_call|>{\"id\":\"call_1\",\"name\":\"get_weather\",\"arguments\":{},\"verbose\":true}<|/tool_call|>",
+      "expect": {"code": "tool_schema_invalid", "answer_text": ""}
+    },
+    {
+      "id": "TD-M5",
+      "pack_id": "M-13",
+      "assistant_text": "<|tool_call|>{\"id\":\"call_1\",\"name\":\"get_weather\",\"arguments\":{}}",
+      "expect": {"code": "tool_json_split", "answer_text": ""}
+    }
+  ]
+}
