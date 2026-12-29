@@ -53,7 +53,7 @@ Admission SHALL use the declared resource contract to accept, queue or reject a 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-loopback-03 | RECORD | `openspec/changes/product-loopback/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-loopback-03 | DONE | `src/local_chat_api/admission.rs`, `src/local_chat_api.rs` (`try_admit`, stream-buffer bound) | `tests/local_chat_api_admission.rs` (accept/queue/reject before allocation; retryable `queue_full` 429; the next request succeeds after overload; Flash-Next and DeepSeek packs refused before allocation; unknown term and over-budget refused naming tier/step/limiting term; every bound finite). The live HTTP 429/400 response path and the guest port forward are NOT_RUN (no Rust battery run here; TK-0100 forward unimplemented). |
 
 ### Requirement: Host exposure is explicit, authenticated and bounded
 <!-- id: product-loopback-08 -->
@@ -88,5 +88,5 @@ The HTTP server SHALL bind the loopback address by default and SHALL serve a non
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-loopback-08 | RECORD | `src/local_chat_api.rs` loopback bind and `Host` check are the current default; no exposed mode exists yet | NOT_RUN - docs-only proposed addition, no implementation, no device window and no review record. |
+| product-loopback-08 | DONE | `src/local_chat_api/exposure.rs`, `src/local_chat_api.rs` (`read_body` authorizes before routing) | `tests/local_chat_api_exposure.rs` (loopback default stays local; an exposed scope needs credential, `Host` allowlist and in-scope client; each scope admits one and denies one client; unresolvable scope refused, never widened; bad allowlist entry refused; the credential value is never recorded; `unauthorized` 401 and `forbidden` 403 landed in `limits-manifest.v1.json`). The live bound-socket exposure and the single-use guest port forward (TK-0100) are NOT_RUN. |
 
