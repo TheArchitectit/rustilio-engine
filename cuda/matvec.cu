@@ -47,15 +47,21 @@ static __device__ float half_to_float(unsigned short h) {
 // One thread owns one output row; the activation quant is computed on the host.
 extern "C" __global__ void matvec_q6k_q8k(
     float *output, const unsigned char *weights, const signed char *input_q8,
-    const float *input_scales, unsigned int rows, unsigned int cols) {
+    const float *input_scales, unsigned int rows, unsigned int cols,
+    unsigned int chunks) {
     const unsigned int row = blockIdx.x * blockDim.x + threadIdx.x;
     if (row >= rows) return;
     const unsigned int blocks = cols >> 8;
+    // grid.y slices the super-block range so a projection with few rows still
+    // keeps the device busy; the slices meet on the zeroed output.
+    const unsigned int first = blockIdx.y * blocks / chunks;
+    const unsigned int last = (blockIdx.y + 1) * blocks / chunks;
+    if (first >= last) return;
     // Layout: (super-block, byte within the 210, row), so a warp's reads of
     // one byte of one super-block are consecutive.
     const unsigned long long rows_per_byte = rows;
     float total = 0.0f;
-    for (unsigned int b = 0; b < blocks; ++b) {
+    for (unsigned int b = first; b < last; ++b) {
         const unsigned char *block =
             weights + ((unsigned long long)b * 210) * rows_per_byte + row;
         const signed char *scales = (const signed char *)(block + 192 * rows_per_byte);
@@ -96,5 +102,5 @@ extern "C" __global__ void matvec_q6k_q8k(
                    (float)sums[g];
         total += sum;
     }
-    output[row] = total;
+    atomicAdd(&output[row], total);
 }
