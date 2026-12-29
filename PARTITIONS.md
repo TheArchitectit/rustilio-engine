@@ -9,7 +9,7 @@
 | PT-0005 | SL-0008 | P2.2 Request lifecycle and isolation | claimed | agent-pt0005-20261229 |  | 2026-12-29T05:30:53Z |  |
 | PT-0006 | SL-0008 | P2.2 Bounded admission | proposed |  |  |  | PT-0005 |
 | PT-0007 | SL-0010 | P3.1b Measurement cells and review | accepted | agent-pt0007-20261229 |  | 2026-12-29T05:06:43Z |  |
-| PT-0008 | SL-0012 | P3.2b Physical occupancy and counters | claimed | wizzense-pt0008-20261229 |  | 2026-12-29T16:36:59Z |  |
+| PT-0008 | SL-0012 | P3.2b Physical occupancy and counters | in_review | wizzense-pt0008-20261229 |  | 2026-12-29T16:54:03Z |  |
 | PT-0009 | SL-0013 | P4.1 Checked descriptors and layout | accepted | writer-p41a-acceptance-2026-12-28 |  | 2026-12-28T03:17:54Z |  |
 | PT-0010 | SL-0013 | P4.1 Quant kernels and bounded scratch | accepted | pt0010-writer | pt0010 | 2026-12-28T14:40:34Z |  |
 | PT-0011 | SL-0014 | P4.2 Tier plan and routing | accepted | agent-pt0011-20261229 |  | 2026-12-29T03:56:40Z |  |
