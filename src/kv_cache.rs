@@ -122,6 +122,46 @@ fn q4_0_dot(blocks: &[Block4_0], q: &[f32]) -> f32 {
     total
 }
 
+/// Q4_0 group dot: one nibble decode feeds every query sharing the head.
+fn q4_0_dot_group(blocks: &[Block4_0], qs: &[&[f32]], out: &mut [f32]) {
+    out.fill(0.0);
+    let mut sums = vec![0.0f32; qs.len()];
+    for (b, block) in blocks.iter().enumerate() {
+        let delta = block.delta.to_f32();
+        sums.fill(0.0);
+        for (i, &packed) in block.quants.iter().enumerate() {
+            let low = (i32::from(packed & 0x0f) - 8) as f32;
+            let high = (i32::from(packed >> 4) - 8) as f32;
+            for (q, sum) in qs.iter().zip(sums.iter_mut()) {
+                let q = &q[b * BLOCK..(b + 1) * BLOCK];
+                *sum += low * q[i] + high * q[i + PACKED];
+            }
+        }
+        for (total, &sum) in out.iter_mut().zip(&sums) {
+            *total += delta * sum;
+        }
+    }
+}
+
+/// Q4_0 group accumulate: one nibble decode feeds every sharing output.
+fn q4_0_add_scaled_group(blocks: &[Block4_0], weights: &[f32], outs: &mut [&mut [f32]]) {
+    let mut scales = vec![0.0f32; weights.len()];
+    for (b, block) in blocks.iter().enumerate() {
+        let delta = block.delta.to_f32();
+        for (scale, &weight) in scales.iter_mut().zip(weights) {
+            *scale = delta * weight;
+        }
+        for (i, &packed) in block.quants.iter().enumerate() {
+            let low = (i32::from(packed & 0x0f) - 8) as f32;
+            let high = (i32::from(packed >> 4) - 8) as f32;
+            for (out, &scale) in outs.iter_mut().zip(&scales) {
+                out[b * BLOCK + i] += scale * low;
+                out[b * BLOCK + i + PACKED] += scale * high;
+            }
+        }
+    }
+}
+
 /// Q4_0 accumulate fused the same way, one scale per block.
 fn q4_0_add_scaled(blocks: &[Block4_0], weight: f32, out: &mut [f32]) {
     for (b, block) in blocks.iter().enumerate() {
@@ -346,6 +386,59 @@ impl KvVector {
         output
     }
 
+    /// `sum(q[i] * values[start + i])` for every query, one decode per block.
+    fn dot_group(&self, start: usize, qs: &[&[f32]], out: &mut [f32]) {
+        if start % BLOCK == 0 && qs.iter().all(|q| q.len().is_multiple_of(BLOCK)) {
+            if let Storage::Q4_0(blocks) = &self.storage {
+                let first = start / BLOCK;
+                q4_0_dot_group(&blocks[first..first + qs[0].len() / BLOCK], qs, out);
+                return;
+            }
+        }
+        let mut block = [0.0f32; BLOCK];
+        out.fill(0.0);
+        let mut at = start;
+        let mut consumed = 0;
+        while consumed < qs[0].len() {
+            let first = at % BLOCK;
+            self.block(at / BLOCK, &mut block);
+            let take = (BLOCK - first).min(qs[0].len() - consumed);
+            for (q, total) in qs.iter().zip(out.iter_mut()) {
+                for i in 0..take {
+                    *total += block[first + i] * q[consumed + i];
+                }
+            }
+            at += take;
+            consumed += take;
+        }
+    }
+
+    /// `out[i] += weight * values[start + i]` for every output, one decode.
+    fn add_group(&self, start: usize, weights: &[f32], outs: &mut [&mut [f32]]) {
+        if start % BLOCK == 0 && outs.iter().all(|out| out.len().is_multiple_of(BLOCK)) {
+            if let Storage::Q4_0(blocks) = &self.storage {
+                let first = start / BLOCK;
+                q4_0_add_scaled_group(&blocks[first..first + outs[0].len() / BLOCK], weights, outs);
+                return;
+            }
+        }
+        let mut block = [0.0f32; BLOCK];
+        let mut at = start;
+        let mut consumed = 0;
+        while consumed < outs[0].len() {
+            let first = at % BLOCK;
+            self.block(at / BLOCK, &mut block);
+            let take = (BLOCK - first).min(outs[0].len() - consumed);
+            for (weight, out) in weights.iter().zip(outs.iter_mut()) {
+                for i in 0..take {
+                    out[consumed + i] += weight * block[first + i];
+                }
+            }
+            at += take;
+            consumed += take;
+        }
+    }
+
     /// `sum(q[i] * values[start + i])` decoded one block at a time.
     fn dot(&self, start: usize, q: &[f32]) -> f32 {
         if start % BLOCK == 0 && q.len().is_multiple_of(BLOCK) {
@@ -423,6 +516,16 @@ impl Q4Kv {
 
     pub(crate) fn dequantize(&self) -> (Vec<f32>, Vec<f32>) {
         (self.key.dequantize(), self.value.dequantize())
+    }
+
+    /// One decoded block, every query head that shares its key head.
+    pub(crate) fn key_dot_group(&self, start: usize, qs: &[&[f32]], out: &mut [f32]) {
+        self.key.dot_group(start, qs, out)
+    }
+
+    /// One decoded block, every output that shares its value head.
+    pub(crate) fn value_add_group(&self, start: usize, weights: &[f32], outs: &mut [&mut [f32]]) {
+        self.value.add_group(start, weights, outs)
     }
 
     pub(crate) fn key_dot(&self, start: usize, q: &[f32]) -> f32 {

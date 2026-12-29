@@ -644,38 +644,61 @@ impl AttentionSession<'_, '_> {
             normalize_rotate(head, &m.k_norm, m.epsilon, &m.frequencies, p);
         }
         let quantized = Q4Kv::quantize(self.kv, &k, &v)?;
-        let mut combined = vec![0.0; QUERY_WIDTH];
-        for (h, head) in wq
-            .as_chunks_mut::<{ ATTENTION_DIM * 2 }>()
-            .0
-            .iter_mut()
-            .enumerate()
-        {
-            let (q, gate) = head.split_at_mut(ATTENTION_DIM);
+        for head in wq.as_chunks_mut::<{ ATTENTION_DIM * 2 }>().0.iter_mut() {
+            let (q, _) = head.split_at_mut(ATTENTION_DIM);
             normalize_rotate(q, &m.q_norm, m.epsilon, &m.frequencies, p);
-            let span = h / (QUERY_HEADS / KV_HEADS) * ATTENTION_DIM;
-            let scale = (ATTENTION_DIM as f32).sqrt().recip();
-            let mut scores: Vec<f32> = self
-                .cache
-                .iter()
-                .map(|kv| kv.key_dot(span, q) * scale)
+        }
+        // Heads sharing a key/value head walk the stored blocks together, so
+        // each block is decoded once for all of them.
+        let group = QUERY_HEADS / KV_HEADS;
+        let scale = (ATTENTION_DIM as f32).sqrt().recip();
+        let len = self.cache.len();
+        let wq_heads = wq.as_chunks::<{ ATTENTION_DIM * 2 }>().0;
+        let mut combined = vec![0.0; QUERY_WIDTH];
+        for kv_head in 0..KV_HEADS {
+            let span = kv_head * ATTENTION_DIM;
+            let heads = &wq_heads[kv_head * group..(kv_head + 1) * group];
+            let queries: Vec<&[f32]> = heads.iter().map(|head| &head[..ATTENTION_DIM]).collect();
+            let mut scores = vec![vec![0.0f32; len + 1]; group];
+            let mut row = vec![0.0f32; group];
+            for (pos, stored) in self.cache.iter().enumerate() {
+                stored.key_dot_group(span, &queries, &mut row);
+                for (head, cell) in scores.iter_mut().enumerate() {
+                    cell[pos] = row[head] * scale;
+                }
+            }
+            for (head, cell) in scores.iter_mut().enumerate() {
+                cell[len] = dot(queries[head], &k[span..span + ATTENTION_DIM]) * scale;
+                validate(cell, len + 1)?;
+                let max = cell.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+                for x in cell.iter_mut() {
+                    *x = (*x - max).exp();
+                }
+            }
+            let sums: Vec<f32> = scores.iter().map(|score| score.iter().sum()).collect();
+            let slice = &mut combined
+                [kv_head * group * ATTENTION_DIM..(kv_head + 1) * group * ATTENTION_DIM];
+            let mut outs: Vec<&mut [f32]> = slice
+                .as_chunks_mut::<ATTENTION_DIM>()
+                .0
+                .iter_mut()
+                .map(|chunk| &mut chunk[..])
                 .collect();
-            scores.push(dot(q, &k[span..span + ATTENTION_DIM]) * scale);
-            validate(&scores, self.cache.len() + 1)?;
-            let max = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-            for x in &mut scores {
-                *x = (*x - max).exp();
+            let mut weights = vec![0.0f32; group];
+            for (pos, stored) in self.cache.iter().enumerate() {
+                for ((weight, score), &sum) in weights.iter_mut().zip(&scores).zip(&sums) {
+                    *weight = score[pos] / sum;
+                }
+                stored.value_add_group(span, &weights, &mut outs);
             }
-            let sum: f32 = scores.iter().sum();
-            let result_h = &mut combined[h * ATTENTION_DIM..(h + 1) * ATTENTION_DIM];
-            for (kv, &w) in self.cache.iter().zip(&scores) {
-                kv.value_add(span, w / sum, result_h);
-            }
-            for (y, &x) in result_h.iter_mut().zip(&v[span..span + ATTENTION_DIM]) {
-                *y += (scores[self.cache.len()] / sum) * x;
-            }
-            for (y, &g) in result_h.iter_mut().zip(gate.iter()) {
-                *y *= sigmoid(g);
+            for (head, (slot, score)) in outs.iter_mut().zip(&scores).enumerate() {
+                for (y, &x) in slot.iter_mut().zip(&v[span..span + ATTENTION_DIM]) {
+                    *y += (score[len] / sums[head]) * x;
+                }
+                let (_, gate) = heads[head].split_at(ATTENTION_DIM);
+                for (y, &g) in slot.iter_mut().zip(gate.iter()) {
+                    *y *= sigmoid(g);
+                }
             }
         }
         let output = m.out.apply(&combined, &mut source)?;
