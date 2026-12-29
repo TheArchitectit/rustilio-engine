@@ -14,7 +14,7 @@
 | PT-0010 | SL-0013 | P4.1 Quant kernels and bounded scratch | accepted | pt0010-writer | pt0010 | 2026-12-28T14:40:34Z |  |
 | PT-0011 | SL-0014 | P4.2 Tier plan and routing | accepted | agent-pt0011-20261229 |  | 2026-12-29T03:56:40Z |  |
 | PT-0012 | SL-0014 | P4.2 Row gathers and amplification | accepted | wizzense-pt0012-20261229 |  | 2026-12-29T19:39:24Z |  |
-| PT-0013 | SL-0014 | P4.2 Cancellation, spill and fallback | claimed | claude-lead |  | 2026-12-29T20:18:35Z |  |
+| PT-0013 | SL-0014 | P4.2 Cancellation, spill and fallback | in_review | claude-lead |  | 2026-12-29T22:20:13Z |  |
 | PT-0014 | SL-0015 | P5.1a Approved qualification cell | accepted | claude-lead |  | 2026-12-29T02:27:14Z |  |
 | PT-0015 | SL-0016 | P5.1b Calibration parity and fit | claimed | claude-lead |  | 2026-12-29T22:15:02Z |  |
 | PT-0016 | SL-0017 | P5.2 Backend selection, parity and transfer | proposed |  |  |  |  |
