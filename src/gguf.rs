@@ -138,7 +138,7 @@ impl TensorSpan {
         first: u64,
         count: u32,
     ) -> Result<Vec<u8>> {
-        if self.kind != Kind::Q6K || self.shape[0] % 256 != 0 {
+        if self.kind != Kind::Q6K || !self.shape[0].is_multiple_of(256) {
             return Err(problem(
                 "packed Q6_K projection requires whole 256-value blocks",
             ));
