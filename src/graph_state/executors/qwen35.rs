@@ -408,7 +408,10 @@ impl Dims {
                 "a whole multiple of the key and value head count",
             ));
         }
-        if self.rope_dims == 0 || self.rope_dims % 2 != 0 || self.rope_dims > self.head_dim {
+        if self.rope_dims == 0
+            || !self.rope_dims.is_multiple_of(2)
+            || self.rope_dims > self.head_dim
+        {
             return Err(unusable(
                 ROPE_DIMENSIONS,
                 "an even count no larger than the attention head length",
