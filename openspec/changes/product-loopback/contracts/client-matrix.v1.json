@@ -1,0 +1,48 @@
+{
+  "schema": "rustilio.client-matrix/v1",
+  "note": "Exactly three qualified clients; every other version is unqualified. A row is a pin from the repository docs, not a run at this revision. No SDK, wheel, lock or credential bytes are stored.",
+  "clients": [
+    {
+      "id": "openai-python",
+      "package": "openai",
+      "version": "3.74.1",
+      "runtime": "Python 3.10.12, httpx2 2.14.0",
+      "wheel_sha256": "9ec74ea45877387c6eb84c18eeedf2b7ca1327cd164d1a3abe1cb0d36cd28c6a",
+      "surfaces": ["/v1/chat/completions JSON", "/v1/chat/completions SSE inline usage", "/v1/chat/completions SSE split usage"],
+      "cases": ["TC-01", "TC-02", "TC-06", "TC-10", "TC-11"],
+      "doc": {"file": "docs/qwen36-local-sdk.md", "line": 9},
+      "state": "NOT_RUN",
+      "blocker": "the SDK fixture test is a cargo test with a wheel install; no cargo or network client run is allowed in this partition",
+      "owner": "request-contract writer",
+      "expiry": "2027-01-31"
+    },
+    {
+      "id": "openai-javascript",
+      "package": "openai",
+      "version": "7.80.0",
+      "runtime": "Node.js 22.24.0 with native fetch",
+      "surfaces": ["/v1/chat/completions JSON", "/v1/chat/completions SSE inline usage", "/v1/chat/completions SSE split usage"],
+      "cases": ["TC-01", "TC-02", "TC-06", "TC-10", "TC-11"],
+      "doc": {"file": "docs/qwen36-local-sdk.md", "line": 10},
+      "state": "NOT_RUN",
+      "blocker": "the SDK fixture test is a cargo test with an npm install; no cargo or network client run is allowed in this partition",
+      "owner": "request-contract writer",
+      "expiry": "2027-01-31"
+    },
+    {
+      "id": "anthropic-python",
+      "package": "anthropic",
+      "version": "2.25.0",
+      "runtime": "Python 3.10.12, httpx2 2.14.0",
+      "wheel_sha256": "59470fb899e8312fccb0b63314d97787f8b5ac2b2298cf4c8c21afd29a010f2e",
+      "surfaces": ["/v1/messages JSON", "/v1/messages SSE", "/v1/messages/count_tokens"],
+      "cases": ["TA-01", "TA-02", "TA-03", "TA-04", "TA-05", "TA-06"],
+      "doc": {"file": "docs/qwen36-local-anthropic.md", "line": 28},
+      "state": "NOT_RUN",
+      "blocker": "the SDK gate is a cargo test plus a wheel install; no cargo or network client run is allowed in this partition",
+      "owner": "request-contract writer",
+      "expiry": "2027-01-31"
+    }
+  ],
+  "unqualified": "Any unlisted client or version; no wildcard, range or family-name support is declared."
+}
