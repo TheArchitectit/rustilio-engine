@@ -126,7 +126,7 @@ impl ObservedInterfaces {
                     // The default route names no local network.
                     continue;
                 }
-                let prefix = u32::from(mask).count_ones() as u8;
+                let prefix = mask.count_ones() as u8;
                 lan_subnets.push((Ipv4Addr::from(dest), prefix));
             }
         }
