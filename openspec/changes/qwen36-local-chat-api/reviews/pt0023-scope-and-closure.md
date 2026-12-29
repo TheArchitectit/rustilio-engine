@@ -1,0 +1,45 @@
+# PT-0023 adjudication — TK id padding and the models-route closure row
+
+**Submission reviewed:** `e4544285f42d22647b17928dc7c43aaeeae64a31` (Record the PT-0023 independent review acceptance; parent `de0ddd1`, based on `7bc40b0` = origin/main at claim time).
+**Verdict:** ACCEPT with two holder repairs, both landed with this adjudication.
+**Reviewer independence:** the adjudicator was not the partition holder and made no edits; the two fixes below are for the holder to land alongside this record.
+
+## Finding 1 — unpadded TK ids in the scope inputs (closed by this landing)
+
+`TK-108`…`TK-112` are the only unpadded ids in the tree; every other row is 4-digit
+(`TK-0001`…). The slip sits in all three scope inputs:
+
+- `openspec/slices/task-map.jsonl:108-112` — the `"tk"` field of the five qwen36-local-chat-api rows.
+- `openspec/slices/partitions.jsonl:23` — the `"tasks"` list of PT-0023.
+- `openspec/slices/requirement-tasks.jsonl:56` — the `"tasks"` list of `qwen36-local-chat-api-04`.
+
+Minimal fix (three files, all five ids, together): pad to `TK-0108`…`TK-0112`. Do not
+touch `text_sha256`, `spec_sha256`, `task`, `section`, `summary`, or `title` — the
+hashes cover task text and the spec, not the id. Landed: all three files padded, five
+ids each, no hash or title field touched.
+
+## Finding 2 — stale closure row for `qwen36-local-chat-api-04` (closed by this landing)
+
+`openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md` still carried the
+registration-era row `NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0023; …` although
+the route, its guard and the zero-backend test landed at `3978062..ccbca64` and the
+read-only review ACCEPT is recorded at `de0ddd1` in
+`openspec/changes/qwen36-local-chat-api/reviews/pt0023-models-route.md`. Exact
+replacement, landed verbatim:
+
+```
+| qwen36-local-chat-api-04 | PARTIAL | `src/local_chat_api.rs`, `src/local_chat_api/models.rs` | NOT_RUN - `tests/local_chat_api_models.rs` (`models_route_lists_the_running_model_without_a_backend`: drives list, one bound id, unknown id `model_not_found`, non-GET `405` with `Allow: GET`, Origin `403` and foreign-Host `403` over a real socket, its backend counting and refusing every entry point, with a control chat request proving the counter can move; landed `3978062..ccbca64`, ledger rebound `de0ddd1`, read-only code review ACCEPT at `de0ddd1` per `openspec/changes/qwen36-local-chat-api/reviews/pt0023-models-route.md`; suite NOT executed at a recorded head by that review). Does NOT cover: cargo/test execution at this head; non-loopback peer refusal is asserted via Host/Origin headers, not a real off-host socket; the listing is the bound id only |
+```
+
+The row keeps verification `NOT_RUN` because the acceptance was a read-only code review
+with cargo NOT_RUN; it is upgraded only when a battery records an executed head. The
+holder refreshed `spec_sha256` for this row after the edit (the hash covers the whole
+spec file).
+
+## What this adjudication does not claim
+
+No cargo/test execution at this head; the suite state is carried by the row above and
+by whatever battery records the landed head. No product-measurement or other
+cross-partition scope is adjudicated here.
+
+## VERDICT: ACCEPT / FINDINGS: 2, both closed by holder repairs landed with this record
