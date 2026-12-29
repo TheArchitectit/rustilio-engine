@@ -20,8 +20,10 @@ measurement behind the two closure rows in `specs/minicpm5-packed-moe/spec.md`.
 `083d413efb6e4d27d995cd0386c515e7a834292bfcb816714399ddd841da4c0d`) parses the
 same GGUF with its own table reader and decodes F32, Q4_K and Q6_K from the raw
 block bytes, then computes the transform in FP64. `python3 -B
-scripts/minicpm5-layer-oracle.py <pack.gguf> 1` rewrites the proof JSON the
-engine test consumes. It is not engine code; agreement is evidence.
+scripts/minicpm5-layer-oracle.py <pack.gguf> 1 > <proof-dir>/oracle.json`
+rewrites the proof JSON the engine test consumes. The oracle holds the pack
+resident (~9.1 GB), so run it where the pack fits. It is not engine code;
+agreement is evidence.
 Probe: splitmix64 unit steps scaled by 5.0, which keeps the router logits inside
 +-8 (observed max 7.18) so the 4..250 bias carries the selection while the
 non-saturated sigmoids grade the mixture weights.
