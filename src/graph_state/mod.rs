@@ -14,6 +14,8 @@ mod dispatch;
 pub mod executors;
 pub mod family;
 mod graph;
+pub mod occupancy;
+mod occupancy_types;
 mod session;
 
 use std::fmt;
@@ -28,6 +30,12 @@ pub use family::{
     open_family,
 };
 pub use graph::{GraphPlan, PreparedGraph, StatePlan, TensorSource, prepare};
+pub use occupancy::{
+    AllocationKind, AmbiguityFlag, BackingEntry, BackingInventory, CounterReading, LiveAllocation,
+    ObservationPoint, OccupancyError, PhysicalPool, PoolAccounting, SharingState,
+    StepScheduleTracker, TierCounterInputs, TierSnapshot, account_pool,
+    check_shared_pool_admission,
+};
 pub use session::Session;
 
 /// A graph-state failure. Every variant names what was refused.
