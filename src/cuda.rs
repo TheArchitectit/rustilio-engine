@@ -253,16 +253,19 @@ impl Cuda {
             .stream
             .alloc_zeros::<f32>(rows as usize)
             .map_err(cuda_error("output allocation"))?;
+        let chunks = blocks.min(4) as u32;
         let mut args = self.stream.launch_builder(&self.matvec_q6k);
         args.arg(&mut output_dev)
             .arg(weights_dev)
             .arg(&q8_dev)
             .arg(&scales_dev)
             .arg(&rows)
-            .arg(&cols);
+            .arg(&cols)
+            .arg(&chunks);
         // SAFETY: the packed length was checked against the shape, the
-        // activation quant covers every column, and each thread owns one row.
-        unsafe { args.launch(vector_grid(rows)) }.map_err(cuda_error("Q6_K launch"))?;
+        // activation quant covers every column, each thread owns one row, and
+        // the zeroed output receives one atomic add per grid.y slice.
+        unsafe { args.launch(packed_grid(rows, chunks)) }.map_err(cuda_error("Q6_K launch"))?;
         let mut output = vec![0.0_f32; rows as usize];
         self.stream
             .memcpy_dtoh(&output_dev, &mut output)
@@ -334,6 +337,14 @@ impl Cuda {
         // buffers are on this stream, and argument types match the chosen kernel.
         unsafe { args.launch(vector_grid(count)) }.map_err(cuda_error("pointwise launch"))?;
         Ok(())
+    }
+}
+
+fn packed_grid(count: u32, chunks: u32) -> LaunchConfig {
+    LaunchConfig {
+        grid_dim: (count.div_ceil(BLOCK_ROWS), chunks, 1),
+        block_dim: (BLOCK_ROWS, 1, 1),
+        shared_mem_bytes: 0,
     }
 }
 
