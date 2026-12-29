@@ -27,9 +27,9 @@ A field is a pin only when it is measured. A null field is unmeasured and is lis
 
 | Pack | Role | Measured here | Unmeasured (NOT_RUN) |
 | --- | --- | --- | --- |
-| M-01 | primary | identity length and whole-file SHA-256, declared geometry, context bound | template revision/SHA/dialect, EOS, end-of-turn, output bound |
-| M-06 | second graph | identity length and whole-file SHA-256, declared geometry, context bound | template revision/SHA/dialect, EOS, end-of-turn, output bound |
-| M-13 | calibration | identity, declared geometry, template SHA-256 and dialect, EOS 248046, end-of-turn 248046, additional stop 248044, tokenizer SHA-256 | template source bytes, output bound |
+| M-01 | primary | identity length and whole-file SHA-256, declared geometry, context bound | template revision/SHA/dialect, EOS, end-of-turn, output bound, tool dialect |
+| M-06 | second graph | identity length and whole-file SHA-256, declared geometry, context bound | template revision/SHA/dialect, EOS, end-of-turn, output bound, tool dialect |
+| M-13 | calibration | identity, declared geometry, template SHA-256 and dialect, stop set the single token 248046 (EOS and end-of-turn), tokenizer SHA-256 | template source bytes, output bound, tool dialect |
 
 A request against a pack with an unmeasured template is `unsupported_pack` (400) or `header_only_pack` (400); there is no fallback pack and no silent mode change.
 

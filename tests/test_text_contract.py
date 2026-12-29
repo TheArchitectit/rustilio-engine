@@ -129,10 +129,18 @@ def scan_specials(text, table):
     return [table[m.group(0)] for m in pattern.finditer(text)]
 
 
-def scan_stop(text, decoded_stop_strings, hold_back_bytes, table):
+def contract_stop_ids(contract):
+    """The contract's own stop-id set: EOS, end-of-turn and additional stops."""
+    specials = contract["specials"]
+    ids = {specials["eos_token_id"], specials["end_of_turn_id"]}
+    ids.update(specials["additional_stop_ids"])
+    ids.discard(None)
+    return ids
+
+
+def scan_stop(text, decoded_stop_strings, hold_back_bytes, table, stop_ids):
     """Hold back a partial stop prefix and return the first terminal cause."""
-    eos_literals = [literal for literal in table
-                    if table[literal] in (248046, 248044)]
+    eos_literals = [literal for literal in table if table[literal] in stop_ids]
     candidates = [(lit, "stop_string") for lit in decoded_stop_strings]
     candidates += [(lit, "eos") for lit in eos_literals]
     best = None
@@ -154,13 +162,13 @@ def scan_stop(text, decoded_stop_strings, hold_back_bytes, table):
     return text[:len(text) - held], None, None
 
 
-def oracle_status(contract):
-    """Real-pack status: runnable only when template and specials are measured."""
+def oracle_readiness(contract):
+    """What the contract must pin before a real oracle run is admissible."""
     if not contract["template"]["measured"] or contract["template"]["dialect"] != "chatml":
-        return "NOT_RUN", "template revision, SHA-256 and dialect are unmeasured"
+        return "NOT_READY", "template revision, SHA-256 and dialect are unmeasured"
     if contract["specials"]["eos_token_id"] is None:
-        return "NOT_RUN", "EOS token id is unmeasured"
-    return "RUNNABLE", None
+        return "NOT_READY", "EOS token id is unmeasured"
+    return "ADMISSIBLE", None
 
 
 # --------------------------------------------------------------------------
@@ -281,8 +289,12 @@ class TextContract(unittest.TestCase):
                     self.assertEqual(contract["contract_state"], "partially-unmeasured")
                 else:
                     self.assertIsNone(template["sha256"])
-                    self.assertIn("template.sha256", contract["unmeasured"])
                     self.assertEqual(contract["contract_state"], "partially-unmeasured")
+                # Every null field in a pinned section must be named in unmeasured.
+                nulls = {f"{section}.{name}"
+                         for section in ("template", "specials", "bounds", "tool_dialect")
+                         for name, value in contract[section].items() if value is None}
+                self.assertLessEqual(nulls, set(contract["unmeasured"]), nulls)
 
     def test_context_bound_agrees_with_declared_geometry(self):
         for pack, contract in self.contracts.items():
@@ -335,7 +347,7 @@ class RejectionCorpus(unittest.TestCase):
         for code, rule in self.rules.items():
             with self.subTest(code=code):
                 self.assertEqual(rule["retryable"],
-                                 code in ("queue_full", "capacity_contention", "inference_failure"))
+                                 code in ("queue_full", "capacity_contention"))
 
 
 class ToolDialect(unittest.TestCase):
@@ -358,6 +370,13 @@ class ToolDialect(unittest.TestCase):
             self.assertTrue(events)
             self.assertEqual(case["expect"]["answer_text"], "")
 
+    def test_a_tool_result_renders_back_under_the_same_template(self):
+        case = next(c for c in self.dialect["complete"] if "re_render" in c)
+        rendered = render_chatml(
+            [{"role": "tool", "content": case["tool_result"]["content"]}], {})
+        self.assertTrue(rendered.startswith(case["re_render"]["rendered"]))
+        self.assertIn(case["re_render"]["call_id"], json.dumps(case["tool_result"]))
+
     def test_malformed_calls_are_typed_rejections_with_no_answer_text(self):
         for case in self.dialect["malformed"]:
             with self.subTest(case=case["id"]):
@@ -373,6 +392,7 @@ class RenderTokenStopOracle(unittest.TestCase):
     def setUpClass(cls):
         cls.vectors = load("oracle-vectors.v1.json")
         cls.table = cls.vectors["special_table"]
+        cls.stop_ids = contract_stop_ids(load("pack-M-13.json"))
 
     def test_rendered_prompts_are_exact(self):
         for vector in self.vectors["render"]:
@@ -395,19 +415,23 @@ class RenderTokenStopOracle(unittest.TestCase):
                 self.assertEqual(scan_specials(vector["text"], self.table),
                                  vector["expected_ids"])
 
+    def test_the_oracle_stop_set_comes_from_the_contract(self):
+        self.assertEqual(self.stop_ids, {248046})
+        self.assertEqual(load("pack-M-13.json")["specials"]["additional_stop_ids"], [])
+
     def test_stop_scan_holds_back_a_partial_prefix(self):
         for vector in self.vectors["stop_scan"]:
             with self.subTest(vector=vector["id"]):
                 emitted, cause, marker = scan_stop(
                     vector["text"], vector["decoded_stop_strings"],
-                    vector["hold_back_bytes"], self.table)
+                    vector["hold_back_bytes"], self.table, self.stop_ids)
                 self.assertEqual({"emitted": emitted, "cause": cause, "marker": marker},
                                  vector["expected"])
 
     def test_no_payload_ever_contains_a_control_marker(self):
         for vector in self.vectors["stop_scan"]:
             emitted, _, _ = scan_stop(vector["text"], vector["decoded_stop_strings"],
-                                      vector["hold_back_bytes"], self.table)
+                                      vector["hold_back_bytes"], self.table, self.stop_ids)
             with self.subTest(vector=vector["id"]):
                 self.assertNotIn("<|im_end|>", emitted)
                 self.assertNotIn("<|endoftext|>", emitted)
@@ -418,16 +442,16 @@ class RealPackOracleRows(unittest.TestCase):
     def setUpClass(cls):
         cls.contracts = {pack: load(name) for pack, name in CONTRACT_FILES.items()}
 
-    def test_calibration_contract_is_runnable(self):
-        status, blocker = oracle_status(self.contracts["M-13"])
-        self.assertEqual(status, "RUNNABLE")
+    def test_calibration_contract_is_admissible_for_the_oracle(self):
+        readiness, blocker = oracle_readiness(self.contracts["M-13"])
+        self.assertEqual(readiness, "ADMISSIBLE")
         self.assertIsNone(blocker)
 
-    def test_unmeasured_packs_are_not_run_with_a_named_blocker(self):
+    def test_unmeasured_packs_are_not_ready_and_name_a_blocker(self):
         for pack in ("M-01", "M-06"):
             with self.subTest(pack=pack):
-                status, blocker = oracle_status(self.contracts[pack])
-                self.assertEqual(status, "NOT_RUN")
+                readiness, blocker = oracle_readiness(self.contracts[pack])
+                self.assertEqual(readiness, "NOT_READY")
                 self.assertTrue(blocker)
 
 

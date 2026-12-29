@@ -18,6 +18,6 @@
     "body_over_bound": {"status": 413, "outcome": "rejected", "retryable": false},
     "queue_full": {"status": 429, "outcome": "rejected", "retryable": true},
     "capacity_contention": {"status": 429, "outcome": "rejected", "retryable": true},
-    "inference_failure": {"status": 503, "outcome": "failed", "retryable": true}
+    "inference_failure": {"status": 503, "outcome": "failed", "retryable": false}
   }
 }
