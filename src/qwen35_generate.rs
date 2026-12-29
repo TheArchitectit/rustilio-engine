@@ -1,6 +1,8 @@
 // spec: product-core-06, product-core-08
 //! Qwen3.8 2B prefill/decode through the shared greedy runtime.
+use std::cell::RefCell;
 use std::io::{Read, Seek};
+use std::rc::Rc;
 
 use crate::{
     Backend, Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
@@ -9,6 +11,7 @@ use crate::{
     qwen35_head::PreparedLmHead,
     qwen36_chat::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, ChatPrompt, Qwen36Chat},
     qwen36_tokenizer::Qwen36Tokenizer,
+    residency::{CacheStats, CachedReader, RangeCache, TierPlan},
 };
 
 pub struct FileBackedQwen35<'index, 'backend, F> {
@@ -17,6 +20,8 @@ pub struct FileBackedQwen35<'index, 'backend, F> {
     spec: ModelSpec,
     chat: Option<Qwen36Chat>,
     open: F,
+    cache: Rc<RefCell<RangeCache>>,
+    weights_bytes: u64,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -25,11 +30,11 @@ pub struct TextGeneration {
     pub text: String,
 }
 
-pub struct Qwen35GenerationSession<'session, 'index, 'backend, R> {
+pub struct Qwen35GenerationSession<'session, 'index, 'backend, R: Read + Seek> {
     accepted: Option<BaseDecoderSession<'session, 'index, 'backend>>,
     decoder: &'session PreparedBaseDecoder<'index, 'backend>,
     head: &'session PreparedLmHead<'index, 'backend>,
-    source: R,
+    source: CachedReader<R>,
     limit: usize,
 }
 
@@ -55,6 +60,7 @@ where
             Some(Metadata::U32(id)) if *id < QWEN35_VOCAB => *id,
             _ => return Err(Error::Shape("Qwen3.8 source has no valid primary EOS")),
         };
+        let weights_bytes = index.tensors.values().map(|t| t.nbytes()).sum();
         let head = PreparedLmHead::bind(index, backend)?;
         let decoder = PreparedBaseDecoder::prepare_file_backed(index, &mut open()?, backend)?;
         Ok(Self {
@@ -67,7 +73,19 @@ where
             },
             open,
             chat: Qwen36Chat::bind(index).ok(),
+            cache: Rc::new(RefCell::new(RangeCache::from_env())),
+            weights_bytes,
         })
+    }
+
+    /// Cumulative tiered-residency counters: hits, misses, bytes and occupancy.
+    pub fn residency_stats(&self) -> CacheStats {
+        self.cache.borrow().stats()
+    }
+
+    /// The declared per-tier plan, reported before the first read.
+    pub fn placement_plan(&self) -> TierPlan {
+        TierPlan::for_run(self.weights_bytes, &self.cache.borrow())
     }
 
     pub fn start_session(&self) -> Result<Qwen35GenerationSession<'_, 'index, 'backend, R>> {
@@ -75,7 +93,8 @@ where
             accepted: None,
             decoder: &self.decoder,
             head: &self.head,
-            source: (self.open)()?,
+            source: CachedReader::new((self.open)()?, Rc::clone(&self.cache))
+                .map_err(|e| Error::Backend(format!("Qwen3.8 session source: {e}")))?,
             limit: self.spec.max_context,
         })
     }
@@ -163,7 +182,7 @@ where
     }
 }
 
-impl<R> Qwen35GenerationSession<'_, '_, '_, R> {
+impl<R: Read + Seek> Qwen35GenerationSession<'_, '_, '_, R> {
     pub fn len(&self) -> usize {
         self.accepted.as_ref().map_or(0, BaseDecoderSession::len)
     }

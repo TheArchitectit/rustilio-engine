@@ -21,6 +21,18 @@ pub struct Qwen35Answer<'a, 'i, 'b, F> {
     pub tokenizer: &'a Qwen36Tokenizer,
 }
 
+/// One residency line after a request, only when the cache observed a read.
+fn report_residency<F, R>(model: &FileBackedQwen35<'_, '_, F>)
+where
+    F: Fn() -> crate::Result<R>,
+    R: Read + Seek + 'static,
+{
+    let stats = model.residency_stats();
+    if stats.hits + stats.misses > 0 {
+        eprintln!("{}", stats.line());
+    }
+}
+
 impl<F, R> Qwen35Answer<'_, '_, '_, F>
 where
     F: Fn() -> crate::Result<R>,
@@ -78,6 +90,7 @@ where
         {
             return Err(Failure::UnsupportedOutput);
         }
+        report_residency(self.model);
         Ok(Answer {
             text: output.text,
             prompt_tokens: prompt.ids.len(),
@@ -105,6 +118,7 @@ where
                     text.send(&self.tokenizer.decode(&tokens)?, false, emit)
                 })?;
         text.send(&self.tokenizer.decode(&tokens)?, true, emit)?;
+        report_residency(self.model);
         Ok(StreamAnswer {
             prompt_tokens: prompt.ids.len(),
             completion_tokens: generation.tokens.len(),
@@ -147,6 +161,7 @@ pub fn serve_verified_qwen35(
     };
     let server = LoopbackChat::bind_named(port, QWEN35_MODEL_ID).map_err(input)?;
     println!("Qwen3.8 KV cache: Q4_0 (32-value blocks, FP16 scales)");
+    println!("{}", model.placement_plan().line());
     println!(
         "Qwen3.8 CUDA chat ready: http://127.0.0.1:{}/v1/chat/completions",
         server.port()
