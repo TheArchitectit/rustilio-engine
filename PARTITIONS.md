@@ -27,7 +27,7 @@
 | PT-0023 | SL-0022 | List the bound model on the loopback server | accepted | claude-lead |  | 2026-12-29T21:09:01Z |  |
 | PT-0024 | SL-0023 | Serve MiniCPM5-15B-A2.5B: identity-gated small-MoE graph bring-up | claimed | claude-lead |  | 2026-12-29T22:43:58Z |  |
 | PT-0025 | SL-0024 | Context-bounded loopback budgets and responsive control routes | claimed | claude-lead |  | 2026-12-29T22:44:03Z |  |
-| PT-0026 | SL-0025 | Batched prefill for the served dense graph | claimed | claude-lead |  | 2026-12-29T22:59:30Z |  |
+| PT-0026 | SL-0025 | Batched prefill for the served dense graph | proposed |  |  | 2026-12-29T23:48:53Z |  |
 
 ## Active agent work sessions
 
