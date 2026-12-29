@@ -271,11 +271,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.47
+## Latest alpha: v0.1.0-alpha.48
 
-Changed: Correct the v0.1.0-alpha.46 record to the measured row: 32 tokens on a short prompt went 45.8 s to 3.4 s, and the 2048-word row went 243 s to 116.3 s, where the tagged note understated the before column. Completes the window's rework after review: the two files this window pushed past the 500-line hard limit are split with the cache block codecs in `src/kv_cache/blocks.rs` and the packed path, prepared pipeline and tests beside `src/cuda.rs`; the three pre-existing size breaches the diff touches carry reasoned overrides; the packed Q6_K length is pinned to the declared row and column count before upload; the Q4_0 layout comment now says the two values 16 apart; and both records footnote the epochs their before column mixes.
+Changed: Add the pinned MiniCPM5-15B-A2.5B routed-expert package to the records: a slice, its partition PT-0022 and the checked-GGUF requirements for the first small MoE, with the provider commit, file byte count and LFS digest pinned for provenance. Record the PT-0012 review acceptance, raise the local_chat_api override to the reviewed size the last cap left below it, and align the status row with the measured 2048-word number. The MiniCPM5 layer transform is not in this release; the package is records only.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.47`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.48`.
 
 ## Release history
 
