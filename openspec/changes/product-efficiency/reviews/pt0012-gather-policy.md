@@ -42,3 +42,22 @@ All four findings are closed in the resubmission this record rides on:
 - **Finding 4:** unchanged and still disclosed: the module is library-plus-tests until a later partition wires it into the serving path; the closure rows stay PARTIAL/NOT_RUN.
 
 The battery at the submitted commit is the measurement of record for the suite and the AIGGP gates.
+
+## Round 2 — disposition verification at `0a0b7cdb`
+
+- **Reviewer:** independent verification session (pt0012-verify), no writer context.
+- **Reviewed commit:** `0a0b7cdb45a9c352df4c8d54604c86b5285b8709` (parent `db43bfe`), fetched into a local snapshot; all disposition items re-derived from the tree, never from the Disposition's own text. No gate, cargo or rustc was run.
+
+The delta `db43bfe..0a0b7cdb` is exactly the rework: `.guardrails/openspec-proof-ledger.json` and the three records `evidence/pt0012-audit-repairs.md`, `reviews/pt0012-audit-repairs.md`, `reviews/pt0012-gather-policy.md` (new). No `src/`, `tests/`, `spec.md`, `task-map.jsonl`, `requirement-tasks.jsonl` or `partitions.jsonl` entry appears in it; nothing ticks a task row or rewrites a requirement.
+
+**Finding 1 — proof ledger rebuilt: CLOSED.** Every one of the ledger's 242 bound sources hash-matches the committed tree at the tip (0 mismatches, 0 missing), independently recomputed. `product-efficiency-04` and `-05` bind `src/residency/mod.rs` at sha256 `aeea437d92fd…` (`.guardrails/openspec-proof-ledger.json:2619`, `:2638`), which is the committed content at the tip (git blob `d251071b41e4…`, matching `ls-tree`). `product-efficiency-07..-12` each carry non-empty `sources` (`:2661`, `:2708`, `:2755`, `:2788`, `:2821`, `:2854`) whose path sets equal the `// spec:` markers in `src/residency/gather.rs:1`, `gather_types.rs:1`, `policy.rs:1`, `mod.rs:1`, `tests/residency_gather.rs:1` and `tests/residency_policy.rs:1` exactly. The refreshed hashes the rebuild also moved outside this slice (`src/cuda.rs`, `src/main.rs`, `src/local_chat_api/anthropic.rs`) likewise match the committed files. The ledger summary reports 121 unproven, consistent with the Disposition.
+
+**Finding 2 — review record adjudicates the added code: CLOSED.** `reviews/pt0012-gather-policy.md` exists at the tip with the Round 1 adjudication, the verified list for `-07..-12` (lines 26–31), and the Disposition. That verified-list table agrees with the ledger rows it summarizes: `-07`/`-08` resolve to the same six files, `-09`/`-10`/`-11` to `gather.rs`/`gather_types.rs`/`mod.rs`/`tests/residency_gather.rs`, `-12` to `policy.rs`/`mod.rs`/`tests/residency_policy.rs` — identical to the marker sets.
+
+**Finding 3 — dated counts and scoped PASS: CLOSED.** `evidence/pt0012-audit-repairs.md:16` now reads "467 lines when split; 472 at the resubmission head" and `:19` "518 lines when this record was written (532 at the resubmission head)"; `wc -l` at the tip gives `src/residency/mod.rs` 472, `src/lib.rs` 532, `src/residency/reader.rs` 72. `reviews/pt0012-audit-repairs.md:6-8` scopes its PASS to the split and names `pt0012-gather-policy.md` for the gather/policy code.
+
+**Finding 4 — library-only disclosure intact: CLOSED.** `reviews/pt0012-gather-policy.md:16` and `:42` keep the unwired, library-plus-tests disclosure; the closure rows in `specs/residency-policy/spec.md:93,108,131,150,165,184` remain `PARTIAL` with their `...stays NOT_RUN` clauses. No row or record claims the gather/policy module is in the serving path.
+
+VERDICT: PASS
+
+FINDINGS: none
