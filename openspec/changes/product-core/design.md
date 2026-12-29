@@ -26,7 +26,7 @@ No model is downloaded or loaded for serving. The code on this branch reads one 
 this design was written. Correction, 2026-12-29: the comparison was run at
 `488a516` and failed at all 36 compared positions under the declared
 tolerance pair, with the largest logit agreement at every position
-(`evidence/p12b/00-summary.md`). Every geometry above is header-measured and unverified for usable context, quality, pairing or completeness. No GPU, driver or device work is in P1; device qualification is P5 and remains independently gated. Serving behavior, tiering and performance belong to P2–P4.
+(`evidence/p12b/00-summary.md`). Every geometry above is header-measured and unverified for usable context, quality, pairing or completeness. No GPU, driver or device work is in P1; device qualification is P5 and remains independently gated. Serving behavior, tiering and performance belong to P2-P4.
 
 ## Addendum 2026-12-28 (PT-0002 records pass): the family seam as the code has it
 
