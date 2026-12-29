@@ -34,6 +34,8 @@ pub mod inkling2_tokenizer;
 pub mod kv_cache;
 #[cfg(feature = "local-chat-api")]
 pub mod local_chat_api;
+#[cfg(feature = "gguf")]
+pub mod minicpm5;
 #[cfg(all(feature = "cuda", target_os = "linux"))]
 mod nvrtc_compat;
 pub mod oracle;
