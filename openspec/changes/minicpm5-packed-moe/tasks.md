@@ -5,3 +5,11 @@
 - [ ] Implement the layer-one routed transform over the separate Q4_K gate/up and Q6_K down expert spans through the shared backend.
 - [ ] Match real pinned ranges against the independent stdlib reader; reject unavailable ranges and non-finite values.
 - [ ] Verify cumulative clean-main import and run local regressions.
+
+## 2. Served graph bring-up (PT-0024)
+
+- [ ] Re-verify the publisher-GGUF identity (repository commit, file, byte count, LFS digest) against the PT-0022 evidence before any served graph binds; refuse a mismatch.
+- [ ] Stand up the MiniCPM5 small-MoE graph on the CPU backend: all layers, attention, routed experts and the shared expert, with tokenizer and chat-template binding; deterministic greedy tokens on a pinned input.
+- [ ] Gate the CPU graph against the independent reference: declared greedy token stream, stops, EOS and finite teacher-forced logits within the tolerance declared before the run.
+- [ ] Serve the bound graph on the stock device through the loopback server: /v1/models lists it and a chat completion reproduces the CPU-reference token stream; record fit and usable context from measured allocation.
+- [ ] Record evidence rows and open gaps; no throughput or quality claim, and no DSpark draft (separate track).
