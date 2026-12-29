@@ -166,6 +166,8 @@ Every `work/` branch is dated in its name and is closed by `finish-work.sh` or b
 is the gate for branches left open.
 The claim ledger at `refs/claims/ledger` is append-only: never rewrite, force-push or delete it, and never edit its generated boards by hand. A claim does not authorize device or model work.
 
+Records are work too. A QA note, an evidence record, a traceability map or an owner-ruling edit goes on a claimed `work/` branch and through check-in and independent review exactly like code; `main` is reached with `finish-work.sh`, never by a direct commit. The only direct writes to `main` are the cadence release steps in [the release procedure](docs/RELEASING.md): the release-record commit, the `--candidate` pass and the immutable tag. When a record serves no claimable partition, take it to the partition whose requirement it serves; if none fits, open a blocking note and report it rather than landing the change on `main` and reconciling afterwards.
+
 ## Process clarifications (2026-12-27, after the PROC-08..10 review)
 
 All slices use `origin/main`. See [collaboration](openspec/COLLABORATION.md).
