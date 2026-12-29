@@ -30,7 +30,7 @@
   "specials": {
     "eos_token_id": 248046,
     "end_of_turn_id": 248046,
-    "additional_stop_ids": [248044]
+    "additional_stop_ids": []
   },
   "stops": {
     "decoded_stop_strings": [],
@@ -54,6 +54,7 @@
   "contract_state": "partially-unmeasured",
   "unmeasured": [
     "template.source_bytes",
-    "bounds.output_tokens"
+    "bounds.output_tokens",
+    "tool_dialect.style"
   ]
 }

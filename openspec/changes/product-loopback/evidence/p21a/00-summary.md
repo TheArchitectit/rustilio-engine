@@ -25,7 +25,8 @@ vector is synthetic and labelled so.
 Identity is the portfolio-manifest row and its measured whole-file SHA-256; no
 path, device or inode is stored (D-REV-1). Template facts are pinned only where
 measured: M-13's template SHA-256 `273d8e…` and dialect `chatml`, model EOS
-248046, additional stop 248044, tokenizer SHA-256 `0997f4…`. For M-01 and M-06
+248046, whose stop set is the single token 248046, tokenizer SHA-256 `0997f4...`.
+For M-01 and M-06
 the template revision, SHA-256, dialect, EOS and end-of-turn are null and listed
 in `unmeasured`; a request against either resolves to `unsupported_pack` or
 `header_only_pack`, never a family-name guess or fallback.
