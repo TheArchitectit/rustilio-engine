@@ -11,8 +11,11 @@ use crate::{
     qwen35_generate::FileBackedQwen35,
     qwen36_chat::Qwen36Chat,
     qwen36_tokenizer::TEXT_IDS,
+    residency::{RangeCache, TierPlan},
 };
+use std::cell::RefCell;
 use std::io::{Read, Seek};
+use std::rc::Rc;
 
 pub const QWEN35_MODEL_ID: &str = "qwen3.8-2b-q6_k";
 
@@ -153,15 +156,22 @@ pub fn serve_verified_qwen35(
         .map_err(input)?;
     let index = Index::parse_prefix(&prefix, PACK_SIZE)?;
     Qwen36Chat::bind(&index)?;
+    // The declared plan is emitted from the header index, before the backend
+    // exists and before the first weight byte is read.
+    let cache = Rc::new(RefCell::new(RangeCache::from_env()));
+    let artifact_bytes = index.tensors.values().map(|t| t.nbytes()).sum();
+    println!(
+        "{}",
+        TierPlan::for_run(artifact_bytes, &cache.borrow()).line()
+    );
     let gpu = Cuda::new(device)?;
-    let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context)?;
+    let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, cache)?;
     let backend = Qwen35Answer {
         model: &model,
         tokenizer: &tokenizer,
     };
     let server = LoopbackChat::bind_named(port, QWEN35_MODEL_ID).map_err(input)?;
     println!("Qwen3.8 KV cache: Q4_0 (32-value blocks, FP16 scales)");
-    println!("{}", model.placement_plan().line());
     println!(
         "Qwen3.8 CUDA chat ready: http://127.0.0.1:{}/v1/chat/completions",
         server.port()

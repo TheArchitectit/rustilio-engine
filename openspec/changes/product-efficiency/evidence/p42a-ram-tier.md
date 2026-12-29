@@ -20,12 +20,20 @@ RAM tier and the counters requirement product-efficiency-05 asks for.
   the budget each have an environment override so a cell can pin them.
 - Eviction is least-recently-used and occupancy is exact: a fill replaces the
   ranges it overlaps, so `used_bytes` is the retained bytes, not a sum of fills.
-- `TierPlan::line` is the product-efficiency-04 plan: it reports GPU bytes, the
-  RAM cache budget, the SSD backing bytes and the weight bytes before the first
-  read, and the local chat server prints it at startup.
+- `TierPlan::line` is the product-efficiency-04 plan. The server builds it from
+  the parsed header index and prints it before the CUDA backend is created and
+  before the model is prepared, so the plan is on the log ahead of the first
+  weight read. It reports GPU bytes, the RAM cache budget, the SSD backing bytes
+  (zero: nothing spills to the SSD tier yet), the artifact weight bytes, the
+  read-ahead window and the declared reject threshold. The threshold is declared,
+  not enforced: an artifact larger than the RAM tier streams directly, which the
+  cache reports as a bypass, and the plan names the point at which the RAM tier
+  no longer holds it.
 - `FileBackedQwen35` shares one cache across sessions and reports the counters
-  after each request: hits, misses, hit and miss bytes, fills, evictions,
-  occupancy, budget and window.
+  after each request: hits, misses, hit and miss bytes, bytes physically read
+  from the artifact (including the read-ahead tail, so a window fill is never
+  reported as a logical request length), fills, evictions, occupancy, budget and
+  window.
 
 ## Budget policy
 
@@ -37,7 +45,7 @@ RAM tier and the counters requirement product-efficiency-05 asks for.
 
 ## Tests
 
-`residency::tests` (nine tests, all pass at the submitted head):
+`residency::tests` (ten tests, all pass at the submitted head):
 
 | Test | Observation |
 | --- | --- |
@@ -49,7 +57,8 @@ RAM tier and the counters requirement product-efficiency-05 asks for.
 | `a_zero_budget_caches_nothing_and_still_reads` | A zero budget is a working pass-through, not an error. |
 | `reads_clamp_at_the_end_of_the_source` | Reads clamp at end of file. |
 | `the_budget_is_the_share_of_ram_clamped_below_the_rss_ceiling` | The 15 GiB and 64 GiB rows of the policy table above. |
-| `the_plan_declares_each_tier_before_the_first_read` | The plan line reports every tier and the weight bytes. |
+| `the_plan_declares_each_tier_before_the_first_read` | The plan line reports every tier, the artifact bytes, the zero SSD backing and the declared reject threshold. |
+| `the_line_reports_every_counter` | The stats line carries every counter key, including the physical bytes read. |
 
 Reproduce: `cargo test --locked --all-features residency` under the repository
 source and toolchain policy. The all-features suite passes at the submitted
@@ -66,5 +75,24 @@ head on the laptop.
   D-LI-12 is recorded and reported; nothing spills to it yet.
 - `NOT_RUN`: the row-gather policy, the expert/row-table split, the Qwen4 lead
   cell and the Flash-Next and DeepSeek reject cases (4.2a.5 through 4.2a.10).
+- `NOT_RUN`: enforcement of the declared reject threshold. It is reported in the
+  plan line; no request is refused and no fallback path is executed until 4.2b.
 - The budget is a runtime figure, not a measurement of what the engine actually
-  needs; a plan that cannot fit still has no visible fallback path until 4.2b.
+  needs.
+
+## Review round 1 and the corrections
+
+An independent reviewer returned REJECT at
+`2e470889c00540c6c823a0d87aaf9bf4967c7d4f` with four findings, all accepted:
+
+| Finding | Correction |
+| --- | --- |
+| R-01 the plan line was emitted after backend allocation and the first weight read | The server builds the plan from the parsed header index and prints it before `Cuda::new` and before `prepare`; `prepare` no longer owns the cache choice, it takes the cache the server made. The accessor that recomputed a late plan is removed so nothing can drift from the emitted one. |
+| R-02 no declared fallback/reject threshold (product-efficiency-04) | `TierPlan` carries `reject_threshold_bytes` (the RAM budget plus the declared SSD backing) and the plan line reports it. Declared, not enforced: see the `NOT_RUN` item above. |
+| R-03 `ssd_backing_bytes` restated the weight total | `ssd_backing_bytes` reports 0, since nothing spills to the SSD tier yet, and the weight total has its own `artifact_bytes` key. |
+| R-04 no counter for bytes physically read | `CacheStats.bytes_read` counts every byte fetched from the artifact, bypass reads included, so a window fill is never reported as the logical request length. |
+
+After the corrections: `cargo fmt --check` clean, `cargo test --locked
+--all-features` passes (10 residency tests), `clippy --all-targets -D warnings`
+clean and the release build succeeds, all on the laptop. The corrected commit is
+the one that carries this record.

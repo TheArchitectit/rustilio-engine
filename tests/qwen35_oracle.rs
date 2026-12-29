@@ -7,12 +7,20 @@ use rustilio_engine::{
     qwen35_block::QWEN35_VOCAB,
     qwen35_generate::FileBackedQwen35,
     qwen35_operators::{PreparedAttention, PreparedGatedDelta},
+    residency::RangeCache,
 };
 use std::{
+    cell::RefCell,
     fs::File,
     io::Read,
     path::{Path, PathBuf},
+    rc::Rc,
 };
+
+/// The oracle tests compare raw reads; a zero budget keeps the cache inert.
+fn quiet_cache() -> Rc<RefCell<RangeCache>> {
+    Rc::new(RefCell::new(RangeCache::new(0, 1)))
+}
 
 const PROMPT: [u32; 28] = [
     248045, 8678, 198, 248046, 198, 248045, 846, 198, 657, 279, 6511, 314, 9338, 13, 21134, 440,
@@ -52,7 +60,7 @@ fn real_qwen35_logits_tokens_and_eos_match_independent_reference() {
         PreparedAttention::prepare(&index, 24, &mut File::open(&model).unwrap(), &Cpu).is_err()
     );
     let open = || File::open(&model).map_err(|e| rustilio_engine::Error::Backend(e.to_string()));
-    let prepared = FileBackedQwen35::prepare(&index, open, &Cpu, 128).unwrap();
+    let prepared = FileBackedQwen35::prepare(&index, open, &Cpu, 128, quiet_cache()).unwrap();
     let mut session = prepared.start_session().unwrap();
     let expected = oracle();
     let initial = session.prefill(&PROMPT).unwrap();
@@ -140,7 +148,8 @@ fn diagnose_q8_activation_projection_gap() {
     let model = PathBuf::from(std::env::var_os("RUSTILIO_Q35_MODEL").unwrap());
     let index = Index::inspect(Path::new(&model)).unwrap();
     let open = || File::open(&model).map_err(|e| rustilio_engine::Error::Backend(e.to_string()));
-    let prepared = FileBackedQwen35::prepare(&index, open, &Q8ActivationCpu, 128).unwrap();
+    let prepared =
+        FileBackedQwen35::prepare(&index, open, &Q8ActivationCpu, 128, quiet_cache()).unwrap();
     let mut session = prepared.start_session().unwrap();
     let expected = oracle();
     for (name, token, reference, actual) in [
