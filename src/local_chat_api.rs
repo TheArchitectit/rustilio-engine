@@ -24,7 +24,7 @@ pub use qwen35::{QWEN35_MODEL_ID, Qwen35Answer, serve_verified_qwen35};
 pub const MODEL_ID: &str = "qwen3.6-35b-a3b";
 const CHAT_PATH: &str = "/v1/chat/completions";
 const MAX_BODY: usize = 64 * 1024;
-const MAX_NEW: usize = 32;
+const MAX_NEW: usize = 96;
 const ANSWER: ChatOptions = ChatOptions {
     enable_thinking: false,
     preserve_thinking: false,
@@ -561,7 +561,7 @@ impl LoopbackChat {
                 400,
                 "invalid_request_error",
                 "invalid_token_budget",
-                "Set a positive token budget no greater than 32.",
+                "Set a positive token budget no greater than 96.",
             ));
         }
         // Both spellings are accepted only when they agree; one must not
