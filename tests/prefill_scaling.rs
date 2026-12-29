@@ -21,11 +21,8 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use rustilio_engine::{
-    Backend, Cpu, KvType, ModelSession,
-    gguf::Index,
-    packed_decoder::QWEN35_VOCAB,
-    packed_generate::FileBackedQwen35,
-    residency::RangeCache,
+    Backend, Cpu, KvType, ModelSession, gguf::Index, packed_decoder::QWEN35_VOCAB,
+    packed_generate::FileBackedQwen35, residency::RangeCache,
 };
 
 const PROMPT: [u32; 28] = [

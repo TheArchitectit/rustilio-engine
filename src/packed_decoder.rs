@@ -499,11 +499,7 @@ impl BaseDecoderSession<'_, '_, '_> {
                 .pop()
                 .ok_or(Error::Shape("Qwen3.8 base decoder cannot be empty"))?;
         }
-        rms(
-            &final_hidden,
-            &self.model.final_norm,
-            self.model.epsilon,
-        )
+        rms(&final_hidden, &self.model.final_norm, self.model.epsilon)
     }
 }
 

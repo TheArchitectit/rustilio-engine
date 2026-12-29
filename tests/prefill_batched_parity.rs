@@ -18,11 +18,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use rustilio_engine::{
-    Cpu, KvType, ModelSession, PreparedModel, check_parity, greedy_id,
-    gguf::Index,
-    packed_decoder::QWEN35_VOCAB,
-    packed_generate::FileBackedQwen35,
-    residency::RangeCache,
+    Cpu, KvType, ModelSession, PreparedModel, check_parity, gguf::Index, greedy_id,
+    packed_decoder::QWEN35_VOCAB, packed_generate::FileBackedQwen35, residency::RangeCache,
 };
 
 const PROMPT: [u32; 28] = [
