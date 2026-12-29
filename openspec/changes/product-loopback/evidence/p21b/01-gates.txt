@@ -1,6 +1,6 @@
 (captured gate dashes transliterated to '-'; content otherwise verbatim)
 
-head a9647cbf658c2dfacb83678f25aabb31ae17294c branch work/2026-12-29-pt-0004-649bd4d4ac3c
+head 36140a4a55ba49907b6c483f24a411f6829f6b60 branch work/2026-12-29-pt-0004-649bd4d4ac3c
 
 $ python3 -B scripts/check-product-plan.py
 59 error(s), 0 warning(s)

@@ -288,7 +288,7 @@ class LimitsManifestTest(unittest.TestCase):
     def test_named_constants_match_source(self):
         expected = {
             "body_bytes": ("src/local_chat_api.rs", 26, "64 * 1024"),
-            "output_tokens": ("src/local_chat_api.rs", 27, "MAX_NEW: usize = 32"),
+            "output_tokens": ("src/local_chat_api.rs", 27, "MAX_NEW: usize = 96"),
         }
         for key, (relative, line, token) in expected.items():
             self.assertEqual(MANIFEST["bounds"][key]["source"], {"file": relative, "line": line})
@@ -299,7 +299,6 @@ class LimitsManifestTest(unittest.TestCase):
     def test_every_documented_value_matches_the_doc_line(self):
         doc_expectations = {
             ("bounds", "body_bytes"): "64 KiB",
-            ("bounds", "output_tokens"): "1 to 32",
             ("bounds", "context_positions"): "1 to 1024",
             ("bounds", "context_default"): "default is 128",
             ("http", "bind"): "127.0.0.1",
@@ -337,6 +336,13 @@ class LimitsManifestTest(unittest.TestCase):
             self.assertEqual(row["status"], rule["status"], row["code"])
             self.assertEqual(row["outcome"], rule["outcome"], row["code"])
             self.assertEqual(row["retryable"], rule["retryable"], row["code"])
+
+    def test_recorded_conflicts_are_still_real(self):
+        for conflict in MANIFEST.get("conflicts", []):
+            self.assertIn(str(conflict["source_value"]),
+                          source_line(conflict["source"]["file"], conflict["source"]["line"]))
+            for stale in conflict["stale_records"]:
+                self.assertIn(str(stale["value"]), source_line(stale["file"], stale["line"]), conflict["field"])
 
     def test_serial_surface_declares_no_retryable_rejection(self):
         self.assertEqual(MANIFEST["retryable"]["codes"], [])

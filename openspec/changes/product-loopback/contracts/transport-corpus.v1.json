@@ -167,11 +167,11 @@
     {
       "id": "TC-08",
       "family": "openai",
-      "title": "Budget outside 1 to 32",
+      "title": "Budget outside 1 to 96",
       "request": {
         "method": "POST",
         "path": "/v1/chat/completions",
-        "budget": 33
+        "budget": 97
       },
       "outcome": {
         "kind": "rejected",

@@ -25,16 +25,16 @@
 
 ## Limits
 
-Every bound, route and class in the manifest was checked against its cited line by the test suite: 64 KiB body and the 1 to 32 budget at `src/local_chat_api.rs:26-27`, the 1 to 1024 context at `src/qwen36_generate.rs:44`, the 1 to 128 messages at `src/local_chat_api.rs:588`, all four byte routes and the two routing forms, the two accepted `anthropic-version` values at `src/local_chat_api/anthropic.rs:150`, and each status code in its cited error block. Classes already named in `rejection-rules.v1.json` agree with it; the transport-only classes are listed in the manifest and declare no retryable rejection on this serial surface.
+Every bound, route and class in the manifest was checked against its cited line by the test suite: 64 KiB body and the 1 to 96 budget at `src/local_chat_api.rs:26-27`, the 1 to 1024 context at `src/qwen36_generate.rs:44`, the 1 to 128 messages at `src/local_chat_api.rs:588`, all four byte routes and the two routing forms, the two accepted `anthropic-version` values at `src/local_chat_api/anthropic.rs:150`, and each status code in its cited error block. Classes already named in `rejection-rules.v1.json` agree with it; the transport-only classes are listed in the manifest and declare no retryable rejection on this serial surface.
 
-No documented value disagreed with the source record, so no stop-and-report was raised. The docs cite `src/local_chat_api.rs:554-563` for the budget rule; the inspected range is the constant at line 27 and the range check at line 558 with the conflicting-spelling check that follows, so the citation is consistent.
+No documented value disagreed with the source record at the first push. During this partition's window the completion ceiling rose from 32 to 96 at `ec04189` (src `MAX_NEW`, the anthropic message and the boundary test moved to 97). The manifest and corpus were moved to 96 and 97 and the source binding was refreshed, but the documentation and one requirement were not updated by that commit and still say 32: `docs/qwen36-local-api.md:21`, `docs/qwen36-local-anthropic.md:14`, and `openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md:30,37`. That is a source-versus-record contradiction, so it is recorded under `conflicts` in the manifest and raised as a stop-and-report instead of silently rewriting another capability's requirement. The test suite fails if the record and the source stop disagreeing, forcing this entry to be cleared on the fix. The docs cite `src/local_chat_api.rs:554-563` for the budget rule; the inspected range is the constant at line 27 and the range check at line 558 with the conflicting-spelling check that follows, so that citation is consistent.
 
 ## Measurement
 
 | Claim | Result | Where |
 | --- | --- | --- |
-| P2.1b tests, standard library | PASS (26 tests) | `02-suite.txt`, `tests/test_transport_contract.py` |
-| Whole Python suite at this tree | PASS (344 tests) | `02-suite.txt` |
+| P2.1b tests, standard library | PASS (27 tests) | `02-suite.txt`, `tests/test_transport_contract.py` |
+| Whole Python suite at this tree | PASS (345 tests) | `02-suite.txt` |
 | Product plan gate | 59 pre-existing errors, 0 in product-loopback | `01-gates.txt` |
 | OpenSpec sync, claim ledger, partitions | PASS, 0 findings | `01-gates.txt` |
 | OpenAI Python 3.74.1 matrix execution | NOT_RUN: cargo test plus wheel install outside this partition; owner request-contract writer; expiry 2027-01-31 | `client-matrix.v1.json` |
