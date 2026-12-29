@@ -1,0 +1,267 @@
+# Runtime against the oracle: captured run
+
+Command, on the CPU test laptop, release profile, every feature, one test
+thread, the owned artifact named through RUSTILIO_Q35_MODEL:
+
+    python3 -B scripts/rebuild.py -- cargo test --locked --release \
+        --all-features --test graph_oracle_qwen35 -- --ignored --nocapture \
+        --test-threads=1
+
+Tree: the harness checkout at `a89b452`, whose runtime sources are the ones
+the comparison was first reported against at `488a516`; no runtime file
+changes between `488a516` and the submission head `2d61f43` except the
+Q6_K test module read in the lint-free form (`8d7f1f1`). Exit status 101.
+36 POSITION lines, six cases, every position failing the declared pair with
+the largest logit naming the same token at every position. T-20 and LC-4096
+have no pinned digest and are not compared.
+
+PASS nvdriver master b0a23bd39fa409ae6414cae826beab72da1cd141 up to date
+PASS rust stable 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling libc v0.2.192
+   Compiling version_check v0.9.5
+   Compiling zerocopy v0.8.66
+   Compiling getrandom v0.3.4
+   Compiling crossbeam-utils v0.8.23
+   Compiling libm v0.2.16
+   Compiling autocfg v1.5.2
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling serde_core v1.0.228
+   Compiling rayon-core v1.13.0
+   Compiling bitflags v2.13.2
+   Compiling once_cell v1.21.4
+   Compiling paste v1.0.15
+   Compiling either v1.19.0
+   Compiling memchr v2.8.4
+   Compiling rustversion v1.0.23
+   Compiling dyn-stack-macros v0.1.3
+   Compiling raw-cpuid v11.6.0
+   Compiling pulp v0.22.3
+   Compiling pulp-wasm-simd-flag v0.1.1
+   Compiling reborrow v0.5.5
+   Compiling serde v1.0.228
+   Compiling ident_case v1.0.1
+   Compiling fnv v1.0.7
+   Compiling seq-macro v0.3.6
+   Compiling getrandom v0.4.4
+   Compiling num-traits v0.2.19
+   Compiling strsim v0.11.1
+   Compiling zmij v1.0.23
+   Compiling generic-array v0.14.7
+   Compiling equivalent v1.0.3
+   Compiling smallvec v1.16.7
+   Compiling rustix v1.1.7
+   Compiling serde_json v1.0.150
+   Compiling regex-syntax v0.8.12
+   Compiling itoa v1.0.19
+   Compiling ahash v0.8.17
+   Compiling esaxx-rs v0.1.10
+   Compiling crc32fast v1.5.6
+   Compiling minimal-lexical v0.2.1
+   Compiling linux-raw-sys v0.12.1
+   Compiling constant_time_eq v0.6.2
+   Compiling aho-corasick v1.1.5
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling thiserror v2.0.21
+   Compiling bit-vec v0.8.0
+   Compiling typenum v1.20.1
+   Compiling parking_lot_core v0.9.12
+   Compiling nom v7.1.3
+   Compiling bit-set v0.8.0
+   Compiling castaway v0.2.4
+   Compiling itertools v0.14.0
+   Compiling ryu v1.0.23
+   Compiling rand_core v0.9.5
+   Compiling stable_deref_trait v1.2.1
+   Compiling log v0.4.35
+   Compiling base64 v0.13.1
+   Compiling rayon v1.12.0
+   Compiling foldhash v0.2.0
+   Compiling allocator-api2 v0.2.22
+   Compiling macro_rules_attribute-proc_macro v0.2.3
+   Compiling fastrand v2.5.0
+   Compiling scopeguard v1.2.0
+   Compiling pastey v0.2.3
+   Compiling unicode-segmentation v1.14.0
+   Compiling hashbrown v0.17.2
+   Compiling static_assertions v1.1.0
+   Compiling lock_api v0.4.14
+   Compiling hashbrown v0.16.1
+   Compiling macro_rules_attribute v0.2.3
+   Compiling regex-automata v0.4.19
+   Compiling tempfile v3.27.0
+   Compiling synstructure v0.14.0
+   Compiling unicode-normalization-alignments v0.1.12
+   Compiling typed-path v0.13.0
+   Compiling indexmap v2.15.0
+   Compiling daachorse v3.0.3
+   Compiling unicode_categories v0.1.1
+   Compiling parking_lot v0.12.5
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling memmap2 v0.9.12
+   Compiling num_cpus v1.17.0
+   Compiling byteorder v1.5.1
+   Compiling cudarc v0.19.10
+   Compiling bytemuck_derive v1.12.1
+   Compiling zerofrom-derive v0.1.8
+   Compiling thiserror-impl v2.0.21
+   Compiling yoke-derive v0.8.4
+   Compiling rayon-cond v0.4.0
+   Compiling digest v0.10.7
+   Compiling libloading v0.9.1
+   Compiling chunked_transfer v1.5.0
+   Compiling darling_core v0.20.11
+   Compiling cpufeatures v0.2.17
+   Compiling httpdate v1.0.4
+   Compiling twox-hash v2.1.5
+   Compiling ascii v1.1.0
+   Compiling ruzstd v0.9.1
+   Compiling sha2 v0.10.9
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling tiny_http v0.12.0
+   Compiling bytemuck v1.25.2
+   Compiling num-complex v0.4.6
+   Compiling dyn-stack v0.13.2
+   Compiling zerocopy-derive v0.8.66
+   Compiling serde_derive v1.0.228
+   Compiling monostate-impl v0.1.18
+   Compiling zeroize_derive v1.5.0
+   Compiling monostate v0.1.18
+   Compiling zeroize v1.9.2
+   Compiling darling_macro v0.20.11
+   Compiling regex v1.13.2
+   Compiling fancy-regex v0.17.0
+   Compiling darling v0.20.11
+   Compiling derive_builder_core v0.20.2
+   Compiling zip v9.10.0
+   Compiling derive_builder_macro v0.20.2
+   Compiling derive_builder v0.20.2
+   Compiling dary_heap v0.3.9
+   Compiling spm_precompiled v0.1.4
+   Compiling compact_str v0.9.1
+   Compiling safetensors v0.8.0
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling rand v0.9.5
+   Compiling rand_distr v0.5.1
+   Compiling tokenizers v0.23.2
+   Compiling half v2.7.1
+   Compiling gemm-common v0.19.0
+   Compiling float8 v0.7.0
+   Compiling gemm-f32 v0.19.0
+   Compiling gemm-c32 v0.19.0
+   Compiling gemm-f64 v0.19.0
+   Compiling gemm-c64 v0.19.0
+   Compiling gemm-f16 v0.19.0
+   Compiling gemm v0.19.0
+   Compiling candle-core v0.11.1
+   Compiling candle-nn v0.11.1
+   Compiling rustilio-engine v0.1.0 (/home/user001/work/rustilio-38b3af6f/repo)
+    Finished `release` profile [optimized] target(s) in 44.49s
+     Running tests/graph_oracle_qwen35.rs (/home/user001/work/rustilio-38b3af6f/tmp/rustilio-rebuild-target-au1hu3nk/release/build/rustilio-engine/5954f724e15d7423/out/graph_oracle_qwen35-5954f724e15d7423)
+
+running 1 test
+test the_runtime_matches_the_oracle_on_the_pinned_cases ... POSITION case=S-1 position=0 passes=false max_abs_diff=5.901465e-1 max_abs_diff_at=84714 reference_argmax=57590 actual_argmax=57590 not_finite=false
+POSITION case=S-1 position=1 passes=false max_abs_diff=4.528141e-1 max_abs_diff_at=20318 reference_argmax=248046 actual_argmax=248046 not_finite=false
+CASE id=S-1 outcome=fail positions=2 seconds=29.404
+POSITION case=S-2 position=0 passes=false max_abs_diff=5.620463e-1 max_abs_diff_at=48926 reference_argmax=16 actual_argmax=16 not_finite=false
+POSITION case=S-2 position=1 passes=false max_abs_diff=5.954342e-1 max_abs_diff_at=20335 reference_argmax=15 actual_argmax=15 not_finite=false
+POSITION case=S-2 position=2 passes=false max_abs_diff=3.874550e-1 max_abs_diff_at=310 reference_argmax=15 actual_argmax=15 not_finite=false
+POSITION case=S-2 position=3 passes=false max_abs_diff=3.624076e-1 max_abs_diff_at=98060 reference_argmax=248046 actual_argmax=248046 not_finite=false
+CASE id=S-2 outcome=fail positions=4 seconds=38.368
+POSITION case=S-3 position=0 passes=false max_abs_diff=6.464405e-1 max_abs_diff_at=17 reference_argmax=18 actual_argmax=18 not_finite=false
+POSITION case=S-3 position=1 passes=false max_abs_diff=5.809302e-1 max_abs_diff_at=310 reference_argmax=21 actual_argmax=21 not_finite=false
+POSITION case=S-3 position=2 passes=false max_abs_diff=4.930077e-1 max_abs_diff_at=478 reference_argmax=21 actual_argmax=21 not_finite=false
+POSITION case=S-3 position=3 passes=false max_abs_diff=4.716285e-1 max_abs_diff_at=8037 reference_argmax=248046 actual_argmax=248046 not_finite=false
+CASE id=S-3 outcome=fail positions=4 seconds=35.296
+POSITION case=S-4 position=0 passes=false max_abs_diff=4.875128e-1 max_abs_diff_at=423 reference_argmax=5844 actual_argmax=5844 not_finite=false
+POSITION case=S-4 position=1 passes=false max_abs_diff=4.549853e-1 max_abs_diff_at=46853 reference_argmax=198 actual_argmax=198 not_finite=false
+POSITION case=S-4 position=2 passes=false max_abs_diff=6.051270e-1 max_abs_diff_at=30788 reference_argmax=46110 actual_argmax=46110 not_finite=false
+POSITION case=S-4 position=3 passes=false max_abs_diff=4.182549e-1 max_abs_diff_at=97517 reference_argmax=198 actual_argmax=198 not_finite=false
+POSITION case=S-4 position=4 passes=false max_abs_diff=5.149474e-1 max_abs_diff_at=783 reference_argmax=10025 actual_argmax=10025 not_finite=false
+POSITION case=S-4 position=5 passes=false max_abs_diff=4.801788e-1 max_abs_diff_at=1579 reference_argmax=248046 actual_argmax=248046 not_finite=false
+CASE id=S-4 outcome=fail positions=6 seconds=37.792
+POSITION case=S-5 position=0 passes=false max_abs_diff=5.712090e-1 max_abs_diff_at=58 reference_argmax=71093 actual_argmax=71093 not_finite=false
+POSITION case=S-5 position=1 passes=false max_abs_diff=5.294166e-1 max_abs_diff_at=1414 reference_argmax=2164 actual_argmax=2164 not_finite=false
+POSITION case=S-5 position=2 passes=false max_abs_diff=7.119045e-1 max_abs_diff_at=13382 reference_argmax=198 actual_argmax=198 not_finite=false
+POSITION case=S-5 position=3 passes=false max_abs_diff=5.288420e-1 max_abs_diff_at=1267 reference_argmax=90 actual_argmax=90 not_finite=false
+POSITION case=S-5 position=4 passes=false max_abs_diff=5.631235e-1 max_abs_diff_at=1679 reference_argmax=198 actual_argmax=198 not_finite=false
+POSITION case=S-5 position=5 passes=false max_abs_diff=7.621813e-1 max_abs_diff_at=653 reference_argmax=220 actual_argmax=220 not_finite=false
+POSITION case=S-5 position=6 passes=false max_abs_diff=5.564418e-1 max_abs_diff_at=100255 reference_argmax=328 actual_argmax=328 not_finite=false
+POSITION case=S-5 position=7 passes=false max_abs_diff=7.735615e-1 max_abs_diff_at=24319 reference_argmax=8944 actual_argmax=8944 not_finite=false
+POSITION case=S-5 position=8 passes=false max_abs_diff=5.495348e-1 max_abs_diff_at=7067 reference_argmax=763 actual_argmax=763 not_finite=false
+POSITION case=S-5 position=9 passes=false max_abs_diff=5.708722e-1 max_abs_diff_at=96026 reference_argmax=220 actual_argmax=220 not_finite=false
+POSITION case=S-5 position=10 passes=false max_abs_diff=5.287619e-1 max_abs_diff_at=99679 reference_argmax=19 actual_argmax=19 not_finite=false
+POSITION case=S-5 position=11 passes=false max_abs_diff=5.610352e-1 max_abs_diff_at=939 reference_argmax=17 actual_argmax=17 not_finite=false
+POSITION case=S-5 position=12 passes=false max_abs_diff=7.747664e-1 max_abs_diff_at=139503 reference_argmax=198 actual_argmax=198 not_finite=false
+POSITION case=S-5 position=13 passes=false max_abs_diff=7.420239e-1 max_abs_diff_at=12227 reference_argmax=92 actual_argmax=92 not_finite=false
+POSITION case=S-5 position=14 passes=false max_abs_diff=5.357206e-1 max_abs_diff_at=7059 reference_argmax=198 actual_argmax=198 not_finite=false
+POSITION case=S-5 position=15 passes=false max_abs_diff=6.120725e-1 max_abs_diff_at=45990 reference_argmax=71093 actual_argmax=71093 not_finite=false
+POSITION case=S-5 position=16 passes=false max_abs_diff=5.516593e-1 max_abs_diff_at=18125 reference_argmax=248046 actual_argmax=248046 not_finite=false
+CASE id=S-5 outcome=fail positions=17 seconds=53.581
+POSITION case=S-6 position=0 passes=false max_abs_diff=5.219638e-1 max_abs_diff_at=6927 reference_argmax=12610 actual_argmax=12610 not_finite=false
+POSITION case=S-6 position=1 passes=false max_abs_diff=5.891157e-1 max_abs_diff_at=34652 reference_argmax=9090 actual_argmax=9090 not_finite=false
+POSITION case=S-6 position=2 passes=false max_abs_diff=5.664921e-1 max_abs_diff_at=271 reference_argmax=248046 actual_argmax=248046 not_finite=false
+CASE id=S-6 outcome=fail positions=3 seconds=33.257
+CASE id=T-20 outcome=not_compared positions=58 reason=the pin file holds no logit digest for any position
+CASE id=LC-4096 outcome=not_compared positions=4 reason=the pin file holds no logit digest for any position
+
+thread 'the_runtime_matches_the_oracle_on_the_pinned_cases' (57392) panicked at tests/graph_oracle_qwen35.rs:240:5:
+the runtime differs from the oracle:
+S-1: position 0: the runtime differs from the oracle: max_abs_diff 5.901465e-1 at 84714 (runtime argmax 57590, oracle argmax 57590, not finite false)
+S-1: position 1: the runtime differs from the oracle: max_abs_diff 4.528141e-1 at 20318 (runtime argmax 248046, oracle argmax 248046, not finite false)
+S-2: position 0: the runtime differs from the oracle: max_abs_diff 5.620463e-1 at 48926 (runtime argmax 16, oracle argmax 16, not finite false)
+S-2: position 1: the runtime differs from the oracle: max_abs_diff 5.954342e-1 at 20335 (runtime argmax 15, oracle argmax 15, not finite false)
+S-2: position 2: the runtime differs from the oracle: max_abs_diff 3.874550e-1 at 310 (runtime argmax 15, oracle argmax 15, not finite false)
+S-2: position 3: the runtime differs from the oracle: max_abs_diff 3.624076e-1 at 98060 (runtime argmax 248046, oracle argmax 248046, not finite false)
+S-3: position 0: the runtime differs from the oracle: max_abs_diff 6.464405e-1 at 17 (runtime argmax 18, oracle argmax 18, not finite false)
+S-3: position 1: the runtime differs from the oracle: max_abs_diff 5.809302e-1 at 310 (runtime argmax 21, oracle argmax 21, not finite false)
+S-3: position 2: the runtime differs from the oracle: max_abs_diff 4.930077e-1 at 478 (runtime argmax 21, oracle argmax 21, not finite false)
+S-3: position 3: the runtime differs from the oracle: max_abs_diff 4.716285e-1 at 8037 (runtime argmax 248046, oracle argmax 248046, not finite false)
+S-4: position 0: the runtime differs from the oracle: max_abs_diff 4.875128e-1 at 423 (runtime argmax 5844, oracle argmax 5844, not finite false)
+S-4: position 1: the runtime differs from the oracle: max_abs_diff 4.549853e-1 at 46853 (runtime argmax 198, oracle argmax 198, not finite false)
+S-4: position 2: the runtime differs from the oracle: max_abs_diff 6.051270e-1 at 30788 (runtime argmax 46110, oracle argmax 46110, not finite false)
+S-4: position 3: the runtime differs from the oracle: max_abs_diff 4.182549e-1 at 97517 (runtime argmax 198, oracle argmax 198, not finite false)
+S-4: position 4: the runtime differs from the oracle: max_abs_diff 5.149474e-1 at 783 (runtime argmax 10025, oracle argmax 10025, not finite false)
+S-4: position 5: the runtime differs from the oracle: max_abs_diff 4.801788e-1 at 1579 (runtime argmax 248046, oracle argmax 248046, not finite false)
+S-5: position 0: the runtime differs from the oracle: max_abs_diff 5.712090e-1 at 58 (runtime argmax 71093, oracle argmax 71093, not finite false)
+S-5: position 1: the runtime differs from the oracle: max_abs_diff 5.294166e-1 at 1414 (runtime argmax 2164, oracle argmax 2164, not finite false)
+S-5: position 2: the runtime differs from the oracle: max_abs_diff 7.119045e-1 at 13382 (runtime argmax 198, oracle argmax 198, not finite false)
+S-5: position 3: the runtime differs from the oracle: max_abs_diff 5.288420e-1 at 1267 (runtime argmax 90, oracle argmax 90, not finite false)
+S-5: position 4: the runtime differs from the oracle: max_abs_diff 5.631235e-1 at 1679 (runtime argmax 198, oracle argmax 198, not finite false)
+S-5: position 5: the runtime differs from the oracle: max_abs_diff 7.621813e-1 at 653 (runtime argmax 220, oracle argmax 220, not finite false)
+S-5: position 6: the runtime differs from the oracle: max_abs_diff 5.564418e-1 at 100255 (runtime argmax 328, oracle argmax 328, not finite false)
+S-5: position 7: the runtime differs from the oracle: max_abs_diff 7.735615e-1 at 24319 (runtime argmax 8944, oracle argmax 8944, not finite false)
+S-5: position 8: the runtime differs from the oracle: max_abs_diff 5.495348e-1 at 7067 (runtime argmax 763, oracle argmax 763, not finite false)
+S-5: position 9: the runtime differs from the oracle: max_abs_diff 5.708722e-1 at 96026 (runtime argmax 220, oracle argmax 220, not finite false)
+S-5: position 10: the runtime differs from the oracle: max_abs_diff 5.287619e-1 at 99679 (runtime argmax 19, oracle argmax 19, not finite false)
+S-5: position 11: the runtime differs from the oracle: max_abs_diff 5.610352e-1 at 939 (runtime argmax 17, oracle argmax 17, not finite false)
+S-5: position 12: the runtime differs from the oracle: max_abs_diff 7.747664e-1 at 139503 (runtime argmax 198, oracle argmax 198, not finite false)
+S-5: position 13: the runtime differs from the oracle: max_abs_diff 7.420239e-1 at 12227 (runtime argmax 92, oracle argmax 92, not finite false)
+S-5: position 14: the runtime differs from the oracle: max_abs_diff 5.357206e-1 at 7059 (runtime argmax 198, oracle argmax 198, not finite false)
+S-5: position 15: the runtime differs from the oracle: max_abs_diff 6.120725e-1 at 45990 (runtime argmax 71093, oracle argmax 71093, not finite false)
+S-5: position 16: the runtime differs from the oracle: max_abs_diff 5.516593e-1 at 18125 (runtime argmax 248046, oracle argmax 248046, not finite false)
+S-6: position 0: the runtime differs from the oracle: max_abs_diff 5.219638e-1 at 6927 (runtime argmax 12610, oracle argmax 12610, not finite false)
+S-6: position 1: the runtime differs from the oracle: max_abs_diff 5.891157e-1 at 34652 (runtime argmax 9090, oracle argmax 9090, not finite false)
+S-6: position 2: the runtime differs from the oracle: max_abs_diff 5.664921e-1 at 271 (runtime argmax 248046, oracle argmax 248046, not finite false)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    the_runtime_matches_the_oracle_on_the_pinned_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 228.83s
+
+error: test failed, to rerun pass `--test graph_oracle_qwen35`
+PASS nvdriver master b0a23bd39fa409ae6414cae826beab72da1cd141 matches expected b0a23bd39fa409ae6414cae826beab72da1cd141
+PASS rebuild verified nvdriver b0a23bd39fa409ae6414cae826beab72da1cd141 rust 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+GATED_EXIT 101
