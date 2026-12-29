@@ -471,7 +471,16 @@ impl Admission {
     /// the capacity decision (accept or queue in FIFO order), then the
     /// per-tier contention check at the slot (the retryable class).
     pub fn admit(&self, demand: &Demand) -> Result<Permit<'_>, Rejection> {
-        let totals = self.close(demand)?;
+        let totals = match self.close(demand) {
+            Ok(totals) => totals,
+            Err(rejection) => {
+                // Every final-class refusal is counted at the gate, so the
+                // whole admission lifecycle (accepted, queued, every reject
+                // class, completed) is observable.
+                self.state.lock().unwrap().counters.rejected(rejection.code());
+                return Err(rejection);
+            }
+        };
         let mut state = self.state.lock().unwrap();
         let ticket = if state.in_flight < self.limits.max_in_flight && state.waiting == 0 {
             None

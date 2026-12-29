@@ -18,6 +18,7 @@ use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 pub mod admission;
 mod anthropic;
 pub mod exposure;
+pub mod exposure_scope;
 mod lifecycle;
 #[cfg(feature = "cuda")]
 mod qwen35;

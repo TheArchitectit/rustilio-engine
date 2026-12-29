@@ -171,6 +171,23 @@ fn a_bad_allowlist_entry_is_refused() {
 }
 
 #[test]
+fn an_ipv6_rule_admits_only_clients_inside_its_prefix() {
+    let v6 = |text: &str| IpAddr::V6(text.parse::<Ipv6Addr>().unwrap());
+    let fd = ClientRule::parse("fd00::/8").unwrap();
+    assert!(fd.contains(v6("fd12:3456::1")), "an in-prefix IPv6 client is admitted");
+    assert!(!fd.contains(v6("::1")), "loopback is outside fd00::/8");
+    assert!(!fd.contains(v6("fe80::1")), "link-local is outside fd00::/8");
+    let doc = ClientRule::parse("2001:db8::/32").unwrap();
+    assert!(doc.contains(v6("2001:db8:1::5")), "an in-prefix IPv6 client is admitted");
+    assert!(!doc.contains(v6("2002::1")), "2002::/16 is outside 2001:db8::/32");
+    let host = ClientRule::parse("2001:db8::1/128").unwrap();
+    assert!(host.contains(v6("2001:db8::1")), "/128 admits its exact address");
+    assert!(!host.contains(v6("2001:db8::2")), "/128 refuses a sibling address");
+    // The tailnet host rule still matches its exact address.
+    assert!(ClientRule::host(v4(100, 64, 0, 9)).contains(v4(100, 64, 0, 9)));
+}
+
+#[test]
 fn the_credential_value_is_never_recorded_or_named() {
     let (source, path) = cred("record");
     let exposure = Exposure::configure(
