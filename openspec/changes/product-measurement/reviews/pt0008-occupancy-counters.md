@@ -2,7 +2,7 @@
 
 - **Reviewer:** independent session (pt0008-review), no writer context.
 - **Reviewed commit:** `6a450fa4660272d4853d28dcb5fd53c8265b945e` on `work/2026-12-29-pt-0008-5492f6e5fcb4` (fetched from origin).
-- **Scope:** the partition's implementation (`src/graph_state/occupancy.rs`, `src/graph_state/occupancy_types.rs`, `src/artifact/mod.rs` inventory additions, `src/residency/mod.rs` snapshot mapping) and its evidence `openspec/changes/product-measurement/evidence/p32b-counters.md`. No cargo or rustc was run by the reviewer; the compile and suite disposition is the writer's battery at the code under review. This note is a review record, not a measurement or a release claim.
+- **Scope:** the partition's implementation (`src/graph_state/occupancy.rs` and `src/graph_state/occupancy_types.rs`; the artifact and residency modules are supply inputs (`FileIdentity::residency` `src/artifact/mod.rs:330`, `CacheStats` `src/residency/mod.rs:74`), not the implementation) and its evidence `openspec/changes/product-measurement/evidence/p32b-counters.md`. No cargo or rustc was run by the reviewer; the compile and suite disposition is the writer's battery at the code under review. This note is a review record, not a measurement or a release claim.
 
 ## Verdict
 
@@ -23,3 +23,7 @@ The submission initially carried no review record at its submitted commit and wa
 - **Finding 5 (evidence placement):** left as-is. The change spec cites `evidence/p32b-counters.md`; renaming the file would churn the citations for a layout preference. The placement convention for future partitions is noted in this record.
 
 The five findings are review findings on a CPU-verifiable module; the partition makes no real-model, hardware-capacity, quality or performance claim, and nothing here extends its scope. The battery at the submitted commit is the measurement of record for the suite and the AIGGP gates.
+
+## Correction, 2026-12-29 (PT-0023 audit)
+
+The scope line above originally attributed the snapshot mapping to `src/residency/mod.rs` and inventory additions to `src/artifact/mod.rs`. `BackingInventory::record_identity` and `TierSnapshot::from_residency_cache` are implemented in `src/graph_state/occupancy.rs` (`:45` and `:240`, verified at this head); `src/artifact/mod.rs:330` (`FileIdentity::residency`) and `src/residency/mod.rs:74` (`CacheStats`) are their supply inputs.
