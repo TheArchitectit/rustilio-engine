@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-29T04:02:24Z",
+ "generated": "2026-12-29T04:14:27Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -2590,14 +2590,14 @@
     "sources": [
      {
       "path": "src/residency/mod.rs",
-      "sha256": "b14b391ef738c6a854eee7e89bf239945e9af450365833b63031c0b0ca013b34",
+      "sha256": "3dff56f0fc99d23a701c08d0d173e02af7ec24ac466a57f51722d1e93b425e64",
       "lines": [
        1
       ]
      },
      {
       "path": "src/residency/reader.rs",
-      "sha256": "bc6e9455b33330cc91ae2e9bd1aff44fc200c8484130800112d42b1b82fff5a4",
+      "sha256": "c245c5a1e13dff4d493c48ad3ae234b6a8e99018b9ad2bb5ca4c45b3d4ccb873",
       "lines": [
        1
       ]
@@ -2609,14 +2609,14 @@
     "sources": [
      {
       "path": "src/residency/mod.rs",
-      "sha256": "b14b391ef738c6a854eee7e89bf239945e9af450365833b63031c0b0ca013b34",
+      "sha256": "3dff56f0fc99d23a701c08d0d173e02af7ec24ac466a57f51722d1e93b425e64",
       "lines": [
        1
       ]
      },
      {
       "path": "src/residency/reader.rs",
-      "sha256": "bc6e9455b33330cc91ae2e9bd1aff44fc200c8484130800112d42b1b82fff5a4",
+      "sha256": "c245c5a1e13dff4d493c48ad3ae234b6a8e99018b9ad2bb5ca4c45b3d4ccb873",
       "lines": [
        1
       ]

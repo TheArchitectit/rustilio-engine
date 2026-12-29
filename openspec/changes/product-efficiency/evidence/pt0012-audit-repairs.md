@@ -27,9 +27,14 @@ separate follow-up.
 - `cargo test --locked --all-features residency`: 12 passed, 0 failed.
 - `regression_check.py --all`: `regression OK`, 0 scope gaps; every hard-limit
   breach reported is pre-existing and untouched by this diff.
-- Proof ledger rebuilt from the local overlay (`132/258` requirements proven,
-  unchanged by a record-only repair); the `--check` failures are the 126
-  pre-existing unproven rows and the gap manifest, not this branch.
+- Proof ledger rebuilt at the submitted head from the local overlay: proven
+  rows move 129 to 132. Two of the three are this slice's
+  product-efficiency-04 and -05 (the markers now sit in
+  `src/residency/mod.rs`, whose hashes the rebuild binds to the committed
+  files). The third, product-loopback-05 (`tests/test_text_contract.py`, a file
+  this commit does not touch), flips because the newer overlay discovers its
+  marker; it is disclosed here rather than hidden. The `--check` failures
+  remain the pre-existing unproven rows and the gap manifest.
 
 ## What this does not show
 

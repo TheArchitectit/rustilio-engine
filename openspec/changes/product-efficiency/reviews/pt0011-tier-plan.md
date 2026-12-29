@@ -3,14 +3,17 @@
 - **Reviewer:** independent session, no writer context.
 - **Reviewed revision:** `9844e6ad86ad4fff97d1887dc3acd9278699f012` (branch `work/2026-12-29-pt-0011-5fd70ab6514f`).
 - **Verdict:** PASS.
-- **Scope:** `src/residency/mod.rs` and `src/residency/reader.rs`, the wiring in `src/qwen35_generate.rs` and
+- **Scope:** `src/residency/mod.rs` and `src/residency/reader.rs` (post-split
+  names; reviewed at the cited revision as `src/residency.rs`), the wiring in `src/qwen35_generate.rs` and
   `src/local_chat_api/qwen35.rs`, `tests/qwen35_oracle.rs`, and
   `openspec/changes/product-efficiency/evidence/p42a-ram-tier.md`.
 - **Requirements touched:** product-efficiency-04 and product-efficiency-05,
   partially: the per-tier ledger, the Qwen4 lead cell, per-route attribution and
   threshold enforcement stay NOT_RUN in the evidence; task rows 4.2a.2 through
   4.2a.4.
-- **Rounds:** round 1 REJECT at `2e47088` (R-01..R-04 code, R-05..R-10 carried as notes); round 2 REJECT (narrow)
+- **Rounds:** round 1 REJECT at `2e47088` (four findings against the code,
+  carried forward; the remaining six were record notes inferred from the
+  reviewer's round-1 report and no tree file enumerates them); round 2 REJECT (narrow)
   at `ad64042` (N-01..N-07); round 3 PASS at `9844e6a`, where every finding is
   fixed and the record matches the code.
 
