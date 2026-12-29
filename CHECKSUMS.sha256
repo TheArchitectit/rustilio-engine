@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-29T17:13:23Z
+# DevGate release checksums — generated 2026-12-29T18:00:33Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
@@ -111,7 +111,7 @@ f0f34dbb88732ad883bbe5940d46bf11888e0c2ee57034e577a922c895d73816  scripts/slice_
 19e032ea3c315e338576582ccea064b1e910566255dba92fcf35873c3b10b70b  scripts/slice_session_state.py
 9a25e208f8e45f3b9f0c6b39f9395d12a295b7f865b0c4ee703a642f76faf7ce  scripts/slice_sessions.py
 180ea7c39d676ec04b990d22faa0cef36cfd0c0bae10608e562eb17bb43a4479  scripts/slice_status.py
-e916473f0c04c10de972e9ab4f43fe48c64b97341208ab36a79760e2c4fbd244  scripts/slices-tracker.py
+6da863dd579488abab3dc017e4a311312a7c3ec9feb7b38f3a3f893d1eadf764  scripts/slices-tracker.py
 0a75e9dcf4d11aff15011920a1cdb4ede9b4546971a1d10f108458cf970260aa  scripts/smollm2-oracle.py
 752413ee80b108fede21c2abc30171df50f7d7783c54f3153e5afc38030aebc5  scripts/topology_hygiene.py
 0ee06d1102824d0f8b27e31c5b3a062dea89420d52ba9158a918426d75369d56  scripts/wc03-calibration-corpus.py

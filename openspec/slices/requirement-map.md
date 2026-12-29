@@ -104,10 +104,18 @@ package (the shape this revision removes).
 | product-release-01 | expansion-qualification | SL-0019 | Second graph qualifies through the same runtime |
 | product-release-03 | expansion-qualification | SL-0019 | Sidecars and partial assets fail closed; shared with SL-0020 |
 | product-release-02 | expansion-qualification | SL-0020 | Expansion tracks are gated independently |
+| minicpm5-packed-moe-01 | minicpm5-packed-moe | SL-0021 | Bounded MiniCPM5 GGUF indexing |
+| minicpm5-packed-moe-02 | minicpm5-packed-moe | SL-0021 | Checked MiniCPM5 routed expert transform |
+| qwen36-local-chat-api-04 | local-chat-api | SL-0022 | List the running model; executed by PT-0023 |
 
 ## Coverage check
 
 Every requirement id in the seven product packages is assigned exactly once
-above: 15 + 8 + 7 + 13 + 12 + 17 + 7 = 79. `scripts/slices-tracker.py` sums the
-table by package to print `bound/total` per slice; a package shortfall or a
-duplicate id is a generator error, not a silent pass.
+above: 15 + 8 + 8 + 13 + 12 + 17 + 7 = 80. The change-package ids claimed by an
+open partition are assigned to the slice that executes it
+(minicpm5-packed-moe-01/-02 to SL-0021, qwen36-local-chat-api-04 to SL-0022);
+qwen36-local-chat-api-01..-03 were delivered with the earlier loopback chat
+work, before the ledger tracked per-requirement rows, and stay closed in their
+change spec. `scripts/slices-tracker.py` sums the table by package to print
+`bound/total` per slice; a package shortfall or a duplicate id is a generator
+error, not a silent pass.
