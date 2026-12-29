@@ -271,11 +271,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.39
+## Latest alpha: v0.1.0-alpha.40
 
-Changed: Record the P5.1a driver-support window on the GA107M part. The window note carries measured results for all five validation gates the product matrix requires: probe, init and shutdown on two bring-up paths; the CUDA chain; fault, reset and concurrency, with the GPU fault contained and reported by the driver and recovery scoped to the faulting process; the declared device features feature by feature, with the open-kernel path passing, the codec capability refused by the driver with its control id and status, and the rest not tested with their reason; and the one platform and subsystem available, whose gate claims only the features actually exercised. The same evidence was submitted upstream as a documentation pull request against the alternate driver, and the note records exactly what that pull request claims and does not. The exec bit was restored on the two shebang'd scripts the gate named, and an independent review's seven findings were applied before landing. This is device evidence on one part, not a qualification of any driver arm, cell or row.
+Changed: Land the P1.2b oracle and family seam (PT-0002, SL-0006). The tree now carries a CPU oracle with its own Q6_K decoder, the pre-registered comparison contract with its pin file and tolerance pair, and the graph-versus-oracle comparison, all reachable from the family seam. The comparison was run and it fails: all 36 compared teacher-forced positions fall outside the declared tolerance pair, while the largest logit agrees everywhere, and that measured failure is recorded as the result rather than worked around, so requirement product-core-08 stays open. The oracle's first use found a dimension-order defect in the Q6_K decode path, corrected with a non-square test. An independent review rejected the record once for five findings on uncorrected claims and a missing captured run; each was fixed with dated corrections and the captured run, and the re-review accepted. The gate battery at the landed head reports no new failures against its documented baseline.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.39`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.40`.
 
 ## Release history
 
