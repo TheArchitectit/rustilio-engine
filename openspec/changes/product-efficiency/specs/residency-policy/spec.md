@@ -90,7 +90,7 @@ The engine SHALL resolve every embedding or lookup row gather to a checked `(tab
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-07 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-07 | PARTIAL | `src/residency/gather.rs`, `src/residency/gather_types.rs`, `src/residency/policy.rs` | Checked row resolution, bounded page window vs verified mapping, out-of-range/padding fail-closed, and Qwen4/Flash-Next unpromoted tall-table geometry covered in `tests/residency_gather.rs` and `tests/residency_policy.rs` (`evidence/pt0012-row-gathers.md`); real owned-table execution stays NOT_RUN. |
 
 ### Requirement: A virtual mapping is not evidence of residency or I/O
 <!-- id: product-efficiency-08 -->
@@ -105,7 +105,7 @@ A virtual mapping is not evidence of residency or I/O; the plan SHALL bound the 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-08 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-08 | PARTIAL | `src/residency/gather.rs`, `src/residency/gather_types.rs` | `GatherMode::VerifiedMapping` requires `ingest_verified`, bounds working-set bytes, and accounts for page and read-ahead traffic separately from rows returned (`tests/residency_gather.rs`, `evidence/pt0012-row-gathers.md`); real mmap/OS page-cache cell stays NOT_RUN. |
 
 ### Requirement: Gather rows match an independent reference including repeats and out-of-range
 <!-- id: product-efficiency-09 -->
@@ -128,7 +128,7 @@ Each row gather SHALL be compared with an independent row reference on pinned id
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-09 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-09 | PARTIAL | `src/residency/gather.rs` (`reference_read_rows`, `GatherParityGate`) | Byte-exact parity against independent uncached reference, repeated IDs with distinct-row count, out-of-range typed failure parity, and table-family disable on mismatch verified in `tests/residency_gather.rs` (`evidence/pt0012-row-gathers.md`); real owned-pack parity stays NOT_RUN. |
 
 ### Requirement: Access traces separate logical from physical amplification
 <!-- id: product-efficiency-10 -->
@@ -147,7 +147,7 @@ For each route and table the engine SHALL record logical requested bytes, distin
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-10 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-10 | PARTIAL | `src/residency/gather_types.rs` (`GatherTrace`, `PhysicalCounter`), `src/residency/gather.rs` | Trace separates logical requested bytes, distinct useful bytes, physical bytes read, coalesced spans, hits/misses and initial cache state, returning `None` when physical counters are unavailable (`tests/residency_gather.rs`, `evidence/pt0012-row-gathers.md`); real OS/NVMe cell stays NOT_RUN. |
 
 ### Requirement: IO amplification is physical bytes divided by distinct useful bytes
 <!-- id: product-efficiency-11 -->
@@ -162,7 +162,7 @@ The report SHALL give IO amplification as physical bytes read divided by distinc
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-11 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-11 | PARTIAL | `src/residency/gather_types.rs` (`GatherTrace::io_amplification`) | Computes `physical_bytes_read / distinct_useful_bytes` over cold and warm runs, preserving zero/unavailable denominators as `None` (`tests/residency_gather.rs`, `evidence/pt0012-row-gathers.md`); real SSD cell stays NOT_RUN. |
 
 ### Requirement: Expert banks and row tables use separate placement and coalescing policies
 <!-- id: product-efficiency-12 -->
@@ -181,4 +181,4 @@ The placement plan SHALL declare one policy for expert-bank reads and a separate
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-12 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-12 | PARTIAL | `src/residency/policy.rs` (`SplitPlacementPlan`, `SharedPolicyCache`) | Separate `RowTablePolicy` and `ExpertBankPolicy` enforced before allocation, independent window updates, per-expert sub-tensor route traces (Qwen4 8/256, Flash-Next 10/512, DeepSeek 6/384) and shared-cache eviction counters verified in `tests/residency_policy.rs` (`evidence/pt0012-row-gathers.md`); live routed-model traffic stays NOT_RUN. |
