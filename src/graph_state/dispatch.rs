@@ -12,6 +12,7 @@ pub fn kernel_available(backend: &dyn Backend, kernel: Kernel) -> bool {
     match kernel {
         Kernel::F32Matvec => true,
         Kernel::Q6KQ8KMatvec => backend.kind() == BackendKind::Cpu && backend.supports_q6k_q8k(),
+        Kernel::F32Vector => backend.kind() == BackendKind::Cpu && backend.supports_f32_vector(),
     }
 }
 
@@ -28,15 +29,7 @@ pub fn project(
     let (rows, cols) = matrix_shape(tensor, shape)?;
     match kernel {
         Kernel::F32Matvec => {
-            let mut values = Vec::with_capacity(packed.len() / 4);
-            for chunk in packed.as_chunks::<4>().0 {
-                values.push(f32::from_le_bytes(*chunk));
-            }
-            if values.len() * 4 != packed.len() {
-                return Err(Error::Backend(format!(
-                    "tensor {tensor}: stored F32 bytes are not whole elements"
-                )));
-            }
+            let values = f32_values(tensor, packed)?;
             backend.matvec(Matrix::new(rows, cols, &values)?, input)
         }
         Kernel::Q6KQ8KMatvec => {
@@ -45,7 +38,46 @@ pub fn project(
             }
             backend.matvec_q6k_q8k(rows, cols, packed, input)
         }
+        Kernel::F32Vector => Err(Error::Backend(format!(
+            "tensor {tensor}: a vector kernel is not a projection"
+        ))),
     }
+}
+
+/// Scale `input` element-wise by one matched vector tensor.
+pub fn scale(
+    backend: &dyn Backend,
+    kernel: Kernel,
+    operator: &'static str,
+    tensor: &str,
+    packed: &[u8],
+    input: &[f32],
+) -> Result<Vec<f32>> {
+    if kernel != Kernel::F32Vector {
+        return Err(Error::Backend(format!(
+            "tensor {tensor}: the matched operator is bound to kernel {}, which does not scale by a vector",
+            kernel.label()
+        )));
+    }
+    let values = f32_values(tensor, packed)?;
+    if !kernel_available(backend, kernel) {
+        return Err(refused_backend(tensor, operator, backend));
+    }
+    backend.scale_f32_vector(&values, input)
+}
+
+/// The `f32` elements of one tensor's stored F32 bytes.
+fn f32_values(tensor: &str, packed: &[u8]) -> Result<Vec<f32>> {
+    let mut values = Vec::with_capacity(packed.len() / 4);
+    for chunk in packed.as_chunks::<4>().0 {
+        values.push(f32::from_le_bytes(*chunk));
+    }
+    if values.len() * 4 != packed.len() {
+        return Err(Error::Backend(format!(
+            "tensor {tensor}: stored F32 bytes are not whole elements"
+        )));
+    }
+    Ok(values)
 }
 
 fn refused_backend(tensor: &str, operator: &'static str, backend: &dyn Backend) -> Error {
@@ -59,8 +91,12 @@ fn refused_backend(tensor: &str, operator: &'static str, backend: &dyn Backend) 
     )
 }
 
+/// The kernel's row and column counts of one matrix tensor. A tensor's shape
+/// is in container order, fastest dimension first: the first dimension is the
+/// length of a stored row, which is the input the projection takes, and the
+/// second is the number of stored rows, one per output value.
 fn matrix_shape(tensor: &str, shape: &[u64]) -> Result<(u32, u32)> {
-    let [rows, cols] = shape else {
+    let [cols, rows] = shape else {
         return Err(Error::Backend(format!(
             "tensor {tensor}: a projection must be declared two-dimensional"
         )));

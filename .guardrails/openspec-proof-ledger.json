@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-28T19:51:29Z",
+ "generated": "2026-12-29T02:35:05Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -1271,21 +1271,64 @@
   "graph-state": {
    "product-core-01": {
     "spec": "openspec/changes/product-core/specs/graph-state/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/graph_state/executors/qwen35.rs",
+      "sha256": "f33e318a6922c6b4a2014d56a0da681d062e3c09d644587ca57d14514d093b46",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/graph_state/family.rs",
+      "sha256": "dca9cee39ad0dc0804615953a31604ad36e12739c98e47a9d9aeeeac9d290e09",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/graph_oracle_qwen35.rs",
+      "sha256": "f1ea9034b31ae0ba12f6c61d48862a8e20382bd9ec8644c3ae1763ebc9840d94",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/graph_state_family.rs",
+      "sha256": "c3747094d542c3a8630797bbddfec542dd1521b405a008940e7b1b5f35af51ed",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/graph_state_qwen35.rs",
+      "sha256": "93836733d46b6e8f8bed9ac540e809f94989d1d7fa85f6bb37a613ef80c262f9",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/support/mini_qwen35.rs",
+      "sha256": "bdd8ad45b7f4f5d57e9351bc7b9e99503f4338c3b8df9d02cecca97c6bd2a8a1",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-core-06": {
     "spec": "openspec/changes/product-core/specs/graph-state/spec.md",
     "sources": [
      {
       "path": "src/graph_state/graph.rs",
-      "sha256": "8057869ecf29074b8edf35700075a67b94e06d85f523c61d237b887bdf50603a",
+      "sha256": "8775ce2d71222a773232d4edf6b2d970002e1e66dddaf5b23f663d3f59d02a71",
       "lines": [
        1
       ]
      },
      {
       "path": "src/graph_state/session.rs",
-      "sha256": "96bf6cfd0ee76e6665b3be5046666009ddd7a4449d72b79b3642f0dc60225ce2",
+      "sha256": "03994229838897201331de4d63659e1bf39537950c070a8bc277c06086c5a05f",
       "lines": [
        1
       ]
@@ -1327,7 +1370,14 @@
      },
      {
       "path": "tests/graph_state.rs",
-      "sha256": "c5ea2dc6b5cdba704e38ec45da0265da552ad049fb009a09257c4570f622fc47",
+      "sha256": "b6dc0a0191e67a8e3359e1f66eb38f6416008d511c405f432199c4828bb9e50c",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/graph_state_family.rs",
+      "sha256": "c3747094d542c3a8630797bbddfec542dd1521b405a008940e7b1b5f35af51ed",
       "lines": [
        1
       ]
@@ -1339,7 +1389,7 @@
     "sources": [
      {
       "path": "src/graph_state/capability.rs",
-      "sha256": "cd3faad984022c62d282bc6ef5ca06c7e81576f49a30da3c37b0b88bd8ea67cc",
+      "sha256": "6b0ca4452d1842fcb24e9d72f68ba51c1b1e239aea88ada30ae5b141550cc2a5",
       "lines": [
        1
       ]
@@ -1374,7 +1424,14 @@
      },
      {
       "path": "tests/graph_state.rs",
-      "sha256": "c5ea2dc6b5cdba704e38ec45da0265da552ad049fb009a09257c4570f622fc47",
+      "sha256": "b6dc0a0191e67a8e3359e1f66eb38f6416008d511c405f432199c4828bb9e50c",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/graph_state_family.rs",
+      "sha256": "c3747094d542c3a8630797bbddfec542dd1521b405a008940e7b1b5f35af51ed",
       "lines": [
        1
       ]
@@ -1387,6 +1444,27 @@
      {
       "path": "src/qwen35_generate.rs",
       "sha256": "3128256e6f84736b2b03e07780c4d38a653e55a3175ec91f0d3a687ea643cff9",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/graph_oracle_contract.rs",
+      "sha256": "74a51e79d07d7723c47cfdd25ab55f4024178c28819db7c718f5710d23a018de",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/oracle_qwen35.rs",
+      "sha256": "aba764faf5a05daa80f3820b22a57299be45a4f57cade39dd058486b2861c2f1",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/support/oracle_qwen35_report.rs",
+      "sha256": "e23ae4fb30a11dabb595c1bfa237a03597d05540b980490449790f922e18f507",
       "lines": [
        1
       ]
@@ -2268,7 +2346,7 @@
     "sources": [
      {
       "path": "src/lib.rs",
-      "sha256": "73bbbd1bde097e8d70fa7ab998c8b5004c95670a6915215ca3d9e67aa04c4e32",
+      "sha256": "dcfdfa75b9cba69e83ceaa82b35311436914fe8282f1905a62f1079b727cb918",
       "lines": [
        1
       ]
@@ -2732,7 +2810,7 @@
  },
  "summary": {
   "total": 258,
-  "proven": 128,
-  "unproven": 130
+  "proven": 129,
+  "unproven": 129
  }
 }

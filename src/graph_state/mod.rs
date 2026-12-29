@@ -5,11 +5,14 @@
 //! mutable byte a request can touch and borrows the graph immutably. A tensor
 //! is matched to a declared operator before any weight byte is read, and the
 //! P3.2a closure refuses an over-budget or unknown-term load before the first
-//! read.
+//! read. The family the plan names is opened there too, from the tensor facts
+//! alone; its executor is the only code that turns tokens into logits.
 
 pub mod admission;
 pub mod capability;
 mod dispatch;
+pub mod executors;
+pub mod family;
 mod graph;
 mod session;
 
@@ -19,6 +22,10 @@ pub use admission::{AdmissionError, Budget, Demand, Occupancy, Term, Tier, close
 pub use capability::{
     BackendKind, Kernel, MatchError, OperatorCapability, ShapeConstraint, TensorRequirement,
     match_tensor,
+};
+pub use family::{
+    FamilyError, FamilyExecutor, FamilyFactory, FamilyId, FamilyTerms, RequestState, StepLengths,
+    open_family,
 };
 pub use graph::{GraphPlan, PreparedGraph, StatePlan, TensorSource, prepare};
 pub use session::Session;
@@ -32,6 +39,8 @@ pub enum GraphError {
     Match(MatchError),
     /// Admission refused the plan before allocation.
     Admission(AdmissionError),
+    /// The plan's family does not take the graph.
+    Family(FamilyError),
     /// A matched tensor body could not be read.
     Read { tensor: String, detail: String },
     /// The session is unusable after an error or an over-granted request.
@@ -46,6 +55,7 @@ impl fmt::Display for GraphError {
             Self::Plan(detail) => write!(out, "graph plan: {detail}"),
             Self::Match(error) => write!(out, "{error}"),
             Self::Admission(error) => write!(out, "{error}"),
+            Self::Family(error) => write!(out, "{error}"),
             Self::Read { tensor, detail } => {
                 write!(out, "tensor {tensor}: weight body read failed: {detail}")
             }

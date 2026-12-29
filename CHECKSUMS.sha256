@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-28T18:29:03Z
+# DevGate release checksums — generated 2026-12-28T22:36:37Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
@@ -58,6 +58,7 @@ dbfc1a5086a84baef465ad4ff1c3a258ee21dc79b4265333946b233c03b21871  scripts/collab
 53359d09677153f153e56e22b7c9b62dd9bf5e86d387871aea769f94c4ea789b  scripts/fetch-smollm2.py
 9f20c586705b7ef1b396daef0f70b14f5c7c7abc54066d63e8ccc82dcb2efe89  scripts/finish-work.sh
 8e82772745ab4c4d6b597612a6ea27d7a86eac18afd920c2a2506d9f0e311130  scripts/gate-rust-warnings.py
+f85c0d1ba761674689e1cdae687dd12b2694240fb70b6f983e08009c55d05218  scripts/gen-graph-oracle-pins.py
 d41c120c910c0f887f16d7c67a39263a516e123ecb14ce807d52c30076bca07e  scripts/inkling2-coda-head-oracle.py
 0ba6c08d3c800737195c7067d61ad9b97834e73ed058a4e44d23eeef7fc13c66  scripts/inkling2-coda-tail-static-oracle.py
 cb9c88a0e769ad3981fa4f8e65429295aba5f34057c9ab16536ab6ca91fcea58  scripts/inkling2-coda18-oracle.py

@@ -34,6 +34,7 @@ pub mod inkling2_tokenizer;
 pub mod local_chat_api;
 #[cfg(all(feature = "cuda", target_os = "linux"))]
 mod nvrtc_compat;
+pub mod oracle;
 pub mod pipeline;
 pub mod quant_codecs;
 #[cfg(feature = "gguf")]
@@ -155,6 +156,20 @@ pub trait Backend {
         ))
     }
 
+    /// Whether this backend scales an input element-wise by a stored `F32`
+    /// vector, the form a norm weight takes. A backend without it is refused
+    /// when the graph is prepared.
+    fn supports_f32_vector(&self) -> bool {
+        false
+    }
+
+    /// Scale `input` element-wise by a stored `F32` vector of the same length.
+    /// Unsupported backends keep their explicit refusal.
+    fn scale_f32_vector(&self, vector: &[f32], input: &[f32]) -> Result<Vec<f32>> {
+        let _ = (vector, input);
+        Err(Error::Backend("backend has no F32 vector kernel".into()))
+    }
+
     /// The category of execution unit this backend provides. Declared operator
     /// capabilities are matched against this answer; the default keeps every
     /// existing implementor compiling unchanged.
@@ -225,6 +240,24 @@ impl Backend for Cpu {
     #[cfg(unix)]
     fn kind(&self) -> graph_state::BackendKind {
         graph_state::BackendKind::Cpu
+    }
+
+    fn supports_f32_vector(&self) -> bool {
+        true
+    }
+
+    fn scale_f32_vector(&self, vector: &[f32], input: &[f32]) -> Result<Vec<f32>> {
+        if input.is_empty() {
+            return Err(Error::Shape("vector must be nonzero"));
+        }
+        if vector.len() != input.len() {
+            return Err(Error::Shape("vector length must equal input length"));
+        }
+        Ok(input
+            .iter()
+            .zip(vector)
+            .map(|(value, weight)| value * weight)
+            .collect())
     }
 
     #[cfg(feature = "gguf")]
