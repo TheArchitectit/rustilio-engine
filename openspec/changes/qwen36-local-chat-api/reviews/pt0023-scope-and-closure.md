@@ -1,6 +1,6 @@
 # PT-0023 adjudication — TK id padding and the models-route closure row
 
-**Submission reviewed:** `e4544285f42d22647b17928dc7c43aaeeae64a31` (Record the PT-0023 independent review acceptance; parent `de0ddd1`, based on `7bc40b0` = origin/main at claim time).
+**Submission reviewed:** `e4544285f42d22647b17928dc7c43aaeeae64a31` (Record the PT-0023 independent review acceptance; parent `de0ddd10fecb2ba85bbb63c1a58d7c7d90ed2a9c`, based on `7bc40b0dea4c0d82aac2149ca28f0c111ac8a57f` = origin/main at claim time).
 **Verdict:** ACCEPT with two holder repairs, both landed with this adjudication.
 **Reviewer independence:** the adjudicator was not the partition holder and made no edits; the two fixes below are for the holder to land alongside this record.
 
@@ -22,8 +22,8 @@ ids each, no hash or title field touched.
 
 `openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md` still carried the
 registration-era row `NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0023; …` although
-the route, its guard and the zero-backend test landed at `3978062..ccbca64` and the
-read-only review ACCEPT is recorded at `de0ddd1` in
+the route, its guard and the zero-backend test landed at `39780625f58adcbe0c505177cdf4f86060e7ff0d..ccbca642e4351b1f5650e41ad582517ac3f332b2` and the
+read-only review ACCEPT is recorded at `de0ddd10fecb2ba85bbb63c1a58d7c7d90ed2a9c` in
 `openspec/changes/qwen36-local-chat-api/reviews/pt0023-models-route.md`. Exact
 replacement, landed verbatim:
 

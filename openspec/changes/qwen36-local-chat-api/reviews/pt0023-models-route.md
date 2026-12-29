@@ -1,16 +1,16 @@
 # Independent review — PT-0023 loopback models listing
 
 - **Reviewer:** independent session, no writer context.
-- **Reviewed revisions:** `3978062` (round 1), `ccbca64` (control fix), then
-  `de0ddd1` (ledger rebind; accepted head).
-- **Verdict:** ACCEPT at `de0ddd1`.
+- **Reviewed revisions:** `39780625f58adcbe0c505177cdf4f86060e7ff0d` (round 1), `ccbca642e4351b1f5650e41ad582517ac3f332b2` (control fix), then
+  `de0ddd10fecb2ba85bbb63c1a58d7c7d90ed2a9c` (ledger rebind; accepted head).
+- **Verdict:** ACCEPT at `de0ddd10fecb2ba85bbb63c1a58d7c7d90ed2a9c`.
 - **Scope:** `src/local_chat_api/models.rs`, the `src/local_chat_api.rs` dispatch
   hook, guard extraction and `created` field, `tests/local_chat_api_models.rs`,
   the `tests/support/loopback.rs` allowances and the proof-ledger bindings.
-- **Rounds:** round 1 ACCEPT at `3978062` with two low findings (the zero-backend
+- **Rounds:** round 1 ACCEPT at `39780625f58adcbe0c505177cdf4f86060e7ff0d` with two low findings (the zero-backend
   assertion was unfalsifiable; the main file sits 9 lines under its 1350 cap as
   pre-existing debt the override already names); round 2 found the control fix
-  left the proof-ledger binding stale, fixed in `de0ddd1`; ACCEPT.
+  left the proof-ledger binding stale, fixed in `de0ddd10fecb2ba85bbb63c1a58d7c7d90ed2a9c`; ACCEPT.
 
 ## What the reviewer verified
 
@@ -35,8 +35,8 @@
 - All 218 proof-ledger bindings match the head tree; `check-openspec-sync.py`
   passes.
 
-Findings closed: the falsifiability control landed in `ccbca64`; the stale
-binding it introduced was rebound in `de0ddd1`. Recorded debt, not fixed here:
+Findings closed: the falsifiability control landed in `ccbca642e4351b1f5650e41ad582517ac3f332b2`; the stale
+binding it introduced was rebound in `de0ddd10fecb2ba85bbb63c1a58d7c7d90ed2a9c`. Recorded debt, not fixed here:
 the main file sits at 1341/1350 and the next touch trips the gate, which is the
 split the existing override names.
 
