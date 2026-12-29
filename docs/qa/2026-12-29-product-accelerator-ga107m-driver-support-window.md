@@ -39,7 +39,7 @@ and their observed results
 | Boot-time driver policy | changed | the part now boots `nvidia_rs`; stock `nvidia` is blacklisted and its install is refused |
 | Production GSP path, first open | **PASS** | the part opened in 1.8 s, with the full ga10x sequence and a clean booter-unload at close |
 | `nvidia-smi` over the driver | **PASS** | reports the part, the driver release, the 13.5 user-mode version and 4096 MiB |
-| Five validation gates | all five measured | probe, init and shutdown; the CUDA chain; fault, reset and concurrency; declared device features; platform and subsystem variant |
+| Five validation gates | all five have recorded results; the declared-features gate is mixed | probe, init and shutdown; the CUDA chain; fault, reset and concurrency; declared device features (one pass, one refused capability, six `NOT_TESTED`); platform and subsystem variant |
 | Card state after the window | bound, idle | the alternate driver owns the part; no userspace holder |
 
 ## 1. Inputs the window needed and how each was met
@@ -168,8 +168,7 @@ diagnostic level, then returned success in 1.8 s and logged the full sequence:
 the BAR1 window mapped 1:1 over the video memory, the four runlists live, the
 copy-engine scrubber active, the interrupt and firmware queues set up, and at
 close the booter-unload reported its clean result with the window register
-cleared. The kernel-side video memory in use at teardown was recorded by the
-driver on the same lines.
+cleared.
 
 `measured`. `nvidia-smi` then reported the part through the driver:
 
@@ -191,9 +190,13 @@ state, not as a step taken.
 `measured`. The part runs the alternate driver, claimed at boot, with a passing
 production first open and a passing `nvidia-smi` read. The stock driver is
 refused by policy. This is the opposite of the note's first state and is what
-the owner asked for; the restore to the pre-window assignment remains available
-by removing the configuration file and rebuilding the image, and it has not been
-performed.
+the owner asked for. The restore to the pre-window assignment remains available
+by removing the configuration file and rebuilding the image; it is **deferred**
+by the owner's direction to boot this driver, not performed and not attempted.
+Decisions Section 11 and the envelope's C12 require a restore at the window's
+end with a failed restore recorded as a finding; the deferral is recorded here
+as the reconciliation of the end state with that requirement, and no restore
+failure exists because no restore ran.
 
 ## 7. The five validation gates
 
@@ -305,7 +308,10 @@ and a kernel that does a correct elementwise add.
 
 The board row declares eight features. A feature is recorded as measured only
 when the window exercised it on the part through the driver; the rest carry the
-reason they could not be exercised.
+reason they could not be exercised. Every `NOT_TESTED` row's owner is the gate
+owner named in the authorization (Section 11 of the owner record) and its
+expiry is the end of this window; none of them is a deferral granted beyond
+it.
 
 | Feature | State | Evidence or reason |
 | --- | --- | --- |
@@ -335,12 +341,14 @@ the harness and stays `NOT_TESTED` rather than counted against the driver.
 
 ### Platform and subsystem variant
 
-`measured`, one board on one platform. The part reports subsystem `1462:132a`.
+`measured`, one board on one platform. The part reports a subsystem pair
+(reproduced here only as `<subsystem>`).
 The driver bound it through the part's PCI modalias, on a hybrid platform where
 the integrated GPU drives the display and the part is a secondary, display-less
 device. On that configuration the part passed every other gate in this note, so
-the declared per-row features were reached on this platform exactly as recorded
-above.
+the features that were exercised were reached on this platform exactly as
+recorded above; the unexercised features stay `NOT_TESTED` on every platform
+available to the window.
 
 The matrix lists specific rows for other OEM subsystems of the same device and a
 wildcard row for the rest; this subsystem is covered by the wildcard, and the
@@ -364,7 +372,7 @@ alternate driver's repository as pull request **nvdriver/nvdriver#4568**
 RTX 3050 Ti Laptop GPU on the production GSP path*. It is a documentation pull
 request: one file under `docs/`, no code, no table or matrix row edited, no
 commit identity, branch name or snapshot of the alternate driver carried into
-this repository. The pull request is open and mergeable, with no checks
+this repository. `inspected`: the pull request is open and mergeable, with no checks
 configured on that path at the time of writing.
 
 The report's sections, and what each records:
@@ -400,7 +408,7 @@ The report's sections, and what each records:
 
 The report was submitted in two steps: the initial report, then an update that
 added the fault, codec and not-tested sections measured after the first
-submission, with the pull request's description refreshed in the same pass. Both
+submission, with the pull request's description refreshed in the same pass. `inspected`: both
 tips were verified against the remote reference after pushing; the commit
 identities and the branch are recorded only in the private window record, per
 the repository's rule that no alternate-driver commit, branch or snapshot lives

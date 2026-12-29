@@ -1,7 +1,7 @@
 # GA107M early-testing cell — P5.1a qualification-cell record
 
 **Date:** 2026-12-28 (all times in this note are UTC)
-**Engine head:** `c965baf64702b68f05d8232af3e7b3c2276bc700`
+**Engine head:** `c965baf64702b68f05d8232af3e7b3c2276bc700` (the head the note was opened at; later edits of this note land on later heads)
 **Cell class:** the GA107M early-testing cell of O-REV-11 (a 4 GiB laptop GPU run
 inside the disposable single-GPU guest)
 **Sprint:** P5.1a, tasks 1.1 to 1.5 (`openspec/changes/product-accelerator`)
