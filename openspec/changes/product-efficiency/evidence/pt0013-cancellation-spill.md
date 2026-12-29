@@ -70,6 +70,7 @@ device qualification.
 | `every_reduction_is_refused_as_a_fallback_and_identity_is_kept` | `product-efficiency-06` | Precision, layout, context and tensor-set candidates each return `IllegalFallback` with the exact `IllegalReduction`, leaving the policy undeclared; a completed run keeps every segment's precision and layout labels and the declared context through `identity_preserved`. |
 | `interleaved_sessions_keep_separate_plans_and_counters` | `product-efficiency-06` | Two runs sharing one ledger and sink keep separate run ids, completed bytes (300 vs 80), released and live counters; cancelling one stops only that run while the other still crosses its boundary and completes with its own 200 B, and the ledger settles at that run's 80 B GPU plus 120 B RAM. |
 | `payload_length_mismatch_rejects_and_releases` | `product-efficiency-06` | A payload one byte short rejects with `LengthMismatch`, releases the tier charge and records the reject. |
+| `spill_store_refuses_a_declared_length_mismatch` | `product-efficiency-06` | `SpillStore::spill` refuses three offered bytes against a declared four with `SpillError::LengthMismatch` before writing; the tier holds nothing and counts no spill. |
 
 These tests exercise the whole cancellation, spill, re-read and fallback path
 over a synthetic route and an in-memory spill sink. They prove the accounting
@@ -98,14 +99,22 @@ any real I/O or real run.
   `cargo clippy -D warnings`, release build):** `NOT_RUN` in this pass; the
   writer is forbidden to compile and the lead runs the gate battery. The new
   code and tests are `unverified` by the compiler until then.
+- **Slices index pin for `product-efficiency-06`:** `openspec/slices/requirement-tasks.jsonl`
+  records `spec_sha256` `fbfd4708...` while the current spec hashes
+  `9cd0d748d85afa967fb6287f4b5591003428084e9e058929133f65ebc2eef3d0`
+  (`inspected`). The pin predates this partition and is intentionally frozen
+  here; no gate enforces it and the slices index is not edited by this record.
 - **Independent audit:** not yet dispatched; the lead schedules it. No checkbox
   in `tasks.md` is ticked by this evidence record.
 
-## Local gate notes (`measured`)
+## Local gate notes
 
 - `python3 -B scripts/check-openspec-sync.py`: OK — 22 checked; sets, claims,
   route and traceability maps (`measured`).
 - `python3 -B -m unittest tests.test_prevention`: 24 tests OK (`measured`).
 - `python3 -B -m unittest tests.test_topology_hygiene`: 11 tests OK (`measured`).
-- `python3 -B -m unittest tests.test_citation_policy`: OK after this record was
-  added (`measured`).
+- Citation policy: this is the Rust integration test `tests/citation_policy.rs`,
+  not a Python module; `NOT_RUN` until the lead's Rust battery runs (`NOT_RUN`).
+- `tests/residency_route.rs` (all eleven integration tests, including the new
+  store length guard): `NOT_RUN` until the lead's Rust battery compiles and
+  runs them (`NOT_RUN`).

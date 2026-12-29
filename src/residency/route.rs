@@ -798,7 +798,9 @@ impl RouteRun {
 
     /// Move one spilled segment's bytes back from the spill tier to its home
     /// tier. The transfer is counted as re-read bytes on this run; the spill
-    /// entry is consumed. A failed restore leaves the entry in place.
+    /// entry is consumed. The entry's recorded length is reconciled against the
+    /// declared segment before the transfer, and a failed home-tier reservation
+    /// or sink failure also leaves the entry in place and counts nothing.
     pub fn reread(
         &mut self,
         ledger: &mut TierLedger,
@@ -830,28 +832,28 @@ impl RouteRun {
                 budget_bytes: ledger.budget(item.tier),
             });
         }
-        let data = sink
-            .reread(&item.id)
-            .map_err(|error| BudgetError::SpillIo {
-                segment: item.id.clone(),
-                detail: error.to_string(),
-            })?;
-        if data.len() as u64 != item.bytes {
+        let Some(spilled_len) = sink.spilled_len(&item.id) else {
+            return Err(BudgetError::NotSpilled {
+                segment: segment.to_owned(),
+            });
+        };
+        if spilled_len != item.bytes {
             return Err(BudgetError::SpillIo {
                 segment: item.id.clone(),
-                detail: "re-read length disagrees with the declared segment".to_owned(),
+                detail: "spill entry length disagrees with the declared segment".to_owned(),
             });
         }
         let spill_tier = match self.states[index].spill_tier {
             Some(spill_tier) => spill_tier,
             None => item.tier,
         };
-        if let Err(error) = ledger.reserve(item.tier, item.bytes) {
-            // Fail closed: the bytes go back onto the spill tier untouched.
-            let _ = sink.spill(&item.id, &data);
-            self.states[index].spill_tier = Some(spill_tier);
-            return Err(error);
-        }
+        let data = sink
+            .reread(&item.id)
+            .map_err(|error| BudgetError::SpillIo {
+                segment: item.id.clone(),
+                detail: error.to_string(),
+            })?;
+        ledger.reserve(item.tier, item.bytes)?;
         ledger.release(spill_tier, item.bytes);
         self.spill_stats.reread_bytes += item.bytes;
         self.spill_stats.reread_events += 1;
@@ -1022,7 +1024,7 @@ impl RouteRun {
                 self.states[victim_index].resident = Some(data);
                 return Err(error);
             }
-            match sink.spill(&item.id, &data) {
+            match sink.spill(&item.id, item.bytes, &data) {
                 Ok(written) => {
                     ledger.release(tier, item.bytes);
                     self.states[victim_index].spilled = true;
