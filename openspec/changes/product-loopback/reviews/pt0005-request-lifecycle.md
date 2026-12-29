@@ -38,3 +38,27 @@ No cargo test, battery or measurement ran at review (target dir held); the compi
 VERDICT: PASS
 
 FINDINGS: none in code; process — no PT-0005 review record exists on the branch, so land this section as a new file openspec/changes/product-loopback/reviews/pt0005-request-lifecycle.md on the claimed branch before the ledger records accept
+
+## Holder follow-up — first battery execution and one test-input fix (holder-authored, not the independent reviewer)
+
+The first battery at merge tip `780ef143b64c54ff88e6397dde359ce2bb3ccd2a` executed
+the suite for the first time. `the_second_graph_interleaves_a_b_a_without_crossing_state`
+failed at its `assert_ne!` non-vacuity guard (`tests/request_isolation.rs:73`): both
+per-input oracles for prompts `[1, 2, 3]` and `[9, 8, 7]` produced `[2]`, so the
+cross-contamination checks below the guard would have been vacuous. The guard did its
+job and the battery was correctly red.
+
+A probe over fourteen prompts on the same `MiniFile::small()` fixture showed the second
+graph is input-sensitive on this fixture (`[2] -> [2, 2, 2, 2]`, `[8] -> [8, 8, 8, 8]`,
+`[1, 2] -> []`): the defect was the test's prompt pair, not the executor or the fixture's
+embedding (unit vector per token). Holder changed the two prompt literals to `[2, 8, 2]`
+and `[8, 2, 8]`, whose oracles are `[2, 2, 2, 2]` and `[8, 8, 8, 8]` (the three-token
+shape is kept). The battery then caught a second test defect the review could not:
+the held-token asserts used `prompt + generated`, but cap-terminated generation
+samples its last token without feeding it back (`src/graph_state/session.rs`
+`run_generate`: `run_prefill` holds the prompt, each further sampled token is
+stepped only to score the next), so the KV holds `prompt + generated - 1`. Both
+asserts now state that contract with a comment. No other test line moved. The
+follow-up battery at the fixed tip is the suite record for the landed head; this section
+is holder-authored process record, and the independent verdict above still describes
+submission `1f2cf9b9534ddb9bfc7ef023948871e9100b0f8f`.
