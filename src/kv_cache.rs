@@ -348,11 +348,12 @@ impl KvVector {
 
     /// `sum(q[i] * values[start + i])` decoded one block at a time.
     fn dot(&self, start: usize, q: &[f32]) -> f32 {
-        if start % BLOCK == 0 && q.len().is_multiple_of(BLOCK) {
-            if let Storage::Q4_0(blocks) = &self.storage {
-                let first = start / BLOCK;
-                return q4_0_dot(&blocks[first..first + q.len() / BLOCK], q);
-            }
+        if start.is_multiple_of(BLOCK)
+            && q.len().is_multiple_of(BLOCK)
+            && let Storage::Q4_0(blocks) = &self.storage
+        {
+            let first = start / BLOCK;
+            return q4_0_dot(&blocks[first..first + q.len() / BLOCK], q);
         }
         let mut block = [0.0f32; BLOCK];
         let mut total = 0.0f32;
@@ -373,12 +374,13 @@ impl KvVector {
 
     /// `out[i] += weight * values[start + i]`, decoded one block at a time.
     fn add_scaled(&self, start: usize, weight: f32, out: &mut [f32]) {
-        if start % BLOCK == 0 && out.len().is_multiple_of(BLOCK) {
-            if let Storage::Q4_0(blocks) = &self.storage {
-                let first = start / BLOCK;
-                q4_0_add_scaled(&blocks[first..first + out.len() / BLOCK], weight, out);
-                return;
-            }
+        if start.is_multiple_of(BLOCK)
+            && out.len().is_multiple_of(BLOCK)
+            && let Storage::Q4_0(blocks) = &self.storage
+        {
+            let first = start / BLOCK;
+            q4_0_add_scaled(&blocks[first..first + out.len() / BLOCK], weight, out);
+            return;
         }
         let mut block = [0.0f32; BLOCK];
         let mut at = start;
