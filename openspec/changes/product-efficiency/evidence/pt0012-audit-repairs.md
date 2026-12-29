@@ -13,10 +13,10 @@ claim is made here.
 | F2 the evidence record claimed an oversized artifact is bypassed | The record now says the threshold is a declared artifact-size figure: no code compares the artifact against it, no bypass counter is reported, and an oversized artifact's ordinary-sized reads still fill and evict. |
 | F3 the spec closure rows still said NOT_RUN / RECORD for product-efficiency-04 and -05 | Both rows are PARTIAL with the implementation path, the wiring file, the evidence record and the review note named, and the remaining NOT_RUN work listed. No task row is ticked. |
 | F4 the review note said the two requirements were held | It says requirements touched, partially, and names what stays open in the evidence. The round-1 finding split is restated as R-01..R-04 code, R-05..R-10 carried as notes. |
-| F5 `src/residency.rs` was 527 lines against the 500 hard limit | Split into `src/residency/mod.rs` (467 lines) and `src/residency/reader.rs` (72 lines); the public surface is unchanged (`mod reader; pub use reader::CachedReader;`). The review note's scope names both paths. |
+| F5 `src/residency.rs` was 527 lines against the 500 hard limit | Split into `src/residency/mod.rs` (467 lines when split; 472 at the resubmission head) and `src/residency/reader.rs` (72 lines); the public surface is unchanged (`mod reader; pub use reader::CachedReader;`). The review note's scope names both paths. |
 | F6 the round count in the record did not match the review history | Round 1 REJECT, round 2 REJECT (narrow), round 3 PASS at `9844e6a`; the record and the review note agree. |
 
-`src/lib.rs` at 518 lines is pre-existing oversize debt this diff does not
+`src/lib.rs` at 518 lines when this record was written (532 at the resubmission head) is pre-existing oversize debt this diff does not
 touch; the size gate reports it as a warning, not a block, and its split is a
 separate follow-up.
 
