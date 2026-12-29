@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-29T21:23:49Z",
+ "generated": "2026-12-29T21:53:06Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -2673,7 +2673,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/admission.rs",
-      "sha256": "c71b02bda3f5cf40ac9cdc64d76b6e6b9a00f5fcb8dcc5867ac4a748a7c9f000",
+      "sha256": "e450f5a64a7d8be236b4b1cd43d576563ff26838521346f517bbe83ae071adf6",
       "lines": [
        1
       ]
@@ -2685,14 +2685,14 @@
     "sources": [
      {
       "path": "src/local_chat_api/exposure.rs",
-      "sha256": "0af33008c967b82ec362c8b7cf815a6a8dcda0a04f71724bc83c309b109269c5",
+      "sha256": "c54929afd4081ab639c4fd2820c7c7e03e05b5a1607571da6dfb50f19f7e52e1",
       "lines": [
        1
       ]
      },
      {
       "path": "src/local_chat_api/exposure_scope.rs",
-      "sha256": "c4c0066452c5d5cb9c6b1fbf4929310d37239984339afd9dc40d7053f9fe1c6c",
+      "sha256": "84d8c4778882b5e54cd7c6e4792115a93215e4965bf1e7394fa1d4bb586067a5",
       "lines": [
        1
       ]
@@ -2706,7 +2706,7 @@
     "sources": [
      {
       "path": "src/residency/mod.rs",
-      "sha256": "aeea437d92fd1a8e0fac4a7d85c3a76bcabbf774f9562a779fd88fb2b24962f6",
+      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
       "lines": [
        1
       ]
@@ -2725,7 +2725,7 @@
     "sources": [
      {
       "path": "src/residency/mod.rs",
-      "sha256": "aeea437d92fd1a8e0fac4a7d85c3a76bcabbf774f9562a779fd88fb2b24962f6",
+      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
       "lines": [
        1
       ]
@@ -2741,7 +2741,29 @@
    },
    "product-efficiency-06": {
     "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/residency/route.rs",
+      "sha256": "5d152184ff0e84b3b308f6144ad010dd607e7d4043ea54b659199536d02a47eb",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/residency/spill.rs",
+      "sha256": "d0f544b7b0ae4bd8d9a118f595e75deebc988db606495cc44ea953e79636bbf1",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/residency_route.rs",
+      "sha256": "d2f2a0cdd115fea24008aa4780dd60e620878fe32a49efdf9ca56ea9f156621c",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-efficiency-07": {
     "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
@@ -2762,7 +2784,7 @@
      },
      {
       "path": "src/residency/mod.rs",
-      "sha256": "aeea437d92fd1a8e0fac4a7d85c3a76bcabbf774f9562a779fd88fb2b24962f6",
+      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
       "lines": [
        1
       ]
@@ -2809,7 +2831,7 @@
      },
      {
       "path": "src/residency/mod.rs",
-      "sha256": "aeea437d92fd1a8e0fac4a7d85c3a76bcabbf774f9562a779fd88fb2b24962f6",
+      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
       "lines": [
        1
       ]
@@ -2856,7 +2878,7 @@
      },
      {
       "path": "src/residency/mod.rs",
-      "sha256": "aeea437d92fd1a8e0fac4a7d85c3a76bcabbf774f9562a779fd88fb2b24962f6",
+      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
       "lines": [
        1
       ]
@@ -2889,7 +2911,7 @@
      },
      {
       "path": "src/residency/mod.rs",
-      "sha256": "aeea437d92fd1a8e0fac4a7d85c3a76bcabbf774f9562a779fd88fb2b24962f6",
+      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
       "lines": [
        1
       ]
@@ -2922,7 +2944,7 @@
      },
      {
       "path": "src/residency/mod.rs",
-      "sha256": "aeea437d92fd1a8e0fac4a7d85c3a76bcabbf774f9562a779fd88fb2b24962f6",
+      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
       "lines": [
        1
       ]
@@ -2941,7 +2963,7 @@
     "sources": [
      {
       "path": "src/residency/mod.rs",
-      "sha256": "aeea437d92fd1a8e0fac4a7d85c3a76bcabbf774f9562a779fd88fb2b24962f6",
+      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
       "lines": [
        1
       ]
@@ -3210,7 +3232,7 @@
  },
  "summary": {
   "total": 261,
-  "proven": 145,
-  "unproven": 116
+  "proven": 146,
+  "unproven": 115
  }
 }

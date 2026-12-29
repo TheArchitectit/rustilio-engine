@@ -16,6 +16,8 @@ pub mod gather;
 mod gather_types;
 pub mod policy;
 mod reader;
+pub mod route;
+pub mod spill;
 
 pub use reader::CachedReader;
 
