@@ -271,11 +271,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.41
+## Latest alpha: v0.1.0-alpha.42
 
-Changed: Raise the local chat completion ceiling from 32 to 96 tokens, `measured`. The first endpoint generations on the laptop finished in 3 tokens and 235 seconds, about 78 seconds per token, so a 32-token budget clipped mid-answer and returned no usable text. The shared `MAX_NEW` ceiling is now 96, the error text and the budget-boundary case follow it, and a request can ask for 32 tokens with room above it to reach the model's own stop. The P5.1a driver-window record now names its three firmware bringup note ids as note ids instead of backticking them, which the provenance scanner read as abbreviated commit citations.
+Changed: Land P2.1 (PT-0004), the pinned local transport limits, and the first measured laptop endpoint answers. The limits manifest and corpus now pin every bound, route and status class to the source line that carries it, the suite binds each cited line to its token, and four independent-review rounds closed the pins that cited return statements, the evidence sentence that claimed coverage the suite did not have, and the ceiling correction reaching all seven records that restated it, including the `orev-ruling-bindings` id home. The QA record `docs/qa/2026-12-29-laptop-endpoint-generation.md` carries three greedy requests served on the laptop's GPU at a 32-token budget: the acceptance request stopped on its own in 3 tokens, the explain and primes requests were clipped by the budget after 599 and 557 seconds with about 17 to 78 seconds per completion token over the whole request, and the twelve primes came back exactly. P4.2a's entry evidence now names that number as the baseline the residency work has to move, with throughput, prefill/decode split and every cell budget still NOT_RUN.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.41`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.42`.
 
 ## Release history
 
