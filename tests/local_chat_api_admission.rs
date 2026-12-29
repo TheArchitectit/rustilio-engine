@@ -4,11 +4,11 @@
 //! and the next request succeeding after overload.
 
 use rustilio_engine::local_chat_api::admission::{
-    Admission, AdmissionLimits, Demand, Terms, DEEPSEEK_FLASH, FLASH_NEXT, FLASH_NEXT_ALT,
-    MAX_STREAM_BUFFER, SERIAL_RAM_BUDGET,
+    Admission, AdmissionLimits, DEEPSEEK_FLASH, Demand, FLASH_NEXT, FLASH_NEXT_ALT,
+    MAX_STREAM_BUFFER, SERIAL_RAM_BUDGET, Terms,
 };
-use std::sync::mpsc;
 use std::sync::Arc;
+use std::sync::mpsc;
 use std::time::Duration;
 
 /// One in-flight session, a bounded queue and a declared RAM budget.
@@ -38,7 +38,9 @@ fn a_request_inside_bounds_is_accepted_and_released() {
 fn overload_is_the_documented_retryable_queue_full_class() {
     let gate = Admission::new(limits(1, 0));
     let _held = gate.admit(&Demand::serial()).expect("first request fits");
-    let rejection = gate.admit(&Demand::serial()).expect_err("no slot and no queue");
+    let rejection = gate
+        .admit(&Demand::serial())
+        .expect_err("no slot and no queue");
     assert_eq!(rejection.status(), 429);
     assert_eq!(rejection.code(), "queue_full");
     assert!(rejection.retryable());
@@ -71,7 +73,9 @@ fn a_queued_request_is_admitted_when_the_slot_frees() {
     let worker = {
         let gate = Arc::clone(&gate);
         std::thread::spawn(move || {
-            let permit = gate.admit(&Demand::serial()).expect("queued request admitted");
+            let permit = gate
+                .admit(&Demand::serial())
+                .expect("queued request admitted");
             tx.send(permit.totals()).unwrap();
         })
     };
@@ -82,7 +86,9 @@ fn a_queued_request_is_admitted_when_the_slot_frees() {
         waited += 1;
     }
     drop(held);
-    let totals = rx.recv_timeout(Duration::from_secs(5)).expect("the queued request ran");
+    let totals = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("the queued request ran");
     assert!(totals[1] > 0);
     worker.join().unwrap();
     let counters = gate.counters();
@@ -138,7 +144,11 @@ fn demand_over_budget_names_the_tier_step_and_limiting_term() {
     assert_eq!(rejection.code(), "over_budget");
     assert!(rejection.message.contains("ram"));
     assert!(rejection.message.contains("prefill"));
-    assert!(rejection.message.contains("graph_state"), "{}", rejection.message);
+    assert!(
+        rejection.message.contains("graph_state"),
+        "{}",
+        rejection.message
+    );
     assert_eq!(gate.counters().rejected_over_budget, 1);
 }
 

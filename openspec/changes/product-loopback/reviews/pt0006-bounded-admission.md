@@ -93,3 +93,25 @@ FINDINGS: 1 HIGH (IPv6 scope mask widens admission, fails fd00::/8 test); 2 MEDI
 - Rust compile/test — NOT_RUN by design (no cargo/rustc this pass): compile-reasoning only, no error found.
 
 VERDICT: PASS (0)
+
+## Lead compile repairs, 2026-12-29 (post-merge)
+
+The pre-battery smoke compile at the merged head found the partition's writer code
+had never been compiled (writers are forbidden cargo). Five errors and one
+test-only trait gap were repaired at this commit, on top of merge
+`9d13363bcc07daefc8ea2b932cbef7217763dea8`:
+
+- `Rejection::retryable` constructor collided with the `retryable(&self)`
+  predicate (E0592); the constructor is now `retryable_error`.
+- `bind_exposed` missed the `created` field of `LoopbackChat` (E0063); it now
+  stamps the same unix-seconds clock as `bind_named`.
+- `ObservedInterfaces` is IPv4-typed; `udp_source` results are `IpAddr`, so the
+  lan/tailnet observation now matches IPv4 explicitly (a v6-only interface is
+  not representable, recorded as an open gap rather than widened).
+- `Permit` had no `Debug`, which the admission tests' `expect_err` requires;
+  a manual `Debug` prints only the held totals.
+
+Smoke at the merged head after the repairs: lib 149 passed; admission 8;
+exposure 8; models 1; request_isolation 4; request_lifecycle 4. The round-2
+PASS stands on logic; these repairs are type-correctness only, adjudicated
+here because the battery runs next.
