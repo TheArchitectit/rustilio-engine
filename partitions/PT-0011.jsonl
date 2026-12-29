@@ -1,1 +1,2 @@
 {"agent": "agent-pt0011-20261229", "claim": "5fd70ab6514f", "partition": "PT-0011", "scope_commit": "a1551f36dcc898f8a354301258d808a85d121104", "scope_sha256": "35b36d0ffc431fdc4a284f39c1fb3bcfc834fbb961dc316c0bc8aae617345a4a", "slice": "PT-0011", "ts": "2026-12-29T03:40:35Z", "type": "claim"}
+{"agent": "agent-pt0011-20261229", "claim": "5fd70ab6514f", "commit": "2e470889c00540c6c823a0d87aaf9bf4967c7d4f", "evidence": ["openspec/changes/product-efficiency/evidence/p42a-ram-tier.md"], "partition": "PT-0011", "slice": "PT-0011", "ts": "2026-12-29T03:46:28Z", "type": "submit"}
