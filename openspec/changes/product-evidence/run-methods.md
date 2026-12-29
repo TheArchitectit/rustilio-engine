@@ -94,4 +94,4 @@ preconditions. It is explicitly future work and nothing is built toward it.
 | Method | Record |
 | --- | --- |
 | Bare metal | owner record Section 13 of [decisions.md](decisions.md); C3 of the [safety envelope](safety-envelope.md) |
-| Disposable guest | the retired VFIO-only envelope text, preserved in Section 11's window amendment and this note |
+| Disposable guest | this note's Method B, and the pre-Section-13 C3 text in git history; Section 11 amends the VFIO line for one window and does not copy the guest method |

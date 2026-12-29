@@ -70,8 +70,9 @@ green.
   earlier disposable-guest requirement is retired). Bare-metal multi-GPU work
   stays forbidden, and no container, VM or passthrough guest is a run target.
   No other workload may share the cell.
-- [ ] **C4 — Stock driver identity.** The stock driver kind and version are
-  recorded from the running guest at window start and re-checked at handoff. A
+- [ ] **C4 — Stock driver identity.** The driver kind and version are
+  recorded from the running engine process at window start and re-checked at
+  handoff. A
   driver install, module load, unload or reset happens only inside the approved
   window; none is part of P0.2b.
 - [ ] **C5 — Source identity.** The upstream source identity is refreshed and
@@ -101,8 +102,9 @@ green.
   green. Rollback withdraws the note and leaves the host unchanged; the failure
   record survives.
 - [ ] **C12 — Post-run re-verification and host restore.** The source identity
-  and stock driver identity are re-checked after the run, the guest is disposed
-  of, and the host is returned to its pre-window state. A restore failure is a
+  and driver identity are re-checked after the run, and the host is returned to
+  its pre-window state (the engine process stopped; the driver binding may be
+  the one the next run needs, recorded as such). A restore failure is a
   finding, not a silent cleanup.
 
 The checklist is the safety prerequisite the owner ruling D-LI-05 names. Until
@@ -167,4 +169,6 @@ Amendment 2 (2026-12-29, owner record Section 13): the executor clause of C3
 is amended platform-wide. Device runs execute bare metal on the approved
 machine that owns exactly one GPU, with the display on the integrated GPU; no
 container, VM or passthrough guest is a run target. Every other C3 condition —
-one assigned GPU, approved dedicated hardware — holds unchanged.
+one assigned GPU, approved dedicated hardware — holds unchanged. C4 and C12
+are reworded to the running engine process so they are satisfiable by this
+executor; no other checklist item changes.
