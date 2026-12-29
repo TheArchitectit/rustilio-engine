@@ -1,8 +1,8 @@
 # PT-0005 evidence — request lifecycle and isolation (P2.2)
 
 - Work: request lifecycle and per-session isolation for the local chat API, landed on
-  this branch as `07bcfd1..1f2cf9b` (round-2 head; round-1 rejected on the `Stop` derive
-  blocker, closed at `1f2cf9b` by `#[derive(Clone, Copy, Debug, PartialEq, Eq)]` on
+  this branch as `07bcfd13f41533590c51fa618d819c6c03320713..1f2cf9b9534ddb9bfc7ef023948871e9100b0f8f` (round-2 head; round-1 rejected on the `Stop` derive
+  blocker, closed at `1f2cf9b9534ddb9bfc7ef023948871e9100b0f8f` by `#[derive(Clone, Copy, Debug, PartialEq, Eq)]` on
   `src/lib.rs:354`).
 - Independent review: `openspec/changes/product-loopback/reviews/pt0005-request-lifecycle.md`
   (PASS at `1f2cf9b9534ddb9bfc7ef023948871e9100b0f8f`; record landed at `8d711ee21244762ece7b56f03cb27d85637772f2`).

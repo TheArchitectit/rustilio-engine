@@ -534,8 +534,15 @@ impl LoopbackChat {
         let anthropic = anthropic::Route::of(req.url());
         if let Some(route) = models::Route::of(req.url()) {
             return Ok(match self.require_local(&req) {
-                Ok(()) => models::answer(route, req, self),
-                Err(err) => respond(req, err),
+                Ok(()) => {
+                    let outcome = models::answer(route, req, self);
+                    life.terminate(Terminal::from_outcome(&outcome));
+                    outcome
+                }
+                Err(err) => {
+                    life.terminate(Terminal::from_status(err.0));
+                    respond(req, err)
+                }
             });
         }
         let body = match self.read_body(&mut req, anthropic.is_some()) {

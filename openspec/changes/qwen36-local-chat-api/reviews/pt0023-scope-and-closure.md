@@ -43,3 +43,15 @@ by whatever battery records the landed head. No product-measurement or other
 cross-partition scope is adjudicated here.
 
 ## VERDICT: ACCEPT / FINDINGS: 2, both closed by holder repairs landed with this record
+
+## Note, 2026-12-29 (audit F-P23a)
+
+The claim ledger's PT-0023 release event (`refs/claims/ledger`,
+`partitions/PT-0023.jsonl`, released 2026-12-29T20:36:30Z) lists the rows 15-16
+`resource-accounting` `spec_sha256` refresh among the scope inputs "changed by
+the main-first merge onto v0.1.0-alpha.51". That refresh actually landed in the
+follow-up audit-fix commit `abba1fc9bd6a905b047891771c0cd03d4d8cd9c7`
+(its parent `dceb943ce30788e54f6165bd1009833921087f18` still carried
+`6a205134dd138fe81e83253ce4b0077d1589f78ed60e1c75c655e59b1a309f37`).
+The claim ledger is append-only, so the release reason stands as written and
+is corrected only here.
