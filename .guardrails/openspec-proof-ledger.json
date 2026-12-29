@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-29T17:28:05Z",
+ "generated": "2026-12-29T17:35:07Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -1952,7 +1952,7 @@
      },
      {
       "path": "tests/local_chat_api_models.rs",
-      "sha256": "1fd736913dbec7baf8a7439c9bf2014b85bd1a95b6fbceb767bd0b723764bfdf",
+      "sha256": "ec17002d302d5e00f006f947c5047a182720dda54e4664a3145e36d11e1d23f8",
       "lines": [
        40
       ]
