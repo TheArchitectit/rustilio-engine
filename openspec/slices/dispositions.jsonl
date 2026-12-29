@@ -4,3 +4,4 @@
 {"change": "product-efficiency", "disposition": "active", "note": "manifest-declared execution disposition, not execution approval"}
 {"change": "product-accelerator", "disposition": "active", "note": "manifest-declared execution disposition, not execution approval"}
 {"change": "product-release", "disposition": "active", "note": "manifest-declared execution disposition, not execution approval"}
+{"change": "minicpm5-packed-moe", "disposition": "active", "note": "manifest-declared execution disposition, not execution approval", "slice": "SL-0021"}
