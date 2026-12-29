@@ -159,7 +159,7 @@ had to hold before the boot could carry the alternate driver:
 `measured`, on the second restart:
 
 ```text
-nvidia_rs 0000:01:00.0: Rust PCI/DMA preparation complete; runtime engines armed for first open
+nvidia_rs <bdf>: Rust PCI/DMA preparation complete; runtime engines armed for first open
 nvidia_rs: /dev/nvidia-rsctl protocol 2 (runtime_engines=1)
 ```
 
@@ -270,7 +270,7 @@ and a kernel that does a correct elementwise add.
    ```
 
    ```text
-   NVRM: Xid (PCI:0000:01:00): 31, ..., channel 0x00000009, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC0 GPCCLIENT_T1_0 faulted @ 0x0_00001000. Fault is of type FAULT_PDE ACCESS_TYPE_VIRT_WRITE
+   NVRM: Xid (PCI:<bdf>): 31, ..., channel 0x00000009, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC0 GPCCLIENT_T1_0 faulted @ 0x0_00001000. Fault is of type FAULT_PDE ACCESS_TYPE_VIRT_WRITE
    nvidia_rs: ga10x: GSP-RM: RC triggered (engine, chid, type, fault address) 1 9 1f 1000
    ```
 
@@ -355,6 +355,61 @@ list of five required validation gates. This window is evidence for all five on
 the part's own board row: two probe paths, the CUDA chain, fault and
 concurrency, each declared feature per the table above, and the one platform
 and subsystem available. Nothing is written to any row by this note.
+
+### The field report submitted upstream
+
+The window's evidence was written up as a field report and opened against the
+alternate driver's repository as pull request **nvdriver/nvdriver#4568**
+(`https://github.com/nvdriver/nvdriver/pull/4568`), titled *field report for the
+RTX 3050 Ti Laptop GPU on the production GSP path*. It is a documentation pull
+request: one file under `docs/`, no code, no table or matrix row edited, no
+commit identity, branch name or snapshot of the alternate driver carried into
+this repository. The pull request is open and mergeable, with no checks
+configured on that path at the time of writing.
+
+The report's sections, and what each records:
+
+1. **Environment** — the part, the subsystem, the installed userspace release,
+   the host kernel, the bootloader and the module build; every host identifier
+   redacted.
+2. **Boot policy** — the exact configuration that makes the part boot the
+   alternate module (blacklists, refused installs, character-major alias and the
+   module's own options) and the initramfs finding: a rebuild that carries the
+   policy inside the boot image is what makes it hold, because the stock module
+   in the old image loads first.
+3. **Production GSP path** — the first open in 1.8 s with the full ga10x
+   sequence quoted from the log, and `nvidia-smi` reporting the part through the
+   driver.
+4. **CUDA** — the two runs this note records in Section 7, plus the control note
+   that an untyped foreign-function binding crashed at the launch call where a
+   direct C launcher of the identical program did not, so the crash is not filed
+   against the driver.
+5. **The diagnostic level-1 defect** — the teardown failure this note records in
+   Section 4, with the code path that produces `stage=91` and the meaning of the
+   `EIO` the open returns, and the boot-pack build control that excludes a
+   pack/release mismatch.
+6. **Fault, reset and concurrency** — the contained fault with its Xid line and
+   the process-scoped recovery, and the eight concurrent contexts.
+7. **The refused codec capability** — the `NV0080_CTRL_CMD_NVENC_GET_CAPS`
+   answer, with the control id and status quoted and the source file that names
+   it, recorded as a precise negative.
+8. **Not tested** — the declared features and variants the window could not
+   exercise, each with its reason.
+9. **Product-matrix note** — which of the five gates the evidence covers and the
+   statement that no row is edited by the report.
+
+The report was submitted in two steps: the initial report, then an update that
+added the fault, codec and not-tested sections measured after the first
+submission, with the pull request's description refreshed in the same pass. Both
+tips were verified against the remote reference after pushing; the commit
+identities and the branch are recorded only in the private window record, per
+the repository's rule that no alternate-driver commit, branch or snapshot lives
+in this tree.
+
+What the pull request does not claim, matching this note: no row status change,
+no gate tick, no parity statement against the stock driver (which was not
+loaded on the host during the window), no throughput or quality result, and no
+supportability statement beyond the measured slices it quotes.
 
 ## What this note does not claim
 
