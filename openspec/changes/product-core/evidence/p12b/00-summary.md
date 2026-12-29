@@ -1,13 +1,14 @@
-# P1.2b oracle and family seam — evidence record
+# P1.2b oracle and family seam - evidence record
 
 **Slice:** PT-0002 (slice SL-0006, tasks 1.2b.1, 1.2b.2, 1.2b.3), change
 `product-core`.
-**State:** DRAFT. This record is started by the records pass and is
-completed by the lead. It states what exists on branch
-`work/2026-12-28-pt-0002-1ccddf80bf71` at
-`082adceb03b4bda35da4e68cdef5a27cab600001`. A section added later names the
-head it ran at. The record states no result that is not in a file or a commit
-message on that branch.
+**State:** complete. The records pass started this file; the lead completed
+it on 2026-12-29 at the submission head of branch
+`work/2026-12-28-pt-0002-1ccddf80bf71`. The gate battery ran at `2d61f43`
+and is captured in `02-gates.txt`; the runtime-against-oracle comparison ran
+at `a89b452` and is captured in `01-oracle-run.txt`; the two commits after
+`2d61f43` add only those captures. The record states no result that is not
+in a file or a commit message on that branch.
 **Safety:** CPU only. One owned artifact is read, the Phase 1 artifact M-13,
 and only by the CPU oracle in a gated test that runs only when the local file
 is named. No GPU, driver, device or service is involved. No performance,
@@ -128,8 +129,8 @@ remaining difference. A one-pass diagnostic of the last session compared the
 token embedding row, the Q6_K decode and the per-layer hidden values of the two
 paths and found every one of them at or below about `1e-3` relative on case S-1;
 that diagnostic was not kept, so this record does not claim it as evidence. The
-declared basis for the tolerance — one activation element moves by at most
-`1/254` of its block's largest element — did not bound what 24 layers accumulate.
+declared basis for the tolerance - one activation element moves by at most
+`1/254` of its block's largest element - did not bound what 24 layers accumulate.
 
 No tolerance number is changed by this result and no case is relabelled. A
 failed qualification is recorded as one, and the graph requirement
@@ -170,18 +171,24 @@ Nothing in this section is a result.
 - **The text-to-token-ids path.** Not qualified.
 - **Any other model.** `NOT_RUN`. Task 1.2b.3 qualifies later models as their
   own phases start.
-- **Gate capture of this phase.** No `01-gates.txt` exists in this directory
-  at the time of this draft. The one battery result stated in a commit message
-  of this branch is for stage 0: at `f4ee9ca` the battery passed formatting,
-  both test builds and both test runs, and stopped at the lint gate with one
-  warning, which `458fc1c` then removed (message of `458fc1c`). The battery
-  results for the later stages are not recorded in this tree.
-- **Independent review of this phase.** No review record for P1.2b exists.
+- **Independent review of this phase.** Run on 2026-12-29: the first
+  submission was rejected on five records findings, all resolved by dated
+  entries at `6f8ac96`; the re-review returned ACCEPT. The review record is
+  the ledger note of this slice.
 
-## What the lead completes in this record
+## What the lead completed in this record
 
-- The battery result and the gate capture at the head that is submitted.
-- The result of the runtime-against-oracle comparison, when it is run, with
-  the tolerance pair of the declarations record.
-- The commit that corrects the dimension reading, when it lands.
-- The review record of this phase.
+- **The battery at the submitted head.** Run at `2d61f43`, 23 gates OK, the
+  two tracked debt FAILs (`proof-gate`, `completion-audit`), the
+  `product-loopback` strict warning, the documented NOT_RUNs, and
+  `id-inventory` stopped and then passed standalone; table and
+  classification in `02-gates.txt`.
+- **The comparison with its capture.** The measured FAIL of the section
+  above, re-run to capture the run: `01-oracle-run.txt`, 36 positions at six
+  cases, the largest logit naming the same token everywhere.
+- **The dimension reading.** Corrected in this branch at `6ad2c53`, named in
+  dated entries here and in the p12 record.
+- **The review.** Independent review on 2026-12-29; the first submission was
+  rejected on five records findings, all applied as dated entries at
+  `6f8ac96`; the re-review returned ACCEPT. The review record is the ledger
+  note of this slice.

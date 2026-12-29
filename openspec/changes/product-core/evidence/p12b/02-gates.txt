@@ -1,0 +1,63 @@
+# Gate battery at the submission head
+
+Head `2d61f43`, CPU test laptop, `scripts/run-aiggp-gates.sh`, the pinned
+AIGGP framework at `3990af58`. The table is the run's own summary, with the
+tool's ellipsis and dash glyphs written in ASCII.
+
+pattern-scan               OK       1030     gate-report: pattern-scan OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:3ff2dceef24a...)
+semantic-scan              OK       1030     gate-report: semantic-scan OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:4cfde4335cb1...)
+secret-scan                NOT_RUN  0        gitleaks pinned release not installed
+topology-hygiene           NOT_RUN  0        [topology] NOT_RUN: no topology deny-list configured (set TOPOLOGY_DENYLIST; docs/TOPOLOGY-HYGIENE.md) owner:@repository-maintainer
+silent-success             OK       3451     gate-report: silent-success OK - 3451 checked (subject sha256:5715a3181984..., standard sha256:2c84e6d7bea8...)
+regression                 OK       42       gate-report: regression OK - 42 checked (subject sha256:4f64a87ae16b..., standard sha256:ebf577eae7e8...)
+artifact-hygiene           OK       1030     gate-report: artifact-hygiene OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:e98b50c94f8e...)
+baseline-ownership         OK       3451     gate-report: baseline-ownership OK - 3451 checked (subject sha256:5715a3181984..., standard sha256:4fe057e7b058...)
+boundary                   OK       1030     gate-report: boundary OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:f10eb4b487ac...)
+charset                    OK       1030     gate-report: charset OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:fd5fb47ff632...)
+corruption                 OK       1030     gate-report: corruption OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:aba364ce1192...)
+encoding                   OK       1030     gate-report: encoding OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:f191ee90f927...)
+exec-bits                  OK       1030     gate-report: exec-bits OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:515c43b88461...)
+manifest-join              OK       1030     gate-report: manifest-join OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:3bfe6f020a1b...)
+version-truth              OK       1030     gate-report: version-truth OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:9dfe0f6c4b8a...)
+failure-registry           OK       1030     gate-report: failure-registry OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:ead3c2734e39...)
+negative-controls          OK       3451     gate-report: negative-controls OK - 3451 checked (subject sha256:5715a3181984..., standard sha256:9b95b7c145fe...)
+rules-check                OK       48       gate-report: rules-check OK - 48 checked (subject sha256:5715a3181984..., standard sha256:6c44b3726efb...)
+allowlist-health           OK       1        gate-report: allowlist-health OK - 1 checked; 0 allowlist entries; net +0 (budget +25) (subject sha256:1d7de3039d56..., standard sha256:e3b0c44298fc...)
+evidence-claim             OK       1030     gate-report: evidence-claim OK - 1030 checked; 1030 file(s) scanned; every mock/stub/deferred marker carries evidence (subject sha256:4f64a87ae16b..., s
+proof-gate                 FAIL     1030     gate-report: openspec-proof FAIL - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:e6cb17bb3abc...)
+proof-negative-control     OK       3        gate-report: proof negative control OK - 3 checked; canary, unproven refusal, hash-drift refusal (subject sha256:5715a3181984..., standard sha256:5b91e0
+traceability               OK       1030     gate-report: spec-traceability OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:6bd34a8b9828...)
+spec-state                 NOT_RUN  1030     spec-state: no published specs found at HEAD - an empty scan is a failure, not a pass
+spec-index                 OK       1030     gate-report: spec-index OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:870befbe2a07...)
+gap-scan                   OK       1030     gate-report: spec-gap-scan OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:f55b0f043753...)
+id-inventory               NOT_RUN  -        gate exited 143 without naming a reason
+checksums                  OK       1030     gate-report: checksums OK - 1030 checked (subject sha256:4f64a87ae16b..., standard sha256:056a79d56ca7...)
+completion-audit           FAIL     260      gate exited 1
+openspec-validate          FAIL     63       gate exited 1
+rust-warnings              OK       235      gate-report: rust-warnings OK - 235 checked (subject sha256:4f64a87ae16b..., standard sha256:8e82772745ab...)
+
+## What the red and not-run rows are
+
+- `proof-gate` FAIL and `completion-audit` FAIL are the two tracked debt gates
+  `ops/ci/GATES.md` names on the release line; the same two are red at the
+  release main this branch merged. The proof ledger here was rebuilt at this
+  head from the builder's own output and carries no hash drift; the 130
+  unproven requirements are the debt, not new failures.
+- `openspec-validate` FAIL is the `product-loopback` change's strict warning,
+  unchanged since the release line before this branch.
+- `secret-scan` and `topology-hygiene` are the documented NOT_RUN rows (no
+  gitleaks release installed; no topology deny-list configured).
+- `spec-state` is the documented NOT_RUN (specs are unpublished).
+- `id-inventory` reads NOT_RUN here because the gate's child was stopped
+  after five minutes: it scans the framework tree, and the language toolchain
+  installed there for the semantic-scan gate carried many packages the gate
+  asks the registry about. With that tree trimmed to the compiler package
+  only, the same gate passed from this head:
+
+      spec ID inventory: PASS (77 capabilities, 329 requirements)
+      gate-report: spec-id-inventory OK - 3451 checked (subject sha256:5715a3181984..., standard sha256:5241b81b1ef8...)
+
+## Captures beside this file
+
+- `01-oracle-run.txt` is the runtime-against-oracle comparison at `a89b452`,
+  the tree whose runtime sources this head still carries.
