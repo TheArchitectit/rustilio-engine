@@ -287,8 +287,8 @@ class LimitsManifestTest(unittest.TestCase):
 
     def test_named_constants_match_source(self):
         expected = {
-            "body_bytes": ("src/local_chat_api.rs", 30, "64 * 1024"),
-            "output_tokens": ("src/local_chat_api.rs", 31, "MAX_NEW: usize = 96"),
+            "body_bytes": ("src/local_chat_api.rs", 31, "64 * 1024"),
+            "output_tokens": ("src/local_chat_api.rs", 32, "MAX_NEW: usize = 96"),
         }
         for key, (relative, line, token) in expected.items():
             self.assertEqual(MANIFEST["bounds"][key]["source"], {"file": relative, "line": line})
@@ -364,7 +364,7 @@ class LimitsManifestTest(unittest.TestCase):
 
     def test_model_ids_match_the_source_constant(self):
         self.assertEqual([row["id"] for row in MANIFEST["model_ids"]], [CORPUS["model"]])
-        self.assertIn(MANIFEST["model_ids"][0]["id"], source_line("src/local_chat_api.rs", 28))
+        self.assertIn(MANIFEST["model_ids"][0]["id"], source_line("src/local_chat_api.rs", 29))
 
     def test_manifest_routes_cover_every_accepted_corpus_path(self):
         paths = {route["path"] for route in MANIFEST["routes"]}

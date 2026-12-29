@@ -98,12 +98,13 @@ fn the_reviewed_beyond_memory_packs_are_refused_before_allocation() {
             pack: Some(pack),
             ..Demand::serial()
         };
-        let rejection = gate.close(&demand).expect_err("beyond memory");
+        let rejection = gate.admit(&demand).expect_err("beyond memory");
         assert_eq!(rejection.status(), 400);
         assert_eq!(rejection.code(), "unsupported_pack");
         assert!(!rejection.retryable());
         assert!(rejection.message.contains(pack.id));
         assert_eq!(gate.counters().accepted, 0);
+        assert_eq!(gate.counters().rejected_unsupported_pack, 1);
     }
 }
 
@@ -117,10 +118,11 @@ fn an_unknown_demand_term_is_refused_not_guessed() {
         },
         ..Demand::serial()
     };
-    let rejection = gate.close(&demand).expect_err("unknown term");
+    let rejection = gate.admit(&demand).expect_err("unknown term");
     assert_eq!(rejection.status(), 400);
     assert_eq!(rejection.code(), "unknown_demand_term");
     assert!(!rejection.retryable());
+    assert_eq!(gate.counters().rejected_unknown_term, 1);
 }
 
 #[test]
@@ -131,12 +133,13 @@ fn demand_over_budget_names_the_tier_step_and_limiting_term() {
         ram: Terms::uniform(SERIAL_RAM_BUDGET),
         ..Demand::serial()
     };
-    let rejection = gate.close(&demand).expect_err("over budget");
+    let rejection = gate.admit(&demand).expect_err("over budget");
     assert_eq!(rejection.status(), 400);
     assert_eq!(rejection.code(), "over_budget");
     assert!(rejection.message.contains("ram"));
     assert!(rejection.message.contains("prefill"));
     assert!(rejection.message.contains("graph_state"), "{}", rejection.message);
+    assert_eq!(gate.counters().rejected_over_budget, 1);
 }
 
 #[test]
