@@ -4,3 +4,8 @@
 - [x] Keep the cumulative import and local regression gates separate from deployment.
 - [ ] Exercise the documented `serve-qwen36 <complete-gguf> <tokenizer.json>` whole-file CLI startup end to end on a complete digest-verified model file; until then it is an unexercised surface, not acceptance evidence.
 - [ ] Keep test doubles only for fail-closed, refusal, negative or error-boundary cases (D-REV-2); replace any double standing in for a success path with the real packed-model route.
+- [ ] Add a GET models route beside the chat route, answering before the body policy and behind the existing local-client guard.
+- [ ] List the bound model id with the OpenAI list object without opening a backend.
+- [ ] Answer one model by id and a stable model_not_found client error for anything else.
+- [ ] Refuse non-GET methods with method_not_allowed advertising Allow: GET.
+- [ ] Extend the loopback suite with the route matrix and a zero-backend assertion.
