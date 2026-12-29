@@ -51,7 +51,7 @@ Severity: **S1** blocks any product/parity claim; **S2** blocks one inventory ro
 - **Blocked decision:** none; this is local code + test.
 
 ### GAP-003 — Real EOS, token cap, output quality unproven (S1, measured; recorded-run history, not re-executed here)
-- **Location:** `docs/qwen36-local-stream.md:21`, `docs/qa/2026-12-22-qwen36-local-api.md:3`, `docs/parity/strata-v0.2.38.md:13` (INF-01), `src/local_chat_api.rs:27` (`MAX_NEW=96`, raised from 32 at `ec04189`), `:912` (context `1..=1024`).
+- **Location:** `docs/qwen36-local-stream.md:21`, `docs/qa/2026-12-22-qwen36-local-api.md:3`, `docs/parity/strata-v0.2.38.md:13` (INF-01), `src/local_chat_api.rs:27` (`MAX_NEW=96`, raised from 32 at `ec04189`), `:929` (context `1..=1024`).
 - **Observed impact:** every real loopback answer ends at `TokenLimit` (`Hello!`), not model EOS; EOS is exercised only by shared-loop fixtures (`tests/local_chat_api.rs:262,374`). Product output is ≤96 tokens into a ≤1024-position context (the observation below was written when the ceiling was 32), so there is no evaluated full answer, no real stop-on-EOS, and no output-quality gate. The prototype Qwen3.6-35B is a historical oracle; no owned graph has passed this gate.
 - **Owner / sprint:** model integration → P1 `.2 graph-state`.
 - **Fix / exit gate:** on the prototype or an owned graph, a real run reaches the model EOS with `finish_reason: stop`, plus 100% exact deterministic tokens/stops/EOS and finite logits against an independent same-artifact reference on a fixed corpus. Task/tool quality is scored separately under a predeclared tolerance. Exit: at least one real EOS emission with matching tokens/logits, or the cap is documented as a non-product slice.
@@ -92,7 +92,7 @@ Severity: **S1** blocks any product/parity claim; **S2** blocks one inventory ro
 - **Fix / exit gate:** keep as reference; no product claim. Exit: no SmolLM2 number presented as a target.
 
 ### GAP-009 — Service limits and lifecycle unproven (S2, inspected)
-- **Location:** `src/local_chat_api.rs:27` (≤96 new, raised from 32 at `ec04189`), `:912` (context 1..=1024), `:487` (64 KiB body), single serial handler (`docs/qwen36-local-api.md:18`); `docs/parity/strata-v0.2.38.md:19` (INF-07).
+- **Location:** `src/local_chat_api.rs:27` (≤96 new, raised from 32 at `ec04189`), `:929` (context 1..=1024), `:26` (64 KiB body), single serial handler (`docs/qwen36-local-api.md:18`); `docs/parity/strata-v0.2.38.md:19` (INF-07).
 - **Observed impact:** fixed loopback only, one synchronous request, no auth/remote/chunked bodies/overload/queue bounds; cancellation during CPU compute is not preempted (`docs/qwen36-local-stream.md:21`). No scheduling, slots, or recovery.
 - **Owner / sprint:** serving → P2 `.2 request-lifecycle`.
 - **Fix / exit gate:** declared limit policy plus queue/overload/cancellation behavior tested, or the slice is documented as non-product. Exit: INF-07 cases (overlap, isolation, bounds, recovery) either measured or explicitly out of scope.
