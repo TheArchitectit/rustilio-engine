@@ -82,9 +82,6 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
             }
             head.resident = Some(handle);
         }
-        eprintln!("probe head-resident={}", head.resident.is_some());
-        if false {
-        }
         Ok(head)
     }
 
