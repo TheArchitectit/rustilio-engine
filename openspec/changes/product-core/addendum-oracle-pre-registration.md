@@ -62,7 +62,10 @@ is not an edit of the existing text.
 - The oracle against the recorded reference: S-1 to S-6 match at every
   teacher-forced position. T-20 fails at 2 of its 57 positions.
 - The graph-state runtime against the oracle: not yet measured. No logit of the
-  runtime exists in this tree.
+  runtime exists in this tree. Correction, 2026-12-29: the comparison was run
+  at `488a516` and fails at all 36 compared positions; the captured run is
+  `openspec/changes/product-core/evidence/p12b/01-oracle-run.txt`, and
+  product-core-08 stays open on the measured failure.
 - The requirement is therefore open, and its closure row is unchanged. The
   recorded result of workload contract WC-03 is unchanged as well.
 
