@@ -64,9 +64,11 @@ green.
   the supervising role physically present, the power-cycle authority, the
   watchdog and the restart alert. Unsupervised, unattended or ad-hoc execution
   is refused.
-- [ ] **C3 — Single assigned GPU in a disposable guest.** Exactly one GPU is
-  assigned and the run is inside the isolated disposable guest on approved
-  dedicated hardware (VFIO-only). Bare-metal qualification work is forbidden.
+- [ ] **C3 — Single assigned GPU, executed bare metal.** Exactly one GPU is
+  assigned and the run executes bare metal on the approved machine that owns
+  it, with the display on the integrated GPU (owner record Section 13; the
+  earlier disposable-guest requirement is retired). Bare-metal multi-GPU work
+  stays forbidden, and no container, VM or passthrough guest is a run target.
   No other workload may share the cell.
 - [ ] **C4 — Stock driver identity.** The stock driver kind and version are
   recorded from the running guest at window start and re-checked at handoff. A
@@ -160,3 +162,9 @@ Amendment (2026-12-29): for the driver-support window of record Section 11,
 the single-GPU condition's VFIO-only and bare-metal lines are amended for
 that window only. The cell is opened bare-metal on its own hardware; every
 other condition holds unchanged. No later window inherits this amendment.
+
+Amendment 2 (2026-12-29, owner record Section 13): the executor clause of C3
+is amended platform-wide. Device runs execute bare metal on the approved
+machine that owns exactly one GPU, with the display on the integrated GPU; no
+container, VM or passthrough guest is a run target. Every other C3 condition —
+one assigned GPU, approved dedicated hardware — holds unchanged.

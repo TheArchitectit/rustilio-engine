@@ -3,8 +3,9 @@
 **Date:** 2026-12-29 (all times in this note are UTC)
 **Engine head:** the measurement record lands at the head this branch was cut
 from; the engine binary under test is identified by its own SHA-256 below
-**Cell class:** the GA107M early-testing cell of O-REV-11, run directly on the
-laptop that owns the GPU
+**Cell class:** the GA107M early-testing cell of O-REV-11, on the laptop that
+owns the GPU; every run in this note executed inside the cell's disposable
+guest (method B of `openspec/changes/product-evidence/run-methods.md`)
 **Sprint:** P5.1a and P6.1 operational read on the local chat endpoint
 
 > **Read this first.** This is a throughput and output-quality read from the
@@ -94,6 +95,57 @@ server ceiling and returned the same answers: the acceptance request stopped on
 its own, and the explain and primes requests again ended at `length` after 32
 tokens, because each request still asked for 32. The clip in both runs is the
 request's own budget, not the server ceiling.
+
+## Run 011 — a failed run, kept as a result
+
+`measured`. Run 011 booted the pinned image, staged the engine binary
+`d75236fdd976d32b854e8582fe4f13b92f51353394385083c7af759dbe84761a`, and
+stopped 2.4 s into the run: the serial log carries
+`error: this binary was built without CUDA; rebuild with --features cuda`, the
+chat API refuses the request the same way, and init panics with exit code 256
+(`Attempted to kill init`). The staged binary had been built without the
+`cuda,local-chat-api` features.
+
+The run is recorded as failed. It was not retried into green; the next run
+staged a correctly built binary and is a new run with its own identity.
+
+## Run 012 — the corrected build, bare endpoint on the early cell
+
+`measured`. The staged engine is
+`52903ae4be07260fe2df950d112d87169025314f356e801ad6bfb3fb16904104`
+(`--features cuda,local-chat-api`). The serial log carries the parity gate and,
+before the backend is created and the first weight is read:
+
+```text
+placement-plan: gpu_bytes=0 ram_cache_budget_bytes=3682886860 ssd_backing_bytes=0 artifact_bytes=1595361536 window_bytes=4194304 reject_threshold_bytes=3682886860
+```
+
+Requests ask for 64 completion tokens; the shared server ceiling is 1024.
+
+| Request | Status | Prompt tokens | Completion tokens | Seconds | Seconds per token | finish_reason |
+| --- | --- | --- | --- | --- | --- | --- |
+| acceptance | 200 | 30 | 3 | 147.997 | 49.332 | `stop` |
+| explain | 200 | 43 | 64 | 649.444 | 10.148 | `length` |
+| primes | 503 | 41 | — | 244.057 | — | `inference_failed` |
+
+The acceptance request returned exactly `CUDA endpoint ready` and stopped. The
+explain request reached the 64-token request budget mid-answer
+(`finish_reason: length`). The primes request failed with
+`503 inference_failed` after 244 s; the engine returned no completion. That is
+a failed request, recorded as the run's result.
+
+The residency counters after the explain request, printed by the server on its
+own stream:
+
+```text
+residency: scope=cumulative hits=608550 misses=50069 hit_bytes=164520928320 miss_bytes=20369299440 bytes_read=210004606976 fills=50069 evictions=0 used_bytes=281018368 budget_bytes=3682886860 window_bytes=4194304
+```
+
+Read with the engine's limitations: the counters are process-cumulative across
+requests in the run, occupancy stayed at about 268 MiB (well under the 3.4 GiB
+budget) with no evictions, and the physical bytes read exceed the logical miss
+bytes by the read-ahead tail. The numbers are a counter read, not a routing
+attribution.
 
 ## What this does not show
 

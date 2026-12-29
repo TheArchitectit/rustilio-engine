@@ -8,15 +8,15 @@
 ### Requirement: Device qualification follows recorded safety approval on a stock driver
 <!-- id: product-accelerator-14 -->
 
-A qualification run SHALL begin only after a recorded safety approval names the approved host, work window, power-cycle authority, watchdog, restart alert and the single-GPU VFIO-only disposable-guest envelope; it SHALL use the pre-provisioned stock vendor driver and SHALL NOT install, load, unload or reset a driver or device.
+A qualification run SHALL begin only after a recorded safety approval names the approved host, work window, power-cycle authority, watchdog, restart alert and the single-GPU bare-metal envelope; it SHALL use the pre-provisioned stock vendor driver and SHALL NOT install, load, unload or reset a driver or device.
 
 #### Scenario: Normal — approval recorded
 - **WHEN** host, window and power-cycle authority are recorded for the cell
 - **THEN** the run records identity and executes the stock fixture gate before any model or performance step
 
 #### Scenario: Failure — approval absent or envelope outside the safety approval
-- **WHEN** the approval, window or power-cycle authority is missing, or the run is not inside the approved single-GPU VFIO-only disposable guest
-- **THEN** the run stops before any GPU step, records NOT_RUN with the blocker, refuses bare-metal or multi-GPU execution, and leaves the host unchanged
+- **WHEN** the approval, window or power-cycle authority is missing, or the run is not single-GPU bare metal on the approved machine
+- **THEN** the run stops before any GPU step, records NOT_RUN with the blocker, refuses multi-GPU or guest execution, and leaves the host unchanged
 
 #### Closure
 
@@ -24,14 +24,14 @@ A qualification run SHALL begin only after a recorded safety approval names the 
 | --- | --- | --- | --- |
 | product-accelerator-14 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
 
-### Requirement: Device execution stays single-GPU inside a VFIO-only guest
+### Requirement: Device execution stays single-GPU and bare metal
 <!-- id: product-accelerator-05 -->
 
-Device execution SHALL be single-GPU only, inside a VFIO-only disposable guest on approved dedicated hardware, and bare-metal device work SHALL be forbidden.
+Device execution SHALL be single-GPU only, bare metal on the approved machine that owns the GPU, with the display on the integrated GPU, and multi-GPU device work SHALL be forbidden. No container, VM or passthrough guest is a run target; the owner record of `openspec/changes/product-evidence/decisions.md` Section 13 retires the earlier disposable-guest requirement.
 
 #### Scenario: Failure — approval absent or envelope outside the safety approval
-- **WHEN** the approval, window or power-cycle authority is missing, or the run is not inside the approved single-GPU VFIO-only disposable guest
-- **THEN** the run stops before any GPU step, records NOT_RUN with the blocker, refuses bare-metal or multi-GPU execution, and leaves the host unchanged
+- **WHEN** the approval, window or power-cycle authority is missing, or the run is not single-GPU bare metal on the approved machine
+- **THEN** the run stops before any GPU step, records NOT_RUN with the blocker, refuses multi-GPU or guest execution, and leaves the host unchanged
 
 ### Requirement: The stock fixture gate passes before any model step
 <!-- id: product-accelerator-06 -->
