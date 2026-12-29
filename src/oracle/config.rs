@@ -187,7 +187,7 @@ impl Config {
             ));
         }
         let rotary = self.rope_dimensions();
-        if rotary == 0 || rotary % 2 != 0 || rotary > self.head_dim_k() {
+        if rotary == 0 || !rotary.is_multiple_of(2) || rotary > self.head_dim_k() {
             return Err(format!(
                 "metadata key {ARCH}.rope.dimension_count: {rotary} rotary values over \
                  a head of {}",
