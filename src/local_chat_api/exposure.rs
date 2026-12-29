@@ -395,7 +395,9 @@ impl super::LoopbackChat {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_secs()),
             output_limit: None,
-            next: std::cell::Cell::new(0),
+            context: super::DEFAULT_CONTEXT,
+            busy: std::sync::atomic::AtomicBool::new(false),
+            next: std::sync::atomic::AtomicU64::new(0),
             admission: super::admission::Admission::new(super::admission::AdmissionLimits::serial()),
             demand: super::admission::Demand::serial(),
             exposure,

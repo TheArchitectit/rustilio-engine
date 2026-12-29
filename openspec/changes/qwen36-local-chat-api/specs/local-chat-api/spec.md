@@ -99,7 +99,7 @@ The loopback adapter SHALL accept chat JSON bodies up to the served context's to
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-local-chat-api-05 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0025; the context-bounded body and token budgets and the advertised context land through that partition |
+| qwen36-local-chat-api-05 | PARTIAL | `src/local_chat_api.rs`, `src/local_chat_api/serve.rs` (`body_limit`, `budget`, `context_refusal`), `src/local_chat_api/anthropic.rs`, `src/local_chat_api/models.rs` (`context_window`) | NOT_RUN - `tests/local_chat_api.rs::a_body_above_the_old_cap_within_the_context_is_accepted`, `::the_token_budget_closes_against_the_served_context`, `tests/support/qwen35_chat_budget.rs::listener_budgets_are_isolated_and_invalid_input_never_reaches_the_backend`, `tests/local_chat_api_models.rs::models_route_lists_the_running_model_without_a_backend`; written but not executed at a recorded head in PT-0025. Does NOT cover: a real >64 KiB prompt end to end; a real packed-model run |
 
 ### Requirement: Responsive control routes during inference
 <!-- id: qwen36-local-chat-api-06 -->
@@ -117,4 +117,4 @@ While one inference request is in flight, the loopback adapter SHALL still answe
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-local-chat-api-06 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0025; the worker-thread serving, the inference mutex and the retryable overload land through that partition |
+| qwen36-local-chat-api-06 | PARTIAL | `src/local_chat_api/serve.rs` (`serve_responsive`, `serve_until`, `inference_loop`), `src/local_chat_api.rs`, `src/local_chat_api/qwen35.rs` | NOT_RUN - `tests/local_chat_api_responsive.rs::control_answers_during_generation_and_concurrent_inference_is_retryable` (a control route answers during a held inference, the second inference is `429 capacity_contention`, the next request succeeds); written but not executed at a recorded head. Does NOT cover: a real generation over the wire |

@@ -171,23 +171,28 @@ pub struct Demand {
 
 impl Demand {
     /// The declared demand of the serial answer-only surface at its decode
-    /// step. Every figure is a labelled declared bound taken from a named
-    /// surface constant, not a measurement (product-measurement-12): weights
-    /// 0 (the prepared model is committed at startup, not per request);
-    /// graph_state 1 MiB (the 1024-position session ceiling); scratch 64 KiB
-    /// (the MAX_BODY bound); read_ahead 4 MiB (DEFAULT_WINDOW_BYTES);
-    /// outputs 64 KiB (the 96-token MAX_NEW ceiling at a declared per-token
-    /// bound).
+    /// step, at the default CPU context. Every figure is a labelled declared
+    /// bound taken from a named surface constant, not a measurement
+    /// (product-measurement-12).
     pub fn serial() -> Self {
+        Self::for_context(super::DEFAULT_CONTEXT)
+    }
+
+    /// The declared demand for a listener whose served context is `context`
+    /// positions: weights 0 (the prepared model is committed at startup, not
+    /// per request); graph_state 1 KiB per position; scratch and outputs the
+    /// context-derived body and output bounds (context × MAX_TOKEN_BYTES);
+    /// read_ahead 4 MiB (DEFAULT_WINDOW_BYTES). Every term is a declared bound.
+    pub fn for_context(context: usize) -> Self {
         Self {
             step: "decode",
             gpu: Terms::uniform(0),
             ram: Terms {
                 weights: Some(0),
-                graph_state: Some(1 << 20),
-                scratch: Some(64 * 1024),
+                graph_state: Some((context << 10) as u64),
+                scratch: Some((context * super::MAX_TOKEN_BYTES) as u64),
                 read_ahead: Some(4 << 20),
-                outputs: Some(64 * 1024),
+                outputs: Some((context * super::MAX_TOKEN_BYTES) as u64),
             },
             ssd: Terms::uniform(0),
             pack: None,
@@ -268,8 +273,9 @@ pub struct AdmissionLimits {
     pub budget: [u64; 3],
 }
 
-/// The per-stream buffer bound of the serial surface: the 64 KiB body bound
-/// (MAX_BODY, `src/local_chat_api.rs`).
+/// The per-stream buffer bound of the serial surface: a declared ceiling on
+/// the generated text one stream may hold, independent of the request body
+/// bound (which is now derived from the served context).
 pub const MAX_STREAM_BUFFER: usize = 64 * 1024;
 
 /// The declared RAM budget of the serial answer-only surface: a labelled

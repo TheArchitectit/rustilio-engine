@@ -287,8 +287,8 @@ class LimitsManifestTest(unittest.TestCase):
 
     def test_named_constants_match_source(self):
         expected = {
-            "body_bytes": ("src/local_chat_api.rs", 31, "64 * 1024"),
-            "output_tokens": ("src/local_chat_api.rs", 32, "MAX_NEW: usize = 96"),
+            "body_bytes": ("src/local_chat_api.rs", 39, "MAX_TOKEN_BYTES: usize = 256"),
+            "output_tokens": ("src/local_chat_api.rs", 42, "DEFAULT_CONTEXT: usize = 1024"),
         }
         for key, (relative, line, token) in expected.items():
             self.assertEqual(MANIFEST["bounds"][key]["source"], {"file": relative, "line": line})
@@ -311,11 +311,11 @@ class LimitsManifestTest(unittest.TestCase):
 
     def test_every_documented_value_matches_the_doc_line(self):
         doc_expectations = {
-            ("bounds", "body_bytes"): "64 KiB",
+            ("bounds", "body_bytes"): "token capacity",
             ("bounds", "context_positions"): "1 to 1024",
             ("bounds", "context_default"): "default is 128",
             ("http", "bind"): "127.0.0.1",
-            ("http", "request_framing"): "64 KiB",
+            ("http", "request_framing"): "Content-Length",
         }
         for (group, key), token in doc_expectations.items():
             doc = MANIFEST[group][key]["doc"]
@@ -340,7 +340,7 @@ class LimitsManifestTest(unittest.TestCase):
                 # which is declared once at anthropic.rs:115.
                 self.assertEqual(row["status"], 400, row["code"])
                 self.assertIn("invalid(", region, row["code"])
-                self.assertIn("error(400", source_line("src/local_chat_api/anthropic.rs", 115), row["code"])
+                self.assertIn("error(400", source_line("src/local_chat_api/anthropic.rs", 116), row["code"])
 
     def test_status_classes_agree_with_the_shared_rules(self):
         for row in MANIFEST["status_classes"]:
@@ -358,13 +358,16 @@ class LimitsManifestTest(unittest.TestCase):
             for stale in conflict["stale_records"]:
                 self.assertIn(str(stale["value"]), source_line(stale["file"], stale["line"]), conflict["field"])
 
-    def test_serial_surface_declares_no_retryable_rejection(self):
-        self.assertEqual(MANIFEST["retryable"]["codes"], [])
-        self.assertFalse(any(row["retryable"] for row in MANIFEST["status_classes"]))
+    def test_serial_surface_declares_only_the_worker_overload_retryable(self):
+        self.assertEqual(MANIFEST["retryable"]["codes"], ["capacity_contention"])
+        self.assertEqual(
+            [row["code"] for row in MANIFEST["status_classes"] if row["retryable"]],
+            ["capacity_contention"],
+        )
 
     def test_model_ids_match_the_source_constant(self):
         self.assertEqual([row["id"] for row in MANIFEST["model_ids"]], [CORPUS["model"]])
-        self.assertIn(MANIFEST["model_ids"][0]["id"], source_line("src/local_chat_api.rs", 29))
+        self.assertIn(MANIFEST["model_ids"][0]["id"], source_line(MANIFEST["model_ids"][0]["source"]["file"], MANIFEST["model_ids"][0]["source"]["line"]))
 
     def test_manifest_routes_cover_every_accepted_corpus_path(self):
         paths = {route["path"] for route in MANIFEST["routes"]}

@@ -61,6 +61,8 @@ fn models_route_lists_the_running_model_without_a_backend() {
     assert_eq!(data.len(), 1);
     assert_eq!(data[0]["id"], BOUND);
     assert_eq!(data[0]["object"], "model");
+    // The listing advertises the served context the budgets close against.
+    assert_eq!(data[0]["context_window"], 1024);
     let created = data[0]["created"].as_u64().unwrap();
     assert!(created > 0);
 
@@ -68,6 +70,7 @@ fn models_route_lists_the_running_model_without_a_backend() {
     assert_eq!(status, 200);
     assert_eq!(one["id"], BOUND);
     assert_eq!(one["object"], "model");
+    assert_eq!(one["context_window"], 1024);
     assert_eq!(one["created"], created);
 
     let (status, _, missing) = send("GET", "/v1/models/not-loaded", "");

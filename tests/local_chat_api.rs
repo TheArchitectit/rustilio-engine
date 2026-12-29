@@ -173,7 +173,7 @@ fn loopback_chat_has_structured_stops_usage_and_errors() {
         (
             "POST",
             PATH,
-            "x".repeat(65537),
+            "x".repeat(262_145),
             "",
             413,
             "request_too_large",
@@ -772,7 +772,9 @@ fn anthropic_text_json_and_pure_count_use_the_same_typed_input() {
     assert_eq!(status, 200);
     assert_eq!(body, json!({"input_tokens":2}));
     assert_eq!(backend.completions.get(), 1);
-    assert_eq!(backend.counts.get(), 1);
+    // The messages route counts the prompt once to close its context budget;
+    // the pure count route counts it again.
+    assert_eq!(backend.counts.get(), 2);
     let blank = AnthropicFixture::new(Mode::ImmediateEos, None);
     let (_, _, end) = send(MESSAGES_PATH, &anthropic_input(false, 1), &blank);
     assert_eq!(end["stop_reason"], "end_turn");
@@ -792,7 +794,6 @@ fn anthropic_rejects_unsupported_input_with_its_error_envelope() {
     let mut cases = Vec::new();
     for (field, value, code) in [
         ("model", json!("other"), "model_not_found"),
-        ("max_tokens", json!(97), "invalid_token_budget"),
         ("max_tokens", json!(0), "invalid_token_budget"),
         (
             "thinking",
@@ -891,7 +892,7 @@ fn anthropic_rejects_unsupported_input_with_its_error_envelope() {
         (
             "POST",
             MESSAGES_PATH,
-            "z".repeat(65537),
+            "z".repeat(262_145),
             VERSION,
             413,
             "request_too_large",
@@ -1066,7 +1067,99 @@ fn official_anthropic_sdk_reads_messages_count_and_failures() {
         ]
     );
     assert_eq!(backend.completions.get(), 2);
-    assert_eq!(backend.counts.get(), 4);
+    // Each Messages route may count the prompt once to close its context budget,
+    // in addition to the count route: a lower bound, not an exact figure.
+    assert!(backend.counts.get() >= 4);
+}
+
+/// A backend that reports a fixed prompt length and records the budget it is
+/// given, so the context-bounded body and token budget can be tested without a
+/// real model.
+struct Sized {
+    prompt: usize,
+    seen: Cell<usize>,
+}
+impl ChatBackend for Sized {
+    fn count_prompt(&self, _: &[ChatMessage<'_>]) -> Result<usize, Failure> {
+        Ok(self.prompt)
+    }
+    fn complete(&self, _: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
+        self.seen.set(max_new);
+        Ok(Answer {
+            text: "Hello".to_string(),
+            prompt_tokens: self.prompt,
+            completion_tokens: 1,
+            stop: Stop::Eos,
+        })
+    }
+}
+
+#[test]
+fn a_body_above_the_old_cap_within_the_context_is_accepted() {
+    // The default listener declares 1024 positions, so its body bound is
+    // 1024 * 256 = 262144 bytes; a body above the old 64 KiB cap fits.
+    let server = LoopbackChat::bind(0).unwrap();
+    let backend = Sized {
+        prompt: 2,
+        seen: Cell::new(0),
+    };
+    let payload = json!({
+        "model": MODEL_ID,
+        "messages": [{"role": "user", "content": "a".repeat(70 * 1024)}],
+        "max_completion_tokens": 4,
+    })
+    .to_string();
+    assert!(payload.len() > 64 * 1024);
+    let port = server.port();
+    let (status, _, got) = wire::roundtrip(
+        &server,
+        &backend,
+        wire::request("POST", PATH, port, &payload, ""),
+    );
+    assert_eq!(status, 200, "{got}");
+    assert_eq!(got["choices"][0]["message"]["content"], "Hello");
+    assert_eq!(backend.seen.get(), 4);
+}
+
+#[test]
+fn the_token_budget_closes_against_the_served_context() {
+    let server = LoopbackChat::bind(0).unwrap();
+    let port = server.port();
+    // No explicit budget: the whole remaining context (1024 - 2 = 1022) runs.
+    let default = Sized {
+        prompt: 2,
+        seen: Cell::new(0),
+    };
+    let budget_free =
+        json!({"model":MODEL_ID,"messages":[{"role":"user","content":"ok"}],"stream":false})
+            .to_string();
+    let (status, _, got) = wire::roundtrip(
+        &server,
+        &default,
+        wire::request("POST", PATH, port, &budget_free, ""),
+    );
+    assert_eq!(status, 200, "{got}");
+    assert_eq!(default.seen.get(), 1022);
+    // A budget beyond the remaining context is refused, naming the context.
+    let beyond = Sized {
+        prompt: 1020,
+        seen: Cell::new(0),
+    };
+    let (status, _, got) = wire::roundtrip(
+        &server,
+        &beyond,
+        wire::request("POST", PATH, port, &body("ok", 10).to_string(), ""),
+    );
+    assert_eq!(status, 400, "{got}");
+    assert_eq!(got["error"]["code"], "context_length_exceeded");
+    assert!(
+        got["error"]["message"]
+            .as_str()
+            .unwrap_or("")
+            .contains("1024"),
+        "the refusal names the served context: {got}"
+    );
+    assert_eq!(beyond.seen.get(), 0);
 }
 
 #[cfg(feature = "cuda")]

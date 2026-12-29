@@ -147,12 +147,12 @@
     {
       "id": "TC-07",
       "family": "openai",
-      "title": "Body over the 64 KiB bound",
+      "title": "Body over the served-context bound",
       "request": {
         "method": "POST",
         "path": "/v1/chat/completions",
         "budget": 1,
-        "body_bytes": 65537
+        "body_bytes": 262145
       },
       "outcome": {
         "kind": "rejected",
@@ -167,11 +167,11 @@
     {
       "id": "TC-08",
       "family": "openai",
-      "title": "Budget outside 1 to 96",
+      "title": "Non-positive budget",
       "request": {
         "method": "POST",
         "path": "/v1/chat/completions",
-        "budget": 97
+        "budget": 0
       },
       "outcome": {
         "kind": "rejected",

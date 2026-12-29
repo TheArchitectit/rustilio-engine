@@ -1,7 +1,7 @@
 // spec: qwen36-anthropic-local-messages-01
 //! Plain-text Anthropic Messages over the shared local chat transport.
 use super::{
-    ChatBackend, ChatMessage, EventWriter, JsonResponse, MAX_NEW, Request, ServeOutcome, Stop,
+    ChatBackend, ChatMessage, EventWriter, JsonResponse, Request, ServeOutcome, Stop,
     StreamAnswer, StreamFailure, drive_stream, error, failed, finish_reason, one_header, respond,
     respond_with_id,
 };
@@ -90,7 +90,8 @@ impl Text {
 struct Dialog {
     system: Option<String>,
     turns: Vec<(Role, String)>,
-    max_tokens: usize,
+    /// The requested budget, if any; `None` runs the remaining context.
+    max_tokens: Option<usize>,
     stream: bool,
 }
 
@@ -169,18 +170,16 @@ fn read(
             "The requested model is not loaded.",
         ));
     }
-    let limit = server.output_limit.unwrap_or(MAX_NEW);
     let max_tokens = match route {
-        Route::Messages => input
-            .max_tokens
-            .or(server.output_limit)
-            .filter(|n| (1..=limit).contains(n))
-            .ok_or_else(|| {
-                invalid(
+        Route::Messages => match input.max_tokens {
+            Some(0) => {
+                return Err(invalid(
                     "invalid_token_budget",
-                    &format!("Set max_tokens to a positive integer no greater than {limit}."),
-                )
-            })?,
+                    "Set max_tokens to a positive integer; the context bound is applied after the prompt is counted.",
+                ));
+            }
+            other => other,
+        },
         Route::Count
             if input.max_tokens.is_some()
                 || input.stream.is_some()
@@ -191,7 +190,7 @@ fn read(
                 "Token counting only accepts model, text messages, system, and disabled thinking.",
             ));
         }
-        Route::Count => 0,
+        Route::Count => None,
     };
     if input.temperature.is_some_and(|t| t != 0.) {
         return Err(invalid(
@@ -304,6 +303,13 @@ pub(super) fn serve(
             }
         };
     }
+    let max_tokens = match server.budget(backend, &typed, dialog.max_tokens) {
+        Ok(max_tokens) => max_tokens,
+        Err(response) => {
+            life.terminate(super::Terminal::from_status(response.0));
+            return respond_error(req, response, stamp);
+        }
+    };
     let id = format!("msg_{stamp}");
     if dialog.stream {
         let prompt_tokens = match backend.count_prompt(&typed) {
@@ -315,14 +321,14 @@ pub(super) fn serve(
             }
         };
         let mut wire = MessagesStream::new(req, id, prompt_tokens, model);
-        let result = drive_stream(backend, &typed, dialog.max_tokens, |text| {
+        let result = drive_stream(backend, &typed, max_tokens, |text| {
             wire.content(text)
         });
         let outcome = wire.end(stamp, result);
         life.terminate(super::Terminal::from_outcome(&outcome));
         return outcome;
     }
-    match backend.complete(&typed, dialog.max_tokens) {
+    match backend.complete(&typed, max_tokens) {
         Ok(answer) => {
             let blocks = if answer.text.is_empty() {
                 json!([])

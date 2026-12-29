@@ -146,40 +146,49 @@ pub fn serve_verified_qwen35(
     }
     let max_context = settings.context;
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
-    let tokenizer = QwenTokenizer::load(tokenizer)?;
-    let mut pack = open()?;
-    let mut prefix = Vec::new();
-    (&mut pack)
-        .take(MAX_HEADER_BYTES as u64)
-        .read_to_end(&mut prefix)
-        .map_err(input)?;
-    let index = Index::parse_prefix(&prefix, PACK_SIZE)?;
-    ChatTemplate::bind(&index)?;
-    // The declared plan is emitted from the header index, before the backend
-    // exists and before the first weight byte is read.
-    let cache = Rc::new(RefCell::new(RangeCache::from_env()));
-    let artifact_bytes = index.tensors.values().map(|t| t.nbytes()).sum();
-    println!(
-        "{}",
-        TierPlan::for_run(artifact_bytes, &cache.borrow()).line()
-    );
-    let gpu = Cuda::new(device)?;
-    let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, settings.kv, cache)?;
-    let backend = Qwen35Answer {
-        model: &model,
-        tokenizer: &tokenizer,
-    };
+    let tokenizer_path = tokenizer.to_path_buf();
     let server = LoopbackChat::bind_qwen35(port, settings).map_err(input)?;
-    println!(
-        "Qwen3.8 context: {max_context}; output ceiling: {}",
-        settings.max_new
-    );
-    println!("Qwen3.8 KV cache: {} (32-value blocks)", settings.kv.name());
     println!(
         "Qwen3.8 CUDA chat ready: http://127.0.0.1:{}/v1/chat/completions",
         server.port()
     );
-    loop {
-        server.serve_one(&backend).map_err(input)?;
-    }
+    // The prepared model owns `Rc`/`RefCell` state and is not `Send`, so it is
+    // built and held entirely inside the inference worker thread; only the
+    // `Send` pack opener crosses the thread boundary.
+    super::serve::serve_responsive(&server, move |server, requests| {
+        fn setup(error: Error) -> std::io::Error {
+            std::io::Error::other(format!("Qwen3.8 local chat setup: {error:?}"))
+        }
+        let tokenizer = QwenTokenizer::load(&tokenizer_path).map_err(setup)?;
+        let mut pack = open().map_err(setup)?;
+        let mut prefix = Vec::new();
+        (&mut pack)
+            .take(MAX_HEADER_BYTES as u64)
+            .read_to_end(&mut prefix)?;
+        let index = Index::parse_prefix(&prefix, PACK_SIZE).map_err(setup)?;
+        ChatTemplate::bind(&index).map_err(setup)?;
+        // The declared plan is emitted from the header index, before the backend
+        // exists and before the first weight byte is read.
+        let cache = Rc::new(RefCell::new(RangeCache::from_env()));
+        let artifact_bytes = index.tensors.values().map(|t| t.nbytes()).sum();
+        println!(
+            "{}",
+            TierPlan::for_run(artifact_bytes, &cache.borrow()).line()
+        );
+        let gpu = Cuda::new(device).map_err(setup)?;
+        let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, settings.kv, cache)
+            .map_err(setup)?;
+        let backend = Qwen35Answer {
+            model: &model,
+            tokenizer: &tokenizer,
+        };
+        println!(
+            "Qwen3.8 context: {max_context}; output ceiling: {}",
+            settings.max_new
+        );
+        println!("Qwen3.8 KV cache: {} (32-value blocks)", settings.kv.name());
+        super::serve::inference_loop(server, &backend, requests);
+        Ok(())
+    })
+    .map_err(input)
 }

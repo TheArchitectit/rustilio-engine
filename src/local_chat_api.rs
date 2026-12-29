@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use std::{
     io::{self, Read, Seek, Write},
     net::{Ipv4Addr, SocketAddrV4, TcpListener},
+    sync::atomic::{AtomicBool, AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
@@ -23,17 +24,25 @@ pub mod exposure_scope;
 mod lifecycle;
 mod minicpm5;
 mod models;
+mod serve;
 #[cfg(feature = "cuda")]
 mod qwen35;
 pub use lifecycle::{Lifecycle, Phase, Terminal};
 pub use minicpm5::{MINICPM5_MODEL_ID, MiniCpm5Answer, serve_verified_minicpm5};
+pub use serve::{inference_loop, serve_responsive, serve_until};
 #[cfg(feature = "cuda")]
 pub use qwen35::{QWEN35_MODEL_ID, Qwen35Answer, serve_verified_qwen35};
 
 pub const MODEL_ID: &str = "qwen3.6-35b-a3b";
 const CHAT_PATH: &str = "/v1/chat/completions";
-const MAX_BODY: usize = 64 * 1024;
-const MAX_NEW: usize = 96;
+/// Declared upper bound, in bytes, of the source text one token can cover for
+/// the pinned byte-level BPE vocabularies. The accepted body bound is derived
+/// from the served context with this factor: it bounds the buffer before
+/// allocation, it is not a measurement of any tokenizer.
+const MAX_TOKEN_BYTES: usize = 256;
+/// The served context of a listener that does not declare one (the CPU
+/// answer-only ceiling); a CUDA listener sets its own from the settings.
+const DEFAULT_CONTEXT: usize = 1024;
 const ANSWER: ChatOptions = ChatOptions {
     enable_thinking: false,
     preserve_thinking: false,
@@ -45,7 +54,11 @@ pub struct LoopbackChat {
     model: &'static str,
     created: u64,
     output_limit: Option<usize>,
-    next: std::cell::Cell<u64>,
+    /// Served context in tokens; the body and output budgets close against it.
+    context: usize,
+    /// True while the one inference worker is serving a request.
+    busy: AtomicBool,
+    next: AtomicU64,
     admission: admission::Admission,
     demand: admission::Demand,
     exposure: exposure::Exposure,
@@ -517,16 +530,25 @@ impl LoopbackChat {
             model,
             created,
             output_limit: None,
-            next: std::cell::Cell::new(0),
+            context: DEFAULT_CONTEXT,
+            busy: AtomicBool::new(false),
+            next: AtomicU64::new(0),
             admission: admission::Admission::new(admission::AdmissionLimits::serial()),
             demand: admission::Demand::serial(),
             exposure: exposure::Exposure::loopback(),
         })
     }
+    /// Declare the served context the budgets close against.
+    pub fn with_context(mut self, context: usize) -> Self {
+        self.context = context;
+        self
+    }
     #[cfg(feature = "cuda")]
     pub fn bind_qwen35(port: u16, settings: Settings) -> io::Result<Self> {
         let mut server = Self::bind_named(port, QWEN35_MODEL_ID)?;
         server.output_limit = Some(settings.max_new);
+        server.context = settings.context;
+        server.demand = admission::Demand::for_context(settings.context);
         Ok(server)
     }
     pub fn bind_minicpm5(port: u16, max_new: usize) -> io::Result<Self> {
@@ -553,20 +575,21 @@ impl LoopbackChat {
         Ok((outcome, terminal))
     }
     fn serve(&self, life: &mut Lifecycle, backend: &impl ChatBackend) -> io::Result<ServeOutcome> {
-        let mut req = self.server.recv()?;
+        let req = self.server.recv()?;
+        self.serve_request(life, backend, req)
+    }
+
+    /// The inference worker's per-request path. `serve` receives one request
+    /// and calls this; the worker thread calls it for each forwarded request.
+    fn serve_request(
+        &self,
+        life: &mut Lifecycle,
+        backend: &impl ChatBackend,
+        mut req: Request,
+    ) -> io::Result<ServeOutcome> {
         let anthropic = anthropic::Route::of(req.url());
-        if let Some(route) = models::Route::of(req.url()) {
-            return Ok(match self.require_local(&req) {
-                Ok(()) => {
-                    let outcome = models::answer(route, req, self);
-                    life.terminate(Terminal::from_outcome(&outcome));
-                    outcome
-                }
-                Err(err) => {
-                    life.terminate(Terminal::from_status(err.0));
-                    respond(req, err)
-                }
-            });
+        if models::Route::of(req.url()).is_some() {
+            return self.serve_control(life, req);
         }
         let body = match self.read_body(&mut req, anthropic.is_some()) {
             Ok(body) => body,
@@ -592,11 +615,22 @@ impl LoopbackChat {
             life.terminate(Terminal::from_outcome(&outcome));
             return Ok(outcome);
         }
-        let (input, max_new, tools) = match self.parse_openai(&req, &body) {
+        let (input, budget, tools) = match self.parse_openai(&req, &body) {
             Ok(parsed) => parsed,
             Err(err) => {
                 life.terminate(Terminal::from_status(err.0));
                 return Ok(respond(req, err));
+            }
+        };
+        let mut messages: Vec<_> = input.messages.iter().map(Message::typed).collect();
+        if let Some(schema) = tools.as_deref() {
+            messages.insert(0, ChatMessage::Tools(schema));
+        }
+        let max_new = match self.budget(backend, &messages, budget) {
+            Ok(max_new) => max_new,
+            Err(response) => {
+                life.terminate(Terminal::from_status(response.0));
+                return Ok(respond(req, response));
             }
         };
         life.validated();
@@ -604,10 +638,6 @@ impl LoopbackChat {
             Ok(permit) => permit,
             Err(response) => return Ok(respond(req, response)),
         };
-        let mut messages: Vec<_> = input.messages.iter().map(Message::typed).collect();
-        if let Some(schema) = tools.as_deref() {
-            messages.insert(0, ChatMessage::Tools(schema));
-        }
         let (stamp, clock) = self.identity();
         let id = format!("chatcmpl-{stamp}");
         let include_usage = input.stream_options.is_some_and(|o| o.include_usage);
@@ -689,8 +719,7 @@ impl LoopbackChat {
         let clock = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
-        let seq = self.next.get();
-        self.next.set(seq.wrapping_add(1));
+        let seq = self.next.fetch_add(1, Ordering::Relaxed);
         (
             format!("rustilio-{}-{clock}-{seq}", std::process::id()),
             clock,
@@ -781,12 +810,13 @@ impl LoopbackChat {
                 "Send a Content-Length.",
             ));
         };
-        if n > MAX_BODY {
+        let cap = self.body_limit();
+        if n > cap {
             return Err(error(
                 413,
                 "invalid_request_error",
                 "request_too_large",
-                "Chat JSON exceeds 64 KiB.",
+                &format!("Chat JSON exceeds the served context body bound of {cap} bytes."),
             ));
         }
         let mut body = Vec::with_capacity(n);
@@ -811,7 +841,7 @@ impl LoopbackChat {
         &self,
         req: &Request,
         body: &[u8],
-    ) -> Result<(Input, usize, Option<String>), JsonResponse> {
+    ) -> Result<(Input, Option<usize>, Option<String>), JsonResponse> {
         let Ok(input) = serde_json::from_slice::<Input>(body) else {
             return Err(error(
                 400,
@@ -842,17 +872,16 @@ impl LoopbackChat {
                 "This endpoint answers one request at a time: n must be 1, stream_options require stream, and thinking is off.",
             ));
         }
-        let limit = self.output_limit.unwrap_or(MAX_NEW);
         if [input.max_completion_tokens, input.max_tokens]
             .into_iter()
             .flatten()
-            .any(|n| !(1..=limit).contains(&n))
+            .any(|n| n == 0)
         {
             return Err(error(
                 400,
                 "invalid_request_error",
                 "invalid_token_budget",
-                &format!("Set a positive token budget no greater than {limit}."),
+                "Set a positive token budget; the context bound is applied after the prompt is counted.",
             ));
         }
         // Both spellings are accepted only when they agree; one must not
@@ -867,18 +896,7 @@ impl LoopbackChat {
                 "Conflicting token budgets: max_completion_tokens and max_tokens must match when both are set.",
             ));
         }
-        let Some(max_new) = input
-            .max_completion_tokens
-            .or(input.max_tokens)
-            .or(self.output_limit)
-        else {
-            return Err(error(
-                400,
-                "invalid_request_error",
-                "token_budget_required",
-                "Specify max_completion_tokens or max_tokens.",
-            ));
-        };
+        let budget = input.max_completion_tokens.or(input.max_tokens);
         if input.messages.is_empty() || input.messages.len() > 128 {
             return Err(error(
                 400,
@@ -929,7 +947,7 @@ impl LoopbackChat {
                 ));
             }
         };
-        Ok((input, max_new, tools))
+        Ok((input, budget, tools))
     }
 }
 
@@ -1397,8 +1415,6 @@ pub fn serve_verified_model(
     port: u16,
     max_context: usize,
 ) -> crate::Result<()> {
-    use crate::chat_template::ChatTemplate;
-    use crate::gguf::{Index, MAX_HEADER_BYTES};
     const PACK_SIZE: u64 = 22_853_663_008;
     const PACK_SHA: &str = "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1";
     fn input(error: io::Error) -> Error {
@@ -1408,28 +1424,37 @@ pub fn serve_verified_model(
         return Err(Error::Request("Qwen3.6 CPU context must be 1 to 1024"));
     }
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
-    let tokenizer = QwenTokenizer::load(tokenizer)?;
-    let mut pack = open()?;
-    let mut prefix = Vec::new();
-    (&mut pack)
-        .take(MAX_HEADER_BYTES as u64)
-        .read_to_end(&mut prefix)
-        .map_err(input)?;
-    let index = Index::parse_prefix(&prefix, PACK_SIZE)?;
-    ChatTemplate::bind(&index)?;
-    let model = FileBackedQwen36::prepare(&index, open, max_context)?;
-    let backend = QwenAnswer {
-        model: &model,
-        tokenizer: &tokenizer,
-    };
-    let server = LoopbackChat::bind(port).map_err(input)?;
+    let tokenizer_path = tokenizer.to_path_buf();
+    let server = LoopbackChat::bind(port).map_err(input)?.with_context(max_context);
     println!(
         "Local text chat ready: http://127.0.0.1:{0}/v1/chat/completions or http://127.0.0.1:{0}/v1/messages",
         server.port()
     );
-    loop {
-        server.serve_one(&backend).map_err(input)?;
-    }
+    // The prepared model owns `Rc`/`RefCell` state and is not `Send`, so it is
+    // built and held entirely inside the inference worker thread; only the
+    // `Send` pack opener crosses the thread boundary.
+    serve::serve_responsive(&server, move |server, requests| {
+        use crate::gguf::{Index, MAX_HEADER_BYTES};
+        fn setup(error: Error) -> io::Error {
+            io::Error::other(format!("local chat setup: {error:?}"))
+        }
+        let tokenizer = QwenTokenizer::load(&tokenizer_path).map_err(setup)?;
+        let mut pack = open().map_err(setup)?;
+        let mut prefix = Vec::new();
+        (&mut pack)
+            .take(MAX_HEADER_BYTES as u64)
+            .read_to_end(&mut prefix)?;
+        let index = Index::parse_prefix(&prefix, PACK_SIZE).map_err(setup)?;
+        crate::chat_template::ChatTemplate::bind(&index).map_err(setup)?;
+        let model = FileBackedQwen36::prepare(&index, open, max_context).map_err(setup)?;
+        let backend = QwenAnswer {
+            model: &model,
+            tokenizer: &tokenizer,
+        };
+        serve::inference_loop(server, &backend, requests);
+        Ok(())
+    })
+    .map_err(input)
 }
 
 #[cfg(feature = "cuda")]

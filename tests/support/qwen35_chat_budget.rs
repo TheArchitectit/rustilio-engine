@@ -67,14 +67,19 @@ fn listener_budgets_are_isolated_and_invalid_input_never_reaches_the_backend() {
     for messages in [false, true] {
         exercise(&large, QWEN35_MODEL_ID, json!({}), messages, Some(32768));
         exercise(&small, QWEN35_MODEL_ID, json!({}), messages, Some(64));
-        exercise(&cpu, MODEL_ID, json!({}), messages, None);
-        exercise(&cpu, MODEL_ID, json!({"max_tokens":97}), messages, None);
+        // The CPU listener declares the 1024-token ceiling: with no explicit
+        // budget it runs one whole context, and a positive explicit budget
+        // below that ceiling is accepted (there is no fixed 96-token cap).
+        exercise(&cpu, MODEL_ID, json!({}), messages, Some(1024));
+        exercise(&cpu, MODEL_ID, json!({"max_tokens":97}), messages, Some(97));
+        // The small listener still accepts a positive budget that fits its
+        // 128-token context, below it (65) as well as its 64-token default.
         exercise(
             &small,
             QWEN35_MODEL_ID,
             json!({"max_tokens":65}),
             messages,
-            None,
+            Some(65),
         );
         for (n, want) in [
             (0, None),

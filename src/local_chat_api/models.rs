@@ -1,4 +1,4 @@
-// spec: qwen36-local-chat-api-04
+// spec: qwen36-local-chat-api-04, qwen36-local-chat-api-05
 //! OpenAI model listing over the shared loopback transport. It answers from
 //! the bound model id and never opens a backend or runs inference.
 use super::{JsonResponse, LoopbackChat, Request, ServeOutcome, error, header, respond};
@@ -50,7 +50,9 @@ pub(super) fn answer(route: Route, req: Request, chat: &LoopbackChat) -> ServeOu
 }
 
 fn model(chat: &LoopbackChat) -> Value {
-    json!({"id":chat.model,"object":"model","created":chat.created,"owned_by":"rustilio"})
+    // The served context, in tokens, is part of the listing: a client learns
+    // the budget its request bodies and output tokens close against here.
+    json!({"id":chat.model,"object":"model","created":chat.created,"owned_by":"rustilio","context_window":chat.context})
 }
 
 /// The shared responder advertises POST on a 405; this route's only method is GET.

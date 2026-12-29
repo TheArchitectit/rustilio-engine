@@ -6,7 +6,7 @@
       "id": "qwen3.6-35b-a3b",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 29
+        "line": 33
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -19,7 +19,7 @@
       "value": "127.0.0.1",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 503
+        "line": 518
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -30,7 +30,7 @@
       "value": "Host must equal 127.0.0.1:<port> or localhost:<port>",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 681
+        "line": 727
       },
       "status": 403,
       "code": "local_only"
@@ -39,7 +39,7 @@
       "value": "any Origin header is refused",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 686
+        "line": 728
       },
       "status": 403,
       "code": "local_only"
@@ -59,7 +59,7 @@
       "value": "Content-Length only; Transfer-Encoding refused",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 724
+        "line": 787
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -70,7 +70,7 @@
       "value": "POST",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 702
+        "line": 765
       },
       "status": 405,
       "code": "method_not_allowed",
@@ -80,27 +80,29 @@
   "bounds": {
     "body_bytes": {
       "min": 0,
-      "max": 65536,
+      "max": 262144,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 31
+        "line": 39
       },
+      "note": "The served context (1024 default CPU positions) times the declared per-token byte ceiling (MAX_TOKEN_BYTES = 256); derived, not the old fixed 64 KiB cap.",
+      "status": 413,
+      "code": "request_too_large",
       "doc": {
         "file": "docs/qwen36-local-api.md",
         "line": 21
-      },
-      "status": 413,
-      "code": "request_too_large"
+      }
     },
     "output_tokens": {
       "min": 1,
-      "max": 96,
+      "max": 262144,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 32
+        "line": 42
       },
       "status": 400,
-      "code": "invalid_token_budget"
+      "code": "invalid_token_budget",
+      "note": "Any positive budget that fits the remaining context is accepted; the served context is DEFAULT_CONTEXT tokens, each at most MAX_TOKEN_BYTES output bytes."
     },
     "context_positions": {
       "min": 1,
@@ -126,7 +128,7 @@
       "max": 128,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 840
+        "line": 892
       },
       "status": 400,
       "code": "invalid_messages"
@@ -137,7 +139,7 @@
         "file": "src/chat_template.rs",
         "line": 16
       },
-      "note": "Dominated by the 64 KiB body bound on this surface."
+      "note": "Bounded by the served-context body bound on this surface."
     }
   },
   "routes": [
@@ -146,7 +148,7 @@
       "family": "openai",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 30
+        "line": 34
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -218,7 +220,7 @@
       "form": "?beta=true query alias",
       "source": {
         "file": "src/local_chat_api/anthropic.rs",
-        "line": 127
+        "line": 128
       },
       "doc": {
         "file": "docs/qwen36-local-anthropic.md",
@@ -307,7 +309,7 @@
         "content": "string or non-empty ordered text blocks",
         "thinking": "omitted or disabled",
         "temperature": "absent or 0",
-        "max_tokens": "1 to 96 on Messages; rejected on count"
+        "max_tokens": "any positive value that fits the remaining context; the context bound is applied after the prompt is counted"
       },
       "unknown": "denied",
       "source": {
@@ -328,7 +330,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 690
+        "line": 733
       }
     },
     {
@@ -338,7 +340,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 698
+        "line": 761
       }
     },
     {
@@ -348,7 +350,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 706
+        "line": 769
       }
     },
     {
@@ -358,7 +360,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 717
+        "line": 780
       }
     },
     {
@@ -368,7 +370,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 729
+        "line": 792
       }
     },
     {
@@ -378,7 +380,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 738
+        "line": 801
       }
     },
     {
@@ -389,7 +391,7 @@
       "rules_code": "body_over_bound",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 746
+        "line": 810
       }
     },
     {
@@ -399,7 +401,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 761
+        "line": 825
       }
     },
     {
@@ -410,7 +412,7 @@
       "rules_code": "malformed_json",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 777
+        "line": 841
       }
     },
     {
@@ -421,7 +423,7 @@
       "rules_code": "unknown_model",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 785
+        "line": 849
       }
     },
     {
@@ -431,7 +433,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 799
+        "line": 863
       }
     },
     {
@@ -441,17 +443,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 812
-      }
-    },
-    {
-      "code": "token_budget_required",
-      "status": 400,
-      "outcome": "rejected",
-      "retryable": false,
-      "source": {
-        "file": "src/local_chat_api.rs",
-        "line": 836
+        "line": 875
       }
     },
     {
@@ -462,7 +454,7 @@
       "rules_code": "bad_role",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 844
+        "line": 896
       }
     },
     {
@@ -472,7 +464,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 852
+        "line": 904
       }
     },
     {
@@ -482,7 +474,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 948
+        "line": 1000
       }
     },
     {
@@ -493,7 +485,7 @@
       "rules_code": "inference_failure",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 954
+        "line": 1006
       }
     },
     {
@@ -503,7 +495,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 960
+        "line": 1012
       }
     },
     {
@@ -513,7 +505,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 966
+        "line": 1018
       }
     },
     {
@@ -523,7 +515,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/anthropic.rs",
-        "line": 130
+        "line": 131
       }
     },
     {
@@ -533,7 +525,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/anthropic.rs",
-        "line": 140
+        "line": 141
       }
     },
     {
@@ -543,7 +535,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/anthropic.rs",
-        "line": 154
+        "line": 155
       }
     },
     {
@@ -554,7 +546,7 @@
       "rules_code": "malformed_json",
       "source": {
         "file": "src/local_chat_api/anthropic.rs",
-        "line": 160
+        "line": 161
       }
     },
     {
@@ -564,7 +556,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/anthropic.rs",
-        "line": 190
+        "line": 189
       }
     },
     {
@@ -574,7 +566,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/anthropic.rs",
-        "line": 198
+        "line": 197
       }
     },
     {
@@ -584,7 +576,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/exposure.rs",
-        "line": 277
+        "line": 273
       }
     },
     {
@@ -596,17 +588,29 @@
         "file": "src/local_chat_api/exposure.rs",
         "line": 233
       }
+    },
+    {
+      "code": "capacity_contention",
+      "status": 429,
+      "outcome": "rejected",
+      "retryable": true,
+      "source": {
+        "file": "src/local_chat_api/serve.rs",
+        "line": 125
+      }
     }
   ],
   "retryable": {
-    "codes": [],
-    "note": "The serial answer-only surface never queues, so it declares no retryable rejection. 429 queue_full and capacity_contention belong to P2.2b admission (src/local_chat_api/admission.rs) and are declared there, not on the serial manifest."
+    "codes": [
+      "capacity_contention"
+    ],
+    "note": "One inference runs at a time on the loopback worker; a second concurrent inference gets the admission contract's retryable capacity_contention class (429) and the identical request can succeed later. queue_full remains declared in src/local_chat_api/admission.rs."
   },
   "unqualified": {
     "sdk_versions": "any client not listed in client-matrix.v1.json",
     "routes": "any path outside routes",
     "fields": "any field outside fields",
-    "bodies": "any body over bounds.body_bytes",
+    "bodies": "any body over the served context body bound",
     "note": "Refusal is the documented status class; there is no fallback, external contact or success envelope."
   },
   "conflicts": []
