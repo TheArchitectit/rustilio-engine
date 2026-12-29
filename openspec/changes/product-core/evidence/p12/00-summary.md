@@ -437,3 +437,8 @@ partition was accepted with this code, and no review round names it. The code
 is not changed on this branch at `082adce`. The correction belongs to partition
 PT-0002 and lands on a second branch. This note names that commit when it
 lands.
+
+Resolved, 2026-12-29: the correction landed in partition PT-0002 at
+`6ad2c53`, in `src/graph_state/dispatch.rs` and
+`src/graph_state/executors/bigram.rs`, with the non-square projection test
+in `tests/graph_state.rs`.

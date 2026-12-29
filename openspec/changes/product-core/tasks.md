@@ -17,5 +17,8 @@
 
 ## P1.2b — independent oracle, then cumulative model support
 - [ ] 1.2b.1 Build a CPU oracle on a separate path that runs the same artifact with pinned inputs, exact expected token streams, stops and EOS, and a logit tolerance recorded before the run.
-- [ ] 1.2b.2 Qualify the Phase 1 owned Qwen3.8 2B Q6_K graph against the oracle when authorized, including its supported state and operator set. Records of this row: the pre-registration and the oracle result are in `evidence/p12b/00-declarations.md`, and the evidence record of the phase is `evidence/p12b/00-summary.md`. The comparison of the runtime against the oracle is not yet measured, so the row stays open.
+- [ ] 1.2b.2 Qualify the Phase 1 owned Qwen3.8 2B Q6_K graph against the oracle when authorized, including its supported state and operator set. Records of this row: the pre-registration and the oracle result are in `evidence/p12b/00-declarations.md`, and the evidence record of the phase is `evidence/p12b/00-summary.md`. The comparison of the runtime against the oracle was measured on
+2026-12-29 at `488a516` and failed at all 36 compared positions, so the row
+stays open because it failed (`evidence/p12b/00-summary.md`). Superseded,
+2026-12-29: the earlier text here read "not yet measured."
 - [ ] 1.2b.3 Qualify each later model's graph through the same contracts as its own phase starts; record any family branch, token/stop/EOS mismatch or logit-tolerance change as a failed qualification.

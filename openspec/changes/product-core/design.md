@@ -22,7 +22,11 @@ P1 defines two contracts, not code. `artifact-lifecycle` turns one owned file or
 Full-file hashing costs I/O but is the only honest identity for serving; held descriptors cost one fd per active artifact. Per-tensor validation costs parse time and may initially reject more packs than a label-only loader. Strict operator refusal narrows coverage before widened support exists, but preserves the no-silent-precision-change rule. A transactional load can peak higher than incremental registration, yet it is the only way to guarantee an aborted load leaves nothing executable. A duplicate CPU oracle costs maintenance, but a shared implementation cannot catch its own defect.
 
 ## Scope limits
-No model is downloaded or loaded for serving. The code on this branch reads one owned artifact, the Phase 1 artifact M-13, and only in the CPU oracle's gated test, which runs only when the local file is named. Its result is recorded in `evidence/p12b/00-declarations.md`. The graph-state runtime has not been compared with the oracle. Every geometry above is header-measured and unverified for usable context, quality, pairing or completeness. No GPU, driver or device work is in P1; device qualification is P5 and remains independently gated. Serving behavior, tiering and performance belong to P2–P4.
+No model is downloaded or loaded for serving. The code on this branch reads one owned artifact, the Phase 1 artifact M-13, and only in the CPU oracle's gated test, which runs only when the local file is named. Its result is recorded in `evidence/p12b/00-declarations.md`. The graph-state runtime has not been compared with the oracle at the time
+this design was written. Correction, 2026-12-29: the comparison was run at
+`488a516` and failed at all 36 compared positions under the declared
+tolerance pair, with the largest logit agreement at every position
+(`evidence/p12b/00-summary.md`). Every geometry above is header-measured and unverified for usable context, quality, pairing or completeness. No GPU, driver or device work is in P1; device qualification is P5 and remains independently gated. Serving behavior, tiering and performance belong to P2–P4.
 
 ## Addendum 2026-12-28 (PT-0002 records pass): the family seam as the code has it
 

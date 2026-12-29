@@ -34,7 +34,7 @@ exists.
 | Tolerance pair | absolute `1e-3`, relative `1e-3` | `WC03_TOLERANCE` in `src/oracle/contract.rs`, lines 19 to 21 |
 | Positions compared | the last prompt position, then one position per expected token, of each pinned case | `PinnedCase::compared_positions` in the same file, line 48, which is 1 plus the length of the expected tokens |
 | Values compared | the full vocabulary at each position | the gated test `tests/oracle_qwen35.rs` digests and compares the whole logit vector |
-| Pass condition | every value finite; for every value the absolute difference at most `1e-3 + 1e-3 * abs(oracle)`; the largest logit at the same token | `compare_logits` in `src/oracle/contract.rs`, lines 121 to 169 |
+| Pass condition | every value finite; for every value the absolute difference at most `1e-3 + 1e-3 * abs(oracle)`; the largest logit at the same token | `compare_logits` in `src/oracle/contract.rs`, lines 121 to 171 |
 
 The largest-logit rule takes the lowest token id on a tie (`argmax` in the
 same file). The declaration does not state the tie rule; the code adds it, and
