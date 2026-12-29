@@ -351,7 +351,7 @@ impl<M: Model + ?Sized> ModelSession for FullPrefix<'_, M> {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stop {
     Eos,
     TokenLimit,

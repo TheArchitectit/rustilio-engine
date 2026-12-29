@@ -216,6 +216,9 @@ fn a_stream_records_its_stop_once_and_a_failure_once() {
 
 #[cfg(target_os = "linux")]
 #[test]
+// Cancellation is exercised at the admission boundary and after the first
+// decode frame. Mid-prefill cancellation is not observable through the
+// wire: the session API takes the whole prompt in one uninterruptible call.
 fn a_cancelled_stream_stops_decode_and_leaves_the_server_reusable() {
     let server = LoopbackChat::bind(0).unwrap();
     let port = server.port();
@@ -270,6 +273,8 @@ fn a_stalled_reader_cannot_grow_the_stream_past_the_cancel() {
     client.join().unwrap();
     assert_eq!(terminal, Terminal::Disconnected);
     // The writer stopped at the first unread frame: the backend produced the
-    // one accepted frame and never reached its second.
+    // one accepted frame and never reached its second. The bound exercised here
+    // is the socket plus the per-frame write; the server streams frame-by-frame
+    // and keeps no application buffer to grow.
     assert_eq!(backend.emitted.get(), 1);
 }
