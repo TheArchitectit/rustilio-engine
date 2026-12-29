@@ -44,6 +44,9 @@ divided by completion tokens, not a decode-only rate.
 | 009 | 32 | acceptance | 30 | 3 | 234.518 | 78.173 | `stop` |
 | 009 | 32 | explain | 43 | 32 | 599.272 | 18.727 | `length` |
 | 009 | 32 | primes | 41 | 32 | 556.542 | 17.392 | `length` |
+| 010 | 96 | acceptance | 30 | 3 | 236.292 | 78.764 | `stop` |
+| 010 | 96 | explain | 43 | 32 | 565.388 | 17.668 | `length` |
+| 010 | 96 | primes | 41 | 32 | 551.969 | 17.249 | `length` |
 
 ## Output
 
@@ -86,6 +89,12 @@ many it listed:
 Nothing in the twelve numbers is wrong; the clip removed only the closing
 sentence.
 
+Run 010 repeated the three requests on the engine binary with the 96-token
+server ceiling and returned the same answers: the acceptance request stopped on
+its own, and the explain and primes requests again ended at `length` after 32
+tokens, because each request still asked for 32. The clip in both runs is the
+request's own budget, not the server ceiling.
+
 ## What this does not show
 
 - `NOT_RUN`: decode-only rate, prefill rate and time to first token. The client
@@ -99,6 +108,6 @@ sentence.
 
 ## Open thread
 
-The ceiling move and a re-run that lets the answers reach their own stop are
-the named next steps; the run that carries them records here and is quoted in
-the README note for the release that includes it.
+A run whose requests ask for more than 32 tokens is the named next step, so the
+answers can reach their own stop; the run that carries it records here and is
+quoted in the README note for the release that includes it.
