@@ -15,7 +15,10 @@ device, fit, quality or support claim is made.
 
 ## What each stage delivered
 
-`git log --oneline main..HEAD` lists 36 commits in four groups. The group
+`git log --oneline main..HEAD` listed 36 commits when this record was
+opened. Correction, 2026-12-29: at the submitted head `9ce90b6` the range
+`origin/main..HEAD` holds 50 commits, because the branch merged the release
+line and the index regeneration landed after this draft. The group
 boundaries are the stage names in the commit titles.
 
 | Stage | Commits, first to last | Count | What it delivered |
@@ -25,8 +28,10 @@ boundaries are the stage names in the commit titles.
 | 2 | `298ad23` to `03d60d4` | 22 | The CPU oracle under `src/oracle/`, with its own Q6_K decoder. The gated test `tests/oracle_qwen35.rs`. The pin generator's `--fill` and `--hold` options, and a pin file that holds the oracle's logit digests for S-1 to S-6. |
 | records | `082adce` | 1 | The cost figures in the declarations record, stated as the range of three runs. |
 
-The records pass that adds this file is the commit after `082adce`. It
-changes records only.
+The records pass that added this file was `3ed245f` (2026-12-28T22:32), the
+commit after `6ad2c53`. Correction, 2026-12-29: the earlier sentence here
+said `082adce`; the code commit that follows it is `6ad2c53` and the records
+pass is `3ed245f`.
 
 ## Oracle result
 
@@ -36,7 +41,8 @@ states it. `inspected` in that file.
 - **S-1 to S-6.** The token stream of the oracle equals the recorded reference
   stream at every teacher-forced position, with the pinned stop token and stop
   reason.
-- **T-20.** A failed case of the oracle. At 2 of its 57 positions, position 7
+- **T-20.** A failed case of the oracle. At 2 of its 57 teacher-forced
+  positions, position 7
   and position 53, the largest logit of the oracle names another token than
   the pinned one. At both positions the pinned token is the oracle's second
   choice, behind by 0.048 and by 0.222 logits.
@@ -68,7 +74,7 @@ in the message of the commit named in its second column.
 | `0170b42` | `d7adc4b` | First complete run. No pinned case matched; each case's first mismatch was at position 0. |
 | `6dda1af` | `5393585` | No pinned case matched. After the prompt the largest logit named token 271 in all seven cases that ran. |
 | `04e944e` | `bf7a2cc` | The same result as the run before it. |
-| `bf7a2cc` | `78c5a63` | S-1 to S-6 match. T-20 differs at 2 of its 57 positions. |
+| `bf7a2cc` | `78c5a63` | S-1 to S-6 match. T-20 differs at 2 of its 57 teacher-forced positions. |
 
 The run that filled the pin file is the one at `bf7a2cc`; a second, separate
 run printed the same digests (message of `03d60d4`).
@@ -142,7 +148,14 @@ failed qualification is recorded as one, and the graph requirement
 - A finding against the accepted work of P1.2a is open: the two dimensions of
   a projection are read in the other order from the one the container
   declares. It is recorded in `openspec/changes/product-core/evidence/p12/00-summary.md`
-  in the section dated 2026-12-28. It is not corrected on this branch.
+  in the section dated 2026-12-28. It is not corrected by the reviewed P1.2b work as first recorded.
+  Correction, 2026-12-29: the correction is in this branch at `6ad2c53`
+  ("Run the Qwen3.8 2B family through a graph-state session"), which flips
+  the reading in `src/graph_state/dispatch.rs` and
+  `src/graph_state/executors/bigram.rs` and adds the non-square projection
+  test `a_matrix_that_is_not_square_projects_by_its_stored_rows_in_each_direction`
+  in `tests/graph_state.rs`. The earlier statement above is kept as written
+  and is superseded by this entry.
 
 ## Not yet measured
 

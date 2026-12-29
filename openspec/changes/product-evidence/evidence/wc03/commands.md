@@ -146,6 +146,8 @@ No statement above is contradicted. Five are explained further.
      `src/qwen35_head.rs` (commit `43f06b1`, 2026-12-28). It is not run
      against M-13 in this tree, and no stream of it is recorded. The
      comparison of the runtime against the oracle is not yet measured.
+     Correction, 2026-12-29: it was measured at `488a516` and failed at all 36
+     compared positions (`openspec/changes/product-core/evidence/p12b/00-summary.md`).
 5. **The empty system block.** The frozen corpus renders a system message
    with empty content as one `system` block with no text
    (`openspec/changes/product-evidence/corpora/c-cal-1/README.md`, "System
