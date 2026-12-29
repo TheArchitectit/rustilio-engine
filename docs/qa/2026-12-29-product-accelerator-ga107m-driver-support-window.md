@@ -65,8 +65,9 @@ bringup note 47530001 00000001
 bringup note 47530003 01171898
 ```
 
-`47530002` names the chip generation, `47530001` is the boot stage (1) and
-`47530003` is the size of the GSP image the driver loaded. The open then
+The first id names the chip generation, the second is the boot stage (1) and the
+third is the size of the GSP image the driver loaded; these are firmware
+bringup note ids copied from the boot log above, not commit ids. The open then
 searched its boot-pack paths: the two direct loads that were tried first failed
 with `ENOENT`, and the compressed variants and the last fallback failed with the
 error the open returned, **errno 40**, not the documented success value.
