@@ -1553,18 +1553,18 @@ mod tests {
         q6k_block_values(&block, &mut values);
         // Group 2's scale is negative, so its values flip sign against a zero
         // level's (0 - 32) and against the first group's positive scale.
-        assert_eq!(values[32], 28.0 * -1.0);
-        assert_eq!(values[33], -32.0 * -1.0);
-        assert_eq!(values[0], -32.0 * 1.0);
+        assert_eq!(values[32], -28.0);
+        assert_eq!(values[33], 32.0);
+        assert_eq!(values[0], -32.0);
         // Every value in group 2 takes the negative scale; all others the
         // positive one. A value read as unsigned would keep group 2 positive.
-        for index in 0..256 {
+        for (index, value) in values.iter().enumerate() {
             let expected = match index {
                 32 => -28.0,
                 33..=47 => 32.0,
                 _ => -32.0,
             };
-            assert_eq!(values[index], expected, "value {index}");
+            assert_eq!(*value, expected, "value {index}");
         }
     }
 
