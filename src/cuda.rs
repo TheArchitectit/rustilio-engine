@@ -253,7 +253,7 @@ impl Cuda {
             .stream
             .alloc_zeros::<f32>(rows as usize)
             .map_err(cuda_error("output allocation"))?;
-        let chunks = blocks.min(8) as u32;
+        let chunks = blocks.min(16) as u32;
         let mut args = self.stream.launch_builder(&self.matvec_q6k);
         args.arg(&mut output_dev)
             .arg(weights_dev)
