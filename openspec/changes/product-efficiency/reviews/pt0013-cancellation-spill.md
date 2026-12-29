@@ -76,3 +76,22 @@ The residency seam is coherent, but the integration test binary does not compile
 - python3 -B scripts/check-openspec-sync.py: PASS — 22 checked; sets, claims, route and traceability maps (subject sha256:16e39e18c2e7, standard sha256:b9760d6e1790) (measured).
 - Rust integration test target: NOT_RUN (forbidden to compile); compile-correctness reasoned from source — finding 1 is a definite E0599.
 - Wiring snippet NOT_RUN (unchanged by this commit).
+
+---
+
+# PT-0013 review — round 3 (round-2 repair verification)
+
+Verdict: PASS — both round-2 findings are fixed at 926a4c4d84fb0974630fb2ac1dedeed2217c5ee4 (parent 25c1af568294d9fb861f4506e14354707a1256ee). No new defects; the commit's only changes are the two-line import and the header relabel (plus the round-2 review section it carried forward).
+
+1. BLOCKING finding fixed (compile). tests/residency_route.rs:12 now reads `use rustilio_engine::residency::spill::{SpillError, SpillSink, SpillStore};`, bringing the trait into scope. Every trait-method call on `SpillStore` (`spill` at 543; `contains` at 159, 254, 328, 343, 360, 552; `spilled_len` at 160, 553; `stats` at 186, 256, 554, 555) now resolves, so the E0599 errors are gone and the integration test target builds. Reasoned, not compiled (the battery is NOT_RUN).
+
+2. MEDIUM finding fixed (honesty). The evidence table header now reads `## Tests (tests/residency_route.rs, NOT_RUN — the lead's cargo battery runs this target)` instead of `measured`, agreeing with the NOT_RUN gate note. (Located at evidence/pt0013-cancellation-spill.md:59 at this tip; the line shifted one row because the import-less prior note had a blank line.)
+
+No new call sites, signatures or claims were introduced by the repair commit beyond these two lines. The earlier low note (route.rs:853 `ledger.reserve(item.tier, item.bytes)?` unreachable behind the route.rs:825 `can_reserve` guard) still stands as a tidy-up and is not a gate.
+
+Requirement product-efficiency:product-efficiency-06 / slice SL-0014 / TK-0055..TK-0058 clear this partition review; serving-loop wiring, real I/O and the Rust battery remain NOT_RUN. No task checkbox ticked.
+
+## Read-only gates run (round 3)
+
+- python3 -B scripts/check-openspec-sync.py: PASS — 22 checked (subject sha256:16e39e18c2e7, standard sha256:b9760d6e1790) (measured).
+- Rust integration test target: NOT_RUN (forbidden to compile); the missing-trait import that was the round-2 blocker is resolved by inspection.
