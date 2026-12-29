@@ -1,4 +1,4 @@
-// spec: product-core-06
+// spec: product-core-06, product-loopback-02
 //! A request session: it borrows the prepared graph immutably and owns every
 //! mutable byte a request can touch.
 //!

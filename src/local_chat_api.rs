@@ -16,8 +16,10 @@ use std::{
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
 mod anthropic;
+mod lifecycle;
 #[cfg(feature = "cuda")]
 mod qwen35;
+pub use lifecycle::{Lifecycle, Phase, Terminal};
 #[cfg(feature = "cuda")]
 pub use qwen35::{QWEN35_MODEL_ID, Qwen35Answer, serve_verified_qwen35};
 
@@ -507,11 +509,27 @@ impl LoopbackChat {
         self.port
     }
     pub fn serve_one(&self, backend: &impl ChatBackend) -> io::Result<ServeOutcome> {
+        self.serve_recorded(backend).map(|(outcome, _)| outcome)
+    }
+    /// Serve one request and report the single terminal outcome it recorded.
+    pub fn serve_recorded(
+        &self,
+        backend: &impl ChatBackend,
+    ) -> io::Result<(ServeOutcome, Terminal)> {
+        let mut life = Lifecycle::new();
+        let outcome = self.serve(&mut life, backend)?;
+        let terminal = life.terminal().ok_or_else(|| {
+            io::Error::other("request ended without recording a terminal outcome")
+        })?;
+        Ok((outcome, terminal))
+    }
+    fn serve(&self, life: &mut Lifecycle, backend: &impl ChatBackend) -> io::Result<ServeOutcome> {
         let mut req = self.server.recv()?;
         let anthropic = anthropic::Route::of(req.url());
         let body = match self.read_body(&mut req, anthropic.is_some()) {
             Ok(body) => body,
             Err(err) => {
+                life.terminate(Terminal::from_status(err.0));
                 return Ok(if anthropic.is_some() {
                     anthropic::respond_error(req, err, &self.request_stamp())
                 } else {
@@ -520,19 +538,26 @@ impl LoopbackChat {
             }
         };
         if let Some(route) = anthropic {
-            return Ok(anthropic::serve(
+            let outcome = anthropic::serve(
                 req,
                 route,
                 &body,
                 &self.request_stamp(),
                 self,
                 backend,
-            ));
+                life,
+            );
+            life.terminate(Terminal::from_outcome(&outcome));
+            return Ok(outcome);
         }
         let (input, max_new, tools) = match self.parse_openai(&req, &body) {
             Ok(parsed) => parsed,
-            Err(err) => return Ok(respond(req, err)),
+            Err(err) => {
+                life.terminate(Terminal::from_status(err.0));
+                return Ok(respond(req, err));
+            }
         };
+        life.validated();
         let mut messages: Vec<_> = input.messages.iter().map(Message::typed).collect();
         if let Some(schema) = tools.as_deref() {
             messages.insert(0, ChatMessage::Tools(schema));
@@ -540,6 +565,8 @@ impl LoopbackChat {
         let (stamp, clock) = self.identity();
         let id = format!("chatcmpl-{stamp}");
         let include_usage = input.stream_options.is_some_and(|o| o.include_usage);
+        life.admitted();
+        life.running();
         if input.stream && tools.is_some() {
             // A declared tool may answer with a call, so the stream holds the
             // text until the turn is complete and then sends either content
@@ -550,12 +577,16 @@ impl LoopbackChat {
                 held.push_str(text);
                 Ok(())
             });
-            return Ok(wire.end_tools(result, &held, &stamp, include_usage));
+            let outcome = wire.end_tools(result, &held, &stamp, include_usage);
+            life.terminate(Terminal::from_outcome(&outcome));
+            return Ok(outcome);
         }
         if input.stream {
             let mut wire = Sse::new(req, id, clock, self.model);
             let result = drive_stream(backend, &messages, max_new, |text| wire.content(text));
-            return Ok(wire.end(result, include_usage));
+            let outcome = wire.end(result, include_usage);
+            life.terminate(Terminal::from_outcome(&outcome));
+            return Ok(outcome);
         }
         let result = match backend.complete(&messages, max_new) {
             Err(err) => failed(err),
@@ -581,6 +612,7 @@ impl LoopbackChat {
                         json!({"role":"assistant","content":Value::Null,"tool_calls":calls}),
                     )
                 };
+                life.terminate(Terminal::Stopped(Some(answer.stop)));
                 (
                     200,
                     json!({
@@ -592,6 +624,7 @@ impl LoopbackChat {
                 )
             }
         };
+        life.terminate(Terminal::from_status(result.0));
         Ok(respond(req, result))
     }
 

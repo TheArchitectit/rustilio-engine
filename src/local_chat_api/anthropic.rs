@@ -273,30 +273,50 @@ pub(super) fn serve(
     stamp: &str,
     server: &super::LoopbackChat,
     backend: &impl ChatBackend,
+    life: &mut super::Lifecycle,
 ) -> ServeOutcome {
     let model = server.model;
     let dialog = match read(&req, route, body, server) {
         Ok(parsed) => parsed,
-        Err(err) => return respond_error(req, err, stamp),
+        Err(err) => {
+            life.terminate(super::Terminal::from_status(err.0));
+            return respond_error(req, err, stamp);
+        }
     };
+    life.validated();
+    life.admitted();
+    life.running();
     let typed = dialog.typed();
     if matches!(route, Route::Count) {
         return match backend.count_prompt(&typed) {
-            Ok(tokens) => respond(req, (200, json!({"input_tokens":tokens}), None)),
-            Err(err) => respond_error(req, failed(err), stamp),
+            Ok(tokens) => {
+                life.terminate(super::Terminal::Stopped(None));
+                respond(req, (200, json!({"input_tokens":tokens}), None))
+            }
+            Err(err) => {
+                let response = failed(err);
+                life.terminate(super::Terminal::from_status(response.0));
+                respond_error(req, response, stamp)
+            }
         };
     }
     let id = format!("msg_{stamp}");
     if dialog.stream {
         let prompt_tokens = match backend.count_prompt(&typed) {
             Ok(tokens) => tokens,
-            Err(err) => return respond_error(req, failed(err), stamp),
+            Err(err) => {
+                let response = failed(err);
+                life.terminate(super::Terminal::from_status(response.0));
+                return respond_error(req, response, stamp);
+            }
         };
         let mut wire = MessagesStream::new(req, id, prompt_tokens, model);
         let result = drive_stream(backend, &typed, dialog.max_tokens, |text| {
             wire.content(text)
         });
-        return wire.end(stamp, result);
+        let outcome = wire.end(stamp, result);
+        life.terminate(super::Terminal::from_outcome(&outcome));
+        return outcome;
     }
     match backend.complete(&typed, dialog.max_tokens) {
         Ok(answer) => {
@@ -305,6 +325,7 @@ pub(super) fn serve(
             } else {
                 json!([{"type":"text","text":answer.text}])
             };
+            life.terminate(super::Terminal::Stopped(Some(answer.stop)));
             respond(
                 req,
                 (
@@ -321,7 +342,11 @@ pub(super) fn serve(
                 ),
             )
         }
-        Err(err) => respond_error(req, failed(err), stamp),
+        Err(err) => {
+            let response = failed(err);
+            life.terminate(super::Terminal::from_status(response.0));
+            respond_error(req, response, stamp)
+        }
     }
 }
 
