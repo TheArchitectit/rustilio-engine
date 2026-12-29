@@ -10,10 +10,12 @@ The file-backed Qwen3.8 path streams every weight tile from the artifact on each
 matvec. Between the artifact and the projections this record places one bounded
 RAM tier and the counters requirement product-efficiency-05 asks for.
 
-- `src/residency.rs` holds a byte-range cache keyed by start offset. A read that
-  falls inside a retained range is served from RAM; a miss fills at most the
-  declared read-ahead window, never the whole tensor, and a request larger than
-  the budget bypasses the cache instead of displacing it.
+- `src/residency/mod.rs` holds a byte-range cache keyed by start offset. A read
+  that falls inside a retained range is served from RAM. A miss fills the
+  request plus read-ahead up to the declared window, capped at the budget: the
+  window is the read-ahead floor, the budget the ceiling, and nothing fills past
+  the budget. A single read larger than the budget bypasses the cache instead of
+  displacing it.
 - The budget follows D-LI-12: 90% of the host RAM read from `/proc/meminfo`,
   clamped below the H-DD-01 host-RSS ceiling less a 2 GiB headroom. A host with
   no readable memory figure gets no cache rather than a guess. The window and
@@ -26,9 +28,10 @@ RAM tier and the counters requirement product-efficiency-05 asks for.
   weight read. It reports GPU bytes, the RAM cache budget, the SSD backing bytes
   (zero: nothing spills to the SSD tier yet), the artifact weight bytes, the
   read-ahead window and the declared reject threshold. The threshold is declared,
-  not enforced: an artifact larger than the RAM tier streams directly, which the
-  cache reports as a bypass, and the plan names the point at which the RAM tier
-  no longer holds it.
+  not enforced, and it is an artifact-size figure: no code compares the artifact
+  against it, the cache reports no bypass counter, and an oversized artifact's
+  ordinary-sized reads still fill and evict. The record names the point at which
+  the RAM tier no longer holds the artifact; nothing acts on it yet.
 - `FileBackedQwen35` shares one cache across sessions and reports the counters
   after each request: hits, misses, hit and miss bytes, bytes physically read
   from the artifact (including the read-ahead tail, so a window fill is never

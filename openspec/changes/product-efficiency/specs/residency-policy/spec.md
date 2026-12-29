@@ -25,7 +25,7 @@ The engine SHALL emit an explicit placement plan assigning each tensor or segmen
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-04 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-04 | PARTIAL | `src/residency/mod.rs` (`TierPlan`), wired in `src/local_chat_api/qwen35.rs` | The plan is emitted from the header index before allocation and reports GPU bytes, the RAM budget, the SSD backing, the artifact bytes, the window and the declared reject threshold; it is not the per-tensor or per-segment assignment and the threshold is not enforced. Unit tests exist; the evidence record `evidence/p42a-ram-tier.md` lists the NOT_RUN rows and `reviews/pt0011-tier-plan.md` adjudicates them. |
 
 ### Requirement: Route locality is traceable to counters
 <!-- id: product-efficiency-05 -->
@@ -44,7 +44,7 @@ The engine SHALL record per route and memory segment the hit and miss counts and
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-05 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-05 | PARTIAL | `src/residency/mod.rs` (`CacheStats`), wired in `src/local_chat_api/qwen35.rs` | The server reports process-cumulative hits, misses, hit and miss bytes, physical bytes read and occupancy after each request, with the read-ahead window declared in the plan. Attribution is not per route or per segment; that row stays NOT_RUN in the evidence record. |
 
 ### Requirement: Cancellation and spill are visible and reversible
 <!-- id: product-efficiency-06 -->
