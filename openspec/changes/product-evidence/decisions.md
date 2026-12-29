@@ -459,3 +459,21 @@ short-term goal and nothing is built toward it.
   [device-parity-window-2026-12-26](../device-parity-window-2026-12-26/specs/device-qualification/spec.md).
   Section 11's window-scoped amendment is subsumed by this platform-wide
   executor rule; its driver-arm and HOLD clauses are unchanged.
+
+## 14. Owner direction: swap models on a live endpoint (2026-12-29)
+
+**Status:** direction recorded, not scheduled. No package, task row or run is
+authorized by this entry.
+
+The owner's direction, recorded: a run should not need a reboot to change the
+model. The endpoint should support a model swap on a live process — unload,
+load and route a different artifact without rebooting the machine and without
+re-running the boot-time driver claim.
+
+Consequences to work through when it is scheduled: the driver binding stays
+outside the process (a swap never touches the driver), the RAM tier's budget
+must be re-derived at swap time rather than session start, the placement plan
+must be re-emitted for the new artifact before any weight read, and a failed
+load must leave the previous model serving or the endpoint stopped cleanly —
+never half-loaded. It lands in an existing capability when scheduled,
+not as a parallel package.
