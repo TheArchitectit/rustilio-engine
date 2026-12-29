@@ -8,7 +8,7 @@ records it corrected. No release tag or README release block is rewritten.
 
 `ec04189` raised the shared completion ceiling from 32 to 96 in one place,
 `src/local_chat_api.rs:27` (`MAX_NEW: usize = 96`), with the range check at
-`:558` and the conflicting-spelling check that follows. Four records were not
+`:555-558` and the conflicting-spelling check at `:569-576`. Four records were not
 updated by that commit and still stated the old value: `docs/qwen36-local-api.md`
 ("an integer budget from 1 to 32"), `docs/qwen36-local-anthropic.md`
 ("`max_tokens` in `1..=32`"), and two lines of the local chat requirement
