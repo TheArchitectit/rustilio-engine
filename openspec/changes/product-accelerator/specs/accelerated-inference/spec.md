@@ -141,7 +141,7 @@ A gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status ma
 | product-accelerator-13 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
 
 ### Requirement: Batched prefill for the served dense graph
-<!-- id: product-accelerator-15 -->
+<!-- id: product-accelerator-18 -->
 The served dense graph SHALL evaluate prompt tokens in batched passes rather than one full forward per token, and the batched path SHALL reproduce the token-at-a-time reference token streams and logits within a tolerance declared before the run, with first-token latency measured at several prompt lengths.
 
 #### Scenario: Batched parity
@@ -160,4 +160,4 @@ The served dense graph SHALL evaluate prompt tokens in batched passes rather tha
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-15 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0026; the batched prefill, its parity proof and the measured before/after scaling land through that partition |
+| product-accelerator-18 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0026; the batched prefill, its parity proof and the measured before/after scaling land through that partition |
