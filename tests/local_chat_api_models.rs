@@ -92,4 +92,16 @@ fn models_route_lists_the_running_model_without_a_backend() {
     assert_eq!(remote["error"]["code"], "local_only");
 
     assert_eq!(backend.calls.get(), 0);
+
+    // Control: a chat request does reach the backend, so the zero above is a
+    // real observation and not a counter that can never move.
+    let body = format!(
+        "{{\"model\":\"{BOUND}\",\"messages\":[{{\"role\":\"user\",\"content\":\"x\"}}],\"max_tokens\":1}}"
+    );
+    let _ = wire::roundtrip(
+        &server,
+        &backend,
+        wire::request("POST", "/v1/chat/completions", server.port(), &body, ""),
+    );
+    assert!(backend.calls.get() >= 1);
 }
