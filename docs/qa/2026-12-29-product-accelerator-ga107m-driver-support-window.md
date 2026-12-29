@@ -36,7 +36,7 @@ and their observed results
 | Boot-time driver policy | changed | the part now boots `nvidia_rs`; stock `nvidia` is blacklisted and its install is refused |
 | Production GSP path, first open | **PASS** | the part opened in 1.8 s, with the full ga10x sequence and a clean booter-unload at close |
 | `nvidia-smi` over the driver | **PASS** | reports the part, the driver release, the 13.5 user-mode version and 4096 MiB |
-| Five validation gates | `NOT_RUN` (5 of 5) | no gate has been run; the passes above are prerequisites, not gates |
+| Five validation gates | 2 measured | probe, init and shutdown measured on both paths; the CUDA chain passed; the other three are `NOT_RUN` |
 | Card state after the window | unbound, idle | no driver holds the part |
 
 ## 1. Inputs the window needed and how each was met
@@ -194,21 +194,73 @@ performed.
 
 ## 7. The five validation gates
 
-`NOT_RUN`, all five. The prerequisites above now hold — a passing first open, a
-passing userland read — but no gate has been run. No gate result is inferred
-from a prerequisite.
+Two of the five now have measured runs and three stay `NOT_RUN`. A run is
+recorded with its own command and output; no gate result is inferred from a
+prerequisite.
 
 | Gate | State |
 | --- | --- |
-| probe, init and shutdown | `NOT_RUN` |
-| CUDA context, memory copy, native cubin, sync, cleanup | `NOT_RUN` |
+| probe, init and shutdown | `PASS` for the production path, `FAIL` for the diagnostic level-1 path |
+| CUDA context, memory copy, native cubin, sync, cleanup | `PASS` |
 | fault, reset and concurrency | `NOT_RUN` |
 | declared device features | `NOT_RUN` |
 | platform and subsystem variant | `NOT_RUN` |
 
+### Probe, init and shutdown
+
+`measured`. Two paths were probed on the same part. The production GSP path
+opened and closed the part cleanly (Section 5): the open returned success in
+1.8 s and the close logged the booter-unload result with the window register
+cleared. The diagnostic level-1 path opened, ran the same forward sequence and
+failed in teardown (Section 4). The gate is recorded per path, not as one
+verdict.
+
+### CUDA context, memory copy, native cubin, sync, cleanup
+
+`measured`, two runs. Both start from the driver's legacy device node.
+
+The first run creates a context and proves the transfer path with no kernel:
+device name, compute capability, total memory, context creation, a one-mebibyte
+allocation, host-to-device copy, device-to-host copy, a context synchronisation
+and the comparison of the two buffers. Output:
+
+```text
+device=NVIDIA GeForce RTX 3050 Ti Laptop GPU cc=8.6 mem=3695MiB roundtrip=match
+cleanup ok
+```
+
+The second run compiles a kernel at run time for the part's compute capability,
+loads the resulting native cubin, launches it, synchronises, and reads results
+back. Output:
+
+```text
+cubin 3112 bytes
+modload rc=0
+getfn rc=0
+launch rc=0
+sync rc=0
+first=2.000000 last=2.000000
+rc=0
+```
+
+The same kernel compiled and launched a second way, from an untyped
+foreign-function binding, **crashed inside the driver library at the launch
+call**. The crash was not a driver defect: a direct C launcher of the identical
+program, cubin and arguments completed on the same driver minutes later, so the
+crash is attributed to the binding. It is recorded here because a later report
+that reproduces it should not file it as a driver fault without this control.
+
+## 8. Where this goes upstream
+
+`measured` facts only. The alternate driver's repository carries, per board, a
+list of five required validation gates. This window's results are the evidence
+for the part's own board row: probe, init and shutdown on two paths, and the
+complete CUDA chain. The three remaining gates are the next runs. Nothing is
+written to any row by this note.
+
 ## What this note does not claim
 
-- No `PASS` for the alternate driver or any validation gate.
-- No device identity fact beyond the driver's own bind.
+- No `PASS` for the driver arm as a whole, and no gate beyond the two above.
+- No device identity fact beyond what the driver and the runtime report.
 - No measurement, throughput, latency, fit, capacity or quality result.
 - No change to the HOLD on the alternate driver and no change to any cell row.
