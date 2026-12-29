@@ -1,0 +1,59 @@
+{
+  "schema": "rustilio.text-contract/v1",
+  "pack_id": "M-13",
+  "family": "qwen3.8-2b",
+  "role": "calibration",
+  "identity": {
+    "manifest_row": "M-13",
+    "asset_len_bytes": 1606323584,
+    "sha256": "0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df"
+  },
+  "declared_geometry": {
+    "architecture": "qwen35",
+    "blocks": 25,
+    "context_tokens": 262144,
+    "ssm_inner": 2048,
+    "query_heads": 8,
+    "kv_heads": 2,
+    "nextn_layers": 1,
+    "vocabulary": 248320,
+    "unused_pad_ids": 243,
+    "template_sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "tokenizer_json_sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+  },
+  "template": {
+    "revision": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "dialect": "chatml",
+    "measured": true
+  },
+  "specials": {
+    "eos_token_id": 248046,
+    "end_of_turn_id": 248046,
+    "additional_stop_ids": [248044]
+  },
+  "stops": {
+    "decoded_stop_strings": [],
+    "hold_back_bytes": 0
+  },
+  "bounds": {
+    "context_tokens": 262144,
+    "output_tokens": null
+  },
+  "reasoning": {
+    "mode": "disabled-only",
+    "channels": [],
+    "markers": []
+  },
+  "tool_dialect": {
+    "style": null,
+    "events": [],
+    "strict": true
+  },
+  "rejection_policy_ref": "rejection-rules.v1.json",
+  "contract_state": "partially-unmeasured",
+  "unmeasured": [
+    "template.source_bytes",
+    "bounds.output_tokens"
+  ]
+}

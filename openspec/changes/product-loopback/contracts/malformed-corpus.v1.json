@@ -1,0 +1,111 @@
+{
+  "schema": "rustilio.malformed-corpus/v1",
+  "note": "One shared corpus for every pack contract. Each case names the expected rejection code; the code resolves to its status class only through rejection-rules.v1.json. No case expects assistant text, a partial tool call or a success finish.",
+  "cases": [
+    {
+      "id": "MC-01",
+      "pack_id": "M-13",
+      "stage": "validation",
+      "input": "{\"model\":\"M-13\",",
+      "expect": {"code": "malformed_json"}
+    },
+    {
+      "id": "MC-02",
+      "pack_id": "M-13",
+      "stage": "validation",
+      "input": {"model": "M-13", "messages": [], "verbosity": "high"},
+      "expect": {"code": "unknown_field"}
+    },
+    {
+      "id": "MC-03",
+      "pack_id": "M-13",
+      "stage": "validation",
+      "input": {"model": "M-13", "messages": [{"role": "oracle", "content": "hi"}]},
+      "expect": {"code": "bad_role"}
+    },
+    {
+      "id": "MC-04",
+      "pack_id": "M-13",
+      "stage": "validation",
+      "input": {"model": "M-13", "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": "data:image/png;base64,AA=="}}]}]},
+      "expect": {"code": "unsupported_content_type"}
+    },
+    {
+      "id": "MC-05",
+      "pack_id": "M-13",
+      "stage": "validation",
+      "input": {"model": "M-13", "messages": [{"role": "user", "content": "x"}], "body_bytes": 200000},
+      "expect": {"code": "body_over_bound"}
+    },
+    {
+      "id": "MC-06",
+      "pack_id": "M-13",
+      "stage": "validation",
+      "input": {"model": "M-99", "messages": []},
+      "expect": {"code": "unknown_model"}
+    },
+    {
+      "id": "MC-07",
+      "pack_id": "M-01",
+      "stage": "admission",
+      "input": {"model": "M-01", "messages": [{"role": "user", "content": "hi"}]},
+      "expect": {"code": "unsupported_pack"}
+    },
+    {
+      "id": "MC-08",
+      "pack_id": "M-06",
+      "stage": "admission",
+      "input": {"model": "muse-glimmer-30b"},
+      "expect": {"code": "header_only_pack"}
+    },
+    {
+      "id": "MC-09",
+      "pack_id": "M-13",
+      "stage": "validation",
+      "input": {"model": "M-13", "messages": [{"role": "user", "content": "hi"}], "reasoning": {"effort": "high"}},
+      "expect": {"code": "undeclared_reasoning"}
+    },
+    {
+      "id": "MC-10",
+      "pack_id": "M-13",
+      "stage": "validation",
+      "input": {"model": "M-13", "messages": [{"role": "user", "content": "hi"}], "stop": ["###"]},
+      "expect": {"code": "undeclared_stop"}
+    },
+    {
+      "id": "MC-11",
+      "pack_id": "M-13",
+      "stage": "admission",
+      "input": {"model": "M-13", "template_sha256": "0000000000000000000000000000000000000000000000000000000000000000"},
+      "expect": {"code": "template_mismatch"}
+    },
+    {
+      "id": "MC-12",
+      "pack_id": "M-13",
+      "stage": "admission",
+      "input": {"model": "M-13", "queue": "full"},
+      "expect": {"code": "queue_full"}
+    },
+    {
+      "id": "MC-13",
+      "pack_id": "M-13",
+      "stage": "admission",
+      "input": {"model": "M-13", "capacity": "contended"},
+      "expect": {"code": "capacity_contention"}
+    },
+    {
+      "id": "MC-14",
+      "pack_id": "M-13",
+      "stage": "inference",
+      "input": {"model": "M-13", "messages": [{"role": "user", "content": "hi"}]},
+      "expect": {"code": "inference_failure"}
+    },
+    {
+      "id": "MC-15",
+      "pack_id": "M-13",
+      "stage": "validation",
+      "input": {"model": "M-13", "messages": [{"role": "user", "content": {"type": "audio"}}]},
+      "expect": {"code": "unsupported_content_type"}
+    }
+  ]
+}

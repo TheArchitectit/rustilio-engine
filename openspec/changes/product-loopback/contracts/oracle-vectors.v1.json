@@ -1,0 +1,74 @@
+{
+  "schema": "rustilio.text-contract-oracle/v1",
+  "note": "Synthetic vectors only. The special table and rendered strings are written here so the oracle can be exercised without any pack, template or tokenizer bytes. They are not a real pack's template and make no token, stop or quality claim about one.",
+  "special_table": {
+    "<|im_start|>": 248045,
+    "<|im_end|>": 248046,
+    "<|endoftext|>": 248044
+  },
+  "render": [
+    {
+      "id": "OV-R1",
+      "pack_id": "M-13",
+      "messages": [
+        {"role": "system", "content": "Be brief."},
+        {"role": "user", "content": "Hi"}
+      ],
+      "options": {"enable_thinking": false},
+      "expected": "<|im_start|>system\nBe brief.<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n"
+    },
+    {
+      "id": "OV-R2",
+      "pack_id": "M-13",
+      "messages": [
+        {"role": "user", "content": "Hello"}
+      ],
+      "options": {"enable_thinking": false},
+      "expected": "<|im_start|>user\nHello<|im_end|>\n<|im_start|>assistant\n"
+    }
+  ],
+  "special_scan": [
+    {
+      "id": "OV-T1",
+      "text": "<|im_start|>user<|im_end|><|endoftext|>",
+      "expected_ids": [248045, 248046, 248044]
+    }
+  ],
+  "stop_scan": [
+    {
+      "id": "OV-S1",
+      "text": "The answer is 42.<|im_end|>",
+      "decoded_stop_strings": [],
+      "hold_back_bytes": 0,
+      "expected": {"emitted": "The answer is 42.", "cause": "eos", "marker": "<|im_end|>"}
+    },
+    {
+      "id": "OV-S2",
+      "text": "abc###def",
+      "decoded_stop_strings": ["###"],
+      "hold_back_bytes": 3,
+      "expected": {"emitted": "abc", "cause": "stop_string", "marker": "###"}
+    },
+    {
+      "id": "OV-S3",
+      "text": "abc##",
+      "decoded_stop_strings": ["###"],
+      "hold_back_bytes": 3,
+      "expected": {"emitted": "abc", "cause": null, "marker": null}
+    },
+    {
+      "id": "OV-S4",
+      "text": "abc###",
+      "decoded_stop_strings": ["###"],
+      "hold_back_bytes": 3,
+      "expected": {"emitted": "abc", "cause": "stop_string", "marker": "###"}
+    },
+    {
+      "id": "OV-S5",
+      "text": "plain output",
+      "decoded_stop_strings": [],
+      "hold_back_bytes": 0,
+      "expected": {"emitted": "plain output", "cause": null, "marker": null}
+    }
+  ]
+}

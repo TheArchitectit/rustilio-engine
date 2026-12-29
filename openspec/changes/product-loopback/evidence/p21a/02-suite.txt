@@ -1,0 +1,26 @@
+# P2.1a text-contract suite
+
+test_calibration_contract_is_runnable (tests.test_text_contract.RealPackOracleRows.test_calibration_contract_is_runnable) ... ok
+test_unmeasured_packs_are_not_run_with_a_named_blocker (tests.test_text_contract.RealPackOracleRows.test_unmeasured_packs_are_not_run_with_a_named_blocker) ... ok
+test_every_expected_code_is_in_the_policy (tests.test_text_contract.RejectionCorpus.test_every_expected_code_is_in_the_policy) ... ok
+test_only_the_overload_class_is_retryable (tests.test_text_contract.RejectionCorpus.test_only_the_overload_class_is_retryable) ... ok
+test_status_classes_are_never_interchanged (tests.test_text_contract.RejectionCorpus.test_status_classes_are_never_interchanged) ... ok
+test_the_independent_classifier_matches_every_case (tests.test_text_contract.RejectionCorpus.test_the_independent_classifier_matches_every_case) ... ok
+test_a_disabled_request_carries_no_reasoning_marker (tests.test_text_contract.RenderTokenStopOracle.test_a_disabled_request_carries_no_reasoning_marker) ... ok
+test_declared_specials_map_to_their_exact_ids (tests.test_text_contract.RenderTokenStopOracle.test_declared_specials_map_to_their_exact_ids) ... ok
+test_no_payload_ever_contains_a_control_marker (tests.test_text_contract.RenderTokenStopOracle.test_no_payload_ever_contains_a_control_marker) ... ok
+test_rendered_prompts_are_exact (tests.test_text_contract.RenderTokenStopOracle.test_rendered_prompts_are_exact) ... ok
+test_stop_scan_holds_back_a_partial_prefix (tests.test_text_contract.RenderTokenStopOracle.test_stop_scan_holds_back_a_partial_prefix) ... ok
+test_a_null_measurement_is_never_presented_as_measured (tests.test_text_contract.TextContract.test_a_null_measurement_is_never_presented_as_measured) ... ok
+test_context_bound_agrees_with_declared_geometry (tests.test_text_contract.TextContract.test_context_bound_agrees_with_declared_geometry) ... ok
+test_every_contract_validates_against_the_versioned_schema (tests.test_text_contract.TextContract.test_every_contract_validates_against_the_versioned_schema) ... ok
+test_identity_is_the_manifest_row_and_a_measured_digest (tests.test_text_contract.TextContract.test_identity_is_the_manifest_row_and_a_measured_digest) ... ok
+test_tool_surface_is_strict_and_declared (tests.test_text_contract.TextContract.test_tool_surface_is_strict_and_declared) ... ok
+test_a_complete_call_becomes_one_typed_event (tests.test_text_contract.ToolDialect.test_a_complete_call_becomes_one_typed_event) ... ok
+test_a_complete_call_carries_no_answer_text (tests.test_text_contract.ToolDialect.test_a_complete_call_carries_no_answer_text) ... ok
+test_malformed_calls_are_typed_rejections_with_no_answer_text (tests.test_text_contract.ToolDialect.test_malformed_calls_are_typed_rejections_with_no_answer_text) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.002s
+
+OK
