@@ -43,11 +43,13 @@ pub fn roundtrip(
     caller.join().unwrap()
 }
 
+#[allow(dead_code)] // Compiled into test binaries that answer only JSON routes.
 pub struct SseClient {
     reader: std::io::BufReader<TcpStream>,
     pub headers: String,
 }
 
+#[allow(dead_code)] // See the struct: not every route binary streams.
 impl SseClient {
     pub fn open(port: u16, wire: String) -> Self {
         use std::io::BufRead;
