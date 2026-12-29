@@ -107,6 +107,11 @@ The checklist is the safety prerequisite the owner ruling D-LI-05 names. Until
 every line is recorded as satisfied for a specific window, every device gate in
 [gate-registry.md](gate-registry.md) stays `NOT_RUN`.
 
+Window record (2026-12-28): the owner named the cell, the supervision, the two
+waived recovery rows and the driver arm of the P5.1a window of that day in
+[decisions.md](decisions.md) Section 10. That entry covers one window on the
+early-testing cell of O-REV-11 and transfers to no other window.
+
 ---
 
 ## 4. Driver arms and the HOLD
@@ -150,3 +155,8 @@ No device, driver, model, download or CI action. No gate `PASS`, no measurement
 and no support claim. It does not clear the `nvdriver` HOLD, schedule a window
 or sign the checklist. The next step is the independent audit of every
 gate-integrity spec scenario against this record at the landed head.
+
+Amendment (2026-12-29): for the driver-support window of record Section 11,
+the single-GPU condition's VFIO-only and bare-metal lines are amended for
+that window only. The cell is opened bare-metal on its own hardware; every
+other condition holds unchanged. No later window inherits this amendment.

@@ -313,3 +313,79 @@ threshold; it sets the order in which the already-specified work consumes
 models. The prior D-LI-02 record remains as superseded history. The registry
 amendment that retires the SL-0006 blocker lands with the decision that
 justifies it; `next` is re-read before any slice is claimed.
+
+## 10. Owner record: the cell of the P5.1a window (2026-12-28)
+
+**Status:** owner values recorded as given. This entry authorizes one
+supervised window for the device facts of task P5.1a. It authorizes no model
+step, makes no qualification, performance, quality or support claim, and
+ticks no task box.
+**Owner:** engineering owner, this session, on the human's answers of
+2026-12-28. The human was asked for each value below and supplied it; the
+writer recorded the answers without strengthening, weakening or extending
+them.
+**Recorded:** 2026-12-28.
+**Window:** the device steps of partition PT-0014 (slice SL-0015) on that
+day. The entry expires when those steps end and does not transfer to a later
+window.
+
+### 10.1 The values
+
+- **Cell.** The cell of this window is the early-testing cell of O-REV-11
+  (`docs/qa/2026-12-27-ga107m-early-cell.md`), a 4 GiB laptop GPU that runs
+  inside the disposable single-GPU guest. The 16 GiB Ada product-qualification
+  cell of D-LI-05 is not available and is not substituted: its qualification
+  rows stay `NOT_RUN`. A result of this window is a fact about the
+  early-testing cell and is never credited to the Ada cell (D-REV-3).
+- **Supervision.** The human is physically present at the cell for the window
+  and holds the power-cycle authority. Agents of the engineering owner operate
+  under that supervision; an agent does not replace the person present. No
+  reboot, shutdown or power action is run by an agent.
+- **Recovery rows.** Independent power recovery and restart alerts are waived
+  by the owner for this window only. Both rows are recorded as waived, never
+  as passing. The runtime watchdog is checked again at the start of the
+  window.
+- **Driver arm.** The stock arm is `NOT_RUN` in this window: the cell's GPU is
+  assigned to the guest, and the guest runs the alternate driver. The device
+  facts of the window come from that guest and are labelled as
+  alternate-driver facts. Neither arm receives a qualification pass from this
+  window, and the HOLD of D-LI-07 is not cleared.
+
+### 10.2 What this entry does not do
+
+It changes no threshold, corpus, tolerance, candidate or contract. It does not
+amend D-LI-05 for any other window, does not authorize a model run or a
+download, and is not a measurement. Where this window has no value for a
+required field, the cell note records `BLOCKED: architect input` for it.
+
+## 11. Owner record: bare-metal early-testing lane for GA107M driver support (2026-12-29)
+
+The owner directed on 2026-12-29 that the driver side comes first: the
+repository's NVIDIA driver must claim the part before any run against it is
+evidence, and that claim needs a device run on that part. The owner also
+directed that no guest is used for it.
+
+Recorded for this window only:
+
+- **Lane.** The early-testing cell of O-REV-11 is opened bare-metal on its own
+  dedicated hardware for this window, with its display on the integrated GPU.
+  The VFIO-only line of the safety envelope and the bare-metal prohibition of
+  its single-GPU condition are amended for this window by this entry and for
+  no other.
+- **Driver arm.** The alternate driver arm of D-LI-07 is taken for this
+  window, for the purpose of building the driver's own support claim for the
+  part. The HOLD is lifted for this window only and is not cleared. Nothing in
+  this window qualifies the stock arm, the Ada cell, or the alternate driver
+  for any product purpose.
+- **Purpose and limits.** The window exists to run the five validation gates
+  that the product matrix requires for the part, and to record their observed
+  results. It authorizes no model run, no performance claim, no quality claim
+  and no download.
+- **Safety.** The human is physically present and holds the power-cycle
+  authority; agents run no reboot, shutdown or power action. The runtime
+  watchdog is checked again at window start. Independent power recovery and
+  restart alerts are waived by the owner for this window only, recorded as
+  waived and never as passing.
+- **Reversibility.** The part returns to its pre-window driver assignment at
+  the end of the window, and the restore is recorded. A failed restore is a
+  finding.
