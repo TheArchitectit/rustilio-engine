@@ -110,6 +110,8 @@ test-only trait gap were repaired at this commit, on top of merge
   not representable, recorded as an open gap rather than widened).
 - `Permit` had no `Debug`, which the admission tests' `expect_err` requires;
   a manual `Debug` prints only the held totals.
+- `u32::from(mask)` in `exposure_scope.rs` was a useless conversion under
+  clippy `-D warnings`; the mask is already `u32`.
 
 Smoke at the merged head after the repairs: lib 149 passed; admission 8;
 exposure 8; models 1; request_isolation 4; request_lifecycle 4. The round-2
