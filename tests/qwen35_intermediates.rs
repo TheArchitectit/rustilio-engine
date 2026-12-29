@@ -1,7 +1,7 @@
 #![cfg(feature = "qwen36-tokenizer")]
 
 use rustilio_engine::{
-    Backend, Cpu, Matrix,
+    Backend, Cpu, KvType, Matrix,
     gguf::{Index, TensorSpan},
     qwen35_block::{BlockOutput, PreparedBaseDecoder},
     qwen35_head::PreparedLmHead,
@@ -283,7 +283,8 @@ fn compare_intermediates(backend: &dyn Backend) {
     let index = Index::inspect(Path::new(&model)).unwrap();
     let mut file = File::open(&model).unwrap();
     let reference = tensors();
-    let decoder = PreparedBaseDecoder::prepare_file_backed(&index, &mut file, backend).unwrap();
+    let decoder =
+        PreparedBaseDecoder::prepare_file_backed(&index, &mut file, backend, KvType::Q4_0).unwrap();
     let head = PreparedLmHead::bind(&index, backend).unwrap();
     let mut session = decoder.start(128).unwrap();
     for &token in &PROMPT[..PROMPT.len() - 1] {

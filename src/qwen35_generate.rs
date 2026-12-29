@@ -9,6 +9,7 @@ use crate::{
     gguf::{Index, Metadata},
     qwen35_block::{BaseDecoderSession, PreparedBaseDecoder, QWEN35_VOCAB},
     qwen35_head::PreparedLmHead,
+    qwen35_kv::KvType,
     qwen36_chat::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, ChatPrompt, Qwen36Chat},
     qwen36_tokenizer::Qwen36Tokenizer,
     residency::{CacheStats, CachedReader, RangeCache},
@@ -49,6 +50,7 @@ where
         open: F,
         backend: &'backend dyn Backend,
         max_context: usize,
+        kv: KvType,
         cache: Rc<RefCell<RangeCache>>,
     ) -> Result<Self> {
         if !(1..=crate::qwen35_operators::MAX_TEXT_POSITIONS).contains(&max_context) {
@@ -61,7 +63,7 @@ where
             _ => return Err(Error::Shape("Qwen3.8 source has no valid primary EOS")),
         };
         let head = PreparedLmHead::bind(index, backend)?;
-        let decoder = PreparedBaseDecoder::prepare_file_backed(index, &mut open()?, backend)?;
+        let decoder = PreparedBaseDecoder::prepare_file_backed(index, &mut open()?, backend, kv)?;
         Ok(Self {
             decoder,
             head,

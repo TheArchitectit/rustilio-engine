@@ -164,7 +164,7 @@ pub fn serve_verified_qwen35(
         TierPlan::for_run(artifact_bytes, &cache.borrow()).line()
     );
     let gpu = Cuda::new(device)?;
-    let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, cache)?;
+    let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, settings.kv, cache)?;
     let backend = Qwen35Answer {
         model: &model,
         tokenizer: &tokenizer,
@@ -174,7 +174,7 @@ pub fn serve_verified_qwen35(
         "Qwen3.8 context: {max_context}; output ceiling: {}",
         settings.max_new
     );
-    println!("Qwen3.8 KV cache: Q4_0 (32-value blocks, FP16 scales)");
+    println!("Qwen3.8 KV cache: {} (32-value blocks)", settings.kv.name());
     println!(
         "Qwen3.8 CUDA chat ready: http://127.0.0.1:{}/v1/chat/completions",
         server.port()

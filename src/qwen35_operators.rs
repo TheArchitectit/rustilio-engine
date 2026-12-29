@@ -10,7 +10,7 @@ use std::io::{Read, Seek};
 use crate::{
     Backend, Error, PreparedMatvec, Result,
     gguf::{Index, Metadata, TensorSpan},
-    qwen35_kv::Q4Kv,
+    qwen35_kv::{KvType, Q4Kv},
 };
 
 const HIDDEN: usize = 2048;
@@ -480,6 +480,7 @@ pub struct AttentionSession<'a, 'b> {
     model: &'a PreparedAttention<'b>,
     cache: Vec<Q4Kv>,
     limit: usize,
+    kv: KvType,
 }
 impl<'a> PreparedAttention<'a> {
     pub fn prepare(
@@ -561,7 +562,7 @@ impl<'a> PreparedAttention<'a> {
             }),
         })
     }
-    pub fn start(&self, limit: usize) -> Result<AttentionSession<'_, 'a>> {
+    pub fn start(&self, limit: usize, kv: KvType) -> Result<AttentionSession<'_, 'a>> {
         if !(1..=MAX_TEXT_POSITIONS).contains(&limit) {
             return Err(Error::Request(
                 "Qwen3.8 attention context is outside the accepted range",
@@ -571,6 +572,7 @@ impl<'a> PreparedAttention<'a> {
             model: self,
             cache: Vec::new(),
             limit,
+            kv,
         })
     }
 }
@@ -606,8 +608,7 @@ impl AttentionSession<'_, '_> {
         for head in k.as_chunks_mut::<ATTENTION_DIM>().0 {
             normalize_rotate(head, &m.k_norm, m.epsilon, &m.frequencies, p);
         }
-        let cached: Vec<_> = self.cache.iter().map(Q4Kv::dequantize).collect();
-        let quantized = Q4Kv::quantize(&k, &v)?;
+        let quantized = Q4Kv::quantize(self.kv, &k, &v)?;
         let mut combined = vec![0.0; QUERY_WIDTH];
         for (h, head) in wq
             .as_chunks_mut::<{ ATTENTION_DIM * 2 }>()
@@ -618,15 +619,13 @@ impl AttentionSession<'_, '_> {
             let (q, gate) = head.split_at_mut(ATTENTION_DIM);
             normalize_rotate(q, &m.q_norm, m.epsilon, &m.frequencies, p);
             let span = h / (QUERY_HEADS / KV_HEADS) * ATTENTION_DIM;
-            let keys_values = cached
-                .iter()
-                .map(|(k, v)| (k.as_slice(), v.as_slice()))
-                .chain(std::iter::once((k.as_slice(), v.as_slice())));
             let scale = (ATTENTION_DIM as f32).sqrt().recip();
-            let mut scores: Vec<_> = keys_values
-                .clone()
-                .map(|(key, _)| dot(q, &key[span..span + ATTENTION_DIM]) * scale)
+            let mut scores: Vec<f32> = self
+                .cache
+                .iter()
+                .map(|kv| kv.key_dot(span, q) * scale)
                 .collect();
+            scores.push(dot(q, &k[span..span + ATTENTION_DIM]) * scale);
             validate(&scores, self.cache.len() + 1)?;
             let max = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
             for x in &mut scores {
@@ -634,10 +633,11 @@ impl AttentionSession<'_, '_> {
             }
             let sum: f32 = scores.iter().sum();
             let result_h = &mut combined[h * ATTENTION_DIM..(h + 1) * ATTENTION_DIM];
-            for (w, (_, val)) in scores.into_iter().zip(keys_values) {
-                for (y, &x) in result_h.iter_mut().zip(&val[span..span + ATTENTION_DIM]) {
-                    *y += (w / sum) * x;
-                }
+            for (kv, &w) in self.cache.iter().zip(&scores) {
+                kv.value_add(span, w / sum, result_h);
+            }
+            for (y, &x) in result_h.iter_mut().zip(&v[span..span + ATTENTION_DIM]) {
+                *y += (scores[self.cache.len()] / sum) * x;
             }
             for (y, &g) in result_h.iter_mut().zip(gate.iter()) {
                 *y *= sigmoid(g);
