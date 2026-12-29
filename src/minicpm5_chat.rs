@@ -117,7 +117,7 @@ impl MiniCpm5Chat {
         }
         let mut rendered = String::new();
         for (index, message) in messages.iter().enumerate() {
-            let content = match message {
+            let (content, reasoning) = match message {
                 ChatMessage::System(s) | ChatMessage::Developer(s) => {
                     if screen(s)? {
                         turn(&mut rendered, "system", s);

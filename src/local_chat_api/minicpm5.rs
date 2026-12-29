@@ -102,7 +102,7 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
                     emit(chunk).map_err(StreamFailure::Write)?;
                     sent = text.len();
                 }
-                Ok(())
+                Ok::<(), StreamFailure>(())
             },
         )?;
         Ok(StreamAnswer {

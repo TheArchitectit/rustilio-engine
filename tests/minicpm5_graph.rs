@@ -1,5 +1,6 @@
 #![cfg(feature = "gguf")]
 
+use rustilio_engine::ModelSession;
 use rustilio_engine::{
     Cpu, Token, check_parity, greedy_id,
     gguf::Index,

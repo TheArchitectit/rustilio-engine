@@ -346,7 +346,7 @@ impl ModelSession for Session<'_, '_, '_> {
     }
 }
 
-fn layer_backend(layer: &LayerGraph<'_, '_>) -> &dyn Backend {
+fn layer_backend<'a>(layer: &'a LayerGraph<'_, '_>) -> &'a dyn Backend {
     layer.query.backend
 }
 
