@@ -24,7 +24,8 @@ pub struct Qwen35Answer<'a, 'i, 'b, F> {
     pub tokenizer: &'a Qwen36Tokenizer,
 }
 
-/// One residency line after a request, only when the cache observed a read.
+/// One process-cumulative residency line after a request, on the same stream
+/// as the plan, only when the cache observed a read.
 fn report_residency<F, R>(model: &FileBackedQwen35<'_, '_, F>)
 where
     F: Fn() -> crate::Result<R>,
@@ -32,7 +33,7 @@ where
 {
     let stats = model.residency_stats();
     if stats.hits + stats.misses > 0 {
-        eprintln!("{}", stats.line());
+        println!("{}", stats.line());
     }
 }
 

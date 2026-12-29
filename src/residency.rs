@@ -82,7 +82,7 @@ impl CacheStats {
     /// One line, stable key order, for the server log.
     pub fn line(&self) -> String {
         format!(
-            "residency: hits={} misses={} hit_bytes={} miss_bytes={} bytes_read={} fills={} evictions={} used_bytes={} budget_bytes={} window_bytes={}",
+            "residency: scope=cumulative hits={} misses={} hit_bytes={} miss_bytes={} bytes_read={} fills={} evictions={} used_bytes={} budget_bytes={} window_bytes={}",
             self.hits,
             self.misses,
             self.hit_bytes,
@@ -111,7 +111,8 @@ pub struct TierPlan {
     /// The declared read-ahead window.
     pub window_bytes: u64,
     /// The declared reject threshold: an artifact larger than the RAM tier plus
-    /// the declared SSD backing is refused before the first read.
+    /// the declared SSD backing would be refused before the first read. It is
+    /// declared only; enforcement lands with 4.2b.
     pub reject_threshold_bytes: u64,
 }
 
@@ -182,6 +183,7 @@ impl RangeCache {
     pub fn stats(&self) -> CacheStats {
         let mut stats = self.stats;
         stats.used_bytes = self.used as u64;
+        stats.window_bytes = self.window.min(self.budget) as u64;
         stats
     }
 
@@ -225,7 +227,8 @@ impl RangeCache {
             let Some(range) = self.ranges.get_mut(&key) else {
                 return Err(io::Error::other("cached range vanished"));
             };
-            let offset = usize::try_from(start - key).unwrap_or(0);
+            let offset = usize::try_from(start - key)
+                .map_err(|e| io::Error::other(format!("cached range offset: {e}")))?;
             range.tick = tick;
             buf.copy_from_slice(&range.data[offset..offset + len]);
             self.stats.hits += 1;
@@ -482,6 +485,27 @@ mod tests {
     }
 
     #[test]
+    fn the_reported_window_never_exceeds_the_budget() {
+        let cache = RangeCache::new(1024, 4096);
+        assert_eq!(cache.stats().window_bytes, 1024);
+    }
+
+    #[test]
+    fn a_request_exactly_the_budget_flushes_the_cache_and_fills() {
+        let cache = Rc::new(RefCell::new(RangeCache::new(4096, 1024)));
+        let mut reader = CachedReader::new(source(64 * 1024), cache.clone()).unwrap();
+        let mut first = [0u8; 1024];
+        reader.read_exact(&mut first).unwrap();
+        reader.seek(SeekFrom::Start(16384)).unwrap();
+        let mut second = vec![0u8; 4096];
+        reader.read_exact(&mut second).unwrap();
+        let stats = reader.stats();
+        assert_eq!(stats.used_bytes, 4096);
+        assert_eq!(stats.evictions, 1);
+        assert_eq!(stats.fills, 2);
+    }
+
+    #[test]
     fn the_line_reports_every_counter() {
         let stats = CacheStats {
             budget_bytes: 1,
@@ -497,7 +521,7 @@ mod tests {
         };
         assert_eq!(
             stats.line(),
-            "residency: hits=4 misses=5 hit_bytes=6 miss_bytes=7 bytes_read=10 fills=8 evictions=9 used_bytes=3 budget_bytes=1 window_bytes=2"
+            "residency: scope=cumulative hits=4 misses=5 hit_bytes=6 miss_bytes=7 bytes_read=10 fills=8 evictions=9 used_bytes=3 budget_bytes=1 window_bytes=2"
         );
     }
 }

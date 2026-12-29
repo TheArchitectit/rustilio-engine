@@ -45,7 +45,7 @@ RAM tier and the counters requirement product-efficiency-05 asks for.
 
 ## Tests
 
-`residency::tests` (ten tests, all pass at the submitted head):
+`residency::tests` (twelve tests, all pass at the submitted head):
 
 | Test | Observation |
 | --- | --- |
@@ -59,6 +59,8 @@ RAM tier and the counters requirement product-efficiency-05 asks for.
 | `the_budget_is_the_share_of_ram_clamped_below_the_rss_ceiling` | The 15 GiB and 64 GiB rows of the policy table above. |
 | `the_plan_declares_each_tier_before_the_first_read` | The plan line reports every tier, the artifact bytes, the zero SSD backing and the declared reject threshold. |
 | `the_line_reports_every_counter` | The stats line carries every counter key, including the physical bytes read. |
+| `the_reported_window_never_exceeds_the_budget` | A window above the budget is reported as the budget, the effective fill bound. |
+| `a_request_exactly_the_budget_flushes_the_cache_and_fills` | A request equal to the budget evicts the retained range and occupies the budget. |
 
 Reproduce: `cargo test --locked --all-features residency` under the repository
 source and toolchain policy. The all-features suite passes at the submitted
@@ -69,12 +71,21 @@ head on the laptop.
 - `NOT_RUN`: any effect on the endpoint's per-token time. The counters exist; no
   measured run with the cache warm has been recorded, so the 17.392 to 78.173
   seconds per completion token baseline stands unchanged. Next rung.
-- `NOT_RUN`: per-route and per-segment attribution. The counters are per request,
-  cumulative for the process; task 4.2a.8's per-route ratios stay open.
-- `NOT_RUN`: the SSD tier beyond declaring the backing bytes. The 50% share of
-  D-LI-12 is recorded and reported; nothing spills to it yet.
-- `NOT_RUN`: the row-gather policy, the expert/row-table split, the Qwen4 lead
-  cell and the Flash-Next and DeepSeek reject cases (4.2a.5 through 4.2a.10).
+- `NOT_RUN`: per-route and per-segment attribution. The counters are
+  process-cumulative and labelled `scope=cumulative`; task 4.2a.8's per-route
+  ratios stay open.
+- `NOT_RUN`: the SSD tier beyond declaring the backing bytes. The 50% share is
+  recorded in D-LI-12 and the resource contract; the plan reports zero until
+  the tier exists, and nothing observes free local NVMe yet.
+- `NOT_RUN`: the per-tier byte ledger of task 4.2a.3. The plan carries four
+  aggregates and a threshold, not the per-tensor and per-segment assignment
+  product-efficiency-04 describes, and it does not reconcile with the
+  resource-contract terms (KV, activations, scratch).
+- `NOT_RUN`: the Qwen4 lead cell of task 4.2a.2. Only the small calibration cell
+  is wired to the cache.
+- `NOT_RUN`: the row-gather policy, the expert/row-table split and the
+  Flash-Next and DeepSeek reject cases (4.2a.5 through 4.2a.10), which do not
+  own the Qwen4 cell above.
 - `NOT_RUN`: enforcement of the declared reject threshold. It is reported in the
   plan line; no request is refused and no fallback path is executed until 4.2b.
 - The budget is a runtime figure, not a measurement of what the engine actually
@@ -96,3 +107,24 @@ After the corrections: `cargo fmt --check` clean, `cargo test --locked
 --all-features` passes (10 residency tests), `clippy --all-targets -D warnings`
 clean and the release build succeeds, all on the laptop. The corrected commit is
 the one that carries this record.
+
+## Review round 2 and the corrections
+
+The re-review at `ad64042b0da30fdc27c4b87863f49bc82b832481` verified R-01
+through R-04 and R-06 fixed and returned REJECT (narrow) on the record, not the
+cache code. All accepted:
+
+| Finding | Correction |
+| --- | --- |
+| N-01 R-05 carried: no per-tensor ledger, and the Qwen4 lead-cell half of 4.2a.2 was misattributed | Two explicit `NOT_RUN` rows now name 4.2a.3's ledger reconciliation and 4.2a.2's Qwen4 lead cell; the misattribution is removed. |
+| N-02 the threshold doc said the artifact "is refused" | The doc comment says it would be refused and is not enforced until 4.2b. |
+| N-03 the SSD share was said to be "recorded and reported" | It is recorded in D-LI-12 and the resource contract; the plan reports zero. |
+| N-04 the counters were unlabelled and the record called them per request | The line carries `scope=cumulative`, and the record says process-cumulative. |
+| N-05 plan and counters used different streams | Both print on the same stream. |
+| N-06 an impossible offset conversion served offset 0 | It returns an error instead. |
+| N-07 the reported window was the configured one | It reports the effective window, `min(window, budget)`, and the budget-equal flush has its own test. |
+
+After the round-2 corrections: `cargo fmt --check` clean, `cargo test --locked
+--all-features` passes (12 residency tests), `clippy --all-targets -D warnings`
+clean and the release build succeeds, all on the laptop at the commit that
+carries this record.
