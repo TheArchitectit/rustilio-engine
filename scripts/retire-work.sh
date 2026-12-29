@@ -32,11 +32,16 @@ else
   how='abandoned'
   if [[ $branch =~ ^work/[0-9]{4}-[0-9]{2}-[0-9]{2}-(.*-)?(pt)-([0-9]{4})-([0-9a-f]{12})$ ]]; then
     id="${BASH_REMATCH[2]^^}-${BASH_REMATCH[3]}"
-    status=$(python3 -B scripts/collaboration.py status "$id" 2>/dev/null |
-      python3 -I -c 'import json,sys; print(json.load(sys.stdin)["status"]["state"])' 2>/dev/null) \
+    handle="${BASH_REMATCH[4]}"
+    info=$(python3 -B scripts/collaboration.py status "$id" 2>/dev/null |
+      python3 -I -c 'import json,sys; s=json.load(sys.stdin)["status"]; print(s["state"], s.get("claim") or "-")' 2>/dev/null) \
       || die "claim state of $id unreadable; kept the branch"
+    status=${info%% *}
+    live_claim=${info##* }
     case $status in
-      claimed|in_review|blocked) die "$id is $status; release the claim before abandoning its branch" ;;
+      claimed|in_review|blocked)
+        [[ $live_claim != "$handle" ]] ||
+          die "$id is $status under claim $live_claim; release the claim before abandoning its branch" ;;
     esac
   fi
 fi

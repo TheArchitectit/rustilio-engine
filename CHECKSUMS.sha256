@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-29T18:00:33Z
+# DevGate release checksums — generated 2026-12-29T18:23:05Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
@@ -100,7 +100,7 @@ ab293c90aa28d26cad05317b1e57ec86ff9fdd89d8b6357f183129698835bc83  scripts/qwen36
 e7609355e103046274db9e49b093f1bc226173271c2b52ad0d521c3d4e10d25a  scripts/qwen36-stack-oracle.py
 288eb81647938dd8374c4fd70ec9a365d4a8b9c8cad880d6f55cf89c06b0eb1c  scripts/rebuild.py
 b4a8d5022c51fbc9b976e745c878a16f12817b7a67ae8ddb5f7a8abfb2cfe8f9  scripts/release_notes.py
-e1a5c5b8bd9d88d66e82dcbc47c8c5cdf562245dd8a763a359ea3b1f63b6016f  scripts/retire-work.sh
+601727e2a98ea3aed153d44ab9a9d000a400ab53c4799c30725d39172dde6ab5  scripts/retire-work.sh
 ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e  scripts/run-aiggp-gates.sh
 502aacec0128c07fce3f0ee2bd82ab9ef5192e58bb63256f8f607cf084149142  scripts/slice_bridge.py
 c2df2dc25fc5f3966f9972f15799d56f3839d39fa9fb3a24fd0c004b35932401  scripts/slice_ledger.py
