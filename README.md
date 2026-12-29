@@ -271,11 +271,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.48
+## Latest alpha: v0.1.0-alpha.49
 
-Changed: Add the pinned MiniCPM5-15B-A2.5B routed-expert package to the records: a slice, its partition PT-0022 and the checked-GGUF requirements for the first small MoE, with the provider commit, file byte count and LFS digest pinned for provenance. Record the PT-0012 review acceptance, raise the local_chat_api override to the reviewed size the last cap left below it, and align the status row with the measured 2048-word number. The MiniCPM5 layer transform is not in this release; the package is records only.
+Changed: Land the MiniCPM5-15B-A2.5B routed-expert transform that alpha.48 carried as records only: the pinned GGUF pack indexes with alignment, bound and overlap checks against an independent reader, and the layer-one routed transform over the separate Q4_K gate/up and Q6_K down expert spans reproduces the reference top-16 sigmoid-weighted selection, normalized weights and combined output within tolerance, failing closed on unavailable ranges and non-finite inputs, with CPU fixtures, the layer oracle and the real-range evidence. Map the change-package requirements into the slice tracker at 22 slices and 83 requirements with the floors raised, give SL-0021 and SL-0022 their scope sections, and correct the coverage prose that called the unaudited qwen36 ids delivered. Register the loopback models-listing slice from the concurrent line, and record the PT-0022 round-3 review of the merge and floor repairs. The /v1/models execution and the Qwen3.6 request-lifecycle work are not in this release; their partitions stay in flight.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.48`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.49`.
 
 ## Release history
 
