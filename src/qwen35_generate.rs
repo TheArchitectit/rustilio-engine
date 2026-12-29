@@ -11,7 +11,7 @@ use crate::{
     qwen35_head::PreparedLmHead,
     qwen36_chat::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, ChatPrompt, Qwen36Chat},
     qwen36_tokenizer::Qwen36Tokenizer,
-    residency::{CacheStats, CachedReader, RangeCache, TierPlan},
+    residency::{CacheStats, CachedReader, RangeCache},
 };
 
 pub struct FileBackedQwen35<'index, 'backend, F> {
@@ -21,7 +21,6 @@ pub struct FileBackedQwen35<'index, 'backend, F> {
     chat: Option<Qwen36Chat>,
     open: F,
     cache: Rc<RefCell<RangeCache>>,
-    weights_bytes: u64,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -50,6 +49,7 @@ where
         open: F,
         backend: &'backend dyn Backend,
         max_context: usize,
+        cache: Rc<RefCell<RangeCache>>,
     ) -> Result<Self> {
         if !(1..=1024).contains(&max_context) {
             return Err(Error::Request(
@@ -60,7 +60,6 @@ where
             Some(Metadata::U32(id)) if *id < QWEN35_VOCAB => *id,
             _ => return Err(Error::Shape("Qwen3.8 source has no valid primary EOS")),
         };
-        let weights_bytes = index.tensors.values().map(|t| t.nbytes()).sum();
         let head = PreparedLmHead::bind(index, backend)?;
         let decoder = PreparedBaseDecoder::prepare_file_backed(index, &mut open()?, backend)?;
         Ok(Self {
@@ -73,19 +72,13 @@ where
             },
             open,
             chat: Qwen36Chat::bind(index).ok(),
-            cache: Rc::new(RefCell::new(RangeCache::from_env())),
-            weights_bytes,
+            cache,
         })
     }
 
     /// Cumulative tiered-residency counters: hits, misses, bytes and occupancy.
     pub fn residency_stats(&self) -> CacheStats {
         self.cache.borrow().stats()
-    }
-
-    /// The declared per-tier plan, reported before the first read.
-    pub fn placement_plan(&self) -> TierPlan {
-        TierPlan::for_run(self.weights_bytes, &self.cache.borrow())
     }
 
     pub fn start_session(&self) -> Result<Qwen35GenerationSession<'_, 'index, 'backend, R>> {

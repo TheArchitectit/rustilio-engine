@@ -72,6 +72,8 @@ pub struct CacheStats {
     pub misses: u64,
     pub hit_bytes: u64,
     pub miss_bytes: u64,
+    /// Bytes physically fetched from the artifact, including the read-ahead tail.
+    pub bytes_read: u64,
     pub fills: u64,
     pub evictions: u64,
 }
@@ -80,11 +82,12 @@ impl CacheStats {
     /// One line, stable key order, for the server log.
     pub fn line(&self) -> String {
         format!(
-            "residency: hits={} misses={} hit_bytes={} miss_bytes={} fills={} evictions={} used_bytes={} budget_bytes={} window_bytes={}",
+            "residency: hits={} misses={} hit_bytes={} miss_bytes={} bytes_read={} fills={} evictions={} used_bytes={} budget_bytes={} window_bytes={}",
             self.hits,
             self.misses,
             self.hit_bytes,
             self.miss_bytes,
+            self.bytes_read,
             self.fills,
             self.evictions,
             self.used_bytes,
@@ -97,35 +100,45 @@ impl CacheStats {
 /// The declared tier plan: every byte the run places, before the first read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TierPlan {
-    /// Weight bytes the artifact holds; the SSD tier backs them for the run.
-    pub weights_bytes: u64,
+    /// Weight bytes the artifact holds and streams.
+    pub artifact_bytes: u64,
     /// Weight bytes spawned on the device. The file-backed path spawns none.
     pub gpu_bytes: u64,
     /// The RAM cache budget the tier may occupy.
     pub ram_budget_bytes: u64,
+    /// Bytes the SSD tier backs. Nothing spills there yet, so this is zero.
+    pub ssd_backing_bytes: u64,
     /// The declared read-ahead window.
     pub window_bytes: u64,
+    /// The declared reject threshold: an artifact larger than the RAM tier plus
+    /// the declared SSD backing is refused before the first read.
+    pub reject_threshold_bytes: u64,
 }
 
 impl TierPlan {
-    pub fn for_run(weights_bytes: u64, cache: &RangeCache) -> Self {
+    /// The plan for a run: RAM budget from D-LI-12, no device copy, no SSD tier.
+    pub fn for_run(artifact_bytes: u64, cache: &RangeCache) -> Self {
+        let ram_budget_bytes = cache.budget() as u64;
         Self {
-            weights_bytes,
+            artifact_bytes,
             gpu_bytes: 0,
-            ram_budget_bytes: cache.budget() as u64,
+            ram_budget_bytes,
+            ssd_backing_bytes: 0,
             window_bytes: cache.stats().window_bytes,
+            reject_threshold_bytes: ram_budget_bytes.saturating_add(0),
         }
     }
 
-    /// One line, stable key order, emitted before the first read.
+    /// One line, stable key order, emitted before the backend and model exist.
     pub fn line(&self) -> String {
         format!(
-            "placement-plan: gpu_bytes={} ram_cache_budget_bytes={} ssd_backing_bytes={} weights_bytes={} window_bytes={}",
+            "placement-plan: gpu_bytes={} ram_cache_budget_bytes={} ssd_backing_bytes={} artifact_bytes={} window_bytes={} reject_threshold_bytes={}",
             self.gpu_bytes,
             self.ram_budget_bytes,
-            self.weights_bytes,
-            self.weights_bytes,
-            self.window_bytes
+            self.ssd_backing_bytes,
+            self.artifact_bytes,
+            self.window_bytes,
+            self.reject_threshold_bytes
         )
     }
 }
@@ -226,6 +239,7 @@ impl RangeCache {
         if len > self.budget {
             inner.seek(SeekFrom::Start(start))?;
             inner.read_exact(buf)?;
+            self.stats.bytes_read += len as u64;
             return Ok(len);
         }
 
@@ -241,6 +255,7 @@ impl RangeCache {
             }
         }
         data.truncate(filled);
+        self.stats.bytes_read += filled as u64;
         if filled < len {
             return Err(io::Error::new(
                 io::ErrorKind::UnexpectedEof,
@@ -360,6 +375,7 @@ mod tests {
         let stats = reader.stats();
         assert_eq!((stats.hits, stats.misses), (1, 1));
         assert_eq!((stats.hit_bytes, stats.miss_bytes), (4096, 4096));
+        assert_eq!(stats.bytes_read, 4096);
         assert_eq!(stats.fills, 1);
         assert_eq!(stats.used_bytes, 4096);
     }
@@ -458,9 +474,10 @@ mod tests {
         let plan = TierPlan::for_run(4096, &cache);
         assert_eq!(plan.gpu_bytes, 0);
         assert_eq!(plan.ram_budget_bytes, 1 << 20);
+        assert_eq!(plan.ssd_backing_bytes, 0);
         assert_eq!(
             plan.line(),
-            "placement-plan: gpu_bytes=0 ram_cache_budget_bytes=1048576 ssd_backing_bytes=4096 weights_bytes=4096 window_bytes=4096"
+            "placement-plan: gpu_bytes=0 ram_cache_budget_bytes=1048576 ssd_backing_bytes=0 artifact_bytes=4096 window_bytes=4096 reject_threshold_bytes=1048576"
         );
     }
 
@@ -474,12 +491,13 @@ mod tests {
             misses: 5,
             hit_bytes: 6,
             miss_bytes: 7,
+            bytes_read: 10,
             fills: 8,
             evictions: 9,
         };
         assert_eq!(
             stats.line(),
-            "residency: hits=4 misses=5 hit_bytes=6 miss_bytes=7 fills=8 evictions=9 used_bytes=3 budget_bytes=1 window_bytes=2"
+            "residency: hits=4 misses=5 hit_bytes=6 miss_bytes=7 bytes_read=10 fills=8 evictions=9 used_bytes=3 budget_bytes=1 window_bytes=2"
         );
     }
 }
