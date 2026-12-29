@@ -15,7 +15,9 @@ use std::{
 };
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
+pub mod admission;
 mod anthropic;
+pub mod exposure;
 mod lifecycle;
 #[cfg(feature = "cuda")]
 mod qwen35;
@@ -38,6 +40,9 @@ pub struct LoopbackChat {
     model: &'static str,
     output_limit: Option<usize>,
     next: std::cell::Cell<u64>,
+    admission: admission::Admission,
+    demand: admission::Demand,
+    exposure: exposure::Exposure,
 }
 
 pub struct QwenAnswer<'a, 'i, F> {
@@ -77,6 +82,7 @@ pub enum Failure {
     UnsupportedOutput,
     UnsupportedStream,
     UnsupportedCount,
+    StreamBuffer,
 }
 
 pub struct StreamAnswer {
@@ -240,6 +246,7 @@ struct SafeText {
     emitted: String,
     markers: Vec<String>,
     longest_marker: usize,
+    bound: usize,
 }
 
 impl SafeText {
@@ -252,6 +259,7 @@ impl SafeText {
             emitted: String::new(),
             markers,
             longest_marker,
+            bound: admission::MAX_STREAM_BUFFER,
         }
     }
 
@@ -274,6 +282,9 @@ impl SafeText {
             return Err(Failure::UnsupportedOutput.into());
         }
         let delta = &stable[self.emitted.len()..];
+        if self.emitted.len() + delta.len() > self.bound {
+            return Err(Failure::StreamBuffer.into());
+        }
         if !delta.is_empty() {
             emit(delta).map_err(StreamFailure::Write)?;
             self.emitted.push_str(delta);
@@ -497,6 +508,9 @@ impl LoopbackChat {
             model,
             output_limit: None,
             next: std::cell::Cell::new(0),
+            admission: admission::Admission::new(admission::AdmissionLimits::serial()),
+            demand: admission::Demand::serial(),
+            exposure: exposure::Exposure::loopback(),
         })
     }
     #[cfg(feature = "cuda")]
@@ -558,6 +572,10 @@ impl LoopbackChat {
             }
         };
         life.validated();
+        let _permit = match self.try_admit(life) {
+            Ok(permit) => permit,
+            Err(response) => return Ok(respond(req, response)),
+        };
         let mut messages: Vec<_> = input.messages.iter().map(Message::typed).collect();
         if let Some(schema) = tools.as_deref() {
             messages.insert(0, ChatMessage::Tools(schema));
@@ -573,10 +591,21 @@ impl LoopbackChat {
             // or one complete tool_calls delta.
             let wire = Sse::new(req, id, clock, self.model);
             let mut held = String::new();
+            let bound = self.admission.limits().max_stream_buffer_bytes;
+            let overflow = std::cell::Cell::new(false);
             let result = backend.stream(&messages, max_new, &mut |text| {
+                if held.len() + text.len() > bound {
+                    overflow.set(true);
+                    return Err(io::Error::other("stream buffer bound exceeded"));
+                }
                 held.push_str(text);
                 Ok(())
             });
+            let result = if overflow.get() {
+                Err(StreamFailure::Inference(Failure::StreamBuffer))
+            } else {
+                result
+            };
             let outcome = wire.end_tools(result, &held, &stamp, include_usage);
             life.terminate(Terminal::from_outcome(&outcome));
             return Ok(outcome);
@@ -645,10 +674,15 @@ impl LoopbackChat {
     }
 
     fn read_body(&self, req: &mut Request, is_anthropic: bool) -> Result<Vec<u8>, JsonResponse> {
-        if req.remote_addr().is_none_or(|a| !a.ip().is_loopback())
-            || !matches!(one_header(req,"Host"), Some(h) if h==format!("127.0.0.1:{}",self.port)||h==format!("localhost:{}",self.port))
-            || req.headers().iter().any(|h| h.field.equiv("Origin"))
-        {
+        if let Err(rejection) = self.exposure.authorize(
+            self.port,
+            req.remote_addr().map(|a| a.ip()),
+            one_header(req, "Host"),
+            one_header(req, "Authorization"),
+        ) {
+            return Err(rejection.into());
+        }
+        if req.headers().iter().any(|h| h.field.equiv("Origin")) {
             return Err(error(
                 403,
                 "invalid_request_error",
@@ -936,6 +970,12 @@ fn failure_description(err: Failure) -> (u16, &'static str, &'static str, &'stat
             "invalid_request_error",
             "unsupported_chat_option",
             "This backend does not support streaming.",
+        ),
+        Failure::StreamBuffer => (
+            502,
+            "server_error",
+            "stream_buffer_exceeded",
+            "The per-stream buffer bound was exceeded.",
         ),
     }
 }

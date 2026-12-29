@@ -287,14 +287,14 @@ class LimitsManifestTest(unittest.TestCase):
 
     def test_named_constants_match_source(self):
         expected = {
-            "body_bytes": ("src/local_chat_api.rs", 26, "64 * 1024"),
-            "output_tokens": ("src/local_chat_api.rs", 27, "MAX_NEW: usize = 96"),
+            "body_bytes": ("src/local_chat_api.rs", 30, "64 * 1024"),
+            "output_tokens": ("src/local_chat_api.rs", 31, "MAX_NEW: usize = 96"),
         }
         for key, (relative, line, token) in expected.items():
             self.assertEqual(MANIFEST["bounds"][key]["source"], {"file": relative, "line": line})
             self.assertIn(token, source_line(relative, line), key)
         self.assertIn("1..=1024", source_line("src/qwen36_generate.rs", 44))
-        self.assertIn("MAX_MESSAGES: usize = 128", source_line("src/qwen36_chat.rs", 17))
+        self.assertIn("MAX_MESSAGES: usize = 128", source_line("src/chat_template.rs", 16))
 
     def test_http_rows_point_at_the_lines_that_carry_the_rule(self):
         self.assertIn("128", source_line("src/local_chat_api.rs", MANIFEST["bounds"]["messages"]["source"]["line"]))
@@ -364,7 +364,7 @@ class LimitsManifestTest(unittest.TestCase):
 
     def test_model_ids_match_the_source_constant(self):
         self.assertEqual([row["id"] for row in MANIFEST["model_ids"]], [CORPUS["model"]])
-        self.assertIn(MANIFEST["model_ids"][0]["id"], source_line("src/local_chat_api.rs", 24))
+        self.assertIn(MANIFEST["model_ids"][0]["id"], source_line("src/local_chat_api.rs", 28))
 
     def test_manifest_routes_cover_every_accepted_corpus_path(self):
         paths = {route["path"] for route in MANIFEST["routes"]}
