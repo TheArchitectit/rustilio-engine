@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-29T21:53:06Z",
+ "generated": "2026-12-29T22:13:18Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -2758,7 +2758,7 @@
      },
      {
       "path": "tests/residency_route.rs",
-      "sha256": "d2f2a0cdd115fea24008aa4780dd60e620878fe32a49efdf9ca56ea9f156621c",
+      "sha256": "1b161c223b2b62c1e8fea4c82d203eb0a4e8d55aae294dc1d29a450f207aa340",
       "lines": [
        1
       ]
