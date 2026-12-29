@@ -9,16 +9,19 @@ measurement behind the two closure rows in `specs/minicpm5-packed-moe/spec.md`.
   `b88a7997e986940c7c55bb6f584ff73d2322ae66`
 - File: `MiniCPM5-15B-A2.5B-Q4_K_M.gguf`, 9,115,883,936 bytes
 - LFS SHA-256: 658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523
-- Local copy at `/home/user001/MiniCPM5-15B-A2.5B-Q4_K_M.gguf` byte-verified
+- Local copy at `<artifact-dir>/MiniCPM5-15B-A2.5B-Q4_K_M.gguf` byte-verified
   against that size; the engine test reads only the eight layer-1 tensor ranges
   (two merged spans, 437,327,392..767,056,032) through a cover that rejects any
   read outside them.
 
 ## Independent reference
 
-`moe_oracle2.py` (stdlib only, no engine code) parses the same GGUF with its own
-table reader and decodes F32, Q4_K and Q6_K from the raw block bytes, then
-computes the transform in FP64. It is not engine code; agreement is evidence.
+`scripts/minicpm5-layer-oracle.py` (stdlib only, no engine code; sha256
+`083d413efb6e4d27d995cd0386c515e7a834292bfcb816714399ddd841da4c0d`) parses the
+same GGUF with its own table reader and decodes F32, Q4_K and Q6_K from the raw
+block bytes, then computes the transform in FP64. `python3 -B
+scripts/minicpm5-layer-oracle.py <pack.gguf> 1` rewrites the proof JSON the
+engine test consumes. It is not engine code; agreement is evidence.
 Probe: splitmix64 unit steps scaled by 5.0, which keeps the router logits inside
 +-8 (observed max 7.18) so the 4..250 bias carries the selection while the
 non-saturated sigmoids grade the mixture weights.
@@ -43,7 +46,8 @@ engine's decoders were not changed to match any defect.
 - Normalized sigmoid weights, first four:
   `0.063161 0.063129 0.063127 0.062773`
 - Output first six: `-0.08003 -0.27748 -0.12966 0.41503 -0.09298 0.16177`
-- Output digest (FP64 packing of the 2048 values):
+- Output digest (`sha256(struct.pack("<2048f", *values))` over the
+  FP64-computed 2048 values):
   `be14512b03f17dff6cac79c87fb118a8df35a18074951df1e63ad652de5fe7ac`
 
 Engine run (`tests/minicpm5.rs`, `--ignored`, `RUSTILIO_MINICPM5_PROOF`):
