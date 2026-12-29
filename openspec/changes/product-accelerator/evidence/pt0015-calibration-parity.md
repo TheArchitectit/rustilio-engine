@@ -174,9 +174,11 @@ gate value and never an evidence class (product-accelerator-13).
 
 ## What the harness proves and what it does not
 
-- It **proves** the packed path (P4.1 operators through `FileBackedQwen35`) and
-  the P1.2 CPU oracle open the same pinned artifact and are wired into one
-  comparison under a predeclared tolerance, on the CPU half now.
+- It **contains** the packed-path wiring (P4.1 operators through
+  `FileBackedQwen35`) and the tolerance contract that, when the device half
+  runs, compares it against the P1.2 CPU oracle on the same pinned artifact.
+  The executed CPU-half test asserts the reference stream and stop only; the
+  packed path and any CPU-versus-device comparison are `NOT_RUN` here.
 - It **does not** prove device parity, fit or usable context: those need the
   device run and are `NOT_RUN`. No `PASS` is claimed for product-accelerator-10,
   -02, -03, -04 or -13.

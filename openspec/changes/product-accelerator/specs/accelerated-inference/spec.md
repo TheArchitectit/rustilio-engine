@@ -54,7 +54,7 @@ An accelerator SHALL be described as supporting a model only after that model's 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-10 | RECORD | `tests/calibration_parity.rs` | NOT_RUN - the calibration parity harness drives the P4.1 packed path (`FileBackedQwen35`) against the P1.2 CPU reference on the pinned Qwen3.8 2B Q6_K artifact under the tolerance predeclared in `openspec/changes/product-accelerator/evidence/pt0015-calibration-parity.md`; no stock-device run exists because no current same-cell P5.1a PASS does (blocker and owner named in that note), so no exact deterministic token stream, stop or EOS is claimed. |
+| product-accelerator-10 | RECORD | `tests/calibration_parity.rs` | NOT_RUN - the calibration parity harness contains the device half that, when run, drives the P4.1 packed path (`FileBackedQwen35`) against the P1.2 CPU reference on the pinned Qwen3.8 2B Q6_K artifact under the tolerance predeclared in `openspec/changes/product-accelerator/evidence/pt0015-calibration-parity.md`; no stock-device run exists because no current same-cell P5.1a PASS does (blocker and owner named in that note), so no exact deterministic token stream, stop or EOS is claimed. |
 
 ### Requirement: Device parity is judged within a predeclared tolerance
 <!-- id: product-accelerator-02 -->

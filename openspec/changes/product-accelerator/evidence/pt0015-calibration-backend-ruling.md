@@ -10,7 +10,8 @@
   was removed from the SL-0016 row of `openspec/slices/registry.jsonl` on
   main by the process commit that cleared the ratified blocker, following
   the D-LI-05 precedent; `openspec/slices/tracking.md` was updated in the
-  same commit.
+  same commit. The precedent is commit `c6d7457b5f8059b792aa78ddbbb9ee245226e087`,
+  which cleared the ratified D-LI-05 blocker from SL-0015.
 - **Scope guard:** a claim on PT-0015 authorizes no device step beyond the
   partition's declared scope. The calibration path is CPU-first; any GPU
   step remains behind the pre-GPU checklist and the partition's own gates.

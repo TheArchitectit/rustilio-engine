@@ -243,7 +243,9 @@ fn the_device_reproduces_the_reference_within_the_declared_tolerance() {
     let gpu = Cuda::new(0).expect("the stock device opens; no CPU fallback");
     let cache = Rc::new(RefCell::new(RangeCache::from_env()));
     let open = || std::fs::File::open(&path).map_err(|e| rustilio_engine::Error::Backend(format!("open: {e}")));
-    let max_context = case.prompt.len() + case.expected.len();
+    // One position of headroom past the expected stream so the runtime's
+    // context guard does not fire before generation can decode the EOS.
+    let max_context = case.prompt.len() + case.expected.len() + 1;
     let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, KvType::Q4_0, cache)
         .expect("the packed calibration path prepares");
     assert_eq!(model.spec().eos, pins.eos, "the packed path's EOS is not the pin's");
