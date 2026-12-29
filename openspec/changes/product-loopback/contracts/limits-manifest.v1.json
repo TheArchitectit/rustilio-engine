@@ -59,7 +59,7 @@
       "value": "Content-Length only; Transfer-Encoding refused",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 477
+        "line": 475
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -70,7 +70,7 @@
       "value": "POST",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 454
+        "line": 453
       },
       "status": 405,
       "code": "method_not_allowed",
@@ -218,7 +218,7 @@
       "form": "?beta=true query alias",
       "source": {
         "file": "src/local_chat_api/anthropic.rs",
-        "line": 128
+        "line": 127
       },
       "doc": {
         "file": "docs/qwen36-local-anthropic.md",
