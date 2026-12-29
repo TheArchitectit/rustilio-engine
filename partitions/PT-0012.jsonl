@@ -1,1 +1,2 @@
 {"agent": "agent-pt0012-20261229", "claim": "dadb398359e0", "partition": "PT-0012", "scope_commit": "54bfe3a286ea739964949eea253e447efe1af8e1", "scope_sha256": "741df67306cd36b2ef524aa0a4fadcfd1dc43413aeb68e832cf7f43ce0106739", "slice": "PT-0012", "ts": "2026-12-29T04:02:04Z", "type": "claim"}
+{"agent": "claude-lead", "claim": "dadb398359e0", "commit": "75b1ff13c2783fff431af03dce40cc13be5d2e53", "evidence": ["openspec/changes/product-efficiency/evidence/pt0012-audit-repairs.md"], "partition": "PT-0012", "slice": "PT-0012", "ts": "2026-12-29T04:09:17Z", "type": "submit"}
