@@ -68,20 +68,22 @@ fn the_second_graph_interleaves_a_b_a_without_crossing_state() {
     )
     .unwrap();
     let graph = prepare(&Cpu, &file.held, &file.view, &graph_plan, &budget).unwrap();
-    let oracle_a = Session::new(&graph).generate(&[1, 2, 3], 4).unwrap();
-    let oracle_b = Session::new(&graph).generate(&[9, 8, 7], 4).unwrap();
+    let oracle_a = Session::new(&graph).generate(&[2, 8, 2], 4).unwrap();
+    let oracle_b = Session::new(&graph).generate(&[8, 2, 8], 4).unwrap();
     assert_ne!(oracle_a, oracle_b);
 
     let mut a = Session::new(&graph);
     let mut b = Session::new(&graph);
-    let first_a = session_tokens(&mut a, &[1, 2, 3], 4);
-    let first_b = session_tokens(&mut b, &[9, 8, 7], 4);
-    let second_a = session_tokens(&mut a, &[1, 2, 3], 4);
+    let first_a = session_tokens(&mut a, &[2, 8, 2], 4);
+    let first_b = session_tokens(&mut b, &[8, 2, 8], 4);
+    let second_a = session_tokens(&mut a, &[2, 8, 2], 4);
     assert_eq!(first_a, oracle_a);
     assert_eq!(first_b, oracle_b);
     assert_eq!(second_a, oracle_a);
-    assert_eq!(a.held_tokens(), 3 + first_a.len());
-    assert_eq!(b.held_tokens(), 3 + first_b.len());
+    // Cap-terminated generation samples its last token but does not feed
+    // it back into the KV, so the request holds prompt + generated - 1.
+    assert_eq!(a.held_tokens(), 3 + first_a.len() - 1);
+    assert_eq!(b.held_tokens(), 3 + first_b.len() - 1);
 }
 
 #[test]
