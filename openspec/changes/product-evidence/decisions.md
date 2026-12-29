@@ -489,7 +489,10 @@ package):
 
 - **Configurable settings.** KV-cache type and size, context length and the
   other serve parameters are settings, not positional arguments, so a cell can
-  be changed without a rebuild or a source edit.
+  be changed without a rebuild or a source edit. The KV types to offer are the
+  standard quantized set — Q4, Q5, Q6, Q8 and F16 — matching what llama.cpp
+  exposes, added 2026-12-29 with an owner instruction to match it; each type
+  is a code change in the KV layout and its kernels, not a value alone.
 - **Modular endpoint.** The serving path is composed of replaceable parts so a
   model, a KV configuration or a backend can change independently.
 - **Live restart without a reboot.** A settings change or a model swap restarts
@@ -503,3 +506,23 @@ package):
   guard admits loopback always and the shared mesh block only when the server is
   explicitly bound to a mesh address; the Host header must still name the bound
   address.
+
+## 16. Chat runtime settings: context and budget from a file (2026-12-29)
+
+**Status:** implemented on the serving path and gated; recorded as the first
+step of Section 15, not its whole scope.
+
+What landed, labelled: the session context and the per-request run budget are
+read once at launch from `~/.config/rustilio/chat.json` (`context`, `max_new`),
+overridable by `RUSTILIO_CHAT_CONTEXT` and `RUSTILIO_CHAT_MAX_NEW`, with the
+launch argument as the last resort (inspected in `src/local_chat_api/settings.rs`).
+An explicit budget outside the accepted range is still refused; an absent one
+runs to the server limit, so the stop reason and the single terminal outcome of
+`product-loopback-01` are unchanged. The accepted context is capped at 32,768,
+the position limit of the mixer and attention cache, which was raised with it
+(inspected in `src/qwen35_operators.rs`).
+
+What is not yet done and stays backlog from Section 15: the KV type is still
+fixed Q4_0 with size derived from the context, so the Q4/Q5/Q6/Q8/F16 setting is
+NOT_RUN; the service interface and the web surface are NOT_RUN. No measured
+claim is made here beyond the QA note of this branch.
