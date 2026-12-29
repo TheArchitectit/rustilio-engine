@@ -11,7 +11,7 @@
 | SL-0007 | P2.1 | accepted |  |  |  |  |
 | SL-0008 | P2.2 | proposed |  |  |  |  |
 | SL-0009 | P3.1a | accepted |  |  |  |  |
-| SL-0010 | P3.1b | proposed |  |  |  |  |
+| SL-0010 | P3.1b | accepted |  |  |  |  |
 | SL-0011 | P3.2a | accepted |  |  |  |  |
 | SL-0012 | P3.2b | proposed |  |  |  |  |
 | SL-0013 | P4.1 | accepted |  |  |  |  |
@@ -19,6 +19,6 @@
 | SL-0015 | P5.1a | accepted |  |  |  |  |
 | SL-0016 | P5.1b | proposed |  |  |  | calibration-backend |
 | SL-0017 | P5.2 | proposed |  |  |  | SL-0016, SL-0014 |
-| SL-0018 | P6.1 | proposed |  |  |  | SL-0008, SL-0010, SL-0012, SL-0014, SL-0017 |
+| SL-0018 | P6.1 | proposed |  |  |  | SL-0008, SL-0012, SL-0014, SL-0017 |
 | SL-0019 | P6.2a | proposed |  |  |  | SL-0018 |
 | SL-0020 | P6.2b | proposed |  |  |  | SL-0019 |
