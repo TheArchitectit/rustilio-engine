@@ -56,7 +56,7 @@ device qualification.
     duplicate-entry refusal, length checks and fail-closed errors.
 - `src/residency/mod.rs` declares `pub mod route;` and `pub mod spill;`.
 
-## Tests (`tests/residency_route.rs`, `measured`)
+## Tests (`tests/residency_route.rs`, NOT_RUN — the lead's cargo battery runs this target)
 
 | Test | Requirement covered | Observation |
 | --- | --- | --- |

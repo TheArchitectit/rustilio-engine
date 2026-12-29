@@ -38,3 +38,41 @@ The library seam itself is production quality: cancellation, spill, re-read acco
 - python3 -B -m unittest tests.test_topology_hygiene: 11 tests OK (measured).
 - python3 -B -m unittest tests.test_citation_policy: NOT_RUN — no such Python module (ModuleNotFoundError); the citation policy is the Rust test tests/citation_policy.rs.
 - Full Rust battery (fmt, test --locked, clippy -D warnings, release build): NOT_RUN — writer and reviewer are forbidden to compile; compile-correctness reasoned from source, not proven.
+
+---
+
+# PT-0013 review — round 2 (repair verification)
+
+Verdict: CHANGES REQUESTED — 2 findings (1 blocking: the integration test target does not import `SpillSink` and therefore cannot compile; 1 medium: the evidence note self-contradicts on "measured" vs NOT_RUN). The five round-1 findings are otherwise fixed.
+
+Reviewed commit: 25c1af568294d9fb861f4506e14354707a1256ee ("Repair the PT-0013 round-1 review findings"), parent 2b3926868fbc4fdb02b8748d30b513301d84f1fb. Rust still not compiled by the battery; compile-correctness reasoned, not run.
+
+## Round-1 findings re-checked at the new tip
+
+1. Fixed. evidence/pt0013-cancellation-spill.md no longer reports the nonexistent `tests.test_citation_policy` as measured; it now names the Rust test `tests/citation_policy.rs` as NOT_RUN and drops the fake gate from the measured list.
+2. Fixed. `RouteRun::reread` now reads `sink.spilled_len(&item.id)` and rejects a disagreement with `item.bytes` (route.rs:835-846) before the consuming `sink.reread`; the doc (route.rs:799-802) and the evidence fail-closed sentence match the code. Reconcile-before-consume is correct.
+3. Fixed as a branch. The dead re-spill is gone; reserve is now `ledger.reserve(item.tier, item.bytes)?` at route.rs:853 behind the unchanged `can_reserve` guard at route.rs:825. `reserve` re-checks `can_reserve`, so it cannot fail after the guard — the `?` is unreachable dead code, but no longer data-losing. See the low note below.
+4. Fixed. `SpillSink::spill` takes `declared: u64` (spill.rs:85); `SpillStore::spill` constructs `SpillError::LengthMismatch { expected: declared, actual }` before any write (spill.rs:126-140); `spill_store_refuses_a_declared_length_mismatch` asserts the refusal, the empty store and the zero counters (tests/residency_route.rs:539-556). Both `spill` call sites are updated: route.rs:1027 passes `item.bytes`; the test passes a literal (u64). Only impl of `SpillSink` is `SpillStore`. u64 comparison (`spilled_len` vs `item.bytes`) and the `reserve(...)?` error type both check out.
+5. Fixed. The evidence records the frozen `spec_sha256` `fbfd470814ff66a893ffc2b9d247a6cc283591b6c1aa50e990094e8aa641f750` against the current `9cd0d748d85afa967fb6287f4b5591003428084e9e058929133f65ebc2eef3d0` as a note only; `git diff HEAD^ HEAD -- openspec/slices/` is empty (index untouched). The current spec hashes exactly `9cd0d748…`, matching the note.
+
+declare_fallback still refuses all four reductions (Precision, Layout, Context, tensor-set) and cancellation still releases and names the next segment; those paths are unchanged by this commit and their tests are intact.
+
+## New findings
+
+1. BLOCKING (compile) — the integration test target never brings `SpillSink` into scope. tests/residency_route.rs:12 imports only `{SpillError, SpillStore}`, but `spill`, `contains`, `spilled_len` and `stats` are trait methods on `SpillSink` (trait decl spill.rs:84-96, impls spill.rs:184-192), and the file calls them on a `SpillStore` at lines 159, 160, 186, 254, 256, 328, 343, 360, 543, 552, 553, 554, 555. Rust requires the trait in scope to call a trait method, so every one of these is E0599 ("no method named … found for struct SpillStore") and the whole test binary fails to build. This predates the repair (the parent commit's test file has the same missing import) and the new test at :543-555 adds more of the same; the round-1 reasoning missed it because nothing compiled. Smallest honest fix: import the trait — `use rustilio_engine::residency::spill::{SpillError, SpillSink, SpillStore};` at tests/residency_route.rs:12 — and let the battery prove the target builds.
+
+2. MEDIUM (honesty, self-contradiction introduced in this commit) — the evidence table header at evidence/pt0013-cancellation-spill.md line 57 reads "## Tests (`tests/residency_route.rs`, `measured`)" while the gate note added in this same commit (lines 106-108) states that all eleven integration tests, including the new store guard, are NOT_RUN until the battery compiles. `measured` is false for a suite that has never been built. Smallest honest fix: relabel the table header to `inspected`/`unverified` (or move it under the NOT_RUN note) so it agrees with lines 106-108.
+
+### Low note (not blocking)
+
+route.rs:853 `ledger.reserve(item.tier, item.bytes)?` runs after the consuming `sink.reread` and after the route.rs:825 `can_reserve` guard, so it is unreachable. The documented guarantee that "a failed home-tier reservation … leaves the entry in place" currently holds only because the reachable failure is the 825 guard, which precedes the consume; if that reserve ever fired it would lose the already-consumed entry. Smallest honest fix: reserve before the consuming reread (with the data still in the sink), or drop the redundant `?` since the 825 guard covers it.
+
+## What here is not production quality
+
+The residency seam is coherent, but the integration test binary does not compile (finding 1) — that alone means none of the eleven tests are real until the import is fixed and the battery runs. Secondary: the evidence still stamps the test table `measured` while its own note admits they are NOT_RUN (finding 2).
+
+## Read-only gates run (round 2)
+
+- python3 -B scripts/check-openspec-sync.py: PASS — 22 checked; sets, claims, route and traceability maps (subject sha256:16e39e18c2e7, standard sha256:b9760d6e1790) (measured).
+- Rust integration test target: NOT_RUN (forbidden to compile); compile-correctness reasoned from source — finding 1 is a definite E0599.
+- Wiring snippet NOT_RUN (unchanged by this commit).
