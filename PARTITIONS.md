@@ -12,7 +12,7 @@
 | PT-0008 | SL-0012 | P3.2b Physical occupancy and counters | proposed |  |  |  |  |
 | PT-0009 | SL-0013 | P4.1 Checked descriptors and layout | accepted | writer-p41a-acceptance-2026-12-28 |  | 2026-12-28T03:17:54Z |  |
 | PT-0010 | SL-0013 | P4.1 Quant kernels and bounded scratch | accepted | pt0010-writer | pt0010 | 2026-12-28T14:40:34Z |  |
-| PT-0011 | SL-0014 | P4.2 Tier plan and routing | claimed | agent-pt0011-20261229 |  | 2026-12-29T03:56:09Z |  |
+| PT-0011 | SL-0014 | P4.2 Tier plan and routing | in_review | agent-pt0011-20261229 |  | 2026-12-29T03:56:14Z |  |
 | PT-0012 | SL-0014 | P4.2 Row gathers and amplification | proposed |  |  |  |  |
 | PT-0013 | SL-0014 | P4.2 Cancellation, spill and fallback | proposed |  |  |  | PT-0011, PT-0012 |
 | PT-0014 | SL-0015 | P5.1a Approved qualification cell | accepted | claude-lead |  | 2026-12-29T02:27:14Z |  |
