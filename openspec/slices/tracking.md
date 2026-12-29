@@ -30,7 +30,7 @@ decision (`blocked_on`).
 | SL-0012 | P3.2b | proposed | — | 2/13 | 0/2 | SL-0006, SL-0013 | waiting on SL-0006, SL-0013 |
 | SL-0013 | P4.1 | proposed | — | 3/12 | 0/10 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
 | SL-0014 | P4.2 | proposed | — | 9/12 | 0/14 | SL-0006, SL-0013 | waiting on SL-0006, SL-0013 |
-| SL-0015 | P5.1a | proposed | — | 8/17 | 0/5 | D-LI-05 | waiting on D-LI-05 |
+| SL-0015 | P5.1a | proposed | — | 8/17 | 0/5 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
 | SL-0016 | P5.1b | proposed | — | 5/17 | 0/6 | SL-0015, SL-0006, SL-0013, calibration-backend | waiting on SL-0015, SL-0006, SL-0013, calibration-backend |
 | SL-0017 | P5.2 | proposed | — | 4/17 | 0/9 | SL-0016, SL-0006, SL-0013, SL-0014 | waiting on SL-0016, SL-0006, SL-0013, SL-0014 |
 | SL-0018 | P6.1 | proposed | — | 4/7 | 0/8 | SL-0006, SL-0007, SL-0008, SL-0010, SL-0012, SL-0013, SL-0014, SL-0017 | waiting on SL-0006, SL-0007, SL-0008, SL-0010, SL-0012, SL-0013, SL-0014, SL-0017 |
@@ -39,7 +39,7 @@ decision (`blocked_on`).
 
 ## Parallel view — parent dependencies clear
 
-2 parent slice(s) have no unmet parent dependencies: **SL-0006(P1.2), SL-0013(P4.1)**.
+3 parent slice(s) have no unmet parent dependencies: **SL-0006(P1.2), SL-0013(P4.1), SL-0015(P5.1a)**.
 
 This snapshot does not include partition claims. Consult the live ledger before checkout:
 
@@ -53,7 +53,7 @@ This snapshot does not include partition claims. Consult the live ledger before 
 - **SL-0010(P3.1b)** waits on SL-0006(P1.2) — real graph state the cells are measured on (P1.2)
 - **SL-0012(P3.2b)** waits on SL-0006(P1.2) — graph state and session contract (P1.2); SL-0013(P4.1) — a P4.1 allocation and packed-operator ranges (carries P1.1 stable identity transitively)
 - **SL-0014(P4.2)** waits on SL-0006(P1.2) — graph state and admission contract (P1.2); SL-0013(P4.1) — audited packed-operator allocation and ranges (P4.1)
-- **SL-0015(P5.1a)** waits on D-LI-05 (open decision)
+- **SL-0015(P5.1a)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
 - **SL-0016(P5.1b)** waits on SL-0015(P5.1a) — current same-cell P5.1a PASS (no NOT_RUN shortcut); SL-0006(P1.2) — P1.2 CPU reference tokens/logits for the calibration graph; SL-0013(P4.1) — P4.1 packed operators and the calibration backend; calibration-backend (open decision)
 - **SL-0017(P5.2)** waits on SL-0016(P5.1b) — P5.1b device-parity PASS; SL-0006(P1.2) — P1.2 CPU parity reference; SL-0013(P4.1) — P4.1 packed operators; SL-0014(P4.2) — P4.2 residency plan
 - **SL-0018(P6.1)** waits on SL-0006(P1.2) — P1.2 graph state and CPU oracle; SL-0007(P2.1) — P2.1 text contract; SL-0008(P2.2) — P2.2 request lifecycle; SL-0010(P3.1b) — P3.1b measured cells; SL-0012(P3.2b) — P3.2b counters; SL-0013(P4.1) — P4.1 packed operators; SL-0014(P4.2) — P4.2 residency policy; SL-0017(P5.2) — P5.2 measured accelerated inference and the same-cell primary qualification; mandatory before P6.1 because product inference is GPU-only on open GGUF (D-LI-06 resolved for the GPU requirement); carries SL-0016 and SL-0015 transitively
@@ -69,7 +69,7 @@ available width even while a live claim holds a slice; an item marked
 
 - **Batch 0** — SL-0001(P0.1a)
 - **Batch 1** — SL-0002(P0.1b), SL-0003(P0.2a)
-- **Batch 2** — SL-0004(P0.2b), SL-0009(P3.1a), SL-0011(P3.2a), SL-0015(P5.1a) *also gated: D-LI-05*
+- **Batch 2** — SL-0004(P0.2b), SL-0009(P3.1a), SL-0011(P3.2a), SL-0015(P5.1a)
 - **Batch 3** — SL-0005(P1.1)
 - **Batch 4** — SL-0006(P1.2), SL-0013(P4.1)
 - **Batch 5** — SL-0007(P2.1), SL-0010(P3.1b), SL-0012(P3.2b), SL-0014(P4.2), SL-0016(P5.1b) *also gated: calibration-backend*
