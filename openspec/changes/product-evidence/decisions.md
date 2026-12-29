@@ -357,3 +357,35 @@ It changes no threshold, corpus, tolerance, candidate or contract. It does not
 amend D-LI-05 for any other window, does not authorize a model run or a
 download, and is not a measurement. Where this window has no value for a
 required field, the cell note records `BLOCKED: architect input` for it.
+
+## 11. Owner record: bare-metal early-testing lane for GA107M driver support (2026-12-29)
+
+The owner directed on 2026-12-29 that the driver side comes first: the
+repository's NVIDIA driver must claim the part before any run against it is
+evidence, and that claim needs a device run on that part. The owner also
+directed that no guest is used for it.
+
+Recorded for this window only:
+
+- **Lane.** The early-testing cell of O-REV-11 is opened bare-metal on its own
+  dedicated hardware for this window, with its display on the integrated GPU.
+  The VFIO-only line of the safety envelope and the bare-metal prohibition of
+  its single-GPU condition are amended for this window by this entry and for
+  no other.
+- **Driver arm.** The alternate driver arm of D-LI-07 is taken for this
+  window, for the purpose of building the driver's own support claim for the
+  part. The HOLD is lifted for this window only and is not cleared. Nothing in
+  this window qualifies the stock arm, the Ada cell, or the alternate driver
+  for any product purpose.
+- **Purpose and limits.** The window exists to run the five validation gates
+  that the product matrix requires for the part, and to record their observed
+  results. It authorizes no model run, no performance claim, no quality claim
+  and no download.
+- **Safety.** The human is physically present and holds the power-cycle
+  authority; agents run no reboot, shutdown or power action. The runtime
+  watchdog is checked again at window start. Independent power recovery and
+  restart alerts are waived by the owner for this window only, recorded as
+  waived and never as passing.
+- **Reversibility.** The part returns to its pre-window driver assignment at
+  the end of the window, and the restore is recorded. A failed restore is a
+  finding.
