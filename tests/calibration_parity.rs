@@ -50,7 +50,8 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn pin_file() -> Vec<u8> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/graph_oracle/q35_pins.bin");
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/graph_oracle/q35_pins.bin");
     std::fs::read(&path).unwrap_or_else(|failure| panic!("read the pin file: {failure}"))
 }
 
@@ -83,7 +84,11 @@ fn artifact_path() -> PathBuf {
         );
         path = found.pop().expect("one artifact path");
     }
-    assert!(path.is_file(), "the named artifact {} is not a file", path.display());
+    assert!(
+        path.is_file(),
+        "the named artifact {} is not a file",
+        path.display()
+    );
     path
 }
 
@@ -150,10 +155,22 @@ fn the_pinned_reference_reproduces_from_the_artifact() {
     let held = HeldArtifact::open(&path).expect("the artifact is held");
     // The length first, then the whole-file digest, before any tensor byte.
     let found = Oracle::identify(&held).expect("the artifact is read");
-    assert_eq!(found.len, pins.artifact_len, "the artifact length is not pinned");
-    assert_eq!(found.sha256, pins.artifact_sha256, "the artifact digest is not pinned");
-    let mut oracle = Oracle::open(&held, &Identity { len: pins.artifact_len, sha256: pins.artifact_sha256 })
-        .expect("the oracle opens the artifact");
+    assert_eq!(
+        found.len, pins.artifact_len,
+        "the artifact length is not pinned"
+    );
+    assert_eq!(
+        found.sha256, pins.artifact_sha256,
+        "the artifact digest is not pinned"
+    );
+    let mut oracle = Oracle::open(
+        &held,
+        &Identity {
+            len: pins.artifact_len,
+            sha256: pins.artifact_sha256,
+        },
+    )
+    .expect("the oracle opens the artifact");
 
     // The stream: greedy to the stop token, the token left out of the stream.
     let max_new = case.expected.len() + 1;
@@ -164,7 +181,11 @@ fn the_pinned_reference_reproduces_from_the_artifact() {
         stream.tokens, case.expected,
         "the reference stream differs from the pinned expected ids"
     );
-    assert_eq!(stream_stop(stream.stop), case.stop_reason.as_str(), "the reference stop differs from the pin");
+    assert_eq!(
+        stream_stop(stream.stop),
+        case.stop_reason.as_str(),
+        "the reference stop differs from the pin"
+    );
     println!(
         "REFERENCE case={} prompt={} tokens={:?} stop={} eos={}",
         case.id,
@@ -226,9 +247,18 @@ fn the_device_reproduces_the_reference_within_the_declared_tolerance() {
     // path, so the run is the same artifact on both sides.
     let held = HeldArtifact::open(&path).expect("the artifact is held");
     let found = Oracle::identify(&held).expect("the artifact is read");
-    assert_eq!(found.sha256, pins.artifact_sha256, "the artifact digest is not pinned");
-    let mut oracle = Oracle::open(&held, &Identity { len: pins.artifact_len, sha256: pins.artifact_sha256 })
-        .expect("the oracle opens the artifact");
+    assert_eq!(
+        found.sha256, pins.artifact_sha256,
+        "the artifact digest is not pinned"
+    );
+    let mut oracle = Oracle::open(
+        &held,
+        &Identity {
+            len: pins.artifact_len,
+            sha256: pins.artifact_sha256,
+        },
+    )
+    .expect("the oracle opens the artifact");
 
     // The packed path: the header index the serving path builds, a resident
     // cache, and the explicit CUDA backend. There is no CPU product fallback;
@@ -242,13 +272,20 @@ fn the_device_reproduces_the_reference_within_the_declared_tolerance() {
     let index = Index::parse_prefix(&prefix, PACK_SIZE).expect("the header index parses");
     let gpu = Cuda::new(0).expect("the stock device opens; no CPU fallback");
     let cache = Rc::new(RefCell::new(RangeCache::from_env()));
-    let open = || std::fs::File::open(&path).map_err(|e| rustilio_engine::Error::Backend(format!("open: {e}")));
+    let open = || {
+        std::fs::File::open(&path)
+            .map_err(|e| rustilio_engine::Error::Backend(format!("open: {e}")))
+    };
     // One position of headroom past the expected stream so the runtime's
     // context guard does not fire before generation can decode the EOS.
     let max_context = case.prompt.len() + case.expected.len() + 1;
     let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, KvType::Q4_0, cache)
         .expect("the packed calibration path prepares");
-    assert_eq!(model.spec().eos, pins.eos, "the packed path's EOS is not the pin's");
+    assert_eq!(
+        model.spec().eos,
+        pins.eos,
+        "the packed path's EOS is not the pin's"
+    );
 
     // The stream: greedy over the same prompt, the same stop token.
     let max_new = case.expected.len() + 1;
@@ -277,7 +314,9 @@ fn the_device_reproduces_the_reference_within_the_declared_tolerance() {
     oracle.reset();
     let mut session = model.start().expect("the packed session starts");
     let mut reference = oracle.evaluate(&case.prompt).expect("the prompt is scored");
-    let mut actual = session.prefill(&case.prompt).expect("the device scores the prompt");
+    let mut actual = session
+        .prefill(&case.prompt)
+        .expect("the device scores the prompt");
     let mut failures = Vec::new();
     for position in 0..case.compared_positions() {
         let digest = Oracle::digest(&reference);
