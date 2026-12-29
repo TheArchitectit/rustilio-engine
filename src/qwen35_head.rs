@@ -3,7 +3,7 @@
 use std::io::{Read, Seek};
 
 use crate::{
-    Backend, Error, Result, Token,
+    Backend, Error, PreparedMatvec, Result, Token,
     gguf::{Index, TensorSpan},
     greedy_id,
     packed_decoder::{BaseDecoderOutput, BaseDecoderSession, QWEN35_VOCAB},
@@ -15,6 +15,10 @@ const ROW_TILE: u32 = 512;
 pub struct PreparedLmHead<'index, 'backend> {
     span: &'index TensorSpan,
     backend: &'backend dyn Backend,
+    /// The whole vocabulary matrix as one device copy, when the backend can
+    /// hold it: scoring then launches once per token instead of reading the
+    /// artifact row tile by row tile.
+    resident: Option<Box<dyn PreparedMatvec + 'backend>>,
 }
 
 pub struct VocabOutput {
@@ -44,7 +48,40 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
             .ok_or(Error::Shape(
                 "Qwen3.8 tied token embedding matrix missing or wrong shape",
             ))?;
-        Ok(Self { span, backend })
+        Ok(Self {
+            span,
+            backend,
+            resident: None,
+        })
+    }
+
+    /// Prepare the tied head once through its packed device copy. The caller
+    /// authenticates that the index and source are the same artifact.
+    pub fn bind_resident(
+        index: &'index Index,
+        backend: &'backend dyn Backend,
+        source: &mut (impl Read + Seek),
+    ) -> Result<Self> {
+        let mut head = Self::bind(index, backend)?;
+        if head.span.kind() == crate::gguf::Kind::Q6K && head.backend.supports_q6k_q8k() {
+            let mut packed = Vec::new();
+            for first in (0..QWEN35_VOCAB).step_by(ROW_TILE as usize) {
+                let count = (QWEN35_VOCAB - first).min(ROW_TILE);
+                packed.extend_from_slice(
+                    head.span
+                        .read_packed_q6k_rows(source, u64::from(first), count)?,
+                );
+            }
+            let handle = head
+                .backend
+                .prepare_packed(QWEN35_VOCAB, HIDDEN_WIDTH as u32, &packed)?
+                .ok_or(Error::Shape("Qwen3.8 head backend cannot hold the vocabulary"))?;
+            if handle.shape() != (QWEN35_VOCAB, HIDDEN_WIDTH as u32) {
+                return Err(Error::Shape("Qwen3.8 head backend returned a different shape"));
+            }
+            head.resident = Some(handle);
+        }
+        Ok(head)
     }
 
     pub fn score(&self, source: &mut (impl Read + Seek), hidden: &[f32]) -> Result<VocabOutput> {
@@ -58,6 +95,13 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
             return Err(Error::Request(
                 "Qwen3.8 head requires one finite terminal hidden row",
             ));
+        }
+        if let Some(head) = &self.resident {
+            let logits = head.apply(hidden)?;
+            if logits.len() != QWEN35_VOCAB as usize || logits.iter().any(|x| !x.is_finite()) {
+                return Err(Error::InvalidLogits);
+            }
+            return Ok(logits);
         }
         let mut logits = Vec::with_capacity(QWEN35_VOCAB as usize);
         for first in (0..QWEN35_VOCAB).step_by(ROW_TILE as usize) {

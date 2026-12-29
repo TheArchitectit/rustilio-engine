@@ -62,7 +62,7 @@ where
             Some(Metadata::U32(id)) if *id < QWEN35_VOCAB => *id,
             _ => return Err(Error::Shape("Qwen3.8 source has no valid primary EOS")),
         };
-        let head = PreparedLmHead::bind(index, backend)?;
+        let head = PreparedLmHead::bind_resident(index, backend, &mut open()?)?;
         let decoder = PreparedBaseDecoder::prepare_file_backed(index, &mut open()?, backend, kv)?;
         Ok(Self {
             decoder,
