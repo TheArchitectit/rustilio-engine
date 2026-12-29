@@ -423,11 +423,14 @@ fn run(args: &[String]) -> Result<()> {
                         .ok_or(Error::Request("context must be a positive integer"))
                 })?;
                 let ordinal = device(args.get(5))?;
+                let settings = rustilio_engine::local_chat_api::Settings::load(context)
+                    .map_err(Error::Backend)?;
+                settings.install();
                 rustilio_engine::local_chat_api::serve_verified_qwen35(
                     std::path::Path::new(&args[1]),
                     std::path::Path::new(&args[2]),
                     port,
-                    context,
+                    settings.context,
                     ordinal,
                 )
             }

@@ -1,8 +1,8 @@
 // spec: qwen36-anthropic-local-messages-01
 //! Plain-text Anthropic Messages over the shared local chat transport.
 use super::{
-    ChatBackend, ChatMessage, EventWriter, JsonResponse, MAX_NEW, Request, ServeOutcome, Stop,
-    StreamAnswer, StreamFailure, drive_stream, error, failed, finish_reason, one_header, respond,
+    ChatBackend, ChatMessage, EventWriter, JsonResponse, Request, ServeOutcome, Stop, StreamAnswer,
+    StreamFailure, drive_stream, error, failed, finish_reason, max_new_limit, one_header, respond,
     respond_with_id,
 };
 use serde::Deserialize;
@@ -170,15 +170,21 @@ fn read(
         ));
     }
     let max_tokens = match route {
-        Route::Messages => input
-            .max_tokens
-            .filter(|n| (1..=MAX_NEW).contains(n))
-            .ok_or_else(|| {
-                invalid(
+        // An explicit budget outside the accepted range is refused; an absent
+        // one runs to the server limit.
+        Route::Messages => match input.max_tokens {
+            Some(n) if (1..=max_new_limit()).contains(&n) => n,
+            Some(_) => {
+                return Err(invalid(
                     "invalid_token_budget",
-                    "Set max_tokens to a positive integer no greater than 96.",
-                )
-            })?,
+                    &format!(
+                        "Set max_tokens to a positive integer no greater than {}.",
+                        max_new_limit()
+                    ),
+                ));
+            }
+            None => max_new_limit(),
+        },
         Route::Count
             if input.max_tokens.is_some()
                 || input.stream.is_some()

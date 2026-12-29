@@ -51,9 +51,9 @@ where
         max_context: usize,
         cache: Rc<RefCell<RangeCache>>,
     ) -> Result<Self> {
-        if !(1..=1024).contains(&max_context) {
+        if !(1..=crate::qwen35_operators::MAX_TEXT_POSITIONS).contains(&max_context) {
             return Err(Error::Request(
-                "Qwen3.8 generation context must be 1 to 1024",
+                "Qwen3.8 generation context is outside the accepted range",
             ));
         }
         let eos = match index.metadata.get("tokenizer.ggml.eos_token_id") {

@@ -27,7 +27,9 @@ const ATTENTION_DIM: usize = 256;
 const QUERY_WIDTH: usize = QUERY_HEADS * ATTENTION_DIM;
 const KV_WIDTH: usize = KV_HEADS * ATTENTION_DIM;
 const ROTARY_DIM: usize = 64;
-const MAX_TEXT_POSITIONS: usize = 1024;
+/// The most positions the local mixer and attention cache hold; the session
+/// context is bounded by it.
+pub(crate) const MAX_TEXT_POSITIONS: usize = 32_768;
 pub(crate) const TILE_ROWS: usize = 128;
 
 #[derive(Clone, Copy)]
@@ -561,7 +563,9 @@ impl<'a> PreparedAttention<'a> {
     }
     pub fn start(&self, limit: usize) -> Result<AttentionSession<'_, 'a>> {
         if !(1..=MAX_TEXT_POSITIONS).contains(&limit) {
-            return Err(Error::Request("Qwen3.8 attention limit must be 1 to 1024"));
+            return Err(Error::Request(
+                "Qwen3.8 attention context is outside the accepted range",
+            ));
         }
         Ok(AttentionSession {
             model: self,

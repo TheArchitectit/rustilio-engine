@@ -144,8 +144,10 @@ pub fn serve_verified_qwen35(
     fn input(error: std::io::Error) -> Error {
         Error::Backend(format!("Qwen3.8 local chat setup: {error}"))
     }
-    if !(1..=1024).contains(&max_context) {
-        return Err(Error::Request("Qwen3.8 context must be 1 to 1024"));
+    if !(1..=super::MAX_CONTEXT).contains(&max_context) {
+        return Err(Error::Request(
+            "Qwen3.8 context is outside the accepted range",
+        ));
     }
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
     let tokenizer = Qwen36Tokenizer::load(tokenizer)?;

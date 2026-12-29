@@ -6,7 +6,6 @@ use crate::{
     qwen36_generate::FileBackedQwen36,
     qwen36_tokenizer::{Qwen36Tokenizer, TEXT_IDS},
 };
-use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
     io::{self, Read, Seek, Write},
@@ -16,6 +15,11 @@ use std::{
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
 mod anthropic;
+mod settings;
+pub use settings::{MAX_CONTEXT, Settings, max_new_limit};
+mod wire;
+
+use wire::{Input, Message, peer_allowed};
 #[cfg(feature = "cuda")]
 mod qwen35;
 #[cfg(feature = "cuda")]
@@ -24,26 +28,10 @@ pub use qwen35::{QWEN35_MODEL_ID, Qwen35Answer, serve_verified_qwen35};
 pub const MODEL_ID: &str = "qwen3.6-35b-a3b";
 const CHAT_PATH: &str = "/v1/chat/completions";
 const MAX_BODY: usize = 64 * 1024;
-const MAX_NEW: usize = 96;
 const ANSWER: ChatOptions = ChatOptions {
     enable_thinking: false,
     preserve_thinking: false,
 };
-
-/// A request peer is accepted from loopback always, and from the shared
-/// address block `100.64.0.0/10` only when the server was explicitly bound to a
-/// non-loopback address: a mesh-bind operator has opted into mesh clients, and
-/// the Host check still requires the bound address.
-fn peer_allowed(peer: std::net::IpAddr, bind_ip: Ipv4Addr) -> bool {
-    if peer.is_loopback() {
-        return true;
-    }
-    let std::net::IpAddr::V4(v4) = peer else {
-        return false;
-    };
-    let [first, second, ..] = v4.octets();
-    !bind_ip.is_loopback() && first == 100 && (64..=127).contains(&second)
-}
 
 pub struct LoopbackChat {
     server: Server,
@@ -298,62 +286,6 @@ impl SafeText {
     }
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Input {
-    model: String,
-    messages: Vec<Message>,
-    max_tokens: Option<usize>,
-    max_completion_tokens: Option<usize>,
-    #[serde(default)]
-    stream: bool,
-    stream_options: Option<StreamOptions>,
-    n: Option<u32>,
-    temperature: Option<f32>,
-    chat_template_kwargs: Option<Template>,
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct StreamOptions {
-    #[serde(default)]
-    include_usage: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Template {
-    #[serde(default)]
-    enable_thinking: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Message {
-    role: Role,
-    content: String,
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum Role {
-    System,
-    Developer,
-    User,
-    Assistant,
-}
-impl Message {
-    fn typed(&self) -> ChatMessage<'_> {
-        match self.role {
-            Role::System => ChatMessage::System(&self.content),
-            Role::Developer => ChatMessage::Developer(&self.content),
-            Role::User => ChatMessage::User(&self.content),
-            Role::Assistant => ChatMessage::Assistant {
-                content: &self.content,
-                reasoning: None,
-            },
-        }
-    }
-}
-
 impl LoopbackChat {
     /// A port of zero asks the OS for an available loopback port. The bind
     /// address is loopback unless `RUSTILIO_CHAT_BIND` names another IPv4
@@ -572,6 +504,8 @@ impl LoopbackChat {
                 .chat_template_kwargs
                 .as_ref()
                 .is_some_and(|t| t.enable_thinking)
+            || input.ignored.tools.is_some()
+            || input.ignored.tool_choice.is_some()
         {
             return Err(error(
                 400,
@@ -580,16 +514,17 @@ impl LoopbackChat {
                 "This endpoint supports one greedy, answer-only completion.",
             ));
         }
+        let limit = max_new_limit();
         if [input.max_completion_tokens, input.max_tokens]
             .into_iter()
             .flatten()
-            .any(|n| !(1..=MAX_NEW).contains(&n))
+            .any(|n| !(1..=limit).contains(&n))
         {
             return Err(error(
                 400,
                 "invalid_request_error",
                 "invalid_token_budget",
-                "Set a positive token budget no greater than 96.",
+                &format!("Set a positive token budget no greater than {limit}."),
             ));
         }
         // Both spellings are accepted only when they agree; one must not
@@ -604,14 +539,12 @@ impl LoopbackChat {
                 "Conflicting token budgets: max_completion_tokens and max_tokens must match when both are set.",
             ));
         }
-        let Some(max_new) = input.max_completion_tokens.or(input.max_tokens) else {
-            return Err(error(
-                400,
-                "invalid_request_error",
-                "token_budget_required",
-                "Specify max_completion_tokens or max_tokens.",
-            ));
-        };
+        // A request with no budget runs to the server limit rather than being
+        // refused: the model still stops on its own token.
+        let max_new = input
+            .max_completion_tokens
+            .or(input.max_tokens)
+            .unwrap_or(limit);
         if input.messages.is_empty() || input.messages.len() > 128 {
             return Err(error(
                 400,
