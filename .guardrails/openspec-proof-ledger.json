@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-29T02:35:05Z",
+ "generated": "2026-12-29T04:02:24Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -432,7 +432,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/anthropic.rs",
-      "sha256": "7f65ec6eeed343416f811b9d8f0b4a332a6cb96f335d96d1cacdeb543bd18e48",
+      "sha256": "f3a9bca12e7bfbd8bed77ac23f69c30a0c2a9965b0fd564b722a63688bbb7cbc",
       "lines": [
        1
       ]
@@ -1342,7 +1342,7 @@
      },
      {
       "path": "src/qwen35_generate.rs",
-      "sha256": "3128256e6f84736b2b03e07780c4d38a653e55a3175ec91f0d3a687ea643cff9",
+      "sha256": "a2608ff792d87c03c45fb3d1b441216001f953ce7b6f2609dd1ad382edbf440e",
       "lines": [
        1
       ]
@@ -1443,7 +1443,7 @@
     "sources": [
      {
       "path": "src/qwen35_generate.rs",
-      "sha256": "3128256e6f84736b2b03e07780c4d38a653e55a3175ec91f0d3a687ea643cff9",
+      "sha256": "a2608ff792d87c03c45fb3d1b441216001f953ce7b6f2609dd1ad382edbf440e",
       "lines": [
        1
       ]
@@ -1898,7 +1898,7 @@
     "sources": [
      {
       "path": "tests/local_chat_api.rs",
-      "sha256": "45b731c99458541334ad16957724280c48d38cd41147bb5aed35dafc10c97115",
+      "sha256": "9ae521a543b14fefe15faae63dd12b34641f3e5ed220721be60edea9197c02ab",
       "lines": [
        51
       ]
@@ -1910,7 +1910,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "e523ff9192456840aeabfd6ee929812cdcb12e47646a153dca5add2868c59bc3",
+      "sha256": "e593efc9e11ff5ffaac4acc9fad46796e9a54f973f08c7c42bf7b45ababc53df",
       "lines": [
        1
       ]
@@ -1922,7 +1922,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "e523ff9192456840aeabfd6ee929812cdcb12e47646a153dca5add2868c59bc3",
+      "sha256": "e593efc9e11ff5ffaac4acc9fad46796e9a54f973f08c7c42bf7b45ababc53df",
       "lines": [
        1
       ]
@@ -1940,7 +1940,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "e523ff9192456840aeabfd6ee929812cdcb12e47646a153dca5add2868c59bc3",
+      "sha256": "e593efc9e11ff5ffaac4acc9fad46796e9a54f973f08c7c42bf7b45ababc53df",
       "lines": [
        1
       ]
@@ -2346,7 +2346,7 @@
     "sources": [
      {
       "path": "src/lib.rs",
-      "sha256": "dcfdfa75b9cba69e83ceaa82b35311436914fe8282f1905a62f1079b727cb918",
+      "sha256": "e92abe6d89742f40d081a8deba7b787ee1713ff49afe1bf48b897fa9212e551f",
       "lines": [
        1
       ]
@@ -2564,7 +2564,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/qwen35.rs",
-      "sha256": "8d7a2e7de5d6fce61c5b1b16c729b3f1a11749a7e78adad629d039f2c1ef402c",
+      "sha256": "3ae77e5384e0773122cc051faababa7b780f0fb5160f5e43b67fec8251e90f6e",
       "lines": [
        1
       ]
@@ -2587,11 +2587,41 @@
   "residency-policy": {
    "product-efficiency-04": {
     "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/residency/mod.rs",
+      "sha256": "b14b391ef738c6a854eee7e89bf239945e9af450365833b63031c0b0ca013b34",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/residency/reader.rs",
+      "sha256": "bc6e9455b33330cc91ae2e9bd1aff44fc200c8484130800112d42b1b82fff5a4",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-efficiency-05": {
     "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/residency/mod.rs",
+      "sha256": "b14b391ef738c6a854eee7e89bf239945e9af450365833b63031c0b0ca013b34",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/residency/reader.rs",
+      "sha256": "bc6e9455b33330cc91ae2e9bd1aff44fc200c8484130800112d42b1b82fff5a4",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-efficiency-06": {
     "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
@@ -2714,7 +2744,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "e523ff9192456840aeabfd6ee929812cdcb12e47646a153dca5add2868c59bc3",
+      "sha256": "e593efc9e11ff5ffaac4acc9fad46796e9a54f973f08c7c42bf7b45ababc53df",
       "lines": [
        1
       ]
@@ -2787,7 +2817,14 @@
     "sources": [
      {
       "path": "src/local_chat_api/qwen35.rs",
-      "sha256": "8d7a2e7de5d6fce61c5b1b16c729b3f1a11749a7e78adad629d039f2c1ef402c",
+      "sha256": "3ae77e5384e0773122cc051faababa7b780f0fb5160f5e43b67fec8251e90f6e",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/test_text_contract.py",
+      "sha256": "5c6bbd4a8527aa230965bd43f4bd9dc84b524e4bc57965ce95dc8ac206a662e5",
       "lines": [
        1
       ]
@@ -2796,7 +2833,15 @@
    },
    "product-loopback-05": {
     "spec": "openspec/changes/product-loopback/specs/text-contract/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/test_text_contract.py",
+      "sha256": "5c6bbd4a8527aa230965bd43f4bd9dc84b524e4bc57965ce95dc8ac206a662e5",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-loopback-06": {
     "spec": "openspec/changes/product-loopback/specs/text-contract/spec.md",
@@ -2810,7 +2855,7 @@
  },
  "summary": {
   "total": 258,
-  "proven": 129,
-  "unproven": 129
+  "proven": 132,
+  "unproven": 126
  }
 }
