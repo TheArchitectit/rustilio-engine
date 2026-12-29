@@ -2,10 +2,10 @@
 #[path = "support/loopback.rs"]
 mod wire;
 use rustilio_engine::{
-    Cpu, ModelSession, ModelSpec, PreparedModel, Runtime, Token,
+    Cpu, ModelSession, ModelSpec, PreparedModel, Runtime, Stop, Token,
+    chat_template::ChatMessage,
     fixtures::{Fixture as ToyModel, PreparedFixture},
     local_chat_api::{Answer, ChatBackend, Failure, LoopbackChat, MODEL_ID},
-    qwen36_chat::ChatMessage,
 };
 use serde_json::{Value, json};
 use std::cell::Cell;
@@ -21,7 +21,17 @@ struct Fixture {
 impl ChatBackend for Fixture {
     fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
         self.calls.set(self.calls.get() + 1);
+        if let [ChatMessage::Tools(_), ChatMessage::User("call")] = messages {
+            return Ok(Answer {
+                text: "<tool_call>\n<function=get_weather>\n<parameter=city>\nMonterey\n</parameter>\n</function>\n</tool_call>"
+                    .to_string(),
+                prompt_tokens: 2,
+                completion_tokens: 8,
+                stop: Stop::Eos,
+            });
+        }
         let model = match messages {
+            [ChatMessage::Tools(_), ChatMessage::User("ok")] => ToyModel::Contextual,
             [ChatMessage::User("ok")] => ToyModel::Contextual,
             [ChatMessage::User("tiny")] => ToyModel::Tiny,
             [ChatMessage::User("too long")] => return Err(Failure::Context),
@@ -114,22 +124,12 @@ fn loopback_chat_has_structured_stops_usage_and_errors() {
     unknown["model"] = json!("other");
     let mut reasoning = body("ok", 1);
     reasoning["chat_template_kwargs"] = json!({"enable_thinking":true});
-    let mut tools = body("ok", 1);
-    tools["tools"] = json!([]);
     let mut both = body("ok", 1);
     both["max_tokens"] = json!(99);
     for (method, path, req, extra, status, code) in [
         ("GET", PATH, String::new(), "", 405, "method_not_allowed"),
         ("POST", "/v1/responses", String::new(), "", 404, "not_found"),
         ("POST", PATH, "{".into(), "", 400, "invalid_chat_request"),
-        (
-            "POST",
-            PATH,
-            tools.to_string(),
-            "",
-            400,
-            "invalid_chat_request",
-        ),
         (
             "POST",
             PATH,
@@ -189,8 +189,43 @@ fn loopback_chat_has_structured_stops_usage_and_errors() {
                 .contains("x-rustilio-stop-reason")
         );
     }
-    // Three accepted completions plus the two acceptance-scenario budgets.
-    assert_eq!(fixture.calls.get(), 5);
+    // Declared standard extras are accepted and ignored: tools, sampling and
+    // message-level fields, and array content parts.
+    let mut extras = body("ok", 1);
+    extras["tools"] =
+        json!([{"type":"function","function":{"name":"f","parameters":{"type":"object"}}}]);
+    extras["tool_choice"] = json!("auto");
+    extras["parallel_tool_calls"] = json!(true);
+    extras["temperature"] = json!(0.7);
+    extras["top_p"] = json!(0.9);
+    extras["seed"] = json!(7);
+    extras["stop"] = json!(["END"]);
+    extras["user"] = json!("bench");
+    extras["response_format"] = json!({"type":"text"});
+    extras["messages"] =
+        json!([{"role":"user","name":"bench","content":[{"type":"text","text":"ok"}]}]);
+    let (status, _, got) = send("POST", PATH, &extras.to_string(), "");
+    assert_eq!(status, 200, "{got}");
+    assert_eq!(got["choices"][0]["message"]["content"], "Hello");
+    extras["messages"] = json!([{"role":"user","content":"ok"}]);
+    extras["unexpected_field"] = json!(true);
+    let (status, _, got) = send("POST", PATH, &extras.to_string(), "");
+    assert_eq!(status, 400, "{got}");
+    assert_eq!(got["error"]["code"], "invalid_chat_request");
+    extras["unexpected_field"] = Value::Null;
+    extras.as_object_mut().unwrap().remove("unexpected_field");
+    extras["messages"] = json!([{"role":"user","content":"call"}]);
+    let (status, _, got) = send("POST", PATH, &extras.to_string(), "");
+    assert_eq!(status, 200, "{got}");
+    assert_eq!(got["choices"][0]["finish_reason"], "tool_calls");
+    assert_eq!(got["choices"][0]["message"]["content"], Value::Null);
+    assert_eq!(
+        got["choices"][0]["message"]["tool_calls"][0]["function"],
+        json!({"name":"get_weather","arguments":"{\"city\":\"Monterey\"}"})
+    );
+    // Three accepted completions, two acceptance-scenario budgets, one
+    // declared-extra completion and the one declared-tool completion.
+    assert_eq!(fixture.calls.get(), 7);
     for (msg, status, code) in [
         ("too long", 400, "context_length_exceeded"),
         ("backend fault", 503, "inference_failed"),
@@ -201,7 +236,7 @@ fn loopback_chat_has_structured_stops_usage_and_errors() {
         assert_eq!(got["error"]["code"], code);
         assert!(got.get("choices").is_none());
     }
-    assert_eq!(fixture.calls.get(), 8);
+    assert_eq!(fixture.calls.get(), 10);
 }
 
 #[test]

@@ -6,10 +6,10 @@ use super::{
     longest_marker, marker_prefix_hold, open_verified_pack,
 };
 use crate::{
+    chat_template::ChatTemplate,
     cuda::Cuda,
     gguf::{Index, MAX_HEADER_BYTES},
-    qwen35_generate::FileBackedQwen35,
-    qwen36_chat::Qwen36Chat,
+    packed_generate::FileBackedQwen35,
     qwen36_tokenizer::TEXT_IDS,
     residency::{RangeCache, TierPlan},
 };
@@ -154,7 +154,7 @@ pub fn serve_verified_qwen35(
         .read_to_end(&mut prefix)
         .map_err(input)?;
     let index = Index::parse_prefix(&prefix, PACK_SIZE)?;
-    Qwen36Chat::bind(&index)?;
+    ChatTemplate::bind(&index)?;
     // The declared plan is emitted from the header index, before the backend
     // exists and before the first weight byte is read.
     let cache = Rc::new(RefCell::new(RangeCache::from_env()));

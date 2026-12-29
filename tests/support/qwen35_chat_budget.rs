@@ -3,10 +3,10 @@ use super::wire;
 
 use rustilio_engine::{
     Stop,
+    chat_template::ChatMessage,
     local_chat_api::{
         Answer, ChatBackend, Failure, LoopbackChat, MODEL_ID, QWEN35_MODEL_ID, Settings,
     },
-    qwen36_chat::ChatMessage,
 };
 use serde_json::{Value, json};
 use std::cell::Cell;
@@ -92,10 +92,17 @@ fn listener_budgets_are_isolated_and_invalid_input_never_reaches_the_backend() {
         }
         exercise(&large, QWEN35_MODEL_ID, json!({}), messages, Some(32768));
     }
+    // Declared sampling fields are accepted and ignored.
+    for ignored in [
+        json!({"stop":"END"}),
+        json!({"top_p":0.3}),
+        json!({"seed":9}),
+    ] {
+        exercise(&large, QWEN35_MODEL_ID, ignored, false, Some(32768));
+    }
     for bad in [
         json!({"max_completion_tokens":98,"max_tokens":97}),
-        json!({"stop":"unsupported"}),
-        json!({"top_p":0.3}),
+        json!({"tools":"not-an-array"}),
         json!({"messages":[{"role":"user","content":[{"type":"image_url","image_url":{}}]}]}),
     ] {
         exercise(&large, QWEN35_MODEL_ID, bad, false, None);

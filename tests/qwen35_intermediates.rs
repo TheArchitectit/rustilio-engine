@@ -3,7 +3,7 @@
 use rustilio_engine::{
     Backend, Cpu, KvType, Matrix,
     gguf::{Index, TensorSpan},
-    qwen35_block::{BlockOutput, PreparedBaseDecoder},
+    packed_decoder::{BlockOutput, PreparedBaseDecoder},
     qwen35_head::PreparedLmHead,
 };
 use std::{

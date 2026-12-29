@@ -10,7 +10,7 @@ use std::io::{Read, Seek};
 use crate::{
     Backend, Error, PreparedMatvec, Result,
     gguf::{Index, Metadata, TensorSpan},
-    qwen35_kv::{KvType, Q4Kv},
+    kv_cache::{KvType, Q4Kv},
 };
 
 const HIDDEN: usize = 2048;
@@ -33,6 +33,7 @@ pub(crate) const MAX_TEXT_POSITIONS: usize = 32_768;
 pub(crate) const TILE_ROWS: usize = 128;
 
 #[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub(crate) enum ProjectionStorage {
     Resident,
     FileBacked,

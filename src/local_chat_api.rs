@@ -2,7 +2,7 @@
 //! Loopback-only, answer-only chat with a listener-local request budget.
 use crate::{
     Error, PreparedModel, Stop, Token,
-    qwen36_chat::{ChatMessage, ChatOptions, ChatPrompt},
+    chat_template::{ChatMessage, ChatOptions, ChatPrompt},
     qwen36_generate::FileBackedQwen36,
     qwen36_tokenizer::{Qwen36Tokenizer, TEXT_IDS},
 };
@@ -294,8 +294,47 @@ struct Input {
     stream: bool,
     stream_options: Option<StreamOptions>,
     n: Option<u32>,
+    #[allow(dead_code)]
     temperature: Option<f32>,
     chat_template_kwargs: Option<Template>,
+    // Standard fields a client always sends. They are declared so the request
+    // is accepted; none of them changes the run, which is the model's own
+    // greedy answer-only decode. An undeclared field is still rejected.
+    tools: Option<Value>,
+    #[allow(dead_code)]
+    tool_choice: Option<Value>,
+    #[allow(dead_code)]
+    parallel_tool_calls: Option<Value>,
+    #[allow(dead_code)]
+    top_p: Option<Value>,
+    #[allow(dead_code)]
+    stop: Option<Value>,
+    #[allow(dead_code)]
+    seed: Option<Value>,
+    #[allow(dead_code)]
+    user: Option<Value>,
+    #[allow(dead_code)]
+    presence_penalty: Option<Value>,
+    #[allow(dead_code)]
+    frequency_penalty: Option<Value>,
+    #[allow(dead_code)]
+    logit_bias: Option<Value>,
+    #[allow(dead_code)]
+    logprobs: Option<Value>,
+    #[allow(dead_code)]
+    top_logprobs: Option<Value>,
+    #[allow(dead_code)]
+    response_format: Option<Value>,
+    #[allow(dead_code)]
+    metadata: Option<Value>,
+    #[allow(dead_code)]
+    store: Option<Value>,
+    #[allow(dead_code)]
+    service_tier: Option<Value>,
+    #[allow(dead_code)]
+    reasoning_effort: Option<Value>,
+    #[allow(dead_code)]
+    verbosity: Option<Value>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -311,11 +350,106 @@ struct Template {
     enable_thinking: bool,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Message {
+pub struct Message {
     role: Role,
     content: String,
+    /// The assistant call history as a JSON array, empty when the turn made
+    /// no calls.
+    calls: String,
+}
+
+/// The wire form of a message: `content` is a string or an ordered list of
+/// typed parts, as the standard clients send it. Parts contribute their text
+/// in order; message-level extras a client may attach are accepted and
+/// ignored.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WireMessage {
+    role: Role,
+    #[serde(default)]
+    content: Content,
+    #[allow(dead_code)]
+    name: Option<Value>,
+    tool_calls: Option<Vec<WireCall>>,
+    #[allow(dead_code)]
+    tool_call_id: Option<Value>,
+}
+
+/// One assistant tool call a client sends back in the history.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WireCall {
+    #[allow(dead_code)]
+    id: Option<Value>,
+    #[serde(rename = "type")]
+    #[allow(dead_code)]
+    kind: Option<Value>,
+    function: WireFunction,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WireFunction {
+    name: String,
+    arguments: Value,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Content {
+    Text(String),
+    Parts(Vec<Part>),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Part {
+    #[serde(rename = "type")]
+    #[allow(dead_code)]
+    kind: Option<String>,
+    text: Option<String>,
+}
+
+impl Default for Content {
+    fn default() -> Self {
+        Self::Text(String::new())
+    }
+}
+
+impl<'de> Deserialize<'de> for Message {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let wire = WireMessage::deserialize(deserializer)?;
+        let content = match wire.content {
+            Content::Text(text) => text,
+            Content::Parts(parts) => parts
+                .into_iter()
+                .filter_map(|part| part.text)
+                .collect::<Vec<_>>()
+                .join("\n"),
+        };
+        let calls: Vec<Value> = wire
+            .tool_calls
+            .unwrap_or_default()
+            .into_iter()
+            .map(|call| {
+                let arguments = match call.function.arguments {
+                    Value::String(text) => text,
+                    other => other.to_string(),
+                };
+                json!({"name":call.function.name,"arguments":arguments})
+            })
+            .collect();
+        let calls = if calls.is_empty() {
+            String::new()
+        } else {
+            Value::Array(calls).to_string()
+        };
+        Ok(Self {
+            role: wire.role,
+            content,
+            calls,
+        })
+    }
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -324,6 +458,7 @@ enum Role {
     Developer,
     User,
     Assistant,
+    Tool,
 }
 impl Message {
     fn typed(&self) -> ChatMessage<'_> {
@@ -331,10 +466,15 @@ impl Message {
             Role::System => ChatMessage::System(&self.content),
             Role::Developer => ChatMessage::Developer(&self.content),
             Role::User => ChatMessage::User(&self.content),
+            Role::Assistant if !self.calls.is_empty() => ChatMessage::AssistantCalls {
+                content: &self.content,
+                calls: &self.calls,
+            },
             Role::Assistant => ChatMessage::Assistant {
                 content: &self.content,
                 reasoning: None,
             },
+            Role::Tool => ChatMessage::Tool(&self.content),
         }
     }
 }
@@ -389,33 +529,66 @@ impl LoopbackChat {
                 backend,
             ));
         }
-        let (input, max_new) = match self.parse_openai(&req, &body) {
+        let (input, max_new, tools) = match self.parse_openai(&req, &body) {
             Ok(parsed) => parsed,
             Err(err) => return Ok(respond(req, err)),
         };
-        let messages: Vec<_> = input.messages.iter().map(Message::typed).collect();
+        let mut messages: Vec<_> = input.messages.iter().map(Message::typed).collect();
+        if let Some(schema) = tools.as_deref() {
+            messages.insert(0, ChatMessage::Tools(schema));
+        }
         let (stamp, clock) = self.identity();
         let id = format!("chatcmpl-{stamp}");
+        let include_usage = input.stream_options.is_some_and(|o| o.include_usage);
+        if input.stream && tools.is_some() {
+            // A declared tool may answer with a call, so the stream holds the
+            // text until the turn is complete and then sends either content
+            // or one complete tool_calls delta.
+            let wire = Sse::new(req, id, clock, self.model);
+            let mut held = String::new();
+            let result = backend.stream(&messages, max_new, &mut |text| {
+                held.push_str(text);
+                Ok(())
+            });
+            return Ok(wire.end_tools(result, &held, &stamp, include_usage));
+        }
         if input.stream {
             let mut wire = Sse::new(req, id, clock, self.model);
             let result = drive_stream(backend, &messages, max_new, |text| wire.content(text));
-            return Ok(wire.end(
-                result,
-                input.stream_options.is_some_and(|o| o.include_usage),
-            ));
+            return Ok(wire.end(result, include_usage));
         }
         let result = match backend.complete(&messages, max_new) {
             Err(err) => failed(err),
             Ok(answer) => {
-                let (finish, why) = finish_reason(&answer.stop);
+                let (content, calls) = if tools.is_some() {
+                    split_tool_calls(&answer.text)
+                } else {
+                    (answer.text.clone(), Vec::new())
+                };
+                let (finish, message) = if calls.is_empty() {
+                    (
+                        finish_reason(&answer.stop).0,
+                        json!({"role":"assistant","content":content}),
+                    )
+                } else {
+                    let calls: Vec<Value> = calls
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, call)| tool_call_json(&stamp, i, &call))
+                        .collect();
+                    (
+                        "tool_calls",
+                        json!({"role":"assistant","content":Value::Null,"tool_calls":calls}),
+                    )
+                };
                 (
                     200,
                     json!({
                         "id":id,"object":"chat.completion","created":clock,"model":self.model,
-                        "choices":[{"index":0,"message":{"role":"assistant","content":answer.text},"finish_reason":finish}],
+                        "choices":[{"index":0,"message":message,"finish_reason":finish}],
                         "usage":usage(answer.prompt_tokens, answer.completion_tokens),
                     }),
-                    Some(why),
+                    Some(finish_reason(&answer.stop).1),
                 )
             }
         };
@@ -524,7 +697,11 @@ impl LoopbackChat {
         Ok(body)
     }
 
-    fn parse_openai(&self, req: &Request, body: &[u8]) -> Result<(Input, usize), JsonResponse> {
+    fn parse_openai(
+        &self,
+        req: &Request,
+        body: &[u8],
+    ) -> Result<(Input, usize, Option<String>), JsonResponse> {
         let Ok(input) = serde_json::from_slice::<Input>(body) else {
             return Err(error(
                 400,
@@ -543,7 +720,6 @@ impl LoopbackChat {
         }
         if (!input.stream && input.stream_options.is_some())
             || input.n.is_some_and(|n| n != 1)
-            || input.temperature.is_some_and(|t| t != 0.)
             || input
                 .chat_template_kwargs
                 .as_ref()
@@ -553,7 +729,7 @@ impl LoopbackChat {
                 400,
                 "invalid_request_error",
                 "unsupported_chat_option",
-                "This endpoint supports one greedy, answer-only completion.",
+                "This endpoint answers one request at a time: n must be 1, stream_options require stream, and thinking is off.",
             ));
         }
         let limit = self.output_limit.unwrap_or(MAX_NEW);
@@ -609,7 +785,41 @@ impl LoopbackChat {
                 "Streaming requires HTTP/1.1.",
             ));
         }
-        Ok((input, max_new))
+        let tools = match input.tools.as_ref() {
+            None | Some(Value::Null) => None,
+            Some(Value::Array(items)) if !items.is_empty() => {
+                let mut schema = String::new();
+                for item in items {
+                    let named = item
+                        .get("function")
+                        .and_then(|f| f.get("name"))
+                        .and_then(Value::as_str)
+                        .is_some_and(|name| !name.is_empty());
+                    if !named {
+                        return Err(error(
+                            400,
+                            "invalid_request_error",
+                            "invalid_tools",
+                            "Each tool must be a function definition with a non-empty name.",
+                        ));
+                    }
+                    if !schema.is_empty() {
+                        schema.push('\n');
+                    }
+                    schema.push_str(&item.to_string());
+                }
+                Some(schema)
+            }
+            Some(_) => {
+                return Err(error(
+                    400,
+                    "invalid_request_error",
+                    "invalid_tools",
+                    "tools must be a non-empty array of function definitions.",
+                ));
+            }
+        };
+        Ok((input, max_new, tools))
     }
 }
 
@@ -707,6 +917,75 @@ fn error(status: u16, kind: &str, code: &str, message: &str) -> JsonResponse {
         None,
     )
 }
+/// One parse of the model's answer for tool-call blocks in the pinned dialect.
+struct OutCall {
+    name: String,
+    arguments: String,
+}
+
+/// The argument object as compact JSON, parsed from one call's parameters.
+fn split_tool_calls(text: &str) -> (String, Vec<OutCall>) {
+    const OPEN: &str = "<tool_call>";
+    const CLOSE: &str = "</tool_call>";
+    let mut calls = Vec::new();
+    let mut content = String::new();
+    let mut rest = text;
+    while let Some(open) = rest.find(OPEN) {
+        let after = &rest[open + OPEN.len()..];
+        let Some(close) = after.find(CLOSE) else {
+            // An unterminated call is answer text, not a call.
+            content.push_str(&rest[open..]);
+            rest = "";
+            break;
+        };
+        match read_call(&after[..close]) {
+            Some(call) => {
+                content.push_str(&rest[..open]);
+                calls.push(call);
+            }
+            None => content.push_str(&rest[..open + OPEN.len() + close + CLOSE.len()]),
+        }
+        rest = &after[close + CLOSE.len()..];
+    }
+    content.push_str(rest);
+    (content.trim().to_string(), calls)
+}
+
+fn read_call(inner: &str) -> Option<OutCall> {
+    let at = inner.find("<function=")? + "<function=".len();
+    let end = at + inner[at..].find('>')?;
+    let name = inner[at..end].trim();
+    if name.is_empty() {
+        return None;
+    }
+    let mut body = &inner[end + 1..];
+    let mut arguments = serde_json::Map::new();
+    while let Some(open) = body.find("<parameter=") {
+        let key_at = open + "<parameter=".len();
+        let key_end = key_at + body[key_at..].find('>')?;
+        let key = body[key_at..key_end].trim().to_string();
+        let after = &body[key_end + 1..];
+        let value_end = after.find("</parameter>")?;
+        let raw = after[..value_end].trim();
+        let value =
+            serde_json::from_str::<Value>(raw).unwrap_or_else(|_| Value::String(raw.to_string()));
+        arguments.insert(key, value);
+        body = &after[value_end + "</parameter>".len()..];
+    }
+    Some(OutCall {
+        name: name.to_string(),
+        arguments: Value::Object(arguments).to_string(),
+    })
+}
+
+fn tool_call_json(stamp: &str, index: usize, call: &OutCall) -> Value {
+    json!({
+        "id":format!("call_{stamp}_{index}"),
+        "type":"function",
+        "function":{"name":call.name,"arguments":call.arguments},
+    })
+}
+
 fn finish_reason(stop: &Stop) -> (&'static str, &'static str) {
     match stop {
         Stop::Eos => ("stop", "eos"),
@@ -811,9 +1090,42 @@ impl Sse {
         self.start()?;
         self.event(&self.frame(json!({"content":text}), Value::Null).to_string())
     }
+    /// One complete tool_calls delta followed by the tool_calls finish.
+    fn tool_calls(
+        &mut self,
+        answer: &StreamAnswer,
+        calls: &[OutCall],
+        stamp: &str,
+        split_usage: bool,
+    ) -> io::Result<()> {
+        self.start()?;
+        let calls: Vec<Value> = calls
+            .iter()
+            .enumerate()
+            .map(|(i, call)| {
+                let mut value = tool_call_json(stamp, i, call);
+                value["index"] = json!(i);
+                value
+            })
+            .collect();
+        self.event(
+            &self
+                .frame(json!({"tool_calls":calls}), Value::Null)
+                .to_string(),
+        )?;
+        self.finish(answer, "tool_calls", split_usage)
+    }
     fn success(&mut self, answer: &StreamAnswer, split_usage: bool) -> io::Result<()> {
         self.start()?;
-        let mut finish = self.frame(json!({}), json!(finish_reason(&answer.stop).0));
+        self.finish(answer, finish_reason(&answer.stop).0, split_usage)
+    }
+    fn finish(
+        &mut self,
+        answer: &StreamAnswer,
+        reason: &'static str,
+        split_usage: bool,
+    ) -> io::Result<()> {
+        let mut finish = self.frame(json!({}), json!(reason));
         let usage = usage(answer.prompt_tokens, answer.completion_tokens);
         if split_usage {
             self.event(&finish.to_string())?;
@@ -825,6 +1137,47 @@ impl Sse {
             self.event(&finish.to_string())?;
         }
         self.done()
+    }
+    /// Close a held tool-capable stream: the held text is either the answer
+    /// content or one complete tool_calls delta.
+    fn end_tools(
+        mut self,
+        result: Result<StreamAnswer, StreamFailure>,
+        held: &str,
+        stamp: &str,
+        split_usage: bool,
+    ) -> ServeOutcome {
+        match result {
+            Ok(answer) => {
+                let (content, calls) = split_tool_calls(held);
+                let sent = if calls.is_empty() {
+                    self.content(&content)
+                        .and_then(|()| self.success(&answer, split_usage))
+                } else {
+                    self.tool_calls(&answer, &calls, stamp, split_usage)
+                };
+                match sent {
+                    Ok(()) => ServeOutcome::StreamComplete(answer.stop),
+                    Err(_) => ServeOutcome::StreamDisconnected,
+                }
+            }
+            Err(StreamFailure::Write(_)) => ServeOutcome::StreamDisconnected,
+            Err(StreamFailure::Inference(err)) => {
+                let failed = failed(err);
+                if let Some(req) = self.writer.req.take() {
+                    return respond(req, failed);
+                }
+                if self
+                    .event(&failed.1.to_string())
+                    .and_then(|()| self.done())
+                    .is_ok()
+                {
+                    ServeOutcome::StreamFailed
+                } else {
+                    ServeOutcome::StreamDisconnected
+                }
+            }
+        }
     }
     fn end(
         mut self,
@@ -928,8 +1281,8 @@ pub fn serve_verified_model(
     port: u16,
     max_context: usize,
 ) -> crate::Result<()> {
+    use crate::chat_template::ChatTemplate;
     use crate::gguf::{Index, MAX_HEADER_BYTES};
-    use crate::qwen36_chat::Qwen36Chat;
     const PACK_SIZE: u64 = 22_853_663_008;
     const PACK_SHA: &str = "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1";
     fn input(error: io::Error) -> Error {
@@ -947,7 +1300,7 @@ pub fn serve_verified_model(
         .read_to_end(&mut prefix)
         .map_err(input)?;
     let index = Index::parse_prefix(&prefix, PACK_SIZE)?;
-    Qwen36Chat::bind(&index)?;
+    ChatTemplate::bind(&index)?;
     let model = FileBackedQwen36::prepare(&index, open, max_context)?;
     let backend = QwenAnswer {
         model: &model,
