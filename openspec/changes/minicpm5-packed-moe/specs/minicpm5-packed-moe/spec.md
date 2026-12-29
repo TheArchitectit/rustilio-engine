@@ -52,4 +52,4 @@ The MiniCPM5 adapter SHALL serve the pinned publisher GGUF as a bound graph whos
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| minicpm5-packed-moe-03 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0024; the identity-gated served graph, its CPU parity and the stock-device reproduction land through that partition |
+| minicpm5-packed-moe-03 | PARTIAL | `src/minicpm5_graph.rs`, `src/minicpm5_chat.rs`, `src/local_chat_api/minicpm5.rs` | Identity-gated graph, tokenizer/chat binding and CPU loopback adapter landed. Tests `tests/minicpm5_graph.rs` (`measured_identity_refuses_a_non_pinned_file`, `covered_reader_refuses_reads_outside_pinned_ranges`, and ignored `real_minicpm5_graph_greedy_is_deterministic_and_matches_reference`) plus the `src/minicpm5_graph.rs` unit tests. Every parity, greedy, device and fit run is NOT_RUN pending the lead (see `evidence/pt0024-served-graph.md`) |

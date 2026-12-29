@@ -215,7 +215,7 @@ fn route(logits: &[f32], bias: &[f32], k: usize) -> Result<Vec<(usize, f32)>> {
     Ok(out)
 }
 
-fn project(
+pub(crate) fn project(
     tensor: &TensorSpan,
     file: &mut (impl Read + Seek),
     first: u64,

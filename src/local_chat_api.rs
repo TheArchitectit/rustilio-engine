@@ -21,12 +21,14 @@ mod anthropic;
 pub mod exposure;
 pub mod exposure_scope;
 mod lifecycle;
+mod minicpm5;
 mod models;
 #[cfg(feature = "cuda")]
 mod qwen35;
 pub use lifecycle::{Lifecycle, Phase, Terminal};
 #[cfg(feature = "cuda")]
 pub use qwen35::{QWEN35_MODEL_ID, Qwen35Answer, serve_verified_qwen35};
+pub use minicpm5::{MINICPM5_MODEL_ID, MiniCpm5Answer, serve_verified_minicpm5};
 
 pub const MODEL_ID: &str = "qwen3.6-35b-a3b";
 const CHAT_PATH: &str = "/v1/chat/completions";
@@ -525,6 +527,11 @@ impl LoopbackChat {
     pub fn bind_qwen35(port: u16, settings: Settings) -> io::Result<Self> {
         let mut server = Self::bind_named(port, QWEN35_MODEL_ID)?;
         server.output_limit = Some(settings.max_new);
+        Ok(server)
+    }
+    pub fn bind_minicpm5(port: u16, max_new: usize) -> io::Result<Self> {
+        let mut server = Self::bind_named(port, MINICPM5_MODEL_ID)?;
+        server.output_limit = Some(max_new);
         Ok(server)
     }
     pub fn port(&self) -> u16 {

@@ -9,7 +9,7 @@ use rustilio_engine::{
 };
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine bank-ceiling <pack-dir> <prompt-set> [budget]\n  rustilio-engine native-text <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine native-text-stream <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context]\n  rustilio-engine serve-qwen35 <complete-gguf> <tokenizer.json> [port] [context] [device-index]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nSmolLM2 text requires cargo --features smollm2. Native CPU text requires cargo --features strata-native-index,inkling2-tokenizer. GGUF inspection requires cargo --features gguf. Local chat requires cargo --features local-chat-api. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
+const USAGE: &str = "Usage:\n  rustilio-engine run <cpu|cuda> <bigram|residual|contextual> [device-index]\n  rustilio-engine text cpu <model-dir> <prompt> [max-new]\n  rustilio-engine bank-ceiling <pack-dir> <prompt-set> [budget]\n  rustilio-engine native-text <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine native-text-stream <pack.strata> <tokenizer.json> <prompt> <max-new> <context> <kv-payload-bytes>\n  rustilio-engine inspect-gguf <file>\n  rustilio-engine plan-qwen36 <file>\n  rustilio-engine serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context]\n  rustilio-engine serve-qwen35 <complete-gguf> <tokenizer.json> [port] [context] [device-index]\n  rustilio-engine serve-minicpm5 <publisher-gguf> <tokenizer.json> [port] [context] [max-new]\n  rustilio-engine check-cuda [device-index]\n  rustilio-engine compile-ptx\n\nSmolLM2 text requires cargo --features smollm2. Native CPU text requires cargo --features strata-native-index,inkling2-tokenizer. GGUF inspection requires cargo --features gguf. Local chat requires cargo --features local-chat-api. CUDA commands require cargo --features cuda. compile-ptx emits Ada (compute_89) PTX without a GPU.";
 
 fn device(value: Option<&String>) -> Result<usize> {
     value.map_or(Ok(0), |v| {
@@ -406,6 +406,40 @@ fn run(args: &[String]) -> Result<()> {
             {
                 Err(Error::Backend(
                     "local chat requires rebuilding with --features local-chat-api".into(),
+                ))
+            }
+        }
+        Some("serve-minicpm5") if (3..=6).contains(&args.len()) => {
+            #[cfg(feature = "local-chat-api")]
+            {
+                let port = args.get(3).map_or(Ok(8080), |s| {
+                    s.parse::<u16>()
+                        .map_err(|_| Error::Request("port must be an unsigned 16-bit integer"))
+                })?;
+                let context = args.get(4).map_or(Ok(256), |s| {
+                    s.parse::<usize>()
+                        .ok()
+                        .filter(|&n| n > 0)
+                        .ok_or(Error::Request("context must be a positive integer"))
+                })?;
+                let max_new = args.get(5).map_or(Ok(96), |s| {
+                    s.parse::<usize>()
+                        .ok()
+                        .filter(|&n| n > 0)
+                        .ok_or(Error::Request("max-new must be a positive integer"))
+                })?;
+                rustilio_engine::local_chat_api::serve_verified_minicpm5(
+                    std::path::Path::new(&args[1]),
+                    std::path::Path::new(&args[2]),
+                    port,
+                    context,
+                    max_new,
+                )
+            }
+            #[cfg(not(feature = "local-chat-api"))]
+            {
+                Err(Error::Backend(
+                    "MiniCPM5 local chat requires rebuilding with --features local-chat-api".into(),
                 ))
             }
         }
