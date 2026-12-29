@@ -17,7 +17,7 @@
 | SL-0013 | P4.1 | accepted |  |  |  |  |
 | SL-0014 | P4.2 | proposed |  |  |  |  |
 | SL-0015 | P5.1a | accepted |  |  |  |  |
-| SL-0016 | P5.1b | proposed |  |  |  | calibration-backend |
+| SL-0016 | P5.1b | proposed |  |  |  |  |
 | SL-0017 | P5.2 | proposed |  |  |  | SL-0016, SL-0014 |
 | SL-0018 | P6.1 | proposed |  |  |  | SL-0014, SL-0017 |
 | SL-0019 | P6.2a | proposed |  |  |  | SL-0018 |
