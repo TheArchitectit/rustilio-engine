@@ -5,7 +5,8 @@
 from; the engine binary under test is identified by its own SHA-256 below
 **Cell class:** the GA107M early-testing cell of O-REV-11, on the laptop that
 owns the GPU; every run in this note executed inside the cell's disposable
-guest (method B of `openspec/changes/product-evidence/run-methods.md`)
+guest (method B of `openspec/changes/product-evidence/run-methods.md`); these
+runs predate owner record Section 13 and its bare-metal executor rule
 **Sprint:** P5.1a and P6.1 operational read on the local chat endpoint
 
 > **Read this first.** This is a throughput and output-quality read from the
