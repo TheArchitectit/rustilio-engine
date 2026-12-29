@@ -220,10 +220,7 @@ impl DecoderBlockSession<'_, '_, '_> {
         input: &[f32],
     ) -> Result<ProposedBlock<'_>> {
         let block = self.block;
-        let probe = std::env::var_os("PROBE_STEP").is_some();
-        let t0 = std::time::Instant::now();
         let normalized_input = rms(input, &block.input_norm, block.epsilon)?;
-        let t1 = std::time::Instant::now();
         let ProposedMixer {
             output: mixer,
             core,
@@ -233,23 +230,9 @@ impl DecoderBlockSession<'_, '_, '_> {
             MixerState::Delta(s) => s.propose(&normalized_input, Some(source))?,
             MixerState::Attention(s) => s.propose(&normalized_input, Some(source))?,
         };
-        let t2 = std::time::Instant::now();
         let mixer_residual = add(input, &mixer)?;
         let normalized_pre_ffn = rms(&mixer_residual, &block.pre_ffn_norm, block.epsilon)?;
-        let t3 = std::time::Instant::now();
         let ffn = block.ffn.forward(source, &normalized_pre_ffn)?;
-        if probe {
-            PROBE_MIXER.fetch_add(
-                (t2 - t1).as_micros() as u64,
-                std::sync::atomic::Ordering::Relaxed,
-            );
-            PROBE_FFN.fetch_add(
-                (t2.elapsed()).as_micros() as u64,
-                std::sync::atomic::Ordering::Relaxed,
-            );
-            let _ = t0;
-            let _ = t3;
-        }
         let values = add(&mixer_residual, &ffn)?;
         Ok(ProposedBlock {
             output: BlockOutput {
@@ -420,19 +403,9 @@ impl BaseDecoderSession<'_, '_, '_> {
         for commit in pending {
             commit();
         }
-        let steps = PROBE_STEPS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-        if steps % 100 == 0 {
-            let mixer = PROBE_MIXER.swap(0, std::sync::atomic::Ordering::Relaxed);
-            let ffn = PROBE_FFN.swap(0, std::sync::atomic::Ordering::Relaxed);
-            eprintln!("probe steps={steps} mixer_us={mixer} ffn_us={ffn}");
-        }
         Ok(output)
     }
 }
-
-static PROBE_STEPS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-static PROBE_MIXER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-static PROBE_FFN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 fn add(a: &[f32], b: &[f32]) -> Result<Vec<f32>> {
     if a.len() != WIDTH || b.len() != WIDTH {
