@@ -43,3 +43,12 @@ instead, and no assertion read the bind, Host or Origin lines at all.
 Corrected 2026-12-29: the four pins name the lines the values are on, the suite
 binds all four cited lines to their tokens, the evidence names the lines the
 suite actually reads, and the constant pin stays separately asserted.
+
+Three more pins were one line off in the same way — `http.method` cited the
+`return Err(` (the condition is at `src/local_chat_api.rs:453`),
+`http.request_framing` cited the return (the condition is at `:475`), and the
+`?beta=true` routing form cited the block's opening line (the comparison is at
+`src/local_chat_api/anthropic.rs:127`) — and the routing-form test only checked
+the cited line was non-blank. All three now name the condition line and the
+routing-form test binds each form's line to its token. The captured gate and
+suite files also carry the head they were captured at.

@@ -298,7 +298,13 @@ class LimitsManifestTest(unittest.TestCase):
 
     def test_http_rows_point_at_the_lines_that_carry_the_rule(self):
         self.assertIn("128", source_line("src/local_chat_api.rs", MANIFEST["bounds"]["messages"]["source"]["line"]))
-        expected = {"bind": "Ipv4Addr::LOCALHOST", "host": '"Host"', "origin": '"Origin"'}
+        expected = {
+            "bind": "Ipv4Addr::LOCALHOST",
+            "host": '"Host"',
+            "origin": '"Origin"',
+            "method": "Method::Post",
+            "request_framing": '"Transfer-Encoding"',
+        }
         for key, token in expected.items():
             row = MANIFEST["http"][key]["source"]
             self.assertIn(token, source_line(row["file"], row["line"]), key)
@@ -321,7 +327,8 @@ class LimitsManifestTest(unittest.TestCase):
         for route in MANIFEST["routes"]:
             self.assertIn(route["path"], source_line(route["source"]["file"], route["source"]["line"]), route["path"])
         for form in MANIFEST["routing_forms"]:
-            self.assertTrue(source_line(form["source"]["file"], form["source"]["line"]).strip(), form["form"])
+            token = "beta=true" if "beta=true" in form["form"] else "trim_end_matches('/')"
+            self.assertIn(token, source_line(form["source"]["file"], form["source"]["line"]), form["form"])
             self.assertTrue(source_line(form["doc"]["file"], form["doc"]["line"]).strip(), form["form"])
 
     def test_status_classes_are_named_at_the_cited_source_lines(self):
