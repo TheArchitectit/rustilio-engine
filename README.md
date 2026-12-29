@@ -41,12 +41,12 @@ That planner is what we are building toward. The point is not to outrun another 
 
 ## Where it is today
 
-RUSTILIO is **alpha**. It is an engine under construction, not yet a general model runner, and it makes no speed or fit claims.
+RUSTILIO is **alpha**. It is an engine under construction, not yet a general model runner, and it makes no product speed or fit claims: the timing rows below are one laptop test cell, not a qualification.
 
 | Capability | Where it stands |
 | --- | --- |
-| **CUDA chat serving** | First response recorded: Qwen3.8 2B Q6_K, one bounded `/v1/chat/completions` request on a single-GPU test guest. Matrix-vector products run on the card; other operators still run on the CPU. Output parity and timing are not yet measured. |
-| **CUDA kernels** | Test fixtures match the CPU reference, including on a 4 GiB RTX 3050 Ti laptop GPU ([record](docs/qa/2026-12-27-ga107m-early-cell.md)). |
+| **CUDA chat serving** | Qwen3.8 2B Q6_K served through `/v1/chat/completions` on a single-GPU test guest, weights device-resident, Q6_K x Q8_K matrix-vector products on the card with a split-K schedule. Wall clock is now measured ([record](docs/qa/2026-12-29-packed-kernel-window.md)): a 32-token answer on a tiny prompt takes 3.4 s (was 45.8 s) and a 2048-word prompt 118.7 s (was 243 s). Quantization, output parity and qualification on the product cell are still ahead. |
+| **CUDA kernels** | Test fixtures match the CPU reference, including on a 4 GiB RTX 3050 Ti laptop GPU ([record](docs/qa/2026-12-27-ga107m-early-cell.md)). The Q6_K x Q8_K kernel runs in the serving path with a coalesced packed layout, and Q4_0 attention is decoded inside the dot. One deeper rewrite of attention lost more parallelism than it saved and was reverted on the measurement. |
 | **Local chat APIs** | OpenAI-style and Anthropic-style loopback endpoints for pinned Qwen3.6 ranges, exercised with official SDKs on the CPU test path ([SDK gate](docs/qwen36-local-sdk.md), [Messages](docs/qwen36-local-anthropic.md)). |
 | **Text generation** | One-shot and streamed generation from a file-backed model pack on the CPU test path. |
 | **Model checks** | SmolLM2 135M matched token by token against an independent FP32 reference. Selected Inkling-2-Mini cases match [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38). |
@@ -117,8 +117,8 @@ More paths: [SmolLM2](docs/smollm2.md), [Qwen3.6 GGUF](docs/qwen36-gguf.md) and 
 | **P1 · Verified model core** | Whole-model identity, checked adapters, immutable weights with per-request state | Planned work, first adapters in place |
 | **P2 · Local serving** | Templates, stops, reasoning and tools, overlapping sessions, cancellation, and authenticated access beyond loopback | Loopback chat works; the rest is ahead |
 | **P3 · Measurement and admission** | Quality and speed benchmarks, explicit GPU/RAM/SSD budgets, rejecting over-budget loads before allocating | Ahead |
-| **P4 · Packed and tiered execution** | Quantized operators, then GPU/RAM/SSD residency and read-ahead | Packed operators landed and CPU-tested; not yet run on a real pack |
-| **P5 · Qualified GPU inference** | Output parity and measured qualification on a real model | First CUDA response recorded; qualification ahead |
+| **P4 · Packed and tiered execution** | Quantized operators, then GPU/RAM/SSD residency and read-ahead | Packed operators now serve a real pack on one device; GPU/RAM/SSD residency and read-ahead are not built |
+| **P5 · Qualified GPU inference** | Output parity and measured qualification on a real model | Serving is measured on one laptop cell inside its disposable guest; parity and qualification on the product cell are ahead |
 | **P6 · Daily use** | A measured Qwen4 release, then more models, vision and multi-GPU | Ahead |
 
 Live claim state is on the generated boards in the claim ledger, the ref `refs/claims/ledger` (fetch it explicitly; a clone does not). The full dependency-ordered plan is in the [local inference sprint plan](openspec/changes/local-inference-2026/sprint-plan.md). Possible later models are listed as [candidates](docs/MODEL-CANDIDATES.md), with no support claim.

@@ -1,0 +1,47 @@
+# PT-0012: packed Q6_K on a real model and a real device
+
+The P4.1b evidence record, `evidence/p41b.md`, is synthetic: exact GGML output
+bits on three Q6_K rows and mixed dispatch, with the open gap "no real model,
+laptop or device executed." This record lands the packed-Q6_K kernel in the
+real serving path for the pinned Qwen3.8 2B Q6_K artifact and records measured
+device rows from the GA107M early-testing cell. The measurement record is
+[docs/qa/2026-12-29-packed-kernel-window.md](../../../../docs/qa/2026-12-29-packed-kernel-window.md).
+
+## Code that landed
+
+| Change | Where |
+| --- | --- |
+| Tied head and Q6_K projections prepared and held device-resident; the host decode path no longer re-reads the artifact per token | `src/qwen35_head.rs`, `src/packed_operators.rs` |
+| CUDA backend declares and implements the Q6_K x Q8_K capability | device backend module |
+| Packed weights stored transposed, one super-block per warp, coalesced reads | `src/packed_operators.rs` prepare path |
+| Split-K over the super-block range (`grid.y`, one `atomicAdd` per row) | `cuda/matvec.cu` |
+| Fused Q4_0 cache dot and accumulate in the attention walk | `src/kv_cache.rs` |
+
+A grouped per-key-head attention rewrite was measured, regressed the 2048-word
+row (143.0 s against 118.7 s) and was reverted before landing.
+
+## Evidence rows
+
+`measured`, from the record above; requests through the local chat endpoint on
+the laptop's RTX 3050 Ti, Q4_0 KV, context 32768.
+
+| Row | Before | After |
+| --- | --- | --- |
+| 32-token answer on a tiny prompt | 45.8 s | 3.4 s |
+| 512 words, 1 token | 47.3 s | 23.5 s |
+| 2048 words, 1 token | 243 s | 118.7 s |
+| KV A/B, 2048 words, 1 token (Q4_0 / Q8_0 / F16) | — | 116.3 / 148.9 / 220.2 s |
+
+The attribution that names the cause: before the head fix, one decoded token
+read about 620 MiB of artifact, all of it the tied head; the 24 base layers
+were already resident.
+
+## What this does not show
+
+- `NOT_RUN`: any quant family other than Q6_K and Q4_0 KV. The P4.1b "
+  F32/Q6_K only" limit stands for the device path too.
+- `NOT_RUN`: route, gather, read-ahead and per-tier ledger rows of P4.2a. This
+  window lands residency and kernels; the gather row of PT-0012 (4.2a.6–4.2a.10)
+  stays open and no task row is ticked.
+- `NOT_RUN`: output-quality comparison beyond the CUDA parity fixtures and two
+  text reads.
