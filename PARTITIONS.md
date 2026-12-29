@@ -23,6 +23,7 @@
 | PT-0019 | SL-0018 | P6.1 Daily-use acceptance | proposed |  |  |  | PT-0018 |
 | PT-0020 | SL-0019 | P6.2a Second graph release envelope | proposed |  |  |  |  |
 | PT-0021 | SL-0020 | P6.2b Independent expansion tracks | proposed |  |  |  |  |
+| PT-0022 | SL-0021 | Bind MiniCPM5-15B-A2.5B and verify its routed experts on CPU | claimed | claude-lead |  | 2026-12-29T15:54:43Z |  |
 
 ## Active agent work sessions
 
