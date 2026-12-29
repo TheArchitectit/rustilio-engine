@@ -5,12 +5,12 @@
 //! interleaved sessions keeping separate state.
 
 use rustilio_engine::graph_state::admission::Tier;
+use rustilio_engine::residency::TierPlan;
 use rustilio_engine::residency::route::{
     Boundary, BudgetDecision, BudgetError, CancelToken, FallbackAction, FallbackCandidate,
     IllegalReduction, Route, RouteRun, Segment, SegmentOutcome, StopReason, TierLedger,
 };
 use rustilio_engine::residency::spill::{SpillError, SpillSink, SpillStore};
-use rustilio_engine::residency::TierPlan;
 use std::io::Cursor;
 
 fn seg(id: &str, tier: Tier, bytes: u64) -> Segment {
@@ -121,10 +121,12 @@ fn cancel_before_first_boundary_allocates_nothing() {
     assert_eq!(report.completed_bytes, 0);
     assert_eq!(report.released_bytes, 0);
     assert_eq!(report.live_bytes, 0);
-    assert!(report
-        .segments
-        .iter()
-        .all(|record| record.outcome == SegmentOutcome::NotStarted));
+    assert!(
+        report
+            .segments
+            .iter()
+            .all(|record| record.outcome == SegmentOutcome::NotStarted)
+    );
 }
 
 #[test]
@@ -256,10 +258,12 @@ fn overrun_past_spill_ceiling_rejects_with_spill_unavailable() {
     assert_eq!(sink.stats().spilled_bytes, 0);
     let report = run.report();
     assert_eq!(report.stop, Some(StopReason::Rejected(error)));
-    assert!(report.decisions.iter().all(|decision| !matches!(
-        decision,
-        BudgetDecision::Fallback(_)
-    )));
+    assert!(
+        report
+            .decisions
+            .iter()
+            .all(|decision| !matches!(decision, BudgetDecision::Fallback(_)))
+    );
     assert!(report.identity_preserved(&route));
 }
 
@@ -412,9 +416,15 @@ fn every_reduction_is_refused_as_a_fallback_and_identity_is_kept() {
         })
     );
     assert_eq!(
-        run.declare_fallback(FallbackCandidate::ShrinkContext { from: 4096, to: 2048 }),
+        run.declare_fallback(FallbackCandidate::ShrinkContext {
+            from: 4096,
+            to: 2048
+        }),
         Err(BudgetError::IllegalFallback {
-            reduction: IllegalReduction::Context { from: 4096, to: 2048 },
+            reduction: IllegalReduction::Context {
+                from: 4096,
+                to: 2048
+            },
         })
     );
     assert_eq!(
@@ -433,16 +443,20 @@ fn every_reduction_is_refused_as_a_fallback_and_identity_is_kept() {
     let mut sink = store();
     run.advance(&mut ledger, &mut sink, &payload(100)).unwrap();
     run.advance(&mut ledger, &mut sink, &payload(128)).unwrap();
+    assert_eq!(
+        run.advance(&mut ledger, &mut sink, &[]).unwrap(),
+        Boundary::Stopped {
+            reason: StopReason::Complete,
+            next: None,
+        }
+    );
     let report = run.report();
     assert!(report.identity_preserved(&route));
     assert_eq!(report.segments[0].precision, "q6_k");
     assert_eq!(report.segments[0].layout, "row-major");
     assert_eq!(report.segments[1].precision, "q6_k");
     assert_eq!(report.segments[1].layout, "row-major");
-    assert_eq!(
-        report.stop,
-        Some(StopReason::Complete),
-    );
+    assert_eq!(report.stop, Some(StopReason::Complete),);
 }
 
 #[test]
@@ -513,16 +527,13 @@ fn interleaved_sessions_keep_separate_plans_and_counters() {
 
 #[test]
 fn payload_length_mismatch_rejects_and_releases() {
-    let route = Route::new(
-        "route-length",
-        512,
-        vec![seg("weights", Tier::Gpu, 64)],
-    )
-    .unwrap();
+    let route = Route::new("route-length", 512, vec![seg("weights", Tier::Gpu, 64)]).unwrap();
     let mut run = RouteRun::new(route.clone(), CancelToken::new());
     let mut ledger = TierLedger::new(1 << 20, 1 << 20, 1 << 20);
     let mut sink = store();
-    let error = run.advance(&mut ledger, &mut sink, &payload(63)).unwrap_err();
+    let error = run
+        .advance(&mut ledger, &mut sink, &payload(63))
+        .unwrap_err();
     assert_eq!(
         error,
         BudgetError::LengthMismatch {
