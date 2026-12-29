@@ -1,4 +1,4 @@
-// spec: qwen36-local-chat-api-01, qwen36-local-chat-api-02, qwen36-local-chat-stream-01, qwen36-standard-sdk-interop-01
+// spec: qwen36-local-chat-api-01, qwen36-local-chat-api-02, qwen36-local-chat-api-04, qwen36-local-chat-stream-01, qwen36-standard-sdk-interop-01
 //! Loopback-only, answer-only chat with a listener-local request budget.
 use crate::{
     Error, PreparedModel, Stop, Token,
@@ -16,6 +16,7 @@ use std::{
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
 mod anthropic;
+mod models;
 #[cfg(feature = "cuda")]
 mod qwen35;
 #[cfg(feature = "cuda")]
@@ -34,6 +35,7 @@ pub struct LoopbackChat {
     server: Server,
     port: u16,
     model: &'static str,
+    created: u64,
     output_limit: Option<usize>,
     next: std::cell::Cell<u64>,
 }
@@ -489,10 +491,14 @@ impl LoopbackChat {
         let listener = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port))?;
         let port = listener.local_addr()?.port();
         let server = Server::from_listener(listener, None).map_err(io::Error::other)?;
+        let created = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
         Ok(Self {
             server,
             port,
             model,
+            created,
             output_limit: None,
             next: std::cell::Cell::new(0),
         })
@@ -509,6 +515,12 @@ impl LoopbackChat {
     pub fn serve_one(&self, backend: &impl ChatBackend) -> io::Result<ServeOutcome> {
         let mut req = self.server.recv()?;
         let anthropic = anthropic::Route::of(req.url());
+        if let Some(route) = models::Route::of(req.url()) {
+            return Ok(match self.require_local(&req) {
+                Ok(()) => models::answer(route, req, self),
+                Err(err) => respond(req, err),
+            });
+        }
         let body = match self.read_body(&mut req, anthropic.is_some()) {
             Ok(body) => body,
             Err(err) => {
@@ -611,7 +623,7 @@ impl LoopbackChat {
         self.identity().0
     }
 
-    fn read_body(&self, req: &mut Request, is_anthropic: bool) -> Result<Vec<u8>, JsonResponse> {
+    fn require_local(&self, req: &Request) -> Result<(), JsonResponse> {
         if req.remote_addr().is_none_or(|a| !a.ip().is_loopback())
             || !matches!(one_header(req,"Host"), Some(h) if h==format!("127.0.0.1:{}",self.port)||h==format!("localhost:{}",self.port))
             || req.headers().iter().any(|h| h.field.equiv("Origin"))
@@ -623,6 +635,11 @@ impl LoopbackChat {
                 "Only local non-browser clients are supported.",
             ));
         }
+        Ok(())
+    }
+
+    fn read_body(&self, req: &mut Request, is_anthropic: bool) -> Result<Vec<u8>, JsonResponse> {
+        self.require_local(req)?;
         if req.url() != CHAT_PATH && !is_anthropic {
             return Err(error(
                 404,
