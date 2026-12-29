@@ -271,11 +271,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.44
+## Latest alpha: v0.1.0-alpha.45
 
-Changed: Score the tied vocabulary head from one device copy. A decoded token re-read the whole `token_embd` Q6_K matrix row tile by row tile, about 620 MiB of artifact reads per token measured from [host-02]; the CUDA backend carried the `matvec_q6k_q8k` kernel but left `supports_q6k_q8k` at its false default, so every Q6_K consumer on the device ran the host decode path. The backend now advertises the kernel, `PreparedLmHead::bind_resident` prepares the packed head once at bind time, and a request reads a few MiB at most: 32 tokens on a short prompt take 3.4 s against 45.8 s before, about 12 tokens per second of decode against 0.7. The same window shows prefill is the untouched wall: it is the decode loop stepped per token, 73 ms per prompt id.
+Changed: Make the packed Q6_K path read the device at the rate the device can take. The matvec kernel uploaded row-major and had one thread walk a whole row, so a 2048 to 6144 row projection launched 8 to 24 blocks, most of the card idled and the stream ran near 30 GB/s against a 195 GB/s part; the packed span is now transposed once at upload so a warp reads consecutive bytes, and the super-block range is sliced across `grid.y` up to one chunk per super-block. The Q4_0 attention dot and accumulate read the nibbles straight into independent accumulators instead of decoding every block into an f32 buffer first. Measured from [host-02] on the laptop card: 32 tokens on a short prompt 3.4 s to 0.64 s, 512-word prompts 47.3 s to 23.5 s, 2048-word prompts 243 s to 116 s. At short context the decode now sits on the memory floor of streaming the packed weights once per token, 8.2 ms at 195 GB/s; at depth the remaining cost is scalar attention scoring. A KV A/B settles Q4_0 as the default cache type: Q8_0 costs 28% and F16 90% on a 2k prompt.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.44`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.45`.
 
 ## Release history
 
