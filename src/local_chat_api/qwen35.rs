@@ -136,7 +136,7 @@ pub fn serve_verified_qwen35(
     pack: &std::path::Path,
     tokenizer: &std::path::Path,
     port: u16,
-    max_context: usize,
+    settings: super::Settings,
     device: usize,
 ) -> crate::Result<()> {
     const PACK_SIZE: u64 = 1_606_323_584;
@@ -144,11 +144,7 @@ pub fn serve_verified_qwen35(
     fn input(error: std::io::Error) -> Error {
         Error::Backend(format!("Qwen3.8 local chat setup: {error}"))
     }
-    if !(1..=super::MAX_CONTEXT).contains(&max_context) {
-        return Err(Error::Request(
-            "Qwen3.8 context is outside the accepted range",
-        ));
-    }
+    let max_context = settings.context;
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
     let tokenizer = Qwen36Tokenizer::load(tokenizer)?;
     let mut pack = open()?;
@@ -173,7 +169,11 @@ pub fn serve_verified_qwen35(
         model: &model,
         tokenizer: &tokenizer,
     };
-    let server = LoopbackChat::bind_named(port, QWEN35_MODEL_ID).map_err(input)?;
+    let server = LoopbackChat::bind_qwen35(port, settings).map_err(input)?;
+    println!(
+        "Qwen3.8 context: {max_context}; output ceiling: {}",
+        settings.max_new
+    );
     println!("Qwen3.8 KV cache: Q4_0 (32-value blocks, FP16 scales)");
     println!(
         "Qwen3.8 CUDA chat ready: http://127.0.0.1:{}/v1/chat/completions",

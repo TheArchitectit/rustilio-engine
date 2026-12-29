@@ -1,11 +1,12 @@
 // spec: qwen36-local-chat-api-01, qwen36-local-chat-api-02, qwen36-local-chat-stream-01, qwen36-standard-sdk-interop-01
-//! Loopback-only, answer-only chat using the prepared Qwen3.6 runtime.
+//! Loopback-only, answer-only chat with a listener-local request budget.
 use crate::{
     Error, PreparedModel, Stop, Token,
     qwen36_chat::{ChatMessage, ChatOptions, ChatPrompt},
     qwen36_generate::FileBackedQwen36,
     qwen36_tokenizer::{Qwen36Tokenizer, TEXT_IDS},
 };
+use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
     io::{self, Read, Seek, Write},
@@ -15,11 +16,6 @@ use std::{
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
 mod anthropic;
-mod settings;
-pub use settings::{MAX_CONTEXT, Settings, max_new_limit};
-mod wire;
-
-use wire::{Input, Message, peer_allowed};
 #[cfg(feature = "cuda")]
 mod qwen35;
 #[cfg(feature = "cuda")]
@@ -28,6 +24,7 @@ pub use qwen35::{QWEN35_MODEL_ID, Qwen35Answer, serve_verified_qwen35};
 pub const MODEL_ID: &str = "qwen3.6-35b-a3b";
 const CHAT_PATH: &str = "/v1/chat/completions";
 const MAX_BODY: usize = 64 * 1024;
+const MAX_NEW: usize = 96;
 const ANSWER: ChatOptions = ChatOptions {
     enable_thinking: false,
     preserve_thinking: false,
@@ -36,8 +33,8 @@ const ANSWER: ChatOptions = ChatOptions {
 pub struct LoopbackChat {
     server: Server,
     port: u16,
-    bind_ip: Ipv4Addr,
     model: &'static str,
+    output_limit: Option<usize>,
     next: std::cell::Cell<u64>,
 }
 
@@ -286,32 +283,85 @@ impl SafeText {
     }
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Input {
+    model: String,
+    messages: Vec<Message>,
+    max_tokens: Option<usize>,
+    max_completion_tokens: Option<usize>,
+    #[serde(default)]
+    stream: bool,
+    stream_options: Option<StreamOptions>,
+    n: Option<u32>,
+    temperature: Option<f32>,
+    chat_template_kwargs: Option<Template>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StreamOptions {
+    #[serde(default)]
+    include_usage: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Template {
+    #[serde(default)]
+    enable_thinking: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Message {
+    role: Role,
+    content: String,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Role {
+    System,
+    Developer,
+    User,
+    Assistant,
+}
+impl Message {
+    fn typed(&self) -> ChatMessage<'_> {
+        match self.role {
+            Role::System => ChatMessage::System(&self.content),
+            Role::Developer => ChatMessage::Developer(&self.content),
+            Role::User => ChatMessage::User(&self.content),
+            Role::Assistant => ChatMessage::Assistant {
+                content: &self.content,
+                reasoning: None,
+            },
+        }
+    }
+}
+
 impl LoopbackChat {
-    /// A port of zero asks the OS for an available loopback port. The bind
-    /// address is loopback unless `RUSTILIO_CHAT_BIND` names another IPv4
-    /// address (for example a private mesh address); a request is still
-    /// accepted only when its Host header names the bound address or loopback,
-    /// so the anti-rebinding guard holds on either bind form.
+    /// A port of zero asks the OS for an available loopback port. No nonlocal
+    /// bind form exists in this API.
     pub fn bind(port: u16) -> io::Result<Self> {
         Self::bind_named(port, MODEL_ID)
     }
     pub fn bind_named(port: u16, model: &'static str) -> io::Result<Self> {
-        let bind_ip = match std::env::var("RUSTILIO_CHAT_BIND") {
-            Ok(raw) => raw.parse::<Ipv4Addr>().map_err(|_| {
-                io::Error::other("RUSTILIO_CHAT_BIND must be a dotted IPv4 address")
-            })?,
-            Err(_) => Ipv4Addr::LOCALHOST,
-        };
-        let listener = TcpListener::bind(SocketAddrV4::new(bind_ip, port))?;
+        let listener = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port))?;
         let port = listener.local_addr()?.port();
         let server = Server::from_listener(listener, None).map_err(io::Error::other)?;
         Ok(Self {
             server,
             port,
-            bind_ip,
             model,
+            output_limit: None,
             next: std::cell::Cell::new(0),
         })
+    }
+    #[cfg(feature = "cuda")]
+    pub fn bind_qwen35(port: u16, settings: Settings) -> io::Result<Self> {
+        let mut server = Self::bind_named(port, QWEN35_MODEL_ID)?;
+        server.output_limit = Some(settings.max_new);
+        Ok(server)
     }
     pub fn port(&self) -> u16 {
         self.port
@@ -335,11 +385,11 @@ impl LoopbackChat {
                 route,
                 &body,
                 &self.request_stamp(),
-                self.model,
+                self,
                 backend,
             ));
         }
-        let (input, max_new) = match Self::parse_openai(&req, &body, self.model) {
+        let (input, max_new) = match self.parse_openai(&req, &body) {
             Ok(parsed) => parsed,
             Err(err) => return Ok(respond(req, err)),
         };
@@ -389,10 +439,8 @@ impl LoopbackChat {
     }
 
     fn read_body(&self, req: &mut Request, is_anthropic: bool) -> Result<Vec<u8>, JsonResponse> {
-        if req
-            .remote_addr()
-            .is_none_or(|a| !peer_allowed(a.ip(), self.bind_ip))
-            || !matches!(one_header(req,"Host"), Some(h) if h==format!("127.0.0.1:{}",self.port)||h==format!("localhost:{}",self.port)||h==format!("{}:{}",self.bind_ip,self.port))
+        if req.remote_addr().is_none_or(|a| !a.ip().is_loopback())
+            || !matches!(one_header(req,"Host"), Some(h) if h==format!("127.0.0.1:{}",self.port)||h==format!("localhost:{}",self.port))
             || req.headers().iter().any(|h| h.field.equiv("Origin"))
         {
             return Err(error(
@@ -476,11 +524,7 @@ impl LoopbackChat {
         Ok(body)
     }
 
-    fn parse_openai(
-        req: &Request,
-        body: &[u8],
-        model: &'static str,
-    ) -> Result<(Input, usize), JsonResponse> {
+    fn parse_openai(&self, req: &Request, body: &[u8]) -> Result<(Input, usize), JsonResponse> {
         let Ok(input) = serde_json::from_slice::<Input>(body) else {
             return Err(error(
                 400,
@@ -489,7 +533,7 @@ impl LoopbackChat {
                 "Malformed chat JSON or unsupported request field.",
             ));
         };
-        if input.model != model {
+        if input.model != self.model {
             return Err(error(
                 404,
                 "invalid_request_error",
@@ -504,8 +548,6 @@ impl LoopbackChat {
                 .chat_template_kwargs
                 .as_ref()
                 .is_some_and(|t| t.enable_thinking)
-            || input.ignored.tools.is_some()
-            || input.ignored.tool_choice.is_some()
         {
             return Err(error(
                 400,
@@ -514,7 +556,7 @@ impl LoopbackChat {
                 "This endpoint supports one greedy, answer-only completion.",
             ));
         }
-        let limit = max_new_limit();
+        let limit = self.output_limit.unwrap_or(MAX_NEW);
         if [input.max_completion_tokens, input.max_tokens]
             .into_iter()
             .flatten()
@@ -539,12 +581,18 @@ impl LoopbackChat {
                 "Conflicting token budgets: max_completion_tokens and max_tokens must match when both are set.",
             ));
         }
-        // A request with no budget runs to the server limit rather than being
-        // refused: the model still stops on its own token.
-        let max_new = input
+        let Some(max_new) = input
             .max_completion_tokens
             .or(input.max_tokens)
-            .unwrap_or(limit);
+            .or(self.output_limit)
+        else {
+            return Err(error(
+                400,
+                "invalid_request_error",
+                "token_budget_required",
+                "Specify max_completion_tokens or max_tokens.",
+            ));
+        };
         if input.messages.is_empty() || input.messages.len() > 128 {
             return Err(error(
                 400,
@@ -915,227 +963,9 @@ pub fn serve_verified_model(
     }
 }
 
+#[cfg(feature = "cuda")]
+mod settings;
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::net::{IpAddr, Ipv4Addr};
-
-    #[test]
-    fn a_mesh_peer_is_admitted_only_on_an_explicit_mesh_bind() {
-        let peer = IpAddr::V4(Ipv4Addr::new(100, 102, 35, 8));
-        let loopback_bind = Ipv4Addr::LOCALHOST;
-        let mesh_bind = Ipv4Addr::new(100, 102, 35, 72);
-        assert!(!peer_allowed(peer, loopback_bind));
-        assert!(peer_allowed(peer, mesh_bind));
-        assert!(peer_allowed(IpAddr::V4(Ipv4Addr::LOCALHOST), loopback_bind));
-        assert!(!peer_allowed(
-            IpAddr::V4(Ipv4Addr::new(192, 168, 1, 9)),
-            mesh_bind
-        ));
-    }
-
-    #[test]
-    fn text_gate_withholds_fragmented_control_and_incomplete_scalars() {
-        let new = || SafeText::from_markers(vec!["<think>".into(), "</think>".into()]);
-        let mut got = Vec::new();
-        let mut gate = new();
-        {
-            let mut emit = |s: &str| {
-                got.push(s.to_string());
-                Ok(())
-            };
-            gate.send("Hello <thi", false, &mut emit).unwrap();
-            assert!(matches!(
-                gate.send("Hello <think>", false, &mut emit),
-                Err(StreamFailure::Inference(Failure::UnsupportedOutput))
-            ));
-        }
-        assert_eq!(got, ["Hello "]);
-
-        got.clear();
-        let mut gate = new();
-        {
-            let mut emit = |s: &str| {
-                got.push(s.to_string());
-                Ok(())
-            };
-            gate.send("ok\u{FFFD}", false, &mut emit).unwrap();
-            gate.send("ok✓<th", false, &mut emit).unwrap();
-            gate.send("ok✓<the", false, &mut emit).unwrap();
-            gate.send("ok✓<the", true, &mut emit).unwrap();
-        }
-        assert_eq!(got, ["ok", "✓", "<the"]);
-
-        let mut gate = new();
-        let mut emit = |_: &str| -> io::Result<()> { panic!("incomplete marker cannot escape") };
-        assert!(matches!(
-            gate.send("</thi", true, &mut emit),
-            Err(StreamFailure::Inference(Failure::UnsupportedOutput))
-        ));
-    }
-
-    #[test]
-    fn json_and_stream_share_the_terminal_answer_only_verdict() {
-        let markers = vec!["<think>".to_string(), "</think>".to_string()];
-        let longest = longest_marker(&markers);
-        let table = [
-            ("hello", false),
-            ("hello <think>", true),
-            ("hello <think", true),
-            ("x</think", true),
-            ("ends with <", true),
-            ("<", true),
-            ("a < b", false),
-            ("<think>ok</think>", true),
-            ("price <10 and <20", false),
-        ];
-        for (text, expect_reject) in table {
-            // JSON surface: whole-text policy.
-            let json_rejects =
-                contains_marker(text, &markers) || marker_prefix_hold(text, &markers, longest) != 0;
-            // Stream surface: SafeText at terminal.
-            let mut gate = SafeText::from_markers(markers.clone());
-            let mut emit = |_: &str| Ok(());
-            let stream_rejects = matches!(
-                gate.send(text, true, &mut emit),
-                Err(StreamFailure::Inference(Failure::UnsupportedOutput))
-            );
-            assert_eq!(json_rejects, stream_rejects, "verdict split for {text:?}");
-            assert_eq!(json_rejects, expect_reject, "policy drift for {text:?}");
-        }
-    }
-
-    #[test]
-    fn answer_only_rejects_control_and_reserved_rows() {
-        assert!(TEXT_IDS.contains(&0));
-        assert!(TEXT_IDS.contains(&248043));
-        assert!(!TEXT_IDS.contains(&248044));
-        assert!(!TEXT_IDS.contains(&248069));
-        // Reserved output rows without raw-tokenizer entries.
-        assert!(!TEXT_IDS.contains(&248070));
-        assert!(!TEXT_IDS.contains(&248319));
-        assert!(!TEXT_IDS.contains(&248320));
-    }
-
-    #[test]
-    fn verified_pack_rejects_wrong_digest_and_later_rewrites() {
-        use sha2::{Digest, Sha256};
-        use std::os::unix::fs::MetadataExt;
-        fn must_fail<T>(result: Result<T, Error>, what: &str) -> Error {
-            match result {
-                Err(e) => e,
-                Ok(_) => panic!("{what}: must fail closed"),
-            }
-        }
-        let dir =
-            std::env::temp_dir().join(format!("rustilio-verified-pack-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("pack.bin");
-        std::fs::write(&path, b"verified bytes").unwrap();
-        let good_sha = format!("{:x}", Sha256::digest(b"verified bytes"));
-
-        // Wrong digest and wrong size fail closed before any handle is issued.
-        let err = must_fail(open_verified_pack(&path, 14, "00"), "wrong digest");
-        assert!(matches!(err, Error::Request(_)), "{err:?}");
-        let err = must_fail(open_verified_pack(&path, 15, &good_sha), "wrong size");
-        assert!(matches!(err, Error::Request(_)), "{err:?}");
-
-        let open = match open_verified_pack(&path, 14, &good_sha) {
-            Ok(open) => open,
-            Err(e) => panic!("right digest must verify: {e:?}"),
-        };
-        let original = std::fs::metadata(&path).unwrap();
-        let mut got = String::new();
-        match open() {
-            Ok(mut f) => {
-                let seen = f.file().metadata().unwrap();
-                assert_eq!(
-                    (seen.dev(), seen.ino()),
-                    (original.dev(), original.ino()),
-                    "the factory must hand out the verified inode, not a path reopen"
-                );
-                f.read_to_string(&mut got).unwrap();
-            }
-            Err(e) => panic!("fresh open must succeed: {e:?}"),
-        }
-        assert_eq!(got, "verified bytes");
-
-        // In-place rewrite with mtime restored fails closed — at the open-time
-        // ctime check on the retained handle, or, if a coarse-timestamp tick
-        // hides that, at the read when the served chunk is re-hashed. Either is
-        // honest; at least one must fire.
-        let before = original.modified().unwrap();
-        {
-            let mut w = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
-            w.write_all(b"tampered bytes").unwrap();
-            w.set_modified(before).unwrap();
-        }
-        let rewritten = std::fs::metadata(&path).unwrap();
-        assert_eq!(rewritten.len(), original.len(), "same size, same inode");
-        let ino = rewritten.ino();
-        assert_eq!(ino, original.ino(), "in-place rewrite keeps the inode");
-        assert_eq!(
-            rewritten.modified().unwrap(),
-            before,
-            "mtime was restored; rejection must come from ctime or the re-hashed read"
-        );
-        match open() {
-            Err(err) => assert!(matches!(err, Error::Request(_)), "{err:?}"),
-            Ok(mut pack) => {
-                let mut sink = String::new();
-                let err = pack
-                    .read_to_string(&mut sink)
-                    .expect_err("in-place rewrite must fail closed at the factory or the read");
-                assert_eq!(err.kind(), std::io::ErrorKind::InvalidData, "{err:?}");
-            }
-        }
-
-        // A pristine verified pack: same-size path swap onto a different inode
-        // with mtime restored fails immediately on dev/ino identity alone.
-        let swap_dir = dir.join("swap");
-        std::fs::create_dir_all(&swap_dir).unwrap();
-        let swap_path = swap_dir.join("pack.bin");
-        std::fs::write(&swap_path, b"verified bytes").unwrap();
-        let swap_open = match open_verified_pack(&swap_path, 14, &good_sha) {
-            Ok(open) => open,
-            Err(e) => panic!("right digest must verify: {e:?}"),
-        };
-        let swap_original = std::fs::metadata(&swap_path).unwrap();
-        let before_swap = swap_original.modified().unwrap();
-        let swap = swap_dir.join("other.bin");
-        std::fs::write(&swap, b"tampered bytes").unwrap();
-        {
-            let w = std::fs::OpenOptions::new().write(true).open(&swap).unwrap();
-            w.set_modified(before_swap).unwrap();
-        }
-        let replacement = std::fs::metadata(&swap).unwrap();
-        let len = replacement.len();
-        assert_eq!(len, swap_original.len(), "replacement must be same size");
-        assert_eq!(
-            replacement.modified().unwrap(),
-            before_swap,
-            "replacement mtime was restored"
-        );
-        assert_ne!(
-            replacement.ino(),
-            swap_original.ino(),
-            "replacement must be a new inode"
-        );
-        std::fs::rename(&swap, &swap_path).unwrap();
-        let err = must_fail(swap_open(), "same-size path swap");
-        assert!(matches!(err, Error::Request(_)), "{err:?}");
-
-        std::fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[test]
-    #[ignore = "requires the pinned official Qwen3.6 tokenizer.json (RUSTILIO_QWEN36_TOKENIZER)"]
-    fn every_control_marker_reencodes_to_its_own_id() {
-        let path = std::env::var("RUSTILIO_QWEN36_TOKENIZER").unwrap();
-        let tokenizer = Qwen36Tokenizer::load(std::path::Path::new(&path)).unwrap();
-        for (id, marker) in crate::qwen36_tokenizer::CONTROL_IDS.zip(tokenizer.control_tokens()) {
-            let enc = tokenizer.encode(&marker).unwrap();
-            assert_eq!(enc, [id], "marker {marker:?}");
-        }
-    }
-}
+mod tests;
+#[cfg(feature = "cuda")]
+pub use settings::{MAX_CONTEXT, Settings};

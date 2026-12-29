@@ -5,19 +5,18 @@
 
 use serde::Deserialize;
 use std::path::PathBuf;
-use std::sync::OnceLock;
 
 /// The largest session context the serve path accepts. The context is the KV
 /// setting: storage grows with it, so it is capped before allocation.
 pub const MAX_CONTEXT: usize = crate::qwen35_operators::MAX_TEXT_POSITIONS;
 
-/// The settings in force for the process.
+/// The settings for one CUDA listener.
 #[derive(Clone, Copy)]
 pub struct Settings {
-    /// Session context in tokens; the KV cache is allocated for it.
-    pub context: usize,
+    /// Session context in tokens; KV storage grows as positions are used.
+    pub(super) context: usize,
     /// The run budget for one request. A request without a budget runs to it.
-    pub max_new: usize,
+    pub(super) max_new: usize,
 }
 
 #[derive(Deserialize, Default)]
@@ -36,10 +35,8 @@ impl Settings {
         let named = std::env::var_os("RUSTILIO_CHAT_SETTINGS").map(PathBuf::from);
         let path = named.clone().or_else(default_path);
         let file = match path.as_deref().map(std::fs::read_to_string) {
-            None | Some(Err(_)) if named.is_some() => {
-                return Err(String::from(
-                    "the settings file named by RUSTILIO_CHAT_SETTINGS cannot be read",
-                ));
+            Some(Err(e)) if named.is_some() || e.kind() != std::io::ErrorKind::NotFound => {
+                return Err(format!("cannot read chat settings: {}", e.kind()));
             }
             Some(Ok(raw)) => {
                 serde_json::from_str::<File>(&raw).map_err(|e| format!("settings file: {e}"))?
@@ -49,23 +46,20 @@ impl Settings {
         let context = positive("RUSTILIO_CHAT_CONTEXT")?
             .or(file.context)
             .unwrap_or(cli_context);
+        Self::new(context, positive("RUSTILIO_CHAT_MAX_NEW")?.or(file.max_new))
+    }
+
+    pub fn new(context: usize, max_new: Option<usize>) -> Result<Self, String> {
         if !(1..=MAX_CONTEXT).contains(&context) {
             return Err(format!("context must be 1 to {MAX_CONTEXT}"));
         }
-        let max_new = positive("RUSTILIO_CHAT_MAX_NEW")?
-            .or(file.max_new)
-            .unwrap_or(context);
+        let max_new = max_new.unwrap_or(context);
         if !(1..=context).contains(&max_new) {
             return Err(String::from(
                 "max_new must be positive and no greater than the context",
             ));
         }
         Ok(Self { context, max_new })
-    }
-
-    /// Install the resolved settings for the request path to read.
-    pub fn install(self) {
-        let _ = ACTIVE.set(self);
     }
 }
 
@@ -75,17 +69,11 @@ fn default_path() -> Option<PathBuf> {
 
 fn positive(name: &str) -> Result<Option<usize>, String> {
     match std::env::var(name) {
-        Err(_) => Ok(None),
+        Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(_) => Err(format!("{name} must be a positive integer")),
         Ok(raw) => match raw.trim().parse::<usize>() {
             Ok(n) if n > 0 => Ok(Some(n)),
             _ => Err(format!("{name} must be a positive integer")),
         },
     }
-}
-
-static ACTIVE: OnceLock<Settings> = OnceLock::new();
-
-/// The per-request budget ceiling in force for this process.
-pub fn max_new_limit() -> usize {
-    ACTIVE.get().map_or(MAX_CONTEXT, |s| s.max_new)
 }

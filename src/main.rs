@@ -416,21 +416,22 @@ fn run(args: &[String]) -> Result<()> {
                     s.parse::<u16>()
                         .map_err(|_| Error::Request("port must be an unsigned 16-bit integer"))
                 })?;
-                let context = args.get(4).map_or(Ok(128), |s| {
-                    s.parse::<usize>()
-                        .ok()
-                        .filter(|&n| n > 0)
-                        .ok_or(Error::Request("context must be a positive integer"))
-                })?;
+                let context =
+                    args.get(4)
+                        .map_or(Ok(rustilio_engine::local_chat_api::MAX_CONTEXT), |s| {
+                            s.parse::<usize>()
+                                .ok()
+                                .filter(|&n| n > 0)
+                                .ok_or(Error::Request("context must be a positive integer"))
+                        })?;
                 let ordinal = device(args.get(5))?;
                 let settings = rustilio_engine::local_chat_api::Settings::load(context)
                     .map_err(Error::Backend)?;
-                settings.install();
                 rustilio_engine::local_chat_api::serve_verified_qwen35(
                     std::path::Path::new(&args[1]),
                     std::path::Path::new(&args[2]),
                     port,
-                    settings.context,
+                    settings,
                     ordinal,
                 )
             }

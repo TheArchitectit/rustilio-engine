@@ -308,8 +308,10 @@ impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {
     }
 
     pub fn start(&self, limit: usize) -> Result<BaseDecoderSession<'_, 'index, 'backend>> {
-        if !(1..=1024).contains(&limit) {
-            return Err(Error::Request("Qwen3.8 decoder context must be 1 to 1024"));
+        if !(1..=crate::qwen35_operators::MAX_TEXT_POSITIONS).contains(&limit) {
+            return Err(Error::Request(
+                "Qwen3.8 decoder context is outside the accepted range",
+            ));
         }
         let layers = self
             .layers
@@ -428,4 +430,25 @@ fn rms(input: &[f32], gamma: &[f32], epsilon: f32) -> Result<Vec<f32>> {
         return Err(Error::InvalidLogits);
     }
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decoder_admits_the_full_chat_context_at_session_start() {
+        // Only exercise the start guard, without opening any weights.
+        let decoder = PreparedBaseDecoder {
+            layers: Vec::new(),
+            final_norm: Vec::new(),
+            epsilon: 1e-6,
+        };
+        for limit in [1, 1024, 1025, 32_768] {
+            assert_eq!(decoder.start(limit).unwrap().limit, limit);
+        }
+        for limit in [0, 32_769] {
+            assert!(decoder.start(limit).is_err());
+        }
+    }
 }
