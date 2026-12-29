@@ -1,0 +1,10 @@
+# P2.1a gates, run against the working tree based on 51dca386f9f80cc5b736281c6e8775cf110a4baa
+
+## check-product-plan
+59 error(s), 0 warning(s)
+
+## check-openspec-sync
+gate-report: openspec-sync OK — 22 checked; sets, claims, route and traceability maps (subject sha256:16e39e18c2e7, standard sha256:b9760d6e1790)
+
+## claim-ledger
+gate-report: claim-ledger OK — 20 parents; 21 partitions; 0 finding(s); tip 8192cc4fc4ec
