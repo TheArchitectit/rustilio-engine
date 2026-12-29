@@ -63,7 +63,7 @@ The engine SHALL check cancellation at declared segment boundaries, SHALL accoun
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-06 | RECORD | `openspec/changes/product-efficiency/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-efficiency-06 | PARTIAL | `src/residency/route.rs` (`CancelToken`, `RouteRun::advance`, `ensure_capacity`, `reread`, `FallbackAction`, `identity_preserved`), `src/residency/spill.rs` (`SpillSink`, `SpillStore`, `SpillStats`) | Cancellation at declared segment boundaries with allocation release, spill and re-read byte accounting, post-admission overrun falling back to a declared spill or rejecting with a tier-naming budget error, refusal of precision/layout/context/tensor-set reductions as fallbacks, and two interleaved sessions keeping separate state are covered in `tests/residency_route.rs` (`evidence/pt0013-cancellation-spill.md`); real spill I/O, live request cancellation and serving-loop wiring stay NOT_RUN. |
 
 ### Requirement: Row gathers resolve checked rows without promoting whole tables
 <!-- id: product-efficiency-07 -->
