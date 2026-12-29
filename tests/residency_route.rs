@@ -9,7 +9,7 @@ use rustilio_engine::residency::route::{
     Boundary, BudgetDecision, BudgetError, CancelToken, FallbackAction, FallbackCandidate,
     IllegalReduction, Route, RouteRun, Segment, SegmentOutcome, StopReason, TierLedger,
 };
-use rustilio_engine::residency::spill::{SpillError, SpillStore};
+use rustilio_engine::residency::spill::{SpillError, SpillSink, SpillStore};
 use rustilio_engine::residency::TierPlan;
 use std::io::Cursor;
 
