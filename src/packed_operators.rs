@@ -165,10 +165,7 @@ impl<'a> Projection<'a> {
                     Some(_) => {
                         return Err(model_error("backend returned a different prepared shape"));
                     }
-                    None => {
-                        eprintln!("probe packed-fallback blk.{layer}.{suffix}");
-                        ProjectionWeights::FileBacked(t.clone(), backend)
-                    }
+                    None => ProjectionWeights::FileBacked(t.clone(), backend),
                 }
             }
         };
