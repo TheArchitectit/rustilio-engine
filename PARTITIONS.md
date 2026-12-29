@@ -4,8 +4,8 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | PT-0001 | SL-0006 | P1.2 Graph ownership and operator matching | accepted | claude-lead |  | 2026-12-28T19:41:58Z |  |
 | PT-0002 | SL-0006 | P1.2 Independent oracle and two graphs | accepted | claude-lead |  | 2026-12-29T02:44:15Z |  |
-| PT-0003 | SL-0007 | P2.1 Pack text and tool contract | in_review | agent-pt0003-20261229 |  | 2026-12-29T02:57:25Z |  |
-| PT-0004 | SL-0007 | P2.1 JSON, SSE and client limits | proposed |  |  |  | PT-0003 |
+| PT-0003 | SL-0007 | P2.1 Pack text and tool contract | accepted | agent-pt0003-20261229 |  | 2026-12-29T02:57:48Z |  |
+| PT-0004 | SL-0007 | P2.1 JSON, SSE and client limits | proposed |  |  |  |  |
 | PT-0005 | SL-0008 | P2.2 Request lifecycle and isolation | proposed |  |  |  |  |
 | PT-0006 | SL-0008 | P2.2 Bounded admission | proposed |  |  |  | PT-0005 |
 | PT-0007 | SL-0010 | P3.1b Measurement cells and review | proposed |  |  |  |  |
