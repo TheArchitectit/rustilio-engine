@@ -231,6 +231,17 @@ const Q6K_BLOCK_BYTES: usize = 210;
 
 /// Scalar GGML `ggml_vec_dot_q6_K_q8_K_generic`, including its eight FP32
 /// accumulation lanes. The AVX2 reference may differ only in FP32 reduction.
+/// The whole-block count both the packed surface and its kernels require.
+pub(crate) fn packed_blocks(cols: u32, packed_len: usize) -> Result<usize> {
+    if cols == 0
+        || !(cols as usize).is_multiple_of(QK_K)
+        || !packed_len.is_multiple_of(Q6K_BLOCK_BYTES)
+    {
+        return Err(problem("Q6_K projection requires whole 256-value blocks"));
+    }
+    Ok(cols as usize / QK_K)
+}
+
 pub(crate) fn matvec_q6k_q8k(
     rows: u32,
     cols: u32,
@@ -280,7 +291,7 @@ pub(crate) fn matvec_q6k_q8k(
     Ok(output)
 }
 
-fn quantize_q8k(input: &[f32]) -> (f32, [i8; QK_K]) {
+pub(crate) fn quantize_q8k(input: &[f32]) -> (f32, [i8; QK_K]) {
     let mut signed_max = 0.0f32;
     let mut abs_max = 0.0f32;
     for &x in input {
