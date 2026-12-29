@@ -1,19 +1,20 @@
 // spec: product-core-06
-//! The immutable prepared graph and the admission gate that precedes any read.
+//! The immutable prepared graph and the gates that precede any read.
 //!
 //! Every field of `PreparedGraph` is private and never changes after
-//! construction: weights, matched operator bindings and the admitted state
-//! sizes are immutable, and no method takes `&mut self`. Request-owned state
-//! lives in `Session` and borrows this graph immutably.
+//! construction: weights, matched operator bindings, the family executor and
+//! the admitted state sizes are immutable, and no method takes `&mut self`.
+//! Request-owned state lives in `Session` and borrows this graph immutably.
 
-use crate::artifact::{ArtifactView, HeldArtifact};
+use crate::artifact::{ArtifactView, DType, HeldArtifact};
 use crate::graph_state::GraphError;
 use crate::graph_state::admission::{Budget, Demand, Occupancy, Term, close};
 use crate::graph_state::capability::{
     BackendKind, Kernel, MatchError, OperatorCapability, TensorRequirement, match_tensor,
 };
 use crate::graph_state::dispatch;
-use crate::graph_state::session::check_step_buffers;
+use crate::graph_state::family::{FamilyExecutor, FamilyId, open_family};
+use crate::graph_state::session::{check_state_terms, check_step_buffers};
 use crate::{Backend, Error, ModelSpec, Result};
 
 /// A byte source for matched tensors. `HeldArtifact` is the production source;
@@ -52,6 +53,9 @@ impl StatePlan {
     /// The four model-state terms of the resource contract stay `Unknown`
     /// here, so this plan alone is refused at admission. State them with
     /// [`Self::with_model_terms`].
+    ///
+    /// A term states what the plan admits. The family the plan names states
+    /// what it needs, and `prepare` refuses a plan that admits less.
     pub fn declared(
         kv_tokens: u64,
         kv_bytes_per_token: u64,
@@ -94,7 +98,8 @@ impl StatePlan {
 }
 
 /// Everything the caller declares about the graph. The operator set is the
-/// whole matcher input; there is no implicit default operator.
+/// whole matcher input; there is no implicit default operator, and the family
+/// is the one the plan names: none is inferred from the tensors.
 #[derive(Clone, Debug)]
 pub struct GraphPlan {
     pub spec: ModelSpec,
@@ -102,6 +107,8 @@ pub struct GraphPlan {
     pub backend: BackendKind,
     pub operators: Vec<OperatorCapability>,
     pub state: StatePlan,
+    /// The model family that runs the graph.
+    pub family: FamilyId,
 }
 
 struct PreparedWeight {
@@ -119,8 +126,42 @@ pub struct PreparedGraph<'b> {
     spec: ModelSpec,
     primary: String,
     weights: Vec<PreparedWeight>,
+    executor: Box<dyn FamilyExecutor>,
     state: StatePlan,
     occupancy: Occupancy,
+}
+
+/// One matched tensor as the prepared graph holds it: its declared facts and
+/// its stored bytes. The bytes are the storage form the tensor's dtype names;
+/// nothing here reinterprets them.
+#[derive(Clone, Copy, Debug)]
+pub struct StoredTensor<'g> {
+    name: &'g str,
+    dtype: DType,
+    shape: &'g [u64],
+    bytes: &'g [u8],
+}
+
+impl<'g> StoredTensor<'g> {
+    /// The tensor's name in the artifact view.
+    pub fn name(&self) -> &str {
+        self.name
+    }
+
+    /// The storage dtype the container declared.
+    pub fn dtype(&self) -> DType {
+        self.dtype
+    }
+
+    /// The declared shape, in container order, fastest dimension first.
+    pub fn shape(&self) -> &[u64] {
+        self.shape
+    }
+
+    /// The stored bytes, exactly as they were read from the artifact.
+    pub fn bytes(&self) -> &[u8] {
+        self.bytes
+    }
 }
 
 impl<'b> PreparedGraph<'b> {
@@ -154,6 +195,49 @@ impl<'b> PreparedGraph<'b> {
             .iter()
             .find(|weight| weight.name == tensor)
             .map(|weight| weight.shape.as_slice())
+    }
+
+    /// The family that runs this graph.
+    pub fn family(&self) -> FamilyId {
+        self.executor.family()
+    }
+
+    /// The family's executor, which alone turns tokens into logits.
+    pub fn executor(&self) -> &dyn FamilyExecutor {
+        self.executor.as_ref()
+    }
+
+    /// The facts and stored bytes of one named tensor, without any operator
+    /// convention: a family reads a weight, a norm weight or a bias through
+    /// this. A tensor the graph does not hold is `None`.
+    pub fn tensor(&self, tensor: &str) -> Option<StoredTensor<'_>> {
+        self.weights
+            .iter()
+            .find(|weight| weight.name == tensor)
+            .map(|weight| StoredTensor {
+                name: &weight.name,
+                dtype: weight.dtype,
+                shape: &weight.shape,
+                bytes: &weight.bytes,
+            })
+    }
+
+    /// Scale `input` element-wise by one matched vector tensor, through the
+    /// tensor's matched operator.
+    pub fn scale(&self, tensor: &str, input: &[f32]) -> Result<Vec<f32>> {
+        let weight = self
+            .weights
+            .iter()
+            .find(|weight| weight.name == tensor)
+            .ok_or_else(|| Error::Backend(format!("graph has no tensor {tensor}")))?;
+        dispatch::scale(
+            self.backend,
+            weight.kernel,
+            weight.operator,
+            &weight.name,
+            &weight.bytes,
+            input,
+        )
     }
 
     /// Execute the matched operator of one tensor on `input`.
@@ -199,9 +283,9 @@ impl<'b> PreparedGraph<'b> {
     }
 }
 
-/// Match every tensor, admit the plan, then read the matched weight bodies.
-/// No byte is read before the match, the closure and the step-buffer check
-/// have all passed.
+/// Match every tensor, admit the plan, open the plan's family and check what
+/// the family needs against the admitted terms, then read the matched weight
+/// bodies. No byte is read before every one of those checks has passed.
 pub fn prepare<'b>(
     backend: &'b dyn Backend,
     source: &dyn TensorSource,
@@ -246,11 +330,12 @@ pub fn prepare<'b>(
         }
     }
     let occupancy = admit(view, plan, budget)?;
-    // The session's logit buffers and activation input are sized by the
-    // primary tensor, which is known here. A plan whose terms cannot hold
-    // them is refused before any weight byte is read.
-    let primary = view.tensor(&plan.primary).expect("checked above");
-    check_step_buffers(&primary.shape, &plan.state)?;
+    // The family is chosen from the plan and its tensor facts are checked
+    // here. It then states what one step and the request state need, and a
+    // plan that admits less is refused before any weight byte is read.
+    let executor = open_family(plan, view)?;
+    check_step_buffers(executor.step_lengths(), &plan.state)?;
+    check_state_terms(executor.state_terms(plan.state.kv_tokens), &plan.state)?;
 
     let mut weights = Vec::with_capacity(view.tensors.len());
     for (tensor, capability) in view.tensors.iter().zip(&matched) {
@@ -275,6 +360,7 @@ pub fn prepare<'b>(
         spec: plan.spec,
         primary: plan.primary.clone(),
         weights,
+        executor,
         state: plan.state,
         occupancy,
     })
