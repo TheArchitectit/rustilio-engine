@@ -53,7 +53,6 @@ extern "C" __global__ void matvec_q6k_q8k(
     const unsigned int blocks = cols >> 8;
     const unsigned int row_bytes = blocks * 210;
     float total = 0.0f;
-#pragma unroll 2
     for (unsigned int b = 0; b < blocks; ++b) {
         const unsigned char *block =
             weights + (unsigned long long)row * row_bytes + b * 210;
