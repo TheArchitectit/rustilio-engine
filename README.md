@@ -271,11 +271,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.53
+## Latest alpha: v0.1.0-alpha.54
 
-Changed: Land the PT-0006 P2.2 bounded admission and exposure work: accept, queue and reject against the P3.2a admission contract with bounded queue length, in-flight sessions, per-stream buffers and per-tier bytes, the documented retryable overload class and lifecycle counters; loopback-default exposure requiring an explicit scope, a bearer credential and a Host allowlist, the unauthorized and forbidden status classes, IPv4 and IPv6 scope resolution with the top-aligned CIDR mask repair, and per-scope admission, with the independent review record, the merged-head compile and clippy repairs and the holder follow-up. Integrate the AIGGP v1.11.1 collaborative-slices amendment into the local gate clone: the non-branch claim ref, PT-only derived slice state, generated work branch names and compare-and-delete landing and retirement. The PT-0013 cancellation and spill work is not in this release; its partition stays in flight.
+Changed: Land the PT-0013 P4.2 cancellation, spill and fallback work: cancellation checks at segment boundaries with mid-route cancel and allocation release, spill and re-read byte accounting with post-admission overrun fallback versus reject, fallback that never substitutes precision or layout, separate state for interleaved sessions, the completion-boundary repair, the rebuilt proof ledger and the round-3 independent review PASS. Register the MiniCPM5 served-graph slice (SL-0023 / PT-0024), the context-bounded loopback budgets and responsive control routes slice (SL-0024 / PT-0025) and the batched-prefill slice (SL-0025 / PT-0026), each as an addendum to an existing capability. The PT-0015 calibration parity, PT-0024 MiniCPM5 graph, PT-0025 loopback responsiveness and PT-0026 batched prefill are in flight and are not in this release.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.53`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.54`.
 
 ## Release history
 
