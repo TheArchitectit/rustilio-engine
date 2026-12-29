@@ -271,11 +271,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.46
+## Latest alpha: v0.1.0-alpha.47
 
-Changed: Land the packed-kernel window with its records. The Q6_K matvec now uploads the packed span transposed once so a warp reads consecutive bytes, slices the super-block range across `grid.y` up to one chunk per super-block, and the Q4_0 attention dot and accumulate read the nibbles straight into independent accumulators instead of decoding every block into an f32 buffer first. Measured from [host-02] on the laptop card: 32 tokens on a short prompt 45.8 s to 3.4 s, 512-word prompts 47.3 s to 23.5 s, 2048-word prompts 243 s to 116.3 s; at short context decode sits on the memory floor of streaming the packed weights once per token, 8.2 ms at 195 GB/s, and at depth the remaining cost is scalar attention scoring. A KV A/B settles Q4_0 as the default cache type: Q8_0 costs 28% and F16 90% on a 2k prompt. The window ships with its [sanitized device record](docs/qa/2026-12-29-packed-kernel-window.md), PT-0012 evidence and updated status rows, and the spec index is regenerated with the pinned framework.
+Changed: Correct the v0.1.0-alpha.46 record to the measured row: 32 tokens on a short prompt went 45.8 s to 3.4 s, and the 2048-word row went 243 s to 116.3 s, where the tagged note understated the before column. Completes the window's rework after review: the two files this window pushed past the 500-line hard limit are split with the cache block codecs in `src/kv_cache/blocks.rs` and the packed path, prepared pipeline and tests beside `src/cuda.rs`; the three pre-existing size breaches the diff touches carry reasoned overrides; the packed Q6_K length is pinned to the declared row and column count before upload; the Q4_0 layout comment now says the two values 16 apart; and both records footnote the epochs their before column mixes.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.46`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.47`.
 
 ## Release history
 
