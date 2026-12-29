@@ -305,7 +305,7 @@ impl KvVector {
     fn dequantize(&self) -> Vec<f32> {
         let mut output = vec![0.0; self.values];
         for (index, row) in output.as_chunks_mut::<BLOCK>().0.iter_mut().enumerate() {
-            self.block(index, row.try_into().expect("whole 32-value block"));
+            self.block(index, row);
         }
         output
     }
@@ -408,7 +408,7 @@ mod tests {
             KvType::F16 => 0.005,
             KvType::Q8_0 => 16.0 / 127.0 * 0.51,
             KvType::Q5_1 => 32.0 / 31.0 * 0.51,
-            KvType::Q5_0 => 32.0 / 32.0 * 0.51,
+            KvType::Q5_0 => 0.51,
             KvType::Q4_1 => 32.0 / 15.0 * 0.51,
             KvType::Q4_0 => 16.0 / 8.0 * 0.51,
         }

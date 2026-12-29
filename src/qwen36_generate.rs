@@ -4,9 +4,9 @@ use std::io::{Read, Seek};
 
 use crate::{
     Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
+    chat_template::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, ChatPrompt, ChatTemplate},
     gguf::{Index, Metadata},
     qwen36_block::{BaseDecoderSession, PreparedBaseDecoder},
-    qwen36_chat::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, ChatPrompt, Qwen36Chat},
     qwen36_head::{PreparedLmHead, QWEN36_VOCAB},
     qwen36_tokenizer::Qwen36Tokenizer,
 };
@@ -15,7 +15,7 @@ pub struct FileBackedQwen36<'i, F> {
     decoder: PreparedBaseDecoder<'i>,
     head: PreparedLmHead<'i>,
     spec: ModelSpec,
-    chat: Option<Qwen36Chat>,
+    chat: Option<ChatTemplate>,
     open: F,
 }
 
@@ -65,7 +65,7 @@ where
                 max_context,
             },
             open,
-            chat: Qwen36Chat::bind(index).ok(),
+            chat: ChatTemplate::bind(index).ok(),
         })
     }
 

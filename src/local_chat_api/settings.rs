@@ -3,13 +3,13 @@
 //! changes the endpoint by editing the file and restarting it. Environment
 //! variables override the file, and the launch arguments are the last resort.
 
-use crate::qwen35_kv::KvType;
+use crate::kv_cache::KvType;
 use serde::Deserialize;
 use std::path::PathBuf;
 
 /// The largest session context the serve path accepts. The context is the KV
 /// setting: storage grows with it, so it is capped before allocation.
-pub const MAX_CONTEXT: usize = crate::qwen35_operators::MAX_TEXT_POSITIONS;
+pub const MAX_CONTEXT: usize = crate::packed_operators::MAX_TEXT_POSITIONS;
 
 /// The KV types the settings accept, named as llama.cpp names them.
 const KV_TYPES: &str = "F16, Q8_0, Q5_1, Q5_0, Q4_1, Q4_0";

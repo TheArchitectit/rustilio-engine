@@ -6,11 +6,11 @@ use std::rc::Rc;
 
 use crate::{
     Backend, Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
+    chat_template::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, ChatPrompt, ChatTemplate},
     gguf::{Index, Metadata},
-    qwen35_block::{BaseDecoderSession, PreparedBaseDecoder, QWEN35_VOCAB},
+    kv_cache::KvType,
+    packed_decoder::{BaseDecoderSession, PreparedBaseDecoder, QWEN35_VOCAB},
     qwen35_head::PreparedLmHead,
-    qwen35_kv::KvType,
-    qwen36_chat::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, ChatPrompt, Qwen36Chat},
     qwen36_tokenizer::Qwen36Tokenizer,
     residency::{CacheStats, CachedReader, RangeCache},
 };
@@ -19,7 +19,7 @@ pub struct FileBackedQwen35<'index, 'backend, F> {
     decoder: PreparedBaseDecoder<'index, 'backend>,
     head: PreparedLmHead<'index, 'backend>,
     spec: ModelSpec,
-    chat: Option<Qwen36Chat>,
+    chat: Option<ChatTemplate>,
     open: F,
     cache: Rc<RefCell<RangeCache>>,
 }
@@ -53,7 +53,7 @@ where
         kv: KvType,
         cache: Rc<RefCell<RangeCache>>,
     ) -> Result<Self> {
-        if !(1..=crate::qwen35_operators::MAX_TEXT_POSITIONS).contains(&max_context) {
+        if !(1..=crate::packed_operators::MAX_TEXT_POSITIONS).contains(&max_context) {
             return Err(Error::Request(
                 "Qwen3.8 generation context is outside the accepted range",
             ));
@@ -73,7 +73,7 @@ where
                 max_context,
             },
             open,
-            chat: Qwen36Chat::bind(index).ok(),
+            chat: ChatTemplate::bind(index).ok(),
             cache,
         })
     }

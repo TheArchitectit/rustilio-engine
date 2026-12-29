@@ -19,7 +19,7 @@
       "value": "127.0.0.1",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 349
+        "line": 488
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -30,7 +30,7 @@
       "value": "Host must equal 127.0.0.1:<port> or localhost:<port>",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 443
+        "line": 615
       },
       "status": 403,
       "code": "local_only"
@@ -39,7 +39,7 @@
       "value": "any Origin header is refused",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 444
+        "line": 616
       },
       "status": 403,
       "code": "local_only"
@@ -59,7 +59,7 @@
       "value": "Content-Length only; Transfer-Encoding refused",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 483
+        "line": 655
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -70,7 +70,7 @@
       "value": "POST",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 461
+        "line": 633
       },
       "status": 405,
       "code": "method_not_allowed",
@@ -126,7 +126,7 @@
       "max": 128,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 596
+        "line": 776
       },
       "status": 400,
       "code": "invalid_messages"
@@ -254,14 +254,33 @@
         "stream_options.include_usage",
         "n",
         "temperature",
-        "chat_template_kwargs.enable_thinking"
+        "chat_template_kwargs.enable_thinking",
+        "tools",
+        "tool_choice",
+        "parallel_tool_calls",
+        "top_p",
+        "stop",
+        "seed",
+        "user",
+        "presence_penalty",
+        "frequency_penalty",
+        "logit_bias",
+        "logprobs",
+        "top_logprobs",
+        "response_format",
+        "metadata",
+        "store",
+        "service_tier",
+        "reasoning_effort",
+        "verbosity"
       ],
       "constraints": {
         "n": "absent or 1",
-        "temperature": "absent or 0",
+        "temperature": "any value; ignored",
         "enable_thinking": "absent or false",
         "stream_options": "absent on non-streaming requests",
-        "max_tokens/max_completion_tokens": "one spelling or both equal"
+        "max_tokens/max_completion_tokens": "one spelling or both equal",
+        "ignored": "the accepted sampling, response, tools and metadata fields are parsed and ignored; none changes the greedy answer-only decode"
       },
       "unknown": "denied",
       "source": {
@@ -309,7 +328,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 449
+        "line": 621
       }
     },
     {
@@ -319,7 +338,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 457
+        "line": 629
       }
     },
     {
@@ -329,7 +348,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 465
+        "line": 637
       }
     },
     {
@@ -339,7 +358,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 476
+        "line": 648
       }
     },
     {
@@ -349,7 +368,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 488
+        "line": 660
       }
     },
     {
@@ -359,7 +378,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 497
+        "line": 669
       }
     },
     {
@@ -370,7 +389,7 @@
       "rules_code": "body_over_bound",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 505
+        "line": 677
       }
     },
     {
@@ -380,7 +399,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 521
+        "line": 692
       }
     },
     {
@@ -391,7 +410,7 @@
       "rules_code": "malformed_json",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 533
+        "line": 708
       }
     },
     {
@@ -402,7 +421,7 @@
       "rules_code": "unknown_model",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 540
+        "line": 716
       }
     },
     {
@@ -412,7 +431,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 555
+        "line": 730
       }
     },
     {
@@ -422,7 +441,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 568
+        "line": 743
       }
     },
     {
@@ -432,7 +451,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 592
+        "line": 767
       }
     },
     {
@@ -443,7 +462,7 @@
       "rules_code": "bad_role",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 600
+        "line": 775
       }
     },
     {
@@ -453,7 +472,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 608
+        "line": 783
       }
     },
     {
@@ -463,7 +482,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 670
+        "line": 879
       }
     },
     {
@@ -474,7 +493,7 @@
       "rules_code": "inference_failure",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 676
+        "line": 885
       }
     },
     {
@@ -484,7 +503,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 682
+        "line": 891
       }
     },
     {
@@ -494,7 +513,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 688
+        "line": 897
       }
     },
     {
@@ -555,7 +574,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/anthropic.rs",
-        "line": 196
+        "line": 198
       }
     }
   ],

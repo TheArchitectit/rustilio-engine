@@ -6,7 +6,7 @@ use crate::{
     Backend, Error, Result, Token,
     gguf::{Index, TensorSpan},
     greedy_id,
-    qwen35_block::{BaseDecoderOutput, BaseDecoderSession, QWEN35_VOCAB},
+    packed_decoder::{BaseDecoderOutput, BaseDecoderSession, QWEN35_VOCAB},
 };
 
 const HIDDEN_WIDTH: usize = 2048;

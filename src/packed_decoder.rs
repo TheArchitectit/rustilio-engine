@@ -5,8 +5,8 @@ use std::io::{Read, Seek};
 use crate::{
     Backend, Error, Result, Token,
     gguf::{Index, Metadata, TensorSpan},
-    qwen35_kv::KvType,
-    qwen35_operators::{
+    kv_cache::KvType,
+    packed_operators::{
         AttentionSession, GatedDeltaSession, PreparedAttention, PreparedGatedDelta, Projection,
         ProjectionStorage, ProposedMixer, WeightSource, static_weights,
     },
@@ -316,7 +316,7 @@ impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {
     }
 
     pub fn start(&self, limit: usize) -> Result<BaseDecoderSession<'_, 'index, 'backend>> {
-        if !(1..=crate::qwen35_operators::MAX_TEXT_POSITIONS).contains(&limit) {
+        if !(1..=crate::packed_operators::MAX_TEXT_POSITIONS).contains(&limit) {
             return Err(Error::Request(
                 "Qwen3.8 decoder context is outside the accepted range",
             ));

@@ -4,9 +4,9 @@ use rustilio_engine::{
     Backend, Cpu, KvType, Matrix, ModelSession, Result, check_parity,
     gguf::Index,
     greedy_id,
-    qwen35_block::QWEN35_VOCAB,
-    qwen35_generate::FileBackedQwen35,
-    qwen35_operators::{PreparedAttention, PreparedGatedDelta},
+    packed_decoder::QWEN35_VOCAB,
+    packed_generate::FileBackedQwen35,
+    packed_operators::{PreparedAttention, PreparedGatedDelta},
     residency::RangeCache,
 };
 use std::{

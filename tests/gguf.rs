@@ -1623,7 +1623,7 @@ mod qwen36_generation {
     }
 
     fn chat_case(check_logits: bool) {
-        use rustilio_engine::qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat};
+        use rustilio_engine::chat_template::{ChatMessage, ChatOptions, ChatTemplate};
         let root = std::env::var_os("RUSTILIO_Q36_CHAT_PROOF").expect("Qwen3.6 packed chat proof");
         let root = Path::new(&root);
         let (index, covered, files) = chat_sources(root, false);
@@ -1641,7 +1641,7 @@ mod qwen36_generation {
         assert_eq!(oracle.layers, 40);
         assert_eq!(oracle.ids.len(), 11);
         assert!(oracle.gap > 1e-4);
-        let prompt = Qwen36Chat::bind(&index)
+        let prompt = ChatTemplate::bind(&index)
             .unwrap()
             .prompt(&tokenizer, &messages, options)
             .unwrap();
@@ -1757,7 +1757,7 @@ mod qwen36_generation {
         Logits,
     }
     fn chat_feedback(gate: FeedbackGate) {
-        use rustilio_engine::qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat};
+        use rustilio_engine::chat_template::{ChatMessage, ChatOptions, ChatTemplate};
         let root = std::env::var_os("RUSTILIO_Q36_CHAT_PROOF")
             .expect("Qwen3.6 packed chat feedback proof");
         let root = Path::new(&root);
@@ -1787,7 +1787,7 @@ mod qwen36_generation {
             enable_thinking: true,
             preserve_thinking: false,
         };
-        let prompt = Qwen36Chat::bind(&index)
+        let prompt = ChatTemplate::bind(&index)
             .unwrap()
             .prompt(&tokenizer, &messages, options)
             .unwrap();
@@ -1907,8 +1907,8 @@ mod qwen36_generation {
     #[cfg(feature = "local-chat-api")]
     fn real_answer_case(full_logits: bool, sdk: Option<(crate::loopback::Sdk, &'static str)>) {
         use rustilio_engine::{
+            chat_template::{ChatMessage, ChatOptions, ChatTemplate},
             local_chat_api::{LoopbackChat, MODEL_ID, QwenAnswer},
-            qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat},
         };
         let root =
             std::env::var_os("RUSTILIO_Q36_CHAT_PROOF").expect("Qwen3.6 packed answer-only proof");
@@ -1947,7 +1947,7 @@ mod qwen36_generation {
             preserve_thinking: false,
         };
         let msg = [ChatMessage::User("Hi")];
-        let prompt = Qwen36Chat::bind(&index)
+        let prompt = ChatTemplate::bind(&index)
             .unwrap()
             .prompt(&tokenizer, &msg, options)
             .unwrap();
@@ -2093,11 +2093,11 @@ mod qwen36_generation {
     fn real_streaming_answer_case(compare_logits: bool) {
         use rustilio_engine::{
             Stop,
+            chat_template::{ChatMessage, ChatOptions, ChatTemplate},
             local_chat_api::{
                 Answer, ChatBackend, Failure, LoopbackChat, MODEL_ID, QwenAnswer, ServeOutcome,
                 StreamAnswer, StreamFailure,
             },
-            qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat},
         };
         let root = std::env::var_os("RUSTILIO_Q36_CHAT_PROOF").expect("Qwen3.6 streaming evidence");
         let root = Path::new(&root);
@@ -2140,7 +2140,7 @@ mod qwen36_generation {
         let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
         assert_eq!(tokenizer.decode(&oracle.tokens).unwrap(), answer.text);
         if compare_logits {
-            let prompt = Qwen36Chat::bind(&index)
+            let prompt = ChatTemplate::bind(&index)
                 .unwrap()
                 .prompt(
                     &tokenizer,
@@ -2332,7 +2332,7 @@ mod qwen36_generation {
 #[ignore = "requires pinned packed template prefix, tokenizer and independent Jinja output"]
 fn real_qwen36_text_chat_matches_packed_jinja() {
     use rustilio_engine::{
-        qwen36_chat::{ChatMessage, ChatOptions, Qwen36Chat},
+        chat_template::{ChatMessage, ChatOptions, ChatTemplate},
         qwen36_tokenizer::Qwen36Tokenizer,
     };
     #[derive(Deserialize)]
@@ -2364,7 +2364,7 @@ fn real_qwen36_text_chat_matches_packed_jinja() {
         .unwrap();
     let mut index = Index::parse_prefix(&prefix, 22_853_663_008).unwrap();
     let tokenizer = Qwen36Tokenizer::load(&dir.join("tokenizer.json")).unwrap();
-    let chat = Qwen36Chat::bind(&index).unwrap();
+    let chat = ChatTemplate::bind(&index).unwrap();
     let proof: Proof =
         serde_json::from_reader(File::open(dir.join("chat-oracle.json")).unwrap()).unwrap();
     assert_eq!(proof.cases.len(), 7);
@@ -2466,8 +2466,49 @@ fn real_qwen36_text_chat_matches_packed_jinja() {
         )
         .is_err()
     );
+    // A declared tool schema renders into the instruction turn, and a
+    // history call and its result render in the pinned dialect.
+    let call = r#"[{"name":"get_weather","arguments":"{\"city\":\"Monterey\"}"}]"#;
+    let with_tools = chat
+        .prompt(
+            &tokenizer,
+            &[
+                ChatMessage::Tools(r#"{"type":"function","function":{"name":"get_weather"}}"#),
+                ChatMessage::User("weather?"),
+                ChatMessage::AssistantCalls {
+                    content: "",
+                    calls: call,
+                },
+                ChatMessage::Tool("sunny"),
+            ],
+            opts,
+        )
+        .unwrap();
+    for marker in [
+        "<tools>",
+        "\"name\":\"get_weather\"",
+        "<function=get_weather>",
+        "<parameter=city>",
+        "<tool_response>",
+        "sunny",
+    ] {
+        assert!(with_tools.rendered.contains(marker), "{marker}");
+    }
+    // The directive is only legal first.
+    assert!(
+        chat.prompt(
+            &tokenizer,
+            &[
+                ChatMessage::User("hi"),
+                ChatMessage::Tools("{}"),
+                ChatMessage::User("hi"),
+            ],
+            opts,
+        )
+        .is_err()
+    );
     if let Some(Metadata::Text(source)) = index.metadata.get_mut("tokenizer.chat_template") {
         source.push(' ');
     }
-    assert!(Qwen36Chat::bind(&index).is_err());
+    assert!(ChatTemplate::bind(&index).is_err());
 }
