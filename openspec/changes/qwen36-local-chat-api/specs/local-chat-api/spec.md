@@ -27,14 +27,16 @@ The loopback-only adapter SHALL serve an explicitly bounded plain-text subset of
 ### Requirement: Token budget precedence is rejection, not override
 <!-- id: qwen36-local-chat-api-02 -->
 
-The adapter SHALL accept `max_completion_tokens`, `max_tokens`, or both only when both spellings carry the same value in the supported 1 to 32 range. A pair whose values disagree SHALL be rejected before inference; neither spelling may silently override the other.
+The adapter SHALL accept `max_completion_tokens`, `max_tokens`, or both only when both spellings carry the same value in the supported 1 to 96 range. A pair whose values disagree SHALL be rejected before inference; neither spelling may silently override the other.
+
+Dated correction 2026-12-29: the ceiling this requirement states was 32 when written; `ec04189` raised the shared `MAX_NEW` to 96 so a request can ask for 32 tokens and still reach the model's own stop, and the range above follows the source. See `docs/review-2026/corrections-2026-12-29.md`.
 
 #### Scenario: Conflicting budgets are refused
 - **WHEN** a request supplies `max_completion_tokens` and `max_tokens` with different values
 - **THEN** the adapter returns a client error and performs no model work, substituting neither value
 
 #### Scenario: One budget or two equal budgets are accepted
-- **WHEN** a request supplies one valid budget from 1 to 32, or both spellings with the same value
+- **WHEN** a request supplies one valid budget from 1 to 96, or both spellings with the same value
 - **THEN** the completion uses that budget
 
 #### Closure
