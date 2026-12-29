@@ -147,3 +147,35 @@ The cost figures were corrected in the entry's follow-up commit of the same
 day: the first version named one run's cost (0.415 seconds per token, about
 57 minutes) where three runs had given 0.41 to 0.45 seconds. The range is the
 measured one; no other number in this file changed.
+
+## Entry of 2026-12-29, after the runtime result
+
+This entry is written after the declared comparison ran, and it changes no
+number above.
+
+The graph-state runtime fails every compared position of the six cases whose
+oracle digests the pin file holds. The largest logit is at the same token in
+the runtime and the oracle at all 36 positions; the maximum absolute
+difference is between `0.3624076` and `0.7747664` logits. The numbers, the
+per-case table and the command are in `00-summary.md`.
+
+The basis stated above for the tolerance pair does not hold. It says an
+activation element moves by at most `1/254` of its block's largest element;
+that is a statement about one block, and this result shows it does not bound
+what 24 layers of that step accumulate. The pair itself is not widened, the
+six cases are not retried under another setting, and none of them is
+relabelled; the partition records a failed qualification of task 1.2b.2.
+
+The remaining difference is `inspected` in code to come from the `q6k-q8k`
+operator quantizing its activation to Q8_K where the oracle multiplies exact
+F32 values. That the quantization is the whole of it is `inferred`: a
+one-pass per-layer diagnostic agreed with this reading on case S-1, and the
+diagnostic was not kept, so it is not evidence in this tree.
+
+The open question this leaves is not a defect to repair inside the current
+declaration. An operator that projects Q6_K rows against an exact F32
+activation would need its own record written before it is run; testing it
+under this declaration after this result would be exactly the retry the
+rules forbid. Whether the graph's qualification standard admits activation
+quantization at all is a decision for the architect, and until it is taken,
+`product-core-08` reports what the declared pair measured.
