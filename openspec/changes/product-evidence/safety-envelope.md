@@ -70,7 +70,7 @@ green.
   earlier disposable-guest requirement is retired). Bare-metal multi-GPU work
   stays forbidden, and no container, VM or passthrough guest is a run target.
   No other workload may share the cell.
-- [ ] **C4 — Stock driver identity.** The driver kind and version are
+- [ ] **C4 — Stock driver identity.** The stock driver kind and version are
   recorded from the running engine process at window start and re-checked at
   handoff. A
   driver install, module load, unload or reset happens only inside the approved
@@ -102,7 +102,7 @@ green.
   green. Rollback withdraws the note and leaves the host unchanged; the failure
   record survives.
 - [ ] **C12 — Post-run re-verification and host restore.** The source identity
-  and driver identity are re-checked after the run, and the host is returned to
+  and stock driver identity are re-checked after the run, and the host is returned to
   its pre-window state (the engine process stopped; the driver binding may be
   the one the next run needs, recorded as such). A restore failure is a
   finding, not a silent cleanup.
