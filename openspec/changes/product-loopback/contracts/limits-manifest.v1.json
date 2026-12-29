@@ -19,7 +19,7 @@
       "value": "127.0.0.1",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 432
+        "line": 348
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -30,7 +30,7 @@
       "value": "Host must equal 127.0.0.1:<port> or localhost:<port>",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 433
+        "line": 435
       },
       "status": 403,
       "code": "local_only"
@@ -39,7 +39,7 @@
       "value": "any Origin header is refused",
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 434
+        "line": 436
       },
       "status": 403,
       "code": "local_only"
@@ -126,7 +126,7 @@
       "max": 128,
       "source": {
         "file": "src/local_chat_api.rs",
-        "line": 588
+        "line": 587
       },
       "status": 400,
       "code": "invalid_messages"

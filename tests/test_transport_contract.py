@@ -296,6 +296,13 @@ class LimitsManifestTest(unittest.TestCase):
         self.assertIn("1..=1024", source_line("src/qwen36_generate.rs", 44))
         self.assertIn("MAX_MESSAGES: usize = 128", source_line("src/qwen36_chat.rs", 17))
 
+    def test_http_rows_point_at_the_lines_that_carry_the_rule(self):
+        self.assertIn("128", source_line("src/local_chat_api.rs", MANIFEST["bounds"]["messages"]["source"]["line"]))
+        expected = {"bind": "Ipv4Addr::LOCALHOST", "host": '"Host"', "origin": '"Origin"'}
+        for key, token in expected.items():
+            row = MANIFEST["http"][key]["source"]
+            self.assertIn(token, source_line(row["file"], row["line"]), key)
+
     def test_every_documented_value_matches_the_doc_line(self):
         doc_expectations = {
             ("bounds", "body_bytes"): "64 KiB",
