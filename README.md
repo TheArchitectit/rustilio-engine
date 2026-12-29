@@ -271,11 +271,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.40
+## Latest alpha: v0.1.0-alpha.41
 
-Changed: Land the P1.2b oracle and family seam (PT-0002, SL-0006). The tree now carries a CPU oracle with its own Q6_K decoder, the pre-registered comparison contract with its pin file and tolerance pair, and the graph-versus-oracle comparison, all reachable from the family seam. The comparison was run and it fails: all 36 compared teacher-forced positions fall outside the declared tolerance pair, while the largest logit agrees everywhere, and that measured failure is recorded as the result rather than worked around, so requirement product-core-08 stays open. The oracle's first use found a dimension-order defect in the Q6_K decode path, corrected with a non-square test. An independent review rejected the record once for five findings on uncorrected claims and a missing captured run; each was fixed with dated corrections and the captured run, and the re-review accepted. The gate battery at the landed head reports no new failures against its documented baseline.
+Changed: Raise the local chat completion ceiling from 32 to 96 tokens, `measured`. The first endpoint generations on the laptop finished in 3 tokens and 235 seconds, about 78 seconds per token, so a 32-token budget clipped mid-answer and returned no usable text. The shared `MAX_NEW` ceiling is now 96, the error text and the budget-boundary case follow it, and a request can ask for 32 tokens with room above it to reach the model's own stop. The P5.1a driver-window record now names its three firmware bringup note ids as note ids instead of backticking them, which the provenance scanner read as abbreviated commit citations.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.40`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.41`.
 
 ## Release history
 
