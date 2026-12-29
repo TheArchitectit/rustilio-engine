@@ -104,3 +104,28 @@ and untested fixtures, not fabrications.
 - Sensitive-data scan of added lines — no hostname, username, path, serial,
   device/inode or private IP; D-REV-1 clean.
 - Task boxes — none ticked; `tasks.md` unchanged by this commit.
+
+## Re-review 2026-12-29 — 555dd615d3de54cd6d7474a8ab78d96140f8ee45
+
+Resubmitted on top of review commit `3637803`. Every finding above was tested
+against the pushed tree, not taken from the writer's prose. All five close.
+
+| # | Finding | Status | Evidence reproduced |
+| --- | --- | --- | --- |
+| 1 | M-13 pinned 248044 as a stop | CLOSED | `pack-M-13.json:33` now `"additional_stop_ids": []`; `contract_stop_ids` (`tests/test_text_contract.py:132-139`) derives the set from `specials`; `test_the_oracle_stop_set_comes_from_the_contract` asserts it equals `{248046}`. Prose in `00-summary.md:28` and `contracts/README.md:32` now names only "the single token 248046". |
+| 2 | 503 `inference_failure` retryable | CLOSED | `rejection-rules.v1.json:21` now `"retryable": false`; the retryable set in `tests/test_text_contract.py:349-351` is exactly `queue_full` and `capacity_contention`, matching `design.md:19`. |
+| 3 | `tool_dialect.style` null but unlisted | CLOSED | Added to `unmeasured` in `pack-M-01.json:60`, `pack-M-06.json:59`, `pack-M-13.json:58`; the guard at `tests/test_text_contract.py:292-297` enumerates every null in template/specials/bounds/tool_dialect and asserts the set is a subset of `unmeasured`. |
+| 4 | `RUNNABLE` for M-13 read as a pass | CLOSED | `oracle_readiness` (`:164-172`) returns `ADMISSIBLE`/`NOT_READY`; tests renamed `test_calibration_contract_is_admissible_for_the_oracle` and `test_unmeasured_packs_are_not_ready_and_name_a_blocker`. |
+| 5 | TD-02 `re_render` unbound | CLOSED | `test_a_tool_result_renders_back_under_the_same_template` (`:373-379`) renders the tool result through `render_chatml` and asserts the TD-02 prefix. |
+
+**Re-review gates (reproduced run):**
+- `python3 -m unittest tests.test_text_contract -v` — 21 tests, `OK`.
+- `python3 -m unittest discover -s tests -p 'test_*.py'` — 318 tests, `OK`.
+- `check-product-plan.py` — `59 error(s), 0 warning(s)`, none naming `product-loopback`.
+- `check-openspec-sync.py` — `openspec-sync OK - 22 checked` (subject/standard digests unchanged).
+- `collaboration.py check` — `claim-ledger OK - 20 parents; 21 partitions; 0 finding(s)`.
+- Added lines of the rework: ASCII only; no sensitive host data; no task box ticked.
+
+**Verdict:** accepted. The two fabricated/deviant pins are gone, the null ledger
+and the fixture binding are closed, and the corpus, oracle and schema are
+unchanged and green.
