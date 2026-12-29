@@ -102,6 +102,42 @@ fn signed_max(values: &[f32]) -> f32 {
     signed
 }
 
+/// Q4_0 dot fused into the read: each packed byte is the two values 32 apart.
+fn q4_0_dot(blocks: &[Block4_0], q: &[f32]) -> f32 {
+    let mut total = 0.0f32;
+    for (b, block) in blocks.iter().enumerate() {
+        let delta = block.delta.to_f32();
+        let q = &q[b * BLOCK..(b + 1) * BLOCK];
+        let (mut sum0, mut sum1, mut sum2, mut sum3) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+        for i in (0..PACKED).step_by(2) {
+            let low = block.quants[i];
+            let high = block.quants[i + 1];
+            sum0 += (i32::from(low & 0x0f) - 8) as f32 * q[i];
+            sum1 += (i32::from(low >> 4) - 8) as f32 * q[i + PACKED];
+            sum2 += (i32::from(high & 0x0f) - 8) as f32 * q[i + 1];
+            sum3 += (i32::from(high >> 4) - 8) as f32 * q[i + 1 + PACKED];
+        }
+        total += delta * ((sum0 + sum1) + (sum2 + sum3));
+    }
+    total
+}
+
+/// Q4_0 accumulate fused the same way, one scale per block.
+fn q4_0_add_scaled(blocks: &[Block4_0], weight: f32, out: &mut [f32]) {
+    for (b, block) in blocks.iter().enumerate() {
+        let scale = block.delta.to_f32() * weight;
+        let out = &mut out[b * BLOCK..(b + 1) * BLOCK];
+        for i in (0..PACKED).step_by(2) {
+            let low = block.quants[i];
+            let high = block.quants[i + 1];
+            out[i] += scale * (i32::from(low & 0x0f) - 8) as f32;
+            out[i + PACKED] += scale * (i32::from(low >> 4) - 8) as f32;
+            out[i + 1] += scale * (i32::from(high & 0x0f) - 8) as f32;
+            out[i + 1 + PACKED] += scale * (i32::from(high >> 4) - 8) as f32;
+        }
+    }
+}
+
 fn stored(delta: f32) -> Result<f16> {
     let value = f16::from_f32(delta);
     if value.is_finite() {
@@ -312,6 +348,12 @@ impl KvVector {
 
     /// `sum(q[i] * values[start + i])` decoded one block at a time.
     fn dot(&self, start: usize, q: &[f32]) -> f32 {
+        if start % BLOCK == 0 && q.len().is_multiple_of(BLOCK) {
+            if let Storage::Q4_0(blocks) = &self.storage {
+                let first = start / BLOCK;
+                return q4_0_dot(&blocks[first..first + q.len() / BLOCK], q);
+            }
+        }
         let mut block = [0.0f32; BLOCK];
         let mut total = 0.0f32;
         let mut at = start;
@@ -331,6 +373,13 @@ impl KvVector {
 
     /// `out[i] += weight * values[start + i]`, decoded one block at a time.
     fn add_scaled(&self, start: usize, weight: f32, out: &mut [f32]) {
+        if start % BLOCK == 0 && out.len().is_multiple_of(BLOCK) {
+            if let Storage::Q4_0(blocks) = &self.storage {
+                let first = start / BLOCK;
+                q4_0_add_scaled(&blocks[first..first + out.len() / BLOCK], weight, out);
+                return;
+            }
+        }
         let mut block = [0.0f32; BLOCK];
         let mut at = start;
         let mut consumed = 0;
