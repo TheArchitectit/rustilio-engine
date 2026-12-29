@@ -8,7 +8,7 @@
 | PT-0004 | SL-0007 | P2.1 JSON, SSE and client limits | accepted | agent-pt0004-20261229 |  | 2026-12-29T03:16:14Z |  |
 | PT-0005 | SL-0008 | P2.2 Request lifecycle and isolation | proposed |  |  |  |  |
 | PT-0006 | SL-0008 | P2.2 Bounded admission | proposed |  |  |  | PT-0005 |
-| PT-0007 | SL-0010 | P3.1b Measurement cells and review | claimed | agent-pt0007-20261229 |  | 2026-12-29T03:59:29Z |  |
+| PT-0007 | SL-0010 | P3.1b Measurement cells and review | in_review | agent-pt0007-20261229 |  | 2026-12-29T04:15:01Z |  |
 | PT-0008 | SL-0012 | P3.2b Physical occupancy and counters | proposed |  |  |  |  |
 | PT-0009 | SL-0013 | P4.1 Checked descriptors and layout | accepted | writer-p41a-acceptance-2026-12-28 |  | 2026-12-28T03:17:54Z |  |
 | PT-0010 | SL-0013 | P4.1 Quant kernels and bounded scratch | accepted | pt0010-writer | pt0010 | 2026-12-28T14:40:34Z |  |
