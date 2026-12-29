@@ -271,11 +271,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.51
+## Latest alpha: v0.1.0-alpha.52
 
-Changed: Land the PT-0012 P4.2 row-gather and amplification work: checked row gathers with fail-closed resolution, amplification traces, split expert and row policies, the rebuilt proof ledger and the round-2 disposition verification. Land the PT-0005 P2.2 request lifecycle and isolation: one terminal outcome per request with the lifecycle module and the Stop enum made Copy, per-input session isolation and residue tests on both graph families, the holder test-input repairs and the lifecycle evidence note. The PT-0023 models-route execution, the PT-0013 cancellation and spill work and the PT-0006 bounded admission are not in this release; their partitions stay in flight.
+Changed: Land the PT-0023 qwen36 local chat API models route: GET /v1/models and /v1/models/{id} answered from the bound model id without opening a backend, the local-only and Host-allowlist refusals on the shared loopback transport, and the route recording exactly one terminal outcome per request, with the independent review and adjudication records. Repair the audit citation findings in the PT-0008 and PT-0005 records: full-SHA citations, the occupancy attribution, and the append-only ledger note. The PT-0013 cancellation and spill work and the PT-0006 bounded admission are not in this release; their partitions stay in flight.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.51`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.52`.
 
 ## Release history
 
