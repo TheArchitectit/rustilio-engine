@@ -227,6 +227,77 @@ impl<'a> Projection<'a> {
         }
         Ok(result)
     }
+
+    /// One projection pass for a block of positions. Every weight tile is read
+    /// once and reduced against each input vector, so prompt prefill streams the
+    /// artifact a batch at a time instead of once per token. The per-position
+    /// arithmetic is the same dot products in the same order as [`Self::apply`].
+    pub(crate) fn apply_batch(
+        &self,
+        xs: &[&[f32]],
+        source: &mut Option<&mut dyn WeightSource>,
+    ) -> Result<Vec<Vec<f32>>> {
+        for x in xs {
+            validate(*x, self.cols)?;
+        }
+        let mut result: Vec<Vec<f32>> = (0..xs.len())
+            .map(|_| Vec::with_capacity(self.rows))
+            .collect();
+        let mut append = |index: usize, count: usize, piece: Vec<f32>| -> Result<()> {
+            if piece.len() != count || piece.iter().any(|v| !v.is_finite()) {
+                return Err(Error::InvalidLogits);
+            }
+            result[index].extend(piece);
+            Ok(())
+        };
+        match &self.weights {
+            ProjectionWeights::Resident(tiles) => {
+                for (count, tile) in tiles {
+                    for (index, x) in xs.iter().enumerate() {
+                        append(index, *count, tile.apply(*x)?)?;
+                    }
+                }
+            }
+            ProjectionWeights::Packed(handle) => {
+                let count = handle.shape().0 as usize;
+                for (index, x) in xs.iter().enumerate() {
+                    append(index, count, handle.apply(*x)?)?;
+                }
+            }
+            ProjectionWeights::FileBacked(span, backend) => {
+                let file = source.as_deref_mut().ok_or(Error::Request(
+                    "file-backed Qwen3.8 projection requires its indexed source",
+                ))?;
+                for start in (0..self.rows).step_by(TILE_ROWS) {
+                    let count = TILE_ROWS.min(self.rows - start);
+                    if self.q8_activations
+                        && span.kind() == crate::gguf::Kind::Q6K
+                        && backend.supports_q6k_q8k()
+                    {
+                        let packed = span.read_packed_q6k_rows(file, start as u64, count as u32)?;
+                        for (index, x) in xs.iter().enumerate() {
+                            append(
+                                index,
+                                count,
+                                backend.matvec_q6k_q8k(
+                                    count as u32,
+                                    self.cols as u32,
+                                    &packed,
+                                    *x,
+                                )?,
+                            )?;
+                        }
+                        continue;
+                    }
+                    let decoded = span.read_rows(file, start as u64, count as u32)?;
+                    for (index, x) in xs.iter().enumerate() {
+                        append(index, count, decoded.matvec(*backend, *x)?)?;
+                    }
+                }
+            }
+        }
+        Ok(result)
+    }
 }
 
 fn validate(x: &[f32], count: usize) -> Result<()> {
@@ -410,6 +481,99 @@ impl GatedDeltaSession<'_, '_> {
         let ProposedMixer { output, commit, .. } = self.propose(input, None)?;
         commit();
         Ok(output)
+    }
+
+    /// Batched prefill step: every projection for the whole block is reduced
+    /// against already-read weight tiles, while the recurrent state advances one
+    /// position at a time in prompt order, so the outputs equal the
+    /// token-at-a-time path position by position.
+    pub fn step_batch(
+        &mut self,
+        inputs: &[&[f32]],
+        mut source: Option<&mut dyn WeightSource>,
+    ) -> Result<Vec<Vec<f32>>> {
+        let m = self.model;
+        for input in inputs {
+            validate(*input, HIDDEN)?;
+        }
+        if self.accepted + inputs.len() > MAX_TEXT_POSITIONS {
+            return Err(Error::Request("Qwen3.8 local mixer position limit reached"));
+        }
+        let raws = m.qkv.apply_batch(inputs, &mut source)?;
+        let zs = m.gate.apply_batch(inputs, &mut source)?;
+        let alphas = m.alpha.apply_batch(inputs, &mut source)?;
+        let betas = m.beta.apply_batch(inputs, &mut source)?;
+        let mut projecteds = Vec::with_capacity(inputs.len());
+        for (raw, (z, (alpha, beta))) in raws
+            .into_iter()
+            .zip(zs.into_iter().zip(alphas.into_iter().zip(betas)))
+        {
+            let mut mixed = Vec::with_capacity(CONV_WIDTH);
+            for (channel, weights) in m.conv.as_chunks::<TAPS>().0.iter().enumerate() {
+                let mut conv = 0.0;
+                for (history, weight) in
+                    self.history.as_chunks::<CONV_WIDTH>().0.iter().zip(weights)
+                {
+                    conv += history[channel] * weight;
+                }
+                mixed.push(silu(conv + raw[channel] * weights[TAPS - 1]));
+            }
+            let (qk, values) = mixed.split_at_mut(KEY_WIDTH * 2);
+            for head in qk.as_chunks_mut::<LINEAR_DIM>().0 {
+                let r = (sum_sq(head) + m.epsilon).sqrt().recip();
+                for value in head {
+                    *value *= r;
+                }
+            }
+            let mut next = self.state.clone();
+            let mut projected = vec![0.0; VALUE_WIDTH];
+            let q_scale = (LINEAR_DIM as f32).sqrt().recip();
+            for vh in 0..VALUE_HEADS {
+                let kh = (vh % KEY_HEADS) * LINEAR_DIM;
+                let q = &qk[kh..kh + LINEAR_DIM];
+                let k = &qk[KEY_WIDTH + kh..KEY_WIDTH + kh + LINEAR_DIM];
+                let v_off = vh * LINEAR_DIM;
+                let g = (softplus(alpha[vh] + m.dt[vh]) * m.a[vh]).exp();
+                let b = sigmoid(beta[vh]);
+                let y = &mut projected[v_off..v_off + LINEAR_DIM];
+                let base = vh * LINEAR_DIM * LINEAR_DIM;
+                let tile = &mut next[base..base + LINEAR_DIM * LINEAR_DIM];
+                let mut correction = [0.0; LINEAR_DIM];
+                for (r, &kr) in tile.as_chunks_mut::<LINEAR_DIM>().0.iter_mut().zip(k) {
+                    for (j, s) in r.iter_mut().enumerate() {
+                        *s *= g;
+                        correction[j] += *s * kr;
+                    }
+                }
+                for j in 0..LINEAR_DIM {
+                    correction[j] = (values[v_off + j] - correction[j]) * b;
+                }
+                for ((r, &kr), &qr) in tile
+                    .as_chunks_mut::<LINEAR_DIM>()
+                    .0
+                    .iter_mut()
+                    .zip(k)
+                    .zip(q)
+                {
+                    for (j, s) in r.iter_mut().enumerate() {
+                        *s += kr * correction[j];
+                        y[j] += *s * (qr * q_scale);
+                    }
+                }
+                let norm = (sum_sq(y) / (LINEAR_DIM as f32) + m.epsilon).sqrt().recip();
+                for j in 0..LINEAR_DIM {
+                    y[j] *= norm * m.gamma[j] * silu(z[v_off + j]);
+                }
+            }
+            validate(&next, self.state.len())?;
+            projecteds.push(projected);
+            self.history.rotate_left(CONV_WIDTH);
+            self.history[(TAPS - 2) * CONV_WIDTH..].copy_from_slice(&raw);
+            self.state = next;
+            self.accepted += 1;
+        }
+        let refs: Vec<&[f32]> = projecteds.iter().map(|row| row.as_slice()).collect();
+        m.out.apply_batch(&refs, &mut source)
     }
 
     pub(crate) fn propose(
@@ -626,6 +790,73 @@ impl AttentionSession<'_, '_> {
         commit();
         Ok(output)
     }
+    /// Batched prefill step: the query, key and value projections for the whole
+    /// block are reduced against already-read weight tiles, while positions are
+    /// appended to the cache in prompt order so attention is causal and the
+    /// outputs equal the token-at-a-time path position by position.
+    pub fn step_batch(
+        &mut self,
+        inputs: &[&[f32]],
+        mut source: Option<&mut dyn WeightSource>,
+    ) -> Result<Vec<Vec<f32>>> {
+        let m = self.model;
+        for input in inputs {
+            validate(*input, HIDDEN)?;
+        }
+        if self.cache.len() + inputs.len() > self.limit {
+            return Err(Error::Request("Qwen3.8 attention context limit reached"));
+        }
+        let wqs = m.query_gate.apply_batch(inputs, &mut source)?;
+        let ks = m.key.apply_batch(inputs, &mut source)?;
+        let vs = m.value.apply_batch(inputs, &mut source)?;
+        let mut combineds = Vec::with_capacity(inputs.len());
+        for ((mut wq, mut k), v) in wqs.into_iter().zip(ks).zip(vs) {
+            let p = self.cache.len() as f32;
+            for head in k.as_chunks_mut::<ATTENTION_DIM>().0 {
+                normalize_rotate(head, &m.k_norm, m.epsilon, &m.frequencies, p);
+            }
+            let quantized = Q4Kv::quantize(self.kv, &k, &v)?;
+            let mut combined = vec![0.0; QUERY_WIDTH];
+            for (h, head) in wq
+                .as_chunks_mut::<{ ATTENTION_DIM * 2 }>()
+                .0
+                .iter_mut()
+                .enumerate()
+            {
+                let (q, gate) = head.split_at_mut(ATTENTION_DIM);
+                normalize_rotate(q, &m.q_norm, m.epsilon, &m.frequencies, p);
+                let span = h / (QUERY_HEADS / KV_HEADS) * ATTENTION_DIM;
+                let scale = (ATTENTION_DIM as f32).sqrt().recip();
+                let mut scores: Vec<f32> = self
+                    .cache
+                    .iter()
+                    .map(|kv| kv.key_dot(span, q) * scale)
+                    .collect();
+                scores.push(dot(q, &k[span..span + ATTENTION_DIM]) * scale);
+                validate(&scores, self.cache.len() + 1)?;
+                let max = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+                for x in &mut scores {
+                    *x = (*x - max).exp();
+                }
+                let sum: f32 = scores.iter().sum();
+                let result_h = &mut combined[h * ATTENTION_DIM..(h + 1) * ATTENTION_DIM];
+                for (kv, &w) in self.cache.iter().zip(&scores) {
+                    kv.value_add(span, w / sum, result_h);
+                }
+                for (y, &x) in result_h.iter_mut().zip(&v[span..span + ATTENTION_DIM]) {
+                    *y += (scores[self.cache.len()] / sum) * x;
+                }
+                for (y, &g) in result_h.iter_mut().zip(gate.iter()) {
+                    *y *= sigmoid(g);
+                }
+            }
+            self.cache.push(quantized);
+            combineds.push(combined);
+        }
+        let refs: Vec<&[f32]> = combineds.iter().map(|row| row.as_slice()).collect();
+        m.out.apply_batch(&refs, &mut source)
+    }
+
     pub(crate) fn propose(
         &mut self,
         input: &[f32],

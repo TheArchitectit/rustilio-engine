@@ -160,4 +160,4 @@ The served dense graph SHALL evaluate prompt tokens in batched passes rather tha
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-14 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0026; the batched prefill, its parity proof and the measured before/after scaling land through that partition |
+| product-accelerator-14 | NOT_RUN | `src/packed_operators.rs` (apply_batch/step_batch), `src/packed_decoder.rs` (prefill_batch), `src/packed_generate.rs` (prefill_batched; prefill_reference retained) | NOT_RUN - delivered for PT-0026: parity test `tests/prefill_batched_parity.rs` and scaling harness `tests/prefill_scaling.rs` are written with the tolerance declared in `evidence/pt0026-batched-prefill.md`; the parity run and the before/after first-token measurement are the lead's runs and have not run yet |

@@ -16,6 +16,9 @@ pub(crate) const WIDTH: usize = 2048;
 const FFN_WIDTH: usize = 6144;
 pub(crate) const BASE_LAYERS: u32 = 24;
 pub const QWEN35_VOCAB: u32 = 248_320;
+/// Positions per batched-prefill weight pass; bounds the per-layer activation
+/// buffers while keeping each weight tile read once per chunk, not per token.
+const PREFILL_CHUNK: usize = 512;
 
 struct DenseFfn<'a> {
     gate: Projection<'a>,
@@ -72,6 +75,30 @@ impl<'a> DenseFfn<'a> {
             .map(|(g, u)| g * (1.0 / (1.0 + (-g).exp())) * u)
             .collect();
         self.down.apply(&hidden, &mut source)
+    }
+
+    /// Batched dense pass: the three FFN projections are reduced against each
+    /// read weight tile for the whole block instead of one position at a time.
+    fn forward_batch(
+        &self,
+        source: &mut (impl Read + Seek),
+        inputs: &[&[f32]],
+    ) -> Result<Vec<Vec<f32>>> {
+        let mut source: Option<&mut dyn WeightSource> = Some(source);
+        let gates = self.gate.apply_batch(inputs, &mut source)?;
+        let ups = self.up.apply_batch(inputs, &mut source)?;
+        let hidden: Vec<Vec<f32>> = gates
+            .into_iter()
+            .zip(ups)
+            .map(|(gate, up)| {
+                gate.into_iter()
+                    .zip(up)
+                    .map(|(g, u)| g * (1.0 / (1.0 + (-g).exp())) * u)
+                    .collect()
+            })
+            .collect();
+        let refs: Vec<&[f32]> = hidden.iter().map(|row| row.as_slice()).collect();
+        self.down.apply_batch(&refs, &mut source)
     }
 }
 
@@ -248,6 +275,40 @@ impl DecoderBlockSession<'_, '_, '_> {
             commit,
         })
     }
+
+    /// Evaluate every supplied position through this block: one batched mixer
+    /// pass, then one batched dense pass. The mixer state advances one position
+    /// at a time, so the outputs equal the token-at-a-time path.
+    pub fn prefill_batch(
+        &mut self,
+        source: &mut (impl Read + Seek),
+        inputs: &[&[f32]],
+    ) -> Result<Vec<Vec<f32>>> {
+        let block = self.block;
+        let mut normalized = Vec::with_capacity(inputs.len());
+        for input in inputs {
+            normalized.push(rms(*input, &block.input_norm, block.epsilon)?);
+        }
+        let normed: Vec<&[f32]> = normalized.iter().map(|row| row.as_slice()).collect();
+        let mixers = match &mut self.mixer {
+            MixerState::Delta(session) => session.step_batch(&normed, Some(&mut *source))?,
+            MixerState::Attention(session) => session.step_batch(&normed, Some(&mut *source))?,
+        };
+        let mut residuals = Vec::with_capacity(inputs.len());
+        let mut pre_ffn = Vec::with_capacity(inputs.len());
+        for (input, mixer) in inputs.iter().zip(&mixers) {
+            let residual = add(*input, mixer.as_slice())?;
+            pre_ffn.push(rms(&residual, &block.pre_ffn_norm, block.epsilon)?);
+            residuals.push(residual);
+        }
+        let normed_ffn: Vec<&[f32]> = pre_ffn.iter().map(|row| row.as_slice()).collect();
+        let ffn = block.ffn.forward_batch(source, &normed_ffn)?;
+        let mut outputs = Vec::with_capacity(inputs.len());
+        for (residual, row) in residuals.into_iter().zip(ffn) {
+            outputs.push(add(&residual, &row)?);
+        }
+        Ok(outputs)
+    }
 }
 
 /// Immutable graph and static norms; every mutable buffer below belongs to a session.
@@ -404,6 +465,45 @@ impl BaseDecoderSession<'_, '_, '_> {
             commit();
         }
         Ok(output)
+    }
+
+    /// Batched prompt prefill over the whole base graph: within each bounded
+    /// chunk the layers are evaluated block-wise, so each streams its weights
+    /// once per chunk instead of once per token, while the mixer state advances
+    /// one position at a time across chunks so decode continues identically to
+    /// the token-at-a-time path. Chunking bounds the per-layer activation
+    /// buffers to `PREFILL_CHUNK` positions. Only the final hidden row is
+    /// returned.
+    pub fn prefill_batch(
+        &mut self,
+        source: &mut (impl Read + Seek),
+        tokens: &[Token],
+    ) -> Result<Vec<f32>> {
+        if tokens.is_empty() {
+            return Err(Error::Request("Qwen3.8 prefill requires a nonempty prompt"));
+        }
+        if self.len() + tokens.len() > self.limit {
+            return Err(Error::Request("Qwen3.8 decoder context limit reached"));
+        }
+        let mut final_hidden = Vec::new();
+        for chunk in tokens.chunks(PREFILL_CHUNK) {
+            let mut hidden = Vec::with_capacity(chunk.len());
+            for &token in chunk {
+                hidden.push(self.model.layers[0].embed(&mut *source, token)?);
+            }
+            for layer in &mut self.layers {
+                let rows: Vec<&[f32]> = hidden.iter().map(|row| row.as_slice()).collect();
+                hidden = layer.prefill_batch(&mut *source, &rows)?;
+            }
+            final_hidden = hidden
+                .pop()
+                .ok_or(Error::Shape("Qwen3.8 base decoder cannot be empty"))?;
+        }
+        rms(
+            &final_hidden,
+            &self.model.final_norm,
+            self.model.epsilon,
+        )
     }
 }
 
