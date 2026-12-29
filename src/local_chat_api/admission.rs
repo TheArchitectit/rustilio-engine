@@ -221,7 +221,7 @@ pub struct Rejection {
 }
 
 impl Rejection {
-    fn retryable(code: &'static str, message: String) -> Self {
+    fn retryable_error(code: &'static str, message: String) -> Self {
         Self {
             class: RejectClass::Retryable(code),
             message,
@@ -348,6 +348,14 @@ pub struct Admission {
 pub struct Permit<'a> {
     gate: &'a Admission,
     totals: [u64; 3],
+}
+
+impl std::fmt::Debug for Permit<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Permit")
+            .field("totals", &self.totals)
+            .finish()
+    }
 }
 
 impl Permit<'_> {
@@ -477,7 +485,11 @@ impl Admission {
                 // Every final-class refusal is counted at the gate, so the
                 // whole admission lifecycle (accepted, queued, every reject
                 // class, completed) is observable.
-                self.state.lock().unwrap().counters.rejected(rejection.code());
+                self.state
+                    .lock()
+                    .unwrap()
+                    .counters
+                    .rejected(rejection.code());
                 return Err(rejection);
             }
         };
@@ -487,7 +499,7 @@ impl Admission {
         } else {
             if state.waiting >= self.limits.max_queue {
                 state.counters.rejected("queue_full");
-                return Err(Rejection::retryable(
+                return Err(Rejection::retryable_error(
                     "queue_full",
                     format!(
                         "the admission queue is full ({} waiting); the identical request can succeed later",
@@ -519,11 +531,9 @@ impl Admission {
         }
         for tier in Tier::ALL {
             let index = tier.index();
-            if state.committed[index].saturating_add(totals[index])
-                > self.limits.budget[index]
-            {
+            if state.committed[index].saturating_add(totals[index]) > self.limits.budget[index] {
                 state.counters.rejected("capacity_contention");
-                return Err(Rejection::retryable(
+                return Err(Rejection::retryable_error(
                     "capacity_contention",
                     format!(
                         "in-flight demand leaves no room on the {} tier at step `{}`; the identical request can succeed later",
@@ -541,10 +551,7 @@ impl Admission {
         state.counters.in_flight = state.in_flight;
         state.counters.committed = state.committed;
         state.counters.peak_in_flight = state.counters.peak_in_flight.max(state.in_flight);
-        Ok(Permit {
-            gate: self,
-            totals,
-        })
+        Ok(Permit { gate: self, totals })
     }
 }
 

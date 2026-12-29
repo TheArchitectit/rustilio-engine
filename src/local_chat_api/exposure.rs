@@ -21,10 +21,10 @@
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
 
+use super::exposure_scope::resolve_scope;
 pub use super::exposure_scope::{
     ClientRule, ExposureError, ExposureScope, ObservedInterfaces, TAILNET_RANGE,
 };
-use super::exposure_scope::resolve_scope;
 
 /// Where a bearer credential comes from: an environment variable name or a
 /// file path. Never the value itself.
@@ -237,13 +237,11 @@ impl Exposure {
             }
         };
         let Some(client) = client else {
-            return Err(default_class(
-                if self.loopback_default {
-                    "Only local non-browser clients are supported."
-                } else {
-                    "The client is outside the exposure scope."
-                },
-            ));
+            return Err(default_class(if self.loopback_default {
+                "Only local non-browser clients are supported."
+            } else {
+                "The client is outside the exposure scope."
+            }));
         };
         if !self.rules.iter().any(|rule| rule.contains(client)) {
             return Err(default_class(if self.loopback_default {
@@ -387,12 +385,15 @@ impl super::LoopbackChat {
             IpAddr::V6(v6) => std::net::TcpListener::bind((v6, port))?,
         };
         let port = listener.local_addr()?.port();
-        let server = tiny_http::Server::from_listener(listener, None)
-            .map_err(std::io::Error::other)?;
+        let server =
+            tiny_http::Server::from_listener(listener, None).map_err(std::io::Error::other)?;
         Ok(Self {
             server,
             port,
             model,
+            created: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs()),
             output_limit: None,
             next: std::cell::Cell::new(0),
             admission: super::admission::Admission::new(super::admission::AdmissionLimits::serial()),

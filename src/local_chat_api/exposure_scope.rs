@@ -48,11 +48,8 @@ impl ClientRule {
 
     /// Parse `a.b.c.d`, `a.b.c.d/len` or the IPv6 forms.
     pub fn parse(entry: &str) -> Result<Self, ExposureError> {
-        let bad = || {
-            ExposureError::BadAllowlistEntry(format!(
-                "`{entry}` is not an IP address or CIDR"
-            ))
-        };
+        let bad =
+            || ExposureError::BadAllowlistEntry(format!("`{entry}` is not an IP address or CIDR"));
         let (addr, prefix) = match entry.split_once('/') {
             Some((addr, len)) => {
                 let addr: IpAddr = addr.parse().map_err(|_| bad())?;
@@ -133,11 +130,20 @@ impl ObservedInterfaces {
                 lan_subnets.push((Ipv4Addr::from(dest), prefix));
             }
         }
-        let lan_bind = udp_source("192.0.2.1:9").filter(|ip| !ip.is_loopback());
-        let tailnet = udp_source("100.64.0.1:9").filter(|ip| match ip {
-            IpAddr::V4(v4) => ClientRule::host(IpAddr::V4(v4)).contains(IpAddr::V4(TAILNET_RANGE.0))
-                || in_prefix(*v4, TAILNET_RANGE.0, TAILNET_RANGE.1),
-            _ => false,
+        // The scope model records the IPv4 LAN/tailnet addresses; a v6-only
+        // interface is not representable here (open gap, not a widening).
+        let lan_bind = udp_source("192.0.2.1:9").and_then(|ip| match ip {
+            IpAddr::V4(v4) if !v4.is_loopback() => Some(v4),
+            _ => None,
+        });
+        let tailnet = udp_source("100.64.0.1:9").and_then(|ip| match ip {
+            IpAddr::V4(v4)
+                if ClientRule::host(IpAddr::V4(v4)).contains(IpAddr::V4(TAILNET_RANGE.0))
+                    || in_prefix(v4, TAILNET_RANGE.0, TAILNET_RANGE.1) =>
+            {
+                Some(v4)
+            }
+            _ => None,
         });
         Self {
             lan_subnets,
@@ -183,14 +189,15 @@ impl std::fmt::Display for ExposureError {
             ExposureError::MissingCredential(source) => {
                 write!(f, "exposure requires a bearer credential from {source}")
             }
-            ExposureError::EmptyCredential => {
-                f.write_str("the bearer credential is empty")
-            }
+            ExposureError::EmptyCredential => f.write_str("the bearer credential is empty"),
             ExposureError::MissingHostAllowlist => {
                 f.write_str("exposure requires a declared Host allowlist")
             }
             ExposureError::UnresolvedScope(scope) => {
-                write!(f, "exposure scope `{scope}` cannot be resolved on this host")
+                write!(
+                    f,
+                    "exposure scope `{scope}` cannot be resolved on this host"
+                )
             }
             ExposureError::BadAllowlistEntry(entry) => f.write_str(entry),
         }

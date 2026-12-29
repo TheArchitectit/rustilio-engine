@@ -22,7 +22,10 @@ fn hosts() -> HostAllowlist {
 
 fn cred(tag: &str) -> (CredentialSource, PathBuf) {
     let mut path = std::env::temp_dir();
-    path.push(format!("rustilio-exposure-{}-{tag}.secret", std::process::id()));
+    path.push(format!(
+        "rustilio-exposure-{}-{tag}.secret",
+        std::process::id()
+    ));
     std::fs::write(&path, format!("{SECRET}\n")).unwrap();
     (CredentialSource::File(path.clone()), path)
 }
@@ -35,9 +38,11 @@ fn v4(a: u8, b: u8, c: u8, d: u8) -> IpAddr {
 fn the_default_exposure_stays_loopback_only() {
     let exposure = Exposure::loopback();
     let port = 8090;
-    assert!(exposure
-        .authorize(port, Some(v4(127, 0, 0, 1)), Some("127.0.0.1:8090"), None)
-        .is_ok());
+    assert!(
+        exposure
+            .authorize(port, Some(v4(127, 0, 0, 1)), Some("127.0.0.1:8090"), None)
+            .is_ok()
+    );
     let off = exposure
         .authorize(port, Some(v4(192, 168, 1, 5)), Some("127.0.0.1:8090"), None)
         .expect_err("a non-loopback client is refused");
@@ -59,7 +64,12 @@ fn an_exposed_scope_demands_a_credential_a_host_allowlist_and_a_client() {
         &ObservedInterfaces::default(),
     )
     .expect("a fully specified allowlist exposure configures");
-    let ok = exposure.authorize(8443, Some(v4(10, 1, 2, 3)), Some("api.test"), Some(format!("Bearer {SECRET}").as_str()));
+    let ok = exposure.authorize(
+        8443,
+        Some(v4(10, 1, 2, 3)),
+        Some("api.test"),
+        Some(format!("Bearer {SECRET}").as_str()),
+    );
     assert!(ok.is_ok());
     let no_cred = exposure
         .authorize(8443, Some(v4(10, 1, 2, 3)), Some("api.test"), None)
@@ -67,12 +77,22 @@ fn an_exposed_scope_demands_a_credential_a_host_allowlist_and_a_client() {
     assert_eq!(no_cred.status, 401);
     assert_eq!(no_cred.code, "unauthorized");
     let wrong_host = exposure
-        .authorize(8443, Some(v4(10, 1, 2, 3)), Some("evil.test"), Some(format!("Bearer {SECRET}").as_str()))
+        .authorize(
+            8443,
+            Some(v4(10, 1, 2, 3)),
+            Some("evil.test"),
+            Some(format!("Bearer {SECRET}").as_str()),
+        )
         .expect_err("Host not allowlisted");
     assert_eq!(wrong_host.status, 403);
     assert_eq!(wrong_host.code, "forbidden");
     let wrong_client = exposure
-        .authorize(8443, Some(v4(10, 2, 0, 1)), Some("api.test"), Some(format!("Bearer {SECRET}").as_str()))
+        .authorize(
+            8443,
+            Some(v4(10, 2, 0, 1)),
+            Some("api.test"),
+            Some(format!("Bearer {SECRET}").as_str()),
+        )
         .expect_err("client out of scope");
     assert_eq!(wrong_client.status, 403);
     std::fs::remove_file(path).ok();
@@ -103,13 +123,23 @@ fn an_exposure_without_a_credential_or_allowlist_is_refused() {
 #[test]
 fn an_unresolvable_scope_is_refused_not_widened() {
     let (source, path) = cred("lan");
-    let lan = Exposure::configure(ExposureScope::Lan, hosts(), Some(source), &ObservedInterfaces::default())
-        .expect_err("no lan address on this host");
+    let lan = Exposure::configure(
+        ExposureScope::Lan,
+        hosts(),
+        Some(source),
+        &ObservedInterfaces::default(),
+    )
+    .expect_err("no lan address on this host");
     assert!(matches!(lan, ExposureError::UnresolvedScope(_)));
     std::fs::remove_file(path).ok();
     let (source, path) = cred("tail");
-    let tail = Exposure::configure(ExposureScope::Tailnet, hosts(), Some(source), &ObservedInterfaces::default())
-        .expect_err("no tailnet interface");
+    let tail = Exposure::configure(
+        ExposureScope::Tailnet,
+        hosts(),
+        Some(source),
+        &ObservedInterfaces::default(),
+    )
+    .expect_err("no tailnet interface");
     assert!(matches!(tail, ExposureError::UnresolvedScope(_)));
     std::fs::remove_file(path).ok();
 }
@@ -124,8 +154,26 @@ fn each_scope_admits_only_its_own_clients() {
         tailnet: None,
     };
     let lan = Exposure::configure(ExposureScope::Lan, hosts(), Some(source), &observed).unwrap();
-    assert!(lan.authorize(8443, Some(v4(10, 1, 2, 3)), Some("api.test"), Some(format!("Bearer {SECRET}").as_str())).is_ok());
-    assert_eq!(lan.authorize(8443, Some(v4(8, 8, 8, 8)), Some("api.test"), Some(format!("Bearer {SECRET}").as_str())).unwrap_err().status, 403);
+    assert!(
+        lan.authorize(
+            8443,
+            Some(v4(10, 1, 2, 3)),
+            Some("api.test"),
+            Some(format!("Bearer {SECRET}").as_str())
+        )
+        .is_ok()
+    );
+    assert_eq!(
+        lan.authorize(
+            8443,
+            Some(v4(8, 8, 8, 8)),
+            Some("api.test"),
+            Some(format!("Bearer {SECRET}").as_str())
+        )
+        .unwrap_err()
+        .status,
+        403
+    );
     std::fs::remove_file(path).ok();
 
     // tailnet: one allowed and one denied client.
@@ -134,16 +182,54 @@ fn each_scope_admits_only_its_own_clients() {
         tailnet: Some(Ipv4Addr::new(100, 64, 0, 9)),
         ..ObservedInterfaces::default()
     };
-    let tail = Exposure::configure(ExposureScope::Tailnet, hosts(), Some(source), &observed).unwrap();
-    assert!(tail.authorize(8443, Some(v4(100, 64, 0, 20)), Some("api.test"), Some(format!("Bearer {SECRET}").as_str())).is_ok());
-    assert_eq!(tail.authorize(8443, Some(v4(8, 8, 8, 8)), Some("api.test"), Some(format!("Bearer {SECRET}").as_str())).unwrap_err().status, 403);
+    let tail =
+        Exposure::configure(ExposureScope::Tailnet, hosts(), Some(source), &observed).unwrap();
+    assert!(
+        tail.authorize(
+            8443,
+            Some(v4(100, 64, 0, 20)),
+            Some("api.test"),
+            Some(format!("Bearer {SECRET}").as_str())
+        )
+        .is_ok()
+    );
+    assert_eq!(
+        tail.authorize(
+            8443,
+            Some(v4(8, 8, 8, 8)),
+            Some("api.test"),
+            Some(format!("Bearer {SECRET}").as_str())
+        )
+        .unwrap_err()
+        .status,
+        403
+    );
     std::fs::remove_file(path).ok();
 
     // any: every client is in scope, still behind the credential.
     let (source, path) = cred("any");
-    let any = Exposure::configure(ExposureScope::Any, hosts(), Some(source), &ObservedInterfaces::default()).unwrap();
-    assert!(any.authorize(8443, Some(v4(203, 0, 113, 7)), Some("api.test"), Some(format!("Bearer {SECRET}").as_str())).is_ok());
-    assert_eq!(any.authorize(8443, Some(v4(203, 0, 113, 7)), Some("api.test"), None).unwrap_err().status, 401);
+    let any = Exposure::configure(
+        ExposureScope::Any,
+        hosts(),
+        Some(source),
+        &ObservedInterfaces::default(),
+    )
+    .unwrap();
+    assert!(
+        any.authorize(
+            8443,
+            Some(v4(203, 0, 113, 7)),
+            Some("api.test"),
+            Some(format!("Bearer {SECRET}").as_str())
+        )
+        .is_ok()
+    );
+    assert_eq!(
+        any.authorize(8443, Some(v4(203, 0, 113, 7)), Some("api.test"), None)
+            .unwrap_err()
+            .status,
+        401
+    );
     std::fs::remove_file(path).ok();
 
     // allowlist: only the named client.
@@ -155,8 +241,28 @@ fn each_scope_admits_only_its_own_clients() {
         &ObservedInterfaces::default(),
     )
     .unwrap();
-    assert!(allow.authorize(8443, Some(v4(192, 168, 50, 9)), Some("api.test"), Some(format!("Bearer {SECRET}").as_str())).is_ok());
-    assert_eq!(allow.authorize(8443, Some(v4(192, 168, 51, 9)), Some("api.test"), Some(format!("Bearer {SECRET}").as_str())).unwrap_err().status, 403);
+    assert!(
+        allow
+            .authorize(
+                8443,
+                Some(v4(192, 168, 50, 9)),
+                Some("api.test"),
+                Some(format!("Bearer {SECRET}").as_str())
+            )
+            .is_ok()
+    );
+    assert_eq!(
+        allow
+            .authorize(
+                8443,
+                Some(v4(192, 168, 51, 9)),
+                Some("api.test"),
+                Some(format!("Bearer {SECRET}").as_str())
+            )
+            .unwrap_err()
+            .status,
+        403
+    );
     std::fs::remove_file(path).ok();
 }
 
@@ -174,15 +280,33 @@ fn a_bad_allowlist_entry_is_refused() {
 fn an_ipv6_rule_admits_only_clients_inside_its_prefix() {
     let v6 = |text: &str| IpAddr::V6(text.parse::<Ipv6Addr>().unwrap());
     let fd = ClientRule::parse("fd00::/8").unwrap();
-    assert!(fd.contains(v6("fd12:3456::1")), "an in-prefix IPv6 client is admitted");
+    assert!(
+        fd.contains(v6("fd12:3456::1")),
+        "an in-prefix IPv6 client is admitted"
+    );
     assert!(!fd.contains(v6("::1")), "loopback is outside fd00::/8");
-    assert!(!fd.contains(v6("fe80::1")), "link-local is outside fd00::/8");
+    assert!(
+        !fd.contains(v6("fe80::1")),
+        "link-local is outside fd00::/8"
+    );
     let doc = ClientRule::parse("2001:db8::/32").unwrap();
-    assert!(doc.contains(v6("2001:db8:1::5")), "an in-prefix IPv6 client is admitted");
-    assert!(!doc.contains(v6("2002::1")), "2002::/16 is outside 2001:db8::/32");
+    assert!(
+        doc.contains(v6("2001:db8:1::5")),
+        "an in-prefix IPv6 client is admitted"
+    );
+    assert!(
+        !doc.contains(v6("2002::1")),
+        "2002::/16 is outside 2001:db8::/32"
+    );
     let host = ClientRule::parse("2001:db8::1/128").unwrap();
-    assert!(host.contains(v6("2001:db8::1")), "/128 admits its exact address");
-    assert!(!host.contains(v6("2001:db8::2")), "/128 refuses a sibling address");
+    assert!(
+        host.contains(v6("2001:db8::1")),
+        "/128 admits its exact address"
+    );
+    assert!(
+        !host.contains(v6("2001:db8::2")),
+        "/128 refuses a sibling address"
+    );
     // The tailnet host rule still matches its exact address.
     assert!(ClientRule::host(v4(100, 64, 0, 9)).contains(v4(100, 64, 0, 9)));
 }
@@ -201,7 +325,12 @@ fn the_credential_value_is_never_recorded_or_named() {
     assert!(!record.contains(SECRET), "{record}");
     assert!(record.contains("credential_source=file:"));
     let rejection = exposure
-        .authorize(8443, Some(v4(10, 1, 2, 3)), Some("api.test"), Some(format!("Bearer wrong-{SECRET}").as_str()))
+        .authorize(
+            8443,
+            Some(v4(10, 1, 2, 3)),
+            Some("api.test"),
+            Some(format!("Bearer wrong-{SECRET}").as_str()),
+        )
         .unwrap_err();
     assert!(!rejection.message.contains(SECRET));
     std::fs::remove_file(path).ok();
