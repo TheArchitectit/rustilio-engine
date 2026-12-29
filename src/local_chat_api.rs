@@ -24,14 +24,14 @@ pub mod exposure_scope;
 mod lifecycle;
 mod minicpm5;
 mod models;
-mod serve;
 #[cfg(feature = "cuda")]
 mod qwen35;
+mod serve;
 pub use lifecycle::{Lifecycle, Phase, Terminal};
 pub use minicpm5::{MINICPM5_MODEL_ID, MiniCpm5Answer, serve_verified_minicpm5};
-pub use serve::{inference_loop, serve_responsive, serve_until};
 #[cfg(feature = "cuda")]
 pub use qwen35::{QWEN35_MODEL_ID, Qwen35Answer, serve_verified_qwen35};
+pub use serve::{inference_loop, serve_responsive, serve_until};
 
 pub const MODEL_ID: &str = "qwen3.6-35b-a3b";
 const CHAT_PATH: &str = "/v1/chat/completions";
@@ -1425,7 +1425,9 @@ pub fn serve_verified_model(
     }
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
     let tokenizer_path = tokenizer.to_path_buf();
-    let server = LoopbackChat::bind(port).map_err(input)?.with_context(max_context);
+    let server = LoopbackChat::bind(port)
+        .map_err(input)?
+        .with_context(max_context);
     println!(
         "Local text chat ready: http://127.0.0.1:{0}/v1/chat/completions or http://127.0.0.1:{0}/v1/messages",
         server.port()

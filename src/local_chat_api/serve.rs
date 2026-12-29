@@ -14,8 +14,8 @@
 //! same `serve_request` the serial surface uses.
 
 use super::{
-    ChatBackend, ChatMessage, JsonResponse, Lifecycle, LoopbackChat, Request, ServeOutcome, Terminal,
-    anthropic, error, models, respond,
+    ChatBackend, ChatMessage, JsonResponse, Lifecycle, LoopbackChat, Request, ServeOutcome,
+    Terminal, anthropic, error, models, respond,
 };
 use std::{
     io,
@@ -61,7 +61,11 @@ where
 /// The worker's request loop: one inference at a time, releasing the busy slot
 /// before the next request is served. A worker built for a real model calls
 /// this after constructing that model on the worker thread.
-pub fn inference_loop<B: ChatBackend>(server: &LoopbackChat, backend: &B, requests: Receiver<Request>) {
+pub fn inference_loop<B: ChatBackend>(
+    server: &LoopbackChat,
+    backend: &B,
+    requests: Receiver<Request>,
+) {
     for req in requests {
         let mut life = Lifecycle::new();
         let _ = server.serve_request(&mut life, backend, req);
@@ -142,7 +146,9 @@ impl LoopbackChat {
         req: Request,
     ) -> io::Result<ServeOutcome> {
         let Some(route) = models::Route::of(req.url()) else {
-            return Err(io::Error::other("control handler received a non-control route"));
+            return Err(io::Error::other(
+                "control handler received a non-control route",
+            ));
         };
         let outcome = match self.require_local(&req) {
             Ok(()) => models::answer(route, req, self),

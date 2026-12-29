@@ -81,7 +81,9 @@ fn control_answers_during_generation_and_concurrent_inference_is_retryable() {
         std::thread::spawn(move || {
             // Start one inference and hold it in flight.
             let first = std::thread::spawn(move || wire::client(port, chat(port)));
-            entered_rx.recv().expect("the inference reached the backend");
+            entered_rx
+                .recv()
+                .expect("the inference reached the backend");
 
             // A control route answers while the inference is still in flight.
             let (status, _, listed) = wire::client(port, models(port));
@@ -108,7 +110,14 @@ fn control_answers_during_generation_and_concurrent_inference_is_retryable() {
 
             stop.store(true, Ordering::Relaxed);
             report
-                .send((control_status, listed_ok, second, over["error"]["code"].clone(), first_status, third))
+                .send((
+                    control_status,
+                    listed_ok,
+                    second,
+                    over["error"]["code"].clone(),
+                    first_status,
+                    third,
+                ))
                 .unwrap();
         })
     };
@@ -130,8 +139,7 @@ fn control_answers_during_generation_and_concurrent_inference_is_retryable() {
     .unwrap();
 
     orchestrator.join().unwrap();
-    let (control_status, listed_ok, second, code, first_status, third) =
-        report_rx.recv().unwrap();
+    let (control_status, listed_ok, second, code, first_status, third) = report_rx.recv().unwrap();
     assert_eq!(control_status, 200, "a listing answered during generation");
     assert!(listed_ok, "the listing advertises the served context");
     assert_eq!(second, 429, "concurrent inference is the retryable 429");

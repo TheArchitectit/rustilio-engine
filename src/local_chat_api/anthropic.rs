@@ -1,8 +1,8 @@
 // spec: qwen36-anthropic-local-messages-01
 //! Plain-text Anthropic Messages over the shared local chat transport.
 use super::{
-    ChatBackend, ChatMessage, EventWriter, JsonResponse, Request, ServeOutcome, Stop,
-    StreamAnswer, StreamFailure, drive_stream, error, failed, finish_reason, one_header, respond,
+    ChatBackend, ChatMessage, EventWriter, JsonResponse, Request, ServeOutcome, Stop, StreamAnswer,
+    StreamFailure, drive_stream, error, failed, finish_reason, one_header, respond,
     respond_with_id,
 };
 use serde::Deserialize;
@@ -321,9 +321,7 @@ pub(super) fn serve(
             }
         };
         let mut wire = MessagesStream::new(req, id, prompt_tokens, model);
-        let result = drive_stream(backend, &typed, max_tokens, |text| {
-            wire.content(text)
-        });
+        let result = drive_stream(backend, &typed, max_tokens, |text| wire.content(text));
         let outcome = wire.end(stamp, result);
         life.terminate(super::Terminal::from_outcome(&outcome));
         return outcome;
