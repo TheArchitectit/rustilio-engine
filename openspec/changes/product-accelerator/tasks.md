@@ -33,3 +33,11 @@ All tasks are proposed and unchecked; none has executed.
 - [ ] 4.1 Write the split plan: placement, peer-access assumptions, failure handling and a single-device rollback (the CPU oracle is the test-phase reference of record, never a product fallback).
 - [ ] 4.2 Record the split NOT_RUN with a named blocker, owner and expiry until single-device evidence exists.
 - [ ] 4.3 Keep the alternate kernel driver a separately approved track whose current same-cell PASS is required by every P5 qualification in addition to the stock controls (never replacing them), and keep the ~94 GB / 116.84 GB packs separate 2/5 admission rejects, not cells or P5 tasks; DeepSeek 116.84 GB requires an engram manifest and Ling 8.41 GB is a MoE isolation test, not beyond memory.
+
+## P5.2b — batched prefill for the served dense graph
+
+- [ ] Profile the current serve-qwen35 prefill: per-token CPU/GPU split, weight traffic and kernel launches; record baseline first-token latency at 0.5k, 1k and 2k prompt tokens.
+- [ ] Add a batched prefill path to the packed Qwen3.8 session that evaluates prompt positions in batched passes, keeping the token-at-a-time path as the parity reference.
+- [ ] Prove parity on a pinned prompt: identical greedy token stream, stops, EOS and finite teacher-forced logits within the tolerance declared before the run.
+- [ ] Wire serve-qwen35 to the batched path; measure first-token latency at the same prompt lengths and record the before/after scaling.
+- [ ] Record evidence rows and open gaps; no decode-throughput or output-quality claim beyond the measurements.
