@@ -16,7 +16,7 @@ The shared GGUF reader SHALL index the pinned MiniCPM5-15B-A2.5B pack with align
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| minicpm5-packed-moe-01 | NOT_RUN | `src/gguf.rs` | NOT_RUN - the pinned-index integration test needs the 9.1 GB external artifact; indexing correctness is asserted by the unit fixtures, and the real-range path stays gated until the artifact is present |
+| minicpm5-packed-moe-01 | PASS | `src/gguf.rs` | `tests/minicpm5.rs` (ignored real-range test) indexes the pinned pack and matches every probed descriptor (shape, kind, offset, extent) and the data offset against the independent reader; evidence `evidence/pt0022-real-ranges.md` |
 
 ### Requirement: Checked MiniCPM5 routed expert transform
 <!-- id: minicpm5-packed-moe-02 -->
@@ -34,4 +34,4 @@ The MiniCPM5 adapter SHALL require validated architecture, metadata, tensor kind
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| minicpm5-packed-moe-02 | NOT_RUN | `src/minicpm5.rs` | NOT_RUN - the real-range parity test needs the pinned 9.1 GB artifact; the routing, shape and finiteness checks are unit-tested with synthetic spans |
+| minicpm5-packed-moe-02 | PASS | `src/minicpm5.rs` | The same real-range test reproduces the reference selection, weights and output (max error 8.23e-7, tolerances 1e-3 atol / 1e-4 rtol) and refuses an unavailable payload; unit tests cover the bias selection, the tie order and the silu form; evidence `evidence/pt0022-real-ranges.md` |
