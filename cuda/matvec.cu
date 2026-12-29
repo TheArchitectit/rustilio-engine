@@ -51,25 +51,27 @@ extern "C" __global__ void matvec_q6k_q8k(
     const unsigned int row = blockIdx.x * blockDim.x + threadIdx.x;
     if (row >= rows) return;
     const unsigned int blocks = cols >> 8;
-    const unsigned int row_bytes = blocks * 210;
+    // Layout: (super-block, byte within the 210, row), so a warp's reads of
+    // one byte of one super-block are consecutive.
+    const unsigned long long rows_per_byte = rows;
     float total = 0.0f;
     for (unsigned int b = 0; b < blocks; ++b) {
         const unsigned char *block =
-            weights + (unsigned long long)row * row_bytes + b * 210;
-        const signed char *scales = (const signed char *)(block + 192);
+            weights + ((unsigned long long)b * 210) * rows_per_byte + row;
+        const signed char *scales = (const signed char *)(block + 192 * rows_per_byte);
         int sums[16];
 #pragma unroll
         for (int g = 0; g < 16; ++g) sums[g] = 0;
 #pragma unroll
         for (int half = 0; half < 2; ++half) {
-            const unsigned char *ql = block + half * 64;
-            const unsigned char *qh = block + 128 + half * 32;
+            const unsigned char *ql = block + (half * 64) * rows_per_byte;
+            const unsigned char *qh = block + (128 + half * 32) * rows_per_byte;
             const int base = half * 128;
 #pragma unroll
             for (int l = 0; l < 32; ++l) {
-                const int low = ql[l];
-                const int high = ql[l + 32];
-                const int bits = qh[l];
+                const int low = ql[(unsigned long long)l * rows_per_byte];
+                const int high = ql[(unsigned long long)(l + 32) * rows_per_byte];
+                const int bits = qh[(unsigned long long)l * rows_per_byte];
                 int i = base + l;
                 sums[i >> 4] += (((low & 0x0f) | ((bits & 3) << 4)) - 32) *
                                 (int)input_q8[b * 256 + i];
@@ -85,11 +87,13 @@ extern "C" __global__ void matvec_q6k_q8k(
             }
         }
         const unsigned short raw =
-            (unsigned short)(block[208] | (block[209] << 8));
+            (unsigned short)(block[208 * rows_per_byte] | (block[209 * rows_per_byte] << 8));
         const float d = half_to_float(raw) * input_scales[b];
         float sum = 0.0f;
 #pragma unroll
-        for (int g = 0; g < 16; ++g) sum += d * (float)scales[g] * (float)sums[g];
+        for (int g = 0; g < 16; ++g)
+            sum += d * (float)scales[(unsigned long long)g * rows_per_byte] *
+                   (float)sums[g];
         total += sum;
     }
     output[row] = total;

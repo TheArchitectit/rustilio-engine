@@ -363,6 +363,27 @@ impl PreparedMatvec for CudaWeights<'_> {
     }
 }
 
+/// Packed Q6_K rows rearranged from row-major to `(block byte, row)` so that
+/// consecutive threads in a warp read consecutive addresses.
+fn transpose_packed(rows: u32, packed: &[u8]) -> Vec<u8> {
+    let rows = rows as usize;
+    let row_bytes = packed.len() / rows;
+    let mut out = vec![0u8; packed.len()];
+    const TILE: usize = 64;
+    for k0 in (0..row_bytes).step_by(TILE) {
+        for r0 in (0..rows).step_by(TILE) {
+            let k1 = (k0 + TILE).min(row_bytes);
+            let r1 = (r0 + TILE).min(rows);
+            for r in r0..r1 {
+                for k in k0..k1 {
+                    out[k * rows + r] = packed[r * row_bytes + k];
+                }
+            }
+        }
+    }
+    out
+}
+
 struct CudaPacked<'a> {
     backend: &'a Cuda,
     data: CudaSlice<u8>,
@@ -388,6 +409,24 @@ impl Backend for Cuda {
         true
     }
 
+    /// The ad-hoc span path uploads the same transposed layout and reduces on
+    /// the device, so an unplanned Q6_K projection never falls back to a host
+    /// decode while the capability claims device support.
+    fn matvec_q6k_q8k(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        crate::gguf::packed_blocks(cols, packed.len())?;
+        let data = self
+            .stream
+            .clone_htod(&transpose_packed(rows, packed))
+            .map_err(cuda_error("weight transfer"))?;
+        self.apply_packed(&data, rows, cols, input)
+    }
+
     fn prepare_packed<'a>(
         &'a self,
         rows: u32,
@@ -397,7 +436,7 @@ impl Backend for Cuda {
         crate::gguf::packed_blocks(cols, packed.len())?;
         let data = self
             .stream
-            .clone_htod(packed)
+            .clone_htod(&transpose_packed(rows, packed))
             .map_err(cuda_error("weight transfer"))?;
         self.stream
             .synchronize()
