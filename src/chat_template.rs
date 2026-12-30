@@ -3,7 +3,8 @@
 use crate::{
     Error, Result, Token,
     gguf::{Index, Metadata},
-    qwen_tokenizer::{CONTROL_IDS as RESERVED, QwenTokenizer},
+    qwen_tokenizer::QwenTokenizer,
+    qwen_vocab::CONTROL_IDS as RESERVED,
 };
 use sha2::{Digest, Sha256};
 

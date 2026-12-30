@@ -10,7 +10,7 @@ use crate::{
     cuda::Cuda,
     gguf::{Index, MAX_HEADER_BYTES},
     packed_generate::FileBackedQwen35,
-    qwen_tokenizer::TEXT_IDS,
+    qwen_vocab::TEXT_IDS,
     residency::{RangeCache, TierPlan},
 };
 use std::cell::RefCell;

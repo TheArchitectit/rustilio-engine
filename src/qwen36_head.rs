@@ -6,11 +6,11 @@ use crate::{
     Cpu, Error, Result, Token,
     gguf::{Index, TensorSpan},
     greedy_id,
+    qwen_vocab::QWEN_VOCAB,
     qwen36_block::{BaseDecoderOutput, BaseDecoderSession},
 };
 
 const HIDDEN_WIDTH: usize = 2048;
-pub const QWEN36_VOCAB: u32 = 248_320;
 const ROW_TILE: u32 = 512;
 
 pub struct PreparedLmHead<'a> {
@@ -36,7 +36,7 @@ impl<'a> PreparedLmHead<'a> {
         let span = index
             .tensors
             .get("output.weight")
-            .filter(|t| t.shape() == [HIDDEN_WIDTH as u64, u64::from(QWEN36_VOCAB)])
+            .filter(|t| t.shape() == [HIDDEN_WIDTH as u64, u64::from(QWEN_VOCAB)])
             .ok_or(Error::Shape(
                 "Qwen3.6 untied output matrix missing or wrong shape",
             ))?;
@@ -45,7 +45,7 @@ impl<'a> PreparedLmHead<'a> {
 
     pub fn score(&self, source: &mut (impl Read + Seek), hidden: &[f32]) -> Result<VocabOutput> {
         let logits = self.logits(source, hidden)?;
-        let greedy = greedy_id(&logits, QWEN36_VOCAB)?;
+        let greedy = greedy_id(&logits, QWEN_VOCAB)?;
         Ok(VocabOutput { logits, greedy })
     }
 
@@ -55,9 +55,9 @@ impl<'a> PreparedLmHead<'a> {
                 "Qwen3.6 head requires one finite terminal hidden row",
             ));
         }
-        let mut logits = Vec::with_capacity(QWEN36_VOCAB as usize);
-        for first in (0..QWEN36_VOCAB).step_by(ROW_TILE as usize) {
-            let count = (QWEN36_VOCAB - first).min(ROW_TILE);
+        let mut logits = Vec::with_capacity(QWEN_VOCAB as usize);
+        for first in (0..QWEN_VOCAB).step_by(ROW_TILE as usize) {
+            let count = (QWEN_VOCAB - first).min(ROW_TILE);
             let scores = self
                 .span
                 .read_rows(source, u64::from(first), count)?

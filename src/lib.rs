@@ -67,6 +67,8 @@ pub mod qwen36_memory;
 pub mod qwen36_operators;
 #[cfg(feature = "qwen-tokenizer")]
 pub mod qwen_tokenizer;
+#[cfg(feature = "gguf")]
+pub mod qwen_vocab;
 pub mod residency;
 pub mod shard_manifest;
 #[cfg(feature = "smollm2")]

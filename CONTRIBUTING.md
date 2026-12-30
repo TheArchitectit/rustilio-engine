@@ -64,16 +64,17 @@ must state its scope:
   file to add yours, you are building cross-model code: move it to a
   model-neutral module and parameterize the model-specific parts.
 
-Known debt against this rule (recorded 2026-12-30): `src/packed_decoder.rs`,
-`src/packed_generate.rs` and `src/packed_operators.rs` hold Qwen3.8-2B-only
-code under model-neutral names; `src/qwen_tokenizer.rs` (family) still imports
-`qwen36_head::QWEN36_VOCAB` and holds the family artifact pin and row map;
-`src/chat_template.rs` holds two models' template pins and token ids; and
-`src/local_chat_api/settings.rs` reaches a model limit through
-`packed_operators::MAX_TEXT_POSITIONS`. They move to the owning model or
-family module when next touched; a validated fix series (a `qwen_vocab`
-family module, dialect-owned chat identity, and the `qwen38_*` adapter
-rename) is prepared and lands as its own change.
+Known debt against this rule (recorded 2026-12-30, amended the same day when the
+`qwen_vocab` family module landed): `src/packed_decoder.rs`,
+`src/packed_generate.rs` and `src/packed_operators.rs` hold Qwen3.8-2B-only code
+under model-neutral names; `src/chat_template.rs` holds two models' template pins
+and token ids; and `src/local_chat_api/settings.rs` reaches a model limit through
+`packed_operators::MAX_TEXT_POSITIONS`. They move to the owning model or family
+module when next touched; a validated fix series (dialect-owned chat identity and
+the `qwen38_*` adapter rename) is prepared and lands as its own change. The
+family vocabulary debt this list used to carry is paid: `src/qwen_vocab.rs` owns
+the vocabulary size, the tokenizer artifact pin and the content/control row map,
+and `src/qwen_tokenizer.rs` binds that map and imports nothing from an adapter.
 
 ## The method: OpenSpec first
 

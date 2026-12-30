@@ -1201,9 +1201,8 @@ struct HeadProof {
 #[ignore = "requires strict full packed vocabulary ranges and the exact official Qwen3.6 tokenizer"]
 fn real_qwen36_language_head_matches_independent_vocabulary() {
     use rustilio_engine::{
-        qwen_tokenizer::QwenTokenizer,
-        qwen36_block::PreparedBaseDecoder,
-        qwen36_head::{PreparedLmHead, QWEN36_VOCAB},
+        qwen_tokenizer::QwenTokenizer, qwen_vocab::QWEN_VOCAB, qwen36_block::PreparedBaseDecoder,
+        qwen36_head::PreparedLmHead,
     };
     let root = std::env::var_os("RUSTILIO_Q36_HEAD_PROOF").expect("vocabulary proof folder");
     let root = Path::new(&root);
@@ -1299,7 +1298,7 @@ fn real_qwen36_language_head_matches_independent_vocabulary() {
             tokenizer.decode(&[got.vocab.greedy]).unwrap(),
             head.decoded[t]
         );
-        let mut order: Vec<_> = (0..QWEN36_VOCAB).collect();
+        let mut order: Vec<_> = (0..QWEN_VOCAB).collect();
         order.sort_unstable_by(|&a, &b| {
             got.vocab.logits[b as usize]
                 .partial_cmp(&got.vocab.logits[a as usize])
@@ -1310,7 +1309,7 @@ fn real_qwen36_language_head_matches_independent_vocabulary() {
         let e = check_parity(&head.logits[t], &got.vocab.logits, 5e-4, 5e-5).unwrap();
         integrated_max = integrated_max.max(e);
         eprintln!(
-            "Qwen3.6 raw prefix position {t}: {QWEN36_VOCAB} logits, max_abs={e:.8e}, greedy={} {:?}, winner gap={:.8e}",
+            "Qwen3.6 raw prefix position {t}: {QWEN_VOCAB} logits, max_abs={e:.8e}, greedy={} {:?}, winner gap={:.8e}",
             got.vocab.greedy, head.decoded[t], head.gaps[t]
         );
     }
@@ -1331,7 +1330,7 @@ mod qwen36_generation {
     use super::*;
     use rustilio_engine::{
         ModelSession, PreparedModel, Stop, greedy_id, qwen_tokenizer::QwenTokenizer,
-        qwen36_generate::FileBackedQwen36, qwen36_head::QWEN36_VOCAB,
+        qwen_vocab::QWEN_VOCAB, qwen36_generate::FileBackedQwen36,
     };
     use sha2::{Digest, Sha256};
     use std::{cell::Cell, rc::Rc};
@@ -1564,7 +1563,7 @@ mod qwen36_generation {
         assert_eq!(oracle.logits.len(), 3);
         let mut max = 0.0f32;
         for (i, got) in [first, second, third].iter().enumerate() {
-            assert_eq!(greedy_id(got, QWEN36_VOCAB).unwrap(), oracle.tokens[i]);
+            assert_eq!(greedy_id(got, QWEN_VOCAB).unwrap(), oracle.tokens[i]);
             let e = check_parity(&oracle.logits[i], got, 5e-4, 5e-5).unwrap();
             max = max.max(e);
             assert!(oracle.gaps[i] > 0.02);
@@ -1650,8 +1649,8 @@ mod qwen36_generation {
             let mut session = model.start_session().unwrap();
             let got = session.prefill(&prompt.ids).unwrap();
             assert_eq!(session.positions(), Some(vec![11; 40]));
-            assert_eq!(greedy_id(&got, QWEN36_VOCAB).unwrap(), oracle.winner);
-            let mut ranked: Vec<_> = (0..QWEN36_VOCAB).collect();
+            assert_eq!(greedy_id(&got, QWEN_VOCAB).unwrap(), oracle.winner);
+            let mut ranked: Vec<_> = (0..QWEN_VOCAB).collect();
             ranked.sort_unstable_by(|&a, &b| {
                 got[b as usize]
                     .partial_cmp(&got[a as usize])
@@ -1830,9 +1829,9 @@ mod qwen36_generation {
                 let mut max = 0.0_f32;
                 for (i, want) in oracle.predictions.iter().enumerate() {
                     assert_eq!(state.positions(), Some(vec![prompt.ids.len() + i; 40]));
-                    let winner = greedy_id(&current, QWEN36_VOCAB).unwrap();
+                    let winner = greedy_id(&current, QWEN_VOCAB).unwrap();
                     assert_eq!(winner, want.winner);
-                    let mut ordered: Vec<_> = (0..QWEN36_VOCAB).collect();
+                    let mut ordered: Vec<_> = (0..QWEN_VOCAB).collect();
                     ordered.sort_unstable_by(|&a, &b| {
                         current[b as usize]
                             .partial_cmp(&current[a as usize])
@@ -1844,7 +1843,7 @@ mod qwen36_generation {
                     max = max.max(error);
                     assert!(want.gap > 1e-4);
                     eprintln!(
-                        "Chat step {i}: {QWEN36_VOCAB} logits, max_abs={error:.8e}, winner={winner}, gap={:.8e}",
+                        "Chat step {i}: {QWEN_VOCAB} logits, max_abs={error:.8e}, winner={winner}, gap={:.8e}",
                         want.gap
                     );
                     if i + 1 < oracle.predictions.len() {
@@ -1854,7 +1853,7 @@ mod qwen36_generation {
                 }
                 eprintln!(
                     "Chat feedback: {} total logits, max_abs={max:.8e}, {} exact spans",
-                    oracle.predictions.len() * QWEN36_VOCAB as usize,
+                    oracle.predictions.len() * QWEN_VOCAB as usize,
                     covered.len()
                 );
             }
@@ -1995,8 +1994,8 @@ mod qwen36_generation {
             let mut session = model.start_session().unwrap();
             let got = session.prefill(&prompt.ids).unwrap();
             assert_eq!(session.positions(), Some(vec![13; 40]));
-            assert_eq!(greedy_id(&got, QWEN36_VOCAB).unwrap(), oracle.winner);
-            let mut top: Vec<_> = (0..QWEN36_VOCAB).collect();
+            assert_eq!(greedy_id(&got, QWEN_VOCAB).unwrap(), oracle.winner);
+            let mut top: Vec<_> = (0..QWEN_VOCAB).collect();
             top.sort_unstable_by(|&a, &b| {
                 got[b as usize]
                     .partial_cmp(&got[a as usize])
@@ -2157,15 +2156,15 @@ mod qwen36_generation {
                     .unwrap();
             let mut session = model.start_session().unwrap();
             let initial = session.prefill(&prompt.ids).unwrap();
-            let first_token = greedy_id(&initial, QWEN36_VOCAB).unwrap();
+            let first_token = greedy_id(&initial, QWEN_VOCAB).unwrap();
             assert_eq!(first_token, first.winner);
             assert_eq!(first_token, oracle.tokens[0]);
             assert_eq!(session.positions(), Some(vec![13; 40]));
             let continued = session.decode(first_token).unwrap();
             assert_eq!(session.positions(), Some(vec![14; 40]));
             for (i, expected, actual) in [(1, &first, &initial), (2, answer, &continued)] {
-                assert_eq!(greedy_id(actual, QWEN36_VOCAB).unwrap(), expected.winner);
-                let mut top: Vec<_> = (0..QWEN36_VOCAB).collect();
+                assert_eq!(greedy_id(actual, QWEN_VOCAB).unwrap(), expected.winner);
+                let mut top: Vec<_> = (0..QWEN_VOCAB).collect();
                 top.sort_unstable_by(|&a, &b| {
                     actual[b as usize]
                         .total_cmp(&actual[a as usize])

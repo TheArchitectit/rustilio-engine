@@ -198,7 +198,7 @@ fn verified_pack_rejects_wrong_digest_and_later_rewrites() {
 fn every_control_marker_reencodes_to_its_own_id() {
     let path = std::env::var("RUSTILIO_QWEN36_TOKENIZER").unwrap();
     let tokenizer = QwenTokenizer::load(std::path::Path::new(&path)).unwrap();
-    for (id, marker) in crate::qwen_tokenizer::CONTROL_IDS.zip(tokenizer.control_tokens()) {
+    for (id, marker) in crate::qwen_vocab::CONTROL_IDS.zip(tokenizer.control_tokens()) {
         let enc = tokenizer.encode(&marker).unwrap();
         assert_eq!(enc, [id], "marker {marker:?}");
     }

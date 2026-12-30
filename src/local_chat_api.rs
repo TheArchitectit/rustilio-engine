@@ -3,7 +3,8 @@
 use crate::{
     Error, PreparedModel, Stop, Token,
     chat_template::{ChatMessage, ChatOptions, ChatPrompt},
-    qwen_tokenizer::{QwenTokenizer, TEXT_IDS},
+    qwen_tokenizer::QwenTokenizer,
+    qwen_vocab::TEXT_IDS,
     qwen36_generate::FileBackedQwen36,
 };
 use serde::Deserialize;

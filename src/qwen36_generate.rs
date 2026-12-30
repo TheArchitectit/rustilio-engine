@@ -7,8 +7,9 @@ use crate::{
     chat_template::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, ChatPrompt, ChatTemplate},
     gguf::{Index, Metadata},
     qwen_tokenizer::QwenTokenizer,
+    qwen_vocab::QWEN_VOCAB,
     qwen36_block::{BaseDecoderSession, PreparedBaseDecoder},
-    qwen36_head::{PreparedLmHead, QWEN36_VOCAB},
+    qwen36_head::PreparedLmHead,
 };
 
 pub struct FileBackedQwen36<'i, F> {
@@ -47,7 +48,7 @@ where
             ));
         }
         let eos = match index.metadata.get("tokenizer.ggml.eos_token_id") {
-            Some(Metadata::U32(id)) if *id < QWEN36_VOCAB => *id,
+            Some(Metadata::U32(id)) if *id < QWEN_VOCAB => *id,
             _ => {
                 return Err(Error::Shape(
                     "Qwen3.6 packed source has no valid primary EOS",
@@ -60,7 +61,7 @@ where
             decoder,
             head,
             spec: ModelSpec {
-                vocab: QWEN36_VOCAB,
+                vocab: QWEN_VOCAB,
                 eos,
                 max_context,
             },
@@ -187,7 +188,7 @@ impl<R: Read + Seek> ModelSession for Qwen36GenerationSession<'_, '_, R> {
         if self.accepted.is_some()
             || prompt.is_empty()
             || prompt.len() > self.limit
-            || prompt.iter().any(|&t| t >= QWEN36_VOCAB)
+            || prompt.iter().any(|&t| t >= QWEN_VOCAB)
         {
             return Err(Error::Request(
                 "invalid Qwen3.6 prefill phase, shape or token",
