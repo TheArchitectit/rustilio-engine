@@ -100,6 +100,8 @@ pub struct Cuda {
     stream: Arc<CudaStream>,
     matvec: CudaFunction,
     matvec_q6k: CudaFunction,
+    matvec_batch: CudaFunction,
+    matvec_q6k_batch: CudaFunction,
     relu: CudaFunction,
     add_input: CudaFunction,
     description: String,
@@ -170,6 +172,8 @@ impl Cuda {
         };
         let matvec = load("matvec_f32")?;
         let matvec_q6k = load("matvec_q6k_q8k")?;
+        let matvec_batch = load("matvec_f32_batch")?;
+        let matvec_q6k_batch = load("matvec_q6k_q8k_batch")?;
         let relu = load("relu_f32")?;
         let add_input = load("add_input_f32")?;
         let stream = ctx.new_stream().map_err(cuda_error("stream creation"))?;
@@ -177,6 +181,8 @@ impl Cuda {
             stream,
             matvec,
             matvec_q6k,
+            matvec_batch,
+            matvec_q6k_batch,
             relu,
             add_input,
             description: describe_device(
@@ -373,6 +379,10 @@ impl PreparedMatvec for CudaWeights<'_> {
 }
 
 impl Backend for Cuda {
+    fn prepares_packed_q6k(&self) -> bool {
+        true
+    }
+
     /// The kernel `matvec_q6k_q8k` is compiled into this backend, so Q6_K
     /// spans reduce on the device instead of decoding to F32 per call.
     fn supports_q6k_q8k(&self) -> bool {
@@ -422,6 +432,145 @@ impl Backend for Cuda {
     fn matvec(&self, weights: Matrix<'_>, input: &[f32]) -> Result<Vec<f32>> {
         weights.check_input(input)?;
         self.prepare_matvec(weights)?.apply(input)
+    }
+
+    /// One launch for the whole batch: the weight tile and all position
+    /// activations cross PCIe once, and one thread per (position, row) reduces
+    /// against the resident weights.
+    fn matvec_batch(&self, weights: Matrix<'_>, inputs: &[&[f32]]) -> Result<Vec<Vec<f32>>> {
+        for input in inputs {
+            weights.check_input(input)?;
+        }
+        let rows = weights.rows();
+        let cols = weights.cols();
+        if inputs.is_empty() {
+            return Ok(Vec::new());
+        }
+        let batch = u32::try_from(inputs.len())
+            .map_err(|_| Error::Request("batch exceeds the CUDA grid"))?;
+        let flat: Vec<f32> = inputs
+            .iter()
+            .flat_map(|input| input.iter().copied())
+            .collect();
+        let weights_dev = self
+            .stream
+            .clone_htod(weights.data())
+            .map_err(cuda_error("weight transfer"))?;
+        let inputs_dev = self
+            .stream
+            .clone_htod(&flat)
+            .map_err(cuda_error("input transfer"))?;
+        let mut output_dev = self
+            .stream
+            .alloc_zeros::<f32>(rows as usize * inputs.len())
+            .map_err(cuda_error("output allocation"))?;
+        let mut args = self.stream.launch_builder(&self.matvec_batch);
+        args.arg(&mut output_dev)
+            .arg(&weights_dev)
+            .arg(&inputs_dev)
+            .arg(&rows)
+            .arg(&cols)
+            .arg(&batch);
+        let config = LaunchConfig {
+            grid_dim: (rows.div_ceil(BLOCK_ROWS), batch, 1),
+            block_dim: (BLOCK_ROWS, 1, 1),
+            shared_mem_bytes: 0,
+        };
+        // SAFETY: buffers match the checked matrix shape, one thread owns one
+        // (position, row) output, and the grid covers exactly the batch.
+        unsafe { args.launch(config) }.map_err(cuda_error("batched matvec launch"))?;
+        let mut output = vec![0.0_f32; rows as usize * inputs.len()];
+        self.stream
+            .memcpy_dtoh(&output_dev, &mut output)
+            .map_err(cuda_error("output transfer"))?;
+        self.stream
+            .synchronize()
+            .map_err(cuda_error("stream synchronization"))?;
+        Ok(output
+            .chunks_exact(rows as usize)
+            .map(|row| row.to_vec())
+            .collect())
+    }
+
+    /// Q6_K weights and all position activations upload once; one launch
+    /// covers the whole prompt chunk.
+    fn matvec_q6k_q8k_batch(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        inputs: &[&[f32]],
+    ) -> Result<Vec<Vec<f32>>> {
+        let blocks = crate::gguf::packed_blocks(rows, cols, packed.len())?;
+        if inputs.is_empty() {
+            return Ok(Vec::new());
+        }
+        let batch = u32::try_from(inputs.len())
+            .map_err(|_| Error::Request("batch exceeds the CUDA grid"))?;
+        let mut q8 = Vec::with_capacity(cols as usize * inputs.len());
+        let mut scales = Vec::with_capacity(blocks * inputs.len());
+        for input in inputs {
+            if input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
+                return Err(Error::Shape(
+                    "Q6_K projection requires finite declared inputs",
+                ));
+            }
+            for chunk in input.as_chunks::<256>().0 {
+                let (scale, values) = crate::gguf::quantize_q8k(chunk);
+                scales.push(scale);
+                q8.extend(values);
+            }
+        }
+        let data = self
+            .stream
+            .clone_htod(&transpose_packed(rows, packed))
+            .map_err(cuda_error("weight transfer"))?;
+        let q8_dev = self
+            .stream
+            .clone_htod(&q8)
+            .map_err(cuda_error("input transfer"))?;
+        let scales_dev = self
+            .stream
+            .clone_htod(&scales)
+            .map_err(cuda_error("scale transfer"))?;
+        let mut output_dev = self
+            .stream
+            .alloc_zeros::<f32>(rows as usize * inputs.len())
+            .map_err(cuda_error("output allocation"))?;
+        let chunks = blocks.min(32) as u32;
+        let mut args = self.stream.launch_builder(&self.matvec_q6k_batch);
+        args.arg(&mut output_dev)
+            .arg(&data)
+            .arg(&q8_dev)
+            .arg(&scales_dev)
+            .arg(&rows)
+            .arg(&cols)
+            .arg(&chunks)
+            .arg(&batch);
+        let config = LaunchConfig {
+            grid_dim: (rows.div_ceil(BLOCK_ROWS), chunks, batch),
+            block_dim: (BLOCK_ROWS, 1, 1),
+            shared_mem_bytes: 0,
+        };
+        // SAFETY: the packed length was checked against the shape, every
+        // activation plane covers all columns, one thread owns one
+        // (position, row) output and the zeroed output receives one atomic add
+        // per grid.y slice.
+        unsafe { args.launch(config) }.map_err(cuda_error("batched Q6_K launch"))?;
+        let mut output = vec![0.0_f32; rows as usize * inputs.len()];
+        self.stream
+            .memcpy_dtoh(&output_dev, &mut output)
+            .map_err(cuda_error("output transfer"))?;
+        self.stream
+            .synchronize()
+            .map_err(cuda_error("stream synchronization"))?;
+        if output.iter().any(|x| !x.is_finite()) {
+            return Err(Error::InvalidLogits);
+        }
+        Ok(output
+            .chunks_exact(rows as usize)
+            .map(|row| row.to_vec())
+            .collect())
     }
 
     fn prepare_matvec<'a>(&'a self, weights: Matrix<'_>) -> Result<Box<dyn PreparedMatvec + 'a>> {

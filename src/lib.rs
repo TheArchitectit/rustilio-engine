@@ -142,9 +142,21 @@ impl<'a> Matrix<'a> {
 pub trait Backend {
     fn matvec(&self, weights: Matrix<'_>, input: &[f32]) -> Result<Vec<f32>>;
 
+    /// Apply one weight matrix to several input vectors. A backend that
+    /// uploads weights overrides this to transfer them once for the whole
+    /// batch; the default reuses `matvec`.
+    fn matvec_batch(&self, weights: Matrix<'_>, inputs: &[&[f32]]) -> Result<Vec<Vec<f32>>> {
+        inputs.iter().map(|x| self.matvec(weights, x)).collect()
+    }
+
     /// Whether this backend can consume GGML Q6_K rows with Q8_K activations.
     /// Unsupported backends retain their explicit FP32 projection path.
     fn supports_q6k_q8k(&self) -> bool {
+        false
+    }
+
+    /// Whether preparation can retain Q6_K weights, distinct from per-call support.
+    fn prepares_packed_q6k(&self) -> bool {
         false
     }
 
@@ -159,6 +171,21 @@ pub trait Backend {
         Err(Error::Backend(
             "backend has no Q6_K x Q8_K projection".into(),
         ))
+    }
+
+    /// Batched Q6_K x Q8_K projection; same one-upload contract as
+    /// `matvec_batch` for backends that transfer weights.
+    fn matvec_q6k_q8k_batch(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        inputs: &[&[f32]],
+    ) -> Result<Vec<Vec<f32>>> {
+        inputs
+            .iter()
+            .map(|x| self.matvec_q6k_q8k(rows, cols, packed, x))
+            .collect()
     }
 
     /// Whether this backend scales an input element-wise by a stored `F32`
@@ -463,32 +490,47 @@ fn generate_with<'a, E: From<Error>>(
         });
     }
     let mut session = open()?;
-    for step in 0..max_new {
-        if tokens.len() == spec.max_context - prompt.len() {
-            return Ok(Generation {
-                tokens,
-                stop: Stop::ContextLimit,
-            });
+    let started = std::time::Instant::now();
+    let mut prefill_ms = None;
+    let outcome = 'generation: {
+        for step in 0..max_new {
+            if tokens.len() == spec.max_context - prompt.len() {
+                break 'generation Generation {
+                    tokens,
+                    stop: Stop::ContextLimit,
+                };
+            }
+            let logits = if step == 0 {
+                let prefill_started = std::time::Instant::now();
+                let logits = session.prefill(prompt)?;
+                prefill_ms = Some(prefill_started.elapsed().as_millis());
+                logits
+            } else {
+                session.decode(tokens[step - 1])?
+            };
+            let best = greedy_id(&logits, spec.vocab)?;
+            if best == spec.eos || additional_stops.contains(&best) {
+                break 'generation Generation {
+                    tokens,
+                    stop: Stop::Eos,
+                };
+            }
+            tokens.push(best);
+            observe(best)?;
         }
-        let logits = if step == 0 {
-            session.prefill(prompt)?
-        } else {
-            session.decode(tokens[step - 1])?
-        };
-        let best = greedy_id(&logits, spec.vocab)?;
-        if best == spec.eos || additional_stops.contains(&best) {
-            return Ok(Generation {
-                tokens,
-                stop: Stop::Eos,
-            });
+        Generation {
+            tokens,
+            stop: Stop::TokenLimit,
         }
-        tokens.push(best);
-        observe(best)?;
-    }
-    Ok(Generation {
-        tokens,
-        stop: Stop::TokenLimit,
-    })
+    };
+    eprintln!(
+        "inference: prompt_tokens={} generated_tokens={} prefill_ms={} total_ms={}",
+        prompt.len(),
+        outcome.tokens.len(),
+        prefill_ms.unwrap_or(0),
+        started.elapsed().as_millis()
+    );
+    Ok(outcome)
 }
 
 /// Check the complete vocabulary and use the same deterministic greedy rule

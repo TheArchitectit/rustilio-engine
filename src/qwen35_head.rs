@@ -63,7 +63,8 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
         source: &mut (impl Read + Seek),
     ) -> Result<Self> {
         let mut head = Self::bind(index, backend)?;
-        if head.span.kind() == crate::gguf::Kind::Q6K && head.backend.supports_q6k_q8k() {
+        // spec: product-accelerator-18
+        if head.span.kind() == crate::gguf::Kind::Q6K && head.backend.prepares_packed_q6k() {
             let mut packed = Vec::new();
             for first in (0..QWEN35_VOCAB).step_by(ROW_TILE as usize) {
                 let count = (QWEN35_VOCAB - first).min(ROW_TILE);

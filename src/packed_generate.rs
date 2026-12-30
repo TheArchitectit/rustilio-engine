@@ -197,10 +197,8 @@ impl<R: Read + Seek> Qwen35GenerationSession<'_, '_, '_, R> {
     pub fn kv_at(&self, layer: usize, pos: usize) -> Option<(Vec<f32>, Vec<f32>)> {
         self.accepted.as_ref()?.kv_at(layer, pos)
     }
-}
 
-impl<R: Read + Seek> ModelSession for Qwen35GenerationSession<'_, '_, '_, R> {
-    fn prefill(&mut self, prompt: &[Token]) -> Result<Vec<f32>> {
+    fn prefill_logits(&mut self, prompt: &[Token], batched: bool) -> Result<Vec<f32>> {
         if self.accepted.is_some()
             || prompt.is_empty()
             || prompt.len() > self.limit
@@ -214,14 +212,40 @@ impl<R: Read + Seek> ModelSession for Qwen35GenerationSession<'_, '_, '_, R> {
             .split_last()
             .ok_or(Error::Request("empty Qwen3.8 prompt"))?;
         let mut candidate = self.decoder.start(self.limit)?;
-        for &id in prefix {
-            candidate.step_token(&mut self.source, id)?;
+        if batched {
+            if !prefix.is_empty() {
+                candidate.prefill_batch(&mut self.source, prefix)?;
+            }
+        } else {
+            for &id in prefix {
+                candidate.step_token(&mut self.source, id)?;
+            }
         }
         let logits = self
             .head
             .step_logits(&mut candidate, &mut self.source, last)?;
         self.accepted = Some(candidate);
         Ok(logits)
+    }
+
+    /// Token-at-a-time prompt prefill. This is the parity reference for the
+    /// batched path; its per-token full forward is the behaviour under test.
+    pub fn prefill_reference(&mut self, prompt: &[Token]) -> Result<Vec<f32>> {
+        self.prefill_logits(prompt, false)
+    }
+
+    // spec: product-accelerator-18
+    /// Batched-prompt prefill: the base decoder and its projections stream each
+    /// weight tile once per prompt block rather than once per token, while the
+    /// per-layer state still advances one position at a time.
+    pub fn prefill_batched(&mut self, prompt: &[Token]) -> Result<Vec<f32>> {
+        self.prefill_logits(prompt, true)
+    }
+}
+
+impl<R: Read + Seek> ModelSession for Qwen35GenerationSession<'_, '_, '_, R> {
+    fn prefill(&mut self, prompt: &[Token]) -> Result<Vec<f32>> {
+        self.prefill_batched(prompt)
     }
 
     fn decode(&mut self, token: Token) -> Result<Vec<f32>> {

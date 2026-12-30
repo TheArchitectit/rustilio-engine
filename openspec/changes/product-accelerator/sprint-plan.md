@@ -36,11 +36,18 @@ it, and run `--expect <run-start-sha>` before every qualification, evidence writ
 and handoff. Drift invalidates current claims: refresh and repeat the affected
 review or qualification; exact-SHA historical citations only. There is no fixed
 pin or once-only review exception. D-4/D-5/D-LI-05/07 and the HOLD for official
-gates are unchanged. All device work, including the lane, is single-GPU VFIO-only
-on approved dedicated hardware with the GPU plan's safety and recovery
-authority; bare-metal device work is forbidden. G4 and other CPU, documentation
+gates are unchanged. Section 13 of the owner decisions supersedes the guest
+requirement: approved device work is single-GPU bare metal with integrated
+display and the GPU plan's safety and recovery authority. No guest or container. G4 and other CPU, documentation
 or offline work never wait on hardware. Upstream publication always requires
 explicit user approval.
+
+## SL-0025 / PT-0026 — served dense prefill
+
+Follow [the prefill work sequence](sprints/02-accelerated-inference.md#served-dense-prefill-pt-0026).
+This is not the split-plan partition. Offline work may proceed independently;
+model and device measurements remain on HOLD. The executor for any future
+approved run is governed by product-evidence/decisions.md section 13.
 
 ## Roles and gates
 

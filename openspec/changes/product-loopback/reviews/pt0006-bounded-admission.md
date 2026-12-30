@@ -1,6 +1,6 @@
 # PT-0006 review — bounded admission and explicit exposure (P2.2b/P2.2c, SL-0008)
 
-**Submission reviewed:** `21cb51c706eadadbd5c94b5b8f0b4e609fd44f01` (single commit on `~/wt-p6`, parent `4230728`).
+**Submission reviewed:** `21cb51c706eadadbd5c94b5b8f0b4e609fd44f01` (single commit on `~/wt-p6`, parent `4230728584cd9253c04f2f9fcf26112bef4ab47c`).
 **Verdict:** CHANGES REQUESTED (5 findings: 1 high, 2 medium, 2 low)
 **Reviewer independence:** reviewer was not the partition holder and did not edit the tree.
 

@@ -148,6 +148,14 @@ The served dense graph SHALL evaluate prompt tokens in batched passes rather tha
 - **WHEN** the batched prefill and the token-at-a-time reference run the same pinned prompt
 - **THEN** both produce the declared greedy token stream, stops and EOS, and finite teacher-forced logits within the predeclared tolerance; any mismatch is FAIL
 
+#### Scenario: Single-token control
+- **WHEN** the prompt contains only the separately scored last token
+- **THEN** the gate checks repeatability without a batched prefix and records any mismatch as FAIL without attributing it to a batch kernel
+
+#### Scenario: Incomplete comparison
+- **WHEN** either path fails parity, a required length is absent or source verification fails
+- **THEN** the original result is retained and no comparative speed claim is accepted
+
 #### Scenario: Measured scaling
 - **WHEN** first-token latency is measured at 0.5k, 1k and 2k prompt tokens before and after the batched path
 - **THEN** the before/after scaling is recorded with the exact commands, and no throughput or quality claim goes beyond the measurement
@@ -160,4 +168,4 @@ The served dense graph SHALL evaluate prompt tokens in batched passes rather tha
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-18 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0026; the batched prefill, its parity proof and the measured before/after scaling land through that partition |
+| product-accelerator-18 | NOT_RUN | Batched prefill is implemented in the packed Qwen3.8 session: the projection, gated-delta and attention operators reduce each weight tile once per prompt block and the session prefill routes through the batched path, keeping the token-at-a-time path as the reference. | NOT_RUN - the parity test, including a case that cycles the pinned prompt past the prefill chunk, and the first-token scaling harness are written and the tolerance is declared before the run, but the lead has not compiled or executed them on the pinned artifact, and the before/after first-token latency measurement at 0.5k, 1k and 2k is unrun. |

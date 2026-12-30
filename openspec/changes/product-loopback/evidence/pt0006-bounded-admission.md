@@ -57,3 +57,17 @@ with the new IPv6 prefix test.
   admission gate is proven by direct `admit` calls.
 - `capacity_contention` (429) is exercised by code inspection only; no test forces two tiers to
   contend because the serial demand commits to one tier.
+
+## Record notes
+
+- **Frozen spec binding, disclosed.** `openspec/slices/requirement-tasks.jsonl`
+  binds the `request-lifecycle` spec at `spec_sha256`
+  `f9dbcb53597464c426f160c0774644052e72df5eb0970b70a17746e7f22e0702`, recorded
+  at PT-0005 registration. The current spec hashes
+  `45f4b35906de66db224a8ea2c077898971c840d0326de4f3bc9dd7e22bc5b5ad`. The pin
+  is intentionally frozen (no gate enforces it) and the slices index is not
+  edited by this record; this disclosure was added at the accept-time audit
+  (2026-12-30).
+- **Abbreviated parent SHA expanded.** The review record's submission line
+  names the parent by its full value; the earlier abbreviation is corrected at
+  the same audit.
