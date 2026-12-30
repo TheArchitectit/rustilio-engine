@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-29T23:53:42Z",
+ "generated": "2026-12-30T00:12:41Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -36,6 +36,10 @@
     "sources": []
    },
    "product-accelerator-13": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   },
+   "product-accelerator-18": {
     "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
     "sources": []
    }
@@ -1910,7 +1914,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "1fa51ec4f1c0de5a383a9986395533acc33f3481ab3990d538bc152346f56977",
+      "sha256": "ee867cdb5d2900977015a92f1ff28afebc3eac252ec9a7601f7ca7b05cf3738d",
       "lines": [
        1
       ]
@@ -1922,7 +1926,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "1fa51ec4f1c0de5a383a9986395533acc33f3481ab3990d538bc152346f56977",
+      "sha256": "ee867cdb5d2900977015a92f1ff28afebc3eac252ec9a7601f7ca7b05cf3738d",
       "lines": [
        1
       ]
@@ -1938,7 +1942,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "1fa51ec4f1c0de5a383a9986395533acc33f3481ab3990d538bc152346f56977",
+      "sha256": "ee867cdb5d2900977015a92f1ff28afebc3eac252ec9a7601f7ca7b05cf3738d",
       "lines": [
        1
       ]
@@ -1971,7 +1975,7 @@
      },
      {
       "path": "src/local_chat_api/serve.rs",
-      "sha256": "f8c4a51f39048154152e0b7d2ba56e4f41251d888936fe5ed2d60be98d582afc",
+      "sha256": "ee127c2f944af7405c3a04cbdcd5e2390c7e385445f486136636673330854ceb",
       "lines": [
        1
       ]
@@ -1983,7 +1987,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/serve.rs",
-      "sha256": "f8c4a51f39048154152e0b7d2ba56e4f41251d888936fe5ed2d60be98d582afc",
+      "sha256": "ee127c2f944af7405c3a04cbdcd5e2390c7e385445f486136636673330854ceb",
       "lines": [
        1
       ]
@@ -1997,7 +2001,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "1fa51ec4f1c0de5a383a9986395533acc33f3481ab3990d538bc152346f56977",
+      "sha256": "ee867cdb5d2900977015a92f1ff28afebc3eac252ec9a7601f7ca7b05cf3738d",
       "lines": [
        1
       ]
@@ -2656,7 +2660,7 @@
      },
      {
       "path": "src/local_chat_api/qwen35.rs",
-      "sha256": "03db381b16d4e6e87feaf68ab4aad0b81deb6875482c6446dace1fb44a243d7c",
+      "sha256": "f990d3afe864140ebe60d3f4485e3c0115ff5f5ec81d9d51d698768204f9c253",
       "lines": [
        1
       ]
@@ -3156,7 +3160,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "1fa51ec4f1c0de5a383a9986395533acc33f3481ab3990d538bc152346f56977",
+      "sha256": "ee867cdb5d2900977015a92f1ff28afebc3eac252ec9a7601f7ca7b05cf3738d",
       "lines": [
        1
       ]
@@ -3229,7 +3233,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/qwen35.rs",
-      "sha256": "03db381b16d4e6e87feaf68ab4aad0b81deb6875482c6446dace1fb44a243d7c",
+      "sha256": "f990d3afe864140ebe60d3f4485e3c0115ff5f5ec81d9d51d698768204f9c253",
       "lines": [
        1
       ]
@@ -3266,8 +3270,8 @@
   }
  },
  "summary": {
-  "total": 264,
+  "total": 265,
   "proven": 148,
-  "unproven": 116
+  "unproven": 117
  }
 }
