@@ -104,3 +104,83 @@ extern "C" __global__ void matvec_q6k_q8k(
     }
     atomicAdd(&output[row], total);
 }
+
+// Batched FP32 matrix-vector product: one launch applies the same row-major
+// weights to `batch` input vectors. One thread owns one (batch, row) output.
+extern "C" __global__ void matvec_f32_batch(
+    float *output, const float *weights, const float *inputs,
+    unsigned int rows, unsigned int cols, unsigned int batch) {
+    const unsigned int row = blockIdx.x * blockDim.x + threadIdx.x;
+    const unsigned int b = blockIdx.y;
+    if (row >= rows || b >= batch) return;
+    const unsigned long long wbase = (unsigned long long)row * cols;
+    const unsigned long long ibase = (unsigned long long)b * cols;
+    float accum = 0.0f;
+    for (unsigned int col = 0; col < cols; ++col) {
+        accum += weights[wbase + col] * inputs[ibase + col];
+    }
+    output[(unsigned long long)b * rows + row] = accum;
+}
+
+// Batched form of matvec_q6k_q8k: the packed weights upload once, grid.z picks
+// the prompt position and the per-position Q8_K activation planes are packed
+// back to back, so prefill launches once per weight tile.
+extern "C" __global__ void matvec_q6k_q8k_batch(
+    float *output, const unsigned char *weights, const signed char *input_q8,
+    const float *input_scales, unsigned int rows, unsigned int cols,
+    unsigned int chunks, unsigned int batch) {
+    const unsigned int row = blockIdx.x * blockDim.x + threadIdx.x;
+    const unsigned int b = blockIdx.z;
+    if (row >= rows || b >= batch) return;
+    const unsigned int blocks = cols >> 8;
+    const unsigned int first = blockIdx.y * blocks / chunks;
+    const unsigned int last = (blockIdx.y + 1) * blocks / chunks;
+    if (first >= last) return;
+    input_q8 += (unsigned long long)b * cols;
+    input_scales += (unsigned long long)b * blocks;
+    output += (unsigned long long)b * rows;
+    const unsigned long long rows_per_byte = rows;
+    float total = 0.0f;
+    for (unsigned int blk = first; blk < last; ++blk) {
+        const unsigned char *block =
+            weights + ((unsigned long long)blk * 210) * rows_per_byte + row;
+        const signed char *scales = (const signed char *)(block + 192 * rows_per_byte);
+        int sums[16];
+#pragma unroll
+        for (int g = 0; g < 16; ++g) sums[g] = 0;
+#pragma unroll
+        for (int half = 0; half < 2; ++half) {
+            const unsigned char *ql = block + (half * 64) * rows_per_byte;
+            const unsigned char *qh = block + (128 + half * 32) * rows_per_byte;
+            const int base = half * 128;
+#pragma unroll
+            for (int l = 0; l < 32; ++l) {
+                const int low = ql[(unsigned long long)l * rows_per_byte];
+                const int high = ql[(unsigned long long)(l + 32) * rows_per_byte];
+                const int bits = qh[(unsigned long long)l * rows_per_byte];
+                int i = base + l;
+                sums[i >> 4] += (((low & 0x0f) | ((bits & 3) << 4)) - 32) *
+                                (int)input_q8[blk * 256 + i];
+                i = base + l + 32;
+                sums[i >> 4] += (((high & 0x0f) | (((bits >> 2) & 3) << 4)) - 32) *
+                                (int)input_q8[blk * 256 + i];
+                i = base + l + 64;
+                sums[i >> 4] += (((low >> 4) | (((bits >> 4) & 3) << 4)) - 32) *
+                                (int)input_q8[blk * 256 + i];
+                i = base + l + 96;
+                sums[i >> 4] += (((high >> 4) | (((bits >> 6) & 3) << 4)) - 32) *
+                                (int)input_q8[blk * 256 + i];
+            }
+        }
+        const unsigned short raw =
+            (unsigned short)(block[208 * rows_per_byte] | (block[209 * rows_per_byte] << 8));
+        const float d = half_to_float(raw) * input_scales[blk];
+        float sum = 0.0f;
+#pragma unroll
+        for (int g = 0; g < 16; ++g)
+            sum += d * (float)scales[(unsigned long long)g * rows_per_byte] *
+                   (float)sums[g];
+        total += sum;
+    }
+    atomicAdd(&output[row], total);
+}
