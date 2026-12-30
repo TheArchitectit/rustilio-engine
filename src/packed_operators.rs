@@ -275,23 +275,21 @@ impl<'a> Projection<'a> {
                         && backend.supports_q6k_q8k()
                     {
                         let packed = span.read_packed_q6k_rows(file, start as u64, count as u32)?;
-                        for (index, x) in xs.iter().enumerate() {
-                            append(
-                                index,
-                                count,
-                                backend.matvec_q6k_q8k(
-                                    count as u32,
-                                    self.cols as u32,
-                                    &packed,
-                                    *x,
-                                )?,
-                            )?;
+                        let pieces = backend.matvec_q6k_q8k_batch(
+                            count as u32,
+                            self.cols as u32,
+                            &packed,
+                            xs,
+                        )?;
+                        for (index, piece) in pieces.into_iter().enumerate() {
+                            append(index, count, piece)?;
                         }
                         continue;
                     }
                     let decoded = span.read_rows(file, start as u64, count as u32)?;
-                    for (index, x) in xs.iter().enumerate() {
-                        append(index, count, decoded.matvec(*backend, *x)?)?;
+                    let pieces = decoded.matvec_batch(*backend, xs)?;
+                    for (index, piece) in pieces.into_iter().enumerate() {
+                        append(index, count, piece)?;
                     }
                 }
             }

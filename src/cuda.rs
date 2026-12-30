@@ -424,6 +424,36 @@ impl Backend for Cuda {
         self.prepare_matvec(weights)?.apply(input)
     }
 
+    /// One upload for the whole batch: the weight tile crosses PCIe once and
+    /// every prompt position reuses the resident copy.
+    fn matvec_batch(&self, weights: Matrix<'_>, inputs: &[&[f32]]) -> Result<Vec<Vec<f32>>> {
+        for input in inputs {
+            weights.check_input(input)?;
+        }
+        let prepared = self.upload_weights(weights)?;
+        inputs.iter().map(|input| prepared.apply(input)).collect()
+    }
+
+    /// Q6_K weights upload once; the activation quantization and reduce run
+    /// per position against the same resident packed tile.
+    fn matvec_q6k_q8k_batch(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        inputs: &[&[f32]],
+    ) -> Result<Vec<Vec<f32>>> {
+        crate::gguf::packed_blocks(rows, cols, packed.len())?;
+        let data = self
+            .stream
+            .clone_htod(&transpose_packed(rows, packed))
+            .map_err(cuda_error("weight transfer"))?;
+        inputs
+            .iter()
+            .map(|input| self.apply_packed(&data, rows, cols, input))
+            .collect()
+    }
+
     fn prepare_matvec<'a>(&'a self, weights: Matrix<'_>) -> Result<Box<dyn PreparedMatvec + 'a>> {
         Ok(Box::new(self.upload_weights(weights)?))
     }

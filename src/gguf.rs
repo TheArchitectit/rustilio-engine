@@ -365,6 +365,13 @@ impl Rows {
     pub(crate) fn matvec(&self, backend: &dyn Backend, x: &[f32]) -> Result<Vec<f32>> {
         backend.matvec(Matrix::new(self.count, self.columns, &self.weights)?, x)
     }
+    pub(crate) fn matvec_batch(
+        &self,
+        backend: &dyn Backend,
+        xs: &[&[f32]],
+    ) -> Result<Vec<Vec<f32>>> {
+        backend.matvec_batch(Matrix::new(self.count, self.columns, &self.weights)?, xs)
+    }
     pub fn prepare<'a>(&self, backend: &'a dyn Backend) -> Result<Box<dyn PreparedMatvec + 'a>> {
         backend.prepare_matvec(Matrix::new(self.count, self.columns, &self.weights)?)
     }
