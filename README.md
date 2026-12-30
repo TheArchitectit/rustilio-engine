@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="#about">About</a> ·
   <a href="#why-rustilio">Why</a> ·
   <a href="#where-it-is-today">Status</a> ·
   <a href="#model-goals">Models</a> ·
@@ -27,7 +28,11 @@
 
 A big model does not have to live entirely on the GPU. RUSTILIO's aim is to treat GPU memory, system RAM and SSD as one hierarchy, and to decide what belongs where. Inference runs on the GPU with open GGUF weights. RAM and SSD hold what is waiting its turn.
 
-The project is young and moving fast: first commit on December 22, 2026, and by December 28 it had more than 600 commits, over 30 alpha tags and its **first chat response served through CUDA**.
+The project is young and moving fast: first commit on December 22, 2026, and by December 29 it had more than 900 commits on `main`, 55 alpha tags and **chat served through CUDA** on one small model.
+
+## About
+
+RUSTILIO Engine is an open-source ([BSD-3-Clause](LICENSE)) local LLM inference engine written in Rust, built to run models bigger than your GPU. It is for people who want to run open GGUF models on hardware they already own, and for anyone who wants to help build that. It is **alpha**: one pinned model serves chat on a GPU, and its output has not yet passed comparison with the CPU reference. The project is led by [TheArchitectit](https://github.com/TheArchitectit) and built in the open with contributors and coding agents.
 
 ## Why RUSTILIO
 
@@ -36,28 +41,31 @@ Take one target model, Qwen4-35B-A3B: a single 38.58 GB file. It does not fit in
 That planner is what we are building toward. The point is not to outrun another engine or to copy one. It is to run things differently, and to start with the part that has to be right first: how the engine reads and keeps model data, and whether what comes out is correct.
 
 - **Our own code and design.** A Rust engine with its own cache layer, pack verification, file I/O, text streaming, command line and local chat API.
-- **Checked against references.** Model paths are compared with independent implementations before we build on them.
+- **Checked against references.** Model paths are compared with independent implementations, and a failed comparison stays on the record.
 - **Built in the open with coding agents.** Writer and reviewer sessions are separate, work is specified before it is built, and gates that cannot run say so.
 
 ## Where it is today
 
 RUSTILIO is **alpha**. It is an engine under construction, not yet a general model runner, and it makes no product speed or fit claims: the timing rows below are one laptop test cell, not a qualification.
 
+*As of December 29, 2026, `v0.1.0-alpha.55`.* The claim ledger shows 17 of 25 roadmap slices and 16 of 26 partitions accepted. Claimed and not yet accepted: calibration parity and fit (PT-0015), a served MiniCPM5 graph (PT-0024), loopback context budgets and control routes (PT-0025) and batched prefill (PT-0026).
+
 | Capability | Where it stands |
 | --- | --- |
-| **CUDA chat serving** | Qwen3.8 2B Q6_K served through `/v1/chat/completions` on a single-GPU test guest, weights device-resident, Q6_K x Q8_K matrix-vector products on the card with a split-K schedule. Wall clock is now measured ([record](docs/qa/2026-12-29-packed-kernel-window.md)): a 32-token answer on a tiny prompt takes 3.4 s (was 45.8 s) and a 2048-word prompt 116.3 s (was 243 s). Quantization, output parity and qualification on the product cell are still ahead. |
+| **CUDA chat serving** | Qwen3.8 2B Q6_K served through `/v1/chat/completions` on a single-GPU test guest, weights device-resident, Q6_K x Q8_K matrix-vector products on the card with a split-K schedule. Wall clock is now measured ([record](docs/qa/2026-12-29-packed-kernel-window.md)): a 32-token answer on a tiny prompt takes 3.4 s (was 45.8 s) and a 2048-word prompt 116.3 s (was 243 s). The context setting goes up to 32,768 tokens; the longest measured prompt is 2048 words. Quantization, output parity and qualification on the product cell are still ahead. |
+| **Model-level correctness** | **Not passing yet.** In the last recorded comparison, the Qwen3.8 graph runtime failed all 36 compared positions against the independent CPU reference. The top token matched at every position, but logit differences (worst per case 0.59 to 0.77) were outside the declared tolerance ([record](openspec/changes/product-core/evidence/p12b/00-summary.md)). The suspected cause, activation quantization, is not yet measured. |
 | **CUDA kernels** | Test fixtures match the CPU reference, including on a 4 GiB RTX 3050 Ti laptop GPU ([record](docs/qa/2026-12-27-ga107m-early-cell.md)). The Q6_K x Q8_K kernel runs in the serving path with a coalesced packed layout, and Q4_0 attention is decoded inside the dot. One deeper rewrite of attention lost more parallelism than it saved and was reverted on the measurement. |
-| **Local chat APIs** | OpenAI-style and Anthropic-style loopback endpoints for pinned Qwen3.6 ranges, exercised with official SDKs on the CPU test path ([SDK gate](docs/qwen36-local-sdk.md), [Messages](docs/qwen36-local-anthropic.md)). |
+| **Local chat APIs** | OpenAI-style and Anthropic-style loopback endpoints for pinned Qwen3.6 ranges, exercised with official SDKs on the CPU test path ([SDK gate](docs/qwen36-local-sdk.md), [Messages](docs/qwen36-local-anthropic.md)). The server also lists its bound model at `GET /v1/models`, records one outcome per request and handles one request at a time. An authenticated non-loopback mode exists in the library, but no command turns it on yet. |
 | **Text generation** | One-shot and streamed generation from a file-backed model pack on the CPU test path. |
-| **Model checks** | SmolLM2 135M matched token by token against an independent FP32 reference. Selected Inkling-2-Mini cases match [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38). |
-| **GPU / RAM / SSD placement** | First tier exists: a bounded RAM read cache in front of the file-backed Qwen3.8 weights, with the placement plan printed before the backend is allocated, cumulative hit/miss/bytes-read counters after each request and a declared (not yet enforced) reject threshold. The SSD tier and the per-tier ledger are not built. |
+| **Model checks** | SmolLM2 135M matched token by token against an independent FP32 reference. Selected Inkling-2-Mini cases match [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38). One MiniCPM5-15B-A2.5B layer's routed-expert transform matches an independent reference on CPU ([record](openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md)); it does not generate text. |
+| **GPU / RAM / SSD placement** | First tier exists: a bounded RAM read cache in front of the file-backed Qwen3.8 weights, with the placement plan printed before the backend is allocated, cumulative hit/miss/bytes-read counters after each request and a declared (not yet enforced) reject threshold. Tiering, row-gather, occupancy and spill code has accepted slices, but the serving path uses only the RAM cache; there is no SSD tier in it. |
 
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
 ## Model goals
 
 <p align="center">
-  <a href="docs/MODEL-GOALS.md"><img src="docs/assets/model-ladder.svg" alt="Model ladder: Qwen3.8 2B is on the bench with a first recorded CUDA chat response. Qwen4-35B-A3B is the target and does not run yet. A second graph comes later, and none is selected." width="100%"></a>
+  <a href="docs/MODEL-GOALS.md"><img src="docs/assets/model-ladder.svg" alt="Model ladder: Qwen3.8 2B is on the bench, serving chat through CUDA; parity has not passed. Qwen4-35B-A3B is the target and does not run yet. A second graph comes later, and none is selected." width="100%"></a>
 </p>
 
 **[Model goals and current status](docs/MODEL-GOALS.md):** why Qwen4 is the target, what stands between here and there, and the tiny MoE candidates on file.
@@ -106,7 +114,7 @@ python3 -B scripts/rebuild.py -- cargo run --locked --features cuda,gguf,local-c
   serve-qwen35 /path/to/Qwen3.8-2B-Q6_K.gguf /path/to/tokenizer.json 8080 128
 ```
 
-`serve-qwen35` accepts one pinned model file and tokenizer, with a context of up to 1024. You supply them; no weights ship with this repository. The [Arch and CachyOS guide](docs/INSTALL-ARCH.md) lists their checksums and a sample request. The server binds `127.0.0.1` only and has no authentication, so do not proxy it.
+`serve-qwen35` accepts one pinned model file and tokenizer, with a context of up to 32,768 tokens (the default if you leave it off; the example passes 128, and longer prompts run slower). Context, output ceiling and K/V type can also come from `~/.config/rustilio/chat.json` or `RUSTILIO_CHAT_*` variables, which take priority over the argument. You supply the files; no weights ship with this repository. The [Arch and CachyOS guide](docs/INSTALL-ARCH.md) lists their checksums and a sample request. The server binds `127.0.0.1` only and has no authentication, so do not proxy it.
 
 More paths: [SmolLM2](docs/smollm2.md), [Qwen3.6 GGUF](docs/qwen36-gguf.md) and the [native `.strata` reference](docs/inkling2-native-index.md).
 
@@ -114,12 +122,12 @@ More paths: [SmolLM2](docs/smollm2.md), [Qwen3.6 GGUF](docs/qwen36-gguf.md) and 
 
 | Phase | What it delivers | Stage |
 | --- | --- | --- |
-| **P1 · Verified model core** | Whole-model identity, checked adapters, immutable weights with per-request state | Planned work, first adapters in place |
-| **P2 · Local serving** | Templates, stops, reasoning and tools, overlapping sessions, cancellation, and authenticated access beyond loopback | Loopback chat works; the rest is ahead |
-| **P3 · Measurement and admission** | Quality and speed benchmarks, explicit GPU/RAM/SSD budgets, rejecting over-budget loads before allocating | Ahead |
-| **P4 · Packed and tiered execution** | Quantized operators, then GPU/RAM/SSD residency and read-ahead | Packed operators now serve a real pack on one device; GPU/RAM/SSD residency and read-ahead are not built |
-| **P5 · Qualified GPU inference** | Output parity and measured qualification on a real model | Serving is measured on one laptop cell inside its disposable guest; parity and qualification on the product cell are ahead |
-| **P6 · Daily use** | A measured Qwen4 release, then more models, vision and multi-GPU | Ahead |
+| **P1 · Verified model core** | Whole-model identity, checked adapters, immutable weights with per-request state | Slices accepted; the model-level comparison above still fails |
+| **P2 · Local serving** | Templates, stops, reasoning and tools, overlapping sessions, cancellation, and authenticated access beyond loopback | P2.1 and P2.2 accepted; loopback chat works, one request at a time. Authenticated access beyond loopback is not wired into the command line |
+| **P3 · Measurement and admission** | Quality and speed benchmarks, explicit GPU/RAM/SSD budgets, rejecting over-budget loads before allocating | Slices accepted; measurements so far come from one laptop cell |
+| **P4 · Packed and tiered execution** | Quantized operators, then GPU/RAM/SSD residency and read-ahead | Slices accepted; packed operators serve a real pack on one device with a RAM read cache. SSD residency is not in the serving path |
+| **P5 · Qualified GPU inference** | Output parity and measured qualification on a real model | Qualification cell approved; calibration parity claimed; parity and qualification ahead |
+| **P6 · Daily use** | A measured Qwen4 release, then more models, vision and multi-GPU | Release ahead; early pieces accepted (MiniCPM5 routed experts on CPU, model listing) |
 
 Live claim state is on the generated boards in the claim ledger, the ref `refs/claims/ledger` (fetch it explicitly; a clone does not). The full dependency-ordered plan is in the [local inference sprint plan](openspec/changes/local-inference-2026/sprint-plan.md). Possible later models are listed as [candidates](docs/MODEL-CANDIDATES.md), with no support claim.
 
@@ -136,8 +144,8 @@ RUSTILIO is built so that a person or a coding agent can pick up one bounded pie
 | Piece | What it is |
 | --- | --- |
 | **Spec** | An [OpenSpec](https://github.com/Fission-AI/OpenSpec) package under [`openspec/changes/`](openspec/changes/): proposal, design, tasks and requirements, each requirement written as SHALL with WHEN / THEN scenarios. |
-| **Slice** (`SL-`) | One step of the roadmap with its dependencies and acceptance rows ([scope](openspec/slices/slice-scope.md)). There are 20. |
-| **Partition** (`PT-`) | The only claimable unit: a bounded piece of a slice with its own requirements and task IDs (`TK-`). There are 21. A slice is never claimed; its state is derived from its partitions. |
+| **Slice** (`SL-`) | One step of the roadmap with its dependencies and acceptance rows ([scope](openspec/slices/slice-scope.md)). There are 25. |
+| **Partition** (`PT-`) | The only claimable unit: a bounded piece of a slice with its own requirements and task IDs (`TK-`). There are 26. A slice is never claimed; its state is derived from its partitions. |
 | **Claim ledger** | The git ref `refs/claims/ledger`: an append-only event log of every partition claim, submission, rejection and acceptance. It is a ref, not a branch. `BOARD.md` and `PARTITIONS.md` are generated on it. |
 | **Gates** | Automated checks that report `PASS`, `FAIL` or `NOT_RUN`. There is no skip, and no retrying until green. |
 
@@ -244,7 +252,7 @@ Start with the [contributing guide](CONTRIBUTING.md), the [collaboration guide](
 
 ### Under the hood
 
-Changes are written as [OpenSpec](https://github.com/Fission-AI/OpenSpec) packages before they are built. The [Agent Guardrails Template](https://github.com/TheArchitectit/agent-guardrails-template) supplies the working rules for agent-written code, and the [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework) supplies the gates. Enforcement is not complete yet: CI is wired but does not currently pass, so results are checked locally. A [topology hygiene gate](docs/TOPOLOGY-HYGIENE.md) keeps infrastructure names out of commits.
+Changes are written as [OpenSpec](https://github.com/Fission-AI/OpenSpec) packages before they are built. The [Agent Guardrails Template](https://github.com/TheArchitectit/agent-guardrails-template) supplies the working rules for agent-written code, and the [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework) supplies the gates. Enforcement is not complete yet: CI is wired but does not currently pass (at commit `2616070` the topology scan failed, and the gate suite reported 24 OK, 7 FAIL, 1 NOT_RUN), so results are checked locally. A [topology hygiene gate](docs/TOPOLOGY-HYGIENE.md) keeps infrastructure names out of commits.
 
 The old `scripts/nvdriver/` harnesses are inert stubs. Never run the alpha.18 copies, which probe the host and GPU even in a dry run ([why](docs/ALPHA.md#historical-harness-safety)).
 
