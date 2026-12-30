@@ -59,7 +59,7 @@
       "value": "Content-Length only; Transfer-Encoding refused",
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 58
+        "line": 62
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -70,7 +70,7 @@
       "value": "POST",
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 36
+        "line": 40
       },
       "status": 405,
       "code": "method_not_allowed",
@@ -128,7 +128,7 @@
       "max": 128,
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 163
+        "line": 167
       },
       "status": 400,
       "code": "invalid_messages"
@@ -340,7 +340,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 32
+        "line": 36
       }
     },
     {
@@ -350,7 +350,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 40
+        "line": 44
       }
     },
     {
@@ -360,7 +360,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 51
+        "line": 55
       }
     },
     {
@@ -370,7 +370,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 63
+        "line": 67
       }
     },
     {
@@ -380,7 +380,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 72
+        "line": 76
       }
     },
     {
@@ -391,7 +391,7 @@
       "rules_code": "body_over_bound",
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 81
+        "line": 85
       }
     },
     {
@@ -401,7 +401,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 96
+        "line": 100
       }
     },
     {
@@ -412,7 +412,7 @@
       "rules_code": "malformed_json",
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 112
+        "line": 116
       }
     },
     {
@@ -423,7 +423,7 @@
       "rules_code": "unknown_model",
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 120
+        "line": 124
       }
     },
     {
@@ -433,7 +433,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 134
+        "line": 138
       }
     },
     {
@@ -443,7 +443,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 146
+        "line": 150
       }
     },
     {
@@ -454,7 +454,7 @@
       "rules_code": "bad_role",
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 167
+        "line": 171
       }
     },
     {
@@ -464,7 +464,7 @@
       "retryable": false,
       "source": {
         "file": "src/local_chat_api/input.rs",
-        "line": 175
+        "line": 179
       }
     },
     {

@@ -15,7 +15,7 @@
 
 use super::{
     ChatBackend, ChatMessage, JsonResponse, Lifecycle, LoopbackChat, Request, ServeOutcome,
-    Terminal, anthropic, error, models, respond,
+    Terminal, anthropic, error, models, one_header, respond,
 };
 use std::{
     io,
@@ -94,7 +94,7 @@ fn accept_loop(
             // Not a chat, Messages or count route: the documented 404, but only
             // after the same local guard the served routes use, so a non-local
             // caller still gets its 403 before the path is even classified.
-            match server.require_local(&req) {
+            match server.authorize_request(&req) {
                 Ok(()) => respond(
                     req,
                     super::error(
@@ -132,7 +132,7 @@ fn is_inference(url: &str) -> bool {
 /// caller is answered by the local guard first, so the overload never leaks the
 /// existence of a busy worker to a foreign client.
 fn answer_overload(server: &LoopbackChat, req: Request) {
-    if let Err(err) = server.require_local(&req) {
+    if let Err(err) = server.authorize_request(&req) {
         answer_route_error(server, req, err);
         return;
     }
@@ -148,6 +148,10 @@ fn answer_overload(server: &LoopbackChat, req: Request) {
 /// The existing inference-failure class, for a request the accept loop cannot
 /// forward because the worker is gone.
 fn answer_inference_failure(server: &LoopbackChat, req: Request) {
+    if let Err(err) = server.authorize_request(&req) {
+        answer_route_error(server, req, err);
+        return;
+    }
     let response = super::error(
         503,
         "server_error",
@@ -229,6 +233,20 @@ impl LoopbackChat {
     /// Receive one request, or `None` when the tick elapsed without one.
     fn recv_timeout(&self, timeout: Duration) -> io::Result<Option<Request>> {
         self.server.recv_timeout(timeout)
+    }
+
+    /// Run the same exposure, credential and local-client guard the served
+    /// routes run, so a control-plane answer never skips the credential path.
+    fn authorize_request(&self, req: &Request) -> Result<(), JsonResponse> {
+        if let Err(rejection) = self.exposure.authorize(
+            self.port,
+            req.remote_addr().map(|a| a.ip()),
+            one_header(req, "Host"),
+            one_header(req, "Authorization"),
+        ) {
+            return Err(rejection.into());
+        }
+        Ok(())
     }
 
     /// Claim the single inference slot; false when one is already in flight.

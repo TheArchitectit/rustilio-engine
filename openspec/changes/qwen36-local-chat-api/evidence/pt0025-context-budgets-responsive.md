@@ -108,10 +108,12 @@ New or extended (all Rust tests **NOT_RUN at a recorded head** here):
 Python stdlib gates actually run here:
 
 - `python3 -B -m unittest tests.test_transport_contract tests.test_openspec_sync`
-  — **measured**: 39 tests, OK at this head. Before this fix pass one source pin
-  (`capacity_contention`) was red because it pointed at the `answer_overload`
-  function line instead of a line inside the refusal literal; it now points at
-  `src/local_chat_api/serve.rs` and the run is green.
+  — **measured**: 39 tests, OK at this head, after 16 source pins were
+  repointed. Correction, 2026-12-30: an earlier note in this file reported the
+  same green at the pre-split head; moving `read_body`/`parse_openai` into
+  `input.rs` shifted every pinned line by four, the suite was red at the split
+  head with two reported failures (the first miss aborts the run), and the pins
+  now carry the shifted lines. The green above is the run after that repair.
 - `python3 .devgate/scripts/openspec_proof_gate.py --root . --build` then
   `--check` (run from a sibling checkout's `.devgate`) — build **measured**
   OK, binding `qwen36-local-chat-api-05` and `-06` (proven 146 -> 148);
@@ -160,8 +162,9 @@ gate disposition, not a pass.
    ```
 
    Pass: prints `429` and `/tmp/second.json` carries code `capacity_contention`
-   with `retryable: true`; the identical request after the first completes
-   returns success.
+   (the error envelope has no `retryable` field; the class is retryable per the
+   limits manifest); the identical request after the first completes returns
+   success.
 
 3. A body above the old 64 KiB cap is accepted. Build a ~70 KiB chat body whose
    prompt fits the served context and post it:

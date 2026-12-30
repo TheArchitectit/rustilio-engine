@@ -1223,35 +1223,84 @@ pub fn serve_verified_model(
     let server = LoopbackChat::bind(port)
         .map_err(input)?
         .with_context(max_context);
-    println!(
-        "Local text chat ready: http://127.0.0.1:{0}/v1/chat/completions or http://127.0.0.1:{0}/v1/messages",
-        server.port()
-    );
+    // Announce readiness only once the worker has built the model, mirroring
+    // the CUDA path: a bind whose worker never finishes setup is never
+    // advertised and the process exits non-zero.
+    let built = AtomicBool::new(false);
+    let failed = AtomicBool::new(false);
+    let announced = AtomicBool::new(false);
+    let ready_port = server.port();
+    let built_ref = &built;
+    let failed_ref = &failed;
+    let announced_ref = &announced;
     // The prepared model owns `Rc`/`RefCell` state and is not `Send`, so it is
     // built and held entirely inside the inference worker thread; only the
     // `Send` pack opener crosses the thread boundary.
-    serve::serve_responsive(&server, move |server, requests| {
-        use crate::gguf::{Index, MAX_HEADER_BYTES};
-        fn setup(error: Error) -> io::Error {
-            io::Error::other(format!("local chat setup: {error:?}"))
+    serve::serve_until(&server, move |server, requests| {
+        let result = build_and_serve(
+            server,
+            &tokenizer_path,
+            open,
+            PACK_SIZE,
+            max_context,
+            requests,
+            built_ref,
+        );
+        if let Err(err) = &result {
+            eprintln!("Local chat setup failed: {err}");
+            failed_ref.store(true, Ordering::Release);
         }
-        let tokenizer = QwenTokenizer::load(&tokenizer_path).map_err(setup)?;
-        let mut pack = open().map_err(setup)?;
-        let mut prefix = Vec::new();
-        (&mut pack)
-            .take(MAX_HEADER_BYTES as u64)
-            .read_to_end(&mut prefix)?;
-        let index = Index::parse_prefix(&prefix, PACK_SIZE).map_err(setup)?;
-        crate::chat_template::ChatTemplate::bind(&index).map_err(setup)?;
-        let model = FileBackedQwen36::prepare(&index, open, max_context).map_err(setup)?;
-        let backend = QwenAnswer {
-            model: &model,
-            tokenizer: &tokenizer,
-        };
-        serve::inference_loop(server, &backend, requests);
-        Ok(())
+        result
+    }, move || {
+        if failed_ref.load(Ordering::Acquire) {
+            return true;
+        }
+        if built_ref.load(Ordering::Acquire) && !announced_ref.swap(true, Ordering::AcqRel) {
+            println!(
+                "Local text chat ready: http://127.0.0.1:{ready_port}/v1/chat/completions or http://127.0.0.1:{ready_port}/v1/messages"
+            );
+        }
+        false
     })
     .map_err(input)
+}
+
+/// Build the pinned Qwen3.6 CPU model on the worker thread, raise `built` once
+/// it exists, then serve inferences; a setup error returns before `built` is
+/// raised so readiness is never announced for a dead worker.
+fn build_and_serve<F, R>(
+    server: &LoopbackChat,
+    tokenizer_path: &std::path::Path,
+    open: F,
+    pack_size: u64,
+    max_context: usize,
+    requests: std::sync::mpsc::Receiver<Request>,
+    built: &AtomicBool,
+) -> io::Result<()>
+where
+    F: Fn() -> crate::Result<R>,
+    R: Read + Seek + 'static,
+{
+    use crate::gguf::{Index, MAX_HEADER_BYTES};
+    fn setup(error: Error) -> io::Error {
+        io::Error::other(format!("local chat setup: {error:?}"))
+    }
+    let tokenizer = QwenTokenizer::load(tokenizer_path).map_err(setup)?;
+    let mut pack = open().map_err(setup)?;
+    let mut prefix = Vec::new();
+    (&mut pack)
+        .take(MAX_HEADER_BYTES as u64)
+        .read_to_end(&mut prefix)?;
+    let index = Index::parse_prefix(&prefix, pack_size).map_err(setup)?;
+    crate::chat_template::ChatTemplate::bind(&index).map_err(setup)?;
+    let model = FileBackedQwen36::prepare(&index, open, max_context).map_err(setup)?;
+    let backend = QwenAnswer {
+        model: &model,
+        tokenizer: &tokenizer,
+    };
+    built.store(true, Ordering::Release);
+    serve::inference_loop(server, &backend, requests);
+    Ok(())
 }
 
 #[cfg(feature = "cuda")]
