@@ -29,8 +29,22 @@ const PROMPT: [u32; 28] = [
     248045, 8678, 198, 248046, 198, 248045, 846, 198, 657, 279, 6511, 314, 9338, 13, 21134, 440,
     799, 3299, 13, 248046, 198, 248045, 74455, 198, 248068, 271, 248069, 271,
 ];
-const LENGTHS: [usize; 3] = [512, 1024, 2048];
+const DEFAULT_LENGTHS: [usize; 3] = [512, 1024, 2048];
 const CONTEXT: usize = 4096;
+
+fn lengths() -> Vec<usize> {
+    match std::env::var("RUSTILIO_PREFILL_LENGTHS") {
+        Ok(value) => {
+            let parsed: Vec<usize> = value
+                .split(',')
+                .filter_map(|s| s.trim().parse().ok())
+                .collect();
+            assert!(!parsed.is_empty(), "RUSTILIO_PREFILL_LENGTHS is empty");
+            parsed
+        }
+        Err(_) => DEFAULT_LENGTHS.to_vec(),
+    }
+}
 
 fn prompt_of(len: usize) -> Vec<u32> {
     (0..len).map(|i| PROMPT[i % PROMPT.len()]).collect()
@@ -38,7 +52,8 @@ fn prompt_of(len: usize) -> Vec<u32> {
 
 fn run_all<B: Backend>(backend: &B, index: &Index, model: &Path, name: &str) {
     let open = || File::open(model).map_err(|e| rustilio_engine::Error::Backend(e.to_string()));
-    for &len in &LENGTHS {
+    let lengths = lengths();
+    for &len in &lengths {
         let prompt = prompt_of(len);
         for path in ["reference", "batched"] {
             let cache = Rc::new(RefCell::new(RangeCache::from_env()));
