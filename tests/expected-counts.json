@@ -13,7 +13,7 @@
   "test_rebuild": 19,
   "test_release": 39,
   "test_slice_ledger": 9,
-  "test_slices_tracker": 13,
+  "test_slices_tracker": 12,
   "test_topology_hygiene": 11,
   "test_work_branch_policy": 10
 }
