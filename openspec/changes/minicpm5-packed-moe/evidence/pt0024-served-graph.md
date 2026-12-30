@@ -45,8 +45,9 @@ re-measure itself is exercised by the ignored test below.
 The tokenizer and chat binding (`src/minicpm5_chat.rs`) pin the publisher
 `tokenizer.chat_template` by digest
 `cc945752db555d60949b16989df4ccfeb52a313d6b4b5c5229dd786e2e9fcf1c` and require
-the pinned BOS (0) / EOS (1). The renderer implements the system/user/assistant
-subset of that template, including the generation-prompt window.
+the pinned BOS (0) / EOS (1). The renderer renders the system/user/assistant
+subset in the template's shape, including the generation-prompt window, but no
+test compares its output to a template-applied reference (see Open gaps).
 
 ## Pinned input
 
@@ -107,6 +108,7 @@ prefills is the usable context. No allocation was measured here.
 | --- | --- | --- | --- |
 | Greedy token stream and logits vs an independent MiniCPM5 reference (2.3) | NOT_RUN - no reference implementation on the host; llama.cpp in tree has no `minicpm5_moe` graph | lead | 2027-01-12 |
 | Gated-attention element order and RoPE convention against a reference | NOT_RUN - `inferred`, unconfirmed | lead | 2027-01-12 |
+| Renderer vs pinned template | NOT_RUN - the digest pin proves the template, no test compares rendered output to a template-applied reference | lead | 2027-01-12 |
 | Publisher `tokenizer.json` identity pin (byte count + SHA-256) | NOT_RUN - artifact not on host; binding currently checks vocabulary only | lead | 2027-01-12 |
 | CPU graph greedy run on the pinned pack | NOT_RUN - requires build/battery the lead owns | lead | 2027-01-12 |
 | Stock-device reproduction of the CPU stream and logits (2.4) | NOT_RUN - no device work in this partition | lead | 2027-01-12 |

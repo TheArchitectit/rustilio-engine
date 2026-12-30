@@ -105,10 +105,10 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
                     .decode(&tokens)
                     .map_err(|_| StreamFailure::from(Failure::Backend))?;
                 if text.len() > sent {
-                    let chunk = text
-                        .get(sent..)
-                        .ok_or_else(|| StreamFailure::from(Failure::Backend))?;
-                    emit(chunk).map_err(StreamFailure::Write)?;
+                    if !text.is_char_boundary(sent) {
+                        return Err(StreamFailure::from(Failure::Backend));
+                    }
+                    emit(&text[sent..]).map_err(StreamFailure::Write)?;
                     sent = text.len();
                 }
                 Ok::<(), StreamFailure>(())

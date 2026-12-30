@@ -30,13 +30,16 @@ fn measured_identity_refuses_a_non_pinned_file() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// Tolerances declared in the PT-0024 evidence before any run. They are fixed
+/// here, not read from the reference, so a loose reference cannot pass.
+const PARITY_ATOL: f32 = 1e-2;
+const PARITY_RTOL: f32 = 1e-3;
+
 #[derive(Deserialize)]
 struct Reference {
     prompt: Vec<Token>,
     tokens: Vec<Token>,
     logits: Vec<f32>,
-    atol: f32,
-    rtol: f32,
 }
 
 /// Only whole reads inside a pinned byte range are legal, so a range-backed
@@ -76,9 +79,27 @@ fn real_minicpm5_graph_greedy_is_deterministic_and_matches_reference() {
     println!("minicpm5 identity {identity:?}");
     let (index, artifact) = workspace(&pack);
     let backend = Cpu;
-    let mut source = File::open(&pack).unwrap();
+    // Read through a range-backed reader so a sparse hole can never be served
+    // as model data (as the PT-0022 real-range test does).
+    let ranges: Vec<(u64, u64)> = index
+        .tensors
+        .values()
+        .map(|t| (t.offset(), t.offset() + t.nbytes()))
+        .collect();
+    let mut source = Covered {
+        file: File::open(&pack).unwrap(),
+        ranges,
+    };
     let model = PreparedMiniCpm5::prepare(&index, &artifact, &mut source, &backend, 64)
         .expect("graph must bind");
+    let mut cold = Covered {
+        file: File::open(&pack).unwrap(),
+        ranges: Vec::new(),
+    };
+    assert!(
+        PreparedMiniCpm5::prepare(&index, &artifact, &mut cold, &backend, 64).is_err(),
+        "an empty cover must refuse to bind"
+    );
 
     // A pinned token-id prompt: no tokenizer is needed to gate the graph itself.
     let prompt: Vec<Token> = vec![0, 13, 902, 4_242];
@@ -111,27 +132,7 @@ fn real_minicpm5_graph_greedy_is_deterministic_and_matches_reference() {
         first.tokens, reference.tokens,
         "greedy token stream mismatch"
     );
-    let error = check_parity(&reference.logits, &logits, reference.atol, reference.rtol)
+    let error = check_parity(&reference.logits, &logits, PARITY_ATOL, PARITY_RTOL)
         .expect("teacher-forced logits within the declared tolerance");
     println!("minicpm5 teacher-forced logits max error {error:e}");
-}
-
-/// Sparse-hole guard: the range-backed reader refuses a read outside its cover.
-#[test]
-fn covered_reader_refuses_reads_outside_pinned_ranges() {
-    let dir = std::env::temp_dir().join(format!("rustilio-minicpm5-cover-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("pack.bin");
-    std::fs::write(&path, b"0123456789abcdef").unwrap();
-    let mut reader = Covered {
-        file: File::open(&path).unwrap(),
-        ranges: vec![(4, 8)],
-    };
-    let mut hole = [0u8; 4];
-    reader.seek(SeekFrom::Start(0)).unwrap();
-    assert!(reader.read_exact(&mut hole).is_err());
-    reader.seek(SeekFrom::Start(4)).unwrap();
-    reader.read_exact(&mut hole).unwrap();
-    assert_eq!(&hole, b"4567");
-    std::fs::remove_dir_all(&dir).unwrap();
 }

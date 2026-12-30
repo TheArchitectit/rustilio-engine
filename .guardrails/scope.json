@@ -65,6 +65,10 @@
   "not implementation)."
  ],
  "size_overrides": {
+  "src/minicpm5_graph.rs": {
+   "hard": 700,
+   "reason": "Added by the 2026-12-29 PT-0024 served-graph window (686 lines at this head); split the bind/attention/ffn surfaces into submodules is the named follow-up review."
+  },
   "scripts/slice_ledger.py": {
    "hard": 525,
    "reason": "The porting spec constrains this tool to ONE stdlib file ('One stdlib file. rustilio gets it first') and its bytes were verified against the appendix hash at creation. Splitting breaks the one-file porting constraint and compacting silently rewrites a verified artifact, so a reasoned 500 -> 525 override is the honest fix (validator-conformance-corrections D3, 2026-12-27)."
