@@ -6,11 +6,13 @@ use std::rc::Rc;
 
 use crate::{
     Backend, Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
-    chat_template::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, ChatPrompt, ChatTemplate},
+    chat_template::{ChatMessage, ChatOptions, ChatPrompt, ChatTemplate},
     gguf::{Index, Metadata},
     kv_cache::KvType,
     packed_decoder::{BaseDecoderSession, PreparedBaseDecoder, QWEN35_VOCAB},
+    qwen_chat::{self, ChatIdentity},
     qwen_tokenizer::QwenTokenizer,
+    qwen_vocab::END_OF_TEXT_ID,
     qwen35_head::PreparedLmHead,
     residency::{CacheStats, CachedReader, RangeCache},
 };
@@ -36,6 +38,27 @@ pub struct Qwen35GenerationSession<'session, 'index, 'backend, R: Read + Seek> {
     head: &'session PreparedLmHead<'index, 'backend>,
     source: CachedReader<R>,
     limit: usize,
+}
+
+/// The GGUF architecture string of the pack whose chat surface this adapter
+/// serves.
+const CHAT_ARCHITECTURE: &str = "qwen35";
+/// The exact SHA-256 of this adapter's pinned chat template.
+const CHAT_TEMPLATE_SHA: &str = "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80";
+/// The additional chat stop row of this adapter's dialect.
+pub(crate) const CHAT_ADDITIONAL_STOPS: &[Token] = &[END_OF_TEXT_ID];
+
+/// Bind the Qwen chat renderer to a pack this adapter claims: the architecture
+/// string and the template pin above are this model's own, and a pack that
+/// declares any other pair fails closed.
+pub fn bind_chat(index: &Index) -> Result<ChatTemplate> {
+    qwen_chat::bind(
+        index,
+        ChatIdentity {
+            architecture: CHAT_ARCHITECTURE,
+            template_sha: CHAT_TEMPLATE_SHA,
+        },
+    )
 }
 
 impl<'index, 'backend, F, R> FileBackedQwen35<'index, 'backend, F>
@@ -73,7 +96,7 @@ where
                 max_context,
             },
             open,
-            chat: ChatTemplate::bind(index).ok(),
+            chat: bind_chat(index).ok(),
             cache,
         })
     }

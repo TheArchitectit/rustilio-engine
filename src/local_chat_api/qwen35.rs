@@ -6,10 +6,10 @@ use super::{
     contains_marker, longest_marker, marker_prefix_hold, open_verified_pack,
 };
 use crate::{
-    chat_template::ChatTemplate,
     cuda::Cuda,
     gguf::{Index, MAX_HEADER_BYTES},
-    packed_generate::FileBackedQwen35,
+    packed_decoder::{QWEN35_VOCAB, WIDTH, device_weights_bytes},
+    packed_generate::{FileBackedQwen35, bind_chat},
     qwen_vocab::TEXT_IDS,
     residency::{RangeCache, TierPlan},
 };
@@ -165,15 +165,20 @@ where
         .take(MAX_HEADER_BYTES as u64)
         .read_to_end(&mut prefix)?;
     let index = Index::parse_prefix(&prefix, PACK_SIZE).map_err(setup)?;
-    ChatTemplate::bind(&index).map_err(setup)?;
+    bind_chat(&index).map_err(setup)?;
     // The declared plan is emitted from the header index, before the backend
-    // exists and before the first weight byte is read.
+    // exists and before the first weight byte is read. The device figures are
+    // read off that index, not off the device: every base-block Q6_K projection
+    // and the tied head are what a backend retaining packed Q6_K holds, and the
+    // widest prepared call is the head. Scratch is declared beside the weights
+    // because it is a per-call peak, not a weight byte.
     let cache = Rc::new(RefCell::new(RangeCache::from_env()));
     let artifact_bytes = index.tensors.values().map(|t| t.nbytes()).sum();
-    println!(
-        "{}",
-        TierPlan::for_run(artifact_bytes, &cache.borrow()).line()
+    let plan = TierPlan::for_run(artifact_bytes, &cache.borrow()).with_device(
+        device_weights_bytes(&index, crate::cuda::retains_packed_q6k()),
+        crate::cuda::packed_call_scratch_bytes(QWEN35_VOCAB, WIDTH as u32),
     );
+    println!("{}", plan.line());
     let gpu = Cuda::new(device).map_err(setup)?;
     let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, settings.kv, cache)
         .map_err(setup)?;

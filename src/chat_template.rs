@@ -1,26 +1,40 @@
 // spec: qwen36-packed-text-chat-02
-//! A typed, bounded text-only subset of the exact pinned Qwen3.6 packed template.
-use crate::{
-    Error, Result, Token,
-    gguf::{Index, Metadata},
-    qwen_tokenizer::QwenTokenizer,
-    qwen_vocab::CONTROL_IDS as RESERVED,
-};
-use sha2::{Digest, Sha256};
+//! A typed, bounded text-only subset of the exact pinned Qwen chat templates.
+//!
+//! The renderer holds no model fact. The family dialect — the turn markers,
+//! the function-call open marker and the tool-schema instruction text — is
+//! supplied by [`crate::qwen_chat`]; the architecture string, the template pin
+//! and the stop rows belong to the adapter that binds the renderer to a pack
+//! ([`crate::qwen36_generate`], [`crate::packed_generate`]).
+use crate::{Error, Result, Token, qwen_vocab::CONTROL_IDS as RESERVED};
 
-const CHAT_TEMPLATE_SHA: &str = "55d4931433fe502b794226ee7f4d206a6bdd436ac9f80eb7d8ebb4c639f9ea0c";
-const PACKED_TEMPLATE_SHA: &str =
-    "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80";
-const IM_START: &str = "<|im_start|>";
-const IM_END: &str = "<|im_end|>";
 const MAX_TEXT_BYTES: usize = 256 * 1024;
 const MAX_MESSAGES: usize = 128;
-pub(crate) const CHAT_ADDITIONAL_STOPS: &[Token] = &[248044];
 
-/// The instruction the pinned template puts before the declared tool schema.
-const TOOL_HEAD: &str = "# Tools\n\nYou have access to the following functions:\n\n<tools>\n";
-/// The dialect instruction and reminder that follow the schema.
-const TOOL_TAIL: &str = "</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT_REMINDER>\nReminder:\n- Function calls MUST follow the specified format, start with <tool_call> and end with </tool_call>\n- Required parameters MUST be specified\n- Only call one function at a time\n- Put the entire function call reply on one line\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about how to use the function\n</IMPORTANT_REMINDER>";
+/// One Qwen family chat dialect: the turn markers and the tool-schema
+/// instruction text its pinned template emits.
+///
+/// The family module [`crate::qwen_chat`] constructs the value; an adapter
+/// binds it to one pack; the renderer only reads it.
+pub struct ChatDialect {
+    /// Opens a turn: `<|im_start|><role>\n`.
+    pub(crate) im_start: &'static str,
+    /// Closes a turn.
+    pub(crate) im_end: &'static str,
+    /// Opens the assistant turn's function-call block.
+    pub(crate) call_open: &'static str,
+    /// The instruction the pinned template puts before the declared tool
+    /// schema.
+    pub(crate) tool_head: &'static str,
+    /// The dialect instruction and reminder that follow the schema.
+    pub(crate) tool_tail: &'static str,
+}
+
+/// The one tokenizer capability a render needs.
+pub trait PromptTokenizer {
+    /// Raw encode, no chat template or automatic added specials.
+    fn encode(&self, text: &str) -> Result<Vec<Token>>;
+}
 
 #[derive(Clone, Copy)]
 pub enum ChatMessage<'a> {
@@ -52,7 +66,7 @@ pub struct ChatOptions {
 }
 
 pub struct ChatTemplate {
-    _checked: (),
+    dialect: &'static ChatDialect,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -62,30 +76,17 @@ pub struct ChatPrompt {
 }
 
 impl ChatTemplate {
-    pub fn bind(index: &Index) -> Result<Self> {
-        let Some(Metadata::Text(source)) = index.metadata.get("tokenizer.chat_template") else {
-            return Err(Error::Shape("no packed Qwen3.6 chat template"));
-        };
-        let digest = format!("{:x}", Sha256::digest(source.as_bytes()));
-        let recognized = matches!(
-            (index.architecture(), digest.as_str()),
-            (Some("qwen35moe"), CHAT_TEMPLATE_SHA) | (Some("qwen35"), PACKED_TEMPLATE_SHA)
-        );
-        if !recognized
-            || index.metadata.get("tokenizer.ggml.eos_token_id") != Some(&Metadata::U32(248046))
-        {
-            return Err(Error::Shape(
-                "unrecognized packed Qwen chat template or EOS",
-            ));
-        }
-        Ok(Self { _checked: () })
+    /// Bind one renderer to one family dialect. Whether a pack may use the
+    /// dialect is the adapter's decision, not the renderer's.
+    pub(crate) fn new(dialect: &'static ChatDialect) -> Self {
+        Self { dialect }
     }
 
     /// Render a bounded history. A leading `Tools` directive declares the
     /// tool schema in the pinned dialect.
     pub fn prompt(
         &self,
-        tokenizer: &QwenTokenizer,
+        tokenizer: &impl PromptTokenizer,
         messages: &[ChatMessage<'_>],
         options: ChatOptions,
     ) -> Result<ChatPrompt> {
@@ -101,7 +102,7 @@ impl ChatTemplate {
             )
         {
             return Err(Error::Request(
-                "Qwen3.6 chat requires a bounded history ending in a user or tool turn",
+                "Qwen chat requires a bounded history ending in a user or tool turn",
             ));
         }
         let header_count = messages
@@ -110,7 +111,7 @@ impl ChatTemplate {
             .count();
         if header_count > 2 {
             return Err(Error::Request(
-                "Qwen3.6 chat supports at most two leading instructions",
+                "Qwen chat supports at most two leading instructions",
             ));
         }
         // After the instructions, turns alternate user, assistant and tool:
@@ -126,7 +127,7 @@ impl ChatTemplate {
                 ChatMessage::Tool(_) if !expect_user => {}
                 _ => {
                     return Err(Error::Request(
-                        "Qwen3.6 text chat requires alternating user, assistant and tool turns after instructions",
+                        "Qwen chat requires alternating user, assistant and tool turns after instructions",
                     ));
                 }
             }
@@ -143,7 +144,7 @@ impl ChatTemplate {
                     text_bytes = text_bytes
                         .checked_add(calls.len())
                         .filter(|&n| n <= MAX_TEXT_BYTES)
-                        .ok_or(Error::Request("Qwen3.6 text chat byte bound exceeded"))?;
+                        .ok_or(Error::Request("Qwen text chat byte bound exceeded"))?;
                     [Some(*content), Some(*calls)]
                 }
                 (_, ChatMessage::Tool(s)) => [Some(*s), None],
@@ -154,7 +155,7 @@ impl ChatTemplate {
                 text_bytes = text_bytes
                     .checked_add(s.len())
                     .filter(|&n| n <= MAX_TEXT_BYTES)
-                    .ok_or(Error::Request("Qwen3.6 text chat byte bound exceeded"))?;
+                    .ok_or(Error::Request("Qwen text chat byte bound exceeded"))?;
             }
         }
         // Check input content separately. Retokenizing the rendered prompt alone
@@ -180,7 +181,7 @@ impl ChatTemplate {
         for s in checked {
             if tokenizer.encode(s)?.iter().any(|id| RESERVED.contains(id)) {
                 return Err(Error::Request(
-                    "Qwen3.6 text chat rejects protocol markers in content",
+                    "Qwen text chat rejects protocol markers in content",
                 ));
             }
         }
@@ -200,24 +201,24 @@ impl ChatTemplate {
                 if !merged.is_empty() {
                     merged.insert_str(0, "\n\n");
                 }
-                merged.insert_str(0, TOOL_TAIL);
+                merged.insert_str(0, self.dialect.tool_tail);
                 merged.insert_str(0, trim(tools));
-                merged.insert_str(0, TOOL_HEAD);
+                merged.insert_str(0, self.dialect.tool_head);
             }
             if !merged.is_empty() {
-                start(&mut rendered, "system");
+                start(&mut rendered, self.dialect, "system");
                 rendered.push_str(&merged);
-                end(&mut rendered);
+                end(&mut rendered, self.dialect);
             }
         }
         for m in &messages[header_count..] {
             match m {
                 ChatMessage::User(s) => {
-                    start(&mut rendered, "user");
+                    start(&mut rendered, self.dialect, "user");
                     rendered.push_str(trim(s));
                 }
                 ChatMessage::Assistant { content, reasoning } => {
-                    start(&mut rendered, "assistant");
+                    start(&mut rendered, self.dialect, "assistant");
                     if options.preserve_thinking {
                         rendered.push_str(" thinking\n");
                         rendered.push_str(trim(reasoning.unwrap_or("")));
@@ -226,10 +227,10 @@ impl ChatTemplate {
                     rendered.push_str(trim(content));
                 }
                 ChatMessage::AssistantCalls { content, calls } => {
-                    start(&mut rendered, "assistant");
+                    start(&mut rendered, self.dialect, "assistant");
                     rendered.push_str(trim(content));
                     for call in history_calls(calls) {
-                        rendered.push_str(CALL_OPEN);
+                        rendered.push_str(self.dialect.call_open);
                         rendered.push_str("<function=");
                         rendered.push_str(&call.name);
                         rendered.push_str(">\n");
@@ -244,16 +245,16 @@ impl ChatTemplate {
                     }
                 }
                 ChatMessage::Tool(s) => {
-                    start(&mut rendered, "tool");
+                    start(&mut rendered, self.dialect, "tool");
                     rendered.push_str("<tool_response>\n");
                     rendered.push_str(trim(s));
                     rendered.push_str("\n</tool_response>");
                 }
                 _ => unreachable!(),
             }
-            end(&mut rendered);
+            end(&mut rendered, self.dialect);
         }
-        start(&mut rendered, "assistant");
+        start(&mut rendered, self.dialect, "assistant");
         rendered.push_str(if options.enable_thinking {
             " thinking\n"
         } else {
@@ -263,8 +264,6 @@ impl ChatTemplate {
         Ok(ChatPrompt { rendered, ids })
     }
 }
-
-const CALL_OPEN: &str = "<tool_call>\n";
 
 /// One call a client sent back in the history.
 struct HistoryCall {
@@ -311,12 +310,12 @@ fn parameters(arguments: &str) -> Vec<(String, String)> {
 fn trim(s: &str) -> &str {
     s.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
 }
-fn start(dst: &mut String, role: &str) {
-    dst.push_str(IM_START);
+fn start(dst: &mut String, dialect: &ChatDialect, role: &str) {
+    dst.push_str(dialect.im_start);
     dst.push_str(role);
     dst.push('\n');
 }
-fn end(dst: &mut String) {
-    dst.push_str(IM_END);
+fn end(dst: &mut String, dialect: &ChatDialect) {
+    dst.push_str(dialect.im_end);
     dst.push('\n');
 }

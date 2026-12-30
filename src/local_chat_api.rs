@@ -1282,6 +1282,7 @@ where
     R: Read + Seek + 'static,
 {
     use crate::gguf::{Index, MAX_HEADER_BYTES};
+    use crate::qwen36_generate::bind_chat;
     fn setup(error: Error) -> io::Error {
         io::Error::other(format!("local chat setup: {error:?}"))
     }
@@ -1292,7 +1293,7 @@ where
         .take(MAX_HEADER_BYTES as u64)
         .read_to_end(&mut prefix)?;
     let index = Index::parse_prefix(&prefix, pack_size).map_err(setup)?;
-    crate::chat_template::ChatTemplate::bind(&index).map_err(setup)?;
+    bind_chat(&index).map_err(setup)?;
     let model = FileBackedQwen36::prepare(&index, open, max_context).map_err(setup)?;
     let backend = QwenAnswer {
         model: &model,

@@ -510,10 +510,12 @@ impl TierLedger {
     }
 
     /// The ledger a [`TierPlan`] declares: GPU weight bytes, the RAM cache
-    /// budget and the SSD backing as the three tier budgets.
+    /// budget and the SSD backing as the three tier budgets. A plan that does
+    /// not know its device set declares no device bytes, so the GPU tier admits
+    /// nothing there: an unknown budget fails closed instead of guessing one.
     pub fn from_plan(plan: &TierPlan) -> Self {
         Self::new(
-            plan.gpu_bytes,
+            plan.gpu_bytes.unwrap_or(0),
             plan.ram_budget_bytes,
             plan.ssd_backing_bytes,
         )
@@ -689,12 +691,14 @@ impl RouteRun {
     /// The pre-allocation fit check: every tier's planned bytes must fit the
     /// plan's declared tier budget, and the route's total must not exceed the
     /// plan's declared reject threshold. Nothing is allocated and nothing is
-    /// read, so a refused plan holds no bytes.
+    /// read, so a refused plan holds no bytes. A tier the plan leaves unknown
+    /// declares no bytes, so placement there is refused: an unknown budget is
+    /// never read as an unlimited one.
     pub fn admit(&self, plan: &TierPlan) -> Result<RouteAdmission, BudgetError> {
         for tier in [Tier::Gpu, Tier::Ram, Tier::Ssd] {
             let planned = self.route.tier_bytes(tier);
             let budget = match tier {
-                Tier::Gpu => plan.gpu_bytes,
+                Tier::Gpu => plan.gpu_bytes.unwrap_or(0),
                 Tier::Ram => plan.ram_budget_bytes,
                 Tier::Ssd => plan.ssd_backing_bytes,
             };

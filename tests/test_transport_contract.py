@@ -293,8 +293,8 @@ class LimitsManifestTest(unittest.TestCase):
         for key, (relative, line, token) in expected.items():
             self.assertEqual(MANIFEST["bounds"][key]["source"], {"file": relative, "line": line})
             self.assertIn(token, source_line(relative, line), key)
-        self.assertIn("1..=1024", source_line("src/qwen36_generate.rs", 45))
-        self.assertIn("MAX_MESSAGES: usize = 128", source_line("src/chat_template.rs", 17))
+        self.assertIn("1..=1024", source_line("src/qwen36_generate.rs", 67))
+        self.assertIn("MAX_MESSAGES: usize = 128", source_line("src/chat_template.rs", 12))
 
     def test_http_rows_point_at_the_lines_that_carry_the_rule(self):
         messages_source = MANIFEST["bounds"]["messages"]["source"]

@@ -5,12 +5,12 @@
 //! interleaved sessions keeping separate state.
 
 use rustilio_engine::graph_state::admission::Tier;
-use rustilio_engine::residency::TierPlan;
 use rustilio_engine::residency::route::{
     Boundary, BudgetDecision, BudgetError, CancelToken, FallbackAction, FallbackCandidate,
     IllegalReduction, Route, RouteRun, Segment, SegmentOutcome, StopReason, TierLedger,
 };
 use rustilio_engine::residency::spill::{SpillError, SpillSink, SpillStore};
+use rustilio_engine::residency::{RangeCache, TierPlan};
 use std::io::Cursor;
 
 fn seg(id: &str, tier: Tier, bytes: u64) -> Segment {
@@ -25,10 +25,16 @@ fn store() -> SpillStore<Cursor<Vec<u8>>> {
     SpillStore::new(Cursor::new(Vec::new())).expect("in-memory spill store")
 }
 
+/// The pinned Qwen3.8 2B Q6_K device set and its widest call's peak scratch,
+/// derived in 0025c §2: the 24 base blocks' Q6_K projections plus the tied head.
+const DEVICE_WEIGHTS_BYTES: u64 = 1_543_234_560;
+const DEVICE_SCRATCH_BYTES: u64 = 8_941_600;
+
 fn plan(ram_budget_bytes: u64) -> TierPlan {
     TierPlan {
         artifact_bytes: 1 << 20,
-        gpu_bytes: 0,
+        gpu_bytes: Some(DEVICE_WEIGHTS_BYTES),
+        gpu_scratch_bytes: Some(DEVICE_SCRATCH_BYTES),
         ram_budget_bytes,
         ssd_backing_bytes: 1 << 20,
         window_bytes: 4096,
@@ -564,4 +570,127 @@ fn spill_store_refuses_a_declared_length_mismatch() {
     assert_eq!(sink.spilled_len("segment"), None);
     assert_eq!(sink.stats().spilled_bytes, 0);
     assert_eq!(sink.stats().spill_events, 0);
+}
+
+#[test]
+fn a_declared_device_set_admits_the_weights_it_places() {
+    // The same placement the plan used to refuse with a zero budget: with the
+    // device weight bytes declared, the GPU tier is a budget like any other.
+    let route = Route::new(
+        "route-device-fit",
+        4096,
+        vec![seg("weights", Tier::Gpu, DEVICE_WEIGHTS_BYTES)],
+    )
+    .unwrap();
+    // The plan the product call site emits: no hand-set threshold, the declared
+    // device set is one of the three terms the constructor restates it from.
+    let declared = TierPlan::for_run(DEVICE_WEIGHTS_BYTES, &RangeCache::new(1 << 20, 4096))
+        .with_device(DEVICE_WEIGHTS_BYTES, DEVICE_SCRATCH_BYTES);
+    let run = RouteRun::new(route, CancelToken::new());
+    let admission = run.admit(&declared).unwrap();
+    assert_eq!(admission.gpu_bytes, DEVICE_WEIGHTS_BYTES);
+    assert_eq!(
+        admission.reject_threshold_bytes,
+        DEVICE_WEIGHTS_BYTES + (1 << 20)
+    );
+    assert_eq!(
+        TierLedger::from_plan(&declared).budget(Tier::Gpu),
+        DEVICE_WEIGHTS_BYTES
+    );
+}
+
+#[test]
+fn the_plans_own_threshold_admits_the_device_set_it_declares() {
+    // The record's first defect, as a route: `for_run` set the reject threshold
+    // to the RAM budget alone, while `admit` admits against GPU + RAM + SSD. A
+    // plan that declares 1.44 GiB of device weights beside a RAM-only threshold
+    // passes the GPU arm and is then refused by the route-total arm as if the
+    // route were a 1.44 GiB overflow — the placement it just printed, refused.
+    let declared = TierPlan::for_run(DEVICE_WEIGHTS_BYTES, &RangeCache::new(1 << 20, 4096))
+        .with_device(DEVICE_WEIGHTS_BYTES, DEVICE_SCRATCH_BYTES);
+    let route = Route::new(
+        "route-device-fit-by-threshold",
+        4096,
+        vec![seg("weights", Tier::Gpu, DEVICE_WEIGHTS_BYTES)],
+    )
+    .unwrap();
+    let run = RouteRun::new(route.clone(), CancelToken::new());
+    let admission = run.admit(&declared).expect("the declared set is admitted");
+
+    // The RAM-only threshold is the rule that used to reject it.
+    let ram_only = TierPlan {
+        reject_threshold_bytes: declared.ram_budget_bytes,
+        ..declared
+    };
+    assert_eq!(
+        run.admit(&ram_only).unwrap_err(),
+        BudgetError::BudgetExhausted {
+            tier: Tier::Gpu,
+            requested_bytes: route.total_bytes(),
+            live_bytes: 0,
+            budget_bytes: declared.ram_budget_bytes,
+        }
+    );
+    assert_eq!(
+        admission.reject_threshold_bytes,
+        declared.gpu_bytes.unwrap() + declared.ram_budget_bytes + declared.ssd_backing_bytes
+    );
+}
+
+#[test]
+fn a_device_placement_over_the_declared_set_is_refused_naming_the_tier() {
+    let route = Route::new(
+        "route-device-over",
+        4096,
+        vec![seg("weights", Tier::Gpu, DEVICE_WEIGHTS_BYTES + 1)],
+    )
+    .unwrap();
+    let run = RouteRun::new(route, CancelToken::new());
+    let declared = TierPlan {
+        reject_threshold_bytes: DEVICE_WEIGHTS_BYTES,
+        ..plan(1 << 20)
+    };
+    let error = run.admit(&declared).unwrap_err();
+    assert_eq!(
+        error,
+        BudgetError::BudgetExhausted {
+            tier: Tier::Gpu,
+            requested_bytes: DEVICE_WEIGHTS_BYTES + 1,
+            live_bytes: 0,
+            budget_bytes: DEVICE_WEIGHTS_BYTES,
+        }
+    );
+    assert!(
+        error
+            .to_string()
+            .contains("budget exhausted on gpu: requested 1543234561 B")
+    );
+}
+
+#[test]
+fn an_undeclared_device_set_admits_no_device_bytes() {
+    // An unknown budget is not an unlimited one: with no device set declared,
+    // a GPU placement is refused rather than guessed into.
+    let unknown = TierPlan {
+        gpu_bytes: None,
+        gpu_scratch_bytes: None,
+        ..plan(1 << 20)
+    };
+    assert_eq!(TierLedger::from_plan(&unknown).budget(Tier::Gpu), 0);
+    let route = Route::new(
+        "route-device-unknown",
+        4096,
+        vec![seg("weights", Tier::Gpu, 1)],
+    )
+    .unwrap();
+    let run = RouteRun::new(route, CancelToken::new());
+    assert_eq!(
+        run.admit(&unknown).unwrap_err(),
+        BudgetError::BudgetExhausted {
+            tier: Tier::Gpu,
+            requested_bytes: 1,
+            live_bytes: 0,
+            budget_bytes: 0,
+        }
+    );
 }

@@ -70,6 +70,8 @@ pub mod qwen36_memory;
 #[cfg(feature = "gguf")]
 pub mod qwen36_operators;
 #[cfg(feature = "qwen-tokenizer")]
+pub mod qwen_chat;
+#[cfg(feature = "qwen-tokenizer")]
 pub mod qwen_tokenizer;
 #[cfg(feature = "gguf")]
 pub mod qwen_vocab;

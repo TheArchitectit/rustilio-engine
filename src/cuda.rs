@@ -402,9 +402,33 @@ impl PreparedMatvec for CudaWeights<'_> {
     }
 }
 
+/// Whether this backend retains packed Q6_K weights after preparation. One
+/// predicate, not a literal: the storage rule, the tied head and the declared
+/// placement plan all read it, so a plan can never promise a device set the
+/// backend does not keep. It takes no instance because the plan is emitted
+/// before the backend exists.
+pub const fn retains_packed_q6k() -> bool {
+    true
+}
+
+/// The peak device scratch one packed Q6_K projection call allocates beside the
+/// resident weights: one partial per (slice, row), the output row and the
+/// quantized activation with its scales. `Cuda::apply_packed` allocates these
+/// per call and drops them, so the honest plan figure is the widest call's
+/// peak, which in the product graph is the tied head.
+pub fn packed_call_scratch_bytes(rows: u32, cols: u32) -> u64 {
+    // The Q6_K block width every kernel here requires.
+    const COLUMNS_PER_BLOCK: u64 = 256;
+    const SLICE_LIMIT: u64 = 32;
+    let blocks = u64::from(cols) / COLUMNS_PER_BLOCK;
+    let slices = blocks.min(SLICE_LIMIT);
+    let rows = u64::from(rows);
+    rows * slices * 4 + rows * 4 + u64::from(cols) + blocks * 4
+}
+
 impl Backend for Cuda {
     fn prepares_packed_q6k(&self) -> bool {
-        true
+        retains_packed_q6k()
     }
 
     /// The kernel `matvec_q6k_q8k` is compiled into this backend, so Q6_K

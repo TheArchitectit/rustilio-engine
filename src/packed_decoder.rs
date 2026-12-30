@@ -4,7 +4,7 @@ use std::io::{Read, Seek};
 
 use crate::{
     Backend, Error, Result, Token,
-    gguf::{Index, Metadata, TensorSpan},
+    gguf::{Index, Kind, Metadata, TensorSpan},
     kv_cache::KvType,
     packed_operators::{
         AttentionSession, GatedDeltaSession, PreparedAttention, PreparedGatedDelta, Projection,
@@ -329,6 +329,37 @@ pub struct BaseDecoderOutput {
     pub hidden: Vec<f32>,
     /// Request-owned layer diagnostics for the independently captured oracle.
     pub layers: Vec<BlockOutput>,
+}
+
+/// The weight bytes this index puts on the device once it is prepared on a
+/// backend that retains packed Q6_K, read off the tensor table alone.
+///
+/// It mirrors the predicate the two preparation sites share rather than
+/// restating their tensor list: `ProjectionStorage::PackedOrFile` keeps the
+/// packed rows exactly when the tensor's kind is `Kind::Q6K`, and the tied
+/// head's `bind_resident` keeps them on the same test. So the set is every
+/// Q6_K tensor of base blocks `0..BASE_LAYERS` plus the tied head, and a
+/// backend that answers `false` places none of them.
+///
+/// Outside the set, each for a reason: physical block 24 (the MTP block, never
+/// prepared), the F32 tensors (`static_weights` reads norms, `ssm_conv1d`,
+/// `ssm_a` and `ssm_dt.bias` into host vectors), and the KV cache (host-side
+/// blocks, never uploaded). Per-call scratch is not a weight byte and is
+/// declared separately by the plan.
+pub fn device_weights_bytes(index: &Index, retains_packed_q6k: bool) -> u64 {
+    if !retains_packed_q6k {
+        return 0;
+    }
+    let base_blocks = index.tensors.iter().filter_map(|(name, span)| {
+        let layer: u32 = name.strip_prefix("blk.")?.split_once('.')?.0.parse().ok()?;
+        (layer < BASE_LAYERS && span.kind() == Kind::Q6K).then_some(span.nbytes())
+    });
+    let tied_head = index
+        .tensors
+        .get("token_embd.weight")
+        .filter(|span| span.kind() == Kind::Q6K)
+        .map_or(0, TensorSpan::nbytes);
+    base_blocks.fold(tied_head, u64::saturating_add)
 }
 
 impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {

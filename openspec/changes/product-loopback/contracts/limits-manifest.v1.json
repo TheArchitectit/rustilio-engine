@@ -109,7 +109,7 @@
       "max": 1024,
       "source": {
         "file": "src/qwen36_generate.rs",
-        "line": 45
+        "line": 67
       },
       "doc": {
         "file": "docs/qwen36-local-api.md",
@@ -137,7 +137,7 @@
       "max": 262144,
       "source": {
         "file": "src/chat_template.rs",
-        "line": 16
+        "line": 11
       },
       "note": "Bounded by the served-context body bound on this surface."
     }

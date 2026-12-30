@@ -31,3 +31,11 @@ pub(crate) const TOKENIZER_SHA: &str =
 pub(crate) const TEXT_IDS: std::ops::Range<u32> = 0..248044;
 /// Protocol/reasoning control rows. Never assistant content on any surface.
 pub(crate) const CONTROL_IDS: std::ops::RangeInclusive<u32> = 248044..=248069;
+
+/// The chat turn-end protocol row (`<|im_end|>`). Every Qwen chat pack
+/// declares it in `tokenizer.ggml.eos_token_id`, so it is the primary stop,
+/// and it is the closed end of [`TEXT_IDS`].
+pub(crate) const IM_END_ID: u32 = 248046;
+/// The end-of-text protocol row (`<|endoftext|>`): the additional stop every
+/// Qwen chat dialect declares on top of the primary one.
+pub(crate) const END_OF_TEXT_ID: u32 = 248044;

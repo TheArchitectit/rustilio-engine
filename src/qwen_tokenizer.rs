@@ -61,6 +61,14 @@ impl QwenTokenizer {
         self.0.decode(ids, false).map_err(failure)
     }
 }
+
+/// The one capability a chat render needs: the raw encode above.
+impl crate::chat_template::PromptTokenizer for QwenTokenizer {
+    fn encode(&self, text: &str) -> Result<Vec<Token>> {
+        QwenTokenizer::encode(self, text)
+    }
+}
+
 fn failure(s: impl std::fmt::Display) -> Error {
     Error::Backend(format!("pinned Qwen3.6 tokenizer: {s}"))
 }
