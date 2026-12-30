@@ -105,3 +105,9 @@ pinned validator `1.14.3`. Every box above is ticked on re-run evidence:
 
 No acceptance claim was sealed; the gap manifest still carries 20 genuine
 absences.
+
+## P0.3c — requirement statements inside the pinned validator limit (rows TK-0132..TK-0134)
+
+- [ ] 2.3 Move the scope list and the refusal class of product-loopback-08 into its existing scenarios; one id, one behaviour per statement.
+- [ ] 2.4 Move both dated corrections of qwen36-local-chat-api-02 into scenarios; one id, requirement text at or under the pinned limit.
+- [ ] 2.5 Record the pinned openspec 1.14.3 validate result at the landed head and the two rows it cleared.

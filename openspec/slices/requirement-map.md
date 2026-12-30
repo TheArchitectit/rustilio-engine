@@ -128,3 +128,4 @@ ledger rows (they predate them); their closure rows stay PARTIAL/NOT_RUN in
 their change spec, exactly as that spec records. `scripts/slices-tracker.py` sums the table by package to print
 `bound/total` per slice; a package shortfall or a duplicate id is a generator
 error, not a silent pass.
+| qwen36-local-chat-api-02 | qwen36-local-chat-api | SL-0027 | Bring the statement inside the pinned validator limit (split into scenarios); carried by PT-0028 |
