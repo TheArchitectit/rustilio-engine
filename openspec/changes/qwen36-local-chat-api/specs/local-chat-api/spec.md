@@ -27,18 +27,21 @@ The loopback-only adapter SHALL serve an explicitly bounded plain-text subset of
 ### Requirement: Token budget precedence is rejection, not override
 <!-- id: qwen36-local-chat-api-02 -->
 
-The adapter SHALL accept `max_completion_tokens`, `max_tokens`, or both only when both spellings carry the same value in the supported 1 to 96 range. A pair whose values disagree SHALL be rejected before inference; neither spelling may silently override the other.
-
-Dated correction 2026-12-29: the ceiling this requirement states was 32 when written; `ec04189` raised the shared `MAX_NEW` to 96 so a request can ask for 32 tokens and still reach the model's own stop, and the range above follows the source. See `docs/review-2026/corrections-2026-12-29.md`.
-Correction, 2026-12-29: the `1 to 96` ceiling stated above is superseded by the remaining-context bound in `qwen36-local-chat-api-05`. The adapter now accepts any positive budget that fits the remaining served context and refuses only what cannot fit; the 96 figure records the earlier fixed-ceiling rule and is no longer the enforcement. See `docs/review-2026/corrections-2026-12-29.md`.
+The adapter SHALL accept either `max_completion_tokens` or `max_tokens` for a positive budget that fits the remaining served context, as specified by `qwen36-local-chat-api-05`. If both are present, their values SHALL agree. The adapter SHALL reject conflicting values before inference rather than silently preferring one spelling.
 
 #### Scenario: Conflicting budgets are refused
 - **WHEN** a request supplies `max_completion_tokens` and `max_tokens` with different values
 - **THEN** the adapter returns a client error and performs no model work, substituting neither value
 
 #### Scenario: One budget or two equal budgets are accepted
-- **WHEN** a request supplies one valid budget from 1 to 96, or both spellings with the same value
+- **WHEN** a request supplies one valid budget or both spellings with the same valid value
 - **THEN** the completion uses that budget
+
+#### Scenario: The remaining context supersedes the historical fixed ceiling
+- **WHEN** the remaining served context admits 97 tokens and the request asks for 97
+- **THEN** the adapter accepts the budget rather than applying the old 96-token ceiling
+
+The 2026-12-29 corrections in `docs/review-2026/corrections-2026-12-29.md` record both changes: `ec04189a715585d254e563c1d21121483a71f19d` raised `MAX_NEW` from 32 to 96 to leave room for the model's stop, then `qwen36-local-chat-api-05` replaced that fixed ceiling with the remaining-context bound.
 
 #### Closure
 
