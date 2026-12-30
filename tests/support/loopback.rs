@@ -32,6 +32,9 @@ pub fn client(port: u16, wire: String) -> (u16, String, Value) {
         serde_json::from_str(body).unwrap(),
     )
 }
+// Shared by several test binaries; not every binary that includes this
+// module calls it, so the unused-function lint is permitted here.
+#[allow(dead_code)]
 pub fn roundtrip(
     server: &rustilio_engine::local_chat_api::LoopbackChat,
     backend: &impl rustilio_engine::local_chat_api::ChatBackend,

@@ -13,9 +13,7 @@ impl LoopbackChat {
         req: &mut Request,
         is_anthropic: bool,
     ) -> Result<Vec<u8>, JsonResponse> {
-        if let Err(refusal) = self.authorize_request(req) {
-            return Err(refusal);
-        }
+        self.authorize_request(req)?;
         if req.url() != CHAT_PATH && !is_anthropic {
             return Err(error(
                 404,
