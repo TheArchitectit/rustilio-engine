@@ -310,18 +310,18 @@ rows are the after-scaling; the reference rows are the before-scaling.
 
 ## Open gaps
 
-- 4.1 profiling baseline (per-token CPU/GPU split, weight traffic, launch counts,
+- TK-0124 profiling baseline (per-token CPU/GPU split, weight traffic, launch counts,
   first-token latency at 0.5k/1k/2k): NOT_RUN — needs a compiled build and device
   run; the lead owns it.
-- 4.3 parity: RUN and measured PASS (2026-12-30) at the rows recorded above —
+- TK-0126 parity: RUN and measured PASS (2026-12-30) at the rows recorded above —
   max_abs=0.000e0 at 28 and 700 prompt tokens and at all fourteen tile/tail
   matrix lengths (the matrix is complete), with the fresh/reused both-orders
   control passing independently at two builds.
-- 4.4 serve-qwen35 wiring: the runtime now routes `ModelSession::prefill` through
+- TK-0127 serve-qwen35 wiring: the runtime now routes `ModelSession::prefill` through
   `prefill_batched`, so a served request uses the batched path after the next
   build; the before/after served measurement is NOT_RUN — the lead owns it, and no
   throughput claim is made.
-- 4.5 evidence rows and open gaps: this record; closure-row cells updated where
+- TK-0128 evidence rows and open gaps: this record; closure-row cells updated where
   honest (State stays NOT_RUN until the lead's runs exist).
 - Requirement identity: the marker was first registered as `-15`, collided with
   the pre-existing `-14` it had been renumbered from, and is now the free id
@@ -341,10 +341,10 @@ rows are the after-scaling; the reference rows are the before-scaling.
   needed to attribute this window's cause, because the same-path control and a
   one-chunk diagnostic identified it, so it is recorded NOT_RUN here rather
   than silently skipped. The tile and tail lengths TK-0126 also names did run
-  (4.3); this row is the state walk only.
+  in the matrix above; this row is the state walk only.
 - TK-0125 operator-level counts (launches, synchronizations, scratch
   allocations, packed bytes read and transfers, per operator): NOT_RUN — they
-  belong with the 4.1 profiling baseline, which the lead owns.
+  belong with the TK-0124 profiling baseline, which the lead owns.
 - Raw-sample retention (TK-0128): the failing same-path run at
   46ba189f01f4c6b78dfb97083d98019da6e9090a retains its transcript but lost its
   command/revision header — a retention gap recorded here rather than hidden;

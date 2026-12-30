@@ -163,9 +163,9 @@ PASS rust stable 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
    Compiling gemm v0.19.0
    Compiling candle-core v0.11.1
    Compiling candle-nn v0.11.1
-   Compiling rustilio-engine v0.1.0 (/home/[user-01]/work/rustilio-38b3af6f/repo)
+   Compiling rustilio-engine v0.1.0 ([build-root]/repo)
     Finished `release` profile [optimized] target(s) in 44.49s
-     Running tests/graph_oracle_qwen35.rs (/home/[user-01]/work/rustilio-38b3af6f/tmp/rustilio-rebuild-target-au1hu3nk/release/build/rustilio-engine/5954f724e15d7423/out/graph_oracle_qwen35-5954f724e15d7423)
+     Running tests/graph_oracle_qwen35.rs ([build-root]/tmp/rustilio-rebuild-target-au1hu3nk/release/build/rustilio-engine/5954f724e15d7423/out/graph_oracle_qwen35-5954f724e15d7423)
 
 running 1 test
 test the_runtime_matches_the_oracle_on_the_pinned_cases ... POSITION case=S-1 position=0 passes=false max_abs_diff=5.901465e-1 max_abs_diff_at=84714 reference_argmax=57590 actual_argmax=57590 not_finite=false

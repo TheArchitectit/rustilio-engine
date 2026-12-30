@@ -32,6 +32,12 @@ for the PT-0026 window". The six other red rows are the standing baseline
 carried since at least
 8794ab9765a98970b70bdcf553b9883649c7778b.
 
+Correction (2026-12-30, independent review): the two rustdoc diagnostics this
+window introduced were removed inside the same window by
+b1dd4fd9b2588414f21cc95d929aefe3ac51b52b (the tokenizer doc links became
+plain backticks), and the tip carries none of them. The toolchain reading for
+the clippy pair stands as written.
+
 ## completion-audit (267 requirements, 511 scenarios) [measured, command
 `python3 -B .devgate/scripts/implementation_audit.py --report`, revision
 c0c88094a10b4f38c577908ebaf624531c52ac41]
@@ -165,6 +171,10 @@ Two row contents moved, and both are this window's:
   `rustdoc::private_intra_doc_links` at `src/qwen_tokenizer.rs:7` and `:8` in
   the renamed file this window added. The toolchain reading above covers the
   clippy pair; it does not cover the rustdoc pair, which is this window's.
+  Correction (2026-12-30, independent review): the rustdoc pair was fixed in
+  the same window (b1dd4fd9b2588414f21cc95d929aefe3ac51b52b) and does not
+  exist at the tip; the sentence above records the state at the diagnostic
+  runs, which is what it claims to be.
 
 PT-0026's own requirement is not green, and it is recorded that way rather
 than argued away. At c0c88094a10b4f38c577908ebaf624531c52ac41 the audit

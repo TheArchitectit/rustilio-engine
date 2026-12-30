@@ -1,5 +1,13 @@
 # Pause handoff for the external audit (2026-12-30)
 
+Citation correction (2026-12-30, additive, a SHA-integrity sweep): the `main`
+head cited below, `f8bbcecbdfa7f8fc64141a4c84b619b8ec66f145`, is a pre-rewrite
+tip that no longer resolves in any clone — it was live when the line was
+written — and the `(v0.1.0-alpha.55` parenthetical beside it is wrong: that
+tag names `c10964dd422dbb7b6901768af8160c41ca29fa92`. The line itself is kept
+verbatim as the state of record at the pause; this note is the correction.
+Treat that one citation as NOT_RUN (unverifiable), nothing else in this note.
+
 The owner paused all work for an external audit. All worktrees are clean and
 every branch below is pushed; this note is the state of record at the pause.
 
