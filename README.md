@@ -10,8 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="#about">About</a> ·
-  <a href="#why-rustilio">Why</a> ·
+  <a href="#why-this-matters">Why</a> ·
+  <a href="#what-we-have-achieved-so-far">Achieved</a> ·
+  <a href="#what-is-next">Next</a> ·
+  <a href="#about-me">About me</a> ·
   <a href="#where-it-is-today">Status</a> ·
   <a href="#model-goals">Models</a> ·
   <a href="#quickstart">Quickstart</a> ·
@@ -30,19 +32,55 @@ A big model does not have to live entirely on the GPU. RUSTILIO's aim is to trea
 
 The project is young and moving fast: first commit on December 22, 2026, and by December 29 it had more than 900 commits on `main`, 56 alpha tags and **chat served through CUDA** on one small model.
 
-## About
+## Why this matters
 
-RUSTILIO Engine is an open-source ([BSD-3-Clause](LICENSE)) local LLM inference engine written in Rust, built to run models bigger than your GPU. It is for people who want to run open GGUF models on hardware they already own, and for anyone who wants to help build that. It is **alpha**: one pinned model serves chat on a GPU, and its output has not yet passed comparison with the CPU reference. The project is led by [TheArchitectit](https://github.com/TheArchitectit) and built in the open with contributors and coding agents.
+The best open models keep getting bigger. The graphics card in your PC does not. Take our target, Qwen4-35B-A3B: a single 38.58 GB file that does not fit in 16 GiB. Keeping attention on the GPU and streaming the experts helps, but the file also holds a 14.08 GB per-layer embedding table read in 88-byte rows, while memory moves in 4 KiB pages. The spine, the expert banks and the narrow row reads each need their own budget.
 
-## Why RUSTILIO
-
-Take one target model, Qwen4-35B-A3B: a single 38.58 GB file. It does not fit in 16 GiB. Keeping attention on the GPU and streaming the experts helps, but the file also holds a 14.08 GB per-layer embedding table read in 88-byte rows, while memory moves in 4 KiB pages. The spine, the expert banks and the narrow row reads each need their own budget.
-
-That planner is what we are building toward. The point is not to outrun another engine or to copy one. It is to run things differently, and to start with the part that has to be right first: how the engine reads and keeps model data, and whether what comes out is correct.
+A planner that gets those budgets right is what we are building toward, so people can run open GGUF models on hardware they already own, with their prompts staying on their own machine. The point is not to outrun another engine or to copy one. It is to run things differently, and to start with the part that has to be right first: how the engine reads and keeps model data, and whether what comes out is correct.
 
 - **Our own code and design.** A Rust engine with its own cache layer, pack verification, file I/O, text streaming, command line and local chat API.
 - **Checked against references.** Model paths are compared with independent implementations, and a failed comparison stays on the record.
 - **Built in the open with coding agents.** Writer and reviewer sessions are separate, work is specified before it is built, and gates that cannot run say so.
+
+## What we have achieved so far
+
+<p align="center">
+  <img src="docs/assets/journey.svg" alt="Where RUSTILIO stands. Done: a Rust engine, chat served through CUDA on one small model, a first RAM cache tier. Now: making GPU output match the CPU reference, which does not pass yet. Next: GPU, RAM and SSD placement and a measured Qwen4 release." width="100%">
+</p>
+
+From the first commit on December 22 to December 29, 2026:
+
+- **A working engine in Rust.** Cache layer, model pack verification, file I/O, text streaming, a command line and a local chat API.
+- **Chat on the GPU.** Qwen3.8 2B Q6_K answers through `/v1/chat/completions` with its weights on the card.
+- **Big speed gains.** On one laptop test cell (not a qualification), a 32-token answer to a tiny prompt went from 45.8 s to 3.4 s, and a 2048-word prompt from 243 s to 116.3 s ([record](docs/qa/2026-12-29-packed-kernel-window.md)).
+- **CUDA kernels checked on a small card.** Test fixtures match the CPU reference, including on a 4 GiB RTX 3050 Ti laptop GPU.
+- **Reference checks that hold.** SmolLM2 135M matches an independent reference token by token, and selected Inkling-2-Mini cases match Strata.
+- **A process that says no.** The claim ledger shows 17 of 25 roadmap slices accepted. Work is reviewed by someone who did not write it, and [rejections stay on the record](#a-real-slice-review-catches-what-tests-missed).
+
+**Not there yet:** the Qwen3.8 GPU path does not pass model-level correctness. The details are in [the status table](#where-it-is-today).
+
+## What is next
+
+| Order | Goal | What done looks like |
+| --- | --- | --- |
+| **1. Get it right** | Make Qwen3.8 on the GPU match the CPU reference | Every compared position inside the declared tolerance, then qualification |
+| **2. Finish what is claimed** | Calibration parity, loopback budgets and control routes, batched prefill, a served MiniCPM5 graph | Each accepted by independent review |
+| **3. Use the whole machine** | GPU, RAM and SSD placement in the serving path | A planner that budgets all three and refuses a load that will not fit |
+| **4. Run the big one** | Qwen4-35B-A3B | A measured release on hardware people own |
+| **5. Widen** | More models, then vision and multi-GPU | Each added on the same runtime and gates |
+
+## About me
+
+I'm TheArchitectit, an architect with more than 20 years in IT infrastructure: virtualization, cloud, storage, backup and disaster recovery, networking and DevOps. These days a lot of my time goes into AI: the tools agents use, the guardrails around them and the engines underneath.
+
+Some of that is public:
+
+- **llama.cpp:** a merged [CUDA fix](https://github.com/ggml-org/llama.cpp/pull/28389) for an argsort bug that could corrupt results and crash a GPU run.
+- **Agent and gateway tools:** merged pull requests in [claw-code](https://github.com/ultraworkers/claw-code/pulls?q=is%3Apr+is%3Amerged+author%3ATheArchitectit) (8), [Plexus](https://github.com/mcowger/plexus/pulls?q=is%3Apr+is%3Amerged+author%3ATheArchitectit) (12), [SmallCode](https://github.com/Doorman11991/smallcode/pulls?q=is%3Apr+is%3Amerged+author%3ATheArchitectit) (2) and [OpenClaw](https://github.com/openclaw/openclaw/pull/76431) (1).
+- **My own projects:** the [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework), quality gates for AI-assisted development, and [pi-mega-compact](https://github.com/TheArchitectit/pi-mega-compact), context compression for coding agents.
+- **Writing and talking:** the [vBrainstorm](https://vbrainstorm.com) blog and the ArchitectIT: AI Architect podcast. I'm a Nutanix Technology Champion and NCP-AI certified.
+
+I'm an architect, not a career programmer. I look at the whole system first, and I build with coding agents that have to prove their work. RUSTILIO is where that comes together. I want bigger models to run on the hardware people already own, and I want to see how far AI-assisted development can go when nothing gets to grade its own homework.
 
 ## Where it is today
 
@@ -199,6 +237,9 @@ Only one session holds a partition at a time. A rejection sends it back to `clai
 
 ### Where claims are recorded
 
+<details>
+<summary>How the claim ledger works</summary>
+
 Claim state lives on one git ref, `refs/claims/ledger`. A ref is a name that points at a commit. This one is not a branch: `git branch` never lists it, it cannot be checked out by accident, and nothing is merged into it. The repository's code history and its claim history are separate.
 
 - **What it holds:** one event file per partition and two generated boards, `BOARD.md` for slices and `PARTITIONS.md` for partitions. No code.
@@ -216,6 +257,8 @@ git show refs/claims/ledger:PARTITIONS.md             # the partition board
 ```
 
 Claim state used to be kept on a branch named `slice-ledger`, and a whole slice could be claimed. That branch was retired at `v0.1.0-alpha.37`: its history was moved unchanged to the claim ref and the branch was deleted. The earlier slice-level events are still read when a slice's state is derived. Its root and tip commits and a full index of its events are kept in [the claim-ledger record](docs/collaboration/claim-ledger-record.md).
+
+</details>
 
 ### If you are an agent
 

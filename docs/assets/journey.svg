@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-labelledby="t d">
+<title id="t">Where RUSTILIO stands</title><desc id="d">Done, now and next.</desc>
+<rect width="1200" height="340" rx="14" fill="#f4f1ea"/>
+<line x1="70" y1="64" x2="460" y2="64" stroke="#2b2d30" stroke-width="3"/>
+<line x1="460" y1="64" x2="1130" y2="64" stroke="#6d6f73" stroke-width="2" stroke-dasharray="4 8"/>
+<circle cx="80" cy="64" r="14" fill="#2b2d30" stroke="#2b2d30" stroke-width="3"/>
+<rect x="50" y="104" width="340" height="200" rx="10" fill="#ffffff" stroke="#2b2d30" stroke-width="2"/>
+<text x="74" y="146" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="800" fill="#2b2d30">DONE</text>
+<text x="74" y="188" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">Engine written in Rust</text>
+<text x="74" y="219" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">Chat served through CUDA</text>
+<text x="74" y="250" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">(one small model)</text>
+<text x="74" y="281" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">First RAM cache tier</text>
+<circle cx="460" cy="64" r="14" fill="#b4531f" stroke="#b4531f" stroke-width="3"/>
+<rect x="430" y="104" width="340" height="200" rx="10" fill="#ffffff" stroke="#b4531f" stroke-width="2"/>
+<text x="454" y="146" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="800" fill="#b4531f">NOW</text>
+<text x="454" y="188" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">Make GPU output match</text>
+<text x="454" y="219" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">the CPU reference</text>
+<text x="454" y="250" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">(not passing yet)</text>
+<text x="454" y="281" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">Finish claimed work</text>
+<circle cx="840" cy="64" r="14" fill="#f4f1ea" stroke="#6d6f73" stroke-width="3"/>
+<rect x="810" y="104" width="340" height="200" rx="10" fill="#ffffff" stroke="#6d6f73" stroke-width="2"/>
+<text x="834" y="146" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="800" fill="#6d6f73">NEXT</text>
+<text x="834" y="188" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">GPU, RAM and SSD tiers</text>
+<text x="834" y="219" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">Measured Qwen4 release</text>
+<text x="834" y="250" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">More models, vision,</text>
+<text x="834" y="281" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="22" font-weight="500" fill="#2b2d30">multi-GPU</text>
+</svg>
