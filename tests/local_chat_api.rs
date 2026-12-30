@@ -28,6 +28,7 @@ impl ChatBackend for Fixture {
                 prompt_tokens: 2,
                 completion_tokens: 8,
                 stop: Stop::Eos,
+                            facts: Default::default(),
             });
         }
         let model = match messages {
@@ -51,6 +52,7 @@ impl ChatBackend for Fixture {
             prompt_tokens: 2,
             completion_tokens: result.tokens.len(),
             stop: result.stop,
+            facts: Default::default(),
         })
     }
 }
@@ -395,6 +397,7 @@ impl ChatBackend for Live {
             prompt_tokens: prompt.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
+            facts: Default::default(),
         })
     }
 }
@@ -695,6 +698,7 @@ impl ChatBackend for AnthropicFixture {
             prompt_tokens: prompt.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
+            facts: Default::default(),
         })
     }
     fn stream(
@@ -1090,6 +1094,7 @@ impl ChatBackend for Sized {
             prompt_tokens: self.prompt,
             completion_tokens: 1,
             stop: Stop::Eos,
+            facts: Default::default(),
         })
     }
 }

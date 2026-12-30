@@ -6,11 +6,14 @@ use crate::{
     Backend, Error, PreparedMatvec, Result, Token,
     gguf::{Index, TensorSpan},
     greedy_id,
+    metrics::{self, OpKind, OpLabel},
     packed_decoder::{BaseDecoderOutput, BaseDecoderSession, QWEN35_VOCAB},
 };
 
 const HIDDEN_WIDTH: usize = 2048;
 const ROW_TILE: u32 = 512;
+/// The tied head is one operator, named as the tensor it reads.
+const LABEL: OpLabel = OpLabel::named("token_embd.weight");
 
 pub struct PreparedLmHead<'index, 'backend> {
     span: &'index TensorSpan,
@@ -103,6 +106,13 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
             ));
         }
         if let Some(head) = &self.resident {
+            let _op = metrics::guard(
+                self.backend,
+                LABEL,
+                OpKind::Resident,
+                (QWEN35_VOCAB, HIDDEN_WIDTH as u32),
+                0,
+            );
             let logits = head.apply(hidden)?;
             if logits.len() != QWEN35_VOCAB as usize || logits.iter().any(|x| !x.is_finite()) {
                 return Err(Error::InvalidLogits);
@@ -112,17 +122,32 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
         let mut logits = Vec::with_capacity(QWEN35_VOCAB as usize);
         for first in (0..QWEN35_VOCAB).step_by(ROW_TILE as usize) {
             let count = (QWEN35_VOCAB - first).min(ROW_TILE);
+            let tiled = |kind: OpKind, bytes: u64, op: &mut dyn FnMut() -> Result<Vec<f32>>| {
+                let _op = metrics::guard(
+                    self.backend,
+                    LABEL,
+                    kind,
+                    (count, HIDDEN_WIDTH as u32),
+                    bytes,
+                );
+                op()
+            };
             let scores =
                 if self.span.kind() == crate::gguf::Kind::Q6K && self.backend.supports_q6k_q8k() {
                     let packed = self
                         .span
                         .read_packed_q6k_rows(source, u64::from(first), count)?;
-                    self.backend
-                        .matvec_q6k_q8k(count, HIDDEN_WIDTH as u32, &packed, hidden)?
+                    tiled(OpKind::Q6K, packed.len() as u64, &mut || {
+                        self.backend
+                            .matvec_q6k_q8k(count, HIDDEN_WIDTH as u32, &packed, hidden)
+                    })?
                 } else {
-                    self.span
-                        .read_rows(source, u64::from(first), count)?
-                        .matvec(self.backend, hidden)?
+                    let decoded = self.span.read_rows(source, u64::from(first), count)?;
+                    tiled(
+                        OpKind::F32,
+                        self.span.row_bytes() * u64::from(count),
+                        &mut || decoded.matvec(self.backend, hidden),
+                    )?
                 };
             if scores.len() != count as usize || scores.iter().any(|x| !x.is_finite()) {
                 return Err(Error::InvalidLogits);

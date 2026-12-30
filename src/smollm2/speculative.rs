@@ -171,7 +171,7 @@ impl Session<'_> {
 }
 
 fn done(tokens: Vec<Token>, stop: Stop, stats: SpecStats) -> Result<(Generation, SpecStats)> {
-    Ok((Generation { tokens, stop }, stats))
+    Ok((Generation::plain(tokens, stop), stats))
 }
 
 impl SmolLm2 {
@@ -203,22 +203,10 @@ impl SmolLm2 {
         let mut stats = SpecStats::default();
         let mut out: Vec<Token> = Vec::new();
         if max_new == 0 {
-            return Ok((
-                Generation {
-                    tokens: out,
-                    stop: Stop::TokenLimit,
-                },
-                stats,
-            ));
+            return Ok((Generation::plain(out, Stop::TokenLimit), stats));
         }
         if prompt.len() == spec.max_context {
-            return Ok((
-                Generation {
-                    tokens: out,
-                    stop: Stop::ContextLimit,
-                },
-                stats,
-            ));
+            return Ok((Generation::plain(out, Stop::ContextLimit), stats));
         }
         let room = spec.max_context - prompt.len();
         let mut context = prompt.to_vec();

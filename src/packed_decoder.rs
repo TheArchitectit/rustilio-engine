@@ -237,6 +237,14 @@ impl DecoderBlockSession<'_, '_, '_> {
         }
     }
 
+    /// Per-request state this block's mixer owns.
+    pub fn alloc_bytes(&self) -> usize {
+        match &self.mixer {
+            MixerState::Delta(s) => s.alloc_bytes(),
+            MixerState::Attention(s) => s.alloc_bytes(),
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -317,6 +325,7 @@ pub struct PreparedBaseDecoder<'index, 'backend> {
     final_norm: Vec<f32>,
     epsilon: f32,
     kv: KvType,
+    backend: &'backend dyn Backend,
 }
 
 pub struct BaseDecoderSession<'session, 'index, 'backend> {
@@ -404,7 +413,13 @@ impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {
             final_norm,
             epsilon,
             kv,
+            backend,
         })
+    }
+
+    /// The backend the decoder streams its tiles through.
+    pub fn backend(&self) -> &'backend dyn Backend {
+        self.backend
     }
 
     pub fn start(&self, limit: usize) -> Result<BaseDecoderSession<'_, 'index, 'backend>> {
@@ -426,7 +441,7 @@ impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {
     }
 }
 
-impl BaseDecoderSession<'_, '_, '_> {
+impl<'index, 'backend> BaseDecoderSession<'_, 'index, 'backend> {
     pub fn len(&self) -> usize {
         self.layers[0].len()
     }
@@ -437,6 +452,21 @@ impl BaseDecoderSession<'_, '_, '_> {
 
     pub fn positions(&self) -> Vec<usize> {
         self.layers.iter().map(DecoderBlockSession::len).collect()
+    }
+
+    /// Bytes of per-request state the whole session allocated, over every
+    /// layer's mixer. The model weights are not in it: they were prepared once.
+    pub fn alloc_bytes(&self) -> usize {
+        self.layers
+            .iter()
+            .map(DecoderBlockSession::alloc_bytes)
+            .sum()
+    }
+
+    /// The backend this decoder was prepared with, so a caller can read the
+    /// counters around one request instead of the whole process.
+    pub fn backend(&self) -> &'backend dyn Backend {
+        self.model.backend()
     }
 
     pub fn recurrent_at(&self, layer: usize) -> Option<(&[f32], &[f32])> {
@@ -579,6 +609,7 @@ mod tests {
             final_norm: Vec::new(),
             epsilon: 1e-6,
             kv: KvType::Q4_0,
+            backend: &crate::Cpu,
         };
         for limit in [1, 1024, 1025, 32_768] {
             assert_eq!(decoder.start(limit).unwrap().limit, limit);

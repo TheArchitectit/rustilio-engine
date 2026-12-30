@@ -14,9 +14,25 @@ use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::os::unix::fs::FileExt;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Verification granule. A read re-hashes each covering chunk of this size.
 const CHUNK_BYTES: usize = 1 << 20;
+
+/// Process-cumulative bytes this reader served after re-hashing them.
+///
+/// A SHA-256 over every served weight byte lands inside prompt processing and
+/// is invisible to the in-process harness, so the served row records it
+/// (`verify_bytes`). The increment happens once per served chunk read, only
+/// when the counters are compiled in; the served path is single-threaded, so a
+/// snapshot before and after one request is that request's figure.
+static VERIFIED_BYTES: AtomicU64 = AtomicU64::new(0);
+
+/// Bytes `VerifiedPack` has re-hashed and served so far in this process. With
+/// the counters compiled out this answers nothing, so callers report `-`.
+pub fn verified_bytes() -> Option<u64> {
+    crate::metrics::compiled().then(|| VERIFIED_BYTES.load(Ordering::Relaxed))
+}
 
 fn problem(error: io::Error) -> Error {
     Error::Backend(format!("verified pack: {error}"))
@@ -158,6 +174,9 @@ impl Read for VerifiedPack {
             copied += take;
         }
         self.pos += copied as u64;
+        if crate::metrics::compiled() {
+            VERIFIED_BYTES.fetch_add(copied as u64, Ordering::Relaxed);
+        }
         Ok(copied)
     }
 }

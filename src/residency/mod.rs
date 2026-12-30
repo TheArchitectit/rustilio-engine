@@ -90,6 +90,28 @@ pub struct CacheStats {
 }
 
 impl CacheStats {
+    /// What one request physically did to the RAM tier: the difference between
+    /// the snapshot taken before it and the one taken after. Bytes the tier
+    /// served are reported next to the bytes the operators requested, never
+    /// merged with them (a read-ahead window fetches past the requested tile).
+    pub fn since(&self, before: &Self) -> Self {
+        fn sub(now: u64, before: u64) -> u64 {
+            now.saturating_sub(before)
+        }
+        Self {
+            budget_bytes: self.budget_bytes,
+            window_bytes: self.window_bytes,
+            used_bytes: self.used_bytes,
+            hits: sub(self.hits, before.hits),
+            misses: sub(self.misses, before.misses),
+            hit_bytes: sub(self.hit_bytes, before.hit_bytes),
+            miss_bytes: sub(self.miss_bytes, before.miss_bytes),
+            bytes_read: sub(self.bytes_read, before.bytes_read),
+            fills: sub(self.fills, before.fills),
+            evictions: sub(self.evictions, before.evictions),
+        }
+    }
+
     /// One line, stable key order, for the server log.
     pub fn line(&self) -> String {
         format!(

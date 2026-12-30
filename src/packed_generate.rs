@@ -5,7 +5,8 @@ use std::io::{Read, Seek};
 use std::rc::Rc;
 
 use crate::{
-    Backend, Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
+    Backend, Error, Generation, ModelSession, ModelSpec, PrefillArm, PreparedModel, Result,
+    Runtime, SessionFacts, Token,
     chat_template::{ChatMessage, ChatOptions, ChatPrompt, ChatTemplate},
     gguf::{Index, Metadata},
     kv_cache::KvType,
@@ -38,6 +39,9 @@ pub struct Qwen35GenerationSession<'session, 'index, 'backend, R: Read + Seek> {
     head: &'session PreparedLmHead<'index, 'backend>,
     source: CachedReader<R>,
     limit: usize,
+    /// What opening this request's own source and decoder session cost. Read
+    /// once by `Runtime` after prefill and carried on `Generation`.
+    facts: SessionFacts,
 }
 
 /// The GGUF architecture string of the pack whose chat surface this adapter
@@ -106,15 +110,67 @@ where
         self.cache.borrow().stats()
     }
 
+    /// The backend the prepared decoder streams through, so a caller can take a
+    /// per-request counter delta instead of a process-lifetime figure.
+    pub fn backend(&self) -> &'backend dyn Backend {
+        self.decoder.backend()
+    }
+
     pub fn start_session(&self) -> Result<Qwen35GenerationSession<'_, 'index, 'backend, R>> {
+        // The prefill arm is read here and nowhere else: once per session, at
+        // construction, so the request cannot change path between its own
+        // selection and its own row. A build without `served-reference-path`
+        // refuses the variable instead of ignoring it, so the refusal lands
+        // before any source, session or device work is done for the request.
+        let arm = match std::env::var(PrefillArm::ENV) {
+            Ok(value) => PrefillArm::resolve(Some(&value))?,
+            Err(std::env::VarError::NotPresent) => PrefillArm::resolve(None)?,
+            Err(std::env::VarError::NotUnicode(_)) => {
+                return Err(Error::Request(
+                    "RUSTILIO_SERVED_PREFILL is not valid UTF-8: it must be `batched` or `reference`",
+                ));
+            }
+        };
+        self.start_session_with(arm)
+    }
+
+    /// One session with its arm already resolved. The measurement build selects
+    /// the control arm through this constructor; it does not exist in any other
+    /// build, so the product path has no setter to steer.
+    fn start_session_with(
+        &self,
+        arm: PrefillArm,
+    ) -> Result<Qwen35GenerationSession<'_, 'index, 'backend, R>> {
+        // Opening the request's own source is preparation (design §3.4), so it
+        // is timed here and reported as `session_init_ms`, not left inside
+        // prompt processing.
+        let opened = std::time::Instant::now();
+        let source = CachedReader::new((self.open)()?, Rc::clone(&self.cache))
+            .map_err(|e| Error::Backend(format!("Qwen3.8 session source: {e}")))?;
         Ok(Qwen35GenerationSession {
             accepted: None,
             decoder: &self.decoder,
             head: &self.head,
-            source: CachedReader::new((self.open)()?, Rc::clone(&self.cache))
-                .map_err(|e| Error::Backend(format!("Qwen3.8 session source: {e}")))?,
+            source,
             limit: self.spec.max_context,
+            facts: SessionFacts {
+                alloc_bytes: 0,
+                source_open_us: opened.elapsed().as_micros() as u64,
+                init_us: 0,
+                arm: Some(arm),
+            },
         })
+    }
+
+    /// The served control arm (`served-reference-path`): a session whose prefill
+    /// runs the named entry point without consulting the environment. The parity
+    /// control uses it so the pair it compares is two arms, not one environment.
+    #[cfg(feature = "served-reference-path")]
+    pub fn start_session_arm(
+        &self,
+        arm: PrefillArm,
+    ) -> Result<Qwen35GenerationSession<'_, 'index, 'backend, R>> {
+        self.start_session_with(arm)
     }
 
     /// Raw completion: no template, implicit specials or sampling.
@@ -234,7 +290,13 @@ impl<R: Read + Seek> Qwen35GenerationSession<'_, '_, '_, R> {
         let (&last, prefix) = prompt
             .split_last()
             .ok_or(Error::Request("empty Qwen3.8 prompt"))?;
+        // The per-request session allocation is preparation, not prompt
+        // processing: it is timed and measured here, before the first prompt
+        // token, and reported as `session_init_ms` / `session_alloc_bytes`.
+        let started = std::time::Instant::now();
         let mut candidate = self.decoder.start(self.limit)?;
+        self.facts.init_us = started.elapsed().as_micros() as u64;
+        self.facts.alloc_bytes = candidate.alloc_bytes() as u64;
         if batched {
             if !prefix.is_empty() {
                 candidate.prefill_batch(&mut self.source, prefix)?;
@@ -267,8 +329,20 @@ impl<R: Read + Seek> Qwen35GenerationSession<'_, '_, '_, R> {
 }
 
 impl<R: Read + Seek> ModelSession for Qwen35GenerationSession<'_, '_, '_, R> {
+    // spec: product-accelerator-18
+    /// The one entry point the served surface reaches prefill through. The arm
+    /// selected for this session decides the path; `Some(Batched)` is what a
+    /// release build always selects, and `Some(Reference)` exists only in a
+    /// `served-reference-path` build.
     fn prefill(&mut self, prompt: &[Token]) -> Result<Vec<f32>> {
-        self.prefill_batched(prompt)
+        match self.facts.arm {
+            Some(PrefillArm::Batched) | None => self.prefill_batched(prompt),
+            Some(PrefillArm::Reference) => self.prefill_reference(prompt),
+        }
+    }
+
+    fn session_facts(&self) -> SessionFacts {
+        self.facts
     }
 
     fn decode(&mut self, token: Token) -> Result<Vec<f32>> {

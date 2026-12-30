@@ -21,6 +21,7 @@ impl ChatBackend for Capture {
             prompt_tokens: 2,
             completion_tokens: 1,
             stop: Stop::ContextLimit,
+            facts: Default::default(),
         })
     }
 }

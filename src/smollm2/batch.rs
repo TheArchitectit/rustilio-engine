@@ -354,10 +354,7 @@ fn finish(tokens: Vec<Vec<Token>>, stops: Vec<Option<Stop>>) -> Vec<Generation> 
     tokens
         .into_iter()
         .zip(stops)
-        .map(|(tokens, stop)| Generation {
-            tokens,
-            stop: stop.unwrap_or(Stop::TokenLimit),
-        })
+        .map(|(tokens, stop)| Generation::plain(tokens, stop.unwrap_or(Stop::TokenLimit)))
         .collect()
 }
 

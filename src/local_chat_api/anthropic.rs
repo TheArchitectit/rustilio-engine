@@ -320,10 +320,15 @@ pub(super) fn serve(
                 return respond_error(req, response, stamp);
             }
         };
-        let mut wire = MessagesStream::new(req, id, prompt_tokens, model);
+        let first_content: super::served::FirstContent =
+            std::rc::Rc::new(std::cell::Cell::new(None));
+        let mut wire =
+            MessagesStream::new(req, id.clone(), prompt_tokens, model, first_content.clone());
         let result = drive_stream(backend, &typed, max_tokens, |text| wire.content(text));
+        let served = result.as_ref().ok().map(super::ServedAnswer::from);
         let outcome = wire.end(stamp, result);
         life.terminate(super::Terminal::from_outcome(&outcome));
+        super::report_served(&id, life, &first_content, served, "stream");
         return outcome;
     }
     match backend.complete(&typed, max_tokens) {
@@ -334,6 +339,14 @@ pub(super) fn serve(
                 json!([{"type":"text","text":answer.text}])
             };
             life.terminate(super::Terminal::Stopped(Some(answer.stop)));
+            let none: super::served::FirstContent = std::rc::Rc::new(std::cell::Cell::new(None));
+            super::report_served(
+                &id,
+                life,
+                &none,
+                Some(super::ServedAnswer::from(&answer)),
+                "json",
+            );
             respond(
                 req,
                 (
@@ -389,16 +402,26 @@ struct MessagesStream {
     model: &'static str,
     prompt: usize,
     block_open: bool,
+    /// Same first-token observation as the OpenAI surface: the first text delta
+    /// is the only honest first-token point.
+    first_content: super::served::FirstContent,
 }
 
 impl MessagesStream {
-    fn new(req: Request, id: String, prompt: usize, model: &'static str) -> Self {
+    fn new(
+        req: Request,
+        id: String,
+        prompt: usize,
+        model: &'static str,
+        first_content: super::served::FirstContent,
+    ) -> Self {
         Self {
             out: EventWriter::new(req),
             id,
             model,
             prompt,
             block_open: false,
+            first_content,
         }
     }
 
@@ -422,7 +445,11 @@ impl MessagesStream {
             self.send("content_block_start",json!({"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}))?;
             self.block_open = true;
         }
-        self.send("content_block_delta",json!({"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":text}}))
+        self.send("content_block_delta",json!({"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":text}}))?;
+        if self.first_content.get().is_none() {
+            self.first_content.set(Some(std::time::Instant::now()));
+        }
+        Ok(())
     }
 
     fn success(&mut self, answer: &StreamAnswer) -> io::Result<()> {

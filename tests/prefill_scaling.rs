@@ -11,6 +11,20 @@
 //! `RUSTILIO_Q35_BACKEND=cuda` selects the device backend when the `cuda`
 //! feature is built; the default is the CPU test oracle. The residency cache is
 //! `RangeCache::from_env()`, the same sizing the served path uses.
+//!
+//! With the `cuda-counters` feature compiled in and `RUSTILIO_PROFILE=1` set, the
+//! harness also prints one `PROFILE` row per (path, length, cache state) and one
+//! `PROFILE_OP` row per operator, per the design
+//! (`perf-plan/0001-profiling-baseline-design.md` §4):
+//!
+//! ```text
+//! PROFILE backend=cpu path=batched prompt_tokens=2048 cache=fresh launches=0 …
+//! PROFILE_OP … op=blk.0.ffn_gate.weight kind=Q6K shape=128x2048 calls=48 …
+//! ```
+//!
+//! The pre-existing `PREFILL` row keeps its exact shape and stays the timing
+//! line. With `counter_build=off` no `PROFILE` row is printed at all: a zeroed
+//! row would be a claim the build cannot support.
 
 #![cfg(all(unix, feature = "gguf", feature = "qwen-tokenizer"))]
 
@@ -21,7 +35,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use rustilio_engine::{
-    Backend, Cpu, KvType, gguf::Index, packed_decoder::QWEN35_VOCAB,
+    Backend, Cpu, KvType, gguf::Index, metrics, packed_decoder::QWEN35_VOCAB,
     packed_generate::FileBackedQwen35, residency::RangeCache,
 };
 
@@ -50,6 +64,33 @@ fn prompt_of(len: usize) -> Vec<u32> {
     (0..len).map(|i| PROMPT[i % PROMPT.len()]).collect()
 }
 
+/// One request's counters: the backend delta across the prefill, the RAM-tier
+/// delta across the same call, and the operator rows the sites recorded.
+struct Interval {
+    counters: rustilio_engine::Counters,
+    cache: rustilio_engine::residency::CacheStats,
+    ops: Vec<metrics::OpRecord>,
+}
+
+fn profile_row(
+    name: &str,
+    path: &str,
+    len: usize,
+    cache_state: &str,
+    seconds: f64,
+    interval: &Interval,
+) -> String {
+    format!(
+        "PROFILE backend={name} path={path} prompt_tokens={len} cache={cache_state} {} packed_bytes={} file_bytes={} cache_hits={} cache_misses={} first_token_seconds={seconds:.6} counter_build={} n=1",
+        interval.counters.line(),
+        metrics::packed_bytes(&interval.ops),
+        interval.cache.bytes_read,
+        interval.cache.hits,
+        interval.cache.misses,
+        metrics::counter_build()
+    )
+}
+
 fn run_all<B: Backend>(backend: &B, index: &Index, model: &Path, name: &str) {
     let open = || File::open(model).map_err(|e| rustilio_engine::Error::Backend(e.to_string()));
     let lengths = lengths();
@@ -60,6 +101,8 @@ fn run_all<B: Backend>(backend: &B, index: &Index, model: &Path, name: &str) {
             let prepared =
                 FileBackedQwen35::prepare(index, &open, backend, CONTEXT, KvType::Q4_0, cache)
                     .unwrap();
+            let stats_before = prepared.residency_stats();
+            let counters_before = backend.counters();
             let mut session = prepared.start_session().unwrap();
             let started = Instant::now();
             let logits = if path == "batched" {
@@ -73,6 +116,56 @@ fn run_all<B: Backend>(backend: &B, index: &Index, model: &Path, name: &str) {
             println!(
                 "PREFILL path={path} backend={name} prompt_tokens={len} first_token_seconds={seconds:.6} greedy={greedy}"
             );
+            if !metrics::recording() {
+                continue;
+            }
+            // The fresh row is the interval just measured; the warm row repeats
+            // the same path on the cache the fresh pass filled, which isolates
+            // the RAM tier from the file.
+            let fresh = Interval {
+                counters: backend.counters().since(&counters_before),
+                cache: prepared.residency_stats().since(&stats_before),
+                ops: metrics::take_ops(),
+            };
+            println!("{}", profile_row(name, path, len, "fresh", seconds, &fresh));
+            for op in &fresh.ops {
+                println!(
+                    "PROFILE_OP backend={name} path={path} prompt_tokens={len} cache=fresh {}",
+                    op.body()
+                );
+            }
+            let stats_before = prepared.residency_stats();
+            let counters_before = backend.counters();
+            let mut session = prepared.start_session().unwrap();
+            let started = Instant::now();
+            if path == "batched" {
+                session.prefill_batched(&prompt)
+            } else {
+                session.prefill_reference(&prompt)
+            }
+            .unwrap();
+            let warm = Interval {
+                counters: backend.counters().since(&counters_before),
+                cache: prepared.residency_stats().since(&stats_before),
+                ops: metrics::take_ops(),
+            };
+            println!(
+                "{}",
+                profile_row(
+                    name,
+                    path,
+                    len,
+                    "warm",
+                    started.elapsed().as_secs_f64(),
+                    &warm
+                )
+            );
+            for op in &warm.ops {
+                println!(
+                    "PROFILE_OP backend={name} path={path} prompt_tokens={len} cache=warm {}",
+                    op.body()
+                );
+            }
         }
     }
 }
@@ -103,5 +196,53 @@ fn prefill_first_token_scaling() {
         #[cfg(not(feature = "cuda"))]
         Ok("cuda") => panic!("explicit CUDA request requires the cuda feature"),
         _ => panic!("RUSTILIO_Q35_BACKEND must be cpu or cuda"),
+    }
+}
+
+/// The row contract, provable without an artifact or a device: fixed key order,
+/// every required key present, and no `PROFILE` row when the counters are not
+/// compiled in. A counter_build=off row would read all zeros, so the harness
+/// prints none — this asserts the decision the harness makes, not the numbers.
+/// It names no requirement: it verifies the row contract, not the batched path.
+#[test]
+fn the_profile_row_keeps_its_keys_and_is_absent_when_counters_are_off() {
+    let interval = Interval {
+        counters: rustilio_engine::Counters {
+            launches: 7,
+            syncs: 3,
+            h2d_bytes: 16_384,
+            dtoh_bytes: 8_192,
+            scratch_bytes: 4_096,
+            ..rustilio_engine::Counters::default()
+        },
+        cache: rustilio_engine::residency::CacheStats {
+            bytes_read: 1 << 20,
+            ..rustilio_engine::residency::CacheStats::default()
+        },
+        ops: Vec::new(),
+    };
+    let row = profile_row("cuda", "batched", 2048, "fresh", 0.5, &interval);
+    assert!(row.starts_with(
+        "PROFILE backend=cuda path=batched prompt_tokens=2048 cache=fresh launches=7 "
+    ));
+    for key in [
+        "launches=",
+        "syncs=",
+        "h2d_bytes=",
+        "dtoh_bytes=",
+        "scratch_bytes=",
+        "file_bytes=",
+        "packed_bytes=",
+        "counter_build=",
+    ] {
+        assert!(row.contains(key), "row is missing {key}: {row}");
+    }
+    assert!(row.contains(&format!("counter_build={}", metrics::counter_build())));
+    assert!(row.ends_with("n=1"));
+    if !metrics::compiled() {
+        assert!(
+            !metrics::recording(),
+            "without compiled counters the harness must print no PROFILE row"
+        );
     }
 }

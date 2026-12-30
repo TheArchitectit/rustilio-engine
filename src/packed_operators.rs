@@ -17,6 +17,7 @@ use crate::{
     Backend, Error, PreparedMatvec, Result,
     gguf::{Index, Metadata, TensorSpan},
     kv_cache::{KvType, Q4Kv},
+    metrics::{self, OpKind, OpLabel},
 };
 
 const HIDDEN: usize = 2048;
@@ -119,12 +120,17 @@ pub(crate) struct Projection<'a> {
     cols: usize,
     rows: usize,
     q8_activations: bool,
+    /// The backend this projection was bound to, kept so an operator row can
+    /// take its counter delta without the caller threading it back in.
+    backend: &'a dyn Backend,
+    /// `blk.<layer>.<suffix>`, the operator key of the row.
+    label: OpLabel,
 }
 impl<'a> Projection<'a> {
     pub(crate) fn prepare(
         index: &Index,
         layer: u32,
-        suffix: &str,
+        suffix: &'static str,
         shape: (usize, usize),
         file: &mut (impl Read + Seek),
         backend: &'a dyn Backend,
@@ -183,11 +189,18 @@ impl<'a> Projection<'a> {
             weights,
             cols,
             rows,
+            backend,
+            label: OpLabel::layer(layer, suffix),
             // llama.cpp explicitly raises the recurrent alpha/beta projections
             // to F32. Every other Q6_K projection uses Q8_K activations.
             q8_activations: !matches!(suffix, "ssm_alpha.weight" | "ssm_beta.weight"),
         })
     }
+    /// The operator row's shape keys, in the order the row prints them.
+    fn op_shape(&self) -> (u32, u32) {
+        (self.rows as u32, self.cols as u32)
+    }
+
     pub(crate) fn apply(
         &self,
         x: &[f32],
@@ -204,11 +217,20 @@ impl<'a> Projection<'a> {
         };
         match &self.weights {
             ProjectionWeights::Resident(tiles) => {
+                let _op = metrics::guard(
+                    self.backend,
+                    self.label,
+                    OpKind::Resident,
+                    self.op_shape(),
+                    0,
+                );
                 for (count, tile) in tiles {
                     append(*count, tile.apply(x)?)?;
                 }
             }
             ProjectionWeights::Packed(handle) => {
+                let _op =
+                    metrics::guard(self.backend, self.label, OpKind::Packed, self.op_shape(), 0);
                 append(handle.shape().0 as usize, handle.apply(x)?)?
             }
             ProjectionWeights::FileBacked(span, backend) => {
@@ -227,6 +249,13 @@ impl<'a> Projection<'a> {
                     let count = step.min(self.rows - start);
                     if packed_q6k {
                         let packed = span.read_packed_q6k_rows(file, start as u64, count as u32)?;
+                        let _op = metrics::guard(
+                            self.backend,
+                            self.label,
+                            OpKind::Q6K,
+                            (count as u32, self.cols as u32),
+                            packed.len() as u64,
+                        );
                         append(
                             count,
                             backend.matvec_q6k_q8k(count as u32, self.cols as u32, &packed, x)?,
@@ -234,6 +263,13 @@ impl<'a> Projection<'a> {
                         continue;
                     }
                     let decoded = span.read_rows(file, start as u64, count as u32)?;
+                    let _op = metrics::guard(
+                        self.backend,
+                        self.label,
+                        OpKind::F32,
+                        (count as u32, self.cols as u32),
+                        span.row_bytes() * count as u64,
+                    );
                     // Direct CPU projection consumes the checked tile and leaves
                     // no prepared backend copy or retained projection weights.
                     append(count, decoded.matvec(*backend, x)?)?;
@@ -267,6 +303,13 @@ impl<'a> Projection<'a> {
         };
         match &self.weights {
             ProjectionWeights::Resident(tiles) => {
+                let _op = metrics::guard(
+                    self.backend,
+                    self.label,
+                    OpKind::Resident,
+                    self.op_shape(),
+                    0,
+                );
                 for (count, tile) in tiles {
                     for (index, x) in xs.iter().enumerate() {
                         append(index, *count, tile.apply(x)?)?;
@@ -274,6 +317,8 @@ impl<'a> Projection<'a> {
                 }
             }
             ProjectionWeights::Packed(handle) => {
+                let _op =
+                    metrics::guard(self.backend, self.label, OpKind::Packed, self.op_shape(), 0);
                 let count = handle.shape().0 as usize;
                 for (index, x) in xs.iter().enumerate() {
                     append(index, count, handle.apply(x)?)?;
@@ -295,6 +340,13 @@ impl<'a> Projection<'a> {
                     let count = step.min(self.rows - start);
                     if packed_q6k {
                         let packed = span.read_packed_q6k_rows(file, start as u64, count as u32)?;
+                        let _op = metrics::guard(
+                            self.backend,
+                            self.label,
+                            OpKind::Q6K,
+                            (count as u32, self.cols as u32),
+                            packed.len() as u64,
+                        );
                         let pieces = backend.matvec_q6k_q8k_batch(
                             count as u32,
                             self.cols as u32,
@@ -307,6 +359,13 @@ impl<'a> Projection<'a> {
                         continue;
                     }
                     let decoded = span.read_rows(file, start as u64, count as u32)?;
+                    let _op = metrics::guard(
+                        self.backend,
+                        self.label,
+                        OpKind::F32,
+                        (count as u32, self.cols as u32),
+                        span.row_bytes() * count as u64,
+                    );
                     let pieces = decoded.matvec_batch(*backend, xs)?;
                     for (index, piece) in pieces.into_iter().enumerate() {
                         append(index, count, piece)?;
@@ -484,6 +543,11 @@ impl<'a> PreparedGatedDelta<'a> {
 impl GatedDeltaSession<'_, '_> {
     pub fn len(&self) -> usize {
         self.accepted
+    }
+    /// Per-request state this session owns: the recurrent state and the
+    /// convolution history, both allocated when the session was built.
+    pub fn alloc_bytes(&self) -> usize {
+        (self.state.capacity() + self.history.capacity()) * std::mem::size_of::<f32>()
     }
     pub fn is_empty(&self) -> bool {
         self.accepted == 0
@@ -796,6 +860,11 @@ impl<'a> PreparedAttention<'a> {
 impl AttentionSession<'_, '_> {
     pub fn len(&self) -> usize {
         self.cache.len()
+    }
+    /// Per-request state this session owns: the quantized KV rows appended as
+    /// the prompt is processed.
+    pub fn alloc_bytes(&self) -> usize {
+        self.cache.capacity() * std::mem::size_of::<Q4Kv>()
     }
     pub fn is_empty(&self) -> bool {
         self.cache.is_empty()

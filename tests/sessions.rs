@@ -76,7 +76,10 @@ fn prefill_once_then_decode_only_accepted_tokens() {
         result,
         Generation {
             tokens: vec![1, 2],
-            stop: Stop::Eos
+            stop: Stop::Eos,
+            prefill_ms: None,
+            total_ms: 0,
+            session: Default::default(),
         }
     );
     assert_eq!(
@@ -111,7 +114,10 @@ fn limits_and_validation_do_not_do_extra_model_work() {
         runtime.generate(&spy, &[0; 15], 2).unwrap(),
         Generation {
             tokens: vec![1],
-            stop: Stop::ContextLimit
+            stop: Stop::ContextLimit,
+            prefill_ms: None,
+            total_ms: 0,
+            session: Default::default(),
         }
     );
     assert_eq!(
@@ -158,7 +164,10 @@ fn same_last_token_can_predict_differently_and_requests_are_isolated() {
             runtime.generate(&fixture, &prompt, 3).unwrap(),
             Generation {
                 tokens: vec![expected],
-                stop: Stop::Eos
+                stop: Stop::Eos,
+                prefill_ms: None,
+                total_ms: 0,
+                session: Default::default(),
             }
         );
     }
@@ -179,7 +188,10 @@ fn extra_stops_are_request_scoped_and_never_fed_back() {
         Runtime::generate_prepared_with_stops(&bigram, &[0], 4, &[1]).unwrap(),
         Generation {
             tokens: vec![],
-            stop: Stop::Eos
+            stop: Stop::Eos,
+            prefill_ms: None,
+            total_ms: 0,
+            session: Default::default(),
         }
     );
     // Without the request-scoped stop the same prompt produces 1 and continues.
@@ -187,7 +199,10 @@ fn extra_stops_are_request_scoped_and_never_fed_back() {
         Runtime::generate_prepared(&bigram, &[0], 2).unwrap(),
         Generation {
             tokens: vec![1, 2],
-            stop: Stop::TokenLimit
+            stop: Stop::TokenLimit,
+            prefill_ms: None,
+            total_ms: 0,
+            session: Default::default(),
         }
     );
     let residual = Fixture::Residual.prepare(&Cpu).unwrap();
@@ -195,7 +210,10 @@ fn extra_stops_are_request_scoped_and_never_fed_back() {
         Runtime::generate_prepared(&residual, &[2, 3], 4).unwrap(),
         Generation {
             tokens: vec![],
-            stop: Stop::Eos
+            stop: Stop::Eos,
+            prefill_ms: None,
+            total_ms: 0,
+            session: Default::default(),
         }
     );
     // An extra stop outside the vocabulary is refused before any session work.

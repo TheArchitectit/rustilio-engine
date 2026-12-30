@@ -54,6 +54,7 @@ impl ChatBackend for Backend {
                 prompt_tokens: 1,
                 completion_tokens: 1,
                 stop: Stop::Eos,
+                facts: Default::default(),
             }),
             [ChatMessage::User("fault")] => Err(Failure::Backend),
             _ => Ok(Answer {
@@ -61,6 +62,7 @@ impl ChatBackend for Backend {
                 prompt_tokens: 1,
                 completion_tokens: 1,
                 stop: Stop::TokenLimit,
+                facts: Default::default(),
             }),
         }
     }
@@ -87,6 +89,7 @@ impl ChatBackend for Backend {
             prompt_tokens: 1,
             completion_tokens: 2,
             stop: Stop::Eos,
+            facts: Default::default(),
         })
     }
 }

@@ -81,6 +81,7 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
             prompt_tokens: prompt.ids.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
+            facts: super::served::ServedFacts::default(),
         })
     }
 
@@ -118,6 +119,7 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
             prompt_tokens: prompt.ids.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
+            facts: super::served::ServedFacts::default(),
         })
     }
 }

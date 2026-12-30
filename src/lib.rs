@@ -34,6 +34,7 @@ pub mod inkling2_tokenizer;
 pub mod kv_cache;
 #[cfg(feature = "local-chat-api")]
 pub mod local_chat_api;
+pub mod metrics;
 #[cfg(feature = "gguf")]
 pub mod minicpm5;
 #[cfg(feature = "local-chat-api")]
@@ -85,6 +86,8 @@ pub mod strata_native_index;
 mod verified_pack;
 
 use pipeline::{Pipeline, PreparedPipeline};
+
+pub use metrics::Counters;
 
 #[derive(Debug)]
 pub enum Error {
@@ -249,6 +252,16 @@ pub trait Backend {
             data: weights.data().to_vec(),
         }))
     }
+
+    /// Cumulative device counters since this backend was created.
+    ///
+    /// Defaulted so no existing implementor changes: a backend that launches
+    /// nothing reports the zero snapshot, which is the truth for it and not a
+    /// missing value. Only the counted device backend answers anything else
+    /// (`counter_build=on`); with the counters compiled out this stays zero.
+    fn counters(&self) -> Counters {
+        Counters::default()
+    }
 }
 
 /// An immutable, backend-bound FP32 projection. Callers cannot feed it a
@@ -367,6 +380,13 @@ pub trait PreparedModel {
 pub trait ModelSession {
     fn prefill(&mut self, prompt: &[Token]) -> Result<Vec<f32>>;
     fn decode(&mut self, token: Token) -> Result<Vec<f32>>;
+
+    /// What this request's session construction cost. Defaulted, so every
+    /// existing session (including the full-prefix test oracle) answers "no
+    /// per-request state" rather than a guessed figure.
+    fn session_facts(&self) -> SessionFacts {
+        SessionFacts::default()
+    }
 }
 
 struct FullPrefix<'a, M: Model + ?Sized> {
@@ -395,11 +415,136 @@ pub enum Stop {
     ContextLimit,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct Generation {
     /// Generated tokens only. EOS is not included.
     pub tokens: Vec<Token>,
     pub stop: Stop,
+    /// Prompt processing only: prefill start to logits returned. `None` when
+    /// the request never prefilled (zero budget or a full context).
+    pub prefill_ms: Option<u64>,
+    /// Model-side total, session already open to last token. This is not the
+    /// wire total and neither renames the other.
+    pub total_ms: u64,
+    /// Per-request session construction facts, recorded before the first
+    /// prompt token is processed.
+    pub session: SessionFacts,
+}
+
+/// Which prompt-prefill entry point a session runs.
+///
+/// The served surface reaches prefill at exactly one call,
+/// `ModelSession::prefill` inside `generate_with`, so this value and nothing
+/// else decides the path a served row took. It is resolved once per session and
+/// carried on [`SessionFacts`], so the delegation that executes it and the row's
+/// `path` key are the same value and cannot disagree.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PrefillArm {
+    /// `prefill_batched`: the product path and the only arm a release build has.
+    #[default]
+    Batched,
+    /// `prefill_reference`: the retained token-at-a-time path. It is compiled
+    /// into a measurement build only (`served-reference-path`), never selected
+    /// at run time in a build without it.
+    Reference,
+}
+
+impl PrefillArm {
+    /// The variable a `served-reference-path` build reads, once per session.
+    /// Absent means [`Self::Batched`]; present without the feature is refused,
+    /// not ignored.
+    pub const ENV: &'static str = "RUSTILIO_SERVED_PREFILL";
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Batched => "batched",
+            Self::Reference => "reference",
+        }
+    }
+
+    /// Resolve one session's arm from the variable's value, if the process set
+    /// it. Pure, so the contract is testable without touching the environment.
+    ///
+    /// Fail-closed in both directions: a build without the feature refuses the
+    /// variable whatever it says (the control arm does not exist there, so it
+    /// cannot be reached by an environment variable), and a value outside the
+    /// two names is refused rather than defaulted.
+    pub fn resolve(value: Option<&str>) -> Result<Self> {
+        let Some(value) = value else {
+            return Ok(Self::Batched);
+        };
+        if !cfg!(feature = "served-reference-path") {
+            return Err(Error::Request(
+                "RUSTILIO_SERVED_PREFILL is set, but this build was compiled without the \
+                 served-reference-path feature: the control arm does not exist here",
+            ));
+        }
+        match value {
+            "batched" => Ok(Self::Batched),
+            "reference" => Ok(Self::Reference),
+            _ => Err(Error::Request(
+                "RUSTILIO_SERVED_PREFILL must be `batched` or `reference`",
+            )),
+        }
+    }
+}
+
+/// What one request's own session allocated and how long opening it took.
+///
+/// This is per-request state (KV rows and recurrent state), never model
+/// weights, and it is measured before the first prompt token so it can sit in
+/// preparation instead of prompt processing. Zero is a true value for a
+/// session that owns nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SessionFacts {
+    /// Bytes the session allocated for this request.
+    pub alloc_bytes: u64,
+    /// Opening this request's own source handle.
+    pub source_open_us: u64,
+    /// Building the decoder session itself, after the source was opened.
+    pub init_us: u64,
+    /// Which prefill entry point this request's session selected, or `None` for
+    /// a session that never selected one (the full-prefix oracle, the
+    /// speculative paths). The row prints `-` for `None` rather than claiming
+    /// the product path it did not run.
+    pub arm: Option<PrefillArm>,
+}
+
+impl SessionFacts {
+    /// Source open plus session construction: the part of preparation that the
+    /// lazy session keeps out of the phase machine's own window.
+    pub fn construction_us(&self) -> u64 {
+        self.source_open_us + self.init_us
+    }
+
+    pub fn construction_ms(&self) -> f64 {
+        self.construction_us() as f64 / 1e3
+    }
+}
+
+/// The identity of a generation is what it produced: the tokens and the stop
+/// reason. The interval observations are never part of equality, so a parity
+/// control compares generations without a wall clock entering the assertion.
+impl PartialEq for Generation {
+    fn eq(&self, other: &Self) -> bool {
+        self.tokens == other.tokens && self.stop == other.stop
+    }
+}
+
+impl Eq for Generation {}
+
+impl Generation {
+    /// A generation whose session was not opened through `Runtime`: the    /// speculative and batch paths carry no per-request construction facts, so
+    /// the interval keys stay absent instead of being filled with a guess.
+    pub fn plain(tokens: Vec<Token>, stop: Stop) -> Self {
+        Self {
+            tokens,
+            stop,
+            prefill_ms: None,
+            total_ms: 0,
+            session: SessionFacts::default(),
+        }
+    }
 }
 
 pub struct Runtime<'a> {
@@ -489,12 +634,18 @@ fn generate_with<'a, E: From<Error>>(
         return Ok(Generation {
             tokens,
             stop: Stop::TokenLimit,
+            prefill_ms: None,
+            total_ms: 0,
+            session: SessionFacts::default(),
         });
     }
     if prompt.len() == spec.max_context {
         return Ok(Generation {
             tokens,
             stop: Stop::ContextLimit,
+            prefill_ms: None,
+            total_ms: 0,
+            session: SessionFacts::default(),
         });
     }
     let mut session = open()?;
@@ -506,12 +657,15 @@ fn generate_with<'a, E: From<Error>>(
                 break 'generation Generation {
                     tokens,
                     stop: Stop::ContextLimit,
+                    prefill_ms: None,
+                    total_ms: 0,
+                    session: SessionFacts::default(),
                 };
             }
             let logits = if step == 0 {
                 let prefill_started = std::time::Instant::now();
                 let logits = session.prefill(prompt)?;
-                prefill_ms = Some(prefill_started.elapsed().as_millis());
+                prefill_ms = Some(prefill_started.elapsed().as_millis() as u64);
                 logits
             } else {
                 session.decode(tokens[step - 1])?
@@ -521,6 +675,9 @@ fn generate_with<'a, E: From<Error>>(
                 break 'generation Generation {
                     tokens,
                     stop: Stop::Eos,
+                    prefill_ms: None,
+                    total_ms: 0,
+                    session: SessionFacts::default(),
                 };
             }
             tokens.push(best);
@@ -529,14 +686,24 @@ fn generate_with<'a, E: From<Error>>(
         Generation {
             tokens,
             stop: Stop::TokenLimit,
+            prefill_ms: None,
+            total_ms: 0,
+            session: SessionFacts::default(),
         }
     };
+    // Plumbed, not scraped: the intervals travel on the value the caller
+    // already holds. `prefill_ms` is prompt processing only; the session facts
+    // are the construction that happened before it.
+    let mut outcome = outcome;
+    outcome.prefill_ms = prefill_ms;
+    outcome.total_ms = started.elapsed().as_millis() as u64;
+    outcome.session = session.session_facts();
     eprintln!(
         "inference: prompt_tokens={} generated_tokens={} prefill_ms={} total_ms={}",
         prompt.len(),
         outcome.tokens.len(),
         prefill_ms.unwrap_or(0),
-        started.elapsed().as_millis()
+        outcome.total_ms
     );
     Ok(outcome)
 }

@@ -46,6 +46,7 @@ impl ChatBackend for Slow {
             prompt_tokens: self.prompt_tokens,
             completion_tokens: 1,
             stop: Stop::Eos,
+            facts: Default::default(),
         })
     }
 }

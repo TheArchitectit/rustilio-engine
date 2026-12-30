@@ -5873,20 +5873,14 @@ mod tests {
                 .generate_native_scalar_text(&tokenizer, "!", 0, 3, cap)
                 .unwrap()
                 .generation,
-            Generation {
-                tokens: vec![],
-                stop: Stop::TokenLimit
-            }
+            Generation::plain(vec![], Stop::TokenLimit)
         );
         assert_eq!(
             reader
                 .generate_native_scalar_text(&tokenizer, "!", 2, 1, cap)
                 .unwrap()
                 .generation,
-            Generation {
-                tokens: vec![],
-                stop: Stop::ContextLimit
-            }
+            Generation::plain(vec![], Stop::ContextLimit)
         );
         assert_eq!(reader.source.requested.len(), old);
         let answer = reader
@@ -5924,10 +5918,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             next,
-            Generation {
-                tokens: vec![forced[1]["winner"][0]],
-                stop: Stop::TokenLimit
-            }
+            Generation::plain(vec![forced[1]["winner"][0]], Stop::TokenLimit)
         );
         let expected = native_text_shared_request_reads(&fixtures, &TOKEN_EMBEDDING_READS, 1);
         assert_eq!(&reader.into_inner().requested[3..], expected);
@@ -5990,13 +5981,7 @@ mod tests {
             })
             .unwrap();
         assert_eq!(seen, [greedy[0]["winner"][0], greedy[1]["winner"][0]]);
-        assert_eq!(
-            retry,
-            Generation {
-                tokens: seen,
-                stop: Stop::TokenLimit
-            }
-        );
+        assert_eq!(retry, Generation::plain(seen, Stop::TokenLimit));
         let expected_both = native_text_shared_request_reads(
             &fixtures,
             &[TOKEN_EMBEDDING_READS[0], GREEDY_EMBEDDING_READS],

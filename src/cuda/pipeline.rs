@@ -1,5 +1,5 @@
 //! The prepared pipeline and its per-request device workspace.
-use super::{Cuda, CudaSlice, CudaWeights, check_width, cuda_error};
+use super::{Cuda, CudaSlice, CudaWeights, check_width};
 use crate::pipeline::{PipelineWorkspace, PreparedPipeline};
 use crate::{Error, Result};
 
@@ -22,11 +22,11 @@ impl PreparedPipeline for CudaPipeline<'_> {
     }
 
     fn start(&self) -> Result<Box<dyn PipelineWorkspace + '_>> {
+        // One workspace allocation per activation buffer; counted as an
+        // allocation (not scratch) because the workspace owns it for the request.
         let alloc = |width: u32| {
             self.backend
-                .stream
-                .alloc_zeros::<f32>(width as usize)
-                .map_err(cuda_error("workspace allocation"))
+                .allocate_f32(width as usize, "workspace allocation")
         };
         let mut activations = vec![alloc(self.widths.0)?];
         for layer in &self.layers {
@@ -53,9 +53,7 @@ pub(super) struct CudaWorkspace<'a> {
 impl CudaWorkspace<'_> {
     fn enqueue(&mut self, input: &[f32], output: &mut [f32]) -> Result<()> {
         let gpu = self.pipeline.backend;
-        gpu.stream
-            .memcpy_htod(input, &mut self.activations[0])
-            .map_err(cuda_error("workspace input transfer"))?;
+        gpu.upload_into(input, &mut self.activations[0], "workspace input transfer")?;
         let mut current = 0;
         for layer in &self.pipeline.layers {
             match layer {
@@ -80,9 +78,11 @@ impl CudaWorkspace<'_> {
                 }
             }
         }
-        gpu.stream
-            .memcpy_dtoh(&self.activations[current], output)
-            .map_err(cuda_error("workspace output transfer"))?;
+        gpu.download(
+            &self.activations[current],
+            output,
+            "workspace output transfer",
+        )?;
         Ok(())
     }
 }
@@ -102,9 +102,7 @@ impl PipelineWorkspace for CudaWorkspace<'_> {
         let sync = self
             .pipeline
             .backend
-            .stream
-            .synchronize()
-            .map_err(cuda_error("workspace synchronization"));
+            .synchronize("workspace synchronization");
         let result = enqueue.and(sync);
         self.failed = result.is_err();
         result.map(|()| output)

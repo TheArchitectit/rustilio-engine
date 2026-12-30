@@ -4,6 +4,14 @@
 mod packed;
 mod pipeline;
 
+// The counter carrier. Both files have the same method surface; the feature
+// decides whether the numbers exist, never which sites call them.
+#[cfg(feature = "cuda-counters")]
+mod metrics;
+#[cfg(not(feature = "cuda-counters"))]
+#[path = "cuda/metrics_off.rs"]
+mod metrics;
+
 use crate::nvrtc_compat;
 use crate::pipeline::{Layer, Pipeline, PreparedPipeline, check_width};
 use crate::{Backend, Error, Matrix, PreparedMatvec, Result};
@@ -13,6 +21,7 @@ use cudarc::{
 };
 use std::sync::Arc;
 
+use metrics::CudaCounters;
 use packed::{CudaPacked, packed_grid, transpose_packed};
 use pipeline::{CudaLayer, CudaPipeline};
 
@@ -106,6 +115,8 @@ pub struct Cuda {
     relu: CudaFunction,
     add_input: CudaFunction,
     description: String,
+    /// Launch, synchronization, transfer and allocation counters (design §3.1).
+    counters: CudaCounters,
 }
 
 impl Cuda {
@@ -188,6 +199,7 @@ impl Cuda {
             reduce_q6k,
             relu,
             add_input,
+            counters: CudaCounters::new(),
             description: describe_device(
                 device,
                 &name,
@@ -204,6 +216,86 @@ impl Cuda {
 }
 
 impl Cuda {
+    /// The one upload site per call: bytes are the host slice the driver was
+    /// handed, and the copy is counted whether or not it succeeded.
+    fn upload<T: cudarc::driver::DeviceRepr>(
+        &self,
+        host: &[T],
+        stage: &'static str,
+    ) -> Result<CudaSlice<T>> {
+        let bytes = std::mem::size_of_val(host);
+        self.counters.upload(
+            self.stream.clone_htod(host).map_err(cuda_error(stage)),
+            bytes,
+        )
+    }
+
+    /// Upload into an existing activation buffer (the pipeline workspace).
+    fn upload_into(
+        &self,
+        host: &[f32],
+        device: &mut CudaSlice<f32>,
+        stage: &'static str,
+    ) -> Result<()> {
+        let bytes = std::mem::size_of_val(host);
+        self.counters.upload(
+            self.stream
+                .memcpy_htod(host, device)
+                .map_err(cuda_error(stage)),
+            bytes,
+        )
+    }
+
+    fn download(
+        &self,
+        device: &CudaSlice<f32>,
+        output: &mut [f32],
+        stage: &'static str,
+    ) -> Result<()> {
+        let bytes = std::mem::size_of_val(output);
+        self.counters.download(
+            self.stream
+                .memcpy_dtoh(device, output)
+                .map_err(cuda_error(stage)),
+            bytes,
+        )
+    }
+
+    /// A zeroed f32 allocation that the caller returns.
+    fn allocate_f32(&self, slots: usize, stage: &'static str) -> Result<CudaSlice<f32>> {
+        self.counters
+            .allocate(slots, std::mem::size_of::<f32>(), false);
+        self.stream
+            .alloc_zeros::<f32>(slots)
+            .map_err(cuda_error(stage))
+    }
+
+    /// A zeroed f32 allocation that is per-call intermediate storage: the
+    /// checked reduction-scratch partials at the two `checked_mul` sites.
+    fn allocate_scratch_f32(&self, slots: usize, stage: &'static str) -> Result<CudaSlice<f32>> {
+        self.counters
+            .allocate(slots, std::mem::size_of::<f32>(), true);
+        self.stream
+            .alloc_zeros::<f32>(slots)
+            .map_err(cuda_error(stage))
+    }
+
+    fn synchronize(&self, stage: &'static str) -> Result<()> {
+        self.counters
+            .synchronize(self.stream.synchronize().map_err(cuda_error(stage)))
+    }
+
+    /// Count a launch, successful or not, before its error propagates.
+    fn launch<T>(
+        &self,
+        result: std::result::Result<T, cudarc::driver::DriverError>,
+        stage: &'static str,
+    ) -> Result<T> {
+        self.counters.launch(result.map_err(cuda_error(stage)))
+    }
+}
+
+impl Cuda {
     fn apply_resident(
         &self,
         weights_dev: &CudaSlice<f32>,
@@ -214,23 +306,13 @@ impl Cuda {
         if input.len() != cols as usize {
             return Err(Error::Shape("input length must equal columns"));
         }
-        let mut output_dev = self
-            .stream
-            .alloc_zeros::<f32>(rows as usize)
-            .map_err(cuda_error("output allocation"))?;
-        let input_dev = self
-            .stream
-            .clone_htod(input)
-            .map_err(cuda_error("input transfer"))?;
+        let mut output_dev = self.allocate_f32(rows as usize, "output allocation")?;
+        let input_dev = self.upload(input, "input transfer")?;
         self.dispatch_matvec(weights_dev, rows, cols, &input_dev, &mut output_dev)?;
         // Preallocate initialized memory; the CUDA copy still writes all rows.
         let mut output = vec![0.0_f32; rows as usize];
-        self.stream
-            .memcpy_dtoh(&output_dev, &mut output)
-            .map_err(cuda_error("output transfer"))?;
-        self.stream
-            .synchronize()
-            .map_err(cuda_error("stream synchronization"))?;
+        self.download(&output_dev, &mut output, "output transfer")?;
+        self.synchronize("stream synchronization")?;
         Ok(output)
     }
 
@@ -256,24 +338,16 @@ impl Cuda {
             scales.push(scale);
             q8.extend(values);
         }
-        let q8_dev = self
-            .stream
-            .clone_htod(&q8)
-            .map_err(cuda_error("input transfer"))?;
-        let scales_dev = self
-            .stream
-            .clone_htod(&scales)
-            .map_err(cuda_error("scale transfer"))?;
+        let q8_dev = self.upload(&q8, "input transfer")?;
+        let scales_dev = self.upload(&scales, "scale transfer")?;
         let chunks = blocks.min(32) as u32;
         // Scratch cost: one partial per (slice, row), checked and failing
-        // closed rather than overflowing the element count.
+        // closed rather than overflowing the element count. The allocation is
+        // the counted event; rows*chunks*4 is its reduction control.
         let partial_slots = (rows as usize)
             .checked_mul(chunks as usize)
             .ok_or(Error::Shape("Q6_K partial buffer element count overflows"))?;
-        let mut partials_dev = self
-            .stream
-            .alloc_zeros::<f32>(partial_slots)
-            .map_err(cuda_error("partial allocation"))?;
+        let mut partials_dev = self.allocate_scratch_f32(partial_slots, "partial allocation")?;
         let mut args = self.stream.launch_builder(&self.matvec_q6k);
         args.arg(&mut partials_dev)
             .arg(weights_dev)
@@ -285,11 +359,11 @@ impl Cuda {
         // SAFETY: the packed length was checked against the shape, the
         // activation quant covers every column, and each (slice, row) thread
         // stores exactly one partial slot.
-        unsafe { args.launch(packed_grid(rows, chunks)) }.map_err(cuda_error("Q6_K launch"))?;
-        let mut output_dev = self
-            .stream
-            .alloc_zeros::<f32>(rows as usize)
-            .map_err(cuda_error("output allocation"))?;
+        self.launch(
+            unsafe { args.launch(packed_grid(rows, chunks)) },
+            "Q6_K launch",
+        )?;
+        let mut output_dev = self.allocate_f32(rows as usize, "output allocation")?;
         let single = 1u32;
         let mut reduce = self.stream.launch_builder(&self.reduce_q6k);
         reduce
@@ -300,15 +374,13 @@ impl Cuda {
             .arg(&single);
         // SAFETY: stage one filled every (slice, row) partial, and the ordered
         // reduction owns each output row exactly once.
-        unsafe { reduce.launch(packed_grid(rows, single)) }
-            .map_err(cuda_error("Q6_K reduction"))?;
+        self.launch(
+            unsafe { reduce.launch(packed_grid(rows, single)) },
+            "Q6_K reduction",
+        )?;
         let mut output = vec![0.0_f32; rows as usize];
-        self.stream
-            .memcpy_dtoh(&output_dev, &mut output)
-            .map_err(cuda_error("output transfer"))?;
-        self.stream
-            .synchronize()
-            .map_err(cuda_error("stream synchronization"))?;
+        self.download(&output_dev, &mut output, "output transfer")?;
+        self.synchronize("stream synchronization")?;
         if output.iter().any(|x| !x.is_finite()) {
             return Err(Error::InvalidLogits);
         }
@@ -340,7 +412,7 @@ impl Cuda {
             .arg(&cols);
         // SAFETY: exact checked matrix/vector sizes; arguments match the C
         // signature. Buffers are on this stream, with distinct output storage.
-        unsafe { args.launch(vector_grid(rows)) }.map_err(cuda_error("matvec launch"))?;
+        self.launch(unsafe { args.launch(vector_grid(rows)) }, "matvec launch")?;
         Ok(())
     }
 
@@ -371,7 +443,10 @@ impl Cuda {
         // SAFETY: each thread owns one in-bounds output element. Skip input is
         // a separate immutable allocation of the same validated width; both
         // buffers are on this stream, and argument types match the chosen kernel.
-        unsafe { args.launch(vector_grid(count)) }.map_err(cuda_error("pointwise launch"))?;
+        self.launch(
+            unsafe { args.launch(vector_grid(count)) },
+            "pointwise launch",
+        )?;
         Ok(())
     }
 }
@@ -427,6 +502,12 @@ pub fn packed_call_scratch_bytes(rows: u32, cols: u32) -> u64 {
 }
 
 impl Backend for Cuda {
+    /// The device counters this backend keeps (design §3.1). With the counters
+    /// compiled out the carrier answers the zero snapshot.
+    fn counters(&self) -> crate::Counters {
+        self.counters.snapshot()
+    }
+
     fn prepares_packed_q6k(&self) -> bool {
         retains_packed_q6k()
     }
@@ -448,10 +529,7 @@ impl Backend for Cuda {
         input: &[f32],
     ) -> Result<Vec<f32>> {
         crate::gguf::packed_blocks(rows, cols, packed.len())?;
-        let data = self
-            .stream
-            .clone_htod(&transpose_packed(rows, packed))
-            .map_err(cuda_error("weight transfer"))?;
+        let data = self.upload(&transpose_packed(rows, packed), "weight transfer")?;
         self.apply_packed(&data, rows, cols, input)
     }
 
@@ -462,13 +540,8 @@ impl Backend for Cuda {
         packed: &[u8],
     ) -> Result<Option<Box<dyn PreparedMatvec + 'a>>> {
         crate::gguf::packed_blocks(rows, cols, packed.len())?;
-        let data = self
-            .stream
-            .clone_htod(&transpose_packed(rows, packed))
-            .map_err(cuda_error("weight transfer"))?;
-        self.stream
-            .synchronize()
-            .map_err(cuda_error("weight upload synchronization"))?;
+        let data = self.upload(&transpose_packed(rows, packed), "weight transfer")?;
+        self.synchronize("weight upload synchronization")?;
         Ok(Some(Box::new(CudaPacked {
             backend: self,
             data,
@@ -500,18 +573,10 @@ impl Backend for Cuda {
             .iter()
             .flat_map(|input| input.iter().copied())
             .collect();
-        let weights_dev = self
-            .stream
-            .clone_htod(weights.data())
-            .map_err(cuda_error("weight transfer"))?;
-        let inputs_dev = self
-            .stream
-            .clone_htod(&flat)
-            .map_err(cuda_error("input transfer"))?;
-        let mut output_dev = self
-            .stream
-            .alloc_zeros::<f32>(rows as usize * inputs.len())
-            .map_err(cuda_error("output allocation"))?;
+        let weights_dev = self.upload(weights.data(), "weight transfer")?;
+        let inputs_dev = self.upload(&flat, "input transfer")?;
+        let mut output_dev =
+            self.allocate_f32(rows as usize * inputs.len(), "output allocation")?;
         let mut args = self.stream.launch_builder(&self.matvec_batch);
         args.arg(&mut output_dev)
             .arg(&weights_dev)
@@ -526,14 +591,10 @@ impl Backend for Cuda {
         };
         // SAFETY: buffers match the checked matrix shape, one thread owns one
         // (position, row) output, and the grid covers exactly the batch.
-        unsafe { args.launch(config) }.map_err(cuda_error("batched matvec launch"))?;
+        self.launch(unsafe { args.launch(config) }, "batched matvec launch")?;
         let mut output = vec![0.0_f32; rows as usize * inputs.len()];
-        self.stream
-            .memcpy_dtoh(&output_dev, &mut output)
-            .map_err(cuda_error("output transfer"))?;
-        self.stream
-            .synchronize()
-            .map_err(cuda_error("stream synchronization"))?;
+        self.download(&output_dev, &mut output, "output transfer")?;
+        self.synchronize("stream synchronization")?;
         Ok(output
             .chunks_exact(rows as usize)
             .map(|row| row.to_vec())
@@ -570,18 +631,9 @@ impl Backend for Cuda {
                 q8.extend(values);
             }
         }
-        let data = self
-            .stream
-            .clone_htod(&transpose_packed(rows, packed))
-            .map_err(cuda_error("weight transfer"))?;
-        let q8_dev = self
-            .stream
-            .clone_htod(&q8)
-            .map_err(cuda_error("input transfer"))?;
-        let scales_dev = self
-            .stream
-            .clone_htod(&scales)
-            .map_err(cuda_error("scale transfer"))?;
+        let data = self.upload(&transpose_packed(rows, packed), "weight transfer")?;
+        let q8_dev = self.upload(&q8, "input transfer")?;
+        let scales_dev = self.upload(&scales, "scale transfer")?;
         let chunks = blocks.min(32) as u32;
         // Scratch cost: one partial per (position, slice, row), checked and
         // failing closed rather than overflowing the element count.
@@ -589,10 +641,7 @@ impl Backend for Cuda {
             .checked_mul(chunks as usize)
             .and_then(|per_position| per_position.checked_mul(inputs.len()))
             .ok_or(Error::Shape("Q6_K partial buffer element count overflows"))?;
-        let mut partials_dev = self
-            .stream
-            .alloc_zeros::<f32>(partial_slots)
-            .map_err(cuda_error("partial allocation"))?;
+        let mut partials_dev = self.allocate_scratch_f32(partial_slots, "partial allocation")?;
         let mut args = self.stream.launch_builder(&self.matvec_q6k_batch);
         args.arg(&mut partials_dev)
             .arg(&data)
@@ -610,11 +659,9 @@ impl Backend for Cuda {
         // SAFETY: the packed length was checked against the shape, every
         // activation plane covers all columns, and each (position, slice, row)
         // thread stores exactly one partial slot.
-        unsafe { args.launch(config) }.map_err(cuda_error("batched Q6_K launch"))?;
-        let mut output_dev = self
-            .stream
-            .alloc_zeros::<f32>(rows as usize * inputs.len())
-            .map_err(cuda_error("output allocation"))?;
+        self.launch(unsafe { args.launch(config) }, "batched Q6_K launch")?;
+        let mut output_dev =
+            self.allocate_f32(rows as usize * inputs.len(), "output allocation")?;
         let mut reduce = self.stream.launch_builder(&self.reduce_q6k);
         reduce
             .arg(&mut output_dev)
@@ -624,15 +671,13 @@ impl Backend for Cuda {
             .arg(&batch);
         // SAFETY: stage one filled every (position, slice, row) partial, and
         // the ordered reduction owns each (position, row) output exactly once.
-        unsafe { reduce.launch(packed_grid(rows, batch)) }
-            .map_err(cuda_error("batched Q6_K reduction"))?;
+        self.launch(
+            unsafe { reduce.launch(packed_grid(rows, batch)) },
+            "batched Q6_K reduction",
+        )?;
         let mut output = vec![0.0_f32; rows as usize * inputs.len()];
-        self.stream
-            .memcpy_dtoh(&output_dev, &mut output)
-            .map_err(cuda_error("output transfer"))?;
-        self.stream
-            .synchronize()
-            .map_err(cuda_error("stream synchronization"))?;
+        self.download(&output_dev, &mut output, "output transfer")?;
+        self.synchronize("stream synchronization")?;
         if output.iter().any(|x| !x.is_finite()) {
             return Err(Error::InvalidLogits);
         }
@@ -671,13 +716,8 @@ impl Backend for Cuda {
 
 impl Cuda {
     fn upload_weights(&self, weights: Matrix<'_>) -> Result<CudaWeights<'_>> {
-        let data = self
-            .stream
-            .clone_htod(weights.data())
-            .map_err(cuda_error("weight upload"))?;
-        self.stream
-            .synchronize()
-            .map_err(cuda_error("weight upload synchronization"))?;
+        let data = self.upload(weights.data(), "weight upload")?;
+        self.synchronize("weight upload synchronization")?;
         Ok(CudaWeights {
             backend: self,
             data,

@@ -16,7 +16,10 @@ fn two_families_share_one_runtime_with_distinct_expected_generations() {
             rt.generate(&model, &[BOS], 8).unwrap(),
             Generation {
                 tokens: expected,
-                stop: Stop::Eos
+                stop: Stop::Eos,
+                prefill_ms: None,
+                total_ms: 0,
+                session: Default::default(),
             }
         );
     }
@@ -62,7 +65,10 @@ fn runtime_validates_requests_and_stops_at_explicit_limits() {
         rt.generate(&Fixture::Bigram, &[BOS], 1).unwrap(),
         Generation {
             tokens: vec![1],
-            stop: Stop::TokenLimit
+            stop: Stop::TokenLimit,
+            prefill_ms: None,
+            total_ms: 0,
+            session: Default::default(),
         }
     );
     assert_eq!(
@@ -70,7 +76,10 @@ fn runtime_validates_requests_and_stops_at_explicit_limits() {
             .unwrap(),
         Generation {
             tokens: vec![1],
-            stop: Stop::ContextLimit
+            stop: Stop::ContextLimit,
+            prefill_ms: None,
+            total_ms: 0,
+            session: Default::default(),
         }
     );
 }

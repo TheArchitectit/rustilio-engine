@@ -162,14 +162,14 @@ fn batched_decode_matches_sequential_ids_on_the_pinned_checkpoint() {
             if steps != spec.limit {
                 continue;
             }
-            let expected = Generation {
-                tokens: spec.new.clone(),
-                stop: if spec.stop == "Eos" {
+            let expected = Generation::plain(
+                spec.new.clone(),
+                if spec.stop == "Eos" {
                     Stop::Eos
                 } else {
                     Stop::TokenLimit
                 },
-            };
+            );
             let index = prompts.iter().position(|p| p == prompt).unwrap();
             assert_eq!(
                 batched[index].tokens, expected.tokens,

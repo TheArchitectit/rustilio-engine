@@ -27,6 +27,7 @@ mod models;
 #[cfg(feature = "cuda")]
 mod qwen35;
 mod serve;
+mod served;
 pub use lifecycle::{Lifecycle, Phase, Terminal};
 pub use minicpm5::{MINICPM5_MODEL_ID, MiniCpm5Answer, serve_verified_minicpm5};
 #[cfg(feature = "cuda")]
@@ -91,6 +92,9 @@ pub struct Answer {
     pub prompt_tokens: usize,
     pub completion_tokens: usize,
     pub stop: Stop,
+    /// What the backend measured for this request. Defaulted: a backend that
+    /// reports nothing prints `-` for the served keys instead of a zero.
+    pub facts: served::ServedFacts,
 }
 
 #[derive(Debug)]
@@ -108,6 +112,8 @@ pub struct StreamAnswer {
     pub prompt_tokens: usize,
     pub completion_tokens: usize,
     pub stop: Stop,
+    /// Same as `Answer::facts`.
+    pub facts: served::ServedFacts,
 }
 
 #[derive(Debug)]
@@ -201,6 +207,7 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: output.generation.tokens.len(),
             stop: output.generation.stop,
+            facts: served::ServedFacts::default(),
         })
     }
 
@@ -227,6 +234,7 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
+            facts: served::ServedFacts::default(),
         })
     }
 }
@@ -576,6 +584,7 @@ impl LoopbackChat {
     }
     fn serve(&self, life: &mut Lifecycle, backend: &impl ChatBackend) -> io::Result<ServeOutcome> {
         let req = self.server.recv()?;
+        life.received();
         self.serve_request(life, backend, req)
     }
 
@@ -602,6 +611,7 @@ impl LoopbackChat {
                 });
             }
         };
+        life.body_read();
         if let Some(route) = anthropic {
             let outcome = anthropic::serve(
                 req,
@@ -643,11 +653,12 @@ impl LoopbackChat {
         let include_usage = input.stream_options.is_some_and(|o| o.include_usage);
         life.admitted();
         life.running();
+        let first_content: served::FirstContent = std::rc::Rc::new(std::cell::Cell::new(None));
         if input.stream && tools.is_some() {
             // A declared tool may answer with a call, so the stream holds the
             // text until the turn is complete and then sends either content
             // or one complete tool_calls delta.
-            let wire = Sse::new(req, id, clock, self.model);
+            let wire = Sse::new(req, id.clone(), clock, self.model, first_content.clone());
             let mut held = String::new();
             let bound = self.admission.limits().max_stream_buffer_bytes;
             let overflow = std::cell::Cell::new(false);
@@ -664,15 +675,19 @@ impl LoopbackChat {
             } else {
                 result
             };
+            let served = result.as_ref().ok().map(ServedAnswer::from);
             let outcome = wire.end_tools(result, &held, &stamp, include_usage);
             life.terminate(Terminal::from_outcome(&outcome));
+            report_served(&id, life, &first_content, served, "stream");
             return Ok(outcome);
         }
         if input.stream {
-            let mut wire = Sse::new(req, id, clock, self.model);
+            let mut wire = Sse::new(req, id.clone(), clock, self.model, first_content.clone());
             let result = drive_stream(backend, &messages, max_new, |text| wire.content(text));
+            let served = result.as_ref().ok().map(ServedAnswer::from);
             let outcome = wire.end(result, include_usage);
             life.terminate(Terminal::from_outcome(&outcome));
+            report_served(&id, life, &first_content, served, "stream");
             return Ok(outcome);
         }
         let result = match backend.complete(&messages, max_new) {
@@ -700,6 +715,13 @@ impl LoopbackChat {
                     )
                 };
                 life.terminate(Terminal::Stopped(Some(answer.stop)));
+                report_served(
+                    &id,
+                    life,
+                    &first_content,
+                    Some(ServedAnswer::from(&answer)),
+                    "json",
+                );
                 (
                     200,
                     json!({
@@ -769,6 +791,72 @@ fn drive_stream(
 }
 
 type JsonResponse = (u16, Value, Option<&'static str>);
+
+/// The answer fields the served row needs, taken before the surface consumes
+/// the answer to write it.
+#[derive(Clone, Copy)]
+struct ServedAnswer {
+    facts: served::ServedFacts,
+    prompt_tokens: usize,
+    generated: usize,
+    stop: Stop,
+}
+
+impl From<&Answer> for ServedAnswer {
+    fn from(answer: &Answer) -> Self {
+        Self {
+            facts: answer.facts,
+            prompt_tokens: answer.prompt_tokens,
+            generated: answer.completion_tokens,
+            stop: answer.stop,
+        }
+    }
+}
+
+impl From<&StreamAnswer> for ServedAnswer {
+    fn from(answer: &StreamAnswer) -> Self {
+        Self {
+            facts: answer.facts,
+            prompt_tokens: answer.prompt_tokens,
+            generated: answer.completion_tokens,
+            stop: answer.stop,
+        }
+    }
+}
+
+/// Print the one `PROFILE` line for an admitted request, joined to the client
+/// row by the server request id. A request that never reached running printed
+/// no such row, and its `CLIENT` row is a rejected request.
+fn report_served(
+    id: &str,
+    life: &Lifecycle,
+    first_content: &served::FirstContent,
+    answer: Option<ServedAnswer>,
+    shape: &'static str,
+) {
+    // An admitted request that failed before prefilling has no answer: its
+    // size, stop reason and token count are unknown and print `-`.
+    let (facts, prompt_tokens, generated, stop) = match answer {
+        Some(answer) => (
+            answer.facts,
+            Some(answer.prompt_tokens),
+            Some(answer.generated),
+            Some(answer.stop),
+        ),
+        None => (served::ServedFacts::default(), None, None, None),
+    };
+    served::emit(&served::ServedRequest {
+        req: id,
+        shape,
+        prompt_tokens,
+        timeline: life.timeline(),
+        first_content: first_content.get(),
+        facts,
+        stop,
+        generated_tokens: generated,
+    });
+}
+
 fn respond(req: Request, response: JsonResponse) -> ServeOutcome {
     respond_with_id(req, response, None)
 }
@@ -979,14 +1067,24 @@ struct Sse {
     id: String,
     clock: u64,
     model: &'static str,
+    /// When the first content frame reached the wire. The role frame is not a
+    /// token, so this is the only honest server-side first-token point.
+    first_content: served::FirstContent,
 }
 impl Sse {
-    fn new(req: Request, id: String, clock: u64, model: &'static str) -> Self {
+    fn new(
+        req: Request,
+        id: String,
+        clock: u64,
+        model: &'static str,
+        first_content: served::FirstContent,
+    ) -> Self {
         Self {
             writer: EventWriter::new(req),
             id,
             clock,
             model,
+            first_content,
         }
     }
     fn start(&mut self) -> io::Result<()> {
@@ -1017,7 +1115,11 @@ impl Sse {
             return Ok(());
         }
         self.start()?;
-        self.event(&self.frame(json!({"content":text}), Value::Null).to_string())
+        self.event(&self.frame(json!({"content":text}), Value::Null).to_string())?;
+        if self.first_content.get().is_none() {
+            self.first_content.set(Some(std::time::Instant::now()));
+        }
+        Ok(())
     }
     /// One complete tool_calls delta followed by the tool_calls finish.
     fn tool_calls(

@@ -8,10 +8,20 @@ publish = false
 [features]
 default = []
 cuda = ["dep:cudarc", "dep:libloading"]
+# Profile instrumentation switch (`counter_build=on|off`). Off by default: the
+# sites call a no-op carrier with the same surface, so the counters cost nothing
+# and every device path reads identically in both builds.
+cuda-counters = []
 gguf = ["dep:bytemuck", "dep:candle-core", "dep:half", "dep:serde", "dep:serde_json"]
 inkling2-tokenizer = ["dep:tokenizers"]
 qwen-tokenizer = ["gguf", "dep:tokenizers"]
 local-chat-api = ["qwen-tokenizer", "dep:tiny_http", "dep:httpdate"]
+# The served prefill control arm (TK-0127): compiles the token-at-a-time
+# reference path into the served surface so one binary can serve `path=reference`
+# beside the product `path=batched`. Off by default and named by no product or
+# release build; the `cuda-counters` precedent (0007) — compile time, and a
+# runtime selector that a build without it refuses.
+served-reference-path = ["local-chat-api", "cuda"]
 strata-native-index = ["dep:half", "dep:ruzstd", "dep:serde", "dep:serde_json"]
 smollm2 = ["dep:candle-core", "dep:candle-nn", "dep:serde", "dep:serde_json", "dep:tokenizers"]
 

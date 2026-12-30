@@ -265,6 +265,45 @@
         "max_tokens": 1024,
         "max_seconds": 900
       }
+    },
+    {
+      "id": "LQ-019",
+      "file": "tests/served_reference_arm.rs",
+      "test": "the_reference_arm_runs_the_entry_point_it_names",
+      "pin": "qwen35-q6k",
+      "cell": "cpu-reference-q35",
+      "opt_in": true,
+      "blocker": "artifact HOLD: served-arm parity requires the pinned Q6_K artifact and the served-reference-path feature",
+      "budget": {
+        "max_tokens": 1024,
+        "max_seconds": 1800
+      }
+    },
+    {
+      "id": "LQ-020",
+      "file": "tests/served_reference_arm.rs",
+      "test": "the_batched_arm_runs_the_entry_point_it_names",
+      "pin": "qwen35-q6k",
+      "cell": "cpu-reference-q35",
+      "opt_in": true,
+      "blocker": "artifact HOLD: served-arm parity requires the pinned Q6_K artifact and the served-reference-path feature",
+      "budget": {
+        "max_tokens": 1024,
+        "max_seconds": 1800
+      }
+    },
+    {
+      "id": "LQ-021",
+      "file": "tests/served_reference_arm.rs",
+      "test": "one_arm_is_bitwise_stable_across_selections",
+      "pin": "qwen35-q6k",
+      "cell": "cpu-reference-q35",
+      "opt_in": true,
+      "blocker": "artifact HOLD: served-arm parity requires the pinned Q6_K artifact and the served-reference-path feature",
+      "budget": {
+        "max_tokens": 1024,
+        "max_seconds": 1800
+      }
     }
   ]
 }

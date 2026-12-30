@@ -115,6 +115,11 @@ impl TensorSpan {
     pub fn nbytes(&self) -> u64 {
         self.nbytes
     }
+    /// The stored bytes of one row: the artifact bytes a `count`-row request
+    /// asks the RAM tier for, packed or decoded.
+    pub fn row_bytes(&self) -> u64 {
+        self.row_bytes
+    }
     pub fn rows(&self) -> u64 {
         self.rows
     }

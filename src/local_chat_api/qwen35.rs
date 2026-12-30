@@ -3,11 +3,12 @@
 use super::{
     ANSWER, Answer, ChatBackend, ChatMessage, ChatPrompt, Error, Failure, LoopbackChat,
     PreparedModel, QwenTokenizer, Request, SafeText, StreamAnswer, StreamFailure, Token,
-    contains_marker, longest_marker, marker_prefix_hold, open_verified_pack,
+    contains_marker, longest_marker, marker_prefix_hold, open_verified_pack, served,
 };
 use crate::{
     cuda::Cuda,
     gguf::{Index, MAX_HEADER_BYTES},
+    metrics,
     packed_decoder::{QWEN35_VOCAB, WIDTH, device_weights_bytes},
     packed_generate::{FileBackedQwen35, bind_chat},
     qwen_vocab::TEXT_IDS,
@@ -24,6 +25,76 @@ pub const QWEN35_MODEL_ID: &str = "qwen3.8-2b-q6_k";
 pub struct Qwen35Answer<'a, 'i, 'b, F> {
     pub model: &'a FileBackedQwen35<'i, 'b, F>,
     pub tokenizer: &'a QwenTokenizer,
+}
+
+/// The tied head's operator label (`src/qwen35_head.rs`); its rows are how the
+/// served row separates head reads from device transfers.
+const HEAD_OP: &str = "token_embd.weight";
+
+/// Counters and residency before one request, so the row reports the interval
+/// and not the process lifetime.
+struct BeforeRequest {
+    cache: crate::residency::CacheStats,
+    verified: Option<u64>,
+    counters: metrics::Counters,
+}
+
+fn before_request<F, R>(model: &FileBackedQwen35<'_, '_, F>) -> BeforeRequest
+where
+    F: Fn() -> crate::Result<R>,
+    R: Read + Seek + 'static,
+{
+    BeforeRequest {
+        cache: model.residency_stats(),
+        verified: crate::verified_pack::verified_bytes(),
+        counters: model.backend().counters(),
+    }
+}
+
+/// Everything the served row needs that only the model side can see: the
+/// verified-pack bytes this request re-hashed, the RAM tier's delta, the tied
+/// head's share and the per-request session construction.
+fn served_facts<F, R>(
+    model: &FileBackedQwen35<'_, '_, F>,
+    generation: &crate::Generation,
+    before: &BeforeRequest,
+) -> served::ServedFacts
+where
+    F: Fn() -> crate::Result<R>,
+    R: Read + Seek + 'static,
+{
+    let cache = model.residency_stats().since(&before.cache);
+    let mut head = None;
+    let ops = metrics::take_ops();
+    if metrics::recording() {
+        let mut calls = 0u64;
+        let mut bytes = 0u64;
+        let mut resident = false;
+        for row in ops.iter().filter(|row| row.op == HEAD_OP) {
+            calls += row.calls;
+            bytes += row.packed_bytes;
+            resident |= row.kind == "resident";
+        }
+        head = Some(served::Head {
+            resident,
+            calls,
+            bytes,
+        });
+    }
+    served::ServedFacts {
+        prefill_ms: generation.prefill_ms,
+        total_ms: generation.total_ms,
+        session: generation.session,
+        verify_bytes: before
+            .verified
+            .zip(crate::verified_pack::verified_bytes())
+            .map(|(a, b)| b.saturating_sub(a)),
+        file_bytes: cache.bytes_read,
+        cache_hits: cache.hits,
+        cache_misses: cache.misses,
+        head,
+        counters: metrics::recording().then(|| model.backend().counters().since(&before.counters)),
+    }
 }
 
 /// One process-cumulative residency line after a request, on the same stream
@@ -73,6 +144,7 @@ where
 
     fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
         let prompt = self.prompt(messages)?;
+        let before = before_request(self.model);
         let output = self
             .model
             .generate_chat_prompt(self.tokenizer, &prompt, max_new)
@@ -102,6 +174,7 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: output.generation.tokens.len(),
             stop: output.generation.stop,
+            facts: served_facts(self.model, &output.generation, &before),
         })
     }
 
@@ -112,6 +185,7 @@ where
         emit: &mut dyn FnMut(&str) -> std::io::Result<()>,
     ) -> Result<StreamAnswer, StreamFailure> {
         let prompt = self.prompt(messages)?;
+        let before = before_request(self.model);
         let mut tokens = Vec::with_capacity(max_new);
         let mut text = SafeText::new(self.tokenizer);
         let generation =
@@ -129,6 +203,7 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
+            facts: served_facts(self.model, &generation, &before),
         })
     }
 }
