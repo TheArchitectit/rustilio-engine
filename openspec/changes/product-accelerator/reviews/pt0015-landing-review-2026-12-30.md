@@ -51,11 +51,11 @@ tree. No task box is ticked and no status column is edited.
 
 ## 2. Gates, run fresh at `0ddec77f85ad71d1625fb19cde4d71edecd5157e`
 
-Clippy (`CARGO_TARGET_DIR=/mnt/data/[user-01]/tmp/opencode/land-0015-review-target
+Clippy (`CARGO_TARGET_DIR=<worktree>-review-target
 cargo clippy --locked --all-targets --all-features -- -D warnings`):
 
 ```text
-    Checking rustilio-engine v0.1.0 (/mnt/data/[user-01]/tmp/opencode/land-0015)
+    Checking rustilio-engine v0.1.0 (<worktree>)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.35s
 ```
 
@@ -265,10 +265,161 @@ serving-path and pin identities the harness checks are the same
 (1,606,323,584 bytes, `0c9fc69b…`) in the test, the note, and the documented
 shared pin.
 
-## Verdict
+## Verdict at the first pass
 
 reviewed at `0ddec77f85ad71d1625fb19cde4d71edecd5157e`
 
 REVIEW FAIL — fit to land after F1 and F2 are fixed on disk and re-gated; F3 is
 a scope decision for the owning partition that must be recorded, not a code
 defect.
+
+## 7. Focused re-review at the landing head (2026-12-30)
+
+- **Re-reviewed revision:** `3eda2008f926e4781f96aa1355f8dd2142003e24` on
+  `work/2026-12-29-pt-0015-a9ada7a4ab5a`, tagged `v0.1.0-alpha.60`.
+- **Scope of this pass:** the two blocking findings only, plus the citation and
+  release state that the fixes sit on. Scope, clippy, the suite counts, the
+  spec-row union and PROC-11 passed at the first pass and are not re-litigated.
+- **Base unchanged:** `origin/main` = `25b3986706bf6e7157c7d25923a3b429feed20dc`;
+  `dd6e7226a1da5d105b0a1b6a5db3477abe6a272b` is still the merge-base.
+
+### F1 — FIXED
+
+The real external deny-list (seven rules, external-only mode) scanned over the
+landing tree:
+
+```text
+[topology] scope: tree; 1157 input(s); 7 rule(s)
+[topology] OK: no deny-list matches
+```
+
+`docs/qa/2026-12-30-runner-scratch-sweep.md` produces no finding under any rule,
+and the four classes the first pass named are placeholders now: the lane unit as
+`<lane unit>` (line 65), the repository's self-hosted runner label as
+`<lane label>` (line 84), the diskless host as `<diskless host>` (lines 86 and
+87), and the lane script as `<lane reconfigure script>` (line 86). The record
+keeps its earlier `<lane>` / `<lane-id>` masking. No allowlist entry was added;
+`.guardrails/topology-allowlist.json` is unchanged.
+
+The authorization note is present at the end (lines 91-97) and says what
+happened: the stale registration removal is recorded as a fleet cleanup of a
+server-deleted registration, made on the owner's direct request of 2026-12-30,
+that "claims no new runner, issues no token and touches no device" — it claims
+no runner enrollment and no re-registration.
+
+### F2 — FIXED
+
+Disk and ledger agree at this head:
+
+```text
+f480d382321860585fb05cb24c14bf48c49039740736e8ea72cbc713873641ef  tests/calibration_parity.rs
+```
+
+`product-accelerator-02` and `product-accelerator-10` both bind that digest for
+`tests/calibration_parity.rs`, and the ledger stamp is
+`generated 2026-12-30T19:44:44Z` (schema `devgate.openspec-proof/v1`, 265 rows,
+152 proven). The framework's own gate at this head:
+
+```text
+openspec-proof: 152/265 requirements proven at the current head; ledger .guardrails/openspec-proof-ledger.json
+openspec-proof: no acceptance claim — the manifest carries no independent acceptance of its entries … (1): __gap-manifest__
+openspec-proof: unproven (113): accelerated-inference/product-accelerator-01, -03, -04, -09, -11, -12, -13, …
+openspec-proof: HARD GATE FAILURE — 114 proof failure(s).
+```
+
+No `hash-drift` line at all, and neither `product-accelerator-02` nor `-10`
+appears under `unproven`: the two rows the first pass named are proven.
+
+The ledger is generator output, not hand-edited. Re-running the framework
+generator (`--build`) on a clean export of this head reproduces the committed
+file byte for byte; `cmp` differs only in the `generated` timestamp
+(`2026-12-30T19:48:58Z` from the rebuild run versus `19:44:44Z` committed).
+
+The remaining rows are not this branch's. At `origin/main`
+`25b3986706bf6e7157c7d25923a3b429feed20dc` the same gate reports 150/265 proven
+and the identical total:
+
+```text
+openspec-proof: 150/265 requirements proven at the current head
+openspec-proof: hash-drift (29): …, unproven (115): accelerated-inference/product-accelerator-01, -02, -03, …
+openspec-proof: HARD GATE FAILURE — 145 proof failure(s).
+```
+
+The `__gap-manifest__` acceptance-claim line and the 113 unproven rows are
+pre-existing on main; the branch moves the total from 145 to 114 by proving its
+own two rows and dropping the drift those two rows carried.
+
+### Release and citation state at this head
+
+`python3 -B scripts/check-release.py`:
+
+```text
+PASS count=0 limit=5 remaining=5 latest=v0.1.0-alpha.60 head=3eda2008f926e4781f96aa1355f8dd2142003e24 next=v0.1.0-alpha.61
+WARNING: release v0.1.0-alpha.60 recovered an overrun: window count=11 reached limit=5
+```
+
+`README.md` carries exactly one alpha section, `## Latest alpha: v0.1.0-alpha.60`
+at line 351, with exactly two plain fields in it — `Changed:` and `Verify:` — and
+no older `## v0.1.0-alpha.N` section. `git rev-parse
+v0.1.0-alpha.60^{commit}` is `3eda2008f926e4781f96aa1355f8dd2142003e24`, the
+reviewed tip.
+
+The pre-cut refusal the note's `Verify:` line claims was reproduced on a scratch
+clone reset to this head with the tag removed: `--candidate v0.1.0-alpha.60`
+prints
+
+```text
+FAIL: cadence overrun: count=11 since v0.1.0-alpha.59 reached limit=5; recover with v0.1.0-alpha.60 now, without rewriting history
+```
+
+and at the tagged head the same flag prints the designed post-cut
+`candidate v0.1.0-alpha.60 is out of sequence; expected v0.1.0-alpha.61`. Both
+the note and the tag are honest.
+
+Citation policy at this head:
+
+```text
+running 4 tests
+test detector_rejects_an_abbreviated_pin_and_accepts_a_full_one ... ok
+test provenance_manifest_pin_columns_are_full_sha ... ok
+test provenance_and_device_records_cite_no_abbreviated_sha ... ok
+test no_abbreviated_sha_is_offered_as_a_pin ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+No 7-39 hex run is offered as a pin in the denylist-scanned records.
+
+### The two non-blocking findings — still accurately recorded
+
+- The earlier ACCEPT note (`reviews/pt0015-calibration-parity.md`) is unedited
+  since `555f6cb`; it still cites `86af5c6234d0f434c06105f54f1328cc19bcc726`
+  and `6ad26896bc0a2f897df2aa7bf62ee33d191e6ad1`, still says "59 pre-existing
+  errors" where the plan gate now reports 16, and still predates the runner
+  record. F4 stands, no edit required.
+- The disabled-thinking window and the untested detection branch are still
+  recorded as PT-0024's low findings 2 and 3
+  (`minicpm5-packed-moe/reviews/pt0024-landing-review-2026-12-30.md:209-219`,
+  unedited since `d50710f`). Neither is required fixed here.
+
+### F6 — LOW-blocking at the tag: this record's own local paths (found and fixed in this update)
+
+A fresh tree scan at the tip reported two `host`-class matches, and they were
+this review record, not the runner record: the clippy excerpt on lines 54 and 58
+quoted a local worktree path that carries the account name. Replacing that path
+in a scratch export is the whole fix — the two matches disappear and the tree
+scans clean. The path is redacted to `<worktree>` in this update.
+
+`origin/main` is clean at the same rule, so the class was introduced here. The
+committed tag still carries it (history is not rewritten to hide it), and a full
+history scan stays red for the redacted blobs, as it does for the runner
+record's pre-redaction commit; the tree gate is the one this record can make
+green.
+
+## Verdict
+
+reviewed at `3eda2008f926e4781f96aa1355f8dd2142003e24`
+
+REVIEW PASS — fit to land at 3eda2008f926e4781f96aa1355f8dd2142003e24. F1 and
+F2 are fixed on disk and re-gated with the quoted evidence; F6 is this record's
+own path hygiene, repaired in this same uncommitted update; the licence to land
+covers the record as amended.
