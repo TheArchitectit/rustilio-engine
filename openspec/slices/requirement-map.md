@@ -109,13 +109,19 @@ while its spec also carries -01..-03 outside the per-requirement ledger rows.
 | minicpm5-packed-moe-01 | minicpm5-packed-moe | SL-0021 | Bounded MiniCPM5 GGUF indexing |
 | minicpm5-packed-moe-02 | minicpm5-packed-moe | SL-0021 | Checked MiniCPM5 routed expert transform |
 | qwen36-local-chat-api-04 | local-chat-api | SL-0022 | List the running model; executed by PT-0023 |
+| minicpm5-packed-moe-03 | minicpm5-packed-moe | SL-0023 | Serve the MiniCPM5 graph; executed by PT-0024 |
+| qwen36-local-chat-api-05 | local-chat-api | SL-0024 | Context-bounded request and response budgets; executed by PT-0025 |
+| qwen36-local-chat-api-06 | local-chat-api | SL-0024 | Responsive control routes during inference; executed by PT-0025 |
+| product-accelerator-18 | product-accelerator | SL-0025 | Batched prefill for the served dense graph; executed by PT-0026 |
 
 ## Coverage check
 
 Every requirement id in the seven product packages is assigned exactly once
-above: 15 + 8 + 8 + 13 + 12 + 17 + 7 = 80. The change-package ids claimed by an
+above: 15 + 8 + 8 + 13 + 12 + 18 + 7 = 81. The change-package ids claimed by an
 open partition are assigned to the slice that executes it
-(minicpm5-packed-moe-01/-02 to SL-0021, qwen36-local-chat-api-04 to SL-0022);
+(minicpm5-packed-moe-01/-02 to SL-0021, qwen36-local-chat-api-04 to SL-0022, and
+the later registrations minicpm5-packed-moe-03 to SL-0023, qwen36-local-chat-api-05/-06
+to SL-0024 and product-accelerator-18 to SL-0025);
 qwen36-local-chat-api-01..-03 are assigned outside the per-requirement
 ledger rows (they predate them); their closure rows stay PARTIAL/NOT_RUN in
 their change spec, exactly as that spec records. `scripts/slices-tracker.py` sums the table by package to print

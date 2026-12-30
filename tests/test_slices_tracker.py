@@ -63,8 +63,8 @@ class Generator(unittest.TestCase):
         self.assertEqual(product_totals, {
             "product-evidence": 15, "product-core": 8, "product-loopback": 8,
             "product-measurement": 13, "product-efficiency": 12,
-            "product-accelerator": 17, "product-release": 7})
-        self.assertEqual(sum(product_totals.values()), 80)
+            "product-accelerator": 18, "product-release": 7})
+        self.assertEqual(sum(product_totals.values()), 81)
         # no slice owns zero requirements, and no requirement is unowned
         for sid in reg:
             self.assertTrue(req_map.get(sid), "%s owns no requirement" % sid)
