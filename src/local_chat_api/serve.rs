@@ -91,22 +91,29 @@ fn accept_loop(
             continue;
         }
         if !is_inference(req.url()) {
-            // Not a chat, Messages or count route: the documented 404, answered
-            // without consuming the worker slot.
-            respond(
-                req,
-                super::error(
-                    404,
-                    "invalid_request_error",
-                    "not_found",
-                    "Route not found.",
+            // Not a chat, Messages or count route: the documented 404, but only
+            // after the same local guard the served routes use, so a non-local
+            // caller still gets its 403 before the path is even classified.
+            match server.require_local(&req) {
+                Ok(()) => respond(
+                    req,
+                    super::error(
+                        404,
+                        "invalid_request_error",
+                        "not_found",
+                        "Route not found.",
+                    ),
                 ),
-            );
+                Err(err) => respond(req, err),
+            };
             continue;
         }
         if server.take_inference_slot() {
-            if tx.send(req).is_err() {
+            if let Err(send_error) = tx.send(req) {
+                // The worker is gone: answer the request with the existing
+                // inference-failure class instead of dropping it unanswered.
                 server.release_inference_slot();
+                answer_inference_failure(server, send_error.0);
                 return Ok(());
             }
         } else {
@@ -121,14 +128,37 @@ fn is_inference(url: &str) -> bool {
 }
 
 /// The documented retryable overload: one inference is in flight and this
-/// surface queues none, so the identical request can succeed later.
+/// surface queues none, so the identical request can succeed later. A non-local
+/// caller is answered by the local guard first, so the overload never leaks the
+/// existence of a busy worker to a foreign client.
 fn answer_overload(server: &LoopbackChat, req: Request) {
+    if let Err(err) = server.require_local(&req) {
+        answer_route_error(server, req, err);
+        return;
+    }
     let response = super::error(
         429,
         "invalid_request_error",
         "capacity_contention",
         "One inference is already in flight and this surface queues none; the identical request can succeed later.",
     );
+    answer_route_error(server, req, response);
+}
+
+/// The existing inference-failure class, for a request the accept loop cannot
+/// forward because the worker is gone.
+fn answer_inference_failure(server: &LoopbackChat, req: Request) {
+    let response = super::error(
+        503,
+        "server_error",
+        "inference_failed",
+        "The inference worker is no longer running; the request could not be completed.",
+    );
+    answer_route_error(server, req, response);
+}
+
+/// Answer a control-plane refusal with the envelope the route's family uses.
+fn answer_route_error(server: &LoopbackChat, req: Request, response: JsonResponse) {
     if anthropic::Route::of(req.url()).is_some() {
         let stamp = server.request_stamp();
         anthropic::respond_error(req, response, &stamp);

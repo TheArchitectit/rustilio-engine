@@ -2,8 +2,8 @@
 //! Explicit-CUDA Qwen3.8 loopback chat; there is no CPU serving fallback.
 use super::{
     ANSWER, Answer, ChatBackend, ChatMessage, ChatPrompt, Error, Failure, LoopbackChat,
-    PreparedModel, QwenTokenizer, SafeText, StreamAnswer, StreamFailure, Token, contains_marker,
-    longest_marker, marker_prefix_hold, open_verified_pack,
+    PreparedModel, QwenTokenizer, Request, SafeText, StreamAnswer, StreamFailure, Token,
+    contains_marker, longest_marker, marker_prefix_hold, open_verified_pack,
 };
 use crate::{
     chat_template::ChatTemplate,
@@ -16,6 +16,8 @@ use crate::{
 use std::cell::RefCell;
 use std::io::{Read, Seek};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::Receiver;
 
 pub const QWEN35_MODEL_ID: &str = "qwen3.8-2b-q6_k";
 
@@ -131,6 +133,65 @@ where
     }
 }
 
+const PACK_SIZE: u64 = 1_606_323_584;
+const PACK_SHA: &str = "0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df";
+
+/// Build the prepared model on this (worker) thread, raise `built` once the
+/// model exists, then serve inferences from `requests`. A setup error is
+/// returned before `built` is raised, so the listener never claims readiness
+/// for a bind that failed to prepare.
+#[allow(clippy::too_many_arguments)]
+fn serve_qwen35_worker<F, R>(
+    server: &LoopbackChat,
+    tokenizer_path: &std::path::Path,
+    open: F,
+    max_context: usize,
+    settings: super::Settings,
+    device: usize,
+    requests: Receiver<Request>,
+    built: &AtomicBool,
+) -> std::io::Result<()>
+where
+    F: Fn() -> crate::Result<R>,
+    R: Read + Seek + 'static,
+{
+    fn setup(error: Error) -> std::io::Error {
+        std::io::Error::other(format!("Qwen3.8 local chat setup: {error:?}"))
+    }
+    let tokenizer = QwenTokenizer::load(tokenizer_path).map_err(setup)?;
+    let mut pack = open().map_err(setup)?;
+    let mut prefix = Vec::new();
+    (&mut pack)
+        .take(MAX_HEADER_BYTES as u64)
+        .read_to_end(&mut prefix)?;
+    let index = Index::parse_prefix(&prefix, PACK_SIZE).map_err(setup)?;
+    ChatTemplate::bind(&index).map_err(setup)?;
+    // The declared plan is emitted from the header index, before the backend
+    // exists and before the first weight byte is read.
+    let cache = Rc::new(RefCell::new(RangeCache::from_env()));
+    let artifact_bytes = index.tensors.values().map(|t| t.nbytes()).sum();
+    println!(
+        "{}",
+        TierPlan::for_run(artifact_bytes, &cache.borrow()).line()
+    );
+    let gpu = Cuda::new(device).map_err(setup)?;
+    let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, settings.kv, cache)
+        .map_err(setup)?;
+    let backend = Qwen35Answer {
+        model: &model,
+        tokenizer: &tokenizer,
+    };
+    println!(
+        "Qwen3.8 context: {max_context}; output ceiling: {}",
+        settings.max_new
+    );
+    println!("Qwen3.8 KV cache: {} (32-value blocks)", settings.kv.name());
+    // The model is built: let the accept loop announce readiness.
+    built.store(true, Ordering::Release);
+    super::serve::inference_loop(server, &backend, requests);
+    Ok(())
+}
+
 /// Serve only the pinned Qwen3.8 artifact through an explicitly selected GPU.
 pub fn serve_verified_qwen35(
     pack: &std::path::Path,
@@ -139,8 +200,6 @@ pub fn serve_verified_qwen35(
     settings: super::Settings,
     device: usize,
 ) -> crate::Result<()> {
-    const PACK_SIZE: u64 = 1_606_323_584;
-    const PACK_SHA: &str = "0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df";
     fn input(error: std::io::Error) -> Error {
         Error::Backend(format!("Qwen3.8 local chat setup: {error}"))
     }
@@ -148,47 +207,49 @@ pub fn serve_verified_qwen35(
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
     let tokenizer_path = tokenizer.to_path_buf();
     let server = LoopbackChat::bind_qwen35(port, settings).map_err(input)?;
-    println!(
-        "Qwen3.8 CUDA chat ready: http://127.0.0.1:{}/v1/chat/completions",
-        server.port()
-    );
-    // The prepared model owns `Rc`/`RefCell` state and is not `Send`, so it is
-    // built and held entirely inside the inference worker thread; only the
-    // `Send` pack opener crosses the thread boundary.
-    super::serve::serve_responsive(&server, move |server, requests| {
-        fn setup(error: Error) -> std::io::Error {
-            std::io::Error::other(format!("Qwen3.8 local chat setup: {error:?}"))
-        }
-        let tokenizer = QwenTokenizer::load(&tokenizer_path).map_err(setup)?;
-        let mut pack = open().map_err(setup)?;
-        let mut prefix = Vec::new();
-        (&mut pack)
-            .take(MAX_HEADER_BYTES as u64)
-            .read_to_end(&mut prefix)?;
-        let index = Index::parse_prefix(&prefix, PACK_SIZE).map_err(setup)?;
-        ChatTemplate::bind(&index).map_err(setup)?;
-        // The declared plan is emitted from the header index, before the backend
-        // exists and before the first weight byte is read.
-        let cache = Rc::new(RefCell::new(RangeCache::from_env()));
-        let artifact_bytes = index.tensors.values().map(|t| t.nbytes()).sum();
-        println!(
-            "{}",
-            TierPlan::for_run(artifact_bytes, &cache.borrow()).line()
-        );
-        let gpu = Cuda::new(device).map_err(setup)?;
-        let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, settings.kv, cache)
-            .map_err(setup)?;
-        let backend = Qwen35Answer {
-            model: &model,
-            tokenizer: &tokenizer,
-        };
-        println!(
-            "Qwen3.8 context: {max_context}; output ceiling: {}",
-            settings.max_new
-        );
-        println!("Qwen3.8 KV cache: {} (32-value blocks)", settings.kv.name());
-        super::serve::inference_loop(server, &backend, requests);
-        Ok(())
-    })
+    // Announce readiness only once the worker has built the model. The worker
+    // raises `built` after the model exists or returns an error, which the
+    // accept loop turns into a stop so a bind that never finishes setup is
+    // never advertised and the process exits non-zero.
+    let built = AtomicBool::new(false);
+    let failed = AtomicBool::new(false);
+    let announced = AtomicBool::new(false);
+    let ready_port = server.port();
+    // Bind the shared flags as references so each `move` closure copies the
+    // reference (the flag itself stays on this stack for the whole call).
+    let built_ref = &built;
+    let failed_ref = &failed;
+    let announced_ref = &announced;
+    super::serve::serve_until(
+        &server,
+        move |server, requests| match serve_qwen35_worker(
+            server,
+            &tokenizer_path,
+            open,
+            max_context,
+            settings,
+            device,
+            requests,
+            built_ref,
+        ) {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                eprintln!("Qwen3.8 local chat setup failed: {error}");
+                failed_ref.store(true, Ordering::Release);
+                Err(error)
+            }
+        },
+        move || {
+            if failed_ref.load(Ordering::Acquire) {
+                return true;
+            }
+            if built_ref.load(Ordering::Acquire) && !announced_ref.swap(true, Ordering::AcqRel) {
+                println!(
+                    "Qwen3.8 CUDA chat ready: http://127.0.0.1:{ready_port}/v1/chat/completions"
+                );
+            }
+            false
+        },
+    )
     .map_err(input)
 }

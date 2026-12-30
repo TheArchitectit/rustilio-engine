@@ -297,7 +297,8 @@ class LimitsManifestTest(unittest.TestCase):
         self.assertIn("MAX_MESSAGES: usize = 128", source_line("src/chat_template.rs", 16))
 
     def test_http_rows_point_at_the_lines_that_carry_the_rule(self):
-        self.assertIn("128", source_line("src/local_chat_api.rs", MANIFEST["bounds"]["messages"]["source"]["line"]))
+        messages_source = MANIFEST["bounds"]["messages"]["source"]
+        self.assertIn("128", source_line(messages_source["file"], messages_source["line"]))
         expected = {
             "bind": "Ipv4Addr::LOCALHOST",
             "host": '"Host"',

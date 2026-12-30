@@ -107,12 +107,14 @@ New or extended (all Rust tests **NOT_RUN at a recorded head** here):
 
 Python stdlib gates actually run here:
 
-- `python3 -m unittest tests.test_transport_contract` — **measured**: OK, 28
-  tests (after updating the body/output-bound source pins, the doc pins, and
-  the retryable-class assertion).
+- `python3 -B -m unittest tests.test_transport_contract tests.test_openspec_sync`
+  — **measured**: 39 tests, OK at this head. Before this fix pass one source pin
+  (`capacity_contention`) was red because it pointed at the `answer_overload`
+  function line instead of a line inside the refusal literal; it now points at
+  `src/local_chat_api/serve.rs` and the run is green.
 - `python3 .devgate/scripts/openspec_proof_gate.py --root . --build` then
   `--check` (run from a sibling checkout's `.devgate`) — build **measured**
-  OK, binding `qwen36-local-chat-api-05` and `-06` (proven 147 -> 148);
+  OK, binding `qwen36-local-chat-api-05` and `-06` (proven 146 -> 148);
   `--check` is the pre-existing unproven-backlog red baseline (117 failures
   here vs 119 in the sibling tree), **not** introduced by this partition.
 - `python3 .devgate/scripts/spec_index.py --repo . --check` — INDEX **measured**
@@ -122,6 +124,59 @@ Python stdlib gates actually run here:
 - `gen-checksums.py verify` — **NOT_RUN**: the checksummed set is
   `scripts/*.sh` only and no script changed; the script itself is absent from
   this worktree.
+
+## Runnable smoke (lead, real server)
+
+These are the exact commands the lead can run against a built, digest-verified
+listener. Each row states its pass criterion; none was executed in this
+partition (no cargo/rustc here), so every row is **NOT_RUN at this head** — a
+gate disposition, not a pass.
+
+1. Control route answers while a chat is open. Start one long request, then list
+   the model with the loopback Host header:
+
+   ```sh
+   curl --noproxy '*' -sS -H 'Host: 127.0.0.1:8080' \
+     http://127.0.0.1:8080/v1/chat/completions \
+     -H 'Content-Type: application/json' \
+     -d '{"model":"qwen3.6-35b-a3b","messages":[{"role":"user","content":"count slowly"}],"max_completion_tokens":1024,"stream":false}' &
+   sleep 1
+   curl --noproxy '*' -sS -H 'Host: 127.0.0.1:8080' http://127.0.0.1:8080/v1/models
+   wait
+   ```
+
+   Pass: the `/v1/models` reply returns `object: "list"` with the bound id and
+   a `context_window` equal to the served context, **before** the first curl
+   finishes.
+
+2. A second concurrent inference is the retryable overload. With the first chat
+   still held open (above), send a second chat POST immediately:
+
+   ```sh
+   curl --noproxy '*' -sS -o /tmp/second.json -w '%{http_code}\n' \
+     -H 'Host: 127.0.0.1:8080' -H 'Content-Type: application/json' \
+     http://127.0.0.1:8080/v1/chat/completions \
+     -d '{"model":"qwen3.6-35b-a3b","messages":[{"role":"user","content":"Hi"}],"max_completion_tokens":1,"stream":false}'
+   ```
+
+   Pass: prints `429` and `/tmp/second.json` carries code `capacity_contention`
+   with `retryable: true`; the identical request after the first completes
+   returns success.
+
+3. A body above the old 64 KiB cap is accepted. Build a ~70 KiB chat body whose
+   prompt fits the served context and post it:
+
+   ```sh
+   python3 -c "import json,sys; print(json.dumps({'model':'qwen3.6-35b-a3b','messages':[{'role':'user','content':'x'*70000}],'max_completion_tokens':1,'stream':false}))" > /tmp/big.json
+   curl --noproxy '*' -sS -o /tmp/big.out -w '%{http_code}\n' \
+     -H 'Host: 127.0.0.1:8080' -H 'Content-Type: application/json' \
+     --data-binary @/tmp/big.json http://127.0.0.1:8080/v1/chat/completions
+   ```
+
+   Pass: the status is not `413`; a body that fits the served context is
+   answered (or a `400 context_length_exceeded` naming the context if the
+   prompt itself does not fit), never `request_too_large` at the old 64 KiB
+   boundary.
 
 ## Open gaps (only the lead's real-server smoke can close)
 

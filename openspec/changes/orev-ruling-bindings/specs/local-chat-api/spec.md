@@ -7,6 +7,7 @@ The adapter SHALL accept `max_completion_tokens`, `max_tokens`, or both only whe
 <!-- id: chat-api-02 -->
 
 Dated correction 2026-12-29: the ceiling was 32 when written; `ec04189` raised the shared `MAX_NEW` to 96 and the range above follows the source. See `docs/review-2026/corrections-2026-12-29.md`.
+Correction, 2026-12-29: the `1 to 96` ceiling stated above is superseded by the remaining-context bound in `qwen36-local-chat-api-05`. The adapter now accepts any positive budget that fits the remaining served context and refuses only what cannot fit; the 96 figure records the earlier fixed-ceiling rule and is no longer the enforcement. See `docs/review-2026/corrections-2026-12-29.md`.
 
 #### Scenario: Conflicting budgets are refused
 - **WHEN** a request supplies `max_completion_tokens` and `max_tokens` with different values

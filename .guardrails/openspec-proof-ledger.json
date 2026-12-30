@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-29T23:07:06Z",
+ "generated": "2026-12-29T23:53:42Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -432,7 +432,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/anthropic.rs",
-      "sha256": "ad5338d2caccc3ff885c96fe3f42124031629d703eb6f42f803cb45d6c22d490",
+      "sha256": "584f75ccf67627c5493c35d5b533b80450a7c116d331dc745521b0b8ae3dca05",
       "lines": [
        1
       ]
@@ -1910,7 +1910,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "2830e4a9ed538d5fb8ad4bd1041a67a15553de73e00c3e8f9d93a8d363ea9540",
+      "sha256": "1fa51ec4f1c0de5a383a9986395533acc33f3481ab3990d538bc152346f56977",
       "lines": [
        1
       ]
@@ -1922,7 +1922,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "2830e4a9ed538d5fb8ad4bd1041a67a15553de73e00c3e8f9d93a8d363ea9540",
+      "sha256": "1fa51ec4f1c0de5a383a9986395533acc33f3481ab3990d538bc152346f56977",
       "lines": [
        1
       ]
@@ -1938,7 +1938,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "2830e4a9ed538d5fb8ad4bd1041a67a15553de73e00c3e8f9d93a8d363ea9540",
+      "sha256": "1fa51ec4f1c0de5a383a9986395533acc33f3481ab3990d538bc152346f56977",
       "lines": [
        1
       ]
@@ -1971,7 +1971,7 @@
      },
      {
       "path": "src/local_chat_api/serve.rs",
-      "sha256": "d985fb8be8a3b214a33e109b43744e7e820e638f27b4c8ee22d897edb8e99796",
+      "sha256": "f8c4a51f39048154152e0b7d2ba56e4f41251d888936fe5ed2d60be98d582afc",
       "lines": [
        1
       ]
@@ -1983,7 +1983,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/serve.rs",
-      "sha256": "d985fb8be8a3b214a33e109b43744e7e820e638f27b4c8ee22d897edb8e99796",
+      "sha256": "f8c4a51f39048154152e0b7d2ba56e4f41251d888936fe5ed2d60be98d582afc",
       "lines": [
        1
       ]
@@ -1997,7 +1997,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "2830e4a9ed538d5fb8ad4bd1041a67a15553de73e00c3e8f9d93a8d363ea9540",
+      "sha256": "1fa51ec4f1c0de5a383a9986395533acc33f3481ab3990d538bc152346f56977",
       "lines": [
        1
       ]
@@ -2656,7 +2656,7 @@
      },
      {
       "path": "src/local_chat_api/qwen35.rs",
-      "sha256": "bbe4aecb7a361acf20f1e1cd6a969ac91e91be37c8cbafa93de2f23ffaf40683",
+      "sha256": "03db381b16d4e6e87feaf68ab4aad0b81deb6875482c6446dace1fb44a243d7c",
       "lines": [
        1
       ]
@@ -3156,7 +3156,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "2830e4a9ed538d5fb8ad4bd1041a67a15553de73e00c3e8f9d93a8d363ea9540",
+      "sha256": "1fa51ec4f1c0de5a383a9986395533acc33f3481ab3990d538bc152346f56977",
       "lines": [
        1
       ]
@@ -3229,7 +3229,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/qwen35.rs",
-      "sha256": "bbe4aecb7a361acf20f1e1cd6a969ac91e91be37c8cbafa93de2f23ffaf40683",
+      "sha256": "03db381b16d4e6e87feaf68ab4aad0b81deb6875482c6446dace1fb44a243d7c",
       "lines": [
        1
       ]
