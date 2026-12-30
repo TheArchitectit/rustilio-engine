@@ -58,13 +58,95 @@ orders. Keep the predeclared gate unchanged.
 
 Historical candidate (5a7387b, separate development line): the recorded device
 comparison failed even at one prompt token. Both paths then bypass the prefix
-batch and score the same final token. The cause is unresolved; synthetic kernel
-checks cannot exclude a kernel or state defect. The candidate's relaxed kernel
-threshold is not accepted here. Its timing is diagnostic only, not a served
-latency result. See the PT-0026 sprint for the required controls.
+batch and score the same final token. The cause is now identified and fixed
+(measured, below): the split Q6_K reduction met through `atomicAdd`, so identical
+runs differed in the last bits and no cross-path comparison could stand. The
+candidate's relaxed kernel threshold is not accepted here. Its timing is
+diagnostic only, not a served latency result. See the PT-0026 sprint for the
+required controls.
 
-Parity is not asserted here: it is unverified until the lead compiles and runs
-`tests/prefill_batched_parity.rs` on the pinned artifact.
+## Root cause: nondeterministic split reduction (measured, 2026-12-30)
+
+The same-path control ran first, exactly as TK-0126 requires. On the device
+cell, two identical `prefill_reference` runs at one prompt token disagreed
+bitwise:
+
+    device_prefill_is_repeatable_within_each_path (46ba189, prompt_tokens=1)
+      FAILED: reference path is not repeatable: parity failed at index 0:
+      CPU 3.4204812, backend 3.4247596, tolerance 0
+
+Labels: the pair is two runs of one device path, compared at zero tolerance.
+[measured] The divergence sits inside one path, so it is upstream of any
+reference-versus-batched difference.
+
+[inspected] `cuda/matvec.cu` split the Q6_K super-block range across `chunks`
+(grid.y) slices that met on the output through `atomicAdd`: floating-point
+partial sums reached the output in run-dependent order, so identical runs were
+not bitwise identical. A diagnostic run with one chunk (43ee8f6, reverted per
+plan) removed the divergence, tying it to the chunked reduction rather than to
+batching or state.
+
+Fix (f9b5d78: `cuda/matvec.cu`, `src/cuda.rs`, `src/cuda/tests.rs`): the split
+reduction is now two ordered stages. Stage one stores one partial per
+(position, slice, row); `reduce_q6k_partials` adds the slice partials in
+ascending slice order into the output. The order is fixed by construction, the
+chunk parallelism (up to 32 slices) is kept, and no atomic add remains in
+either kernel. [inspected] The single and the batched path run the same
+per-position computation and the same ordered reduction, so a batched position
+is bitwise equal to its token-at-a-time result.
+
+Control (device-gated unit test `packed_q6k_split_reduction_is_repeatable`):
+two identical applications of one prepared packed matrix are bitwise equal.
+[measured, f9b5d78] This is the deterministic reduction control for split
+reductions the design requires.
+
+## Tests (run on the pinned artifact, 2026-12-30)
+
+Artifact identity [measured]: the pinned Q6_K GGUF hashes to
+`0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df`
+(sha256, computed on both hosts before the runs; the copies are
+byte-identical).
+
+Run on the device cell at f9b5d78, release build, features `cuda gguf
+qwen36-tokenizer`, `RUSTILIO_Q35_MODEL` naming the pinned Q6_K artifact
+(sanitized command):
+
+    cargo test --locked --release --features "cuda gguf qwen36-tokenizer" \
+      --lib packed_q6k -- --ignored --nocapture
+    cargo test --locked --release --features "cuda gguf qwen36-tokenizer" \
+      --test prefill_batched_parity -- --ignored --nocapture
+
+Results [measured]:
+
+- `packed_q6k_rows_match_the_cpu_reference` — PASS (device kernel equals the
+  CPU reference within the declared 1e-4 fixture tolerance).
+- `packed_q6k_split_reduction_is_repeatable` — PASS (bitwise).
+- `device_prefill_is_repeatable_within_each_path` — PASS (bitwise, both paths,
+  28-token pinned prompt).
+- `batched_prefill_matches_the_token_at_a_time_reference` — PASS,
+  `PREFILL_PARITY outcome=pass prompt_tokens=28 greedy_tokens=1 max_abs=0.000e0
+  atol=1.0e-5 rtol=1.0e-5 stop=Eos`: reference and batched logits are bitwise
+  identical, well inside the predeclared gate; greedy stream and stop agree.
+- `batched_prefill_crosses_the_chunk_boundary` — PASS,
+  `PREFILL_PARITY_CROSS_CHUNK outcome=pass prompt_tokens=700 greedy_tokens=1
+  max_abs=0.000e0`: exact parity across the PREFILL_CHUNK boundary.
+- `batched_prefill_refuses_the_same_guards_as_the_reference` — PASS (empty,
+  over-context and out-of-vocabulary prompts refused identically by both
+  paths).
+
+Second cell (research-control Pascal GPU, release build, features `cuda gguf`,
+no artifact needed) [measured]: the two device-gated kernel controls
+`packed_q6k_rows_match_the_cpu_reference` and
+`packed_q6k_split_reduction_is_repeatable` both PASS on this cell as well.
+Per the cell-separation rule this row stands alone: the research-control cell
+and the product cell are separate gates and neither discharges or
+cross-credits the other, and these supervised fixture-parity checks feed no
+P5 row.
+
+The tile and tail matrix (TK-0126: prompt lengths 1, 8/9/10 and 512/513/514,
+covering full tiles, tails and the separately scored last token) runs in this
+window; its rows are recorded in this record before the release cut.
+[pending at the time of this entry]
 
 ## Predeclared tolerance
 
