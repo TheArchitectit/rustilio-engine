@@ -148,9 +148,9 @@ impl MiniCpm5Chat {
         }
         rendered.push_str("<|im_start|>assistant\n");
         rendered.push_str(if options.enable_thinking {
-            "<thinking\n"
+            "<think\n"
         } else {
-            "<thinking\n\n\n\n"
+            "<think\n\n\n\n"
         });
         let mut ids = Vec::with_capacity(1);
         ids.push(BOS);
@@ -185,15 +185,15 @@ fn assistant(rendered: &mut String, content: &str, reasoning: Option<&str>) -> R
     }
     rendered.push_str("<|im_start|>assistant");
     if let Some(reasoning) = reasoning.filter(|r| !r.is_empty()) {
-        rendered.push_str("\n<thinking\n");
+        rendered.push_str("\n<think\n");
         rendered.push_str(reasoning.trim_matches('\n'));
         rendered.push_str("\n</think>\n\n");
         rendered.push_str(content.trim_start_matches('\n'));
-    } else if content.contains("<thinking") || content.contains("</think>") {
+    } else if content.contains("<think") || content.contains("</think>") {
         rendered.push('\n');
         rendered.push_str(content);
     } else {
-        rendered.push_str("\n<thinking\n\n\n\n");
+        rendered.push_str("\n<think\n\n\n\n");
         rendered.push_str(content.trim_start_matches('\n'));
     }
     rendered.push_str("<|im_end|>\n");
@@ -222,9 +222,9 @@ mod tests {
         }
         out.push_str("<|im_start|>assistant\n");
         out.push_str(if enable_thinking {
-            "<thinking\n"
+            "<think\n"
         } else {
-            "<thinking\n\n\n\n"
+            "<think\n\n\n\n"
         });
         out
     }
@@ -235,7 +235,7 @@ mod tests {
         assistant(&mut out, "hello", None).unwrap();
         assert_eq!(
             out,
-            "<|im_start|>assistant\n<thinking\n\n\n\nhello<|im_end|>\n"
+            "<|im_start|>assistant\n<think\n\n\n\nhello<|im_end|>\n"
         );
     }
 
@@ -245,16 +245,16 @@ mod tests {
         assistant(&mut out, "answer", Some("plan")).unwrap();
         assert_eq!(
             out,
-            "<|im_start|>assistant\n<thinking\nplan\n</think>\n\nanswer<|im_end|>\n"
+            "<|im_start|>assistant\n<think\nplan\n</think>\n\nanswer<|im_end|>\n"
         );
     }
 
     #[test]
     fn generation_prompt_follows_the_thinking_flag() {
         let quiet = render(&[ChatMessage::User("hi")], false);
-        assert!(quiet.ends_with("<|im_start|>assistant\n<thinking\n\n\n\n"));
+        assert!(quiet.ends_with("<|im_start|>assistant\n<think\n\n\n\n"));
         let loud = render(&[ChatMessage::User("hi")], true);
-        assert!(loud.ends_with("<|im_start|>assistant\n<thinking\n"));
+        assert!(loud.ends_with("<|im_start|>assistant\n<think\n"));
     }
 
     #[test]
