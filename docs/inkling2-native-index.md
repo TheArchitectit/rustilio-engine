@@ -252,6 +252,49 @@ row for them. That absence is a GAP, not a proof.
 | CLI, streaming and file-backed cache controls | inspected | Short CPU samples, not EOS, long-context, chat, throughput or device proof. |
 | Full native loading, weight integrity, vision inference, DFlash, device acceptance and the linked GGUF repeated-visit gate | unverified | Named open at the end of this document; no device run exists, so device rows are `NOT_RUN`. |
 
+## Replaying the repeated-L6 capture gate
+
+`scripts/check-inkling2-first-repeat.sh` runs exactly one ignored lib test,
+`strata_native_index::first_local_visit::tests::first_repeated_native_l6_matches_tagged_conditioned_visit`.
+The captures are external: neither the metadata sections nor the provider ranges
+are shipped, and the test stays ignored so the default suite needs no model
+bytes. Point the script at a root with this layout, or set the five individual
+variables to existing capture folders:
+
+```text
+<root>/metadata/sq10/{header.json,header.bin,section0.bin,section3.bin}
+<root>/first-repeat/{static-report.json,expert-report.json,precache.tsv,attention-to-depth.tsv,final.tsv,projection.tsv,ranges/}
+<root>/first-local/attention-to-depth.tsv
+<root>/first-global/final.tsv
+<root>/first-core-pass/{L12/attention-to-depth.tsv,L17/final.tsv}
+```
+
+```sh
+bash scripts/check-inkling2-first-repeat.sh /path/to/repeated-l6-captures
+# or
+INKLING_NATIVE_FIRST_REPEAT_ROOT=/path/to/repeated-l6-captures bash scripts/check-inkling2-first-repeat.sh
+```
+
+The script accepts pre-set `INKLING_NATIVE_METADATA`,
+`INKLING_NATIVE_FIRST_REPEAT`, `INKLING_NATIVE_FIRST_LOCAL_VISIT`,
+`INKLING_NATIVE_FIRST_GLOBAL_VISIT` and
+`INKLING_NATIVE_FIRST_CORE_PASS_CONTINUATION`, preflights the layout, and
+verifies every directly pinned SHA-256 in
+`scripts/inkling2-first-repeat-captures.tsv` before Cargo starts; the test itself
+stays the owner of those pins. Without captures it exits before Cargo with the
+missing paths named.
+
+The gate reports PASS only when the run prints exactly one running test, the
+named test as `ok`, and `1 passed; 0 failed; 0 ignored; 0 measured` on the lib
+harness count line. The filtered-out field is not pinned to zero: libtest always
+reports the unselected remainder of the lib binary there (104 filtered out when
+one of 105 is selected), so the trap is closed by the running and passed counts
+instead. The test lives in the lib target, so selecting the
+`strata_native_index` integration target — or passing a bare test name with
+`--exact` — filters to zero tests and exits 0; that zero-test pass is the failure
+this count check exists to catch. A non-skipped PASS still requires the external
+capture set: the script neither synthesizes nor substitutes captured values.
+
 The reconciliation still owed is a package that adopts this document — proposal,
 design, delta with requirement ids, tasks and traceability — plus dispositions
 for its requirements. Until that exists, the measured claims here are evidence

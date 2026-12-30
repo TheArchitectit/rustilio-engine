@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-31T00:18:32Z
+# DevGate release checksums — generated 2026-12-31T00:20:59Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
@@ -14,6 +14,7 @@ de3a47a9677733612df5b83551825f5c96b472bebb26f6fc69c9e0137502b88b  scripts/check-
 9ed224c2681e4506489a3f9539c11a6dee5edce590e8f96e0600ec5ab130db9d  scripts/check-inkling2-core-static.sh
 232783856829c98912e015989ba16b052e1fd9218ba5fc08dbf86d8bd2559869  scripts/check-inkling2-final-core-global.sh
 852f9384caddfb400460f4c313cf7dbb7675663e189a496e36a407f2e89b4e75  scripts/check-inkling2-first-core.sh
+c4ec6a235ed029612df0de0f25b399af119467856c3078e7512fc3b11a705016  scripts/check-inkling2-first-repeat.sh
 7d873e97908ac4b242b82b39538c92086a05560edf79f606659e0c7d5684f9cc  scripts/check-inkling2-full-output-head.sh
 a18cb9aada27abb97fce4d03c17954520df6f4a1b204636b883228ef8d40ab2a  scripts/check-inkling2-global.sh
 fb989bf886aa01157f0a333d4085ebeddae8bed1c281846d120fef404c2fa3fc  scripts/check-inkling2-layer.sh
