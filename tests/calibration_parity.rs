@@ -118,7 +118,7 @@ fn hex_to_sha(text: &str) -> [u8; 32] {
     out
 }
 
-fn the_case<'a>(pins: &'a Pins) -> &'a rustilio_engine::oracle::PinnedCase {
+fn the_case(pins: &Pins) -> &rustilio_engine::oracle::PinnedCase {
     pins.cases
         .iter()
         .find(|case| case.id == CALIBRATION_CASE)
@@ -236,7 +236,7 @@ fn the_device_reproduces_the_reference_within_the_declared_tolerance() {
     use rustilio_engine::oracle::compare_logits;
     use rustilio_engine::packed_generate::FileBackedQwen35;
     use rustilio_engine::residency::RangeCache;
-    use rustilio_engine::{KvType, ModelSession, PreparedModel};
+    use rustilio_engine::{KvType, PreparedModel};
 
     let path = artifact_path();
     let pins = Pins::load(&pin_file()).expect("the pin file loads");
