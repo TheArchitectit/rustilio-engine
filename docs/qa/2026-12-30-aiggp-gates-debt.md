@@ -126,8 +126,8 @@ failures.
 
 ## CI fleet (measured 2026-12-30, after the runner repair)
 
-The full AIGGP suite runs on the fleet runners (`rustilio-ci-1/2`, labels
-`fleet`/`[lane-01]`) and completed end to end for the first time after
+The full AIGGP suite runs on the fleet runner pool (two project-scoped
+runners) and completed end to end for the first time after
 the runner repair [measured, run 52693843924 at
 1d987a3fae60a909931ac8ef756318f5b881c2d3]: `totals: 25 OK, 6 FAIL, 1
 NOT_RUN`, with a closed identity bracket (`PASS nvdriver master a91d49e4…
