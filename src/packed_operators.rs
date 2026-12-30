@@ -242,7 +242,7 @@ impl<'a> Projection<'a> {
         source: &mut Option<&mut dyn WeightSource>,
     ) -> Result<Vec<Vec<f32>>> {
         for x in xs {
-            validate(*x, self.cols)?;
+            validate(x, self.cols)?;
         }
         let mut result: Vec<Vec<f32>> = (0..xs.len())
             .map(|_| Vec::with_capacity(self.rows))
@@ -258,14 +258,14 @@ impl<'a> Projection<'a> {
             ProjectionWeights::Resident(tiles) => {
                 for (count, tile) in tiles {
                     for (index, x) in xs.iter().enumerate() {
-                        append(index, *count, tile.apply(*x)?)?;
+                        append(index, *count, tile.apply(x)?)?;
                     }
                 }
             }
             ProjectionWeights::Packed(handle) => {
                 let count = handle.shape().0 as usize;
                 for (index, x) in xs.iter().enumerate() {
-                    append(index, count, handle.apply(*x)?)?;
+                    append(index, count, handle.apply(x)?)?;
                 }
             }
             ProjectionWeights::FileBacked(span, backend) => {
@@ -489,14 +489,14 @@ impl GatedDeltaSession<'_, '_> {
     /// against already-read weight tiles, while the recurrent state advances one
     /// position at a time in prompt order, so the outputs equal the
     /// token-at-a-time path position by position.
-    pub fn step_batch(
+    pub(crate) fn step_batch(
         &mut self,
         inputs: &[&[f32]],
         mut source: Option<&mut dyn WeightSource>,
     ) -> Result<Vec<Vec<f32>>> {
         let m = self.model;
         for input in inputs {
-            validate(*input, HIDDEN)?;
+            validate(input, HIDDEN)?;
         }
         if self.accepted + inputs.len() > MAX_TEXT_POSITIONS {
             return Err(Error::Request("Qwen3.8 local mixer position limit reached"));
@@ -796,14 +796,14 @@ impl AttentionSession<'_, '_> {
     /// block are reduced against already-read weight tiles, while positions are
     /// appended to the cache in prompt order so attention is causal and the
     /// outputs equal the token-at-a-time path position by position.
-    pub fn step_batch(
+    pub(crate) fn step_batch(
         &mut self,
         inputs: &[&[f32]],
         mut source: Option<&mut dyn WeightSource>,
     ) -> Result<Vec<Vec<f32>>> {
         let m = self.model;
         for input in inputs {
-            validate(*input, HIDDEN)?;
+            validate(input, HIDDEN)?;
         }
         if self.cache.len() + inputs.len() > self.limit {
             return Err(Error::Request("Qwen3.8 attention context limit reached"));

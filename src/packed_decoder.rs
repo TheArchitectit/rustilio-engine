@@ -287,7 +287,7 @@ impl DecoderBlockSession<'_, '_, '_> {
         let block = self.block;
         let mut normalized = Vec::with_capacity(inputs.len());
         for input in inputs {
-            normalized.push(rms(*input, &block.input_norm, block.epsilon)?);
+            normalized.push(rms(input, &block.input_norm, block.epsilon)?);
         }
         let normed: Vec<&[f32]> = normalized.iter().map(|row| row.as_slice()).collect();
         let mixers = match &mut self.mixer {
@@ -297,7 +297,7 @@ impl DecoderBlockSession<'_, '_, '_> {
         let mut residuals = Vec::with_capacity(inputs.len());
         let mut pre_ffn = Vec::with_capacity(inputs.len());
         for (input, mixer) in inputs.iter().zip(&mixers) {
-            let residual = add(*input, mixer.as_slice())?;
+            let residual = add(input, mixer.as_slice())?;
             pre_ffn.push(rms(&residual, &block.pre_ffn_norm, block.epsilon)?);
             residuals.push(residual);
         }
