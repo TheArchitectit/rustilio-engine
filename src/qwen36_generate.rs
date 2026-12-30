@@ -6,9 +6,9 @@ use crate::{
     Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
     chat_template::{CHAT_ADDITIONAL_STOPS, ChatMessage, ChatOptions, ChatPrompt, ChatTemplate},
     gguf::{Index, Metadata},
+    qwen_tokenizer::QwenTokenizer,
     qwen36_block::{BaseDecoderSession, PreparedBaseDecoder},
     qwen36_head::{PreparedLmHead, QWEN36_VOCAB},
-    qwen36_tokenizer::Qwen36Tokenizer,
 };
 
 pub struct FileBackedQwen36<'i, F> {
@@ -83,7 +83,7 @@ where
     /// chat dialect, special-token insertion or sampling.
     pub fn generate_text(
         &self,
-        tokenizer: &Qwen36Tokenizer,
+        tokenizer: &QwenTokenizer,
         prompt: &str,
         max_new: usize,
     ) -> Result<TextGeneration> {
@@ -96,7 +96,7 @@ where
     /// this does not split reasoning and visible answer or parse tool calls.
     pub fn generate_chat(
         &self,
-        tokenizer: &Qwen36Tokenizer,
+        tokenizer: &QwenTokenizer,
         messages: &[ChatMessage<'_>],
         options: ChatOptions,
         max_new: usize,
@@ -107,7 +107,7 @@ where
 
     pub(crate) fn chat_prompt(
         &self,
-        tokenizer: &Qwen36Tokenizer,
+        tokenizer: &QwenTokenizer,
         messages: &[ChatMessage<'_>],
         options: ChatOptions,
     ) -> Result<ChatPrompt> {
@@ -119,7 +119,7 @@ where
 
     pub(crate) fn generate_chat_prompt(
         &self,
-        tokenizer: &Qwen36Tokenizer,
+        tokenizer: &QwenTokenizer,
         prompt: &ChatPrompt,
         max_new: usize,
     ) -> Result<TextGeneration> {
@@ -130,7 +130,7 @@ where
 
     pub(crate) fn observe_chat_prompt<E: From<Error>>(
         &self,
-        tokenizer: &Qwen36Tokenizer,
+        tokenizer: &QwenTokenizer,
         prompt: &ChatPrompt,
         max_new: usize,
         observe: impl FnMut(Token) -> std::result::Result<(), E>,

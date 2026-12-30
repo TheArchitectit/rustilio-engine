@@ -1,6 +1,6 @@
 # Qwen3.6 packed text chat
 
-`qwen36_generate::FileBackedQwen36::generate_chat` accepts typed plain-text chat in the same Rust engine as raw completion. It requires the `qwen36-tokenizer` feature. There is no change to the raw completion template or its single-EOS behavior.
+`qwen36_generate::FileBackedQwen36::generate_chat` accepts typed plain-text chat in the same Rust engine as raw completion. It requires the `qwen-tokenizer` feature. There is no change to the raw completion template or its single-EOS behavior.
 
 ## Supported input
 

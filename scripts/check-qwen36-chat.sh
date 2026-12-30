@@ -13,5 +13,5 @@ for through in 8 16 24 32 40; do
 done
 "$p" scripts/qwen36-chat-prefill-oracle.py "$RUSTILIO_Q36_CHAT_PROOF" --audit
 for case in real_qwen36_text_chat_matches_packed_jinja qwen36_generation::real_chat_prefill_matches_full_vocabulary qwen36_generation::real_chat_prefix_uses_shared_generation; do
-    cargo test --release --locked --features qwen36-tokenizer --test gguf "$case" -- --exact --ignored --nocapture
+    cargo test --release --locked --features qwen-tokenizer --test gguf "$case" -- --exact --ignored --nocapture
 done

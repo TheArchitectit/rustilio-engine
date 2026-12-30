@@ -10,8 +10,8 @@ use crate::{
     gguf::{Index, Metadata},
     kv_cache::KvType,
     packed_decoder::{BaseDecoderSession, PreparedBaseDecoder, QWEN35_VOCAB},
+    qwen_tokenizer::QwenTokenizer,
     qwen35_head::PreparedLmHead,
-    qwen36_tokenizer::Qwen36Tokenizer,
     residency::{CacheStats, CachedReader, RangeCache},
 };
 
@@ -97,7 +97,7 @@ where
     /// Raw completion: no template, implicit specials or sampling.
     pub fn generate_text(
         &self,
-        tokenizer: &Qwen36Tokenizer,
+        tokenizer: &QwenTokenizer,
         prompt: &str,
         max_new: usize,
     ) -> Result<TextGeneration> {
@@ -109,7 +109,7 @@ where
 
     pub fn generate_chat(
         &self,
-        tokenizer: &Qwen36Tokenizer,
+        tokenizer: &QwenTokenizer,
         messages: &[ChatMessage<'_>],
         options: ChatOptions,
         max_new: usize,
@@ -120,7 +120,7 @@ where
 
     pub(crate) fn chat_prompt(
         &self,
-        tokenizer: &Qwen36Tokenizer,
+        tokenizer: &QwenTokenizer,
         messages: &[ChatMessage<'_>],
         options: ChatOptions,
     ) -> Result<ChatPrompt> {
@@ -132,7 +132,7 @@ where
 
     pub(crate) fn generate_chat_prompt(
         &self,
-        tokenizer: &Qwen36Tokenizer,
+        tokenizer: &QwenTokenizer,
         prompt: &ChatPrompt,
         max_new: usize,
     ) -> Result<TextGeneration> {
@@ -143,7 +143,7 @@ where
 
     pub(crate) fn observe_chat_prompt<E: From<Error>>(
         &self,
-        tokenizer: &Qwen36Tokenizer,
+        tokenizer: &QwenTokenizer,
         prompt: &ChatPrompt,
         max_new: usize,
         observe: impl FnMut(Token) -> std::result::Result<(), E>,

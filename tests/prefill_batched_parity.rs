@@ -12,7 +12,7 @@
 //! pinned prompt past PREFILL_CHUNK (512) so the batched path evaluates more
 //! than one chunk, exercising the chunk boundary the short case never reaches.
 
-#![cfg(all(unix, feature = "gguf", feature = "qwen36-tokenizer"))]
+#![cfg(all(unix, feature = "gguf", feature = "qwen-tokenizer"))]
 
 use std::cell::RefCell;
 use std::fs::File;

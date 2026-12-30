@@ -39,6 +39,35 @@ The best contribution narrows one uncertainty: a question small enough to answer
 the right reason, evidence a reviewer can rerun (command, revision, output,
 label), and a statement of what is still open.
 
+## Naming on a multi-model platform
+
+This platform serves many models. Qwen3.6, Qwen3.8 2B, Inkling-2, SmolLM2 and
+MiniCPM5 are bound today and more are coming, so a file, module or feature name
+must state its scope:
+
+- **Cross-model code carries no model name.** A module used by more than one
+  model, or by the shared runtime (serving, chat template, residency, backends),
+  is named for its role — `gguf`, `chat_template`, `residency`, `pipeline`,
+  `packed_operators`. A model name in such a file is a defect, not a label.
+- **Single-model code carries its model's name.** A model adapter — block,
+  head, memory, generate, tokenizer data — is named for the model it serves:
+  `qwen36_head.rs`, `minicpm5.rs`, `inkling2_tokenizer.rs`. Two models never
+  share adapter files.
+- **One family, one name.** Code shared by several models of one family (a
+  family tokenizer artifact, a shared vocabulary) carries the family name and
+  lists the models it serves in its module docs: `qwen_tokenizer.rs` serves the
+  Qwen3.6 and Qwen3.8 adapters.
+- **Model facts live in model files.** Vocabulary sizes, hidden widths, layer
+  counts and artifact pins belong to the adapter or family module that owns
+  them, never inside cross-model code.
+- **A new model gets its own adapter set.** If you are editing another model's
+  file to add yours, you are building cross-model code: move it to a
+  model-neutral module and parameterize the model-specific parts.
+
+Known debt against this rule (recorded 2026-12-30): `src/packed_decoder.rs` and
+`src/packed_generate.rs` hold Qwen3.8-2B-only code under model-neutral names;
+they move to the model's adapter naming when next touched.
+
 ## The method: OpenSpec first
 
 We use [OpenSpec](https://github.com/Fission-AI/OpenSpec) as the spec-first

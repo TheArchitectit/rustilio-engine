@@ -1183,7 +1183,7 @@ fn real_qwen36_full_base_decoder_matches_independent_oracle() {
     }
 }
 
-#[cfg(feature = "qwen36-tokenizer")]
+#[cfg(feature = "qwen-tokenizer")]
 #[derive(Deserialize)]
 struct HeadProof {
     prompt: String,
@@ -1196,14 +1196,14 @@ struct HeadProof {
     coverage: Vec<(u64, u64)>,
 }
 
-#[cfg(feature = "qwen36-tokenizer")]
+#[cfg(feature = "qwen-tokenizer")]
 #[test]
 #[ignore = "requires strict full packed vocabulary ranges and the exact official Qwen3.6 tokenizer"]
 fn real_qwen36_language_head_matches_independent_vocabulary() {
     use rustilio_engine::{
+        qwen_tokenizer::QwenTokenizer,
         qwen36_block::PreparedBaseDecoder,
         qwen36_head::{PreparedLmHead, QWEN36_VOCAB},
-        qwen36_tokenizer::Qwen36Tokenizer,
     };
     let root = std::env::var_os("RUSTILIO_Q36_HEAD_PROOF").expect("vocabulary proof folder");
     let root = Path::new(&root);
@@ -1213,8 +1213,8 @@ fn real_qwen36_language_head_matches_independent_vocabulary() {
         serde_json::from_reader(File::open(root.join("head-oracle.json")).unwrap()).unwrap();
     let pack = root.join("range-backed.gguf");
     let index = Index::inspect(&pack).unwrap();
-    let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
-    assert!(Qwen36Tokenizer::load(&root.join("head-oracle.json")).is_err());
+    let tokenizer = QwenTokenizer::load(&root.join("tokenizer.json")).unwrap();
+    assert!(QwenTokenizer::load(&root.join("head-oracle.json")).is_err());
     assert_eq!(head.prompt, "The capital");
     let incoming = tokenizer.encode(&head.prompt).unwrap();
     assert_eq!(incoming, [760, 6511]);
@@ -1326,12 +1326,12 @@ fn real_qwen36_language_head_matches_independent_vocabulary() {
     );
 }
 
-#[cfg(feature = "qwen36-tokenizer")]
+#[cfg(feature = "qwen-tokenizer")]
 mod qwen36_generation {
     use super::*;
     use rustilio_engine::{
-        ModelSession, PreparedModel, Stop, greedy_id, qwen36_generate::FileBackedQwen36,
-        qwen36_head::QWEN36_VOCAB, qwen36_tokenizer::Qwen36Tokenizer,
+        ModelSession, PreparedModel, Stop, greedy_id, qwen_tokenizer::QwenTokenizer,
+        qwen36_generate::FileBackedQwen36, qwen36_head::QWEN36_VOCAB,
     };
     use sha2::{Digest, Sha256};
     use std::{cell::Cell, rc::Rc};
@@ -1469,7 +1469,7 @@ mod qwen36_generation {
         assert!(hole.read_exact(&mut [0]).is_err());
         let max_context = if matches!(gate, Gate::Limit) { 4 } else { 8 };
         let model = FileBackedQwen36::prepare(&index, factory, max_context).unwrap();
-        let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
+        let tokenizer = QwenTokenizer::load(&root.join("tokenizer.json")).unwrap();
         let oracle: Oracle =
             serde_json::from_reader(File::open(root.join("generation-oracle.json")).unwrap())
                 .unwrap();
@@ -1629,7 +1629,7 @@ mod qwen36_generation {
         let (index, covered, files) = chat_sources(root, false);
         let factory = || Ok(open_chat_sources(&files, &covered));
         let model = FileBackedQwen36::prepare(&index, factory, 16).unwrap();
-        let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
+        let tokenizer = QwenTokenizer::load(&root.join("tokenizer.json")).unwrap();
         let messages = [ChatMessage::User("Hi")];
         let options = ChatOptions {
             enable_thinking: true,
@@ -1781,7 +1781,7 @@ mod qwen36_generation {
             16
         };
         let model = FileBackedQwen36::prepare(&index, factory, context).unwrap();
-        let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
+        let tokenizer = QwenTokenizer::load(&root.join("tokenizer.json")).unwrap();
         let messages = [ChatMessage::User("Hi")];
         let options = ChatOptions {
             enable_thinking: true,
@@ -1941,7 +1941,7 @@ mod qwen36_generation {
             Ok(open_chat_sources(&files, &covered))
         };
         let model = FileBackedQwen36::prepare(&index, factory, 16).unwrap();
-        let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
+        let tokenizer = QwenTokenizer::load(&root.join("tokenizer.json")).unwrap();
         let options = ChatOptions {
             enable_thinking: false,
             preserve_thinking: false,
@@ -2137,7 +2137,7 @@ mod qwen36_generation {
         let model =
             FileBackedQwen36::prepare(&index, || Ok(open_chat_sources(&files, &covered)), 16)
                 .unwrap();
-        let tokenizer = Qwen36Tokenizer::load(&root.join("tokenizer.json")).unwrap();
+        let tokenizer = QwenTokenizer::load(&root.join("tokenizer.json")).unwrap();
         assert_eq!(tokenizer.decode(&oracle.tokens).unwrap(), answer.text);
         if compare_logits {
             let prompt = ChatTemplate::bind(&index)
@@ -2327,13 +2327,13 @@ mod qwen36_generation {
     }
 }
 
-#[cfg(feature = "qwen36-tokenizer")]
+#[cfg(feature = "qwen-tokenizer")]
 #[test]
 #[ignore = "requires pinned packed template prefix, tokenizer and independent Jinja output"]
 fn real_qwen36_text_chat_matches_packed_jinja() {
     use rustilio_engine::{
         chat_template::{ChatMessage, ChatOptions, ChatTemplate},
-        qwen36_tokenizer::Qwen36Tokenizer,
+        qwen_tokenizer::QwenTokenizer,
     };
     #[derive(Deserialize)]
     struct Message {
@@ -2363,7 +2363,7 @@ fn real_qwen36_text_chat_matches_packed_jinja() {
         .read_exact(&mut prefix)
         .unwrap();
     let mut index = Index::parse_prefix(&prefix, 22_853_663_008).unwrap();
-    let tokenizer = Qwen36Tokenizer::load(&dir.join("tokenizer.json")).unwrap();
+    let tokenizer = QwenTokenizer::load(&dir.join("tokenizer.json")).unwrap();
     let chat = ChatTemplate::bind(&index).unwrap();
     let proof: Proof =
         serde_json::from_reader(File::open(dir.join("chat-oracle.json")).unwrap()).unwrap();

@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-29T18:23:05Z
+# DevGate release checksums — generated 2026-12-30T04:39:41Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
@@ -32,11 +32,11 @@ b9760d6e1790d07df1ccc917ca8e6ca52b98a1050aba4b972a5dc66604866e42  scripts/check-
 d9805d8af18259e82a47686d4da478e4468059261eb02e4c5d8fc56a3db45e52  scripts/check-product-plan.py
 2c205b03b5e9e6e39e735f956e933f67215000b6a472c083c3448afd892bb558  scripts/check-qwen36-base.sh
 b5eaac495493ecc421cd3f6ec49d4f0893de706d2aefa0aa7e48d23bc4efd8b1  scripts/check-qwen36-block.sh
-3f2ef807225bb0353fdfaf0c689d63282c54568a3ac1ac457030f40f73a37b67  scripts/check-qwen36-chat-continuation.sh
-1b612653287a0787e1cbcc67e8174d069ec25ada58cb8b9bb9bc487a29cb9a38  scripts/check-qwen36-chat.sh
+f03ed47a7f7a22b0e192827f1e9f4eac28f1f2e7699e4f697105ed77e1118226  scripts/check-qwen36-chat-continuation.sh
+93df95d033d1bffb33ae07618ff9426eafe3ae6fd8e4e1fb6a3591fca1b40af0  scripts/check-qwen36-chat.sh
 450c3ed09b882d2297dea3f1a48a34d775a6361d40fce864752f42e2ddf594cb  scripts/check-qwen36-gguf.sh
-8d99d1e0f628d98fa3f7953f73139516c119c59caac4609d00f5a86376b1b1fc  scripts/check-qwen36-greedy.sh
-b4e1f57aa213678127aa87b0065ae0efa5b31d4e6b58ba4e63dbff6a5ffc6df9  scripts/check-qwen36-head.sh
+3e269a3a1b60ecfc5de0c6df1ec7e5cf444f49860f3fc96c32652ae662614de7  scripts/check-qwen36-greedy.sh
+d5be9bfb78b2b0eebf1db9993952655bd790b297eee6e0ecd6c58ae0257d6e87  scripts/check-qwen36-head.sh
 6e3d89b906c12733df9ff699f076eac0a5104551aa023f0a655d33b828083eec  scripts/check-qwen36-local-anthropic.sh
 e80551b5359e0fee05e032fe9bc34f4e580452463ad4bc63cc905efd372c1878  scripts/check-qwen36-local-api.sh
 bfe1aff0d50d8ab6de8fe9c4e3758709f7095a22075964e1fa072f2870221be2  scripts/check-qwen36-local-sdks.sh

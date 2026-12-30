@@ -1,4 +1,11 @@
-//! Raw text tokenizer for the pinned official Qwen3.6-35B-A3B artifact.
+//! Raw text tokenizer shared by the Qwen3.6 and Qwen3.8 adapters.
+//!
+//! Cross-model module (naming rule: a module used by more than one model
+//! carries no single model's name). It binds the pinned official Qwen-family
+//! tokenizer artifact — the Qwen3.6-35B-A3B file, whose vocabulary the
+//! Qwen3.8 2B pack also shares — and it owns the vocabulary row map the
+//! generic serving layer applies to both models: [`TEXT_IDS`] is the
+//! Qwen3.8 2B content range and [`CONTROL_IDS`] its protocol rows.
 use crate::{Error, Result, Token, qwen36_head::QWEN36_VOCAB};
 use sha2::{Digest, Sha256};
 use std::{fs::File, io::Read, path::Path};
@@ -15,9 +22,9 @@ pub(crate) const TEXT_IDS: std::ops::Range<u32> = 0..248044;
 /// Protocol/reasoning control rows. Never assistant content on any surface.
 pub(crate) const CONTROL_IDS: std::ops::RangeInclusive<u32> = 248044..=248069;
 
-pub struct Qwen36Tokenizer(Tokenizer);
+pub struct QwenTokenizer(Tokenizer);
 
-impl Qwen36Tokenizer {
+impl QwenTokenizer {
     pub fn load(path: &Path) -> Result<Self> {
         let f = File::open(path).map_err(failure)?;
         let mut packed = Vec::new();

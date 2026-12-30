@@ -132,7 +132,7 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
         Ok(logits)
     }
 
-    #[cfg(feature = "qwen36-tokenizer")]
+    #[cfg(feature = "qwen-tokenizer")]
     pub(crate) fn step_logits(
         &self,
         session: &mut BaseDecoderSession<'_, '_, '_>,

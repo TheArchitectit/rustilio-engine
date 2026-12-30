@@ -197,8 +197,8 @@ fn verified_pack_rejects_wrong_digest_and_later_rewrites() {
 #[ignore = "requires the pinned official Qwen3.6 tokenizer.json (RUSTILIO_QWEN36_TOKENIZER)"]
 fn every_control_marker_reencodes_to_its_own_id() {
     let path = std::env::var("RUSTILIO_QWEN36_TOKENIZER").unwrap();
-    let tokenizer = Qwen36Tokenizer::load(std::path::Path::new(&path)).unwrap();
-    for (id, marker) in crate::qwen36_tokenizer::CONTROL_IDS.zip(tokenizer.control_tokens()) {
+    let tokenizer = QwenTokenizer::load(std::path::Path::new(&path)).unwrap();
+    for (id, marker) in crate::qwen_tokenizer::CONTROL_IDS.zip(tokenizer.control_tokens()) {
         let enc = tokenizer.encode(&marker).unwrap();
         assert_eq!(enc, [id], "marker {marker:?}");
     }

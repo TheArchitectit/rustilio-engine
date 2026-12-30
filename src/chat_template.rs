@@ -3,7 +3,7 @@
 use crate::{
     Error, Result, Token,
     gguf::{Index, Metadata},
-    qwen36_tokenizer::{CONTROL_IDS as RESERVED, Qwen36Tokenizer},
+    qwen_tokenizer::{CONTROL_IDS as RESERVED, QwenTokenizer},
 };
 use sha2::{Digest, Sha256};
 
@@ -84,7 +84,7 @@ impl ChatTemplate {
     /// tool schema in the pinned dialect.
     pub fn prompt(
         &self,
-        tokenizer: &Qwen36Tokenizer,
+        tokenizer: &QwenTokenizer,
         messages: &[ChatMessage<'_>],
         options: ChatOptions,
     ) -> Result<ChatPrompt> {

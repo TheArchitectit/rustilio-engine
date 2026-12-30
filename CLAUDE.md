@@ -16,6 +16,15 @@ fixtures, with no GPU, CUDA library or downloaded model. A CUDA or driver reques
 is explicit and fails closed; never add a CPU product backend, serving mode or
 fallback, weaken a gate, or retry a red result into green.
 
+## Multi-model naming
+
+The platform serves many models. Cross-model modules carry no model name and
+hold no model facts; single-model adapters carry their model's name; a family
+module carries the family name and lists its models in its module docs. A new
+model gets its own adapter set and never grows another model's files. The full
+rule is in
+[`CONTRIBUTING.md`](CONTRIBUTING.md#naming-on-a-multi-model-platform).
+
 ## Product GPU gate and sequencing
 
 A P5.2 same-cell GPU qualification is mandatory before P6.1: no P6.1 release row

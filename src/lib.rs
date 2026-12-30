@@ -41,7 +41,7 @@ mod nvrtc_compat;
 pub mod oracle;
 #[cfg(feature = "gguf")]
 pub mod packed_decoder;
-#[cfg(feature = "qwen36-tokenizer")]
+#[cfg(feature = "qwen-tokenizer")]
 pub mod packed_generate;
 pub mod pipeline;
 pub mod quant_codecs;
@@ -49,7 +49,7 @@ pub mod quant_codecs;
 pub mod qwen35_head;
 #[cfg(feature = "gguf")]
 pub use kv_cache::KvType;
-#[cfg(feature = "qwen36-tokenizer")]
+#[cfg(feature = "qwen-tokenizer")]
 pub mod chat_template;
 #[cfg(feature = "gguf")]
 pub mod packed_operators;
@@ -57,7 +57,7 @@ pub mod packed_operators;
 pub mod qwen36;
 #[cfg(feature = "gguf")]
 pub mod qwen36_block;
-#[cfg(feature = "qwen36-tokenizer")]
+#[cfg(feature = "qwen-tokenizer")]
 pub mod qwen36_generate;
 #[cfg(feature = "gguf")]
 pub mod qwen36_head;
@@ -65,8 +65,8 @@ pub mod qwen36_head;
 pub mod qwen36_memory;
 #[cfg(feature = "gguf")]
 pub mod qwen36_operators;
-#[cfg(feature = "qwen36-tokenizer")]
-pub mod qwen36_tokenizer;
+#[cfg(feature = "qwen-tokenizer")]
+pub mod qwen_tokenizer;
 pub mod residency;
 pub mod shard_manifest;
 #[cfg(feature = "smollm2")]

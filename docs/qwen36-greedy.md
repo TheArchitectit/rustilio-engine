@@ -1,6 +1,6 @@
 # Raw Qwen3.6 greedy CPU continuation
 
-This cut connects the pinned Qwen3.6-35B-A3B GGUF base stack and its packed untied output head to the same Rust `Runtime::generate_prepared` request loop used by the other prepared models. It exposes `qwen36_generate::FileBackedQwen36` under `qwen36-tokenizer`. This is a library path, not a CLI or server launch path.
+This cut connects the pinned Qwen3.6-35B-A3B GGUF base stack and its packed untied output head to the same Rust `Runtime::generate_prepared` request loop used by the other prepared models. It exposes `qwen36_generate::FileBackedQwen36` under `qwen-tokenizer`. This is a library path, not a CLI or server launch path.
 
 The caller passes a checked GGUF index and a factory for independent read/seek cursors over those exact bytes. `generate_text` accepts the pinned official raw tokenizer and returns a `TextGeneration` with emitted IDs, decoded text and the shared runtime stop reason. It applies no chat template, automatic special-token insertion, stop strings or sampling. The reference CPU session policy is 1 to 1024 positions; this test uses much less. The primary EOS declared by the pinned packed object is 248046 (`<|im_end|>`); do not replace it with the raw source family's configured BOS or token 248044. The physical head scores 248320 rows. If an emitted ID is not in the verified tokenizer, text decoding fails rather than inventing text.
 

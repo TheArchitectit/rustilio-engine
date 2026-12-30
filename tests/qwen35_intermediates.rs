@@ -1,4 +1,4 @@
-#![cfg(feature = "qwen36-tokenizer")]
+#![cfg(feature = "qwen-tokenizer")]
 
 use rustilio_engine::{
     Backend, Cpu, KvType, Matrix,

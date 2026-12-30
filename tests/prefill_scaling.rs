@@ -12,7 +12,7 @@
 //! feature is built; the default is the CPU test oracle. The residency cache is
 //! `RangeCache::from_env()`, the same sizing the served path uses.
 
-#![cfg(all(unix, feature = "gguf", feature = "qwen36-tokenizer"))]
+#![cfg(all(unix, feature = "gguf", feature = "qwen-tokenizer"))]
 
 use std::cell::RefCell;
 use std::fs::File;

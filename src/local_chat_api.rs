@@ -3,8 +3,8 @@
 use crate::{
     Error, PreparedModel, Stop, Token,
     chat_template::{ChatMessage, ChatOptions, ChatPrompt},
+    qwen_tokenizer::{QwenTokenizer, TEXT_IDS},
     qwen36_generate::FileBackedQwen36,
-    qwen36_tokenizer::{Qwen36Tokenizer, TEXT_IDS},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -50,7 +50,7 @@ pub struct LoopbackChat {
 
 pub struct QwenAnswer<'a, 'i, F> {
     pub model: &'a FileBackedQwen36<'i, F>,
-    pub tokenizer: &'a Qwen36Tokenizer,
+    pub tokenizer: &'a QwenTokenizer,
 }
 
 pub trait ChatBackend {
@@ -253,7 +253,7 @@ struct SafeText {
 }
 
 impl SafeText {
-    fn new(tokenizer: &Qwen36Tokenizer) -> Self {
+    fn new(tokenizer: &QwenTokenizer) -> Self {
         Self::from_markers(tokenizer.control_tokens().collect())
     }
     fn from_markers(markers: Vec<String>) -> Self {
@@ -1400,7 +1400,7 @@ pub fn serve_verified_model(
         return Err(Error::Request("Qwen3.6 CPU context must be 1 to 1024"));
     }
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
-    let tokenizer = Qwen36Tokenizer::load(tokenizer)?;
+    let tokenizer = QwenTokenizer::load(tokenizer)?;
     let mut pack = open()?;
     let mut prefix = Vec::new();
     (&mut pack)

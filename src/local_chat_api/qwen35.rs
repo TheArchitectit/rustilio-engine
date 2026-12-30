@@ -2,7 +2,7 @@
 //! Explicit-CUDA Qwen3.8 loopback chat; there is no CPU serving fallback.
 use super::{
     ANSWER, Answer, ChatBackend, ChatMessage, ChatPrompt, Error, Failure, LoopbackChat,
-    PreparedModel, Qwen36Tokenizer, SafeText, StreamAnswer, StreamFailure, Token, contains_marker,
+    PreparedModel, QwenTokenizer, SafeText, StreamAnswer, StreamFailure, Token, contains_marker,
     longest_marker, marker_prefix_hold, open_verified_pack,
 };
 use crate::{
@@ -10,7 +10,7 @@ use crate::{
     cuda::Cuda,
     gguf::{Index, MAX_HEADER_BYTES},
     packed_generate::FileBackedQwen35,
-    qwen36_tokenizer::TEXT_IDS,
+    qwen_tokenizer::TEXT_IDS,
     residency::{RangeCache, TierPlan},
 };
 use std::cell::RefCell;
@@ -21,7 +21,7 @@ pub const QWEN35_MODEL_ID: &str = "qwen3.8-2b-q6_k";
 
 pub struct Qwen35Answer<'a, 'i, 'b, F> {
     pub model: &'a FileBackedQwen35<'i, 'b, F>,
-    pub tokenizer: &'a Qwen36Tokenizer,
+    pub tokenizer: &'a QwenTokenizer,
 }
 
 /// One process-cumulative residency line after a request, on the same stream
@@ -146,7 +146,7 @@ pub fn serve_verified_qwen35(
     }
     let max_context = settings.context;
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
-    let tokenizer = Qwen36Tokenizer::load(tokenizer)?;
+    let tokenizer = QwenTokenizer::load(tokenizer)?;
     let mut pack = open()?;
     let mut prefix = Vec::new();
     (&mut pack)

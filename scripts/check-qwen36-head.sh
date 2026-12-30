@@ -12,4 +12,4 @@ for through in 8 16 24 32 40; do
 done
 "${PYTHON:-python3}" scripts/qwen36-base-oracle.py "$RUSTILIO_Q36_HEAD_PROOF" --audit-ranges
 "${PYTHON:-python3}" scripts/qwen36-head-oracle.py "$RUSTILIO_Q36_HEAD_PROOF"
-cargo test --release --locked --features qwen36-tokenizer --test gguf real_qwen36_language_head_matches_independent_vocabulary -- --exact --ignored --nocapture
+cargo test --release --locked --features qwen-tokenizer --test gguf real_qwen36_language_head_matches_independent_vocabulary -- --exact --ignored --nocapture

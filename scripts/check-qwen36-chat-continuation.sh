@@ -16,5 +16,5 @@ for _ in 1 2; do
 done
 "$p" scripts/qwen36-chat-continuation-oracle.py "$RUSTILIO_Q36_CHAT_PROOF" --audit
 for case in real_chat_feedback_shared_loop real_chat_feedback_context_boundary real_chat_feedback_full_logits; do
-    cargo test --release --locked --features qwen36-tokenizer --test gguf "qwen36_generation::$case" -- --exact --ignored --nocapture
+    cargo test --release --locked --features qwen-tokenizer --test gguf "qwen36_generation::$case" -- --exact --ignored --nocapture
 done

@@ -25,6 +25,6 @@ for _ in 1 2 3; do
 done
 "$p" scripts/qwen36-greedy-oracle.py "$RUSTILIO_Q36_GREEDY_PROOF" --audit
 for case in uses_shared_loop stops_at_context rolls_back; do
-    cargo test --release --locked --features qwen36-tokenizer --test gguf \
+    cargo test --release --locked --features qwen-tokenizer --test gguf \
         "qwen36_generation::real_qwen36_raw_greedy_$case" -- --exact --ignored --nocapture
 done
