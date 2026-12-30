@@ -71,7 +71,7 @@ From the first commit on December 22 to December 29, 2026:
 
 ## About me
 
-I'm Roger Lund ([TheArchitectit](https://github.com/TheArchitectit)), an architect with more than 20 years in IT infrastructure: virtualization, cloud, storage, backup and disaster recovery, networking and DevOps. These days a lot of my time goes into AI: the tools agents use, the guardrails around them and the engines underneath.
+I'm TheArchitectit, an architect with more than 20 years in IT infrastructure: virtualization, cloud, storage, backup and disaster recovery, networking and DevOps. These days a lot of my time goes into AI: the tools agents use, the guardrails around them and the engines underneath.
 
 Some of that is public:
 
