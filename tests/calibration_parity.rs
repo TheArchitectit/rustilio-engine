@@ -1,4 +1,4 @@
-#![cfg(all(unix, feature = "gguf", feature = "qwen36-tokenizer"))]
+#![cfg(all(unix, feature = "gguf", feature = "qwen-tokenizer"))]
 // spec: product-accelerator-10, product-accelerator-02
 //! PT-0015 calibration parity: the packed calibration path against the P1.2
 //! CPU reference, on the pinned Qwen3.8 2B Q6_K artifact.
