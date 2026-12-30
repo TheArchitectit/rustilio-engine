@@ -3,7 +3,7 @@
     {
       "rule": "tailnet-address",
       "path": "src/local_chat_api/exposure_scope.rs",
-      "reason": "the [addr-02] literal is the base of the CGNAT/Tailscale range used as the negative fixture for the tailnet-range admission rule (in_prefix against TAILNET_RANGE); it is a range boundary test value, not a host address, and no real tailnet address appears in the file"
+      "reason": "the literal is the base address of the shared CGNAT tailnet range, used as the negative fixture for the tailnet-range admission rule (the in_prefix check against TAILNET_RANGE); it is a range-boundary test value, not a host address, and no real tailnet address appears in the file"
     }
   ]
 }
