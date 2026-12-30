@@ -103,7 +103,7 @@ new read in this partition.
 
 ```text
 RUSTILIO_CALIBRATION_MODEL=<artifact-dir> \
-  cargo test --locked --features gguf,qwen36-tokenizer \
+  cargo test --locked --features gguf,qwen-tokenizer \
   --test calibration_parity the_pinned_reference_reproduces_from_the_artifact \
   -- --ignored --nocapture
 ```
@@ -134,7 +134,7 @@ position. Any deviation is a test failure — a `FAIL` row, never a soft report.
 
 ```text
 RUSTILIO_CALIBRATION_MODEL=<artifact-dir> \
-  cargo test --locked --features gguf,qwen36-tokenizer,cuda \
+  cargo test --locked --features gguf,qwen-tokenizer,cuda \
   --test calibration_parity the_device_reproduces_the_reference_within_the_declared_tolerance \
   -- --ignored --nocapture
 ```
