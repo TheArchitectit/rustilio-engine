@@ -265,9 +265,14 @@ impl Cuda {
             .clone_htod(&scales)
             .map_err(cuda_error("scale transfer"))?;
         let chunks = blocks.min(32) as u32;
+        // Scratch cost: one partial per (slice, row), checked and failing
+        // closed rather than overflowing the element count.
+        let partial_slots = (rows as usize)
+            .checked_mul(chunks as usize)
+            .ok_or(Error::Shape("Q6_K partial buffer element count overflows"))?;
         let mut partials_dev = self
             .stream
-            .alloc_zeros::<f32>(rows as usize * chunks as usize)
+            .alloc_zeros::<f32>(partial_slots)
             .map_err(cuda_error("partial allocation"))?;
         let mut args = self.stream.launch_builder(&self.matvec_q6k);
         args.arg(&mut partials_dev)
@@ -554,9 +559,15 @@ impl Backend for Cuda {
             .clone_htod(&scales)
             .map_err(cuda_error("scale transfer"))?;
         let chunks = blocks.min(32) as u32;
+        // Scratch cost: one partial per (position, slice, row), checked and
+        // failing closed rather than overflowing the element count.
+        let partial_slots = (rows as usize)
+            .checked_mul(chunks as usize)
+            .and_then(|per_position| per_position.checked_mul(inputs.len()))
+            .ok_or(Error::Shape("Q6_K partial buffer element count overflows"))?;
         let mut partials_dev = self
             .stream
-            .alloc_zeros::<f32>(rows as usize * chunks as usize * inputs.len())
+            .alloc_zeros::<f32>(partial_slots)
             .map_err(cuda_error("partial allocation"))?;
         let mut args = self.stream.launch_builder(&self.matvec_q6k_batch);
         args.arg(&mut partials_dev)

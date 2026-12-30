@@ -1,9 +1,11 @@
 // spec: product-core-06, product-core-07
-//! Stateful mixer components for the pinned packed `qwen35` layout.
+//! Stateful mixer components for the Qwen3.8 2B packed `qwen35` layout.
 //!
-//! Cross-model module (naming rule: a module used by more than one model
-//! carries no single model's name): both the Qwen3.6 and the Qwen3.8 2B
-//! adapters build their layers from these projections and sessions.
+//! Single-model module under a model-neutral name — known debt against the
+//! naming rule in `CONTRIBUTING.md`: its content belongs to the Qwen3.8 2B
+//! adapter (`packed_decoder`, `packed_generate`, `qwen35_head`) and it moves
+//! to the model's adapter naming when next touched. The Qwen3.6 adapter keeps
+//! its own copies in `qwen36_operators` and does not use this module.
 //!
 //! Projections are backend-selected; CPU is the test oracle, never a product
 //! serving fallback. The input is one normalized request-owned hidden state.

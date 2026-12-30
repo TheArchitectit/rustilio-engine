@@ -243,11 +243,12 @@ fn device_prefill_is_repeatable_within_each_path() {
 }
 
 /// TK-0126 first control: fresh and reused sessions on the same path in both
-/// orders. Two preparations of the same artifact (a fresh handle and a reused
-/// handle whose weights and cache are already warm) each run both paths first
-/// in one order and then the other. Every run of one path must be bitwise
-/// equal to every other run of that path, so any later cross-path difference
-/// is attributable to the paths and not to session reuse or run order.
+/// orders. Two independent preparations of the artifact each run both paths
+/// first in one order and then the other, with four sessions sharing each
+/// prepared handle; every run of one path must be bitwise equal to every
+/// other run of that path, so a later cross-path difference is attributable
+/// to the paths and not to preparation order, session creation order or
+/// page-cache warmth. The residency cache is deliberately inert here.
 #[test]
 #[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
 fn session_reuse_and_order_leave_each_path_unchanged() {

@@ -47,8 +47,8 @@ must state its scope:
 
 - **Cross-model code carries no model name.** A module used by more than one
   model, or by the shared runtime (serving, chat template, residency, backends),
-  is named for its role — `gguf`, `chat_template`, `residency`, `pipeline`,
-  `packed_operators`. A model name in such a file is a defect, not a label.
+  is named for its role — `gguf`, `chat_template`, `residency`, `pipeline`. A
+  model name in such a file is a defect, not a label.
 - **Single-model code carries its model's name.** A model adapter — block,
   head, memory, generate, tokenizer data — is named for the model it serves:
   `qwen36_head.rs`, `minicpm5.rs`, `inkling2_tokenizer.rs`. Two models never
@@ -64,9 +64,16 @@ must state its scope:
   file to add yours, you are building cross-model code: move it to a
   model-neutral module and parameterize the model-specific parts.
 
-Known debt against this rule (recorded 2026-12-30): `src/packed_decoder.rs` and
-`src/packed_generate.rs` hold Qwen3.8-2B-only code under model-neutral names;
-they move to the model's adapter naming when next touched.
+Known debt against this rule (recorded 2026-12-30): `src/packed_decoder.rs`,
+`src/packed_generate.rs` and `src/packed_operators.rs` hold Qwen3.8-2B-only
+code under model-neutral names; `src/qwen_tokenizer.rs` (family) still imports
+`qwen36_head::QWEN36_VOCAB` and holds the family artifact pin and row map;
+`src/chat_template.rs` holds two models' template pins and token ids; and
+`src/local_chat_api/settings.rs` reaches a model limit through
+`packed_operators::MAX_TEXT_POSITIONS`. They move to the owning model or
+family module when next touched; a validated fix series (a `qwen_vocab`
+family module, dialect-owned chat identity, and the `qwen38_*` adapter
+rename) is prepared and lands as its own change.
 
 ## The method: OpenSpec first
 

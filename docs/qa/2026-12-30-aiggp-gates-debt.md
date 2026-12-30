@@ -7,10 +7,12 @@ rows name `product-accelerator` requirements. Per the record-ownership rule the
 cross-package rows are reported here instead of edited from another partition's
 claim.
 
-Measured state of the fleet at the diagnostic run [measured]:
+Measured state of the fleet at the diagnostic run [measured, command
+`DEVGATE_ROOT=$PWD/.devgate bash scripts/run-aiggp-gates.sh` at 6bbbc20]:
 `totals: 23 OK, 7 FAIL, 2 NOT_RUN` with the unwrapped local toolchain. One of
-those seven (`rust-warnings`) is a toolchain artifact of that unwrapped run and
-does not reproduce under the wrapped pinned toolchain. The six red rows below
+those seven (`rust-warnings`) is [inferred] a toolchain artifact of that
+unwrapped run: the wrapped pinned-toolchain run at 8794ab9 reported
+`totals: 24 OK, 6 FAIL, 2 NOT_RUN` without it. The six red rows below
 are the standing baseline carried since at least `8794ab9`.
 
 ## completion-audit (267 requirements, 511 scenarios)

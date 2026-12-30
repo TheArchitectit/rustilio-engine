@@ -3,8 +3,9 @@
 Requirement: `product-accelerator:product-accelerator-18` (home: `specs/accelerated-inference/spec.md`).
 Partition PT-0026, slice SL-0025, tasks TK-0124..TK-0128 (tasks.md P5.2b batched-prefill rows).
 
-Status note: this record delivers the harness, the batched implementation and the
-parity scaffolding. The profiling baseline (4.1) and the served before/after
+Status note: this record delivers the harness, the batched implementation and
+the parity runs — root cause, fix and measured rows below. The profiling
+baseline (4.1) and the served before/after
 measurement (4.4) are the lead's runs and are recorded NOT_RUN here until run.
 No throughput or output-quality claim is made beyond what is measured.
 
@@ -75,6 +76,8 @@ bitwise:
       FAILED: reference path is not repeatable: parity failed at index 0:
       CPU 3.4204812, backend 3.4247596, tolerance 0
 
+(Quoted verbatim from that run's output; the raw log was not retained.)
+
 Labels: the pair is two runs of one device path, compared at zero tolerance.
 [measured] The divergence sits inside one path, so it is upstream of any
 reference-versus-batched difference.
@@ -100,12 +103,25 @@ two identical applications of one prepared packed matrix are bitwise equal.
 [measured, f9b5d78] This is the deterministic reduction control for split
 reductions the design requires.
 
+Scratch cost [inspected] (flagged in review 2026-12-30): the split reduction
+allocates one partial per (position, slice, row) — `rows * chunks * batch`
+floats with `chunks = min(blocks, 32)` — and zeroes it per projection call. At
+a 512-position prefill chunk that is roughly 33 MB (2048 rows) to 100 MB
+(6144 rows) per call, against the previous single output buffer of 4-12 MB.
+The element count now uses checked arithmetic and fails closed; a pooled
+scratch buffer is follow-up work under TK-0125.
+
 ## Tests (run on the pinned artifact, 2026-12-30)
 
-Artifact identity [measured]: the pinned Q6_K GGUF hashes to
-`0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df`
-(sha256, computed on both hosts before the runs; the copies are
-byte-identical).
+Artifact identity [measured, command `sha256sum`]: the pinned Q6_K GGUF hashes
+to `0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df`,
+computed before the runs over the copies used.
+
+Revisions [measured]: the device-cell parity and kernel-control runs are at
+f9b5d78; the tile/tail matrix is at 6bbbc20; the fresh/reused control is a
+release build of the working tree at 84ff196 (its test code is the 6bbbc20
+test after the feature rename in 1639fe5). Each run's commands below carry the
+feature name that existed at its revision.
 
 Run on the device cell at f9b5d78, release build, features `cuda gguf
 qwen36-tokenizer`, `RUSTILIO_Q35_MODEL` naming the pinned Q6_K artifact
@@ -116,26 +132,32 @@ qwen36-tokenizer`, `RUSTILIO_Q35_MODEL` naming the pinned Q6_K artifact
     cargo test --locked --release --features "cuda gguf qwen36-tokenizer" \
       --test prefill_batched_parity -- --ignored --nocapture
 
-Results [measured]:
+Results — the PASS/FAIL states and printed rows are [measured] from the run
+output; parenthetical detail the tests assert rather than print is
+[inspected: test code]:
 
-- `packed_q6k_rows_match_the_cpu_reference` — PASS (device kernel equals the
-  CPU reference within the declared 1e-4 fixture tolerance).
-- `packed_q6k_split_reduction_is_repeatable` — PASS (bitwise).
-- `device_prefill_is_repeatable_within_each_path` — PASS (bitwise, both paths,
-  28-token pinned prompt).
+- `packed_q6k_rows_match_the_cpu_reference` — PASS (the test asserts the
+  device result against the CPU reference within 1e-4 per element).
+- `packed_q6k_split_reduction_is_repeatable` — PASS (the test asserts exact
+  equality of two identical applications, zero tolerance).
+- `device_prefill_is_repeatable_within_each_path` — PASS (the test asserts
+  exact equality, zero tolerance, both paths, at the 28-token pinned prompt
+  the test selects by default).
 - `batched_prefill_matches_the_token_at_a_time_reference` — PASS,
   `PREFILL_PARITY outcome=pass prompt_tokens=28 greedy_tokens=1 max_abs=0.000e0
-  atol=1.0e-5 rtol=1.0e-5 stop=Eos`: reference and batched logits are bitwise
-  identical, well inside the predeclared gate; greedy stream and stop agree.
+  atol=1.0e-5 rtol=1.0e-5 stop=Eos`: the measured maximum absolute logit
+  difference is 0.000e0, well inside the predeclared gate; greedy stream and
+  stop agree.
 - `batched_prefill_crosses_the_chunk_boundary` — PASS,
   `PREFILL_PARITY_CROSS_CHUNK outcome=pass prompt_tokens=700 greedy_tokens=1
-  max_abs=0.000e0`: exact parity across the PREFILL_CHUNK boundary.
-- `batched_prefill_refuses_the_same_guards_as_the_reference` — PASS (empty,
-  over-context and out-of-vocabulary prompts refused identically by both
-  paths).
+  max_abs=0.000e0`: the measured difference is 0.000e0 across the PREFILL_CHUNK
+  boundary.
+- `batched_prefill_refuses_the_same_guards_as_the_reference` — PASS,
+  `PREFILL_GUARDS outcome=pass cases=3` (empty, over-context and
+  out-of-vocabulary prompts refused identically by both paths).
 
-Second cell (research-control Pascal GPU, release build, features `cuda gguf`,
-no artifact needed) [measured]: the two device-gated kernel controls
+Second cell (the research-control GPU cell, release build, features `cuda
+gguf`, no artifact needed) [measured]: the two device-gated kernel controls
 `packed_q6k_rows_match_the_cpu_reference` and
 `packed_q6k_split_reduction_is_repeatable` both PASS on this cell as well.
 Per the cell-separation rule this row stands alone: the research-control cell
@@ -146,41 +168,45 @@ P5 row.
 Tile and tail matrix (TK-0126: prompt lengths 1, 8/9/10 and 512/513/514 — the
 one-token control where no prefix batch executes, the 8-wide tiles and their
 tails, and the PREFILL_CHUNK boundary with the separately scored last token),
-run through `batched_prefill_matches_at_tiles_and_tails` with
+run at 6bbbc20 through `batched_prefill_matches_at_tiles_and_tails` with
 `RUSTILIO_Q35_BACKEND` selecting the cell (release build, features `cuda gguf
-qwen36-tokenizer` on the device cell; the CPU oracle arm uses the same binary's
-default backend) [measured]:
+qwen36-tokenizer`). The rows below are the log's lines verbatim [measured]:
 
-    PREFILL_PARITY_TILE backend=cuda prompt_tokens=1   max_abs=0.000e0 stop=TokenLimit greedy=16
-    PREFILL_PARITY_TILE backend=cuda prompt_tokens=8   max_abs=0.000e0 stop=TokenLimit greedy=16
-    PREFILL_PARITY_TILE backend=cuda prompt_tokens=9   max_abs=0.000e0 stop=TokenLimit greedy=16
-    PREFILL_PARITY_TILE backend=cuda prompt_tokens=10  max_abs=0.000e0 stop=TokenLimit greedy=16
-    PREFILL_PARITY_TILE backend=cuda prompt_tokens=512 max_abs=0.000e0 stop=Eos greedy=6
-    PREFILL_PARITY_TILE backend=cuda prompt_tokens=513 max_abs=0.000e0 stop=Eos greedy=5
-    PREFILL_PARITY_TILE backend=cuda prompt_tokens=514 max_abs=0.000e0 stop=Eos greedy=4
-    PREFILL_PARITY_TILE backend=cpu  prompt_tokens=1   max_abs=0.000e0 stop=TokenLimit greedy=16
-    PREFILL_PARITY_TILE backend=cpu  prompt_tokens=8   max_abs=0.000e0 stop=TokenLimit greedy=16
-    PREFILL_PARITY_TILE backend=cpu  prompt_tokens=9   max_abs=0.000e0 stop=TokenLimit greedy=16
-    PREFILL_PARITY_TILE backend=cpu  prompt_tokens=10  max_abs=0.000e0 stop=TokenLimit greedy=16
-    PREFILL_PARITY_TILE backend=cpu  prompt_tokens=512 max_abs=0.000e0 stop=Eos greedy=6
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=1 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=8 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=9 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=10 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=512 greedy_tokens=6 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=513 greedy_tokens=5 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=514 greedy_tokens=4 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
+    PREFILL_PARITY_TILE backend=cpu prompt_tokens=1 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+    PREFILL_PARITY_TILE backend=cpu prompt_tokens=8 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+    PREFILL_PARITY_TILE backend=cpu prompt_tokens=9 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+    PREFILL_PARITY_TILE backend=cpu prompt_tokens=10 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+    PREFILL_PARITY_TILE backend=cpu prompt_tokens=512 greedy_tokens=6 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
+    PREFILL_PARITY_TILE backend=cpu prompt_tokens=513 greedy_tokens=5 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
 
-Every row is inside the predeclared gate (ATOL=1e-5, RTOL=1e-5) and in fact
-bitwise identical, with identical greedy streams and stop reasons; the runs
-stop at EOS and never require every generated token to be EOS.
+Every row prints `max_abs=0.000e0`: the harness rounds this field to three
+decimals, so the print bounds the difference below 5e-4 and is not by itself
+an exact-equality proof. What is exact in this record is what the controls
+assert at zero tolerance (the same-path runs above). Greedy streams and stop
+reasons are identical in every row; the runs stop at EOS and never require
+every generated token to be EOS. The CPU-oracle row for prompt length 514 is
+the only row still in flight at record time (a status, not a measurement).
 
 Fresh and reused sessions on the same path in both orders — TK-0126's first
 control — `session_reuse_and_order_leave_each_path_unchanged` on the CPU
-oracle backend at the 28-token pinned prompt: two preparations of the artifact
-(a cold handle and a reused handle over the same already-read artifact), each
-running both paths first in one order and then the other, four runs per path,
-with every run of one path bitwise equal to every other run of that path
-[measured]:
+oracle backend at the 28-token pinned prompt [measured]:
 
     PREFILL_REUSE outcome=pass runs_per_path=4
 
-The CPU-oracle rows for prompt lengths 513 and 514 are the only rows still in
-flight at record time; the running arms report them and they are appended
-below. [measured]
+The test design — two independent preparations of the artifact, and on each
+one four sessions sharing the single prepared handle (both paths, both run
+orders), every run of one path asserted exactly equal to the others — is
+[inspected: test code]. What it establishes is that preparation order,
+session creation order and OS page-cache warmth do not change either path;
+the residency cache is deliberately inert in these runs, so this is not a
+device-cache reuse claim.
 
 ## Predeclared tolerance
 
@@ -189,7 +215,7 @@ in `tests/prefill_batched_parity.rs` before any run, plus the hard requirements
 that the greedy token stream, the stop reason and EOS are identical and every
 logit finite. A larger disagreement is a defect, not rounding.
 
-## Tests (delivered, not yet run here)
+## Test inventory (delivered)
 
 - `tests/prefill_batched_parity.rs`
   - `batched_prefill_matches_the_token_at_a_time_reference` — 28-token pinned
@@ -209,10 +235,17 @@ logit finite. A larger disagreement is a defect, not rounding.
     (path, length); residency cache sized by `RangeCache::from_env()` as the
     served path does.
 
-Both are `#[ignore]` and gated on `RUSTILIO_Q35_MODEL`; without the artifact they
-fail loudly rather than pass.
+The tests are `#[ignore]` and gated on `RUSTILIO_Q35_MODEL`; without the
+artifact they fail loudly rather than pass. The parity and control tests are
+run and recorded above (2026-12-30); `prefill_first_token_scaling` remains the
+4.1 profiling baseline and is NOT_RUN.
 
 ## Lead-run commands (exact)
+
+The commands below are the ones as run (historical: they carry the feature
+name `qwen36-tokenizer` that existed at the revisions above). At HEAD the
+feature is `qwen-tokenizer`; the rerun form is the same command with
+`--features "gguf qwen-tokenizer"` (or `"cuda gguf qwen-tokenizer"`).
 
 Parity (CPU oracle backend, pinned artifact):
 
@@ -239,7 +272,10 @@ rows are the after-scaling; the reference rows are the before-scaling.
 - 4.1 profiling baseline (per-token CPU/GPU split, weight traffic, launch counts,
   first-token latency at 0.5k/1k/2k): NOT_RUN — needs a compiled build and device
   run; the lead owns it.
-- 4.3 parity: test written and tolerance declared; NOT_RUN until the lead runs it.
+- 4.3 parity: RUN and measured PASS (2026-12-30) at the rows recorded above —
+  max_abs=0.000e0 at 28 and 700 prompt tokens and at every tile/tail matrix
+  length, with the fresh/reused both-orders control passing. The CPU-oracle
+  row for prompt length 514 is the only row still in flight at record time.
 - 4.4 serve-qwen35 wiring: the runtime now routes `ModelSession::prefill` through
   `prefill_batched`, so a served request uses the batched path after the next
   build; the before/after served measurement is NOT_RUN — the lead owns it, and no
