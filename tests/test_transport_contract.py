@@ -287,8 +287,8 @@ class LimitsManifestTest(unittest.TestCase):
 
     def test_named_constants_match_source(self):
         expected = {
-            "body_bytes": ("src/local_chat_api.rs", 40, "MAX_TOKEN_BYTES: usize = 256"),
-            "output_tokens": ("src/local_chat_api.rs", 43, "DEFAULT_CONTEXT: usize = 1024"),
+            "body_bytes": ("src/local_chat_api.rs", 42, "MAX_TOKEN_BYTES: usize = 256"),
+            "output_tokens": ("src/local_chat_api.rs", 45, "DEFAULT_CONTEXT: usize = 1024"),
         }
         for key, (relative, line, token) in expected.items():
             self.assertEqual(MANIFEST["bounds"][key]["source"], {"file": relative, "line": line})
