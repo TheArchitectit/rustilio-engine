@@ -44,19 +44,25 @@ static __device__ float half_to_float(unsigned short h) {
 
 // Q6_K weights resident in device memory dotted with Q8_K activations, the
 // llama.cpp super-block layout (256 values: ql[128] qh[64] scales[16] d).
-// One thread owns one output row; the activation quant is computed on the host.
+// One thread owns one (slice, row) partial; the activation quant is computed
+// on the host and `reduce_q6k_partials` finishes the row in slice order.
 extern "C" __global__ void matvec_q6k_q8k(
-    float *output, const unsigned char *weights, const signed char *input_q8,
+    float *partials, const unsigned char *weights, const signed char *input_q8,
     const float *input_scales, unsigned int rows, unsigned int cols,
     unsigned int chunks) {
     const unsigned int row = blockIdx.x * blockDim.x + threadIdx.x;
     if (row >= rows) return;
     const unsigned int blocks = cols >> 8;
     // grid.y slices the super-block range so a projection with few rows still
-    // keeps the device busy; the slices meet on the zeroed output.
+    // keeps the device busy; each slice stores one partial and the ordered
+    // reduction sums them, so identical runs stay bitwise identical.
     const unsigned int first = blockIdx.y * blocks / chunks;
     const unsigned int last = (blockIdx.y + 1) * blocks / chunks;
-    if (first >= last) return;
+    float *slot = partials + (unsigned long long)blockIdx.y * rows + row;
+    if (first >= last) {
+        *slot = 0.0f;
+        return;
+    }
     // Layout: (super-block, byte within the 210, row), so a warp's reads of
     // one byte of one super-block are consecutive.
     const unsigned long long rows_per_byte = rows;
@@ -102,7 +108,7 @@ extern "C" __global__ void matvec_q6k_q8k(
                    (float)sums[g];
         total += sum;
     }
-    atomicAdd(&output[row], total);
+    *slot = total;
 }
 
 // Batched FP32 matrix-vector product: one launch applies the same row-major
@@ -124,9 +130,10 @@ extern "C" __global__ void matvec_f32_batch(
 
 // Batched form of matvec_q6k_q8k: the packed weights upload once, grid.z picks
 // the prompt position and the per-position Q8_K activation planes are packed
-// back to back, so prefill launches once per weight tile.
+// back to back, so prefill launches once per weight tile. Each (position,
+// slice, row) partial lands in its own slot for the ordered reduction.
 extern "C" __global__ void matvec_q6k_q8k_batch(
-    float *output, const unsigned char *weights, const signed char *input_q8,
+    float *partials, const unsigned char *weights, const signed char *input_q8,
     const float *input_scales, unsigned int rows, unsigned int cols,
     unsigned int chunks, unsigned int batch) {
     const unsigned int row = blockIdx.x * blockDim.x + threadIdx.x;
@@ -135,10 +142,14 @@ extern "C" __global__ void matvec_q6k_q8k_batch(
     const unsigned int blocks = cols >> 8;
     const unsigned int first = blockIdx.y * blocks / chunks;
     const unsigned int last = (blockIdx.y + 1) * blocks / chunks;
-    if (first >= last) return;
+    float *slot =
+        partials + ((unsigned long long)b * chunks + blockIdx.y) * rows + row;
+    if (first >= last) {
+        *slot = 0.0f;
+        return;
+    }
     input_q8 += (unsigned long long)b * cols;
     input_scales += (unsigned long long)b * blocks;
-    output += (unsigned long long)b * rows;
     const unsigned long long rows_per_byte = rows;
     float total = 0.0f;
     for (unsigned int blk = first; blk < last; ++blk) {
@@ -182,5 +193,22 @@ extern "C" __global__ void matvec_q6k_q8k_batch(
                    (float)sums[g];
         total += sum;
     }
-    atomicAdd(&output[row], total);
+    *slot = total;
+}
+
+// Ordered second stage of the split Q6_K reduction: one thread owns one
+// (position, row) output and adds the slice partials in ascending slice
+// order. The order is fixed, so identical runs are bitwise identical.
+extern "C" __global__ void reduce_q6k_partials(
+    float *output, const float *partials, unsigned int rows, unsigned int chunks,
+    unsigned int batch) {
+    const unsigned int row = blockIdx.x * blockDim.x + threadIdx.x;
+    const unsigned int b = blockIdx.y;
+    if (row >= rows || b >= batch) return;
+    const unsigned long long base =
+        ((unsigned long long)b * chunks) * rows + row;
+    float total = 0.0f;
+    for (unsigned int slice = 0; slice < chunks; ++slice)
+        total += partials[base + (unsigned long long)slice * rows];
+    output[(unsigned long long)b * rows + row] = total;
 }

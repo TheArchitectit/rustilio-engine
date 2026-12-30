@@ -102,6 +102,7 @@ pub struct Cuda {
     matvec_q6k: CudaFunction,
     matvec_batch: CudaFunction,
     matvec_q6k_batch: CudaFunction,
+    reduce_q6k: CudaFunction,
     relu: CudaFunction,
     add_input: CudaFunction,
     description: String,
@@ -174,6 +175,7 @@ impl Cuda {
         let matvec_q6k = load("matvec_q6k_q8k")?;
         let matvec_batch = load("matvec_f32_batch")?;
         let matvec_q6k_batch = load("matvec_q6k_q8k_batch")?;
+        let reduce_q6k = load("reduce_q6k_partials")?;
         let relu = load("relu_f32")?;
         let add_input = load("add_input_f32")?;
         let stream = ctx.new_stream().map_err(cuda_error("stream creation"))?;
@@ -183,6 +185,7 @@ impl Cuda {
             matvec_q6k,
             matvec_batch,
             matvec_q6k_batch,
+            reduce_q6k,
             relu,
             add_input,
             description: describe_device(
@@ -261,13 +264,13 @@ impl Cuda {
             .stream
             .clone_htod(&scales)
             .map_err(cuda_error("scale transfer"))?;
-        let mut output_dev = self
-            .stream
-            .alloc_zeros::<f32>(rows as usize)
-            .map_err(cuda_error("output allocation"))?;
         let chunks = blocks.min(32) as u32;
+        let mut partials_dev = self
+            .stream
+            .alloc_zeros::<f32>(rows as usize * chunks as usize)
+            .map_err(cuda_error("partial allocation"))?;
         let mut args = self.stream.launch_builder(&self.matvec_q6k);
-        args.arg(&mut output_dev)
+        args.arg(&mut partials_dev)
             .arg(weights_dev)
             .arg(&q8_dev)
             .arg(&scales_dev)
@@ -275,9 +278,25 @@ impl Cuda {
             .arg(&cols)
             .arg(&chunks);
         // SAFETY: the packed length was checked against the shape, the
-        // activation quant covers every column, each thread owns one row, and
-        // the zeroed output receives one atomic add per grid.y slice.
+        // activation quant covers every column, and each (slice, row) thread
+        // stores exactly one partial slot.
         unsafe { args.launch(packed_grid(rows, chunks)) }.map_err(cuda_error("Q6_K launch"))?;
+        let mut output_dev = self
+            .stream
+            .alloc_zeros::<f32>(rows as usize)
+            .map_err(cuda_error("output allocation"))?;
+        let single = 1u32;
+        let mut reduce = self.stream.launch_builder(&self.reduce_q6k);
+        reduce
+            .arg(&mut output_dev)
+            .arg(&partials_dev)
+            .arg(&rows)
+            .arg(&chunks)
+            .arg(&single);
+        // SAFETY: stage one filled every (slice, row) partial, and the ordered
+        // reduction owns each output row exactly once.
+        unsafe { reduce.launch(packed_grid(rows, single)) }
+            .map_err(cuda_error("Q6_K reduction"))?;
         let mut output = vec![0.0_f32; rows as usize];
         self.stream
             .memcpy_dtoh(&output_dev, &mut output)
@@ -492,8 +511,9 @@ impl Backend for Cuda {
             .collect())
     }
 
-    /// Q6_K weights and all position activations upload once; one launch
-    /// covers the whole prompt chunk.
+    /// Q6_K weights and all position activations upload once; the split
+    /// reduction runs as two launches over the whole prompt chunk — one
+    /// partial per (position, slice, row), then the ordered reduction.
     fn matvec_q6k_q8k_batch(
         &self,
         rows: u32,
@@ -533,13 +553,13 @@ impl Backend for Cuda {
             .stream
             .clone_htod(&scales)
             .map_err(cuda_error("scale transfer"))?;
-        let mut output_dev = self
-            .stream
-            .alloc_zeros::<f32>(rows as usize * inputs.len())
-            .map_err(cuda_error("output allocation"))?;
         let chunks = blocks.min(32) as u32;
+        let mut partials_dev = self
+            .stream
+            .alloc_zeros::<f32>(rows as usize * chunks as usize * inputs.len())
+            .map_err(cuda_error("partial allocation"))?;
         let mut args = self.stream.launch_builder(&self.matvec_q6k_batch);
-        args.arg(&mut output_dev)
+        args.arg(&mut partials_dev)
             .arg(&data)
             .arg(&q8_dev)
             .arg(&scales_dev)
@@ -553,10 +573,24 @@ impl Backend for Cuda {
             shared_mem_bytes: 0,
         };
         // SAFETY: the packed length was checked against the shape, every
-        // activation plane covers all columns, one thread owns one
-        // (position, row) output and the zeroed output receives one atomic add
-        // per grid.y slice.
+        // activation plane covers all columns, and each (position, slice, row)
+        // thread stores exactly one partial slot.
         unsafe { args.launch(config) }.map_err(cuda_error("batched Q6_K launch"))?;
+        let mut output_dev = self
+            .stream
+            .alloc_zeros::<f32>(rows as usize * inputs.len())
+            .map_err(cuda_error("output allocation"))?;
+        let mut reduce = self.stream.launch_builder(&self.reduce_q6k);
+        reduce
+            .arg(&mut output_dev)
+            .arg(&partials_dev)
+            .arg(&rows)
+            .arg(&chunks)
+            .arg(&batch);
+        // SAFETY: stage one filled every (position, slice, row) partial, and
+        // the ordered reduction owns each (position, row) output exactly once.
+        unsafe { reduce.launch(packed_grid(rows, batch)) }
+            .map_err(cuda_error("batched Q6_K reduction"))?;
         let mut output = vec![0.0_f32; rows as usize * inputs.len()];
         self.stream
             .memcpy_dtoh(&output_dev, &mut output)
