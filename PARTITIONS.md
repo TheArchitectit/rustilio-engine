@@ -29,7 +29,7 @@
 | PT-0025 | SL-0024 | Context-bounded loopback budgets and responsive control routes | accepted | claude-lead |  | 2026-12-30T19:30:04Z |  |
 | PT-0026 | SL-0025 | Batched prefill for the served dense graph | accepted | claude-lead |  | 2026-12-30T20:08:17Z |  |
 | PT-0027 | SL-0026 | Batched-prefill device-kernel follow-up: full-tile Q6_K reads, CUDA scratch pooling and on-device Q8_K quantization | accepted | claude-lead |  | 2026-12-30T21:17:41Z |  |
-| PT-0028 | SL-0027 | Bring two over-limit requirement statements inside the pinned validator's limit | claimed | integration-62 |  | 2026-12-30T23:35:12Z |  |
+| PT-0028 | SL-0027 | Bring two over-limit requirement statements inside the pinned validator's limit | in_review | integration-62 |  | 2026-12-30T23:35:40Z |  |
 
 ## Active agent work sessions
 
