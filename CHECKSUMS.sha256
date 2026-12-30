@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-30T23:22:09Z
+# DevGate release checksums — generated 2026-12-30T23:42:37Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
@@ -85,7 +85,7 @@ e2f4e2584bca3e942447c6b09c66aae288f41d89207fa8caf6fe09b5ab606299  scripts/inklin
 9f9231cd4c08f9256a1b101a9ad1085fd63432c6384e7f5de10e9b0087561f30  scripts/nvdriver/evidence-lib.sh
 1611582603df0c61b4e449ec8b4ca66df19f22ff3de86e2d6ba1185523764305  scripts/nvdriver/sprint02-baseline.sh
 9e6a47a3ebfc851f4c2ac54bbe85b2aa5b8ba879b87100b6a3c03daa7729cfec  scripts/nvdriver/sprint03-evidence.sh
-a9689133dd0b883e3a24373f14c4f502b540df9fcb46a0528b5eb26a0de98092  scripts/partition-scopes.py
+64dd062500c703ecf5af9d02e048ff8bd142101e77da35859be3cacb7bffee56  scripts/partition-scopes.py
 a8349bdc1d96c390e91565de543474d4f158e5782394a5d74831b343f15f65d9  scripts/poc-ffn-bank-ceiling.py
 94be196d9634a733743957897eaf10b7264590fc4dc8d06615d7bb6972ef765b  scripts/qwen36-answer-oracle.py
 fe8158633e91351a5a050c13c0a4108b3f2f3396c4b79e42d080c62ac80e437f  scripts/qwen36-base-oracle.py
@@ -99,6 +99,7 @@ ab293c90aa28d26cad05317b1e57ec86ff9fdd89d8b6357f183129698835bc83  scripts/qwen36
 837eadfe7ec97e0ae26d7c34b59b9e866c31bb20d75c323358a5d5a38441c53c  scripts/qwen36-operators-oracle.py
 e7609355e103046274db9e49b093f1bc226173271c2b52ad0d521c3d4e10d25a  scripts/qwen36-stack-oracle.py
 288eb81647938dd8374c4fd70ec9a365d4a8b9c8cad880d6f55cf89c06b0eb1c  scripts/rebuild.py
+c4436919d76bced45647bab89af6f6734bb39c33b1a6dba88d68830289c667ab  scripts/register-followups-2026-12-30.py
 b4a8d5022c51fbc9b976e745c878a16f12817b7a67ae8ddb5f7a8abfb2cfe8f9  scripts/release_notes.py
 601727e2a98ea3aed153d44ab9a9d000a400ab53c4799c30725d39172dde6ab5  scripts/retire-work.sh
 ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e  scripts/run-aiggp-gates.sh

@@ -157,3 +157,47 @@ The definition of done SHALL count gate inputs held in the tracked tree. A `.dev
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-evidence-15 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
+### Requirement: Live-lane test governance
+<!-- id: product-evidence-16 -->
+A test that can only pass with a held artifact or a device SHALL be a live-lane row: ignored by default, marked with exactly one live-lane id and declared once in the live-lane manifest. The live-lane plan SHALL refuse an unknown row, pin or cell, a non-opt-in row, a missing artifact variable and an artifact whose size or digest differs from its pin.
+
+#### Scenario: Default build ignores every live row
+- **WHEN** the default check path runs with no artifact and no device
+- **THEN** every live-lane test is ignored with its reason and the suite needs no model bytes
+
+#### Scenario: Marker and manifest agree
+- **WHEN** a live test is added, renamed or relabelled
+- **THEN** the policy test fails until the test carries exactly one marker and the manifest declares that row once
+
+#### Scenario: Plan refuses a mismatched artifact
+- **WHEN** the named artifact differs in size or digest from its pin
+- **THEN** the plan refuses before any execution and names the mismatch
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-16 | PARTIAL | registered follow-up; lands through PT-0029 | NOT_RUN until PT-0029's evidence is reviewed |
+
+### Requirement: Repeated-L6 capture runner
+<!-- id: product-evidence-17 -->
+A capture-gate runner SHALL select its named test by its module-qualified name, SHALL require the harness to report one running and one passed test, and SHALL treat a zero-test run as a failure rather than a pass. Its pinned capture set SHALL be verified before any test runs.
+
+#### Scenario: Real selection
+- **WHEN** the runner selects its test with the lib target and the qualified name
+- **THEN** the harness reports running 1 test and the runner accepts only that shape
+
+#### Scenario: Zero-test run is refused
+- **WHEN** the selection matches no test or the name is unqualified
+- **THEN** the runner exits non-zero and does not print a pass line
+
+#### Scenario: Capture pins verified first
+- **WHEN** a capture file differs from its pinned digest
+- **THEN** the runner stops before Cargo and names the mismatched file
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-17 | PARTIAL | registered follow-up; lands through PT-0030 | NOT_RUN until PT-0030's evidence is reviewed |

@@ -27,3 +27,14 @@ The four checked rows below reproduce only the independent approvals at
   enforce one controlled evidence class per row (measured, inspected, inferred or unverified; not `NOT_RUN`), repo-relative paths only and operational detail in infra-info;
   scope blocker, owner role and expiry to `NOT_RUN` rows, define command output and reviewer attestation as the two `PASS` shapes, and enforce the double boundary (negative evidence only) and tracked-input definition of done.
   Have an independent reviewer audit every spec scenario, then update traceability with exact requirement names, tasks, evidence and open gaps.
+
+## P0.4a — Live-lane test governance (row product-evidence-16)
+
+- [ ] 6.1 Land the live-lane policy core: the manifest, the fail-closed plan and the trigger fixture.
+- [ ] 6.2 Label every live test with one marker and one manifest row, including the rows added after the snapshot.
+- [ ] 6.3 Record the policy state and open gaps: every row opt-in and HOLD, no live row qualified.
+
+## P0.4b — Repeated-L6 capture runner (row product-evidence-17)
+
+- [ ] 7.1 Land the repeated-L6 capture runner with its pin table and a pass assertion that requires one running and one passed test.
+- [ ] 7.2 Record that the gate PASS stays NOT_RUN without an external capture tree.

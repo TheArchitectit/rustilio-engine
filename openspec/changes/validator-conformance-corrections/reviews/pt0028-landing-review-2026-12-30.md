@@ -7,7 +7,7 @@ same commit.
 Base: `origin/main` `846d6cf7f246459a23b6b1bbddab86d26ac8ff13`.
 
 Method: private clone `git clone --no-local --no-tags` of the sibling
-`integration-62`, at `/mnt/data/[user-01]/tmp/opencode/review-pt0028-landing-6130b2c`.
+`integration-62` checkout, at a private review path (redacted to `<review-clone>`).
 No existing checkout, branch, tag, claim ledger or record in any shared tree was
 modified; nothing was pushed. Tags were fetched into the private clone only,
 because `check-release.py` cannot compute a window without them. The private
@@ -239,3 +239,9 @@ discrepancies are a commit-count error in the reviewing brief and an internal
 count convention in the release gate, neither of which touches the work.
 
 REVIEW PASS — fit to land at 6130b2c5d47ae2ec200932a3e3dfee49c0d71793
+
+---
+
+Redaction (lead, 2026-12-30): the Method line originally quoted the reviewer's
+private local path. It is replaced with `<review-clone>`; no other word of the
+review is changed.

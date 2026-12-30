@@ -123,3 +123,7 @@ requirements. The tracker counts only mapped IDs. The original Qwen API
 requirements -01 through -03 have no runtime owner in this table. PT-0028
 references `qwen36-local-chat-api-02` and `product-loopback-08` as structural
 edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.
+| product-evidence-16 | gate-integrity | SL-0028 | Live-lane test governance; carried by PT-0029 |
+| product-evidence-17 | gate-integrity | SL-0029 | Repeated-L6 capture runner; carried by PT-0030 |
+| product-efficiency-13 | residency-policy | SL-0030 | Tier plan enforcement; carried by PT-0031 |
+| product-accelerator-20 | accelerated-inference | SL-0031 | Served prefill is measurable with counters and a reference arm; carried by PT-0032 |

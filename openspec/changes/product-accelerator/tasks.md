@@ -47,3 +47,8 @@ Rows TK-0124..TK-0128 are the P5.2b batched-prefill rows, the second `## P5.2b` 
 - [ ] 5.1 Read file-backed Q6_K projections in full tiles bounded by the row-element limit; keep the per-row path as the parity reference and record the tile read counts.
 - [ ] 5.2 Re-cut and land the CUDA scratch pooling and the on-device Q8_K activation quantization against the ordered-reduction kernel, with the determinism control green and every device test still ignored off-device.
 - [ ] 5.3 Record evidence rows and open gaps for the kernel follow-up; no device measurement or speed claim is made without the device window.
+
+## P5.2d — Served prefill is measurable with counters and a reference arm (row product-accelerator-20)
+
+- [ ] 9.1 Land opt-in profiling counters for device calls and bytes, off by default.
+- [ ] 9.2 Land the served reference arm behind its feature, refused on any value other than the two named arms.

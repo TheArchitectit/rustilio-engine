@@ -182,3 +182,25 @@ The placement plan SHALL declare one policy for expert-bank reads and a separate
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-efficiency-12 | PARTIAL | `src/residency/policy.rs` (`SplitPlacementPlan`, `SharedPolicyCache`) | Separate `RowTablePolicy` and `ExpertBankPolicy` enforced before allocation, independent window updates, per-expert sub-tensor route traces (Qwen4 8/256, Flash-Next 10/512, DeepSeek 6/384) and shared-cache eviction counters verified in `tests/residency_policy.rs` (`evidence/pt0012-row-gathers.md`); live routed-model traffic stays NOT_RUN. |
+
+### Requirement: Tier plan enforcement
+<!-- id: product-efficiency-13 -->
+A tier plan SHALL report device bytes as known or unknown, never as a pinned zero. Its admission threshold SHALL equal the sum of the tier budgets the route admits against, and its segments SHALL be bounded by the artifact and sum to it exactly before placement.
+
+#### Scenario: Unknown device bytes are not zero
+- **WHEN** the device byte count is not established
+- **THEN** the plan reports unknown and no placement treats it as zero bytes
+
+#### Scenario: Threshold follows the admitted budgets
+- **WHEN** a route admits a set of tiers
+- **THEN** the plan threshold equals the sum of those budgets, and a set above it is refused
+
+#### Scenario: Segments cover the artifact
+- **WHEN** segments are assigned before placement
+- **THEN** each segment lies within the artifact and the set sums to the artifact size, or the plan is refused
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-efficiency-13 | PARTIAL | registered follow-up; lands through PT-0031 | NOT_RUN until PT-0031's evidence is reviewed |

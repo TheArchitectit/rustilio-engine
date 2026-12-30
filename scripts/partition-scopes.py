@@ -46,12 +46,16 @@ GROUPS = [
     (25, 'Batched prefill for the served dense graph', 5, {18:[1,2,3,4,5]}),
     (26, 'Batched-prefill device-kernel follow-up: full-tile Q6_K reads, CUDA scratch pooling and on-device Q8_K quantization', 3, {19:[1,2,3]}),
     (27, "Bring two over-limit requirement statements inside the pinned validator's limit", 3, {1:[1,2,3]}),
+    (28, 'Live-lane test governance', 3, {16:[1,2,3]}),
+    (29, 'Repeated-L6 capture runner', 2, {17:[1,2]}),
+    (30, 'Tier plan enforcement', 2, {13:[1,2]}),
+    (31, 'Served prefill is measurable with counters and a reference arm', 2, {20:[1,2]}),
 ]
 
 # These historical task ranges were appended after TK-0095, not allocated
 # in package order. Never let setup's temporary numbering escape into Git.
-LATE_TASKS = {21: 103, 22: 108, 23: 113, 24: 118, 25: 124, 26: 129, 27: 132}
-SECTIONS = {21: '1', 22: '1', 23: '2', 24: '3', 25: '4', 26: '5', 27: '2'}
+LATE_TASKS = {21: 103, 22: 108, 23: 113, 24: 118, 25: 124, 26: 129, 27: 132, 28: 135, 29: 138, 30: 140, 31: 142}
+SECTIONS = {21: '1', 22: '1', 23: '2', 24: '3', 25: '4', 26: '5', 27: '2', 28: 'P0.4a', 29: 'P0.4b', 30: 'P4.3', 31: 'P5.2d'}
 TARGETS = [('product-loopback', 'request-lifecycle', 'product-loopback-08', 'TK-0132'),
            ('qwen36-local-chat-api', 'local-chat-api', 'qwen36-local-chat-api-02', 'TK-0133')]
 
@@ -110,6 +114,8 @@ def manifest(registry):
         bodies = task_bodies(folder, num, tasks)
         if index <= 21:
             title = alias + ' ' + title
+        elif index >= 28:
+            title = GROUPS[index - 1][1]
         numbers = list(range(LATE_TASKS.get(num, next_task), LATE_TASKS.get(num, next_task) + length))
         if index == 6:
             numbers[5:] = range(96, 103)
@@ -134,6 +140,8 @@ def manifest(registry):
             deps = [] if start == 5 else [p['title'] for p in pkg['partitions'][-2:]]
         if num == 26:
             deps = [GROUPS[25][1]]
+        if num >= 28:
+            title = GROUPS[index - 1][1]
         pkg['partitions'].append(dict(title=title, depends_on=deps, requirements=reqs,
             tasks=[dict(id=raw[i], section=SECTIONS.get(num, alias), text=bodies[i][1], checked=bodies[i][0]) for i in tasks]))
         if end > len(owned):

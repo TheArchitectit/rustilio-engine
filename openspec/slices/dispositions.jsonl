@@ -7,3 +7,4 @@
 {"change": "minicpm5-packed-moe", "disposition": "active", "note": "manifest-declared execution disposition, not execution approval", "slice": "SL-0021"}
 {"change": "qwen36-local-chat-api", "disposition": "active", "note": "manifest-declared execution disposition, not execution approval", "slice": "SL-0022"}
 {"change": "validator-conformance-corrections", "disposition": "active", "note": "manifest-declared execution disposition, not execution approval"}
+{"change": "product-evidence", "disposition": "active", "note": "manifest-declared execution disposition, not execution approval"}

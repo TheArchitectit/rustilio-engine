@@ -66,10 +66,10 @@ class Generator(unittest.TestCase):
             pkg: count for pkg, count in totals.items() if pkg.startswith("product-")
         }
         self.assertEqual(product_totals, {
-            "product-evidence": 15, "product-core": 8, "product-loopback": 8,
-            "product-measurement": 13, "product-efficiency": 12,
-            "product-accelerator": 19, "product-release": 7})
-        self.assertEqual(sum(product_totals.values()), 82)
+            "product-evidence": 17, "product-core": 8, "product-loopback": 8,
+            "product-measurement": 13, "product-efficiency": 13,
+            "product-accelerator": 20, "product-release": 7})
+        self.assertEqual(sum(product_totals.values()), 86)
         # no slice owns zero requirements, and no requirement is unowned
         for sid in reg:
             self.assertTrue(req_map.get(sid), "%s owns no requirement" % sid)
@@ -139,6 +139,9 @@ class PartitionScopes(unittest.TestCase):
         self.assertEqual(parts['PT-0007']['tasks'][0], 'TK-0030')
         self.assertEqual(parts['PT-0022']['tasks'][0], 'TK-0103')
         self.assertEqual(parts['PT-0028']['tasks'], ['TK-0132', 'TK-0133', 'TK-0134'])
+        self.assertEqual([parts[f'PT-{n:04d}']['slice'] for n in range(29, 33)],
+                         ['SL-0028', 'SL-0029', 'SL-0030', 'SL-0031'])
+        self.assertEqual(len(self.rows('partitions')), 32)
         self.assertEqual(parts['PT-0027']['depends_on'], ['PT-0026'])
         self.assertNotEqual(parts['PT-0017']['tasks'][0], parts['PT-0026']['tasks'][0])
 
@@ -165,10 +168,15 @@ class PartitionScopes(unittest.TestCase):
             self.assertEqual(path.parts[-4], row['requirement'].split(':')[0])
 
     def test_historical_rows_and_audit_flags_are_not_restamped(self):
+        followups = {'PT-0029', 'PT-0030', 'PT-0031', 'PT-0032'}
         for name in ('task-map', 'requirement-tasks', 'partitions', 'dispositions'):
             original = self.module['published']('openspec/slices/' + name + '.jsonl')
+            key = {'task-map': 'tk', 'requirement-tasks': 'requirement'}.get(name)
+            keep = {(o.get(key) if key else o.get('id', o.get('change'))) for o in map(json.loads, original.splitlines())}
+            keep.discard('qwen36-local-chat-api:qwen36-local-chat-api-02')  # the repaired placeholder
             def legacy(rows):
-                return [r for r in rows if r.get('id', r.get('partition')) != 'PT-0028']
+                return [r for r in rows if (r.get(key) if key else r.get('id', r.get('change'))) in keep
+                        and r.get('id') != 'PT-0028']  # the repaired scope row
             self.assertEqual(legacy(self.rows(name)), legacy(map(json.loads, original.splitlines())))
         reg, _ = tracker.load_registry(tracker.REGISTRY)
         totals = tracker.package_total(reg, tracker.load_requirements(tracker.REQUIREMENTS))

@@ -191,3 +191,25 @@ The batched prefill device path SHALL read file-backed Q6_K projections in full 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-accelerator-19 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0027; the kernel follow-up (full-tile reads, scratch pooling, on-device Q8_K) lands through that partition |
+
+### Requirement: Served prefill is measurable with counters and a reference arm
+<!-- id: product-accelerator-20 -->
+The engine SHALL expose opt-in profiling counters for device calls and bytes, and the served path SHALL support a reference prefill arm selected explicitly and refused on any other value. Counters and the arm SHALL change no default output.
+
+#### Scenario: Counters are opt-in
+- **WHEN** the profiling feature is not enabled
+- **THEN** no counter is collected and output is identical to the build without the feature
+
+#### Scenario: Reference arm is explicit
+- **WHEN** the served arm variable names the reference or the batched arm
+- **THEN** the session uses the named arm and reports it; any other value is refused, never defaulted
+
+#### Scenario: Entry-point parity
+- **WHEN** both arms run the same pinned prompt
+- **THEN** each arm matches its own entry point within the declared tolerance and the same greedy id
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-20 | PARTIAL | registered follow-up; lands through PT-0032 | NOT_RUN until PT-0032's evidence is reviewed |

@@ -197,3 +197,27 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** validator-conformance-corrections-01
 - **Owned tasks:** 2.3, 2.4, 2.5
 - **Acceptance rows:** compare `product-loopback-08` and `qwen36-local-chat-api-02` before and after restructuring, including their refusal cases. Record strict validation with the pinned CLI; no runtime ownership transfers.
+
+## SL-0028 (P0.4a) — package: product-evidence
+
+- **Owned requirements:** product-evidence-16
+- **Owned tasks:** 6.1, 6.2, 6.3
+- **Acceptance rows:** product-evidence-16 is proven by PT-0029's reviewed evidence; no device result is claimed from the default check path.
+
+## SL-0029 (P0.4b) — package: product-evidence
+
+- **Owned requirements:** product-evidence-17
+- **Owned tasks:** 7.1, 7.2
+- **Acceptance rows:** product-evidence-17 is proven by PT-0030's reviewed evidence; no device result is claimed from the default check path.
+
+## SL-0030 (P4.3) — package: product-efficiency
+
+- **Owned requirements:** product-efficiency-13
+- **Owned tasks:** 8.1, 8.2
+- **Acceptance rows:** product-efficiency-13 is proven by PT-0031's reviewed evidence; no device result is claimed from the default check path.
+
+## SL-0031 (P5.2d) — package: product-accelerator
+
+- **Owned requirements:** product-accelerator-20
+- **Owned tasks:** 9.1, 9.2
+- **Acceptance rows:** product-accelerator-20 is proven by PT-0032's reviewed evidence; no device result is claimed from the default check path.

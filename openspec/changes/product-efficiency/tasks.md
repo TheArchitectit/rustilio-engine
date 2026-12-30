@@ -26,3 +26,8 @@ P4.1a: [entry and synthetic fixture evidence](evidence/p41a.md) and [independent
 - [ ] 4.2b.2 Account spill and re-read bytes; test post-admission overrun fallback versus reject.
 - [ ] 4.2b.3 Prove fallback never substitutes precision or layout; verify two interleaved sessions keep separate plans and counters.
 - [ ] 4.2b.4 Record P4.2 evidence rows and open gaps, then dispatch the independent audit.
+
+## P4.3 — Tier plan enforcement (row product-efficiency-13)
+
+- [ ] 8.1 Make TierPlan device bytes known or unknown instead of a pinned zero, with the admission threshold derived from the admitted tier budgets.
+- [ ] 8.2 Bound every segment by the artifact and require the set to sum to it before placement.
