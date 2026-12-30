@@ -215,12 +215,17 @@ impl<'a> Projection<'a> {
                 let file = source.as_deref_mut().ok_or(Error::Request(
                     "file-backed Qwen3.8 projection requires its indexed source",
                 ))?;
-                for start in (0..self.rows).step_by(TILE_ROWS) {
-                    let count = TILE_ROWS.min(self.rows - start);
-                    if self.q8_activations
-                        && span.kind() == crate::gguf::Kind::Q6K
-                        && backend.supports_q6k_q8k()
-                    {
+                let packed_q6k = self.q8_activations
+                    && span.kind() == crate::gguf::Kind::Q6K
+                    && backend.supports_q6k_q8k();
+                let step = if packed_q6k {
+                    (crate::gguf::MAX_ROW_ELEMENTS / self.cols.max(1)).max(1)
+                } else {
+                    TILE_ROWS
+                };
+                for start in (0..self.rows).step_by(step) {
+                    let count = step.min(self.rows - start);
+                    if packed_q6k {
                         let packed = span.read_packed_q6k_rows(file, start as u64, count as u32)?;
                         append(
                             count,
@@ -278,12 +283,17 @@ impl<'a> Projection<'a> {
                 let file = source.as_deref_mut().ok_or(Error::Request(
                     "file-backed Qwen3.8 projection requires its indexed source",
                 ))?;
-                for start in (0..self.rows).step_by(TILE_ROWS) {
-                    let count = TILE_ROWS.min(self.rows - start);
-                    if self.q8_activations
-                        && span.kind() == crate::gguf::Kind::Q6K
-                        && backend.supports_q6k_q8k()
-                    {
+                let packed_q6k = self.q8_activations
+                    && span.kind() == crate::gguf::Kind::Q6K
+                    && backend.supports_q6k_q8k();
+                let step = if packed_q6k {
+                    (crate::gguf::MAX_ROW_ELEMENTS / self.cols.max(1)).max(1)
+                } else {
+                    TILE_ROWS
+                };
+                for start in (0..self.rows).step_by(step) {
+                    let count = step.min(self.rows - start);
+                    if packed_q6k {
                         let packed = span.read_packed_q6k_rows(file, start as u64, count as u32)?;
                         let pieces = backend.matvec_q6k_q8k_batch(
                             count as u32,
