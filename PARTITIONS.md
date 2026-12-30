@@ -17,7 +17,7 @@
 | PT-0013 | SL-0014 | P4.2 Cancellation, spill and fallback | accepted | claude-lead |  | 2026-12-29T22:43:13Z |  |
 | PT-0014 | SL-0015 | P5.1a Approved qualification cell | accepted | claude-lead |  | 2026-12-29T02:27:14Z |  |
 | PT-0015 | SL-0016 | P5.1b Calibration parity and fit | accepted | claude-lead |  | 2026-12-30T20:08:11Z |  |
-| PT-0016 | SL-0017 | P5.2 Backend selection, parity and transfer | proposed |  |  |  |  |
+| PT-0016 | SL-0017 | P5.2 Backend selection, parity and transfer | claimed | claude-lead |  | 2026-12-30T20:29:51Z |  |
 | PT-0017 | SL-0017 | P5.2 Split plan and rollback | proposed |  |  |  | PT-0016 |
 | PT-0018 | SL-0018 | P6.1 Release candidate assembly | proposed |  |  |  |  |
 | PT-0019 | SL-0018 | P6.1 Daily-use acceptance | proposed |  |  |  | PT-0018 |
