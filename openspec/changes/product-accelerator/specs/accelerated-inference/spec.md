@@ -169,3 +169,25 @@ The served dense graph SHALL evaluate prompt tokens in batched passes rather tha
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-accelerator-18 | NOT_RUN | `src/packed_operators.rs` (`Projection::apply_batch`, `GatedDeltaSession::step_batch`, `AttentionSession::step_batch`) reads each weight tile once per prompt block and reduces it against every position; `src/packed_decoder.rs` (`DenseFfn::forward_batch`, `DecoderBlockSession::prefill_batch`, `BaseDecoderSession::prefill_batch`) drives the base graph layer-major over the block; `src/packed_generate.rs` routes `ModelSession::prefill` to `Qwen35GenerationSession::prefill_batched` and keeps `prefill_reference` as the token-at-a-time reference. | NOT_RUN - `tests/prefill_batched_parity.rs` was compiled and executed on the pinned Q6_K artifact and its runs are recorded in `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`: the CPU-oracle parity rows at 28 and 700 prompt tokens (the latter past PREFILL_CHUNK), the tile/tail matrix at 1, 8/9/10 and 512/513/514 on both the device cell and the CPU oracle with exact cross-path equality at zero tolerance measured on the device cell, the guards, the device kernel controls `packed_q6k_rows_match_the_cpu_reference` (within 1e-4 of the CPU reference) and `packed_q6k_split_reduction_is_repeatable` (exact equality at zero tolerance), and the fresh/reused both-orders control `session_reuse_and_order_leave_each_path_unchanged`, at f9b5d7836f1a6804ab6fbe5145078a2d76a972d2, 6bbbc2069692524be5ea3b1d35224c8547cb56ef, 84ff196897101467c9f895f8e1ee893cd01cbea9 and c0c88094a10b4f38c577908ebaf624531c52ac41. Does NOT cover, and is why this row stays NOT_RUN: `tests/prefill_scaling.rs` (the 4.1 profiling baseline: per-token CPU/GPU split, weight traffic, launch counts, first-token latency at 0.5k, 1k and 2k) is NOT_RUN, and the 4.4 served before/after measurement is NOT_RUN. |
+
+### Requirement: Batched-prefill device kernels
+<!-- id: product-accelerator-19 -->
+The batched prefill device path SHALL read file-backed Q6_K projections in full tiles bounded by the row-element limit, SHALL pool its CUDA scratch memory across the batch, and SHALL keep the on-device Q8_K activation quantization deterministic and equal to the host reference within the tolerance declared before the run.
+
+#### Scenario: Full-tile projection reads
+- **WHEN** a packed tile's file-backed Q6_K projection rows fit within the row-element limit
+- **THEN** the device path reads the full tile and produces the same values as the per-row reference; a partial or reordered read is FAIL
+
+#### Scenario: Deterministic device quantization
+- **WHEN** the on-device Q8_K activation quantization runs twice over the same input and against the host reference
+- **THEN** the two runs are bit-identical and both match the host reference within the predeclared tolerance; the determinism control is the gate, and a relaxed threshold is not evidence
+
+#### Scenario: Unchanged off-device default
+- **WHEN** the build has no device and the tests run on the default check path
+- **THEN** every device test stays ignored with its reason and no device test is required for the suite to pass
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-19 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0027; the kernel follow-up (full-tile reads, scratch pooling, on-device Q8_K) lands through that partition |

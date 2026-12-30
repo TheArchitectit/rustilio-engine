@@ -41,3 +41,9 @@ Rows TK-0124..TK-0128 are the P5.2b batched-prefill rows, the second `## P5.2b` 
 - [ ] Prove parity on a pinned prompt: identical greedy token stream, stops, EOS and finite teacher-forced logits within the tolerance declared before the run.
 - [ ] Wire serve-qwen35 to the batched path; measure first-token latency at the same prompt lengths and record the before/after scaling.
 - [ ] Record evidence rows and open gaps; no decode-throughput or output-quality claim beyond the measurements.
+
+## P5.2c — batched-prefill device-kernel follow-up (rows TK-0129..TK-0131)
+
+- [ ] 5.1 Read file-backed Q6_K projections in full tiles bounded by the row-element limit; keep the per-row path as the parity reference and record the tile read counts.
+- [ ] 5.2 Re-cut and land the CUDA scratch pooling and the on-device Q8_K activation quantization against the ordered-reduction kernel, with the determinism control green and every device test still ignored off-device.
+- [ ] 5.3 Record evidence rows and open gaps for the kernel follow-up; no device measurement or speed claim is made without the device window.
