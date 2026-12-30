@@ -124,6 +124,35 @@ c0c88094a10b4f38c577908ebaf624531c52ac41]
 `topology-hygiene` and `spec-state` are NOT_RUN rows with named reasons, not
 failures.
 
+## CI fleet (measured 2026-12-30, after the runner repair)
+
+The full AIGGP suite runs on the fleet runners (`rustilio-ci-1/2`, labels
+`fleet`/`[lane-01]`) and completed end to end for the first time after
+the runner repair [measured, run 52693843924 at
+1d987a3fae60a909931ac8ef756318f5b881c2d3]: `totals: 25 OK, 6 FAIL, 1
+NOT_RUN`, with a closed identity bracket (`PASS nvdriver master a91d49e4…
+matches expected`, `PASS rebuild verified nvdriver a91d49e4… rust 1.101.0`).
+Against the local baseline the deltas are: topology-hygiene now OK in-suite
+(the denylist secret is present on CI and the tree's findings are fixed), one
+NOT_RUN row retired with it, and one new red — `openspec-validate` — that is
+toolchain skew, not content: the fleet's openspec CLI treats the >500-character
+requirement warnings as failures (`Totals: 62 passed, 2 failed (64 items)`)
+where the local 1.13.0 reports `64 passed, 0 failed` on the same tree. The two
+failures are pre-existing long requirement texts in `product-loopback`
+(request-lifecycle "Host exposure is explicit, authenticated and bounded") and
+`qwen36-local-chat-api` (local-chat-api "Token budget precedence is rejection,
+not override"); `change/product-accelerator` validates clean on both. Split
+proposals are prepared for those packages' owners; the version skew itself is
+an image question for the fleet owner (the CI image ships its own openspec).
+
+Runner repair [measured]: the fleet lane's container writes to a 2.9 T ext4
+volume that carried a 5 % root-reserved pool (39,070,310 × 4 KiB ≈ 160 GB)
+against 108 GB shown free — to an unprivileged writer the usable space was
+negative, and `ld`'s mmap'd test-binary output took SIGBUS (the earlier
+`collect2: fatal error: ld terminated with signal 7 [Bus error]`). Reducing
+the reservation to 1 % (`tune2fs -m 1`) leaves 227 GB usable and the lane's
+write probe passes at 1.5 GB/s; both runners report online and idle.
+
 ## What this means for the PT-0026 window
 
 The pre-push rule runs both gates and their red rows are results, recorded
