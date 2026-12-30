@@ -314,6 +314,28 @@ def main(argv=None) -> int:
     code, lines = run_gate(ROOT)
     print("\n".join(lines))
     return code
+class CitationSurfaceTests(unittest.TestCase):
+    """Wiring guard for the citation surface (2026-12-30 fabricated-SHA defect).
+
+    The executable control is the Rust negative control in
+    tests/citation_policy.rs; this gate runs no cargo, so it asserts the wiring
+    that the named Rust tests depend on: the review records are a scanned
+    surface, a full SHA is resolved with git, and the negative control carries
+    it.
+    """
+    def test_citation_resolution_and_review_surface_are_wired(self):
+        source = (ROOT / "tests" / "citation_policy.rs").read_text(encoding="utf-8")
+        self.assertIn('"cat-file", "-t", sha', source)
+        self.assertIn('tracked_md(&["openspec/changes"]', source)
+        self.assertIn('as_os_str() == "reviews"', source)
+        self.assertIn("fn every_full_sha_citation_in_a_review_record_resolves", source)
+        self.assertIn("fn review_records_carry_no_new_abbreviated_sha", source)
+        self.assertIn("REVIEW_ABBREVIATION_DEBT", source)
+        self.assertIn("fn the_record_scans_refuse_a_fabricated_and_an_abbreviated_citation",
+                      source)
+        self.assertIn('args(["ls-files", "-z", "--"])', source)
+
+
 class ProcessRuleTests(unittest.TestCase):
     def setUp(self):
         self.rules = " ".join((ROOT / "CLAUDE.md").read_text().split())
