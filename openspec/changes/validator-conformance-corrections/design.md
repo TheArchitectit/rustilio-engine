@@ -34,6 +34,24 @@ sentence keeps exactly its force. Where the text is long because it states two
 independent behaviors, the case is named in the task list as `SPLIT-NEEDED` and
 left for the owner rather than minting an id.
 
+### P0.3c scope
+
+PT-0028 owns the structural correction only. The scope generator binds the
+two target IDs to their actual files and SHA-256 digests, separately from
+canonical ownership. TK-0132 targets `product-loopback-08` (PT-0006);
+TK-0133 targets `qwen36-local-chat-api-02` (no prior runtime partition).
+TK-0134 records validation. Citation-policy code and unrelated review edits
+are outside this scope.
+
+The target digests bind the **before** bytes at the registry revision
+`27f354827527ca142745040ea62ea8688a3e2c60`. Evidence records the after
+bytes. Regeneration verifies target markers but never substitutes the
+edited file for a claimed input. Existing task states, titles and binding
+hashes are historical inputs, not current proof. The maintainer may refresh
+an individual binding only through a separately reviewed scope change after
+its holder releases the claim; this includes PT-0016. The generator needs
+full history and reports NOT_RUN if the input revision is unavailable.
+
 ## D3 — Size findings: one reasoned override, two splits
 
 The size policy (`regression_sizes.py`) distinguishes hard limits (blocks when

@@ -65,8 +65,8 @@ claimable and reviewable on this scope alone.
 
 ## SL-0008 (P2.2) — package: product-loopback
 
-- **Owned requirements:** product-loopback-01, product-loopback-02, product-loopback-03
-- **Owned tasks:** 2.2a.1, 2.2a.2, 2.2a.3, 2.2a.4, 2.2a.5, 2.2a.6, 2.2b.1, 2.2b.2, 2.2b.3, 2.2b.4, 2.2b.5
+- **Owned requirements:** product-loopback-01, product-loopback-02, product-loopback-03, product-loopback-08
+- **Owned tasks:** 2.2a.1, 2.2a.2, 2.2a.3, 2.2a.4, 2.2a.5, 2.2a.6, 2.2b.1, 2.2b.2, 2.2b.3, 2.2b.4, 2.2b.5, 2.2c.1, 2.2c.2, 2.2c.3, 2.2c.4, 2.2c.5, 2.2c.6, 2.2c.7
 - **Acceptance rows:** overlapping sessions return exact independent outputs on both graphs; cancellation at every boundary yields no success and no further decode; queue-full or over-budget rejected before allocation; state returns to the pre-test baseline; no throughput claim.
 - **Consumed artifacts:** SL-0006 graph state/session contract; SL-0007 pack-scoped text/tool contract and limits manifest; SL-0011 admission/resource contract.
 
@@ -167,3 +167,33 @@ claimable and reviewable on this scope alone.
 - **Owned tasks:** 1.1, 1.2, 1.3, 1.4, 1.5
 - **Acceptance rows:** GET `/v1/models` returns `object: "list"` carrying exactly the bound model id without opening a backend; GET `/v1/models/<bound id>` returns the single model object and any other id a `model_not_found` client error; non-GET methods are refused with `method_not_allowed` advertising `Allow: GET` and remote callers keep the existing `local_only` refusal; the loopback suite carries the route matrix and a zero-backend assertion.
 - **Consumed artifacts:** the loopback chat route and its local-client guard from the earlier qwen36-local-chat-api work.
+
+## SL-0023 (P6.5) — package: minicpm5-packed-moe
+
+- **Owned requirements:** minicpm5-packed-moe-03
+- **Owned tasks:** 2.1, 2.2, 2.3, 2.4, 2.5
+- **Acceptance rows:** bind the verified pack, compare the graph and prove the served path separately from the CPU reference.
+
+## SL-0024 (P6.6) — package: qwen36-local-chat-api
+
+- **Owned requirements:** qwen36-local-chat-api-05, qwen36-local-chat-api-06
+- **Owned tasks:** 3.1, 3.2, 3.3, 3.4, 3.5, 3.6
+- **Acceptance rows:** enforce the remaining context, answer control requests during inference, and recover from retryable overload.
+
+## SL-0025 (P5.2b) — package: product-accelerator
+
+- **Owned requirements:** product-accelerator-18
+- **Owned tasks:** 4.1, 4.2, 4.3, 4.4, 4.5
+- **Acceptance rows:** TK-0124 through TK-0128 describe batched prefill, not the separate split-plan tasks. Parity alone is not a latency result.
+
+## SL-0026 (P5.2c) — package: product-accelerator
+
+- **Owned requirements:** product-accelerator-19
+- **Owned tasks:** 5.1, 5.2, 5.3
+- **Acceptance rows:** prove bounded full-tile reads, pooled scratch and deterministic quantization. Do not infer device results from default tests.
+
+## SL-0027 (P0.3c) — package: validator-conformance-corrections
+
+- **Owned requirements:** validator-conformance-corrections-01
+- **Owned tasks:** 2.3, 2.4, 2.5
+- **Acceptance rows:** compare `product-loopback-08` and `qwen36-local-chat-api-02` before and after restructuring, including their refusal cases. Record strict validation with the pinned CLI; no runtime ownership transfers.

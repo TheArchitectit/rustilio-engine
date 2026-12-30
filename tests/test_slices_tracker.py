@@ -7,9 +7,14 @@ All fixtures are the real tracked planning files, read-only.
 """
 import contextlib
 import importlib.util
+import hashlib
 import io
 import json
+import runpy
+import sys
+import subprocess
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -111,6 +116,92 @@ class Generator(unittest.TestCase):
         self.assertEqual(tracker.ready(reg, order, states), ["SL-2"])
         states["SL-3"] = {"state": "accepted"}
         self.assertEqual(tracker.ready(reg, order, states), ["SL-2"])
+
+
+class PartitionScopes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.object(sys, 'path', [str(ROOT / 'scripts'), *sys.path]):
+            cls.module = runpy.run_path(str(ROOT / 'scripts/partition-scopes.py'))
+        cls.files = cls.module['render']()
+
+    def rows(self, name):
+        return list(map(json.loads, self.files[name + '.jsonl'].splitlines()))
+
+    def test_scope_outputs_reproduce_the_published_files(self):
+        for name, output in self.files.items():
+            with self.subTest(name=name):
+                self.assertEqual((ROOT / 'openspec/slices' / name).read_bytes(), output.encode())
+
+    def test_historical_ranges_stay_with_their_partitions(self):
+        parts = {row['id']: row for row in self.rows('partitions')}
+        self.assertEqual(parts['PT-0006']['tasks'][-7:], [f'TK-{i:04d}' for i in range(96, 103)])
+        self.assertEqual(parts['PT-0007']['tasks'][0], 'TK-0030')
+        self.assertEqual(parts['PT-0022']['tasks'][0], 'TK-0103')
+        self.assertEqual(parts['PT-0028']['tasks'], ['TK-0132', 'TK-0133', 'TK-0134'])
+        self.assertEqual(parts['PT-0027']['depends_on'], ['PT-0026'])
+        self.assertNotEqual(parts['PT-0017']['tasks'][0], parts['PT-0026']['tasks'][0])
+
+    def test_correction_targets_are_not_transfers_of_ownership(self):
+        parts = {row['id']: row for row in self.rows('partitions')}
+        bindings = self.rows('requirement-tasks')
+        owners = {row['requirement']: row['partition'] for row in bindings}
+        self.assertEqual(len(owners), len(bindings))
+        correction = parts['PT-0028']
+        self.assertEqual(correction['requirements'], [
+            'validator-conformance-corrections:validator-conformance-corrections-01'])
+        self.assertEqual(owners['product-loopback:product-loopback-08'], 'PT-0006')
+        self.assertEqual([(r['task'], r['requirement']) for r in correction['edit_targets']], [
+            ('TK-0132', 'product-loopback:product-loopback-08'),
+            ('TK-0133', 'qwen36-local-chat-api:qwen36-local-chat-api-02')])
+        for row in correction['edit_targets'] + [b for b in bindings if b['partition'] == 'PT-0028']:
+            path = ROOT / row['spec_path']
+            self.assertTrue(path.is_file())
+            source = path.read_bytes()
+            if 'input_revision' in row:
+                self.assertEqual(row['input_revision'], self.module['INPUT_REVISION'])
+                source = self.module['published'](row['spec_path'])
+            self.assertEqual(hashlib.sha256(source).hexdigest(), row['spec_sha256'])
+            self.assertEqual(path.parts[-4], row['requirement'].split(':')[0])
+
+    def test_historical_rows_and_audit_flags_are_not_restamped(self):
+        for name in ('task-map', 'requirement-tasks', 'partitions', 'dispositions'):
+            original = self.module['published']('openspec/slices/' + name + '.jsonl')
+            def legacy(rows):
+                return [r for r in rows if r.get('id', r.get('partition')) != 'PT-0028']
+            self.assertEqual(legacy(self.rows(name)), legacy(map(json.loads, original.splitlines())))
+        reg, _ = tracker.load_registry(tracker.REGISTRY)
+        totals = tracker.package_total(reg, tracker.load_requirements(tracker.REQUIREMENTS))
+        self.assertEqual(sum(totals.values()), sum(map(len, tracker.load_requirements(tracker.REQUIREMENTS).values())))
+        self.assertEqual(totals['validator-conformance-corrections'], 1)
+
+    def test_conflicting_targets_and_active_claims_are_refused(self):
+        for state in ('claimed', 'blocked', 'in_review', 'accepted'):
+            with self.assertRaisesRegex(ValueError, 'released'):
+                self.module['check_publication']({'state': state})
+        self.module['check_publication']({'state': 'proposed', 'claim': None})
+        part = next(p for p in self.rows('partitions') if p['id'] == 'PT-0028')
+        with self.assertRaisesRegex(ValueError, 'overlapping'):
+            self.module['correction_targets'](dict(part, requirements=['product-loopback:product-loopback-08']))
+        with self.assertRaisesRegex(ValueError, 'unknown task'):
+            self.module['correction_targets'](dict(part, tasks=[]))
+
+    def test_missing_input_never_becomes_a_new_digest(self):
+        with patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess([], 128)):
+            with self.assertRaises(self.module['MissingInput']):
+                self.module['published']('openspec/slices/task-map.jsonl')
+
+    def test_regeneration_refuses_missing_or_renumbered_identities(self):
+        protect = self.module['protect_ids']
+        parts = self.rows('partitions')
+        with self.assertRaisesRegex(ValueError, 'PT-0022'):
+            protect('partitions.jsonl', parts[:21])
+        tasks = self.rows('task-map')
+        tasks[95]['task'] = '4.1'
+        with self.assertRaisesRegex(ValueError, 'TK-0096'):
+            protect('task-map.jsonl', tasks)
+        with self.assertRaisesRegex(ValueError, 'duplicate identity'):
+            protect('task-map.jsonl', tasks + tasks[:1])
 
 
 if __name__ == "__main__":

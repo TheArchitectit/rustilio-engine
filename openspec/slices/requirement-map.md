@@ -19,8 +19,8 @@ requirement ids this table assigns to it and `total` is the number of those
 tracked ids in its change package. A value like `3/15` means the slice owns 3 of
 the 15 requirements in its package; `15/15` would mean one slice owns the whole
 package (the shape this revision removes). For a change package the total counts
-only the ids assigned in this table, so `qwen36-local-chat-api` renders `1/1`
-while its spec also carries -01..-03 outside the per-requirement ledger rows.
+only the ids assigned in this table. For example, `qwen36-local-chat-api`
+tracks -04 through -06 while the first three IDs are outside the runtime ledger.
 
 ## Ownership table
 
@@ -112,20 +112,14 @@ while its spec also carries -01..-03 outside the per-requirement ledger rows.
 | minicpm5-packed-moe-03 | minicpm5-packed-moe | SL-0023 | Serve the MiniCPM5 graph; executed by PT-0024 |
 | qwen36-local-chat-api-05 | local-chat-api | SL-0024 | Context-bounded request and response budgets; executed by PT-0025 |
 | qwen36-local-chat-api-06 | local-chat-api | SL-0024 | Responsive control routes during inference; executed by PT-0025 |
-| product-accelerator-18 | product-accelerator | SL-0025 | Batched prefill for the served dense graph; executed by PT-0026 |
-| product-accelerator-19 | product-accelerator | SL-0026 | Batched-prefill device kernels: full-tile Q6_K reads, pooled CUDA scratch and deterministic on-device Q8_K quantization; executed by PT-0027 |
+| product-accelerator-18 | accelerated-inference | SL-0025 | Batched prefill for the served dense graph; executed by PT-0026 |
+| product-accelerator-19 | accelerated-inference | SL-0026 | Batched-prefill device kernels: full-tile Q6_K reads, pooled CUDA scratch and deterministic on-device Q8_K quantization; executed by PT-0027 |
+| validator-conformance-corrections-01 | validator-conformance | SL-0027 | Structural validation of two existing statements, not their runtime behavior |
 
 ## Coverage check
 
-Every requirement id in the seven product packages is assigned exactly once
-above: 15 + 8 + 8 + 13 + 12 + 18 + 7 = 81. The change-package ids claimed by an
-open partition are assigned to the slice that executes it
-(minicpm5-packed-moe-01/-02 to SL-0021, qwen36-local-chat-api-04 to SL-0022, and
-the later registrations minicpm5-packed-moe-03 to SL-0023, qwen36-local-chat-api-05/-06
-to SL-0024 and product-accelerator-18 to SL-0025);
-qwen36-local-chat-api-01..-03 are assigned outside the per-requirement
-ledger rows (they predate them); their closure rows stay PARTIAL/NOT_RUN in
-their change spec, exactly as that spec records. `scripts/slices-tracker.py` sums the table by package to print
-`bound/total` per slice; a package shortfall or a duplicate id is a generator
-error, not a silent pass.
-| qwen36-local-chat-api-02 | qwen36-local-chat-api | SL-0027 | Bring the statement inside the pinned validator limit (split into scenarios); carried by PT-0028 |
+The seven product packages account for 15 + 8 + 8 + 13 + 12 + 19 + 7 = 82
+requirements. The tracker counts only mapped IDs. The original Qwen API
+requirements -01 through -03 have no runtime owner in this table. PT-0028
+references `qwen36-local-chat-api-02` and `product-loopback-08` as structural
+edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.

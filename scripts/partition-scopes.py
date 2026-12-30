@@ -6,7 +6,9 @@ mapped to one-based task positions in that group. Keep order stable: identifiers
 are ledger keys. Existing parent edges and blockers remain in registry.jsonl.
 """
 import argparse
+import hashlib
 import json
+import subprocess
 from pathlib import Path
 import re
 import tempfile
@@ -21,7 +23,7 @@ GROUPS = [
     (7, 'Pack text and tool contract', 7, {4:[1,2,3,4,5,6], 5:[5,7]}),
     (7, 'JSON, SSE and client limits', 5, {6:[1,2,5], 7:[3,4]}),
     (8, 'Request lifecycle and isolation', 6, {1:[1,4,5,6], 2:[2,3,6]}),
-    (8, 'Bounded admission', 5, {3:[1,2,3,4,5]}),
+    (8, 'Bounded admission', 12, {3:[1,2,3,4,5], 8:[6,7,8,9,10,11,12]}),
     (10, 'Measurement cells and review', 3, {2:[1,2,3], 5:[1,3], 8:[1,2]}),
     (12, 'Physical occupancy and counters', 2, {4:[1,2], 13:[1,2]}),
     (13, 'Checked descriptors and layout', 5, {1:[1,2,3,4,5]}),
@@ -37,17 +39,63 @@ GROUPS = [
     (18, 'Daily-use acceptance', 4, {4:[4], 5:[1,2], 6:[3]}),
     (19, 'Second graph release envelope', 4, {1:[1,2,3,4], 3:[1,3]}),
     (20, 'Independent expansion tracks', 5, {2:[1,2,3,4,5]}),
+    (21, 'Bind MiniCPM5-15B-A2.5B and verify its routed experts on CPU', 5, {1:[1,2,5], 2:[3,4]}),
+    (22, 'List the bound model on the loopback server', 5, {4:[1,2,3,4,5]}),
+    (23, 'Serve MiniCPM5-15B-A2.5B: identity-gated small-MoE graph bring-up', 5, {3:[1,2,3,4,5]}),
+    (24, 'Context-bounded loopback budgets and responsive control routes', 6, {5:[1,2,5], 6:[3,4,5,6]}),
+    (25, 'Batched prefill for the served dense graph', 5, {18:[1,2,3,4,5]}),
+    (26, 'Batched-prefill device-kernel follow-up: full-tile Q6_K reads, CUDA scratch pooling and on-device Q8_K quantization', 3, {19:[1,2,3]}),
+    (27, "Bring two over-limit requirement statements inside the pinned validator's limit", 3, {1:[1,2,3]}),
 ]
+
+# These historical task ranges were appended after TK-0095, not allocated
+# in package order. Never let setup's temporary numbering escape into Git.
+LATE_TASKS = {21: 103, 22: 108, 23: 113, 24: 118, 25: 124, 26: 129, 27: 132}
+SECTIONS = {21: '1', 22: '1', 23: '2', 24: '3', 25: '4', 26: '5', 27: '2'}
+TARGETS = [('product-loopback', 'request-lifecycle', 'product-loopback-08', 'TK-0132'),
+           ('qwen36-local-chat-api', 'local-chat-api', 'qwen36-local-chat-api-02', 'TK-0133')]
+
+
+def task_bodies(folder, num, tasks):
+    lines = re.findall(r'^- \[([ xX])\] (.+)$', (folder / 'tasks.md').read_text(), re.M)
+    # Older adapters published unnumbered rows. Match by stable leading
+    # words, not a line number that a new task could silently displace.
+    anchors = {
+        21: ('Resolve the exact provider pin', 'Bind the full real descriptor', 'Implement the layer-one',
+             'Match real pinned ranges', 'Verify cumulative clean-main'),
+        22: ('Add a GET models route', 'List the bound model', 'Answer one model', 'Refuse non-GET',
+             'Extend the loopback suite with the route matrix'),
+        23: ('Re-verify the publisher', 'Stand up the MiniCPM5', 'Gate the CPU graph',
+             'Serve the bound graph', 'Record evidence rows and open gaps'),
+        24: ('Remove the fixed 64 KiB', 'Accept any positive max_tokens', 'Serve connections on worker',
+             'Answer a second concurrent', 'Extend the loopback suite: a body', 'Record evidence rows and open gaps'),
+        25: ('Profile the current serve-qwen35', 'Add a batched prefill', 'Prove parity on a pinned',
+             'Wire serve-qwen35', 'Record evidence rows and open gaps; no decode'),
+    }
+    result = {}
+    for i, key in enumerate(tasks):
+        prefix = anchors[num][i] if num in anchors else key + ' '
+        hits = [(flag.lower() == 'x', body if num in anchors else body[len(prefix):])
+                for flag, body in lines if body.startswith(prefix)]
+        if len(hits) != 1:
+            raise ValueError(f'{folder.name}: expected one source for {key} ({prefix})')
+        result[key] = hits[0]
+    return result
 
 
 def manifest(registry):
     scope = (SLICES / 'slice-scope.md').read_text()
     table = (SLICES / 'requirement-map.md').read_text()
-    specs = {rid:(cap, sid) for rid,cap,sid in re.findall(
-        r'^\| (product-[\w-]+) \| ([\w-]+) \| (SL-\d+) \|', table, re.M)}
+    specs = {}
+    for rid, cap, owner in re.findall(r'^\| ([\w-]+) \| ([\w-]+) \| (SL-\d+) \|', table, re.M):
+        if rid in specs:
+            raise ValueError('duplicate requirement: ' + rid)
+        specs[rid] = cap, owner
     packages = {}
     offsets = {}
-    for num, title, length, refs in GROUPS:
+    identities = {}
+    next_task = 1
+    for index, (num, title, length, refs) in enumerate(GROUPS, 1):
         sid = f'SL-{num:04d}'
         row = registry[sid]
         name = row['change']
@@ -59,8 +107,17 @@ def manifest(registry):
         start = offsets.get(sid, 0)
         end = offsets[sid] = start + length
         tasks = owned[start:end]
-        bodies = {i:(flag.lower()=='x', body) for flag,i,body in re.findall(
-            r'^- \[([ xX])\] (\S+) (.+)$', (folder/'tasks.md').read_text(), re.M)}
+        bodies = task_bodies(folder, num, tasks)
+        if index <= 21:
+            title = alias + ' ' + title
+        numbers = list(range(LATE_TASKS.get(num, next_task), LATE_TASKS.get(num, next_task) + length))
+        if index == 6:
+            numbers[5:] = range(96, 103)
+        next_task += 5 if index == 6 else length
+        identities[name, title] = (f'PT-{index:04d}', sid, [f'TK-{n:04d}' for n in numbers])
+        # The split-plan and prefill sections both use 4.1-4.3. Qualify
+        # source numbers within setup, then restore their public spelling.
+        raw = {i: f'{sid}.{i}' for i in tasks}
         reqs = []
         for suffix, positions in refs.items():
             rid = f'{name}-{suffix:02d}'
@@ -70,50 +127,174 @@ def manifest(registry):
             path = folder / 'specs' / cap / 'spec.md'
             heading = re.search(r'### Requirement: ([^\n]+)\s+<!-- id: '+rid+r' -->', path.read_text())
             reqs.append(dict(id=rid, spec_path=path.relative_to(ROOT).as_posix(), title=heading[1],
-                             task_refs=[tasks[i-1] for i in positions]))
+                             task_refs=[raw[tasks[i-1]] for i in positions]))
         deps = [pkg['partitions'][-1]['title']] if start else []
         # P4.2a's gather and tier contracts can be authored separately; both feed P4.2b.
         if num == 14 and start:
             deps = [] if start == 5 else [p['title'] for p in pkg['partitions'][-2:]]
-        pkg['partitions'].append(dict(title=alias+' '+title, depends_on=deps, requirements=reqs,
-            tasks=[dict(id=i, section=alias, text=bodies[i][1], checked=bodies[i][0]) for i in tasks]))
+        if num == 26:
+            deps = [GROUPS[25][1]]
+        pkg['partitions'].append(dict(title=title, depends_on=deps, requirements=reqs,
+            tasks=[dict(id=raw[i], section=SECTIONS.get(num, alias), text=bodies[i][1], checked=bodies[i][0]) for i in tasks]))
         if end > len(owned):
             raise ValueError('too many tasks: '+alias)
         if end == len(owned):
             offsets.pop(sid)
     if offsets:
         raise ValueError('incomplete task coverage: '+str(offsets))
-    return dict(schema=setup.SCHEMA, packages=list(packages.values()))
+    return dict(schema=setup.SCHEMA, packages=list(packages.values())), identities
+
+
+# Published fingerprints are historical claim inputs, not a statement that
+# the current spec has the same bytes. Never re-stamp unrelated partitions.
+INPUT_REVISION = '27f354827527ca142745040ea62ea8688a3e2c60'
+
+
+class MissingInput(Exception):
+    pass
+
+
+def published(path):
+    result = subprocess.run(['git', 'show', INPUT_REVISION + ':' + path],
+                            cwd=ROOT, capture_output=True)
+    if result.returncode:
+        raise MissingInput(f'need full history for {INPUT_REVISION}:{path}')
+    return result.stdout
+
+
+def correction_targets(part):
+    targets = []
+    seen = set(part['requirements'])
+    for change, capability, rid, tk in TARGETS:
+        path = f'openspec/changes/{change}/specs/{capability}/spec.md'
+        canonical = f'{change}:{rid}'
+        if canonical in seen or tk not in part['tasks']:
+            raise ValueError('overlapping target or unknown task: ' + canonical)
+        seen.add(canonical)
+        source = published(path)
+        marker = f'<!-- id: {rid} -->'.encode()
+        if any(data.count(marker) != 1 for data in (source, setup.spec_bytes(ROOT, path, rid))):
+            raise ValueError('missing or duplicate correction target: ' + rid)
+        targets.append(dict(requirement=canonical, task=tk, spec_path=path,
+                            input_revision=INPUT_REVISION, spec_sha256=hashlib.sha256(source).hexdigest()))
+    return targets
+
+
+def retain_history(filename, rows):
+    # A new scope revision must explicitly opt in to refreshing a binding.
+    keys = {'task-map.jsonl': 'tk', 'requirement-tasks.jsonl': 'requirement'}
+    key = keys[filename]
+    original = {r[key]: r for r in map(json.loads, published('openspec/slices/' + filename).splitlines())}
+    for row in rows:
+        old = original.get(row[key])
+        if not old:
+            continue
+        if key == 'tk':
+            fixed = ('change', 'section', 'task')
+        else:
+            fixed = ('change', 'reqid', 'partition', 'slice', 'spec_path', 'tasks', 'sources')
+        if any(row[k] != old[k] for k in fixed):
+            raise ValueError('unreviewed scope change: ' + row[key])
+        row.update(old)
+
+
+def check_publication(state):
+    if state.get('state') != 'proposed' or state.get('claim'):
+        raise ValueError('PT-0028 must be released before publishing its scope')
+
+
+def require_released():
+    result = subprocess.run(['python3', '-B', 'scripts/collaboration.py', 'status', 'PT-0028'],
+                            cwd=ROOT, capture_output=True, text=True)
+    if result.returncode:
+        raise MissingInput('cannot verify PT-0028 with the authoritative ledger')
+    check_publication(json.loads(result.stdout)['status'])
+
+
+def protect_ids(filename, rows):
+    path = SLICES / filename
+    if not path.exists():
+        return
+    fields = {'partitions.jsonl': ('id', 'slice', 'change', 'tasks'),
+              'task-map.jsonl': ('tk', 'change', 'task', 'section'),
+              'requirement-tasks.jsonl': ('requirement', 'partition', 'slice'),
+              'dispositions.jsonl': ('change',)}[filename]
+    key = fields[0]
+    current = {r[key]: r for r in rows}
+    if len(current) != len(rows):
+        raise ValueError('duplicate identity in ' + filename)
+    for old in map(json.loads, path.read_text().splitlines()):
+        # One-time repair of the released, directory-only registration.
+        if (filename == 'requirement-tasks.jsonl' and old.get('partition') == 'PT-0028'
+                and old[key] == 'qwen36-local-chat-api:qwen36-local-chat-api-02'
+                and old.get('spec_sha256') == '' and 'validator-conformance-corrections:validator-conformance-corrections-01' in current):
+            continue
+        new = current.get(old[key])
+        if not new or any(old[f] != new[f] for f in fields):
+            raise ValueError(f'{filename}: refusing to drop or renumber {old[key]}')
 
 
 def render():
     registry = {r['id']:r for r in map(json.loads,(SLICES/'registry.jsonl').read_text().splitlines())}
-    aliases = {r['alias']:r['id'] for r in registry.values()}
-    data = manifest(registry)
+    data, identities = manifest(registry)
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp)/'manifest.json'
         source.write_text(json.dumps(data))
         rows = setup.make_rows(*setup.load_manifest(source, ROOT))
-    # Setup creates ONE parent per package; RUSTILIO has multiple preserved parents.
-    by_pt = {}
-    for row in rows['partitions.jsonl']:
-        row['slice'] = by_pt[row['id']] = aliases[row['title'].split()[0]]
-    for row in rows['requirement-tasks.jsonl']:
-        row['slice'] = by_pt[row['partition']]
+    parts, tasks, bindings = (rows[name + '.jsonl'] for name in ('partitions', 'task-map', 'requirement-tasks'))
+    by_pt = {p['id']: identities[p['change'], p['title']] for p in parts}
+    by_tk = {old: new for p in parts for old, new in zip(p['tasks'], by_pt[p['id']][2], strict=True)}
+    for p in parts:
+        p['id'], p['slice'], p['tasks'] = by_pt[p['id']]
+        p['depends_on'] = [by_pt[dep][0] for dep in p['depends_on']]
+        if p['id'] == 'PT-0028':
+            p['edit_targets'] = correction_targets(p)
+    for t in tasks:
+        t['tk'] = by_tk[t['tk']]
+        t['task'] = t['task'].split('.', 1)[1]
+    for b in bindings:
+        b['partition'], b['slice'], _ = by_pt[b['partition']]
+        b['tasks'] = [by_tk[tk] for tk in b['tasks']]
+        b['sources'] = {key.split('.', 1)[1]: value for key, value in b['sources'].items()}
+    retain_history('task-map.jsonl', tasks)
+    retain_history('requirement-tasks.jsonl', bindings)
+    parts.sort(key=lambda p: p['id'])
+    tasks.sort(key=lambda t: t['tk'])
+    bindings.sort(key=lambda b: 'PT-0021a' if b['reqid'] == 'product-loopback-08' else b['partition'])
     for row in rows['dispositions.jsonl']:
         row.pop('slice')
-    return {name: ''.join(json.dumps(r, sort_keys=True)+'\n' for r in rows[name])
-            for name in ('partitions.jsonl','task-map.jsonl','requirement-tasks.jsonl','dispositions.jsonl')}
+        if row['change'] in ('minicpm5-packed-moe', 'qwen36-local-chat-api'):
+            row['slice'] = next(p['slice'] for p in parts if p['change'] == row['change'])
+    results = {}
+    for name in ('partitions.jsonl', 'task-map.jsonl', 'requirement-tasks.jsonl', 'dispositions.jsonl'):
+        protect_ids(name, rows[name])
+        results[name] = ''.join(json.dumps(r, sort_keys=True)+'\n' for r in rows[name])
+    return results
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true', help='update derived metadata only')
     args = parser.parse_args()
-    for filename, text in render().items():
-        path = SLICES / filename
+    try:
+        outputs = render()
         if args.write:
-            path.write_text(text)
-        elif not path.exists() or path.read_text() != text:
-            raise SystemExit('scope drift: '+filename)
-        print(filename, len(text.splitlines()))
+            def scope_rows(text):
+                return [r for r in map(json.loads, text.splitlines())
+                        if r.get('id', r.get('partition')) == 'PT-0028']
+
+            if any(scope_rows((SLICES / name).read_text()) != scope_rows(outputs[name])
+                   for name in ('partitions.jsonl', 'requirement-tasks.jsonl')):
+                require_released()
+        for filename, text in outputs.items():
+            path = SLICES / filename
+            if not path.exists() or path.read_text() != text:
+                if not args.write:
+                    raise SystemExit('scope drift: ' + filename)
+                path.write_text(text)
+            print(filename, len(text.splitlines()))
+    except MissingInput as exc:
+        print('partition-scopes NOT_RUN:', exc)
+        raise SystemExit(3)
+    except (ValueError, setup.SetupError) as exc:
+        raise SystemExit('partition-scopes FAIL: ' + str(exc))

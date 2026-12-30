@@ -32,6 +32,12 @@ package: **20 passed / 43 failed (63 items)**. The count grew from the CI's
 Closure` sections to 22 previously-undocumented packages — the same convention
 violation, honestly counted where it was invisible before.
 
+## Follow-up: P0.3c
+
+The original findings below predate the two statements assigned to PT-0028.
+The follow-up adds one structural requirement to this package, without
+adding or transferring behavioral requirements in either target package.
+
 ## What changes
 
 Structural conformance only. No requirement's behavior claim is weakened, no
