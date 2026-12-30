@@ -153,6 +153,30 @@ negative, and `ld`'s mmap'd test-binary output took SIGBUS (the earlier
 the reservation to 1 % (`tune2fs -m 1`) leaves 227 GB usable and the lane's
 write probe passes at 1.5 GB/s; both runners report online and idle.
 
+## Blocking notes for other owners (2026-12-30)
+
+Two splits are prepared for the fleet CLI's stricter requirement-text rule and
+routed here because neither requirement belongs to PT-0026 (the
+record-ownership rule: no cross-partition landing from this branch).
+
+- `product-loopback:product-loopback-08` ("Host exposure is explicit,
+  authenticated and bounded", 998 characters against the 500 limit) — split
+  proposal prepared (998 → 482, scenarios carry the moved detail, behavior
+  unchanged, validators green on 1.13.0 and the fleet's versions). Owner: the
+  PT-0006 partition ("P2.2 Bounded admission", accepted, no live claim) must
+  re-claim the requirement and land it through check-in and independent
+  review. Blocked on that owner; not landable from PT-0026.
+- `qwen36-local-chat-api:qwen36-local-chat-api-02` ("Token budget precedence
+  is rejection, not override", 595 characters) — split proposal prepared
+  (595 → 302, the dated-correction paragraph becomes a scenario keeping the
+  96-token ceiling and its pointer). No partition names this requirement
+  (PT-0023 owns `-04`, PT-0025 owns `-05`/`-06`); blocked as a package-level
+  note against the live qwen36 partition owner (PT-0025), who must take `-02`
+  into scope by claim before landing it.
+
+Until both land, the fleet's openspec-validate stays red on those two rows —
+a measured, owned state, not a regression from this window.
+
 ## What this means for the PT-0026 window
 
 The pre-push rule runs both gates and their red rows are results, recorded
