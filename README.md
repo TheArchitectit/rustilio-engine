@@ -28,7 +28,7 @@
 
 A big model does not have to live entirely on the GPU. RUSTILIO's aim is to treat GPU memory, system RAM and SSD as one hierarchy, and to decide what belongs where. Inference runs on the GPU with open GGUF weights. RAM and SSD hold what is waiting its turn.
 
-The project is young and moving fast: first commit on December 22, 2026, and by December 29 it had more than 900 commits on `main`, 55 alpha tags and **chat served through CUDA** on one small model.
+The project is young and moving fast: first commit on December 22, 2026, and by December 29 it had more than 900 commits on `main`, 56 alpha tags and **chat served through CUDA** on one small model.
 
 ## About
 
@@ -48,7 +48,7 @@ That planner is what we are building toward. The point is not to outrun another 
 
 RUSTILIO is **alpha**. It is an engine under construction, not yet a general model runner, and it makes no product speed or fit claims: the timing rows below are one laptop test cell, not a qualification.
 
-*As of December 29, 2026, `v0.1.0-alpha.55`.* The claim ledger shows 17 of 25 roadmap slices and 16 of 26 partitions accepted. Claimed and not yet accepted: calibration parity and fit (PT-0015), a served MiniCPM5 graph (PT-0024), loopback context budgets and control routes (PT-0025) and batched prefill (PT-0026).
+*As of December 29, 2026, `v0.1.0-alpha.56`.* The claim ledger shows 17 of 25 roadmap slices and 16 of 26 partitions accepted. Claimed and not yet accepted: calibration parity and fit (PT-0015), a served MiniCPM5 graph (PT-0024), loopback context budgets and control routes (PT-0025) and batched prefill (PT-0026).
 
 | Capability | Where it stands |
 | --- | --- |
