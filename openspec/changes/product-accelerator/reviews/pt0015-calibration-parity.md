@@ -12,7 +12,7 @@
   this branch (calibration-backend ruling, model ordering, PT-0023 holder
   follow-up, AIGGP integration).
 - **Rounds:** round 1 CHANGES REQUESTED with three findings (below) plus a
-  precedent-citation question; repairs at `86af5c6`; round 2 ACCEPT.
+  precedent-citation question; repairs at `86af5c6234d0f434c06105f54f1328cc19bcc726`; round 2 ACCEPT.
 
 ## Findings and dispositions
 

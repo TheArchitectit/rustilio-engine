@@ -7,22 +7,23 @@ Independent landing review; writer and reviewer are different sessions.
 
 | Field | Value |
 | --- | --- |
-| Reviewed commit (full SHA) | `37ce4b5dac092007ab98aebe8d1a090ffab2c27e` |
+| Reviewed commit (full SHA) | `bd73d6169877c50bfcbf6d9d8b3f9ff00998b590` |
 | Subject | `Record the CPU test-suite consolidation as a tracked debt` |
-| Rebased line | `dd6e7226..37ce4b5`: 11 first-parent commits, `dd6e7226` = `origin/main` |
+| Rebased line | `dd6e7226a1da5d105b0a1b6a5db3477abe6a272b..bd73d6169877c50bfcbf6d9d8b3f9ff00998b590`: 11 first-parent commits, `dd6e7226a1da5d105b0a1b6a5db3477abe6a272b` = `origin/main` |
 | Base (main side) | `dd6e7226a1da5d105b0a1b6a5db3477abe6a272b` |
 | Branch side before the rebase | `a61f7920c48e9014bfdca7889cc0a39bf066768f` |
-| Abandoned merge-first tip | `2f63f7adc3a5901cf12d6bef80b3db8423ce89b4` |
-| Tree hash | `25ca7bc81d6ee2459aa010fcc92fee8f02d743e7` |
+| Abandoned merge-first tip | superseded by `bd73d6169877c50bfcbf6d9d8b3f9ff00998b590`; the pre-rebase tip 2f63f7adc3a5901cf12d6bef80b3db8423ce89b4 was not replayed |
+| Tree hash | the replayed commit's tree `55997bf8933d518876543c46060776e827be9230` (the published row cited the pre-rebase tree 25ca7bc81d6ee2459aa010fcc92fee8f02d743e7) |
 | Working tree at review start | clean (`git status --porcelain` empty) |
 | Review target dir | session-owned `CARGO_TARGET_DIR=<session temp>/land-0025-review-target` |
 
 **Supersession.** A review record already existed at this path bound to the
-abandoned merge commit `2f63f7a` with the verdict `REVIEW FAIL` on the transport
+abandoned merge commit (pre-rebase tip 2f63f7adc3a5901cf12d6bef80b3db8423ce89b4,
+not replayed) with the verdict `REVIEW FAIL` on the transport
 pins. That commit is not the landing candidate: it put alpha tags on a second
 parent and was replaced by this linear rebase. This record replaces the file so
 the note the accept verb reads binds the submitted SHA; the earlier text is not
-lost and is readable at `git show 2f63f7a:openspec/changes/qwen36-local-chat-api/reviews/pt0025-landing-review-2026-12-30.md`.
+lost and is readable at `git show 2f63f7adc3a5901cf12d6bef80b3db8423ce89b4:openspec/changes/qwen36-local-chat-api/reviews/pt0025-landing-review-2026-12-30.md`.
 
 Labels below: **measured** (a command ran here, output quoted), **inspected**
 (read in source), **inferred** (follows from inspected code, not executed),
@@ -68,7 +69,8 @@ $ git diff --stat 2f63f7a HEAD
 ```
 
 So: **the merge resolution carried no code of its own** (the rebased code paths
-are byte-identical to `2f63f7a`), and **the renaming is the whole main-side
+are byte-identical to that pre-rebase tip,
+2f63f7adc3a5901cf12d6bef80b3db8423ce89b4), and **the renaming is the whole main-side
 delta on both files** (`git diff dd6e722:src/local_chat_api/qwen35.rs` shows the
 worker structure as the only other change; `open_verified_pack`,
 `serve_verified_model`'s `1..=1024` context check, the pinned `PACK_SIZE`/
@@ -197,7 +199,7 @@ honest NOT_RUN.
 
 ## 3. PROC-11 — every measured claim re-read against disk
 
-| Claim in the merge / rework / pin commits | Read back at `37ce4b5` | |
+| Claim in the merge / rework / pin commits | Read back at `bd73d6169877c50bfcbf6d9d8b3f9ff00998b590` | |
 | --- | --- | --- |
 | 0 stale `Qwen36Tokenizer` in both files | `grep -c` = none in `src/local_chat_api.rs` and `src/local_chat_api/qwen35.rs`; the only surviving occurrences tree-wide are this review record and a historical addendum on `main` | TRUE |
 | `input.rs:16` reads `self.authorize_request(req)?;` | `src/local_chat_api/input.rs:16` is exactly that | TRUE |
@@ -283,7 +285,7 @@ the reason above.
 - **F4 (pre-existing, not introduced here).** The proof ledger carries 31 source
   shas that no longer match disk — but the set is **identical** to the set at
   `origin/main` (31 at both heads, no additions, no fixes), so the rebuild in
-  `c98ae99` did not introduce or regress it. The `qwen36-local-chat-api-01/02/04`
+  `271e6412e0fb852661f26c036663793dd417813a` did not introduce or regress it. The `qwen36-local-chat-api-01/02/04`
   rows still cite the pre-branch `src/local_chat_api.rs`; their refresh belongs
   to a ledger-wide regeneration, not this landing.
 

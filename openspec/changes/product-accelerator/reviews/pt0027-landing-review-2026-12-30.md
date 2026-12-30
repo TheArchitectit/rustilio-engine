@@ -39,10 +39,10 @@ ca2156c b0e962c84c0b0284544f023d95a6e3c18d19c3ca  Read file-backed Q6_K projecti
 
 Identical patch ids in both pairs, one file each. The source line's later commits
 — the batch/tail device unit tests, the parity bisect and the recorded device
-prefill failure at one token (`03fc34a`, `b0a3403`, `b2024ec`, `5a7387b`) — are
+prefill failure at one token (`03fc34a14fd17a1c377bb0df0ca8653f6c11c5b4`, `b0a3403aee31f3af9ec3f4f473070657c57604f0`, `b2024ec9e66745b1158e5410fb247490bc4f1b6d`, `5a7387b5864b3f6d6e5c669bbe16040cdc0062f5`) — are
 **not** on this branch (*measured*: the five-file diff above).
 
-### `ca2156c` — full-tile read keeps the per-row path (inspected)
+### `ca2156ca6e13c27e4b317d18d284b484f3917a51` — full-tile read keeps the per-row path (inspected)
 
 `src/packed_operators.rs` computes one predicate and one step, then branches:
 
@@ -71,7 +71,7 @@ and its partial buffer by a checked `rows * chunks * inputs.len()`, so the wider
 tile needs no kernel change and there is no fixed row cap to overrun. No tolerance,
 no `#[ignore]`, no gate and no call was removed.
 
-### `155aa87` — the harness selector only (inspected)
+### `155aa8788f816223c91bc0d056ad2092d97ff3a4` — the harness selector only (inspected)
 
 `tests/prefill_scaling.rs` gains `lengths()`, which reads
 `RUSTILIO_PREFILL_LENGTHS` and falls back to `DEFAULT_LENGTHS = [512, 1024, 2048]`;
@@ -155,7 +155,7 @@ PASS count=0 limit=5 remaining=5 latest=v0.1.0-alpha.61 head=f37d3ff200fa65c073d
 
 `python3 -B scripts/check-product-plan.py openspec/changes/product-accelerator`
 (*measured*): `17 error(s), 0 warning(s)` at the tip and, on a worktree of the
-base `391d8b9`, the byte-identical error list (`diff` reports no difference) —
+base `391d8b9694e91c0714e122f722b7d91afe5421e9`, the byte-identical error list (`diff` reports no difference) —
 see N3. It is not a wired landing gate here.
 
 `python3 -B scripts/topology_hygiene.py --tree` and `--range 391d8b9..f37d3ff`
@@ -210,7 +210,7 @@ FAIL: no substantive change since v0.1.0-alpha.61; a tag-only or README-note-onl
 ```
 
 That is the designed behaviour at a tagged head whose only later commit is the
-record itself, and the tag commit `f37d3ff` is exactly such a README-only commit
+record itself, and the tag commit `f37d3ff200fa65c073d8d6481c63b0e5abce4d37` is exactly such a README-only commit
 (the gate's `substantive()` exclusion), which is why the post-cut count is 0.
 
 The candidate-mode sentence in the `Verify:` line describes the pre-tag state and
@@ -229,7 +229,7 @@ and Verification, and both `product-accelerator-18` and `-19` stay `NOT_RUN`. Th
 harness keeps its `#[ignore]` reason, so every device test stays ignored on the
 default path. Recorded for context, not as a finding: the source line this
 cherry-pick came from ended in a measured device prefill parity failure at one
-token (`5a7387b`, 1.5% logit divergence before batching); this tip lands the tile
+token (`5a7387b5864b3f6d6e5c669bbe16040cdc0062f5`, 1.5% logit divergence before batching); this tip lands the tile
 read without the failure record and without any device claim, which is the honest
 pairing.
 
@@ -244,7 +244,7 @@ literal at all. The added prose names no host, runner, lane, user or path; its
 
 ## 7. Findings — none blocking
 
-**N1 — LOW, metadata. `ca2156c` carries `Slice: SL-0025`.** That is the closed
+**N1 — LOW, metadata. `ca2156ca6e13c27e4b317d18d284b484f3917a51` carries `Slice: SL-0025`.** That is the closed
 predecessor slice (PT-0026), while the commit serves PT-0027/SL-0026. It is
 inherited from the cherry-pick's original and no gate reads the trailer, so it
 changes nothing about the tree. Worth fixing by hand in a future cut, not by
@@ -258,7 +258,7 @@ and does not bound the value.** `512,x` yields `[512]`; a length of 0 or past
 **N3 — INFO, inherited traceability gap.** `check-product-plan.py` reports
 `TRACE_MISSING_REQ  traceability.md: requirement not named: Batched-prefill device
 kernels`, part of the standing 17. The list is byte-identical at the base
-`391d8b9` on `main`, so this tip neither adds nor removes a plan error; the gap
+`391d8b9694e91c0714e122f722b7d91afe5421e9` on `main`, so this tip neither adds nor removes a plan error; the gap
 was opened by the scope publication on `main`, and the requirement this partition
 executes still has no traceability row.
 

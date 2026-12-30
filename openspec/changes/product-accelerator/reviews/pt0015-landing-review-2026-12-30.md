@@ -1,8 +1,10 @@
 # Landing review — PT-0015 calibration parity and fit, rebased branch
 
 - **Reviewer:** independent session, no writer context.
-- **Reviewed revision:** `0ddec77f85ad71d1625fb19cde4d71edecd5157e` on
-  `work/2026-12-29-pt-0015-a9ada7a4ab5a`.
+- **Reviewed revision:** `ff82d86b953b1d7fa138e233a8a33e1afadea993` on
+  `work/2026-12-29-pt-0015-a9ada7a4ab5a`. This record's first pass was written
+  pre-rebase at 0ddec77f85ad71d1625fb19cde4d71edecd5157e, which is replayed as
+  this commit; every first-pass citation below names the replayed object.
 - **Base:** `origin/main` = `dd6e7226a1da5d105b0a1b6a5db3477abe6a272b`
   (merge-base equals the base: the branch is a linear rebase, every commit has
   one parent, and no tag is reachable from any commit in
@@ -49,7 +51,7 @@ this partition's rows with main's newer section holds.
 No path outside the declared set appears and no ignored private path entered the
 tree. No task box is ticked and no status column is edited.
 
-## 2. Gates, run fresh at `0ddec77f85ad71d1625fb19cde4d71edecd5157e`
+## 2. Gates, run fresh at `ff82d86b953b1d7fa138e233a8a33e1afadea993`
 
 Clippy (`CARGO_TARGET_DIR=<worktree>-review-target
 cargo clippy --locked --all-targets --all-features -- -D warnings`):
@@ -122,7 +124,7 @@ tree, external-only mode):
 ```
 
 `--range dd6e7226..HEAD` reports the same four, all introduced by commit
-`0ddec77f85ad`. Commit messages are clean (`--message-file`: no deny-list
+`ff82d86b953b1d7fa138e233a8a33e1afadea993`. Commit messages are clean (`--message-file`: no deny-list
 matches). See F1.
 
 Proof gate (`openspec_proof_gate.py --check`), this head against the same run at
@@ -151,16 +153,17 @@ relied on anywhere in this record.
 
 ## 3. PROC-11 — the merge commit's measured claims re-read against disk
 
-`06185681f08297c9431339afe6b57f507414651d` claims: `tests/calibration_parity.rs:1` gates on the renamed feature;
+`78fbfd92dbc92bb20ca2fb5b34fc2ad57de7faf3` (the pre-rebase merge commit
+06185681f08297c9431339afe6b57f507414651d, replayed as this one) claims: `tests/calibration_parity.rs:1` gates on the renamed feature;
 clippy clean; "90 suites, 551 passed, 0 failed"; auto-merge with no conflict.
 
-- Disk at `06185681f08297c9431339afe6b57f507414651d` and at the tip: line 1 is
+- Disk at `78fbfd92dbc92bb20ca2fb5b34fc2ad57de7faf3` and at the tip: line 1 is
   `#![cfg(all(unix, feature = "gguf", feature = "qwen-tokenizer"))]`; a grep for
   the old spelling over `*.rs` and `*.toml` returns no line.
 - Clippy: reproduced clean (section 2).
 - Suite counts: reproduced exactly — 90 suites, 551 passed, 0 failed, 133
   ignored.
-- Parent count of `06185681f08297c9431339afe6b57f507414651d` is one; no second parent carries a release tag.
+- Parent count of `78fbfd92dbc92bb20ca2fb5b34fc2ad57de7faf3` is one; no second parent carries a release tag.
 
 Verified.
 
@@ -173,7 +176,9 @@ as history. It no longer describes the landing tree truthfully:
   "main-first merged head `6ad26896bc0a2f897df2aa7bf62ee33d191e6ad1`" carries
   identical code. Both commits exist in the object database but neither is an
   ancestor of the landing head (rebase). The `86af5c6..HEAD` delta for the test
-  file is formatting (rustfmt, `19d67f6`), the feature rename, one elided
+  file is formatting (rustfmt, `947b4a534249e0d1552b76c73359ca41890e3e1d`; the
+  pre-rebase rustfmt commit on the reviewed line, 19d67f6, is replayed as this
+  one), the feature rename, one elided
   lifetime and one removed import — no semantic change — but the note's own
   claim of identity is now false and its ACCEPT is scoped to revisions this
   branch no longer reaches.
@@ -187,9 +192,13 @@ The two findings carried from the earlier round:
 - **Stale proof-ledger digest — NOT FIXED.** Disk
   `sha256sum tests/calibration_parity.rs` = `f480d382321860585fb05cb24c14bf48c49039740736e8ea72cbc713873641ef`;
   the ledger records `56d41ff7e51a0060008309ea72c8bf13d164933535467e9790aa1eedb5f2a3e9`
-  for `product-accelerator-02` and `-10`. The rebuild landed at `4e69759e7ac0d0ce3e42fc323b1be76e3b9a1720`, the
-  rename that changed the file landed afterwards at `06185681f08297c9431339afe6b57f507414651d`, and the ledger
-  was never regenerated (`generated` still `2026-12-30T00:29:31Z`). The proof
+  for `product-accelerator-02` and `-10`. The rebuild landed pre-rebase at
+  4e69759e7ac0d0ce3e42fc323b1be76e3b9a1720, the
+  rename that changed the file landed afterwards at `78fbfd92dbc92bb20ca2fb5b34fc2ad57de7faf3`, and the ledger
+  was never regenerated (`generated` still `2026-12-30T00:29:31Z`). That
+  pre-rebase rebuild was not replayed; it is superseded by
+  `5eb31e0940f0389bc56a98eac845ecd8a2fc951b`, the single rebuild at the landing
+  head where §7 records this finding cleared. The proof
   gate names exactly these two rows as hash-drift. See F2.
 - **Stale feature name in the evidence commands — FIXED.** The note's two
   commands read `--features gguf,qwen-tokenizer` and
@@ -200,7 +209,7 @@ The two findings carried from the earlier round:
 
 Checked with the external deny-list in external-only mode, over the tree, over
 `dd6e7226..HEAD`, and over the commit messages. Four findings, all in the new
-runner-sweep record, all introduced by `0ddec77f85ad`; values are withheld here
+runner-sweep record, all introduced by `ff82d86b953b1d7fa138e233a8a33e1afadea993`; values are withheld here
 as the gate withholds them:
 
 - three `host`-class matches (lines 65, 86, 87) — a lane's systemd unit name, a
@@ -248,7 +257,7 @@ redaction either way.
 **F4 — LOW, record drift, no edit required.** The earlier ACCEPT note cites
 three revisions that are no longer ancestors and a superseded plan-gate error
 count (section 4). It stays readable as history at its exact SHAs; this review is
-the acceptance that covers `0ddec77f85ad71d1625fb19cde4d71edecd5157e`, and the
+the acceptance that covers `ff82d86b953b1d7fa138e233a8a33e1afadea993`, and the
 delta it misses is enumerated above.
 
 **F5 — observation, not re-opened.** The three further owner notes
@@ -267,7 +276,8 @@ shared pin.
 
 ## Verdict at the first pass
 
-reviewed at `0ddec77f85ad71d1625fb19cde4d71edecd5157e`
+reviewed at `ff82d86b953b1d7fa138e233a8a33e1afadea993` (the first pass ran
+pre-rebase at 0ddec77f85ad71d1625fb19cde4d71edecd5157e, replayed as this commit)
 
 REVIEW FAIL — fit to land after F1 and F2 are fixed on disk and re-gated; F3 is
 a scope decision for the owning partition that must be recorded, not a code
@@ -392,14 +402,14 @@ No 7-39 hex run is offered as a pin in the denylist-scanned records.
 ### The two non-blocking findings — still accurately recorded
 
 - The earlier ACCEPT note (`reviews/pt0015-calibration-parity.md`) is unedited
-  since `555f6cb`; it still cites `86af5c6234d0f434c06105f54f1328cc19bcc726`
+  since `555f6cbf1a24c9386cb067bcd0f019f729db6984`; it still cites `86af5c6234d0f434c06105f54f1328cc19bcc726`
   and `6ad26896bc0a2f897df2aa7bf62ee33d191e6ad1`, still says "59 pre-existing
   errors" where the plan gate now reports 16, and still predates the runner
   record. F4 stands, no edit required.
 - The disabled-thinking window and the untested detection branch are still
   recorded as PT-0024's low findings 2 and 3
   (`minicpm5-packed-moe/reviews/pt0024-landing-review-2026-12-30.md:209-219`,
-  unedited since `d50710f`). Neither is required fixed here.
+  unedited since `d50710ff11b8a995953c4c53f80624695266c462`). Neither is required fixed here.
 
 ### F6 — LOW-blocking at the tag: this record's own local paths (found and fixed in this update)
 

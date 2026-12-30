@@ -39,7 +39,7 @@ The spec closure row is unchanged against `main` and still reads
 
 ## 2. The three reasoning-token fixes
 
-`fe15315` → `15584a9` → `be11ba3` (rebases of `798a05d`, `006862f`, `ae794c7`)
+`fe15315284c6ea409b41cb6003acae05b9d13a38` → `15584a9ea18648c3432aa187e14c1b3117d9fbc8` → `be11ba3b001c31086bbd722317384dcd3aaeabb6` (rebases of `798a05d1c377fb681d3410354a550d92934174d6`, `006862f156fe25e5aa0171817fee7941458a112f`, `ae794c7da28963e81d699fc63e5d0ef0e34f8e75`)
 are one progression, not a revert pair: `<thinking\n` (letters the pack does not
 carry) → `<think\n` (letters dropped, closing bracket still missing) →
 ` thinking\n`, token 8 emitted whole. At the tip `src/minicpm5_chat.rs` uses
@@ -129,7 +129,7 @@ FAIL: cadence overrun: count=10 since v0.1.0-alpha.57 reached limit=5; create v0
 
 **That single line is the whole failure: the tag-lineage error the abandoned
 merge-first tip produced is gone.** At the rebased tip the alpha tags sit on the
-first-parent line (`v0.1.0-alpha.57` = `ab3dd71`, fifth on
+first-parent line (`v0.1.0-alpha.57` = `ab3dd713fae3e10fc9533a5289e43ae121e95ee9`, fifth on
 `git rev-list --first-parent HEAD`). `origin/main` alone measures 4 first-parent
 changes since that tag; the seven partition commits take it to 10 against
 `limit=5`.
@@ -182,13 +182,14 @@ upstream repository, file name, byte count, LFS digest and template digest.
 The branch carries no PT-0024 review record. `openspec/changes/minicpm5-packed-moe/reviews/`
 holds only the tracked `pt0022-routed-experts.md`, whose statements still hold —
 this partition changes one token of `src/minicpm5.rs` (a visibility widening).
-Commit `1daa0e2`'s subject ("Address the PT-0024 review …") therefore had no
-on-disk review behind it, and the fixes in `fe15315`…`be11ba3` inherit that.
+Commit `1daa0e2efb7dc26d6710c6858d9fb2d4b6d1b7d7`'s subject ("Address the PT-0024 review …") therefore had no
+on-disk review behind it, and the fixes in `fe15315284c6ea409b41cb6003acae05b9d13a38`…`be11ba3b001c31086bbd722317384dcd3aaeabb6` inherit that.
 
 Drift, recorded without editing anything: the predecessor of this file was an
-uncommitted working-tree note written at the abandoned tip
-`c57f851cab49f12f535fc772102f56d1685efc5e` (the same date and path, never
-committed). Two of its dispositions have since been executed, and are confirmed
+uncommitted working-tree note written at the abandoned pre-rebase tip
+c57f851cab49f12f535fc772102f56d1685efc5e, not replayed and superseded by
+`d50710ff11b8a995953c4c53f80624695266c462` (the landing commit; the same date
+and path, never committed). Two of its dispositions have since been executed, and are confirmed
 here — land linearly (the tag-lineage failure it proved is gone) and re-cut the
 cadence (still required). Its remaining low findings are re-checked in section 7:
 the scope-override wording was partly fixed, the `screen()` boolean, the
@@ -222,8 +223,8 @@ are unchanged. This record replaces that note at its path; nothing was committed
    the collaboration trailer lives only in commit subjects' memory of the
    partition id. The landing commit is the moment to add it.
 5. **Low — the two superseded reasoning commits are still unfolded.**
-   `fe15315` lands `<thinking` and `15584a9` lands `<think`, neither of which is
-   the pack token, and `be11ba3` completes them. Nothing at the tip is wrong and
+   `fe15315284c6ea409b41cb6003acae05b9d13a38` lands `<thinking` and `15584a9ea18648c3432aa187e14c1b3117d9fbc8` lands `<think`, neither of which is
+   the pack token, and `be11ba3b001c31086bbd722317384dcd3aaeabb6` completes them. Nothing at the tip is wrong and
    no gate ran at the interim SHAs, but a reader sees two claims their successor
    reverses. Fold the three into one on the landing rebase.
 6. **Nit — the scope override's reason is still ungrammatical.**
