@@ -62,7 +62,7 @@ was removed by this record. The next sweep runs after every job on the lane.
 
 ## Follow-up: the lane's registration was dead server-side
 
-[measured: `journalctl -u [host-03]-lane@rustilio.service`, the GitHub runner API]
+[measured: `journalctl -u <lane unit>`, the GitHub runner API]
 
 The scratch cleanup did not by itself bring ci-1 back: its next battery still
 died at link time with no `totals:` line and no gate report. The lane's own
@@ -81,9 +81,17 @@ registration no longer exists.
 **The fleet-level fix (measured).** `gh api -X DELETE
 repos/TheArchitectit/rustilio-engine/actions/runners/22` removed that stale
 registration. Only the healthy lane now carries the repo's
-`[lane-01]` label, and the next dispatched battery went to it
+`<lane label>` label, and the next dispatched battery went to it
 (run id 52816319309 on runner `rustilio-ci-2`, started 18:46:17Z). Re-registering
-the lane on [host-03] is a separate operator action (`[host-03]-lane-runner-start.sh`
-reconfigure with a fresh token, per the [host-03] runner-restart runbook entry `d3a02f3490aeb87a413bf1986f9f75784f871827`); this record does not claim
+the lane on <diskless host> is a separate operator action (`<lane reconfigure script>`
+reconfigure with a fresh token, per the <diskless host> runner-restart runbook entry `d3a02f3490aeb87a413bf1986f9f75784f871827`); this record does not claim
 that the lane was re-registered or that its Bus error cause was finally
 isolated — only that jobs no longer route to a lane with a dead registration.
+
+**Authorization note.** The stale registration removal is a fleet cleanup of a
+server-deleted registration — it claims no new runner, issues no token and
+touches no device. The operator instruction for this work is the owner's
+direct request on 2026-12-30 to fix the runner (more disk space or a rebuild)
+and to move the workload onto the NFS-backed lane; this record documents that
+action only. No driver install, module load, reset, reboot or power cycle is
+performed or claimed.
