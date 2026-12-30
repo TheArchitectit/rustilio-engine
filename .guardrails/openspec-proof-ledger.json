@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-30T00:12:41Z",
+ "generated": "2026-12-30T19:44:44Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -9,7 +9,15 @@
    },
    "product-accelerator-02": {
     "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/calibration_parity.rs",
+      "sha256": "f480d382321860585fb05cb24c14bf48c49039740736e8ea72cbc713873641ef",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-accelerator-03": {
     "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
@@ -25,7 +33,15 @@
    },
    "product-accelerator-10": {
     "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/calibration_parity.rs",
+      "sha256": "f480d382321860585fb05cb24c14bf48c49039740736e8ea72cbc713873641ef",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-accelerator-11": {
     "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
@@ -41,7 +57,36 @@
    },
    "product-accelerator-18": {
     "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/packed_generate.rs",
+      "sha256": "1c87da5669c48c3dd7ef0c25fda7726f67992a05fd4be9988d6edacba64a2189",
+      "lines": [
+       237
+      ]
+     },
+     {
+      "path": "src/qwen35_head.rs",
+      "sha256": "f99139739878733de67b1cd232613de8476b9ff6bbe465ea0c25dff752624cbd",
+      "lines": [
+       66
+      ]
+     },
+     {
+      "path": "tests/prefill_batched_parity.rs",
+      "sha256": "58c5b8a3d699dae4f4f76541dad02735a0412a629d3a266d96c5441658261bae",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/prefill_scaling.rs",
+      "sha256": "c8ec2ea2561604f62bf347536c8e5bee38729b143679d3cc8bb0d46f9ef5de49",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "aiggp-gate-wiring": {
@@ -649,7 +694,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c4ac093f5adfd205a54b98a1704f4e144183b81394bb3827d6a0f53e1d485d31",
+      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
       "lines": [
        2
       ]
@@ -675,7 +720,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c4ac093f5adfd205a54b98a1704f4e144183b81394bb3827d6a0f53e1d485d31",
+      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
       "lines": [
        2
       ]
@@ -694,7 +739,7 @@
     "sources": [
      {
       "path": "src/main.rs",
-      "sha256": "010d0f5efa6da96aa2d8fe3053e6a7c5efed082948ffc9040e7fecd704d4523c",
+      "sha256": "4c19fb4164b3d06a45d0bf4c5635b700ccb4579e87b755e88d4ee98f05577fc7",
       "lines": [
        180
       ]
@@ -732,7 +777,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c4ac093f5adfd205a54b98a1704f4e144183b81394bb3827d6a0f53e1d485d31",
+      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
       "lines": [
        2
       ]
@@ -744,7 +789,7 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c4ac093f5adfd205a54b98a1704f4e144183b81394bb3827d6a0f53e1d485d31",
+      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
       "lines": [
        2
       ]
@@ -1346,28 +1391,28 @@
      },
      {
       "path": "src/packed_decoder.rs",
-      "sha256": "9b319720ed6d8d8fc978d11a474d84d376704cb19d921bfc4185a3ac27eb52b1",
+      "sha256": "f282993bb92e3335c64c3922b5a997710085895f14b042068feb5ea4691da022",
       "lines": [
        1
       ]
      },
      {
       "path": "src/packed_generate.rs",
-      "sha256": "4f4f45224411ced45ac3208e1bfe6b936c4c89c73b3444efc911ec30cd09fea7",
+      "sha256": "1c87da5669c48c3dd7ef0c25fda7726f67992a05fd4be9988d6edacba64a2189",
       "lines": [
        1
       ]
      },
      {
       "path": "src/packed_operators.rs",
-      "sha256": "59518b1d79e7fe158c042c17fe9c19aec00a13acaacc61bdad1007ed893d0612",
+      "sha256": "1c001948d425f419f3f54f478835fde797bc523d13b76648ca5e8edb3efaf6b6",
       "lines": [
        1
       ]
      },
      {
       "path": "src/qwen35_head.rs",
-      "sha256": "e94f7817c8fe45b07197533f36a5dfda4ad9567ac947ab4b2b3415cba554fc96",
+      "sha256": "f99139739878733de67b1cd232613de8476b9ff6bbe465ea0c25dff752624cbd",
       "lines": [
        1
       ]
@@ -1407,21 +1452,21 @@
      },
      {
       "path": "src/packed_decoder.rs",
-      "sha256": "9b319720ed6d8d8fc978d11a474d84d376704cb19d921bfc4185a3ac27eb52b1",
+      "sha256": "f282993bb92e3335c64c3922b5a997710085895f14b042068feb5ea4691da022",
       "lines": [
        1
       ]
      },
      {
       "path": "src/packed_operators.rs",
-      "sha256": "59518b1d79e7fe158c042c17fe9c19aec00a13acaacc61bdad1007ed893d0612",
+      "sha256": "1c001948d425f419f3f54f478835fde797bc523d13b76648ca5e8edb3efaf6b6",
       "lines": [
        1
       ]
      },
      {
       "path": "src/qwen35_head.rs",
-      "sha256": "e94f7817c8fe45b07197533f36a5dfda4ad9567ac947ab4b2b3415cba554fc96",
+      "sha256": "f99139739878733de67b1cd232613de8476b9ff6bbe465ea0c25dff752624cbd",
       "lines": [
        1
       ]
@@ -1447,7 +1492,7 @@
     "sources": [
      {
       "path": "src/packed_generate.rs",
-      "sha256": "4f4f45224411ced45ac3208e1bfe6b936c4c89c73b3444efc911ec30cd09fea7",
+      "sha256": "1c87da5669c48c3dd7ef0c25fda7726f67992a05fd4be9988d6edacba64a2189",
       "lines": [
        1
       ]
@@ -1706,7 +1751,7 @@
     "sources": [
      {
       "path": "src/gguf.rs",
-      "sha256": "9b72ed43a5816bb72bfb2595b36702469c24cfbd6f174a8038051b7d275670d6",
+      "sha256": "a285608055e80af64e859d8c0a750232cbd7b3472f0acdb1ffffae108903ecd8",
       "lines": [
        1
       ]
@@ -1914,7 +1959,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "ee867cdb5d2900977015a92f1ff28afebc3eac252ec9a7601f7ca7b05cf3738d",
+      "sha256": "e3f07079095e38ca8a39c7fed1a3af5a7a082983d118759e5f23d35a300921a6",
       "lines": [
        1
       ]
@@ -1926,7 +1971,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "ee867cdb5d2900977015a92f1ff28afebc3eac252ec9a7601f7ca7b05cf3738d",
+      "sha256": "e3f07079095e38ca8a39c7fed1a3af5a7a082983d118759e5f23d35a300921a6",
       "lines": [
        1
       ]
@@ -1942,7 +1987,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "ee867cdb5d2900977015a92f1ff28afebc3eac252ec9a7601f7ca7b05cf3738d",
+      "sha256": "e3f07079095e38ca8a39c7fed1a3af5a7a082983d118759e5f23d35a300921a6",
       "lines": [
        1
       ]
@@ -2001,7 +2046,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "ee867cdb5d2900977015a92f1ff28afebc3eac252ec9a7601f7ca7b05cf3738d",
+      "sha256": "e3f07079095e38ca8a39c7fed1a3af5a7a082983d118759e5f23d35a300921a6",
       "lines": [
        1
       ]
@@ -2053,7 +2098,7 @@
     "sources": [
      {
       "path": "src/minicpm5.rs",
-      "sha256": "d431cd245d68c894181b79f918b94f1704080f6659c6be0d64236df19545ecf7",
+      "sha256": "44dafd70752f0cfa2a735f132d47e18351b0ac4fc0e01eb87de4d2cfcddd79ec",
       "lines": [
        1
       ]
@@ -2062,7 +2107,29 @@
    },
    "minicpm5-packed-moe-03": {
     "spec": "openspec/changes/minicpm5-packed-moe/specs/minicpm5-packed-moe/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/local_chat_api/minicpm5.rs",
+      "sha256": "4ffaee048f36b4898de9744e0b0345bd624d8fc6f74a38ac7d3e82892762de68",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/minicpm5_chat.rs",
+      "sha256": "dcd7f22328dfd8242d817d7cc7b44691350a622d717891e8d681a32bee2a6c3a",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/minicpm5_graph.rs",
+      "sha256": "f30208d62f2bc94c78c126bddbc6322ad42162b41450021e12fd5b5bb4b61fad",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "nvdriver-ci-lane": {
@@ -2189,9 +2256,9 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c4ac093f5adfd205a54b98a1704f4e144183b81394bb3827d6a0f53e1d485d31",
+      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
       "lines": [
-       154
+       157
       ]
      },
      {
@@ -2215,9 +2282,9 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c4ac093f5adfd205a54b98a1704f4e144183b81394bb3827d6a0f53e1d485d31",
+      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
       "lines": [
-       154
+       157
       ]
      },
      {
@@ -2248,17 +2315,17 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c4ac093f5adfd205a54b98a1704f4e144183b81394bb3827d6a0f53e1d485d31",
+      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
       "lines": [
        34,
-       154
+       157
       ]
      },
      {
       "path": "src/cuda/tests.rs",
-      "sha256": "7e45378a8941e1219413c714fd579b4b59603c9622c3e4ddf107ed3c3e6275fe",
+      "sha256": "004b3c36437d93cb40cca668ec365b70570342ef52ab0c1f9fb45b5906d0e28b",
       "lines": [
-       9
+       59
       ]
      }
     ]
@@ -2268,9 +2335,9 @@
     "sources": [
      {
       "path": "src/cuda.rs",
-      "sha256": "c4ac093f5adfd205a54b98a1704f4e144183b81394bb3827d6a0f53e1d485d31",
+      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
       "lines": [
-       154
+       157
       ]
      },
      {
@@ -2423,7 +2490,7 @@
     "sources": [
      {
       "path": "src/chat_template.rs",
-      "sha256": "7f47e919ee456dceabaee6338b186cdd873862b80c93089144c1bc1c5a12e83d",
+      "sha256": "052022ae34cf157909e75b339f595086eeda5710307ab921cdc777b3a706e6e4",
       "lines": [
        1
       ]
@@ -2435,7 +2502,7 @@
     "sources": [
      {
       "path": "src/lib.rs",
-      "sha256": "fc0c1a38af17b5c4f3966e2e6eb18784e7f7f1baedf37bd3db0d7441b68b52c9",
+      "sha256": "9c5878dbdc02f4afeb2db667bb53f75ac8cb798e8ba9c8852f3be96d1e34211c",
       "lines": [
        1
       ]
@@ -2449,7 +2516,7 @@
     "sources": [
      {
       "path": "src/qwen36_generate.rs",
-      "sha256": "98651f5a2ae6beffb8435e52d9bf56922bc31dc2d37b0db4f12250b613336f5f",
+      "sha256": "ff9d9355fa23554096609ab2f938826eb40ae1ad8c27983365e26992c81de04b",
       "lines": [
        1
       ]
@@ -2463,7 +2530,7 @@
     "sources": [
      {
       "path": "src/qwen36_generate.rs",
-      "sha256": "98651f5a2ae6beffb8435e52d9bf56922bc31dc2d37b0db4f12250b613336f5f",
+      "sha256": "ff9d9355fa23554096609ab2f938826eb40ae1ad8c27983365e26992c81de04b",
       "lines": [
        1
       ]
@@ -2477,7 +2544,7 @@
     "sources": [
      {
       "path": "src/gguf.rs",
-      "sha256": "9b72ed43a5816bb72bfb2595b36702469c24cfbd6f174a8038051b7d275670d6",
+      "sha256": "a285608055e80af64e859d8c0a750232cbd7b3472f0acdb1ffffae108903ecd8",
       "lines": [
        1
       ]
@@ -2575,7 +2642,7 @@
     "sources": [
      {
       "path": "src/qwen36_head.rs",
-      "sha256": "36233708f2d7008e8c62e27ba0cd4f0682b09ef32a7e298bdd8c3ba8e2ce6c88",
+      "sha256": "33c7a5c3e914d09150116504cbbfd059421a11a4b7eb1b94b6ffde56ce0f804e",
       "lines": [
        1
       ]
@@ -2660,7 +2727,7 @@
      },
      {
       "path": "src/local_chat_api/qwen35.rs",
-      "sha256": "f990d3afe864140ebe60d3f4485e3c0115ff5f5ec81d9d51d698768204f9c253",
+      "sha256": "f62feee3d9e1fcc9492a4cc20cc3c1582a4038bd59e0dad0eb481dd5c904d27b",
       "lines": [
        1
       ]
@@ -3160,7 +3227,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "ee867cdb5d2900977015a92f1ff28afebc3eac252ec9a7601f7ca7b05cf3738d",
+      "sha256": "e3f07079095e38ca8a39c7fed1a3af5a7a082983d118759e5f23d35a300921a6",
       "lines": [
        1
       ]
@@ -3233,7 +3300,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/qwen35.rs",
-      "sha256": "f990d3afe864140ebe60d3f4485e3c0115ff5f5ec81d9d51d698768204f9c253",
+      "sha256": "f62feee3d9e1fcc9492a4cc20cc3c1582a4038bd59e0dad0eb481dd5c904d27b",
       "lines": [
        1
       ]
@@ -3271,7 +3338,7 @@
  },
  "summary": {
   "total": 265,
-  "proven": 148,
-  "unproven": 117
+  "proven": 152,
+  "unproven": 113
  }
 }
