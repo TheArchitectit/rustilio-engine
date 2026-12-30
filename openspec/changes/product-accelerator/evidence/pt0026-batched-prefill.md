@@ -143,10 +143,32 @@ and the product cell are separate gates and neither discharges or
 cross-credits the other, and these supervised fixture-parity checks feed no
 P5 row.
 
-The tile and tail matrix (TK-0126: prompt lengths 1, 8/9/10 and 512/513/514,
-covering full tiles, tails and the separately scored last token) runs in this
-window; its rows are recorded in this record before the release cut.
-[pending at the time of this entry]
+Tile and tail matrix (TK-0126: prompt lengths 1, 8/9/10 and 512/513/514 — the
+one-token control where no prefix batch executes, the 8-wide tiles and their
+tails, and the PREFILL_CHUNK boundary with the separately scored last token),
+run through `batched_prefill_matches_at_tiles_and_tails` with
+`RUSTILIO_Q35_BACKEND` selecting the cell (release build, features `cuda gguf
+qwen36-tokenizer` on the device cell; the CPU oracle arm uses the same binary's
+default backend) [measured]:
+
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=1   max_abs=0.000e0 stop=TokenLimit greedy=16
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=8   max_abs=0.000e0 stop=TokenLimit greedy=16
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=9   max_abs=0.000e0 stop=TokenLimit greedy=16
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=10  max_abs=0.000e0 stop=TokenLimit greedy=16
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=512 max_abs=0.000e0 stop=Eos greedy=6
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=513 max_abs=0.000e0 stop=Eos greedy=5
+    PREFILL_PARITY_TILE backend=cuda prompt_tokens=514 max_abs=0.000e0 stop=Eos greedy=4
+    PREFILL_PARITY_TILE backend=cpu  prompt_tokens=1   max_abs=0.000e0 stop=TokenLimit greedy=16
+    PREFILL_PARITY_TILE backend=cpu  prompt_tokens=8   max_abs=0.000e0 stop=TokenLimit greedy=16
+    PREFILL_PARITY_TILE backend=cpu  prompt_tokens=9   max_abs=0.000e0 stop=TokenLimit greedy=16
+    PREFILL_PARITY_TILE backend=cpu  prompt_tokens=10  max_abs=0.000e0 stop=TokenLimit greedy=16
+    PREFILL_PARITY_TILE backend=cpu  prompt_tokens=512 max_abs=0.000e0 stop=Eos greedy=6
+
+Every row is inside the predeclared gate (ATOL=1e-5, RTOL=1e-5) and in fact
+bitwise identical, with identical greedy streams and stop reasons; the runs
+stop at EOS and never require every generated token to be EOS. The CPU 513/514
+rows and the fresh/reused, both-orders control rows complete in this window and
+are appended below. [measured, partially listed at record time]
 
 ## Predeclared tolerance
 
