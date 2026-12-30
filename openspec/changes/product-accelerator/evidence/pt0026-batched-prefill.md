@@ -166,9 +166,21 @@ default backend) [measured]:
 
 Every row is inside the predeclared gate (ATOL=1e-5, RTOL=1e-5) and in fact
 bitwise identical, with identical greedy streams and stop reasons; the runs
-stop at EOS and never require every generated token to be EOS. The CPU 513/514
-rows and the fresh/reused, both-orders control rows complete in this window and
-are appended below. [measured, partially listed at record time]
+stop at EOS and never require every generated token to be EOS.
+
+Fresh and reused sessions on the same path in both orders — TK-0126's first
+control — `session_reuse_and_order_leave_each_path_unchanged` on the CPU
+oracle backend at the 28-token pinned prompt: two preparations of the artifact
+(a cold handle and a reused handle over the same already-read artifact), each
+running both paths first in one order and then the other, four runs per path,
+with every run of one path bitwise equal to every other run of that path
+[measured]:
+
+    PREFILL_REUSE outcome=pass runs_per_path=4
+
+The CPU-oracle rows for prompt lengths 513 and 514 are the only rows still in
+flight at record time; the running arms report them and they are appended
+below. [measured]
 
 ## Predeclared tolerance
 
