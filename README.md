@@ -73,6 +73,19 @@ that neither discharges nor cross-credits the other). Evidence:
 No speed claim: the profiling baseline and the served before/after measurement
 are still NOT_RUN.
 
+2026-12-30 (correction to the `v0.1.0-alpha.57` release note): its closing
+clause "the 28- and 700-token parity rows stay NOT_RUN" names the wrong rows.
+The parity rows at those lengths are measured — the CPU-oracle rows above,
+`max_abs` 0.000e0. The clause meant the device-cell rows at 28 and 700 prompt
+tokens: NOT_RUN when the note was cut, recorded since from the W-6 patched tree
+([record](openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md),
+selector patch unlanded, the W-6 claim on HOLD). What remains NOT_RUN is what
+the line above states: the profiling baseline and the served before/after
+measurement. The note text is frozen at its tag — `scripts/check-release.py`
+requires the HEAD note block to match the tagged one, and history is never
+rewritten; this dated line is the correction, demanded by the independent
+post-landing audit of the release commit (2026-12-30).
+
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
 ## Model goals
