@@ -19,6 +19,22 @@
 
 - Trait-object dispatch costs an indirect call; static dispatch is faster but couples models to backends. UUID/PCI is stronger than an ordinal but not portable; unreadable fields become NOT_RUN.
 - Per-cell records do not scale into a support matrix. Measured transfer costs more than quoting peak but is the only comparable figure; planning the split adds a review cycle but prevents silent placement.
+## Served dense prefill (SL-0025 / PT-0026)
+
+Keep one prepared graph and request-private candidate state. Separate prompt
+projection batches from single-position decode. The last prompt token goes
+through the head once. Advance recurrence and KV in prompt order; publish only
+after the head succeeds. Bound scratch by the admitted chunk size, not by the
+whole prompt. Reuse an activation quantization only across identical inputs,
+geometry and precision. Do not reuse buffers until all consumers finish.
+
+Bind the tied head's residency before reading its weights. An advertised
+resident handle must exist and match shape. Test-only per-call support is not
+residency. Count head reads after preparation separately from device transfers.
+Profile synchronization and copies at projection boundaries before fusing
+operations. Keep a deterministic reduction control for split reductions; a
+matching first greedy token cannot establish logit parity.
+
 ## Non-claims and holds
 
 No owned model has run on a device, no transfer figure exists, multi-device is unqualified, and H1 remains blocked and independent. Every step is a proposed future experiment on an approved host.

@@ -48,6 +48,13 @@ fn quiet_cache() -> Rc<RefCell<RangeCache>> {
 }
 
 #[test]
+fn cpu_reference_supports_packed_calls_without_claiming_residency() {
+    use rustilio_engine::Backend;
+    assert!(Cpu.supports_q6k_q8k());
+    assert!(!Cpu.prepares_packed_q6k());
+}
+
+#[test]
 #[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
 fn batched_prefill_matches_the_token_at_a_time_reference() {
     let model = model_path();

@@ -52,12 +52,16 @@ order, so the result is the token-at-a-time result position by position.
   - `Qwen35GenerationSession::prefill_batched` is the batched path.
   - `ModelSession::prefill` now delegates to `prefill_batched`.
 
-Why parity is expected to be exact: the batched path performs the same dot
-products on the same inputs in the same order as the reference; only the order in
-which weight tiles are read and the loop nesting change. There is no reassociation
-of any sum. Parameter-free state (delta state, conv history, KV cache) advances in
-the same prompt order. The predeclared tolerance therefore only guards against an
-arithmetic regression, not rounding.
+The CPU reference preserves prompt order. Do not infer that device reductions
+have the same association: split partial sums can reach the output in different
+orders. Keep the predeclared gate unchanged.
+
+Historical candidate (5a7387b, separate development line): the recorded device
+comparison failed even at one prompt token. Both paths then bypass the prefix
+batch and score the same final token. The cause is unresolved; synthetic kernel
+checks cannot exclude a kernel or state defect. The candidate's relaxed kernel
+threshold is not accepted here. Its timing is diagnostic only, not a served
+latency result. See the PT-0026 sprint for the required controls.
 
 Parity is not asserted here: it is unverified until the lead compiles and runs
 `tests/prefill_batched_parity.rs` on the pinned artifact.

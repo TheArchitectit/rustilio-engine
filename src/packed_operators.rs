@@ -142,7 +142,8 @@ impl<'a> Projection<'a> {
             }
             ProjectionStorage::FileBacked => ProjectionWeights::FileBacked(t.clone(), backend),
             ProjectionStorage::PackedOrFile => {
-                let resident = if t.kind() == crate::gguf::Kind::Q6K {
+                let prepare = t.kind() == crate::gguf::Kind::Q6K && backend.prepares_packed_q6k();
+                let resident = if prepare {
                     // The span reader bounds one call's element count, so the
                     // whole matrix is read tile by tile and uploaded once.
                     let mut packed = Vec::with_capacity(rows * (cols / 256) * 210);
@@ -164,6 +165,9 @@ impl<'a> Projection<'a> {
                     }
                     Some(_) => {
                         return Err(model_error("backend returned a different prepared shape"));
+                    }
+                    None if prepare => {
+                        return Err(model_error("backend did not retain promised Q6_K weights"));
                     }
                     None => ProjectionWeights::FileBacked(t.clone(), backend),
                 }

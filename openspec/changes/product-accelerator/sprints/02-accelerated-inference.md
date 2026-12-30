@@ -19,3 +19,29 @@
 - **Pass / stop:** pass — plan and rollback recorded before execution, the split NOT_RUN with a named blocker, owner and expiry, no silent placement, and Flash-Next ~94 GB and DeepSeek 116.84 GB kept as separate rejects; stop — the plan needs an unqualified device, proposes a device negative test, or claims a split result without single-device parity. Stop and record.
 - **Rollback:** withdraw the plan; the single device remains the only qualified product placement, the CPU reference remains the test-phase oracle of record and never a product fallback, and any failure record is preserved rather than rewritten as NOT_RUN.
 - **Evidence:** plan document, owner decision record and the independent reviewer verdict.
+
+## Served dense prefill (PT-0026)
+
+Scope: SL-0025, product-accelerator-18 only. No new hardware authorization.
+
+1. TK-0124: predeclare the model and tokenizer hashes, build, backend, cache
+   conditions, prompt IDs and sample floor. Capture baseline from real served
+   requests at 512, 1024 and 2048 tokens. Separate preparation, queue, prompt
+   processing and client first-token time. Missing intervals are not zero.
+2. TK-0125: count launches, synchronizations, scratch allocations, packed bytes
+   read and transfers by operator. Optimize one measured bottleneck at a time:
+   head residency, reusable packed tiles, then device-local intermediates.
+3. TK-0126: first compare fresh and reused sessions on the same path in both
+   orders. With one token no prefix batch executes. Compare quantized codes,
+   scales, projection outputs, recurrent and KV state at the first differing
+   block before attributing a cause. Cover full tiles and tails, including
+   prompt lengths 8/9/10 and 512/513/514 for the separately scored last token.
+   Preserve the full pinned case, original tolerances and independent oracle.
+   Stop at EOS; never require every generated token to be EOS.
+4. TK-0127: after parity, compare the actual server path against the matched
+   baseline. Keep the long CPU oracle separate from device timing. Reject
+   malformed length lists, missing rows, wrong backends and stale results.
+5. TK-0128: retain raw samples, exits and provenance, including negative results.
+   Report p50/p95 TTFT with n only when adequately sampled. No qualifying speed
+   result on parity failure or source drift. Roll back the candidate optimization,
+   not the gate; submit the exact tree for independent review.

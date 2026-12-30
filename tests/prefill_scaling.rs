@@ -21,7 +21,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use rustilio_engine::{
-    Backend, Cpu, KvType, ModelSession, gguf::Index, packed_decoder::QWEN35_VOCAB,
+    Backend, Cpu, KvType, gguf::Index, packed_decoder::QWEN35_VOCAB,
     packed_generate::FileBackedQwen35, residency::RangeCache,
 };
 
@@ -78,11 +78,15 @@ fn prefill_first_token_scaling() {
         "set RUSTILIO_PREFILL_SCALING=1 to opt in"
     );
     let index = Index::inspect(Path::new(&model)).unwrap();
-    let cpu = Cpu;
-    run_all(&cpu, &index, &model, "cpu");
-    #[cfg(feature = "cuda")]
-    if std::env::var("RUSTILIO_Q35_BACKEND").as_deref() == Ok("cuda") {
-        let gpu = rustilio_engine::cuda::Cuda::new(0).unwrap();
-        run_all(&gpu, &index, &model, "cuda");
+    match std::env::var("RUSTILIO_Q35_BACKEND").as_deref() {
+        Ok("cpu") | Err(std::env::VarError::NotPresent) => run_all(&Cpu, &index, &model, "cpu"),
+        #[cfg(feature = "cuda")]
+        Ok("cuda") => {
+            let gpu = rustilio_engine::cuda::Cuda::new(0).unwrap();
+            run_all(&gpu, &index, &model, "cuda");
+        }
+        #[cfg(not(feature = "cuda"))]
+        Ok("cuda") => panic!("explicit CUDA request requires the cuda feature"),
+        _ => panic!("RUSTILIO_Q35_BACKEND must be cpu or cuda"),
     }
 }

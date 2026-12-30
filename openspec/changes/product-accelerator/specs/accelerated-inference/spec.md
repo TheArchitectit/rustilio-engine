@@ -148,6 +148,14 @@ The served dense graph SHALL evaluate prompt tokens in batched passes rather tha
 - **WHEN** the batched prefill and the token-at-a-time reference run the same pinned prompt
 - **THEN** both produce the declared greedy token stream, stops and EOS, and finite teacher-forced logits within the predeclared tolerance; any mismatch is FAIL
 
+#### Scenario: Single-token control
+- **WHEN** the prompt contains only the separately scored last token
+- **THEN** the gate checks repeatability without a batched prefix and records any mismatch as FAIL without attributing it to a batch kernel
+
+#### Scenario: Incomplete comparison
+- **WHEN** either path fails parity, a required length is absent or source verification fails
+- **THEN** the original result is retained and no comparative speed claim is accepted
+
 #### Scenario: Measured scaling
 - **WHEN** first-token latency is measured at 0.5k, 1k and 2k prompt tokens before and after the batched path
 - **THEN** the before/after scaling is recorded with the exact commands, and no throughput or quality claim goes beyond the measurement

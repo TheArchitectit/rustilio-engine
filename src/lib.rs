@@ -155,6 +155,11 @@ pub trait Backend {
         false
     }
 
+    /// Whether preparation can retain Q6_K weights, distinct from per-call support.
+    fn prepares_packed_q6k(&self) -> bool {
+        false
+    }
+
     fn matvec_q6k_q8k(
         &self,
         rows: u32,
