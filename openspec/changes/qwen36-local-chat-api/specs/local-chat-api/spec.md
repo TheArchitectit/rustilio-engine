@@ -29,9 +29,6 @@ The loopback-only adapter SHALL serve an explicitly bounded plain-text subset of
 
 The adapter SHALL accept `max_completion_tokens`, `max_tokens`, or both only when both spellings carry the same value in the supported 1 to 96 range. A pair whose values disagree SHALL be rejected before inference; neither spelling may silently override the other.
 
-Dated correction 2026-12-29: the ceiling this requirement states was 32 when written; `ec04189` raised the shared `MAX_NEW` to 96 so a request can ask for 32 tokens and still reach the model's own stop, and the range above follows the source. See `docs/review-2026/corrections-2026-12-29.md`.
-Correction, 2026-12-29: the `1 to 96` ceiling stated above is superseded by the remaining-context bound in `qwen36-local-chat-api-05`. The adapter now accepts any positive budget that fits the remaining served context and refuses only what cannot fit; the 96 figure records the earlier fixed-ceiling rule and is no longer the enforcement. See `docs/review-2026/corrections-2026-12-29.md`.
-
 #### Scenario: Conflicting budgets are refused
 - **WHEN** a request supplies `max_completion_tokens` and `max_tokens` with different values
 - **THEN** the adapter returns a client error and performs no model work, substituting neither value
@@ -39,6 +36,14 @@ Correction, 2026-12-29: the `1 to 96` ceiling stated above is superseded by the 
 #### Scenario: One budget or two equal budgets are accepted
 - **WHEN** a request supplies one valid budget from 1 to 96, or both spellings with the same value
 - **THEN** the completion uses that budget
+
+#### Scenario: The 96-token ceiling follows the source, not the first statement
+- **WHEN** a request asks for 32 tokens against the shared `MAX_NEW` ceiling that `ec04189` raised to 96
+- **THEN** the completion can still reach the model's own stop, the accepted range above follows that source, and the dated correction stays recorded in `docs/review-2026/corrections-2026-12-29.md`
+
+#### Scenario: The fixed ceiling is superseded by the remaining-context bound
+- **WHEN** a request names a positive budget that fits the remaining served context
+- **THEN** the adapter accepts it and refuses only what cannot fit, because the remaining-context bound in `qwen36-local-chat-api-05` is the enforcement and the 96 figure records only the earlier fixed-ceiling rule, as `docs/review-2026/corrections-2026-12-29.md` records
 
 #### Closure
 
