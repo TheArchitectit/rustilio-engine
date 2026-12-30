@@ -55,7 +55,7 @@ fn cpu_reference_supports_packed_calls_without_claiming_residency() {
 }
 
 #[test]
-#[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
+#[ignore = "live-lane LQ-011: requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
 fn batched_prefill_matches_the_token_at_a_time_reference() {
     let model = model_path();
     let index = Index::inspect(Path::new(&model)).unwrap();
@@ -121,7 +121,7 @@ fn long_prompt() -> Vec<u32> {
 }
 
 #[test]
-#[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
+#[ignore = "live-lane LQ-013: requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
 fn batched_prefill_crosses_the_chunk_boundary() {
     let model = model_path();
     let index = Index::inspect(Path::new(&model)).unwrap();
@@ -173,7 +173,7 @@ fn batched_prefill_crosses_the_chunk_boundary() {
 }
 
 #[test]
-#[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
+#[ignore = "live-lane LQ-014: requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
 fn batched_prefill_refuses_the_same_guards_as_the_reference() {
     let model = model_path();
     let index = Index::inspect(Path::new(&model)).unwrap();
@@ -210,7 +210,7 @@ fn batched_prefill_refuses_the_same_guards_as_the_reference() {
 
 #[cfg(feature = "cuda")]
 #[test]
-#[ignore = "requires RUSTILIO_Q35_MODEL and a CUDA device; repeatability control"]
+#[ignore = "live-lane LQ-016: requires RUSTILIO_Q35_MODEL and a CUDA device; repeatability control"]
 fn device_prefill_is_repeatable_within_each_path() {
     use rustilio_engine::cuda::Cuda;
 
@@ -250,7 +250,7 @@ fn device_prefill_is_repeatable_within_each_path() {
 /// to the paths and not to preparation order, session creation order or
 /// page-cache warmth. The residency cache is deliberately inert here.
 #[test]
-#[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
+#[ignore = "live-lane LQ-015: requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
 fn session_reuse_and_order_leave_each_path_unchanged() {
     let model = model_path();
     let index = Index::inspect(Path::new(&model)).unwrap();
@@ -297,7 +297,7 @@ fn session_reuse_and_order_leave_each_path_unchanged() {
 /// `RUSTILIO_Q35_BACKEND=cuda` selects the device backend when the `cuda`
 /// feature is built; the default is the CPU test oracle.
 #[test]
-#[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
+#[ignore = "live-lane LQ-012: requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
 fn batched_prefill_matches_at_tiles_and_tails() {
     let model = model_path();
     let index = Index::inspect(Path::new(&model)).unwrap();

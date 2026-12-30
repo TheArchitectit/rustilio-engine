@@ -180,7 +180,7 @@ fn compare_case(case: &PinnedCase, pins: &Pins, held: &HeldArtifact) -> (Vec<Str
 }
 
 #[test]
-#[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
+#[ignore = "live-lane LQ-001: requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
 fn the_runtime_matches_the_oracle_on_the_pinned_cases() {
     let model = std::env::var_os("RUSTILIO_Q35_MODEL").unwrap_or_else(|| {
         eprintln!("NOT RUN: RUSTILIO_Q35_MODEL is not set, so no artifact is named");

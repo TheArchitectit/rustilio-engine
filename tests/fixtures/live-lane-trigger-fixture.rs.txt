@@ -1,0 +1,42 @@
+// A synthetic source file for `tests/live_lane_policy.rs`. It is never
+// compiled as a test target; the always-run detector test reads it as text and
+// proves which shapes count as a live lane. Keeping it out of `tests/*.rs` and
+// `src/**` stops the detector from scanning its own fixture.
+//
+// The detector must find: an env read reached through a helper, a direct env
+// read, and the CUDA constructor. It must not find: the refusal-only preflight
+// seam, or plain fixture arithmetic.
+
+fn helper() {
+    let _ = std::env::var("RUSTILIO_Q35_MODEL");
+}
+
+fn fixture_math() {
+    assert_eq!(2 + 2, 4);
+}
+
+#[test]
+fn unmarked_reads_the_model_env() {
+    helper();
+}
+
+#[test]
+#[ignore = "live-lane LQ-900: synthetic"]
+fn marked_reads_the_backend_env() {
+    let _ = std::env::var("RUSTILIO_Q35_BACKEND");
+}
+
+#[test]
+fn unmarked_opens_cuda() {
+    let _ = Cuda::new(0);
+}
+
+#[test]
+fn preflight_seam_is_not_a_live_open() {
+    let _ = Cuda::new_with_trace(0, &mut |_| {});
+}
+
+#[test]
+fn plain_fixture_work() {
+    fixture_math();
+}

@@ -48,7 +48,7 @@ fn oracle() -> Vec<f32> {
 }
 
 #[test]
-#[ignore = "requires the exact pinned Qwen3.8 GGUF and independent two-position llama.cpp oracle"]
+#[ignore = "live-lane LQ-007: requires the exact pinned Qwen3.8 GGUF and independent two-position llama.cpp oracle"]
 fn real_qwen35_logits_tokens_and_eos_match_independent_reference() {
     let model =
         PathBuf::from(std::env::var_os("RUSTILIO_Q35_MODEL").expect("exact pinned Qwen3.8 model"));
@@ -144,7 +144,7 @@ impl Backend for Q8ActivationCpu {
 }
 
 #[test]
-#[ignore = "diagnostic requiring the pinned model and independent llama.cpp oracle"]
+#[ignore = "live-lane LQ-008: diagnostic requiring the pinned model and independent llama.cpp oracle"]
 fn diagnose_q8_activation_projection_gap() {
     let model = PathBuf::from(std::env::var_os("RUSTILIO_Q35_MODEL").unwrap());
     let index = Index::inspect(Path::new(&model)).unwrap();

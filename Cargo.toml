@@ -35,6 +35,10 @@ unsafe_op_in_unsafe_fn = "deny"
 
 [dev-dependencies]
 tempfile = "=3.27.0"
+# The live-lane policy and its support module parse tests/live-lane.json in the
+# default (no-feature) test build, where the optional library dependency is not
+# compiled. Same version as the optional dependency, so the lock is unchanged.
+serde_json = "=1.0.150"
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 libc = "=0.2.192"

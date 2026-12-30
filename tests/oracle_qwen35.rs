@@ -33,7 +33,7 @@ fn pin_file() -> Vec<u8> {
 }
 
 #[test]
-#[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
+#[ignore = "live-lane LQ-002: requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
 fn the_oracle_matches_the_pinned_cases() {
     let model = std::env::var_os("RUSTILIO_Q35_MODEL").unwrap_or_else(|| {
         eprintln!("NOT RUN: RUSTILIO_Q35_MODEL is not set, so no artifact is named");

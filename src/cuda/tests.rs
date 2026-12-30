@@ -62,7 +62,7 @@ fn packed_fixture(rows: u32, blocks: usize) -> (Vec<u8>, Vec<f32>) {
 /// `cargo test --lib packed_q6k -- --ignored`.
 #[cfg(feature = "gguf")]
 #[test]
-#[ignore = "requires a CUDA device"]
+#[ignore = "live-lane LQ-009: requires a CUDA device"]
 fn packed_q6k_rows_match_the_cpu_reference() {
     let rows = 3u32;
     let blocks = 2usize;
@@ -85,7 +85,7 @@ fn packed_q6k_rows_match_the_cpu_reference() {
 /// Device-gated: run with `cargo test --lib packed_q6k -- --ignored`.
 #[cfg(feature = "gguf")]
 #[test]
-#[ignore = "requires a CUDA device"]
+#[ignore = "live-lane LQ-010: requires a CUDA device"]
 fn packed_q6k_split_reduction_is_repeatable() {
     let rows = 3u32;
     let blocks = 2usize;

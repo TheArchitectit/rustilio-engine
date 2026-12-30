@@ -225,7 +225,7 @@ fn the_pinned_reference_reproduces_from_the_artifact() {
 /// Task 2.5: the packed path on the stock device against the same reference.
 #[cfg(feature = "cuda")]
 #[test]
-#[ignore = "requires RUSTILIO_CALIBRATION_MODEL and a qualified stock-device cell; not a bare host"]
+#[ignore = "live-lane LQ-018: requires RUSTILIO_CALIBRATION_MODEL and a qualified stock-device cell; not a bare host"]
 fn the_device_reproduces_the_reference_within_the_declared_tolerance() {
     use std::cell::RefCell;
     use std::io::Read;

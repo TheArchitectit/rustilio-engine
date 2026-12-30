@@ -664,7 +664,7 @@ fn without_the_q6_k_kernel_the_quantized_tensors_are_refused_at_zero_bytes() {
 
 #[test]
 #[cfg(feature = "gguf")]
-#[ignore = "reads the held model file named by RUSTILIO_Q35_MODEL"]
+#[ignore = "live-lane LQ-003: reads the held model file named by RUSTILIO_Q35_MODEL"]
 fn the_held_file_prepares_and_scores_through_a_session() {
     let Some(path) = std::env::var_os("RUSTILIO_Q35_MODEL") else {
         panic!("RUSTILIO_Q35_MODEL is not set");

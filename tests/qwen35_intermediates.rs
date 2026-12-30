@@ -273,7 +273,7 @@ fn first_projection_arithmetic() {
 }
 
 #[test]
-#[ignore = "diagnostic requiring the pinned model and independent intermediate capture"]
+#[ignore = "live-lane LQ-004: diagnostic requiring the pinned model and independent intermediate capture"]
 fn compare_first_projection_arithmetic() {
     first_projection_arithmetic();
 }
@@ -300,13 +300,13 @@ fn compare_intermediates(backend: &dyn Backend) {
 }
 
 #[test]
-#[ignore = "requires the pinned model and independent intermediate tensor capture"]
+#[ignore = "live-lane LQ-005: requires the pinned model and independent intermediate tensor capture"]
 fn compare_real_qwen35_intermediates() {
     compare_intermediates(&Cpu);
 }
 
 #[test]
-#[ignore = "diagnostic requiring the pinned model and independent intermediate capture"]
+#[ignore = "live-lane LQ-006: diagnostic requiring the pinned model and independent intermediate capture"]
 fn compare_q8_activation_intermediates() {
     compare_intermediates(&Q8ActivationCpu);
 }

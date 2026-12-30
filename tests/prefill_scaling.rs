@@ -78,7 +78,7 @@ fn run_all<B: Backend>(backend: &B, index: &Index, model: &Path, name: &str) {
 }
 
 #[test]
-#[ignore = "requires RUSTILIO_Q35_MODEL and RUSTILIO_PREFILL_SCALING=1; the lead runs measured timing"]
+#[ignore = "live-lane LQ-017: requires RUSTILIO_Q35_MODEL and RUSTILIO_PREFILL_SCALING=1; the lead runs measured timing"]
 fn prefill_first_token_scaling() {
     let model = match std::env::var_os("RUSTILIO_Q35_MODEL") {
         Some(path) => std::path::PathBuf::from(path),
