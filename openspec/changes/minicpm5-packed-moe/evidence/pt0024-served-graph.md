@@ -77,7 +77,7 @@ RUSTILIO_MINICPM5_GRAPH_REFERENCE=<proof-dir>/graph-reference.json \
   real_minicpm5_graph_greedy_is_deterministic_and_matches_reference
 ```
 
-`graph-reference.json` schema (`{prompt:[ids], tokens:[ids], logits:[f32 x 130560], atol, rtol}`)
+`graph-reference.json` schema (`{prompt:[ids], tokens:[ids], logits:[f32 x 130560]}`)
 must come from an independent MiniCPM5 implementation, not from this graph.
 
 Served chat on the CPU backend (lists the model and answers a chat turn):
