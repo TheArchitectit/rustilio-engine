@@ -207,3 +207,37 @@ fn batched_prefill_refuses_the_same_guards_as_the_reference() {
     }
     eprintln!("PREFILL_GUARDS outcome=pass cases=3");
 }
+
+#[cfg(feature = "cuda")]
+#[test]
+#[ignore = "requires RUSTILIO_Q35_MODEL and a CUDA device; repeatability control"]
+fn device_prefill_is_repeatable_within_each_path() {
+    use rustilio_engine::cuda::Cuda;
+
+    let model = model_path();
+    let index = Index::inspect(Path::new(&model)).unwrap();
+    let open = || File::open(&model).map_err(|e| rustilio_engine::Error::Backend(e.to_string()));
+    let gpu = Cuda::new(0).unwrap();
+    let prepared =
+        FileBackedQwen35::prepare(&index, &open, &gpu, 1024, KvType::Q4_0, quiet_cache()).unwrap();
+    let limit = std::env::var("RUSTILIO_PARITY_PROMPT_LEN")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(PROMPT.len())
+        .min(PROMPT.len());
+    let prompt = &PROMPT[..limit];
+
+    let mut first = prepared.start_session().unwrap();
+    let mut second = prepared.start_session().unwrap();
+    let a = first.prefill_reference(prompt).unwrap();
+    let b = second.prefill_reference(prompt).unwrap();
+    check_parity(&a, &b, 0.0, 0.0)
+        .unwrap_or_else(|e| panic!("reference path is not repeatable: {e}"));
+
+    let mut third = prepared.start_session().unwrap();
+    let mut fourth = prepared.start_session().unwrap();
+    let c = third.prefill_batched(prompt).unwrap();
+    let d = fourth.prefill_batched(prompt).unwrap();
+    check_parity(&c, &d, 0.0, 0.0)
+        .unwrap_or_else(|e| panic!("batched path is not repeatable: {e}"));
+}
