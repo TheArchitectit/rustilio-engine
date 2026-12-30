@@ -100,7 +100,7 @@ any real I/O or real run.
   writer is forbidden to compile and the lead runs the gate battery. The new
   code and tests are `unverified` by the compiler until then.
 - **Slices index pin for `product-efficiency-06`:** `openspec/slices/requirement-tasks.jsonl`
-  records `spec_sha256` `fbfd4708...` while the current spec hashes
+  records `spec_sha256` `fbfd470814ff66a893ffc2b9d247a6cc283591b6c1aa50e990094e8aa641f750` while the current spec hashes
   `9cd0d748d85afa967fb6287f4b5591003428084e9e058929133f65ebc2eef3d0`
   (`inspected`). The pin predates this partition and is intentionally frozen
   here; no gate enforces it and the slices index is not edited by this record.
