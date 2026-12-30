@@ -185,6 +185,36 @@ output; parenthetical detail the tests assert rather than print is
   `PREFILL_GUARDS outcome=pass cases=3` (empty, over-context and
   out-of-vocabulary prompts refused identically by both paths).
 
+Device cell, the same two pinned cases [measured]: the 28-token and 700-token rows
+above are the CPU oracle's at f9b5d7836f1a6804ab6fbe5145078a2d76a972d2. Whether
+the device backend returns the same rows at these two lengths had not been
+measured when they were recorded, because the test then selected its backend per
+case with no way to ask for the device one. The rows below are the patched tests:
+base 12d90e127f92a42074d329065313c3f938d64991 with `0002-device-28-700.patch`
+(one file, `tests/prefill_batched_parity.rs`: a `RUSTILIO_Q35_BACKEND` selector
+shared with the matrix test, plus the same zero-tolerance exactness probe in both
+pinned cases) applied in a scratch checkout. That patch is not landed, so this
+row belongs to the patched tree and to no commit in this history, and it is final
+only while that stays true: this row must land before the selector patch does. The
+tests quoted are the patched ones, not the binary that printed the rows above.
+Release build, features `cuda gguf qwen-tokenizer`, the pinned artifact above:
+
+    PREFILL_PARITY outcome=pass prompt_tokens=28 greedy_tokens=1 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
+    PREFILL_PARITY_EXACT backend=cuda inexact_lengths=[]
+
+for `batched_prefill_matches_the_token_at_a_time_reference`, and
+
+    PREFILL_PARITY_CROSS_CHUNK outcome=pass prompt_tokens=700 greedy_tokens=1 max_abs=0.000e0
+    PREFILL_PARITY_EXACT backend=cuda inexact_lengths=[]
+
+for `batched_prefill_crosses_the_chunk_boundary`. On the device cell both pinned
+lengths are inside the declared gate and exactly equal cross-path at zero
+tolerance, the 700-token case evaluating two chunks. The bytes are retained as
+that run's own session stdout, which the sanitizer pack below predates and is
+therefore not one of its seven transcripts; folding it in belongs to that row.
+Transcript 01 carries the same two `outcome=pass` lines from the earlier run,
+where the unpatched test selects the CPU oracle, so it does not back these rows.
+
 Second cell (the research-control GPU cell, release build, features `cuda
 gguf`, no artifact needed) [measured — the run log carries the two PASS lines;
 its command/revision header was not retained, so the cell and feature label is
@@ -225,15 +255,22 @@ reasons are identical in every row; the runs stop at EOS and never require
 every generated token to be EOS. The matrix is complete at
 6bbbc2069692524be5ea3b1d35224c8547cb56ef: all fourteen rows above.
 
-Exactness [measured, at c0c88094a10b4f38c577908ebaf624531c52ac41, device
-cell]: the same matrix test also compares each length's cross-path logits at
-zero tolerance and reports
+Exactness [measured, at c0c88094a10b4f38c577908ebaf624531c52ac41]: the same
+matrix test also compares each length's cross-path logits at zero tolerance, on
+the device cell and on the CPU oracle in the same run, and reports
 
     PREFILL_PARITY_EXACT backend=cuda inexact_lengths=[]
 
-so the reference and batched logits are exactly equal at every matrix length
-on the device cell. This row is the exact-equality proof; the rounded
-`max_abs` prints above are consistent with it but do not prove it.
+for the device arm and
+
+    PREFILL_PARITY_EXACT backend=cpu inexact_lengths=[]
+
+for the CPU arm, so the reference and batched logits are exactly equal at every
+matrix length on both arms. The device row is retained twice at this revision
+(the device-matrix transcript, which lost its header, and the HEAD both-arms
+transcript, which carries it); the CPU row is retained only in the both-arms
+transcript. These rows are the exact-equality proof; the rounded `max_abs` prints
+above are consistent with them but do not prove them.
 
 Fresh and reused sessions on the same path in both orders — TK-0126's first
 control — `session_reuse_and_order_leave_each_path_unchanged` on the CPU
@@ -349,4 +386,11 @@ rows are the after-scaling; the reference rows are the before-scaling.
   46ba189f01f4c6b78dfb97083d98019da6e9090a retains its transcript but lost its
   command/revision header — a retention gap recorded here rather than hidden;
   the verbatim transcript and the reconstructed command are in the root-cause
-  section above.
+  section above. The seven sanitized transcripts behind these rows are committed
+  at `0667117941f104c90ea13381ac2c367cf5859834` under `docs/qa/automated-runs/2026-12-30-pt0026-prefill-parity/`,
+  with the manifest that tabulates all seven and the two scripts that reproduce
+  the redaction and the quote check. Three of the seven carry a measured
+  full-40-hex revision header; the other four lost it in the run, in the three
+  header-gap classes the manifest records, and the failing transcript named above
+  is one of them. The device rows at 28 and 700 prompt tokens are backed by a
+  later session stdout that the pack predates and that is not among the seven.
