@@ -126,8 +126,8 @@
    "reason": "Pre-existing debt predating gate wiring (2026-12-25); split block stages is the named follow-up review."
   },
   "src/packed_operators.rs": {
-   "hard": 800,
-   "reason": "Pre-existing debt (515 lines before the 2026-12-29 packed-kernel window added the prepared and split-K host paths); split into prepare/dispatch/buffer modules is the named follow-up review."
+   "hard": 1000,
+   "reason": "Pre-existing debt (515 lines before the 2026-12-29 packed-kernel window added the prepared and split-K host paths) that the PT-0026 batched-prefill window grew to 944 with Projection::apply_batch and the GatedDelta/Attention step_batch operators. Those batch methods share the private struct fields and single-token state with their step counterparts, so a module split needs the structs opened first; split into prepare/dispatch/buffer and batched-operator modules is the named follow-up review."
   },
   "src/gguf.rs": {
    "hard": 700,

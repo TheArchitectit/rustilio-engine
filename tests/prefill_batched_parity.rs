@@ -1,4 +1,4 @@
-// spec: product-accelerator-14
+// spec: product-accelerator-18
 //! Batched-prefill parity against the token-at-a-time reference.
 //!
 //! Gated on `RUSTILIO_Q35_MODEL` naming the pinned Qwen3.8 2B Q6_K artifact.
@@ -8,7 +8,9 @@
 //! any run, then both decode greedily and must produce the same token stream,
 //! stop and EOS. The declared tolerance is ATOL = 1e-5 and RTOL = 1e-5: the
 //! batched path computes the same per-position dot products in the same order,
-//! so a larger disagreement is a defect, not rounding.
+//! so a larger disagreement is a defect, not rounding. A second case cycles the
+//! pinned prompt past PREFILL_CHUNK (512) so the batched path evaluates more
+//! than one chunk, exercising the chunk boundary the short case never reaches.
 
 #![cfg(all(unix, feature = "gguf", feature = "qwen36-tokenizer"))]
 
@@ -53,7 +55,7 @@ fn batched_prefill_matches_the_token_at_a_time_reference() {
     let open = || File::open(&model).map_err(|e| rustilio_engine::Error::Backend(e.to_string()));
     let cpu = Cpu;
     let prepared =
-        FileBackedQwen35::prepare(&index, &open, &cpu, 128, KvType::Q4_0, quiet_cache()).unwrap();
+        FileBackedQwen35::prepare(&index, &open, &cpu, 1024, KvType::Q4_0, quiet_cache()).unwrap();
     let eos = prepared.spec().eos;
 
     let mut reference = prepared.start_session().unwrap();
@@ -98,6 +100,68 @@ fn batched_prefill_matches_the_token_at_a_time_reference() {
     eprintln!(
         "PREFILL_PARITY outcome=pass prompt_tokens={} greedy_tokens={produced} max_abs={max_delta:.3e} atol={ATOL:.1e} rtol={RTOL:.1e} stop={reference_stop}",
         PROMPT.len()
+    );
+}
+
+/// A prompt longer than PREFILL_CHUNK (512) so the batched path evaluates at
+/// least two chunks; the pinned prompt is cycled to stay in vocabulary.
+const LONG_PROMPT_LEN: usize = 700;
+
+fn long_prompt() -> Vec<u32> {
+    (0..LONG_PROMPT_LEN)
+        .map(|i| PROMPT[i % PROMPT.len()])
+        .collect()
+}
+
+#[test]
+#[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
+fn batched_prefill_crosses_the_chunk_boundary() {
+    let model = model_path();
+    let index = Index::inspect(Path::new(&model)).unwrap();
+    let open = || File::open(&model).map_err(|e| rustilio_engine::Error::Backend(e.to_string()));
+    let cpu = Cpu;
+    let prepared =
+        FileBackedQwen35::prepare(&index, &open, &cpu, 1024, KvType::Q4_0, quiet_cache()).unwrap();
+    let eos = prepared.spec().eos;
+    let prompt = long_prompt();
+
+    let mut reference = prepared.start_session().unwrap();
+    let mut batched = prepared.start_session().unwrap();
+    let reference_logits = reference.prefill_reference(&prompt).unwrap();
+    let batched_logits = batched.prefill_batched(&prompt).unwrap();
+
+    assert_eq!(
+        reference.positions(),
+        batched.positions(),
+        "layer position counts differ after a prefill that crosses the chunk boundary"
+    );
+    assert_eq!(batched_logits.len(), QWEN35_VOCAB as usize);
+    assert!(batched_logits.iter().all(|x| x.is_finite()));
+    let max_delta =
+        check_parity(&reference_logits, &batched_logits, ATOL, RTOL).unwrap_or_else(|e| {
+            panic!("chunk-crossing prefill logits exceed the declared tolerance: {e}")
+        });
+
+    let mut reference_next = reference_logits;
+    let mut batched_next = batched_logits;
+    let mut produced = 0usize;
+    for _ in 0..DECODE_STEPS {
+        let a = greedy_id(&reference_next, QWEN35_VOCAB).unwrap();
+        let b = greedy_id(&batched_next, QWEN35_VOCAB).unwrap();
+        assert_eq!(
+            a, b,
+            "greedy tokens diverge at step {produced} after the chunk boundary"
+        );
+        if a == eos {
+            break;
+        }
+        produced += 1;
+        reference_next = reference.decode(a).unwrap();
+        batched_next = batched.decode(b).unwrap();
+    }
+    eprintln!(
+        "PREFILL_PARITY_CROSS_CHUNK outcome=pass prompt_tokens={} greedy_tokens={produced} max_abs={max_delta:.3e}",
+        prompt.len()
     );
 }
 

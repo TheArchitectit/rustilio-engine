@@ -234,7 +234,7 @@ impl<R: Read + Seek> Qwen35GenerationSession<'_, '_, '_, R> {
         self.prefill_logits(prompt, false)
     }
 
-    // spec: product-accelerator-14
+    // spec: product-accelerator-18
     /// Batched-prompt prefill: the base decoder and its projections stream each
     /// weight tile once per prompt block rather than once per token, while the
     /// per-layer state still advances one position at a time.

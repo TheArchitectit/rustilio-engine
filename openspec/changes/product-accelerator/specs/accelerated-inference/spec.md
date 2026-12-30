@@ -160,4 +160,4 @@ The served dense graph SHALL evaluate prompt tokens in batched passes rather tha
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-18 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0026; the batched prefill, its parity proof and the measured before/after scaling land through that partition |
+| product-accelerator-18 | NOT_RUN | Batched prefill is implemented in the packed Qwen3.8 session: the projection, gated-delta and attention operators reduce each weight tile once per prompt block and the session prefill routes through the batched path, keeping the token-at-a-time path as the reference. | NOT_RUN - the parity test, including a case that cycles the pinned prompt past the prefill chunk, and the first-token scaling harness are written and the tolerance is declared before the run, but the lead has not compiled or executed them on the pinned artifact, and the before/after first-token latency measurement at 0.5k, 1k and 2k is unrun. |

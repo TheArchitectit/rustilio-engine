@@ -1,4 +1,4 @@
-// spec: product-accelerator-14
+// spec: product-accelerator-18
 //! First-token latency scaling for the packed Qwen3.8 2B served graph.
 //!
 //! Gated on `RUSTILIO_Q35_MODEL` naming the pinned Q6_K artifact and on
