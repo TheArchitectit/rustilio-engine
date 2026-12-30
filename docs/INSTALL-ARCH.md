@@ -42,7 +42,8 @@ to run the engine; the installer must not attempt a live driver swap.
 
 For the GA107M laptop target, the measured fixture cell is 4 GiB VRAM and
 `sm_86`. That is a cell fact, not a claim that every model fits. The staged
-Qwen3.8 implementation currently accepts a context from 1 through 1024 tokens.
+Qwen3.8 implementation accepts a context from 1 through 32,768 tokens (32,768 if you pass none). The longest measured prompt is
+[2048 words](qa/2026-12-29-packed-kernel-window.md).
 Full-attention K/V is stored per request as Q4_0 blocks (32 values, 4-bit
 payloads and FP16 scales) and decoded into bounded FP32 attention workspace;
 recurrent state and that transient workspace are not Q4.

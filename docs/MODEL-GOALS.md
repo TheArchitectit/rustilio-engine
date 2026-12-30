@@ -4,10 +4,10 @@
 
 RUSTILIO is being built to run models larger than your graphics card on hardware you already have. This page shows which models that means, why they were picked, and how far the engine has got.
 
-*Status as of December 28, 2026. The slice board is generated in the claim ledger, the ref `refs/claims/ledger`; fetch it explicitly (`git fetch origin +refs/claims/ledger:refs/claims/ledger`) and read `BOARD.md`.*
+*Status as of December 29, 2026. The slice board is generated in the claim ledger, the ref `refs/claims/ledger`; fetch it explicitly (`git fetch origin +refs/claims/ledger:refs/claims/ledger`) and read `BOARD.md`.*
 
 <p align="center">
-  <img src="assets/model-ladder.svg" alt="Model ladder: Qwen3.8 2B is on the bench with a first recorded CUDA chat response. Qwen4-35B-A3B is the target and does not run yet. A second graph comes later, and none is selected." width="100%">
+  <img src="assets/model-ladder.svg" alt="Model ladder: Qwen3.8 2B is on the bench, serving chat through CUDA; parity has not passed. Qwen4-35B-A3B is the target and does not run yet. A second graph comes later, and none is selected." width="100%">
 </p>
 
 ## The target: Qwen4-35B-A3B
@@ -28,10 +28,10 @@ A sparse mixture-of-experts model that mixes attention with recurrent state-spac
 | --- | --- | --- |
 | Know exactly which model file is loaded | Checked artifact identity and admission, accepted after review ([SL-0005](review-2026/audit/p11-2026-12-28.md)) | **Tested** on synthetic fixtures |
 | Read packed weights safely, row by row | Checked descriptors accepted ([PT-0009](../openspec/changes/product-efficiency/reviews/p41a-packed-descriptors.md)) | **Tested** on synthetic fixtures, not a real pack |
-| Compute on quantized weights | Packed operators and bounded scratch accepted ([PT-0010](../openspec/changes/product-efficiency/reviews/p41b-packed-operators.md)) | **Tested** on CPU, not on a real pack |
-| Run a real model on the GPU | One bounded chat request served for Qwen3.8 2B Q6_K. Matrix-vector products run on the card, other operators on the CPU | **First response** recorded |
-| Prove the GPU output is right and measure speed | Fixture kernels match the CPU reference; no model-level parity or timing | **Ahead** |
-| Place data across GPU, RAM and SSD | The planner described above | **Planned** |
+| Compute on quantized weights | Packed operators and bounded scratch accepted ([PT-0010](../openspec/changes/product-efficiency/reviews/p41b-packed-operators.md)) | **Tested** on CPU; the Q6_K x Q8_K kernel also runs on the card for the Qwen3.8 pack |
+| Run a real model on the GPU | Chat served for Qwen3.8 2B Q6_K. Matrix-vector products run on the card, other operators on the CPU | **Serving** on one laptop cell |
+| Prove the GPU output is right and measure speed | Fixture kernels match the CPU reference. Wall-clock time is [measured](qa/2026-12-29-packed-kernel-window.md) on one cell. The [model-level comparison](../openspec/changes/product-core/evidence/p12b/00-summary.md) failed at all 36 compared positions, with the same top token | **Not passing** |
+| Place data across GPU, RAM and SSD | A bounded RAM read cache is in the serving path; the SSD tier and the full planner are not | **First tier** |
 | Run Qwen4-35B-A3B | The release the earlier rows lead to | **Planned** |
 
 ## The bring-up path
@@ -45,7 +45,7 @@ Engine first, then models. This is the order in the [phased model record](../ope
 
 ## Tiny MoE candidates
 
-A small model with many experts exercises routing and expert streaming without a huge download. Two are [on file](MODEL-CANDIDATES.md). Neither has been downloaded or run here, and neither has an adapter.
+A small model with many experts exercises routing and expert streaming without a huge download. Two are [on file](MODEL-CANDIDATES.md). Bienenelfe-Mini has not been downloaded or run here. MiniCPM5 has gone further: the pinned file is bound and one layer's routed-expert transform [matches an independent reference on CPU](../openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md). It does not generate text yet; a served graph is claimed (PT-0024) and not accepted.
 
 | | **Bienenelfe-Mini** (top pick) | **MiniCPM5-15B-A2.5B** (alternate) |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ A small model with many experts exercises routing and expert streaming without a
 | License | Tagged Apache 2.0, but the model card limits it to research. **Not for shipping** | Apache 2.0 |
 | Sources | [model card](https://huggingface.co/Aleph-Alpha/Bienenelfe-Mini), [GGUF](https://huggingface.co/Aleph-Alpha/Bienenelfe-Mini-GGUF) | [model card](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B), [GGUF](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF), [drafter](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-DSpark-GGUF) |
 
-Neither is authorized as a next model; adding one is an owner decision. Before trusting a MiniCPM5 conversion as a reference, check it: [Atomic Chat reports](https://huggingface.co/AtomicChat/MiniCPM5-15B-A2.5B) that its own BF16 GGUF matched the native checkpoint at 387 of 589 positions.
+Bienenelfe-Mini is not authorized as a next model; adding one is an owner decision. Before trusting a MiniCPM5 conversion as a reference, check it: [Atomic Chat reports](https://huggingface.co/AtomicChat/MiniCPM5-15B-A2.5B) that its own BF16 GGUF matched the native checkpoint at 387 of 589 positions.
 
 <p align="center">
   <img src="assets/model-sizes.svg" alt="File size against card memory: Qwen3.8 2B 1.61 GB, Bienenelfe-Mini about 8 GB, MiniCPM5-15B 9.12 GB, Qwen4 38.58 GB, with 4 GiB and 16 GiB marked. File size only, not a fit claim." width="100%">
