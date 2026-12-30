@@ -38,6 +38,7 @@ This is the index for the alpha merge `461c9ca`. [`../README.md`](../README.md) 
 - [`qwen36-memory.md`](qwen36-memory.md) — indexed memory plan and bounded file-backed CPU prefix.
 - [`smollm2.md`](smollm2.md) — SmolLM2 135M short completion against an independent FP32 oracle.
 - [`qa/`](qa/) — dated QA notes at the revision they name, not a status page.
+- [`qa/2026-12-30-aiggp-gates-debt.md`](qa/2026-12-30-aiggp-gates-debt.md) — named red AIGGP rows and owners at the PT-0026 window: the standing gate rows and the completion-audit `TEST-MISSING` debt are recorded here, not counted green.
 
 ## Plans, review and research
 

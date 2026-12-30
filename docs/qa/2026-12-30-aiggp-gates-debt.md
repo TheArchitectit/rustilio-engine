@@ -2,10 +2,19 @@
 
 [inspected] This note records the red AIGGP rows at the PT-0026 window
 (work branch `work/2026-12-30-perf-resume`), each with its owning package and
-the remedy its gate names. Nothing here is PT-0026's to fix: zero completion-audit
-rows name `product-accelerator` requirements. Per the record-ownership rule the
-cross-package rows are reported here instead of edited from another partition's
-claim.
+the remedy its gate names. The completion audit is [measured, command
+`python3 -B .devgate/scripts/implementation_audit.py --report`, full form from
+the same run with `--json`, at c0c8809] not clear of this package: it reports
+27 finding rows over 18 `product-accelerator` requirements — 18 `TEST-MISSING`
+and 9 `EVIDENCE-ONLY` — and one of those rows is PT-0026's own
+`product-accelerator-18`, which sits in `TEST-MISSING` because its closure row
+names no verification (the Verification cell is prose `NOT_RUN` text, not a
+test, gate command or evidence row); that binding is fixed in this same
+window. An earlier draft of this note claimed zero completion-audit rows named
+`product-accelerator` requirements; the measurement above contradicts it and
+the claim is retired. The remaining cross-package rows are reported here
+instead of edited from another partition's claim, per the record-ownership
+rule.
 
 Measured state of the fleet at the diagnostic run [measured, command
 `DEVGATE_ROOT=$PWD/.devgate bash scripts/run-aiggp-gates.sh` at 6bbbc20]:
@@ -79,9 +88,19 @@ failures.
 ## What this means for the PT-0026 window
 
 The pre-push rule runs both gates and their red rows are results, recorded
-here. None is introduced by this window (fleet deltas against the `8794ab9`
-baseline are empty except the toolchain artifact), none is retried into green,
-and no gate is weakened. PT-0026's own requirement `product-accelerator-18`
-has named tests (`tests/prefill_batched_parity.rs`,
-`tests/prefill_scaling.rs`) and its evidence is
+here. None of the rows under "Other red gates" is introduced by this window
+(fleet deltas against the `8794ab9` baseline are empty except the toolchain
+artifact), none is retried into green, and no gate is weakened.
+
+PT-0026's own requirement is not green, and it is recorded that way rather
+than argued away. At c0c8809 the audit command named above lists
+`product-accelerator-18` in `TEST-MISSING` — "the requirement has scenarios but
+names no verification" — because its closure row in
+`openspec/changes/product-accelerator/specs/accelerated-inference/spec.md`
+carries a prose `NOT_RUN` verification cell. The named tests exist
+(`tests/prefill_batched_parity.rs`, `tests/prefill_scaling.rs`) and binding that
+cell to them is the fix carried in this same window; until it lands, the row
+is the honest state. That rebinding discharges no other row: the audit's
+other 17 `TEST-MISSING` and 9 `EVIDENCE-ONLY` rows over the package's
+requirements are their own requirements' debt. PT-0026's evidence is
 `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.

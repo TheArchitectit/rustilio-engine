@@ -50,9 +50,14 @@ bash scripts/check-local.sh --candidate v0.1.0-alpha.N
 
 The wrapper runs the release gate first, then the unchanged formatting, test, Clippy, release-build and fixture checks.
 
-## Tag with separate authorization
+## Tag under the standing release policy
 
-Tagging is a separate reviewed step authorized by a maintainer, not by the gate:
+Tagging is a separate reviewed step, authorized for this agent-operated
+repository by the lead's standing policy in
+[`CLAUDE.md`](../CLAUDE.md) (AI-first push and release workflow: the agent
+cuts the cadence tag without asking, and only device/driver windows, CI image
+builds, runner enrollment and GitHub Release objects wait on a human). The
+gate still does not authorize anything by itself:
 
 ```sh
 git tag v0.1.0-alpha.N

@@ -20,7 +20,9 @@ No throughput or output-quality claim is made beyond what is measured.
 - With the file-backed residency path, each pass re-streams every projection tile
   through the 4 KiB residency windows, so weight traffic scales with the token
   count. That matches the lead's observation that a ~450-token prompt produced no
-  first token in 700 s while a 17-token prompt answered in ~1 s.
+  first token in 700 s while a 17-token prompt answered in ~1 s
+  [unverified — the lead's unrecorded observation; no command or revision was
+  retained for it].
 - No batched matmul exists anywhere in the backend contract (`Backend::matvec`,
   `PreparedMatvec::apply` are single-vector), which is why the win is expressed at
   the projection level: read each weight tile once per layer and reduce it against
@@ -68,15 +70,22 @@ required controls.
 
 ## Root cause: nondeterministic split reduction (measured, 2026-12-30)
 
-The same-path control ran first, exactly as TK-0126 requires. On the device
+The investigation started from the same-path control TK-0126 requires — it is
+the first control designed and run here, though ordering inside one test
+binary is parallel and not guaranteed by the command line. On the device
 cell, two identical `prefill_reference` runs at one prompt token disagreed
 bitwise:
 
-    device_prefill_is_repeatable_within_each_path (46ba189, prompt_tokens=1)
+    device_prefill_is_repeatable_within_each_path (46ba189f01f4c6b78dfb97083d98019da6e9090a, prompt_tokens=1)
       FAILED: reference path is not repeatable: parity failed at index 0:
       CPU 3.4204812, backend 3.4247596, tolerance 0
 
-(Quoted verbatim from that run's output; the raw log was not retained.)
+(Quoted verbatim from that run's output; the raw log was not retained — the
+command was `cargo test --locked --release --features "cuda gguf
+qwen36-tokenizer" --test prefill_batched_parity
+device_prefill_is_repeatable_within_each_path -- --ignored --exact
+--nocapture` with `RUSTILIO_PARITY_PROMPT_LEN=1`, and its loss is recorded as
+a gap against TK-0128's raw-sample retention rule.)
 
 Labels: the pair is two runs of one device path, compared at zero tolerance.
 [measured] The divergence sits inside one path, so it is upstream of any
@@ -85,11 +94,12 @@ reference-versus-batched difference.
 [inspected] `cuda/matvec.cu` split the Q6_K super-block range across `chunks`
 (grid.y) slices that met on the output through `atomicAdd`: floating-point
 partial sums reached the output in run-dependent order, so identical runs were
-not bitwise identical. A diagnostic run with one chunk (43ee8f6, reverted per
+not bitwise identical. A diagnostic run with one chunk
+(43ee8f628c438963487344b544c81d6031273076, reverted per
 plan) removed the divergence, tying it to the chunked reduction rather than to
 batching or state.
 
-Fix (f9b5d78: `cuda/matvec.cu`, `src/cuda.rs`, `src/cuda/tests.rs`): the split
+Fix (f9b5d7836f1a6804ab6fbe5145078a2d76a972d2: `cuda/matvec.cu`, `src/cuda.rs`, `src/cuda/tests.rs`): the split
 reduction is now two ordered stages. Stage one stores one partial per
 (position, slice, row); `reduce_q6k_partials` adds the slice partials in
 ascending slice order into the output. The order is fixed by construction, the
@@ -100,10 +110,11 @@ is bitwise equal to its token-at-a-time result.
 
 Control (device-gated unit test `packed_q6k_split_reduction_is_repeatable`):
 two identical applications of one prepared packed matrix are bitwise equal.
-[measured, f9b5d78] This is the deterministic reduction control for split
+[measured, f9b5d7836f1a6804ab6fbe5145078a2d76a972d2] This is the deterministic reduction control for split
 reductions the design requires.
 
-Scratch cost [inspected] (flagged in review 2026-12-30): the split reduction
+Scratch cost [inferred — arithmetic on rows × chunks × batch, from the
+constants in `src/cuda.rs`] (flagged in review 2026-12-30): the split reduction
 allocates one partial per (position, slice, row) — `rows * chunks * batch`
 floats with `chunks = min(blocks, 32)` — and zeroes it per projection call. At
 a 512-position prefill chunk that is roughly 33 MB (2048 rows) to 100 MB
@@ -118,12 +129,18 @@ to `0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df`,
 computed before the runs over the copies used.
 
 Revisions [measured]: the device-cell parity and kernel-control runs are at
-f9b5d78; the tile/tail matrix is at 6bbbc20; the fresh/reused control is a
-release build of the working tree at 84ff196 (its test code is the 6bbbc20
-test after the feature rename in 1639fe5). Each run's commands below carry the
-feature name that existed at its revision.
+f9b5d7836f1a6804ab6fbe5145078a2d76a972d2; the tile/tail matrix is at
+6bbbc2069692524be5ea3b1d35224c8547cb56ef; the fresh/reused control is a
+release build of the working tree at
+84ff196897101467c9f895f8e1ee893cd01cbea9 (its code is identical to that
+commit; only the README release edit was uncommitted and it does not affect
+the build; its test code is the matrix test
+after the feature rename in
+1639fe5d74ee1c97d13a12795de62a85e6ee1351); and the zero-tolerance exactness
+probe is at c0c88094a10b4f38c577908ebaf624531c52ac41. Each run's commands
+below carry the feature name that existed at its revision.
 
-Run on the device cell at f9b5d78, release build, features `cuda gguf
+Run on the device cell at f9b5d7836f1a6804ab6fbe5145078a2d76a972d2, release build, features `cuda gguf
 qwen36-tokenizer`, `RUSTILIO_Q35_MODEL` naming the pinned Q6_K artifact
 (sanitized command):
 
@@ -168,7 +185,7 @@ P5 row.
 Tile and tail matrix (TK-0126: prompt lengths 1, 8/9/10 and 512/513/514 — the
 one-token control where no prefix batch executes, the 8-wide tiles and their
 tails, and the PREFILL_CHUNK boundary with the separately scored last token),
-run at 6bbbc20 through `batched_prefill_matches_at_tiles_and_tails` with
+run at 6bbbc2069692524be5ea3b1d35224c8547cb56ef through `batched_prefill_matches_at_tiles_and_tails` with
 `RUSTILIO_Q35_BACKEND` selecting the cell (release build, features `cuda gguf
 qwen36-tokenizer`). The rows below are the log's lines verbatim [measured]:
 
@@ -185,14 +202,24 @@ qwen36-tokenizer`). The rows below are the log's lines verbatim [measured]:
     PREFILL_PARITY_TILE backend=cpu prompt_tokens=10 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
     PREFILL_PARITY_TILE backend=cpu prompt_tokens=512 greedy_tokens=6 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
     PREFILL_PARITY_TILE backend=cpu prompt_tokens=513 greedy_tokens=5 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
+    PREFILL_PARITY_TILE backend=cpu prompt_tokens=514 greedy_tokens=4 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
 
 Every row prints `max_abs=0.000e0`: the harness rounds this field to three
 decimals, so the print bounds the difference below 5e-4 and is not by itself
-an exact-equality proof. What is exact in this record is what the controls
-assert at zero tolerance (the same-path runs above). Greedy streams and stop
+an exact-equality proof. Greedy streams and stop
 reasons are identical in every row; the runs stop at EOS and never require
-every generated token to be EOS. The CPU-oracle row for prompt length 514 is
-the only row still in flight at record time (a status, not a measurement).
+every generated token to be EOS. The matrix is complete at
+6bbbc2069692524be5ea3b1d35224c8547cb56ef: all fourteen rows above.
+
+Exactness [measured, at c0c88094a10b4f38c577908ebaf624531c52ac41, device
+cell]: the same matrix test also compares each length's cross-path logits at
+zero tolerance and reports
+
+    PREFILL_PARITY_EXACT backend=cuda inexact_lengths=[]
+
+so the reference and batched logits are exactly equal at every matrix length
+on the device cell. This row is the exact-equality proof; the rounded
+`max_abs` prints above are consistent with it but do not prove it.
 
 Fresh and reused sessions on the same path in both orders — TK-0126's first
 control — `session_reuse_and_order_leave_each_path_unchanged` on the CPU
@@ -273,9 +300,9 @@ rows are the after-scaling; the reference rows are the before-scaling.
   first-token latency at 0.5k/1k/2k): NOT_RUN — needs a compiled build and device
   run; the lead owns it.
 - 4.3 parity: RUN and measured PASS (2026-12-30) at the rows recorded above —
-  max_abs=0.000e0 at 28 and 700 prompt tokens and at every tile/tail matrix
-  length, with the fresh/reused both-orders control passing. The CPU-oracle
-  row for prompt length 514 is the only row still in flight at record time.
+  max_abs=0.000e0 at 28 and 700 prompt tokens and at all fourteen tile/tail
+  matrix lengths (the matrix is complete), with the fresh/reused both-orders
+  control passing independently at two builds.
 - 4.4 serve-qwen35 wiring: the runtime now routes `ModelSession::prefill` through
   `prefill_batched`, so a served request uses the batched path after the next
   build; the before/after served measurement is NOT_RUN — the lead owns it, and no
@@ -294,3 +321,17 @@ rows are the after-scaling; the reference rows are the before-scaling.
   That pin is the intended historical binding of the requirement text at
   registration time, not a hash of this head; it is deliberately not
   regenerated by this slice.
+- TK-0126 state-level comparison (quantized codes, scales, projection outputs,
+  recurrent and KV state at the first differing block): NOT_RUN — it was not
+  needed to attribute this window's cause, because the same-path control and a
+  one-chunk diagnostic identified it, so it is recorded NOT_RUN here rather
+  than silently skipped. The tile and tail lengths TK-0126 also names did run
+  (4.3); this row is the state walk only.
+- TK-0125 operator-level counts (launches, synchronizations, scratch
+  allocations, packed bytes read and transfers, per operator): NOT_RUN — they
+  belong with the 4.1 profiling baseline, which the lead owns.
+- Raw-sample retention (TK-0128): the failing same-path run at
+  46ba189f01f4c6b78dfb97083d98019da6e9090a was quoted from its output but its
+  raw log was not retained (rotated) — a retention gap recorded here rather
+  than hidden; its verbatim quote and command are in the root-cause section
+  above.

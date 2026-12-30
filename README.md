@@ -53,12 +53,13 @@ RUSTILIO is **alpha**. It is an engine under construction, not yet a general mod
 | **GPU / RAM / SSD placement** | First tier exists: a bounded RAM read cache in front of the file-backed Qwen3.8 weights, with the placement plan printed before the backend is allocated, cumulative hit/miss/bytes-read counters after each request and a declared (not yet enforced) reject threshold. The SSD tier and the per-tier ledger are not built. |
 
 2026-12-30: the batched-prefill parity contract (`product-accelerator-18`) ran on
-the pinned Q6_K artifact. Batched prefill matches the token-at-a-time reference
-inside the declared 1e-5 gate with `max_abs` printing 0.000e0 at 28 and 700
-prompt tokens and at every tile/tail matrix length; same-path runs are asserted
-exactly equal at zero tolerance on both GPU cells checked (the research-control
-cell is a separate gate that neither discharges nor cross-credits the other).
-Evidence:
+the pinned Q6_K artifact. Reference and batched logits are exactly equal at
+zero tolerance at every tile/tail matrix length on the device cell (measured),
+and report `max_abs` 0.000e0 at 28 and 700 prompt tokens on both the device
+cell and the CPU oracle; same-path prefill equality is asserted at zero
+tolerance on the device cell, and the split-reduction determinism control is
+exactly equal on both GPU cells (the research-control cell is a separate gate
+that neither discharges nor cross-credits the other). Evidence:
 [record](openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md).
 No speed claim: the profiling baseline and the served before/after measurement
 are still NOT_RUN.
@@ -284,7 +285,7 @@ It does not cover the full 10.47 GB pack, long context, sampling, other models o
 
 ## Latest alpha: v0.1.0-alpha.56
 
-Changed: Land the PT-0026 batched-prefill work and fix the split-reduction nondeterminism that had blocked every parity claim: the Q6_K chunk reduction met through atomicAdd, so identical device runs disagreed in the last bits. The reduction is now two ordered stages — one partial per (position, slice, row), then an ascending-slice reduce — with the chunk parallelism kept and no atomics, and batched prefill matches the token-at-a-time reference inside the declared 1e-5 gate with max_abs printing 0.000e0 at 28 and 700 prompt tokens on the pinned Q6_K artifact, while same-path runs are asserted exactly equal at zero tolerance. Add the TK-0126 controls: fresh and reused sessions in both run orders, and the tile and tail matrix at prompt lengths 1, 8/9/10 and 512/513/514. Rename the cross-model tokenizer module off one model's name, record the multi-model naming rule for a platform that serves many models, and disposition the packed-decoder vocabulary constant in the secret scan, and record the standing AIGGP gate debt with its owners and named remedies in a dated QA note. The profiling baseline, the served before/after measurement, PT-0015 calibration parity, PT-0024 MiniCPM5 graph and PT-0025 loopback responsiveness remain in flight and are not in this release.
+Changed: Land the PT-0026 batched-prefill work and fix the split-reduction nondeterminism that had blocked every parity claim: the Q6_K chunk reduction met through atomicAdd, so identical device runs disagreed in the last bits. The reduction is now two ordered stages — one partial per (position, slice, row), then an ascending-slice reduce — with the chunk parallelism kept and no atomics, and batched prefill is exactly equal to the token-at-a-time reference at zero tolerance at every tile/tail matrix length on the device cell: the full matrix at prompt lengths 1, 8/9/10 and 512/513/514 completed on both the device cell and the CPU oracle, with same-path runs asserted exactly equal. Add the TK-0126 controls: fresh and reused sessions in both run orders, and the tile and tail matrix. Rename the cross-model tokenizer module off one model's name, record the multi-model naming rule for a platform that serves many models, and disposition the packed-decoder vocabulary constant in the secret scan, and record the standing AIGGP gate debt with its owners and named remedies in a dated QA note. The profiling baseline, the served before/after measurement, PT-0015 calibration parity, PT-0024 MiniCPM5 graph and PT-0025 loopback responsiveness remain in flight and are not in this release.
 
 Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.56`.
 
