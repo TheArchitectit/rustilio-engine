@@ -13,21 +13,8 @@ impl LoopbackChat {
         req: &mut Request,
         is_anthropic: bool,
     ) -> Result<Vec<u8>, JsonResponse> {
-        if let Err(rejection) = self.exposure.authorize(
-            self.port,
-            req.remote_addr().map(|a| a.ip()),
-            one_header(req, "Host"),
-            one_header(req, "Authorization"),
-        ) {
-            return Err(rejection.into());
-        }
-        if req.headers().iter().any(|h| h.field.equiv("Origin")) {
-            return Err(error(
-                403,
-                "invalid_request_error",
-                "local_only",
-                "Only local non-browser clients are supported.",
-            ));
+        if let Err(refusal) = self.authorize_request(req) {
+            return Err(refusal);
         }
         if req.url() != CHAT_PATH && !is_anthropic {
             return Err(error(

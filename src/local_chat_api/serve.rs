@@ -237,7 +237,7 @@ impl LoopbackChat {
 
     /// Run the same exposure, credential and local-client guard the served
     /// routes run, so a control-plane answer never skips the credential path.
-    fn authorize_request(&self, req: &Request) -> Result<(), JsonResponse> {
+    pub(super) fn authorize_request(&self, req: &Request) -> Result<(), JsonResponse> {
         if let Err(rejection) = self.exposure.authorize(
             self.port,
             req.remote_addr().map(|a| a.ip()),
@@ -245,6 +245,14 @@ impl LoopbackChat {
             one_header(req, "Authorization"),
         ) {
             return Err(rejection.into());
+        }
+        if req.headers().iter().any(|h| h.field.equiv("Origin")) {
+            return Err(error(
+                403,
+                "invalid_request_error",
+                "local_only",
+                "Only local non-browser clients are supported.",
+            ));
         }
         Ok(())
     }
