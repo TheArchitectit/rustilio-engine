@@ -26,7 +26,7 @@
 | PT-0022 | SL-0021 | Bind MiniCPM5-15B-A2.5B and verify its routed experts on CPU | accepted | claude-lead |  | 2026-12-29T18:53:48Z |  |
 | PT-0023 | SL-0022 | List the bound model on the loopback server | accepted | claude-lead |  | 2026-12-29T21:09:01Z |  |
 | PT-0024 | SL-0023 | Serve MiniCPM5-15B-A2.5B: identity-gated small-MoE graph bring-up | accepted | claude-lead |  | 2026-12-30T19:16:36Z |  |
-| PT-0025 | SL-0024 | Context-bounded loopback budgets and responsive control routes | claimed | claude-lead |  | 2026-12-30T19:28:27Z |  |
+| PT-0025 | SL-0024 | Context-bounded loopback budgets and responsive control routes | in_review | claude-lead |  | 2026-12-30T19:28:40Z |  |
 | PT-0026 | SL-0025 | Batched prefill for the served dense graph | in_review | claude-lead |  | 2026-12-30T08:36:41Z |  |
 
 ## Active agent work sessions
