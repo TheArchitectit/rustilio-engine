@@ -286,15 +286,9 @@ It does not cover the full 10.47 GB pack, long context, sampling, other models o
 
 ## Latest alpha: v0.1.0-alpha.56
 
-Changed: Land the PT-0026 batched-prefill work and fix the split-reduction nondeterminism that had blocked every parity claim: the Q6_K chunk reduction met through atomicAdd, so identical device runs disagreed in the last bits. The reduction is now two ordered stages — one partial per (position, slice, row), then an ascending-slice reduce — with the chunk parallelism kept and no atomics, and batched prefill is exactly equal to the token-at-a-time reference at zero tolerance at every tile/tail matrix length on the device cell: the full matrix at prompt lengths 1, 8/9/10 and 512/513/514 completed on both the device cell and the CPU oracle (the 28 and 700-token
-parity rows are CPU-oracle measurements), with same-path runs asserted exactly
-equal on the device cell and cross-path exactness measured at zero tolerance at
-every matrix length. Add the TK-0126 controls: fresh and reused sessions in
-both run orders, and the tile and tail matrix. Rename the cross-model tokenizer module off one model's name, record the multi-model naming rule for a platform that serves many models, and disposition the packed-decoder vocabulary constant in the secret scan, and record the standing AIGGP gate debt with its owners and named remedies in a dated QA note. The profiling baseline, the served before/after measurement, PT-0015 calibration parity, PT-0024 MiniCPM5 graph and PT-0025 loopback responsiveness remain in flight and are not in this release.
+Changed: Land the PT-0026 batched-prefill work and fix the split-reduction nondeterminism that had blocked every parity claim: the Q6_K chunk reduction met through atomicAdd, so identical device runs disagreed in the last bits. The reduction is now two ordered stages — one partial per (position, slice, row), then an ascending-slice reduce — with the chunk parallelism kept and no atomics; cross-path exactness is now measured at zero tolerance at every tile/tail matrix length on the device cell (prompt lengths 1, 8/9/10 and 512/513/514 on both the device cell and the CPU oracle, the 28 and 700-token parity rows being CPU-oracle measurements), with same-path runs asserted exactly equal. Add the TK-0126 controls: fresh and reused sessions in both run orders, and the tile and tail matrix. Rename the cross-model tokenizer module off one model's name, record the multi-model naming rule for a platform that serves many models, disposition the packed-decoder vocabulary constant in the secret scan, and record the standing AIGGP gate debt with its owners and named remedies in a dated QA note. The profiling baseline, the served before/after measurement, PT-0015 calibration parity, PT-0024 MiniCPM5 graph and PT-0025 loopback responsiveness remain in flight and are not in this release.
 
 Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 latest=v0.1.0-alpha.56`.
-
-
 ## Release history
 
 Only the latest release record stays in this README. Older records live in the `README.md` at each immutable alpha tag; browse them on the [tags list](https://github.com/TheArchitectit/rustilio-engine/tags).
