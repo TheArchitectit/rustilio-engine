@@ -4,8 +4,8 @@
 //! carries no single model's name). It binds the pinned official Qwen-family
 //! tokenizer artifact — the Qwen3.6-35B-A3B file, whose vocabulary the
 //! Qwen3.8 2B pack also shares — and it owns the vocabulary row map the
-//! generic serving layer applies to both models' surfaces: [`TEXT_IDS`] is
-//! the shared content range and [`CONTROL_IDS`] the protocol rows. These are
+//! generic serving layer applies to both models' surfaces: `TEXT_IDS` is
+//! the shared content range and `CONTROL_IDS` the protocol rows. These are
 //! family facts; moving them (and the artifact pin) to a family module that
 //! owns them, and dropping this file's `qwen36_head` dependency, is recorded
 //! debt in `CONTRIBUTING.md` with a validated fix prepared.

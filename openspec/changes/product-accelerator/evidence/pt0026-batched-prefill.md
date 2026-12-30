@@ -59,7 +59,7 @@ The CPU reference preserves prompt order. Do not infer that device reductions
 have the same association: split partial sums can reach the output in different
 orders. Keep the predeclared gate unchanged.
 
-Historical candidate (5a7387b, separate development line): the recorded device
+Historical candidate (5a7387b5864b3f6d6e5c669bbe16040cdc0062f5, separate development line): the recorded device
 comparison failed even at one prompt token. Both paths then bypass the prefix
 batch and score the same final token. The cause is now identified and fixed
 (measured, below): the split Q6_K reduction met through `atomicAdd`, so identical
@@ -76,16 +76,20 @@ binary is parallel and not guaranteed by the command line. On the device
 cell, two identical `prefill_reference` runs at one prompt token disagreed
 bitwise:
 
-    device_prefill_is_repeatable_within_each_path (46ba189f01f4c6b78dfb97083d98019da6e9090a, prompt_tokens=1)
-      FAILED: reference path is not repeatable: parity failed at index 0:
-      CPU 3.4204812, backend 3.4247596, tolerance 0
+    thread 'device_prefill_is_repeatable_within_each_path' (225378) panicked at tests/prefill_batched_parity.rs:235:29:
+    reference path is not repeatable: parity failed at index 0: CPU 3.4204812, backend 3.4247596, tolerance 0
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test device_prefill_is_repeatable_within_each_path ... FAILED
 
-(Quoted verbatim from that run's output; the raw log was not retained — the
-command was `cargo test --locked --release --features "cuda gguf
+(Retained transcript, quoted verbatim; the failing run is
+46ba189f01f4c6b78dfb97083d98019da6e9090a at prompt_tokens=1. The transcript is
+retained; only its command/revision header was lost — the command was
+`cargo test --locked --release --features "cuda gguf
 qwen36-tokenizer" --test prefill_batched_parity
 device_prefill_is_repeatable_within_each_path -- --ignored --exact
---nocapture` with `RUSTILIO_PARITY_PROMPT_LEN=1`, and its loss is recorded as
-a gap against TK-0128's raw-sample retention rule.)
+--nocapture` with `RUSTILIO_PARITY_PROMPT_LEN=1` (reconstructed from the
+session record), and that header loss is recorded as a gap against TK-0128's
+raw-sample retention rule.)
 
 Labels: the pair is two runs of one device path, compared at zero tolerance.
 [measured] The divergence sits inside one path, so it is upstream of any
@@ -104,9 +108,10 @@ reduction is now two ordered stages. Stage one stores one partial per
 (position, slice, row); `reduce_q6k_partials` adds the slice partials in
 ascending slice order into the output. The order is fixed by construction, the
 chunk parallelism (up to 32 slices) is kept, and no atomic add remains in
-either kernel. [inspected] The single and the batched path run the same
-per-position computation and the same ordered reduction, so a batched position
-is bitwise equal to its token-at-a-time result.
+either kernel. [inspected: code] The single and the batched path run the same
+per-position computation and the same ordered reduction; that a batched
+position equals its token-at-a-time result is [measured] by the exactness row
+recorded below.
 
 Control (device-gated unit test `packed_q6k_split_reduction_is_repeatable`):
 two identical applications of one prepared packed matrix are bitwise equal.
@@ -140,9 +145,14 @@ after the feature rename in
 probe is at c0c88094a10b4f38c577908ebaf624531c52ac41. Each run's commands
 below carry the feature name that existed at its revision.
 
-Run on the device cell at f9b5d7836f1a6804ab6fbe5145078a2d76a972d2, release build, features `cuda gguf
-qwen36-tokenizer`, `RUSTILIO_Q35_MODEL` naming the pinned Q6_K artifact
-(sanitized command):
+Run at f9b5d7836f1a6804ab6fbe5145078a2d76a972d2, release build, features `cuda
+gguf qwen36-tokenizer`, `RUSTILIO_Q35_MODEL` naming the pinned Q6_K artifact
+(sanitized command). The binary selects its backend per test: the two kernel
+controls and `device_prefill_is_repeatable_within_each_path` run on the device
+cell, while `batched_prefill_matches_the_token_at_a_time_reference`,
+`batched_prefill_crosses_the_chunk_boundary` and
+`batched_prefill_refuses_the_same_guards_as_the_reference` select the CPU
+oracle (`let cpu = Cpu` in the test source):
 
     cargo test --locked --release --features "cuda gguf qwen36-tokenizer" \
       --lib packed_q6k -- --ignored --nocapture
@@ -160,21 +170,25 @@ output; parenthetical detail the tests assert rather than print is
 - `device_prefill_is_repeatable_within_each_path` — PASS (the test asserts
   exact equality, zero tolerance, both paths, at the 28-token pinned prompt
   the test selects by default).
-- `batched_prefill_matches_the_token_at_a_time_reference` — PASS,
+- `batched_prefill_matches_the_token_at_a_time_reference` — PASS (CPU
+  oracle),
   `PREFILL_PARITY outcome=pass prompt_tokens=28 greedy_tokens=1 max_abs=0.000e0
   atol=1.0e-5 rtol=1.0e-5 stop=Eos`: the measured maximum absolute logit
   difference is 0.000e0, well inside the predeclared gate; greedy stream and
   stop agree.
-- `batched_prefill_crosses_the_chunk_boundary` — PASS,
+- `batched_prefill_crosses_the_chunk_boundary` — PASS (CPU oracle),
   `PREFILL_PARITY_CROSS_CHUNK outcome=pass prompt_tokens=700 greedy_tokens=1
   max_abs=0.000e0`: the measured difference is 0.000e0 across the PREFILL_CHUNK
   boundary.
-- `batched_prefill_refuses_the_same_guards_as_the_reference` — PASS,
+- `batched_prefill_refuses_the_same_guards_as_the_reference` — PASS (CPU
+  oracle),
   `PREFILL_GUARDS outcome=pass cases=3` (empty, over-context and
   out-of-vocabulary prompts refused identically by both paths).
 
 Second cell (the research-control GPU cell, release build, features `cuda
-gguf`, no artifact needed) [measured]: the two device-gated kernel controls
+gguf`, no artifact needed) [measured — the run log carries the two PASS lines;
+its command/revision header was not retained, so the cell and feature label is
+[unverified] against that log]: the two device-gated kernel controls
 `packed_q6k_rows_match_the_cpu_reference` and
 `packed_q6k_split_reduction_is_repeatable` both PASS on this cell as well.
 Per the cell-separation rule this row stands alone: the research-control cell
@@ -313,7 +327,8 @@ rows are the after-scaling; the reference rows are the before-scaling.
   the pre-existing `-14` it had been renumbered from, and is now the free id
   `product-accelerator-18` on the re-claimed branch. The `// spec:
   product-accelerator-18` markers on `tests/prefill_batched_parity.rs`,
-  `tests/prefill_scaling.rs` and `src/packed_generate.rs` and this record's
+  `tests/prefill_scaling.rs`, `src/packed_generate.rs` and `src/qwen35_head.rs`
+  and this record's
   references all carry `-18`. The `-14` in `specs/device-qualification/spec.md`
   is that separate requirement's own home and is not this slice's to touch.
 - The `openspec/slices/requirement-tasks.jsonl` row for PT-0026 pins
@@ -331,7 +346,7 @@ rows are the after-scaling; the reference rows are the before-scaling.
   allocations, packed bytes read and transfers, per operator): NOT_RUN — they
   belong with the 4.1 profiling baseline, which the lead owns.
 - Raw-sample retention (TK-0128): the failing same-path run at
-  46ba189f01f4c6b78dfb97083d98019da6e9090a was quoted from its output but its
-  raw log was not retained (rotated) — a retention gap recorded here rather
-  than hidden; its verbatim quote and command are in the root-cause section
-  above.
+  46ba189f01f4c6b78dfb97083d98019da6e9090a retains its transcript but lost its
+  command/revision header — a retention gap recorded here rather than hidden;
+  the verbatim transcript and the reconstructed command are in the root-cause
+  section above.

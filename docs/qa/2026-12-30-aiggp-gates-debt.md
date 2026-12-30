@@ -4,7 +4,8 @@
 (work branch `work/2026-12-30-perf-resume`), each with its owning package and
 the remedy its gate names. The completion audit is [measured, command
 `python3 -B .devgate/scripts/implementation_audit.py --report`, full form from
-the same run with `--json`, at c0c8809] not clear of this package: it reports
+the same run with `--json`, revision
+c0c88094a10b4f38c577908ebaf624531c52ac41] not clear of this package: it reports
 27 finding rows over 18 `product-accelerator` requirements — 18 `TEST-MISSING`
 and 9 `EVIDENCE-ONLY` — and one of those rows is PT-0026's own
 `product-accelerator-18`, which sits in `TEST-MISSING` because its closure row
@@ -17,29 +18,48 @@ instead of edited from another partition's claim, per the record-ownership
 rule.
 
 Measured state of the fleet at the diagnostic run [measured, command
-`DEVGATE_ROOT=$PWD/.devgate bash scripts/run-aiggp-gates.sh` at 6bbbc20]:
+`DEVGATE_ROOT=$PWD/.devgate bash scripts/run-aiggp-gates.sh`, revision
+6bbbc2069692524be5ea3b1d35224c8547cb56ef]:
 `totals: 23 OK, 7 FAIL, 2 NOT_RUN` with the unwrapped local toolchain. One of
-those seven (`rust-warnings`) is [inferred] a toolchain artifact of that
-unwrapped run: the wrapped pinned-toolchain run at 8794ab9 reported
-`totals: 24 OK, 6 FAIL, 2 NOT_RUN` without it. The six red rows below
-are the standing baseline carried since at least `8794ab9`.
+those seven (`rust-warnings`) is green in the wrapped pinned-toolchain run
+[measured, command `DEVGATE_ROOT=$PWD/.devgate bash
+scripts/run-aiggp-gates.sh`, revision
+8794ab9765a98970b70bdcf553b9883649c7778b], which reported `totals: 24 OK,
+6 FAIL, 2 NOT_RUN`: the reading is [inferred] a toolchain difference on that
+gate's clippy pair, and it covers the clippy pair only — the head adds two
+rustdoc diagnostics this window introduces, recorded under "What this means
+for the PT-0026 window". The six other red rows are the standing baseline
+carried since at least
+8794ab9765a98970b70bdcf553b9883649c7778b.
 
-## completion-audit (267 requirements, 511 scenarios)
+## completion-audit (267 requirements, 511 scenarios) [measured, command
+`python3 -B .devgate/scripts/implementation_audit.py --report`, revision
+c0c88094a10b4f38c577908ebaf624531c52ac41]
 
-- `IMPL-MISSING` (1): `qwen36-chat/qwen36-packed-text-chat-02` names
+- `IMPL-MISSING` (1) [measured, command
+  `python3 -B .devgate/scripts/implementation_audit.py --report --json`,
+  revision c0c88094a10b4f38c577908ebaf624531c52ac41]:
+  `qwen36-chat/qwen36-packed-text-chat-02` names
   `src/qwen36_chat.rs`, which was never created. [inspected] The requirement's
   behavior — typed text-only chat for the Qwen3.6 model, rendered through the
   pinned packed template — is implemented by `src/qwen36_generate.rs` with
   `src/chat_template.rs`. Remedy: the owning package rebinds the closure row to
   the real files or records the adapter as absent. Owner: the
   `qwen36-packed-text-chat` package (no open partition names it).
-- `TEST-MISSING` (221): requirements that carry scenarios but name no
-  verification, mostly `alpha-releases/*` (12 listed) plus 209 more across
+- `TEST-MISSING` (221 at c0c88094a10b4f38c577908ebaf624531c52ac41; 220 after
+  this window's closure rebinding) [measured, command
+  `python3 -B .devgate/scripts/implementation_audit.py --report --json`,
+  revisions c0c88094a10b4f38c577908ebaf624531c52ac41 and the working tree]:
+  requirements that carry scenarios but name no verification, mostly
+  `alpha-releases/*` (12 listed) plus 209 more across
   `evidence-envelope`, `gpu-cell-separation`, `request-lifecycle`,
   `driver-offline-preflight`, `device-qualification` and others. Remedy: each
   requirement names its verification (test, gate command or evidence row).
   Owner: each requirement's own package.
-- `UNCITED-BINDING` (4) and `SCENARIO-UNBOUND` (6): `aiggp-gate-wiring/gate-wire-06`
+- `UNCITED-BINDING` (4) and `SCENARIO-UNBOUND` (6) [measured, command
+  `python3 -B .devgate/scripts/implementation_audit.py --report --json`,
+  revision c0c88094a10b4f38c577908ebaf624531c52ac41]:
+  `aiggp-gate-wiring/gate-wire-06`
   (branch-policy and slice-ledger tests do not name the requirement; two
   scenarios unbound), `minicpm5-packed-moe/minicpm5-packed-moe-01`
   (`tests/minicpm5.rs`, `tests/gguf.rs`; the invalid/truncated-layout scenario
@@ -47,7 +67,10 @@ are the standing baseline carried since at least `8794ab9`.
   (`tests/local_chat_api_admission.rs`, `tests/local_chat_api_exposure.rs`;
   the loopback start and exposure scenarios unbound). Remedy: cite the
   requirement id in the named tests and bind each scenario to one.
-- `EVIDENCE-ONLY` (99): implementations recorded as prose/record
+- `EVIDENCE-ONLY` (99) [measured, command
+  `python3 -B .devgate/scripts/implementation_audit.py --report --json`,
+  revision c0c88094a10b4f38c577908ebaf624531c52ac41]: implementations
+  recorded as prose/record
   (`docs/GPU-PLAN.md`, `docs/BENCH.md`, `docs/ALPHA.md`, `ops/ci/GATES.md` and
   similar). These are honest record implementations; the gate lists them
   separately and they need no code.
@@ -59,20 +82,30 @@ are the standing baseline carried since at least `8794ab9`.
   gate itself: `npm install --no-save typescript@5` (v7 dropped the root
   compiler API), or an explicit `DEVGATE_SEMANTIC_REQUIRED=0` decision.
   Owner: repository maintainer (host tooling).
-- `secret-scan` (2 findings at the diagnostic; 1 after `fa723f5`):
+- `secret-scan` (2 findings at the diagnostic run, 1 after the fix commit)
+  [measured, command `DEVGATE_ROOT=$PWD/.devgate bash
+  scripts/run-aiggp-gates.sh`, revisions
+  6bbbc2069692524be5ea3b1d35224c8547cb56ef and
+  fa723f5a3a3132916b915b3b13ec32dde11ffdd6]:
   `src/packed_decoder.rs` was the same `QWEN35_VOCAB` false positive as the
   `src/qwen35_block.rs` precedent and is now dispositioned. Remaining:
   `openspec/changes/product-loopback/contracts/pack-M-13.json:22` — a pinned
   SHA-256 of tokenizer/template files, not a credential, matching the
   already-dispositioned oracle-script family. Owner: `product-loopback`
   (PT-0004's contract file).
-- `charset` (2): doubled-ellipsis substitution artifacts in
-  `openspec/changes/product-loopback/evidence/p21b/02-suite.txt`. Owner:
-  `product-loopback` (PT-0004's evidence).
-- `manifest-join` (1): `test-suite-floor` declares `test_text_contract` and
-  `test_transport_contract` but does not wire them. Owner: the test-suite-floor
-  manifest's package (`product-loopback` tests).
-- `proof-gate` (134 proof failures at the diagnostic): 14 hash-drift, 1
+- `charset` (2) [measured, command `DEVGATE_ROOT=$PWD/.devgate bash
+  scripts/run-aiggp-gates.sh`, revision
+  6bbbc2069692524be5ea3b1d35224c8547cb56ef]: doubled-ellipsis substitution
+  artifacts in `openspec/changes/product-loopback/evidence/p21b/02-suite.txt`.
+  Owner: `product-loopback` (PT-0004's evidence).
+- `manifest-join` (1) [measured, command `DEVGATE_ROOT=$PWD/.devgate bash
+  scripts/run-aiggp-gates.sh`, revision
+  6bbbc2069692524be5ea3b1d35224c8547cb56ef]: `test-suite-floor` declares
+  `test_text_contract` and `test_transport_contract` but does not wire them.
+  Owner: the test-suite-floor manifest's package (`product-loopback` tests).
+- `proof-gate` (134 proof failures at the diagnostic) [measured, command
+  `DEVGATE_ROOT=$PWD/.devgate bash scripts/run-aiggp-gates.sh`, revision
+  6bbbc2069692524be5ea3b1d35224c8547cb56ef]: 14 hash-drift, 1
   no-acceptance, 4 not-in-ledger (including
   `accelerated-inference/product-accelerator-18`), 115 unproven. [inspected]
   The gate rebuilds `.guardrails/openspec-proof-ledger.json` with `--build`
@@ -88,12 +121,54 @@ failures.
 ## What this means for the PT-0026 window
 
 The pre-push rule runs both gates and their red rows are results, recorded
-here. None of the rows under "Other red gates" is introduced by this window
-(fleet deltas against the `8794ab9` baseline are empty except the toolchain
-artifact), none is retried into green, and no gate is weakened.
+here. No row is retried into green and no gate is weakened, but the earlier
+"none of the rows is introduced by this window" form is retired: it holds for
+the gate status set and fails for two row contents, both measured below.
+
+The status set is unchanged [measured, command
+`DEVGATE_ROOT=$PWD/.devgate bash scripts/run-aiggp-gates.sh`, revisions
+8794ab9765a98970b70bdcf553b9883649c7778b and
+c0c88094a10b4f38c577908ebaf624531c52ac41]: 23 OK, 7 FAIL, 2 NOT_RUN at both
+revisions, the same seven red gates, secret-scan with 2 findings at the
+baseline (`pack-M-13.json:22` and `src/packed_decoder.rs:210`, the second now
+dispositioned), charset 2, manifest-join 1 and the same completion-audit
+counts. The `rust-warnings` row is red in both of these unwrapped runs and
+green only in the wrapped baseline run, a pinned-toolchain difference on its
+clippy pair [inferred].
+
+Two row contents moved, and both are this window's:
+
+- `proof-gate` [measured, its `openspec-proof` gate in the same two runs]:
+  147/265 proven at both revisions, no-acceptance (1), not-in-ledger (4) and
+  unproven (115) unchanged, hash-drift up from 14 to 25 and hard failures from
+  134 to 145, and the same 25/145 at the window head
+  b064a26614319c8e887bedb8642eb905072a11d3 [measured, same command]. The
+  eleven new drift rows are this window's: commit 1639fe5
+  renamed `src/qwen36_tokenizer.rs` to `src/qwen_tokenizer.rs` and edited the
+  sources those markers bind (`src/local_chat_api.rs`, `src/qwen36_generate.rs`,
+  `src/lib.rs`, `src/chat_template.rs`), drifting
+  `local-chat-api/qwen36-local-chat-api-01`, `-02` and `-04`,
+  `local-chat-stream/qwen36-local-chat-stream-01`,
+  `qwen36-chat-generation/qwen36-chat-continuation-01`,
+  `qwen36-chat/qwen36-packed-text-chat-02`,
+  `qwen36-generation/qwen36-greedy-generation-01`,
+  `qwen36-vocab/qwen36-vocabulary-head-01`,
+  `request-lifecycle/product-loopback-01`,
+  `standard-sdk-interop/qwen36-standard-sdk-interop-01` and
+  `text-contract/product-loopback-04`. They clear only through the reviewed
+  `--build` the `proof-gate` row above describes; this window does not clear
+  them and does not rebuild the ledger.
+- `rust-warnings` [measured, the same two runs]: two diagnostics at both
+  revisions, both `clippy::needless_range_loop`
+  (`src/strata_native_index/gqa.rs:148`, `src/local_chat_api/admission.rs:547`,
+  neither file touched by this window), and two more at the head only,
+  `rustdoc::private_intra_doc_links` at `src/qwen_tokenizer.rs:7` and `:8` in
+  the renamed file this window added. The toolchain reading above covers the
+  clippy pair; it does not cover the rustdoc pair, which is this window's.
 
 PT-0026's own requirement is not green, and it is recorded that way rather
-than argued away. At c0c8809 the audit command named above lists
+than argued away. At c0c88094a10b4f38c577908ebaf624531c52ac41 the audit
+command named above lists
 `product-accelerator-18` in `TEST-MISSING` — "the requirement has scenarios but
 names no verification" — because its closure row in
 `openspec/changes/product-accelerator/specs/accelerated-inference/spec.md`
@@ -102,5 +177,8 @@ carries a prose `NOT_RUN` verification cell. The named tests exist
 cell to them is the fix carried in this same window; until it lands, the row
 is the honest state. That rebinding discharges no other row: the audit's
 other 17 `TEST-MISSING` and 9 `EVIDENCE-ONLY` rows over the package's
-requirements are their own requirements' debt. PT-0026's evidence is
+requirements [measured, command
+`python3 -B .devgate/scripts/implementation_audit.py --report --json`,
+revision c0c88094a10b4f38c577908ebaf624531c52ac41] are their own
+requirements' debt. PT-0026's evidence is
 `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.
