@@ -1,0 +1,37 @@
+# Raw run transcript (sanitized) — 84ff196897101467c9f895f8e1ee893cd01cbea9 (attributed; the log carries no revision line, gap G2)
+
+Sanitization note, 2026-12-30: this is the unedited stdout/stderr of the run
+named below, re-emitted with personal and machine-identifying path components
+replaced. Nothing else changed: every test name, `PREFILL_*` row, exit line,
+timing and count below is byte-identical to the session log it came from, so a
+quote taken from it matches the log exactly.
+
+Categories replaced (literals are not re-listed here):
+
+- session workspace path -> `[checkout]`
+- per-run build checkout under a home directory -> `[checkout]`
+- absolute model artifact path -> `[artifact]`
+- toolchain home and Cargo target directory -> `[toolchain]`, `[build-dir]`
+  (these appear only in run commands, never in a transcript body)
+- host name / ssh target -> `[device-cell]` (commands only)
+- IP address: none occurred anywhere in the retained output
+
+Applied in this transcript: none (the log printed no path)
+
+No host name, user name, serial, private address or toolchain-home path
+remains in the body; those that the run command carried are listed only in
+`MANIFEST.md`, already sanitized. Provenance: the command, the revision and
+the sha256 of this file are in `MANIFEST.md`.
+
+--- begin transcript (84ff196897101467c9f895f8e1ee893cd01cbea9) ---
+
+
+running 1 test
+test session_reuse_and_order_leave_each_path_unchanged has been running for over 60 seconds
+PREFILL_REUSE outcome=pass runs_per_path=4
+test session_reuse_and_order_leave_each_path_unchanged ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 143.89s
+
+
+--- end transcript (84ff196897101467c9f895f8e1ee893cd01cbea9) ---

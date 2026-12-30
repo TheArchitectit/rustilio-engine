@@ -1,0 +1,43 @@
+# Raw run transcript (sanitized) — 46ba189f01f4c6b78dfb97083d98019da6e9090a (attributed; the log carries no header, gap G1)
+
+Sanitization note, 2026-12-30: this is the unedited stdout/stderr of the run
+named below, re-emitted with personal and machine-identifying path components
+replaced. Nothing else changed: every test name, `PREFILL_*` row, exit line,
+timing and count below is byte-identical to the session log it came from, so a
+quote taken from it matches the log exactly.
+
+Categories replaced (literals are not re-listed here):
+
+- session workspace path -> `[checkout]`
+- per-run build checkout under a home directory -> `[checkout]`
+- absolute model artifact path -> `[artifact]`
+- toolchain home and Cargo target directory -> `[toolchain]`, `[build-dir]`
+  (these appear only in run commands, never in a transcript body)
+- host name / ssh target -> `[device-cell]` (commands only)
+- IP address: none occurred anywhere in the retained output
+
+Applied in this transcript: none (the log printed no path)
+
+No host name, user name, serial, private address or toolchain-home path
+remains in the body; those that the run command carried are listed only in
+`MANIFEST.md`, already sanitized. Provenance: the command, the revision and
+the sha256 of this file are in `MANIFEST.md`.
+
+--- begin transcript (46ba189f01f4c6b78dfb97083d98019da6e9090a) ---
+
+
+thread 'device_prefill_is_repeatable_within_each_path' (225378) panicked at tests/prefill_batched_parity.rs:235:29:
+reference path is not repeatable: parity failed at index 0: CPU 3.4204812, backend 3.4247596, tolerance 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test device_prefill_is_repeatable_within_each_path ... FAILED
+
+failures:
+
+failures:
+    device_prefill_is_repeatable_within_each_path
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 6.35s
+
+error: test failed, to rerun pass `--test prefill_batched_parity`
+
+--- end transcript (46ba189f01f4c6b78dfb97083d98019da6e9090a) ---

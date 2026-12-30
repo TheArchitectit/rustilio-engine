@@ -1,0 +1,113 @@
+# Raw run transcript (sanitized) — c0c88094a10b4f38c577908ebaf624531c52ac41 (attributed; the log carries no revision line, gap G2)
+
+Sanitization note, 2026-12-30: this is the unedited stdout/stderr of the run
+named below, re-emitted with personal and machine-identifying path components
+replaced. Nothing else changed: every test name, `PREFILL_*` row, exit line,
+timing and count below is byte-identical to the session log it came from, so a
+quote taken from it matches the log exactly.
+
+Categories replaced (literals are not re-listed here):
+
+- session workspace path -> `[checkout]`
+- per-run build checkout under a home directory -> `[checkout]`
+- absolute model artifact path -> `[artifact]`
+- toolchain home and Cargo target directory -> `[toolchain]`, `[build-dir]`
+  (these appear only in run commands, never in a transcript body)
+- host name / ssh target -> `[device-cell]` (commands only)
+- IP address: none occurred anywhere in the retained output
+
+Applied in this transcript: build checkout
+
+No host name, user name, serial, private address or toolchain-home path
+remains in the body; those that the run command carried are listed only in
+`MANIFEST.md`, already sanitized. Provenance: the command, the revision and
+the sha256 of this file are in `MANIFEST.md`.
+
+--- begin transcript (c0c88094a10b4f38c577908ebaf624531c52ac41) ---
+
+warning: associated items `parse` and `name` are never used
+  --> src/kv_cache/blocks.rs:24:19
+   |
+23 | impl KvType {
+   | ----------- associated items in this implementation
+24 |     pub(crate) fn parse(name: &str) -> Option<Self> {
+   |                   ^^^^^
+...
+36 |     pub(crate) fn name(self) -> &'static str {
+   |                   ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `TEXT_IDS` is never used
+  --> src/qwen_tokenizer.rs:24:18
+   |
+24 | pub(crate) const TEXT_IDS: std::ops::Range<u32> = 0..248044;
+   |                  ^^^^^^^^
+
+warning: `rustilio-engine` (lib) generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 0.04s
+     Running tests/prefill_batched_parity.rs (target/release/build/rustilio-engine/409b345b267373dc/out/prefill_batched_parity-409b345b267373dc)
+
+running 1 test
+PREFILL_PARITY_TILE backend=cuda prompt_tokens=1 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+PREFILL_PARITY_TILE backend=cuda prompt_tokens=8 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+PREFILL_PARITY_TILE backend=cuda prompt_tokens=9 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+PREFILL_PARITY_TILE backend=cuda prompt_tokens=10 greedy_tokens=16 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=TokenLimit
+PREFILL_PARITY_TILE backend=cuda prompt_tokens=512 greedy_tokens=6 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
+test batched_prefill_matches_at_tiles_and_tails has been running for over 60 seconds
+PREFILL_PARITY_TILE backend=cuda prompt_tokens=513 greedy_tokens=5 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
+PREFILL_PARITY_TILE backend=cuda prompt_tokens=514 greedy_tokens=4 max_abs=0.000e0 atol=1.0e-5 rtol=1.0e-5 stop=Eos
+PREFILL_PARITY_EXACT backend=cuda inexact_lengths=[]
+test batched_prefill_matches_at_tiles_and_tails ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 85.11s
+
+warning: associated items `parse` and `name` are never used
+  --> src/kv_cache/blocks.rs:24:19
+   |
+23 | impl KvType {
+   | ----------- associated items in this implementation
+24 |     pub(crate) fn parse(name: &str) -> Option<Self> {
+   |                   ^^^^^
+...
+36 |     pub(crate) fn name(self) -> &'static str {
+   |                   ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `TEXT_IDS` is never used
+  --> src/qwen_tokenizer.rs:24:18
+   |
+24 | pub(crate) const TEXT_IDS: std::ops::Range<u32> = 0..248044;
+   |                  ^^^^^^^^
+
+warning: `rustilio-engine` (lib) generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 0.08s
+     Running tests/prefill_batched_parity.rs (target/release/build/rustilio-engine/409b345b267373dc/out/prefill_batched_parity-409b345b267373dc)
+
+running 1 test
+test device_prefill_is_repeatable_within_each_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 6.74s
+
+   Compiling rustilio-engine v0.1.0 ([checkout])
+warning: constant `TEXT_IDS` is never used
+  --> src/qwen_tokenizer.rs:24:18
+   |
+24 | pub(crate) const TEXT_IDS: std::ops::Range<u32> = 0..248044;
+   |                  ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rustilio-engine` (lib test) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 8.62s
+     Running unittests src/lib.rs (target/release/build/rustilio-engine/09951b2d8f246aef/out/rustilio_engine-09951b2d8f246aef)
+
+running 2 tests
+test cuda::tests::packed_q6k_split_reduction_is_repeatable ... ok
+test cuda::tests::packed_q6k_rows_match_the_cpu_reference ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 78 filtered out; finished in 1.52s
+
+
+--- end transcript (c0c88094a10b4f38c577908ebaf624531c52ac41) ---

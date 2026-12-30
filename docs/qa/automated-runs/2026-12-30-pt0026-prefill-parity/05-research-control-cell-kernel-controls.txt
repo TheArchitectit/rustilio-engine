@@ -1,0 +1,49 @@
+# Raw run transcript (sanitized) — research-control-cell (no revision retained, gap G3)
+
+Sanitization note, 2026-12-30: this is the unedited stdout/stderr of the run
+named below, re-emitted with personal and machine-identifying path components
+replaced. Nothing else changed: every test name, `PREFILL_*` row, exit line,
+timing and count below is byte-identical to the session log it came from, so a
+quote taken from it matches the log exactly.
+
+Categories replaced (literals are not re-listed here):
+
+- session workspace path -> `[checkout]`
+- per-run build checkout under a home directory -> `[checkout]`
+- absolute model artifact path -> `[artifact]`
+- toolchain home and Cargo target directory -> `[toolchain]`, `[build-dir]`
+  (these appear only in run commands, never in a transcript body)
+- host name / ssh target -> `[device-cell]` (commands only)
+- IP address: none occurred anywhere in the retained output
+
+Applied in this transcript: session workspace
+
+No host name, user name, serial, private address or toolchain-home path
+remains in the body; those that the run command carried are listed only in
+`MANIFEST.md`, already sanitized. Provenance: the command, the revision and
+the sha256 of this file are in `MANIFEST.md`.
+
+--- begin transcript (research-control-cell) ---
+
+   Compiling gemm-common v0.19.0
+   Compiling float8 v0.7.0
+   Compiling tokenizers v0.23.2
+   Compiling gemm-f32 v0.19.0
+   Compiling gemm-c64 v0.19.0
+   Compiling gemm-f64 v0.19.0
+   Compiling gemm-c32 v0.19.0
+   Compiling gemm-f16 v0.19.0
+   Compiling gemm v0.19.0
+   Compiling candle-core v0.11.1
+   Compiling rustilio-engine v0.1.0 ([checkout])
+    Finished `release` profile [optimized] target(s) in 30.58s
+     Running unittests src/lib.rs (target/release/deps/rustilio_engine-c806b1ab4e0c3ee1)
+
+running 2 tests
+test cuda::tests::packed_q6k_rows_match_the_cpu_reference ... ok
+test cuda::tests::packed_q6k_split_reduction_is_repeatable ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 78 filtered out; finished in 2.91s
+
+
+--- end transcript (research-control-cell) ---
