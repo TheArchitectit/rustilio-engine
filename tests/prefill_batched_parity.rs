@@ -324,6 +324,7 @@ fn tiles_and_tails(
     name: &str,
 ) {
     let open = || File::open(model).map_err(|e| rustilio_engine::Error::Backend(e.to_string()));
+    let mut inexact: Vec<usize> = Vec::new();
     for len in [1usize, 8, 9, 10, 512, 513, 514] {
         let prompt: Vec<u32> = (0..len).map(|i| PROMPT[i % PROMPT.len()]).collect();
         let prepared =
@@ -345,6 +346,12 @@ fn tiles_and_tails(
             .unwrap_or_else(|e| {
                 panic!("backend={name} len={len}: logits exceed the declared tolerance: {e}")
             });
+        // Exactness probe (review 2026-12-30): the printed max_abs is rounded
+        // to three decimals, so cross-path equality is also checked at zero
+        // tolerance and reported separately from the declared gate.
+        if check_parity(&reference_logits, &batched_logits, 0.0, 0.0).is_err() {
+            inexact.push(len);
+        }
 
         let mut reference_next = reference_logits;
         let mut batched_next = batched_logits;
@@ -375,4 +382,9 @@ fn tiles_and_tails(
             "PREFILL_PARITY_TILE backend={name} prompt_tokens={len} greedy_tokens={produced} max_abs={max_delta:.3e} atol={ATOL:.1e} rtol={RTOL:.1e} stop={reference_stop}"
         );
     }
+    eprintln!("PREFILL_PARITY_EXACT backend={name} inexact_lengths={inexact:?}");
+    assert!(
+        inexact.is_empty(),
+        "backend={name}: cross-path logits differ at zero tolerance at lengths {inexact:?}"
+    );
 }
