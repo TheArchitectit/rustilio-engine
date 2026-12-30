@@ -113,6 +113,7 @@ while its spec also carries -01..-03 outside the per-requirement ledger rows.
 | qwen36-local-chat-api-05 | local-chat-api | SL-0024 | Context-bounded request and response budgets; executed by PT-0025 |
 | qwen36-local-chat-api-06 | local-chat-api | SL-0024 | Responsive control routes during inference; executed by PT-0025 |
 | product-accelerator-18 | product-accelerator | SL-0025 | Batched prefill for the served dense graph; executed by PT-0026 |
+| product-accelerator-19 | product-accelerator | SL-0026 | Batched-prefill device kernels: full-tile Q6_K reads, pooled CUDA scratch and deterministic on-device Q8_K quantization; executed by PT-0027 |
 
 ## Coverage check
 
