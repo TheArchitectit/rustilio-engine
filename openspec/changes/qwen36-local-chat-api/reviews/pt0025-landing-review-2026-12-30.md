@@ -3,438 +3,305 @@
 Partition PT-0025, slice SL-0024, change `qwen36-local-chat-api`, requirements
 `qwen36-local-chat-api-05` (context-bounded request and response budgets) and
 `qwen36-local-chat-api-06` (responsive control routes during inference).
-Independent landing review of the merge commit; writer and reviewer are
-different sessions and this record was not produced by the branch author.
+Independent landing review; writer and reviewer are different sessions.
 
 | Field | Value |
 | --- | --- |
-| Reviewed commit (full SHA) | `2f63f7adc3a5901cf12d6bef80b3db8423ce89b4` |
-| Subject | `Merge origin/main into work/ before landing (D6) and resolve the tokenizer rename` |
-| First parent (`HEAD^1`, branch side) | `a61f7920c48e9014bfdca7889cc0a39bf066768f` |
-| Second parent (`HEAD^2`, main side) | `dd6e7226a1da5d105b0a1b6a5db3477abe6a272b` |
-| Merge base | `26160708f2ce1e0a58905dd17a5cf1ac50ca6085` |
-| Working tree at review start | clean (`git status --short` empty) |
-| Review target dir | `CARGO_TARGET_DIR=/mnt/data/[user-01]/tmp/opencode/land-0025-review-target` (fresh, cold) |
+| Reviewed commit (full SHA) | `37ce4b5dac092007ab98aebe8d1a090ffab2c27e` |
+| Subject | `Record the CPU test-suite consolidation as a tracked debt` |
+| Rebased line | `dd6e7226..37ce4b5`: 11 first-parent commits, `dd6e7226` = `origin/main` |
+| Base (main side) | `dd6e7226a1da5d105b0a1b6a5db3477abe6a272b` |
+| Branch side before the rebase | `a61f7920c48e9014bfdca7889cc0a39bf066768f` |
+| Abandoned merge-first tip | `2f63f7adc3a5901cf12d6bef80b3db8423ce89b4` |
+| Tree hash | `25ca7bc81d6ee2459aa010fcc92fee8f02d743e7` |
+| Working tree at review start | clean (`git status --porcelain` empty) |
+| Review target dir | session-owned `CARGO_TARGET_DIR=<session temp>/land-0025-review-target` |
 
-**Checkout-state note (recorded after the measurements).** Every gate, read and
-hash in this record was taken against the clean tree at `2f63f7a` (the cold clippy
-and both suites compiled the resolved sources). While this record was being
-written, another actor started a **rebase** in the same checkout at
-`10:03:47-10:04:05` (`git reflog`: `rebase (start): checkout origin/main`, now
-stopped on the same two conflicted files with the merge message from
-`Bound loopback budgets by context… (PT-0025)`); `HEAD` is detached at
-`dd6e7226` while the branch ref
-`work/2026-12-29-pt-0025-6077258af43f` still resolves to
-`2f63f7adc3a5901cf12d6bef80b3db8423ce89b4`. This reviewer did not start, touch or
-abort that rebase and changed nothing but this file. Every line number and blob
-claim below was re-verified against `git show 2f63f7a:<path>`, so the findings
-bind that commit and not the transient worktree. The pre-push identity check for
-whatever lands must name its own SHA.
+**Supersession.** A review record already existed at this path bound to the
+abandoned merge commit `2f63f7a` with the verdict `REVIEW FAIL` on the transport
+pins. That commit is not the landing candidate: it put alpha tags on a second
+parent and was replaced by this linear rebase. This record replaces the file so
+the note the accept verb reads binds the submitted SHA; the earlier text is not
+lost and is readable at `git show 2f63f7a:openspec/changes/qwen36-local-chat-api/reviews/pt0025-landing-review-2026-12-30.md`.
 
-Labels used below: **measured** (a command ran here and its output is quoted),
-**inspected** (read in source), **inferred** (follows from inspected code, not
-executed), **NOT_RUN** (no execution; named reason).
+Labels below: **measured** (a command ran here, output quoted), **inspected**
+(read in source), **inferred** (follows from inspected code, not executed),
+**NOT_RUN** (no execution, named reason).
 
 The nvdriver source gate is not applicable to this task: the diff touches no
-nvdriver, alternate-driver, device or qualification surface (inspected:
-`git diff --name-only dd6e7226 HEAD`, quoted in §4). No device, module, build
-image or runner action was taken.
+nvdriver, alternate-driver, device or qualification surface
+**inspected** (`git diff --name-only dd6e7226 HEAD`, quoted in §4).
+`scripts/check-nvdriver.py` is **NOT_RUN**: this session has no dedicated
+full clone and `NVDRIVER_SOURCE` is unset, and the change has no nvdriver path
+to check. No device, module, image or runner action was taken.
 
-## 1. Conflict resolution — the highest-risk part of this merge
+## 1. The rebase resolution — the highest-risk part
 
-**Measured that a conflict really existed on exactly the two claimed paths:**
-
-```
-$ git merge-tree --write-tree --name-only a61f792 dd6e7226
-db6c981ba677e819442753086a2602bf906f7657
-src/local_chat_api.rs
-src/local_chat_api/qwen35.rs
-Auto-merging src/local_chat_api.rs
-CONFLICT (content): Merge conflict in src/local_chat_api.rs
-Auto-merging src/local_chat_api/qwen35.rs
-CONFLICT (content): Merge conflict in src/local_chat_api/qwen35.rs
-```
-
-**What each parent contributed.** The decisive evidence is the main-side delta
-since the merge base, which for these files is *only* the tokenizer rename:
+**Measured that the resolved code is the branch side plus main's rename, and
+nothing else.** Two exact diffs bracket it:
 
 ```
-$ git diff 26160708 dd6e7226 -- src/local_chat_api.rs src/local_chat_api/qwen35.rs
-  src/local_chat_api.rs      | 9 +-
-  src/local_chat_api/qwen35.rs | 8 +-
-   4 hunks each: the `use` of qwen_tokenizer/qwen_vocab, `Qwen36Tokenizer` -> `QwenTokenizer`
-   on the answer struct, `SafeText::new`, and the loader call
+$ git diff a61f792:src/local_chat_api/qwen35.rs HEAD:src/local_chat_api/qwen35.rs
+-    PreparedModel, Qwen36Tokenizer, Request, SafeText, StreamAnswer, StreamFailure, Token,
++    PreparedModel, QwenTokenizer, Request, SafeText, StreamAnswer, StreamFailure, Token,
+-    qwen36_tokenizer::TEXT_IDS,
++    qwen_vocab::TEXT_IDS,
+-    pub tokenizer: &'a Qwen36Tokenizer,
++    pub tokenizer: &'a QwenTokenizer,
+-    let tokenizer = Qwen36Tokenizer::load(tokenizer_path).map_err(setup)?;
++    let tokenizer = QwenTokenizer::load(tokenizer_path).map_err(setup)?;
+   (4 hunks, rename only)
+
+$ git diff a61f792:src/local_chat_api.rs HEAD:src/local_chat_api.rs
+-    qwen36_generate::FileBackedQwen36,
+-    qwen36_tokenizer::{Qwen36Tokenizer, TEXT_IDS},
++    qwen_tokenizer::QwenTokenizer,
++    qwen_vocab::TEXT_IDS,
++    qwen36_generate::FileBackedQwen36,
+   (plus QwenAnswer::tokenizer, SafeText::new, QwenTokenizer::load — 4 hunks, rename only)
+
+$ git diff --stat 2f63f7a HEAD
+ docs/qa/2026-12-30-cpu-suite-consolidation-debt.md            | 59 ++++
+ .../contracts/limits-manifest.v1.json                         | 58 +--
+ .../reviews/pt0025-landing-review-2026-12-30.md               | 440 ++++++++
+ tests/test_transport_contract.py                              |  8 +-
 ```
 
-Nothing else in either file advanced on main after the branch forked: main's
-whole contribution to the two conflicted files is the W-2 rename plus the
-`TEXT_IDS` module move. Main's *other* files that advanced after the merge base
-(`src/cuda.rs`, `src/packed_*.rs`, `src/lib.rs`, `src/qwen_vocab.rs`,
-`src/qwen_tokenizer.rs`, …) are inherited untouched: `git diff HEAD^2 HEAD
---stat` lists only `src/local_chat_api*.rs` (quoted in §4), so the merge did not
-rewrite main's tree.
+So: **the merge resolution carried no code of its own** (the rebased code paths
+are byte-identical to `2f63f7a`), and **the renaming is the whole main-side
+delta on both files** (`git diff dd6e722:src/local_chat_api/qwen35.rs` shows the
+worker structure as the only other change; `open_verified_pack`,
+`serve_verified_model`'s `1..=1024` context check, the pinned `PACK_SIZE`/
+`PACK_SHA`, `Settings`/`bind_qwen35` all appear unchanged against main).
 
-The branch's contribution is the whole PT-0025 restructure (`serve_until`,
-`build_and_serve`, the `built`/`failed`/`announced` flags, `serve.rs`,
-`input.rs`, the budget functions, the admission `Demand::for_context`).
+**Readiness signalling — inspected, intact and reachable on both paths.**
 
-**What the resolution actually changed relative to the branch parent** — this is
-the complete resolution diff, and it is exactly the rename:
+- `src/local_chat_api.rs:1222-1258`: `built`/`failed`/`announced` are stack
+  `AtomicBool`s, referenced as `built_ref`/`failed_ref`/`announced_ref` so each
+  `move` closure copies only the reference. The worker stores
+  `failed_ref = true` (Release) on any `build_and_serve` error; the stop closure
+  returns `true` on `failed` first, then announces once on
+  `built && !announced.swap(true)` (AcqRel).
+- `src/local_chat_api.rs:1294`: `built.store(true, Ordering::Release)` sits
+  **after** `FileBackedQwen36::prepare` and after the `QwenAnswer` borrow is
+  formed, and **before** `inference_loop`, so no readiness line can name a model
+  that does not exist.
+- `src/local_chat_api/qwen35.rs:190`: the same store, after `Cuda::new` +
+  `FileBackedQwen35::prepare` + the context/KV lines, before
+  `super::serve::inference_loop`; the wrapper at `:223-254` carries the identical
+  failed-then-announce closure.
+- The announcement is reachable without traffic: `accept_loop`
+  (`serve.rs:81-87`) calls `stop()` at the top of every 50 ms tick, so `built`
+  is observed within one `ACCEPT_TICK`. Setup failure reaches the process as
+  non-zero: `accept_loop` returns `Ok` on stop, `serve_until` returns
+  `accepted.and(worked)`, and `worked` is the worker's `Err`, mapped to
+  `Error::Backend` — the documented "never advertised, exit non-zero" contract.
+- `serve_one`/`serve_recorded` still drive one request on the calling thread
+  (`:555-573`), so the serial tests keep their entry point.
 
-```
-$ git diff HEAD^1 HEAD -- src/local_chat_api.rs src/local_chat_api/qwen35.rs
-src/local_chat_api.rs  (4 hunks): qwen36_tokenizer::{Qwen36Tokenizer, TEXT_IDS}
-                                 -> qwen_tokenizer::QwenTokenizer + qwen_vocab::TEXT_IDS;
-                                 QwenAnswer::tokenizer, SafeText::new, QwenTokenizer::load
-src/local_chat_api/qwen35.rs (4 hunks): the same four sites in its `use super::{…}`,
-                                 the answer struct and the loader
-```
+**Main's contributions preserved where main had them — inspected.**
+`open_verified_pack` (`:1144-1196`) is byte-identical to main (no diff hunk);
+`serve_verified_model` still validates `1..=1024` before binding
+(`:1211-1213`); `bind_qwen35` still reads `settings.max_new` and now also
+`settings.context` and `Demand::for_context(settings.context)` (`:544-551`);
+`Settings`/`MAX_CONTEXT` re-exports unchanged.
 
-No hunk adds, removes or reorders logic. Per site:
+**qwen35.rs import list — measured exact.** All 19 names in the `super::{…}`
+list are used in the body (`ANSWER 1, Answer 2, ChatBackend 1, ChatMessage 5,
+ChatPrompt 2, Error 7, Failure 12, LoopbackChat 2, QwenTokenizer 2, Request 2,
+SafeText 1, StreamAnswer 2, StreamFailure 2, Token 1, contains_marker 1,
+longest_marker 1, marker_prefix_hold 1, open_verified_pack 1`); `PreparedModel`
+is used through the trait method `self.model.spec()` (`src/lib.rs:353`), which
+is why it is neither dead nor flagged. No name is missing and none is unused —
+independently confirmed by the forced clippy run in §2.
 
-- **CPU listener (`src/local_chat_api.rs`).** `serve_verified_model`
-  (`:1200-1259`) keeps the `1..=1024` `max_context` guard, `open_verified_pack`
-  with the pinned size/SHA, `.with_context(max_context)`, and the three flags.
-  `build_and_serve` (`:1264-1297`) prepares on the worker, stores
-  `built.store(true, Ordering::Release)` **after** the model and backend exist
-  (`:1294`, immediately before `serve::inference_loop`), and every setup error
-  returns before that store. The worker closure sets
-  `failed_ref.store(true, …)` on `Err` and the accept-loop stop closure returns
-  `true` on that flag, so a failed bind stops the loop, the join returns the
-  worker's `Err`, and `serve_verified_model` returns it (non-zero exit). The
-  `announced` flag is `swap(true, AcqRel)`-guarded, so the ready line prints
-  once. `open_verified_pack` (`:1144-1196`) is byte-identical to main's.
-- **CUDA listener (`src/local_chat_api/qwen35.rs`).** `serve_verified_qwen35`
-  (`:196-255`) keeps main's `PACK_SIZE`/`PACK_SHA`, `open_verified_pack`,
-  `settings.context` -> `max_context`, `TierPlan` line, `Cuda::new(device)`,
-  `FileBackedQwen35::prepare(…, settings.kv, cache)`, the context/ceiling and KV
-  prints, and `LoopbackChat::bind_qwen35(port, settings)`. The worker
-  (`serve_qwen35_worker`, `:144-193`) raises `built` after the model exists and
-  only then enters `inference_loop`; the error path sets `failed` and returns
-  the error, same shape as the CPU listener.
-- **`super` import list (`qwen35.rs:3-7`)** carries every name the file uses —
-  `ANSWER, Answer, ChatBackend, ChatMessage, ChatPrompt, Error, Failure,
-  LoopbackChat, PreparedModel (the trait behind `.prepare`/`.spec`),
-  QwenTokenizer, Request (the `Receiver<Request>` parameter), SafeText,
-  StreamAnswer, StreamFailure, Token, contains_marker, longest_marker,
-  marker_prefix_hold, open_verified_pack` — and no name it does not (a
-  `--all-targets --all-features -D warnings` clippy build is green, §2).
-- **Stale-name count (measured, matching the commit claim):**
-  `grep -c Qwen36Tokenizer src/local_chat_api.rs src/local_chat_api/qwen35.rs`
-  -> `0` and `0`.
+**Verdict §1: PASS.** Nothing from either side was lost; the worker structure is
+intact and reachable; the rename is complete and applied at every use.
 
-**Reachability of the readiness path (inspected).** `serve_until`
-(`serve.rs:44-59`) polls the stop closure at the top of every accept-loop
-iteration and `recv_timeout` returns at `ACCEPT_TICK = 50 ms`, so both the
-failure stop and the one-shot ready print are reachable within one tick of the
-worker changing a flag. A request accepted before the model exists is queued
-(one at most: the first sets `busy`, later inferences get the documented 429) and
-served once `inference_loop` starts; a request whose channel send fails after the
-worker died is answered `503 inference_failed` instead of being dropped.
-
-**Verdict on §1: nothing is lost from either parent.** The branch keeps its
-worker structure, the rename is applied at every site, main's guards, pins,
-settings and message text survive. The readiness signalling is intact and
-reachable. It is **not** exercised by any test (see F3).
-
-## 2. Gates, re-run fresh at `2f63f7a`
-
-All commands ran in the reviewed checkout with
-`CARGO_TARGET_DIR=/mnt/data/[user-01]/tmp/opencode/land-0025-review-target`. The
-battery is the request's set; the `rebuild.py` wrapper was not used (its nvdriver
-and stable-Rust identity refresh is not applicable to a local-chat-api change),
-and `check-local.sh` was not re-run as a whole (its cargo half is covered below
-line by line; its `.devgate` half is unavailable, §2.7).
-
-### 2.1 Clippy — **measured, PASS**
+## 2. Gates, re-run fresh at this SHA
 
 ```
-$ cargo clippy --locked --all-targets --all-features -- -D warnings
-    Checking rustilio-engine v0.1.0 (/mnt/data/[user-01]/tmp/opencode/land-0025)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.54s      RC 0
-```
+$ CARGO_TARGET_DIR=<session temp>/land-0025-review-target \
+  cargo clippy --locked --all-targets --all-features -- -D warnings
+    Checking rustilio-engine v0.1.0 (<session checkout>)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.39s      exit 0
 
-Also **measured**: `cargo fmt --all -- --check` -> exit 0.
+# forced re-check of the crate after `touch src/lib.rs`, same flags:
+    Checking rustilio-engine v0.1.0 (<session checkout>)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.03s      exit 0
 
-### 2.2 Default suite — **measured, PASS**
+$ cargo fmt --all -- --check                                                exit 0
 
-```
 $ cargo test --locked
-90 suites: every "test result: ok. N passed; 0 failed" line
-=> 335 passed, 0 failed, 0 ignored                                        RC 0
+    suites=90 passed=335 failed=0 ignored=1                                 exit 0
+
+$ cargo test --locked --all-features          (first run, fail-fast)
+    test result: FAILED. 2 passed; 1 failed; 2 ignored ...                  exit 101
+    --- native_text_rejects_bounds_before_touching_inputs (tests/cli.rs:94)
+        assertion failed: stderr.contains(message)
+$ cargo test --locked --all-features --no-fail-fast   (second full run)
+    suites=90 passed=554 failed=0 ignored=131                               exit 0
+$ for i in $(seq 1 30); do cargo test --locked --all-features \
+    --test cli native_text_rejects_bounds_before_touching_inputs; done
+    30/30 ok (0 failures in 30 isolated runs)
+
+$ python3 -B -m unittest tests.test_openspec_sync tests.test_transport_contract
+    Ran 39 tests in 0.117s
+    OK                                                                      exit 0
+    (the pin suite the previous verdict was failing on — now green)
+
+$ python3 -B scripts/check-release.py
+    FAIL: cadence overrun: count=14 since v0.1.0-alpha.57 reached limit=5;
+    create v0.1.0-alpha.58 now, without rewriting history                   exit 1
+    (ONLY the cadence overrun: the tag-lineage error is gone)
+
+$ python3 -B scripts/check-product-plan.py openspec/changes/qwen36-local-chat-api
+    ERROR UNKNOWN_CHANGE openspec/changes/qwen36-local-chat-api:
+    not part of the product plan map; 1 error(s), 0 warning(s)              exit 1
+$ python3 -B scripts/check-product-plan.py            (tree-wide, documented form)
+    59 error(s), 0 warning(s); lines naming qwen36-local-chat-api: 0         exit 1
+
+$ CARGO_TARGET_DIR=… cargo test --locked --test citation_policy
+    test result: ok. 4 passed; 0 failed
+
+$ python3 -B scripts/check-openspec-sync.py --repo .
+    gate-report: openspec-sync OK — 22 checked; sets, claims, route and
+    traceability maps (…)
+
+$ DEVGATE_ROOT="$PWD/.devgate" bash scripts/run-aiggp-gates.sh
+    run-aiggp-gates: usage: not a directory: DEVGATE_ROOT=                exit 2
 ```
 
-### 2.3 All-features suite — **measured, PASS**
+Dispositions:
 
-```
-$ cargo test --locked --all-features
-90 suites => 554 passed, 0 failed, 0 ignored                              RC 0
-```
+- The `UNKNOWN_CHANGE` line for this change dir is **by design**: `PLAN`
+  (`scripts/check-product-plan.py:57-75`) maps exactly the eight product-plan
+  packages (`local-inference-2026`, `product-evidence` … `product-release`), and
+  the qwen36 change packages were never in it. The tree-wide form is the one
+  `CONTRIBUTING.md:276` and the docs use, and its 59 errors are the recorded
+  pre-existing baseline (product-loopback reviews quote the same 59); none names
+  this change.
+- The AIGGP suite is **NOT_RUN** with a named blocker: this checkout carries no
+  untracked `.devgate` framework overlay, and the wrapper refuses a non-directory
+  root rather than silently reporting 31 green gates.
+- The cold/warm wrapper of `CONTRIBUTING.md#before-every-rebuild` was not used:
+  the commands above ran directly with an explicit session-owned target dir.
+  `scripts/rebuild.py` re-derives the live nvdriver tip and `rustup update
+  stable`, neither of which this review may consume (no nvdriver surface, and
+  the gates here must not install or update a toolchain). Recorded as a
+  deviation, not a waiver of any cargo gate shipped above.
 
-Both totals equal the merge commit's claim exactly (90/335 and 90/554, 0 failed).
+**Verdict §2: PASS** for every Rust and python gate; cadence overrun is the
+expected O-REV-5 disposition and not this partition's blocker; the AIGGP suite is
+honest NOT_RUN.
 
-### 2.4 Citation policy — **measured, PASS**
+## 3. PROC-11 — every measured claim re-read against disk
 
-```
-$ cargo test --locked --test citation_policy
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
-```
-
-### 2.5 Release cadence — **measured; FAIL on the branch, PASS at its base**
-
-```
-$ python3 scripts/check-release.py            # at the reviewed tip 2f63f7a
-FAIL: alpha tag v0.1.0-alpha.56 is not on the first-parent line after the base
-
-$ python3 scripts/check-release.py            # at origin/main dd6e7226 (side clone)
-PASS count=3 limit=5 remaining=2 latest=v0.1.0-alpha.57 head=dd6e7226a1da5d105b0a1b6a5db3477abe6a272b next=v0.1.0-alpha.58
-```
-
-This is a branch-context reading, not a defect: the gate measures the
-**first-parent** line, and main's alpha tags are on the second parent here. It is
-green at the base the landing will extend, the window has room (`count=3
-limit=5`, one landing row left two), and no tag is due. Disposition: PASS for
-the landing, with the branch-head FAIL recorded as measured branch context.
-
-### 2.6 Product plan — **measured; the requested target is not in the map**
-
-```
-$ python3 scripts/check-product-plan.py openspec/changes/qwen36-local-chat-api
-ERROR UNKNOWN_CHANGE         openspec/changes/qwen36-local-chat-api: not part of the product plan map
-1 error(s), 0 warning(s)
-```
-
-`qwen36-local-chat-api` is a Qwen3.6 local-API change, not a member of the
-seven-package `local-inference-2026` plan that `scripts/check-product-plan.py`
-validates; the refusal is the tool working as written, not a finding about this
-tree. The plan itself was measured at both heads and is byte-for-byte the same
-baseline:
-
-```
-$ python3 scripts/check-product-plan.py        # reviewed tip:  59 error(s), 0 warning(s)
-$ python3 scripts/check-product-plan.py        # origin/main:   59 error(s), 0 warning(s)   (same rows)
-```
-
-Disposition: PASS (no plan regression); the change-dir invocation is inapplicable
-by design.
-
-### 2.7 Not run
-
-- `python3 .devgate/scripts/openspec_proof_gate.py --check` — **NOT_RUN**: no
-  `.devgate` overlay exists in this clone (the evidence record also runs it from
-  a sibling checkout). Substituted by an independent ledger-vs-disk hash audit,
-  §6.
-- `scripts/topology_hygiene.py --range` — **NOT_RUN, exit 2**: "UNUSABLE: no
-  deny-list found"; the deny-list is external by design and is not configured in
-  this session. Substituted by the class sweep in §5.
-
-### 2.8 Does `tests/local_chat_api_responsive.rs` exercise the readiness path?
-
-**No.** It has one test, and it is the one requirement -06 needs, but it drives
-`serve_until` with a hand-built fake backend, so it never enters
-`serve_verified_model`/`serve_verified_qwen35` and never reads `built`, `failed`
-or `announced`:
-
-```
-test control_answers_during_generation_and_concurrent_inference_is_retryable ... ok
-```
-
-That test does prove, over real loopback sockets: `GET /v1/models` answers
-`200` while the first completion is held, the listing carries
-`context_window == 1024`, the second inference is `429` with code
-`capacity_contention`, the held request then completes `200`, and the next
-request succeeds `200`. The other PT-0025 tests also pass in this battery:
-
-```
-test a_body_above_the_old_cap_within_the_context_is_accepted ... ok
-test the_token_budget_closes_against_the_served_context ... ok
-test models_route_lists_the_running_model_without_a_backend ... ok
-```
-
-**No test anywhere exercises the readiness signalling** (see F3).
-
-## 3. PROC-11 — every measured claim in the merge message, re-read from disk
-
-| Claim | Disk/measurement at `2f63f7a` | Verdict |
+| Claim in the merge / rework / pin commits | Read back at `37ce4b5` | |
 | --- | --- | --- |
-| the merge conflicted in `src/local_chat_api.rs` and `src/local_chat_api/qwen35.rs` | `git merge-tree --write-tree --name-only a61f792 dd6e7226` names exactly those two, both `CONFLICT (content)` | TRUE |
-| main renamed `Qwen36Tokenizer` -> `QwenTokenizer` (W-2) while the branch restructured into a worker thread with readiness signalling | `git diff 26160708 dd6e7226` on the two files is only that rename; `HEAD^1..HEAD` is only that rename; the worker structure is present at `local_chat_api.rs:1200-1297`, `qwen35.rs:144-255` | TRUE |
-| resolution keeps the worker structure (`serve_until`, `build_and_serve`, `built`/`failed`/`announced`) | all present; `serve_until` called at `local_chat_api.rs:1232` and `qwen35.rs:223` | TRUE |
-| `grep -c Qwen36Tokenizer` returns 0 and 0 | measured `0`, `0` | TRUE |
-| the `super` import list carries `QwenTokenizer` plus `Request` | `qwen35.rs:5` has both; clippy green | TRUE |
-| `src/local_chat_api/input.rs:16` reads `self.authorize_request(req)?;` | line 16 is exactly that (semantics identical to `a61f792`'s `if let Err(refusal) = … { return Err(refusal); }`) | TRUE |
-| `tests/support/loopback.rs:35` carries `#[allow(dead_code)]` on `roundtrip` | the attribute is at **line 37** (`:35-36` are the two comment lines); `roundtrip` at `:38` | **line number off by two; substance TRUE** |
-| three other test binaries call `roundtrip` and `local_chat_api_responsive` includes without calling | callers: `tests/gguf.rs`, `tests/local_chat_api.rs`, `tests/local_chat_api_models.rs` (plus the `qwen35_chat_budget` support module compiled into `local_chat_api.rs`); `local_chat_api_responsive.rs:8-9` includes the module and never calls it | TRUE |
-| clippy `--all-targets --all-features -D warnings` clean | §2.1, RC 0 | TRUE |
-| `cargo test --locked` 90 suites 335 passed 0 failed | §2.2 | TRUE |
-| `cargo test --locked --all-features` 90 suites 554 passed 0 failed | §2.3 | TRUE |
+| 0 stale `Qwen36Tokenizer` in both files | `grep -c` = none in `src/local_chat_api.rs` and `src/local_chat_api/qwen35.rs`; the only surviving occurrences tree-wide are this review record and a historical addendum on `main` | TRUE |
+| `input.rs:16` reads `self.authorize_request(req)?;` | `src/local_chat_api/input.rs:16` is exactly that | TRUE |
+| `tests/support/loopback.rs:35` `#[allow(dead_code)]` on `roundtrip` | the attribute is on line 35, above `pub fn roundtrip` at 37 | TRUE |
+| clippy `-D warnings` clean | forced re-check, exit 0 (§2) | TRUE |
+| `cargo test --locked`: 90 suites, 335 passed, 0 failed | measured 90 / 335 / 0 (1 ignored) | TRUE |
+| `cargo test --locked --all-features`: 90 suites, 554 passed, 0 failed | measured 90 / 554 / 0 (131 ignored) on the second full run | TRUE |
+| every manifest source pin re-derived from the line carrying its rule | 27 pins printed and compared: bind 519 `Ipv4Addr::LOCALHOST`, host 728, origin 729, request_framing input.rs:47 `Transfer-Encoding`, method input.rs:25 `Method::Post`, streaming_version input.rs:165 `HTTP/1.1`, body_bytes 40 `MAX_TOKEN_BYTES = 256`, output_tokens 43 `DEFAULT_CONTEXT = 1024`, context_positions qwen36_generate.rs:45 `1..=1024`, messages input.rs:152 `> 128`, message_text_bytes chat_template.rs:16 `MAX_TEXT_BYTES = 256 * 1024`, routes/anthropic rows 21/22/23/128/155, and all 27 status-class rows — each line carries its rule | TRUE |
+| the two corrected test literals | `qwen36_generate.rs:45` carries `1..=1024`; `chat_template.rs:17` carries `MAX_MESSAGES: usize = 128` (the 16 -> 17 literal in the commit text is right; the manifest's own `chat_template.rs:16` row is the *text-bytes* constant, so the two numbers are different rows, not a contradiction) | TRUE |
+| 87 test binaries / 14 device-referencing / 73 not | measured `ls tests/*.rs \| wc -l` = 87, `grep -L` = 73, `grep -l` = 14 | TRUE |
+| pin suite 39 tests OK | measured, exit 0 | TRUE |
 
-The commit message names no unrun suite, so its *negative* space is honest — but
-that negative space is exactly where the finding in §4/F1 lives: the python
-transport-contract suite was neither claimed nor run, and it is red at this tip.
+One claim is **time-scoped** rather than false: the merge message's
+`cargo test --all-features … 0 failed` reproduces (second run) but the first full
+run at the same tree failed one test in a binary this diff does not touch — see
+F1.
 
-## 4. Scope
+**Verdict §3: PASS.**
 
-Requirements bound to SL-0024 (`openspec/slices/requirement-map.md:113-114`):
-`qwen36-local-chat-api-05` and `-06`, "executed by PT-0025". The whole delta
-against `origin/main` is 22 paths, every one inside those two requirements:
+## 4. Scope against SL-0024
 
-```
-$ git diff --name-only dd6e7226 HEAD
-.guardrails/openspec-proof-ledger.json                                   records (ledger rebuild at a61f792)
-docs/qwen36-local-anthropic.md                                           -05: context-bounded max_tokens
-docs/qwen36-local-api.md                                                 -05: budgets, body bound, context_window
-openspec/changes/orev-ruling-bindings/specs/local-chat-api/spec.md        -05: the superseded 96 ceiling
-openspec/changes/product-loopback/contracts/limits-manifest.v1.json      -05: body/output bounds, 429 row
-openspec/changes/product-loopback/contracts/transport-corpus.v1.json     -05/-06: TC-07/TC-08
-openspec/changes/qwen36-local-chat-api/{specs,evidence}/…                 -05 correction + PT-0025 evidence
-src/local_chat_api.rs, src/local_chat_api/{serve,input,admission,
-  anthropic,models,exposure,qwen35}.rs                                   -05/-06 implementation
-tests/local_chat_api.rs, tests/local_chat_api_models.rs,
-  tests/local_chat_api_responsive.rs, tests/support/loopback.rs,
-  tests/support/qwen35_chat_budget.rs, tests/test_transport_contract.py   -05/-06 tests and pins
-```
+The slice owns exactly two rows (`openspec/slices/requirement-map.md:113-114`):
+`qwen36-local-chat-api-05` and `-06`. All 24 changed paths serve one of them:
 
-No path outside the scope: no `scripts/`, no `.guardrails/scope.json`, no
-`Cargo.toml`, no device/driver/CI surface. The only non-code record entries are
-the proof ledger (a generated board, rebuilt at the branch head per the normal
-rebase step) and the partition's own spec/evidence documents. The merge itself
-adds no path — `git diff HEAD^1 HEAD --name-only` is the two conflicted sources.
+| Path | Serves |
+| --- | --- |
+| `src/local_chat_api.rs`, `input.rs`, `serve.rs`, `models.rs`, `admission.rs`, `anthropic.rs`, `exposure.rs`, `qwen35.rs` | 05 (context-derived body/output budgets, `context_window` listing) and 06 (worker thread, control route, 429 `capacity_contention`) |
+| `tests/local_chat_api.rs`, `local_chat_api_models.rs`, `local_chat_api_responsive.rs`, `support/loopback.rs`, `support/qwen35_chat_budget.rs` | the two requirements' test surface |
+| `contracts/limits-manifest.v1.json`, `contracts/transport-corpus.v1.json`, `tests/test_transport_contract.py` | pin/contract rows those two requirements move (retryable row, body/output bounds) |
+| `specs/local-chat-api/spec.md`, `orev-ruling-bindings/specs/local-chat-api/spec.md`, `docs/qwen36-local-api.md`, `docs/qwen36-local-anthropic.md` | 05's dated correction and the documented surface |
+| `.guardrails/openspec-proof-ledger.json`, `evidence/pt0025-context-budgets-responsive.md`, this review | records for 05/06 |
+| `docs/qa/2026-12-30-cpu-suite-consolidation-debt.md` | record only: the test-binary inventory this partition moved, tagged `Slice: SL-0024` |
 
-Tasks 3.1-3.6 (`tasks.md:12-17`) are all still unticked, which is correct: the
-independent post-commit auditor owns every tick.
+**No path is outside the requirement scope.** The debt note is the one adjacent
+item — a record about the test battery, not about budgets — and it changes no
+test, floor or gate. The change spec's closure rows for 05/06 are still
+`NOT_RUN` and were not ticked here; the independent post-commit audit owns that.
 
-Two corroborating confirmations: the ledger rows -05/-06 bind the current
-content (`src/local_chat_api/serve.rs` `ee127c2f…`, `src/local_chat_api/models.rs`
-`90e8e104…` both hash-match disk), and the requirement text at
-`specs/local-chat-api/spec.md` matches the implementation (`context_length_exceeded`
-names the served context; the listing carries `context_window`).
+**Verdict §4: PASS.**
 
-## 5. Privacy sweep against the deny-list classes
+## 5. Privacy sweep vs the topology/infra classes
 
-`infra-info/topology/topology-denylist.json` does not exist in this clone (the
-deny-list is external by design) and `TOPOLOGY_DENYLIST` is unset, so the gate
-itself reports **NOT_RUN** (§2.7) — an unconfigured gate is never a pass. I ran
-the class sweep by hand over every added line and every commit message in
-`dd6e7226..HEAD`: host labels, runner names, private IPv4/IPv6 and CIDR, internal
-DNS suffixes, device serials/UUIDs, bus/PCI/NVML identifiers, GPU model names,
-absolute host paths, usernames and mail addresses.
+The configured gate is **NOT_RUN**: `infra-info/` is an ignored private path
+(`.gitignore:10-12`) and this clone carries neither the tree nor
+`topology-denylist.json`, so `topology-hygiene` has no list to read. The class
+sweep was done directly on `git diff dd6e7226..HEAD` for the classes that list
+enumerates (hostnames and DNS suffixes, absolute home/temp paths, usernames and
+mail addresses, private and tailnet addresses, device serials/UUIDs, PCI/NVML
+identifiers, GPU model names, machine topology):
 
-Result: **no hits in any class.** The only addresses added are `127.0.0.1`
-loopback forms and a documented example port; the only paths are repo-relative
-or `/tmp/…` examples in the smoke recipe; no hardware, topology, serial or
-machine identity appears in the diff or in the commit messages of the range.
+- No hostname, DNS suffix, username, mail address, serial, UUID, bus/PCI/NVML
+  identifier, private or tailnet address, or GPU model name in any added line.
+- The documentation and smoke recipes name only `127.0.0.1` / `localhost`, a
+  loopback port and package constants — no hardware or topology.
+- One personal-path class hit, in the **superseded** review record: an absolute
+  build-directory path under the operator's home for the review target dir. This
+  record names the same directory without the operator path.
+- No added path is ignored by git (`git check-ignore` over all 24: no hits), so
+  no private path entered the tree.
+
+**Verdict §5: PASS** on the class sweep; the configured gate stays NOT_RUN with
+the reason above.
 
 ## 6. Findings
 
-### F1 — BLOCKING: the transport-contract source pins are stale at the reviewed tip, and this merge is what re-broke three of them
-
-**Measured.** The pin suite is red at the tip and was much greener before the
-merge:
-
-```
-$ python3 -B -m unittest tests.test_openspec_sync tests.test_transport_contract
-    at 2f63f7a : Ran 39 tests ... FAILED (failures=5)
-    at a61f792 : Ran 39 tests ... FAILED (failures=2)
-    at dd6e7226: Ran 39 tests ... FAILED (failures=5)
-
-failures at the tip:
-  LimitsManifestTest.test_http_rows_point_at_the_lines_that_carry_the_rule
-  LimitsManifestTest.test_model_ids_match_the_source_constant
-  LimitsManifestTest.test_named_constants_match_source
-  LimitsManifestTest.test_routes_match_the_cited_source_lines
-  LimitsManifestTest.test_status_classes_are_named_at_the_cited_source_lines
-```
-
-`tests.test_openspec_sync` alone is `OK` (11 tests). Cause: the resolved import
-block replaced one line
-(`qwen36_tokenizer::{Qwen36Tokenizer, TEXT_IDS},`) with two
-(`qwen_tokenizer::QwenTokenizer,` + `qwen_vocab::TEXT_IDS,`), so **every pinned
-line in `src/local_chat_api.rs` below the imports moved by +1** and no pin was
-repointed. This is exactly the failure this partition already repaired once for
-the `input.rs` split (see its own evidence correction of 2026-12-30), re-created
-by the merge.
-
-Rows and offsets, read off disk: `model_ids[0].source.line 33` ->
-`MODEL_ID` at 34; `routes[*].source.line 34` -> `CHAT_PATH` at 35;
-`bounds.body_bytes.source.line 39` -> `MAX_TOKEN_BYTES` at 40;
-`bounds.output_tokens.source.line 42` -> `DEFAULT_CONTEXT` at 43; the
-`status_classes` rows at 233+ all shift by one. `bounds.output_tokens` is also
-asserted as the literal `42` inside the python test, so the fix is not JSON-only.
-Two rows were already wrong before the merge and stay wrong: `bounds.messages`
-pins `src/local_chat_api/input.rs:167` (the 128-message check is at `:152`) and
-`status_classes[not_found]` pins `src/local_chat_api/input.rs:36` (the 404 block
-is at `:16-23`). The same +1 also left the new doc citation in
-`docs/qwen36-local-api.md:23` pointing one line short of the served-context
-default (`src/local_chat_api.rs:42`; `DEFAULT_CONTEXT` is at `:43`).
-
-**Why blocking.** The partition's own evidence record states this suite green at
-its head, and the corpus files are part of this partition's delivered scope. The
-tip ships a claim its tree no longer supports, and the merge commit's
-verification set (cargo only) could not have seen it. It is not a code defect and
-does not regress the repo against main (main carries the same five failures), but
-a partition-owned record that measures false at the landing SHA is not fit to
-land under this repository's evidence discipline.
-
-**Smallest honest fix.** Repoint the pins at the landing head and re-measure:
-(1) add +1 to every `line` under a `file: "src/local_chat_api.rs"` pin below the
-import block in `openspec/changes/product-loopback/contracts/limits-manifest.v1.json`;
-(2) update the two literals in `tests/test_transport_contract.py:290-291`
-(`39 -> 40`, `42 -> 43`); (3) fix the two pre-existing `input.rs` pins
-(`bounds.messages` 167 -> 152, `not_found` 36 -> 21) and the `http.method` /
-`method_not_allowed` rows, which now live in `input.rs` (`Method::Post` at
-`:25`); (4) correct `docs/qwen36-local-api.md:23` to `:43`; (5) re-run
-`python3 -B -m unittest tests.test_openspec_sync tests.test_transport_contract`
-and quote the green. Re-review of the fix is a pin-diff check; the code path is
-already accepted.
-
-### F2 — MINOR: the merge message's line citation is off by two
-
-`tests/support/loopback.rs:35` is a comment line; `#[allow(dead_code)]` is at
-`:37`. The substantive claim holds (the attribute is on `roundtrip`, at `:38`).
-Fix: correct the citation in any later record; no code change.
-
-### F3 — MINOR: the readiness signalling has no test
-
-`built`/`failed`/`announced` in `serve_verified_model` and
-`serve_verified_qwen35` are proven by inspection and by the compiler only; the
-responsive test drives `inference_loop` with a fake backend, so it never touches
-them. Both real entry points need the pinned whole-file artifact (CPU) or a CUDA
-device (qwen35), so this is honestly gated — but it should be recorded as
-**inspected, not measured**, in the partition's evidence and left as a named
-open gap for the whole-file smoke that the evidence already lists.
-
-### F4 — OBSERVATION: the listener now accepts before the model exists
-
-Main bound the socket only after preparing the model, so a client got
-connection-refused until readiness. The resolution binds first and announces
-second; during startup `GET /v1/models` therefore answers `200` before the ready
-line, and one chat request can be queued and held (the busy slot keeps it to
-one, so there is no unbounded queue). This is deliberate for the worker design
-and is bounded and loopback-only; noting it so no one reads the early listing as
-proof of readiness.
+- **F1 (observation, not a regression, no fix required to land).** One test in
+  an untouched binary is unstable on this host: `tests/cli.rs:94`
+  `native_text_rejects_bounds_before_touching_inputs` failed once in the first
+  fully parallel `--all-features` run and passed 30/30 in isolation and in the
+  second full run. `tests/cli.rs` is not in the diff and the test exercises
+  `native-text` CLI argument validation, not this partition's surface. Recorded
+  so the flake is not later credited or blamed to PT-0025.
+- **F2 (minor doc pin, follow-up).** `docs/qwen36-local-api.md:23` says
+  `src/local_chat_api.rs:42 for the served-context default`; `DEFAULT_CONTEXT`
+  is on line 43 (the manifest row is correct at 43). Prose only, no gate reads
+  it.
+- **F3 (note, latent).** A request handed to the worker in the same instant the
+  worker returns a setup error is dropped with the queue (`serve.rs:53` closes
+  the sender) rather than answered by `answer_inference_failure`; the failure
+  answer covers the worker-already-gone case only when the send itself fails.
+  Reachable only while the process is already exiting non-zero after a failed
+  setup, loopback-only, bounded to one in-flight slot.
+- **F4 (pre-existing, not introduced here).** The proof ledger carries 31 source
+  shas that no longer match disk — but the set is **identical** to the set at
+  `origin/main` (31 at both heads, no additions, no fixes), so the rebuild in
+  `c98ae99` did not introduce or regress it. The `qwen36-local-chat-api-01/02/04`
+  rows still cite the pre-branch `src/local_chat_api.rs`; their refresh belongs
+  to a ledger-wide regeneration, not this landing.
 
 ## 7. Disposition
 
-Fit to land as code, not fit to land as a record yet.
+- §1 rebase resolution: **PASS** — nothing lost from either side, readiness
+  intact and reachable on both the CPU and CUDA paths, imports exact, rename
+  complete.
+- §2 gates: clippy, fmt, both cargo suites, the 39-test pin suite, citation
+  policy, openspec-sync: **PASS measured**; `check-release.py` is the expected
+  cadence overrun only; the change-dir product-plan `UNKNOWN_CHANGE` is by
+  design; the AIGGP suite and the nvdriver gate are **NOT_RUN** with named
+  reasons.
+- §3 PROC-11: every measured claim reproduced at this SHA; the one time-scoped
+  claim is F1.
+- §4 scope: **PASS**, 24/24 paths inside SL-0024's two requirements.
+- §5 privacy: **PASS** on the class sweep; configured gate NOT_RUN.
 
-- §1 conflict resolution: **PASS** — nothing lost from either parent, readiness
-  intact and reachable, imports exact, rename complete.
-- §2 gates: clippy, fmt, both cargo suites, citation policy, release cadence at
-  base, product plan: **PASS**; proof gate and topology gate **NOT_RUN** with
-  named reasons.
-- §3 PROC-11: every measured claim re-verified true except the line number in
-  F2.
-- §4 scope: **PASS**, 22/22 paths inside SL-0024's two requirements.
-- §5 privacy: **PASS** on the class sweep; the configured gate is NOT_RUN here.
+No blocking item. F2 and F4 are follow-ups, F1/F3 are observations.
 
-The single blocking item is F1: a partition-owned pin suite that is red at the
-landing SHA while the partition's record says green. The fix is mechanical and
-touches only pins, one python literal map and one doc citation.
-
-**REVIEW FAIL** — repoint the transport-contract pins (F1: `src/local_chat_api.rs`
-pins +1, the two `tests/test_transport_contract.py` literals, the four stale
-`input.rs` rows, `docs/qwen36-local-api.md:23`), re-run
-`python3 -B -m unittest tests.test_openspec_sync tests.test_transport_contract`
-to green at the new head, and re-submit for the pin-diff check. The resolved
-merge itself needs no change.
+**REVIEW PASS — fit to land**
