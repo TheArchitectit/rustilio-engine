@@ -16,7 +16,7 @@
 | PT-0012 | SL-0014 | P4.2 Row gathers and amplification | accepted | wizzense-pt0012-20261229 |  | 2026-12-29T19:39:24Z |  |
 | PT-0013 | SL-0014 | P4.2 Cancellation, spill and fallback | accepted | claude-lead |  | 2026-12-29T22:43:13Z |  |
 | PT-0014 | SL-0015 | P5.1a Approved qualification cell | accepted | claude-lead |  | 2026-12-29T02:27:14Z |  |
-| PT-0015 | SL-0016 | P5.1b Calibration parity and fit | in_review | claude-lead |  | 2026-12-30T20:06:06Z |  |
+| PT-0015 | SL-0016 | P5.1b Calibration parity and fit | accepted | claude-lead |  | 2026-12-30T20:08:11Z |  |
 | PT-0016 | SL-0017 | P5.2 Backend selection, parity and transfer | proposed |  |  |  |  |
 | PT-0017 | SL-0017 | P5.2 Split plan and rollback | proposed |  |  |  | PT-0016 |
 | PT-0018 | SL-0018 | P6.1 Release candidate assembly | proposed |  |  |  |  |
