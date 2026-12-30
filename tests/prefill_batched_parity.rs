@@ -241,3 +241,137 @@ fn device_prefill_is_repeatable_within_each_path() {
     check_parity(&c, &d, 0.0, 0.0)
         .unwrap_or_else(|e| panic!("batched path is not repeatable: {e}"));
 }
+
+/// TK-0126 first control: fresh and reused sessions on the same path in both
+/// orders. Two preparations of the same artifact (a fresh handle and a reused
+/// handle whose weights and cache are already warm) each run both paths first
+/// in one order and then the other. Every run of one path must be bitwise
+/// equal to every other run of that path, so any later cross-path difference
+/// is attributable to the paths and not to session reuse or run order.
+#[test]
+#[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
+fn session_reuse_and_order_leave_each_path_unchanged() {
+    let model = model_path();
+    let index = Index::inspect(Path::new(&model)).unwrap();
+    let open = || File::open(&model).map_err(|e| rustilio_engine::Error::Backend(e.to_string()));
+    let cpu = Cpu;
+    let mut reference_runs: Vec<Vec<f32>> = Vec::new();
+    let mut batched_runs: Vec<Vec<f32>> = Vec::new();
+    for _handle in 0..2 {
+        // The first handle is prepared cold; the second is the reused handle,
+        // prepared again over the same already-read artifact.
+        let prepared =
+            FileBackedQwen35::prepare(&index, &open, &cpu, 1024, KvType::Q4_0, quiet_cache())
+                .unwrap();
+        for order in ["reference-first", "batched-first"] {
+            let mut first = prepared.start_session().unwrap();
+            let mut second = prepared.start_session().unwrap();
+            if order == "reference-first" {
+                reference_runs.push(first.prefill_reference(&PROMPT).unwrap());
+                batched_runs.push(second.prefill_batched(&PROMPT).unwrap());
+            } else {
+                batched_runs.push(first.prefill_batched(&PROMPT).unwrap());
+                reference_runs.push(second.prefill_reference(&PROMPT).unwrap());
+            }
+        }
+    }
+    for (label, runs) in [("reference", &reference_runs), ("batched", &batched_runs)] {
+        for (n, run) in runs.iter().enumerate().skip(1) {
+            assert_eq!(
+                run, &runs[0],
+                "{label} run {n} differs bitwise from run 0: reuse or order changed the path"
+            );
+        }
+    }
+    eprintln!(
+        "PREFILL_REUSE outcome=pass runs_per_path={}",
+        reference_runs.len()
+    );
+}
+
+/// TK-0126 tile and tail coverage under the same declared gate as the pinned
+/// case: one prompt token (no prefix batch executes), the 8-wide batch tile
+/// and its 9/10 tails, and the PREFILL_CHUNK boundary at 512/513/514 where
+/// the last prompt token is scored separately through the head once.
+/// `RUSTILIO_Q35_BACKEND=cuda` selects the device backend when the `cuda`
+/// feature is built; the default is the CPU test oracle.
+#[test]
+#[ignore = "requires RUSTILIO_Q35_MODEL to name the pinned Q6_K artifact"]
+fn batched_prefill_matches_at_tiles_and_tails() {
+    let model = model_path();
+    let index = Index::inspect(Path::new(&model)).unwrap();
+    match std::env::var("RUSTILIO_Q35_BACKEND").as_deref() {
+        Ok("cpu") | Err(std::env::VarError::NotPresent) => {
+            tiles_and_tails(&Cpu, &index, &model, "cpu");
+        }
+        #[cfg(feature = "cuda")]
+        Ok("cuda") => {
+            use rustilio_engine::cuda::Cuda;
+            let gpu = Cuda::new(0).unwrap();
+            tiles_and_tails(&gpu, &index, &model, "cuda");
+        }
+        #[cfg(not(feature = "cuda"))]
+        Ok("cuda") => panic!("explicit CUDA request requires the cuda feature"),
+        _ => panic!("RUSTILIO_Q35_BACKEND must be cpu or cuda"),
+    }
+}
+
+fn tiles_and_tails(
+    backend: &dyn rustilio_engine::Backend,
+    index: &Index,
+    model: &Path,
+    name: &str,
+) {
+    let open = || File::open(model).map_err(|e| rustilio_engine::Error::Backend(e.to_string()));
+    for len in [1usize, 8, 9, 10, 512, 513, 514] {
+        let prompt: Vec<u32> = (0..len).map(|i| PROMPT[i % PROMPT.len()]).collect();
+        let prepared =
+            FileBackedQwen35::prepare(index, &open, backend, 1024, KvType::Q4_0, quiet_cache())
+                .unwrap();
+        let eos = prepared.spec().eos;
+        let mut reference = prepared.start_session().unwrap();
+        let mut batched = prepared.start_session().unwrap();
+        let reference_logits = reference.prefill_reference(&prompt).unwrap();
+        let batched_logits = batched.prefill_batched(&prompt).unwrap();
+        assert_eq!(
+            reference.positions(),
+            batched.positions(),
+            "backend={name} len={len}: layer position counts differ after prefill"
+        );
+        assert_eq!(batched_logits.len(), QWEN35_VOCAB as usize);
+        assert!(batched_logits.iter().all(|x| x.is_finite()));
+        let max_delta = check_parity(&reference_logits, &batched_logits, ATOL, RTOL)
+            .unwrap_or_else(|e| {
+                panic!("backend={name} len={len}: logits exceed the declared tolerance: {e}")
+            });
+
+        let mut reference_next = reference_logits;
+        let mut batched_next = batched_logits;
+        let mut produced = 0usize;
+        let mut reference_stop = "TokenLimit";
+        let mut batched_stop = "TokenLimit";
+        for _ in 0..DECODE_STEPS {
+            let a = greedy_id(&reference_next, QWEN35_VOCAB).unwrap();
+            let b = greedy_id(&batched_next, QWEN35_VOCAB).unwrap();
+            assert_eq!(
+                a, b,
+                "backend={name} len={len}: greedy tokens diverge at step {produced}"
+            );
+            if a == eos {
+                reference_stop = "Eos";
+                batched_stop = "Eos";
+                break;
+            }
+            produced += 1;
+            reference_next = reference.decode(a).unwrap();
+            batched_next = batched.decode(b).unwrap();
+        }
+        assert_eq!(
+            reference_stop, batched_stop,
+            "backend={name} len={len}: stop reasons differ"
+        );
+        eprintln!(
+            "PREFILL_PARITY_TILE backend={name} prompt_tokens={len} greedy_tokens={produced} max_abs={max_delta:.3e} atol={ATOL:.1e} rtol={RTOL:.1e} stop={reference_stop}"
+        );
+    }
+}
