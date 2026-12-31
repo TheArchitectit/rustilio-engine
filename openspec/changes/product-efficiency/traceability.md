@@ -15,4 +15,6 @@ Requirement names below are the exact `### Requirement:` headings in the capabil
 | Expert banks and row tables use separate placement and coalescing policies | P4.2a | 4.2a.9 | [PT-0012 row-gather evidence](evidence/pt0012-row-gathers.md), `src/residency/policy.rs` (`SplitPlacementPlan`, `SharedPolicyCache`), `tests/residency_policy.rs`: Qwen4 8/256, Flash-Next 10/512, DeepSeek 6/384 per-expert sub-tensor traces, policy-independence & shared-cache eviction counters | Real routed-model execution traffic NOT_RUN |
 | Cancellation and spill are visible and reversible | P4.2b | 4.2b.1–4.2b.3 | Mid-route cancel and release; post-admission overrun; two-session isolation | GPU spill not exercised; P5 qualification needed |
 
+| RAM and SSD tiers serve the resident path with measured locality | P4.2 | 9.1-9.5 | RAM/SSD demotion and promotion tests; counter reconciliation; served prepare/read evidence | Implementation on PT-0045; device and real-NVMe rows NOT_RUN |
+
 Open gaps carried forward: P3 must repeat its measurements per path once P4.1/P4.2 exist; P5 device qualification and P6 release are separately gated. No listed model is claimed complete, supported or fitting; header metadata only. The 2/5 engram-table partial set is a reject case. The alternate kernel driver is an independent HOLD and is not a dependency.

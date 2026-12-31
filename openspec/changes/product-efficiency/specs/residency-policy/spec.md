@@ -204,3 +204,29 @@ A tier plan SHALL report device bytes as known or unknown, never as a pinned zer
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-efficiency-13 | PARTIAL | registered follow-up; lands through PT-0031 | NOT_RUN until PT-0031's evidence is reviewed |
+
+### Requirement: RAM and SSD tiers serve the resident path with measured locality
+<!-- id: product-efficiency-14 -->
+The engine SHALL maintain a bounded RAM tier in front of an optional file-backed SSD tier, SHALL demote evicted ranges to SSD and promote them on re-read, and SHALL report per-tier bytes and events so a served run's locality is measured. The tiers SHALL preserve bytes exactly and SHALL NOT change model arithmetic or silently substitute a different placement.
+
+#### Scenario: Demotion and promotion preserve bytes
+- **WHEN** a RAM eviction writes a range to the SSD tier and a later read requests it
+- **THEN** the same bytes return from SSD, the promotion is counted, and the artifact is not read again
+
+#### Scenario: Tier counters reconcile
+- **WHEN** a run completes with both tiers active
+- **THEN** RAM hits and misses, demoted ranges and bytes, SSD hits and promoted ranges and bytes reconcile with the tier's own transfer counters
+
+#### Scenario: The served path uses the tiers
+- **WHEN** the CUDA listener prepares and serves with an SSD tier configured
+- **THEN** preparation and per-token reads pass through the tiered source and report per-tier counters without whole-table promotion
+
+#### Scenario: A lower-tier failure fails closed
+- **WHEN** the SSD path is unwritable or its ceiling is reached
+- **THEN** the range stays resident and the read fails with a named error, rather than dropping bytes or changing output
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-efficiency-14 | PARTIAL | registered follow-up; lands through PT-0045 | NOT_RUN until PT-0045's evidence is reviewed |

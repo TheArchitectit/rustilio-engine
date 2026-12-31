@@ -293,3 +293,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-release-09
 - **Owned tasks:** 6.1, 6.2, 6.3, 6.4
 - **Acceptance rows:** product-release-09 is proven by PT-0044's reviewed evidence: the loopback page and API show every setting and provenance, valid changes persist atomically and apply on restart, invalid or foreign requests change nothing, and explicit settings are not rewritten by auto tuning.
+
+## SL-0044 (P4.4) — package: product-efficiency
+
+- **Owned requirements:** product-efficiency-14
+- **Owned tasks:** 9.1, 9.2, 9.3, 9.4, 9.5
+- **Acceptance rows:** product-efficiency-14 is proven by PT-0045's reviewed evidence: exact demotion/promotion, reconciled per-tier counters, tiered preparation and per-token reads, fail-closed SSD behavior and parity with the tier on and off.

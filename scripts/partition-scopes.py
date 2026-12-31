@@ -62,12 +62,13 @@ GROUPS = [
     (41, 'Claim eligibility does not depend on other work', 2, {23:[1,2]}),
     (42, 'Served inference performance improves on the measured laptop cell', 3, {22:[1,2,3]}),
     (43, 'The loopback settings surface is complete, validated and persistent', 4, {9:[1,2,3,4]}),
+    (44, 'RAM and SSD tiers serve the resident path with measured locality', 5, {14:[1,2,3,4,5]}),
 ]
 
 # These historical task ranges were appended after TK-0095, not allocated
 # in package order. Never let setup's temporary numbering escape into Git.
-LATE_TASKS = {21: 103, 22: 108, 23: 113, 24: 118, 25: 124, 26: 129, 27: 132, 28: 135, 29: 138, 30: 140, 31: 142, 32: 144, 33: 149, 34: 151, 35: 154, 36: 156, 37: 158, 38: 161, 39: 164, 40: 169, 41: 171, 42: 173, 43: 176}
-SECTIONS = {21: '1', 22: '1', 23: '2', 24: '3', 25: '4', 26: '5', 27: '2', 28: 'P0.4a', 29: 'P0.4b', 30: 'P4.3', 31: 'P5.2d', 32: 'P5.3', 33: '3', 34: 'P0.5', 35: 'P0.6', 36: 'P0.7', 37: 'P0.8', 38: 'P6.2e', 39: 'P1.3', 40: 'P0.9', 41: 'P0.10', 42: 'P5.2e', 43: 'P6.2f'}
+LATE_TASKS = {21: 103, 22: 108, 23: 113, 24: 118, 25: 124, 26: 129, 27: 132, 28: 135, 29: 138, 30: 140, 31: 142, 32: 144, 33: 149, 34: 151, 35: 154, 36: 156, 37: 158, 38: 161, 39: 164, 40: 169, 41: 171, 42: 173, 43: 176, 44: 180}
+SECTIONS = {21: '1', 22: '1', 23: '2', 24: '3', 25: '4', 26: '5', 27: '2', 28: 'P0.4a', 29: 'P0.4b', 30: 'P4.3', 31: 'P5.2d', 32: 'P5.3', 33: '3', 34: 'P0.5', 35: 'P0.6', 36: 'P0.7', 37: 'P0.8', 38: 'P6.2e', 39: 'P1.3', 40: 'P0.9', 41: 'P0.10', 42: 'P5.2e', 43: 'P6.2f', 44: 'P4.4'}
 TARGETS = [('product-loopback', 'request-lifecycle', 'product-loopback-08', 'TK-0132'),
            ('qwen36-local-chat-api', 'local-chat-api', 'qwen36-local-chat-api-02', 'TK-0133')]
 
