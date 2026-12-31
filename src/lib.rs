@@ -14,7 +14,7 @@ compile_error!(
 );
 #[cfg(unix)]
 pub mod artifact;
-/// The `bienenelfe1` layout pin (research-only model; never ships).
+/// The `bienenelfe1` layout pin (Apache 2.0; research use under the end user's licence).
 #[cfg(feature = "gguf")]
 pub mod bienenelfe;
 pub mod dense_text;

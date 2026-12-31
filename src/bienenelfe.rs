@@ -9,8 +9,9 @@
 //! an unnormalized router, a 513-token sliding window on four of every five
 //! layers with full attention on the fifth, and a 128000-token vocabulary.
 //!
-//! The model this layout was read from is research-only. It informs adapter
-//! work and never ships.
+//! The model this layout was read from is Apache 2.0. This project is research,
+//! any internal use is for research, and all use of the model is subject to the
+//! end user's licence agreement with the model's creator.
 
 use crate::gguf::{Index, Kind, Metadata, TensorSpan};
 use crate::{Error, Result};
