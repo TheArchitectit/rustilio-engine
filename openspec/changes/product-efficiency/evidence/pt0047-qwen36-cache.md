@@ -31,9 +31,20 @@ measurement on the 35B artifact and not a P5 qualification.
 - `src/local_chat_api.rs` (two regions only): the MiniCPM5 and Qwen3.6 loopback
   answer paths now fill `ServedFacts.file_bytes`, `cache_hits` and
   `cache_misses` from `residency_stats().since(&before)` and nothing else.
-  Existing fields only; no field was added, removed or renamed.
+  Existing fields only; no field was added, removed or renamed. The facts
+  helper itself lives in `src/local_chat_api/served.rs`
+  (`served::request_facts`), so the listener file did not grow.
   `src/local_chat_api/minicpm5.rs` threads the cache into the CPU listener and
   counts preparation through the same handle.
+- The pinned MiniCPM5 identity — `PACK_BYTES`, `PACK_SHA256`,
+  `REPOSITORY_COMMIT`, `Identity`, `Identity::measure`, `require_pinned` and
+  `verify_identity` — moved unchanged into the new `src/minicpm5_identity.rs`
+  (77 lines, `// spec: product-efficiency-16`) because the graph module was
+  already over its ceiling. `minicpm5_graph` re-exports every moved name, so
+  `minicpm5_graph::Identity`, `minicpm5_graph::PACK_BYTES` and
+  `minicpm5_graph::verify_identity` keep working for the tests and the
+  listener. It is a move, not a rewrite: the pin and the refusal are the same
+  bytes.
 - `tests/gguf.rs`'s synthetic Qwen3.6 rows pass `RangeCache::new(0, 1)`: a zero
   budget stores nothing, so no read-ahead can reach past the tile a row asked
   for and the fault-injection row still counts exactly one denied final head
@@ -92,15 +103,18 @@ semantics as a negative result kept in the test.
   test cell; owner: PT-0047 lead, next measured window.
 - **Real MiniCPM5 pack through the cached graph: NOT_RUN.** It needs the pinned
   9,115,883,936-byte publisher pack; owner: PT-0047 lead.
-- **Per-request cumulative residency line: NOT_RUN.** The served row now carries
-  the RAM-tier delta, but the Qwen3.6 listener does not yet print the
-  cumulative `CacheStats::line()` after a request the way the Qwen3.8 listener
-  does. The call site is ready at `src/local_chat_api.rs:226` and `:254` (right
-  after the `facts:` line in `complete` and `stream`): one inserted statement,
-  `println!("{}", self.model.residency_stats().line());`. It is left out because
-  that file is at its size ceiling (see below) and because the sibling lane owns
-  the extended per-request helper. Owner: the lead, to patch once both lanes
-  land.
+- **Per-request cumulative residency line: wired, with the id reported as
+  unknown.** `src/local_chat_api/served.rs` now exports
+  `report_request_cache(stats: &CacheStats, req: &str)` (gated by
+  `served_recording()`) and `request_facts(delta: &CacheStats, req: &str)`,
+  which prints the request's own cache row and returns the three served facts.
+  Both Qwen3.6 answer paths and the MiniCPM5 path call `request_facts` with
+  `req = "-"`, the format's unknown: a `ChatBackend` does not see the request
+  id, and inventing one would print a row the client harness cannot join.
+  Reconcile at merge with the sibling's version of the same name; the call
+  sites are `src/local_chat_api.rs:213` and `:240`. A joinable row needs the
+  real id at `src/local_chat_api.rs:839`, inside `report_served`, which this
+  partition does not own.
 - **SSD configuration for a non-CUDA listener: NOT_RUN.** `ssd_path` and
   `ssd_bytes` live in the CUDA-only settings module, so the Qwen3.6 and
   MiniCPM5 CPU listeners can attach no SSD tier by configuration today; the
@@ -111,14 +125,13 @@ semantics as a negative result kept in the test.
   surfaces.
 - **File size.** `src/qwen36_generate.rs` is 294 lines (under the soft 300) and
   `tests/qwen36_tiered_reads.rs` is 281 lines (under the 600 test ceiling).
-  `src/minicpm5_graph.rs` was already 686 lines before this change and is 731
-  after it (+45: the cache field, the source opener, the second constructor and
-  its docs), so it stays over the 500 hard line. `src/local_chat_api.rs` is
-  1,412 lines against its 1,400 ceiling (+14: the 11-line `cache_facts` helper
-  plus one import and the two `since` call sites). Moving `cache_facts` beside
-  `ServedFacts` in `src/local_chat_api/served.rs` once the sibling's additive
-  change lands removes 11 of those lines. Both overages are reported, not
-  hidden.
+  `src/local_chat_api.rs` is 1,398 lines, the same length it had before this
+  partition and under its 1,400 override: the facts helper moved to
+  `served.rs` instead of growing the listener. `src/minicpm5_graph.rs` is 673
+  lines, 13 fewer than the 686 it carried before this partition and well under
+  its 700 override, because the identity block moved to
+  `src/minicpm5_identity.rs`. `src/local_chat_api/served.rs` is 335 lines
+  (under the 500 hard limit) after the two additive helpers.
 - **Reads outside the tier.** Identity and verified-pack hashing still stream
   the whole artifact outside the cache (`verify_bytes`) and MiniCPM5 identity
   does the same; that is the pre-existing verified-read contract, not a model

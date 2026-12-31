@@ -74,15 +74,11 @@ impl MiniCpm5Answer<'_, '_, '_> {
         Ok(text)
     }
 
-    /// This request's RAM-tier delta, read from the graph's shared counters.
+    /// This request's RAM-tier delta and its own cache row, from the graph's
+    /// shared counters. The backend sees no request id, so the row it prints
+    /// carries `-` and the listener's PROFILE row keeps the join key.
     fn facts(&self, before: &CacheStats) -> super::served::ServedFacts {
-        let delta = self.model.residency_stats().since(before);
-        super::served::ServedFacts {
-            file_bytes: delta.bytes_read,
-            cache_hits: delta.hits,
-            cache_misses: delta.misses,
-            ..super::served::ServedFacts::default()
-        }
+        super::served::request_facts(&self.model.residency_stats().since(before), "-")
     }
 }
 

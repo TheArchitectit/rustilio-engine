@@ -6,7 +6,6 @@ use crate::{
     qwen_tokenizer::QwenTokenizer,
     qwen_vocab::TEXT_IDS,
     qwen36_generate::FileBackedQwen36,
-    residency::CacheStats,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -168,17 +167,6 @@ where
     }
 }
 
-/// The RAM-tier share of one request, from the delta the shared cache counters
-/// give between the pre-request and post-request snapshots.
-fn cache_facts(delta: &CacheStats) -> served::ServedFacts {
-    served::ServedFacts {
-        file_bytes: delta.bytes_read,
-        cache_hits: delta.hits,
-        cache_misses: delta.misses,
-        ..served::ServedFacts::default()
-    }
-}
-
 impl<F, R> ChatBackend for QwenAnswer<'_, '_, F>
 where
     F: Fn() -> crate::Result<R>,
@@ -189,8 +177,7 @@ where
     }
 
     fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
-        let prompt = self.prompt(messages)?;
-        let before = self.model.residency_stats();
+        let (prompt, before) = (self.prompt(messages)?, self.model.residency_stats());
         let output = self
             .model
             .generate_chat_prompt(self.tokenizer, &prompt, max_new)
@@ -223,7 +210,7 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: output.generation.tokens.len(),
             stop: output.generation.stop,
-            facts: cache_facts(&self.model.residency_stats().since(&before)),
+            facts: served::request_facts(&self.model.residency_stats().since(&before), "-"),
         })
     }
 
@@ -233,8 +220,7 @@ where
         max_new: usize,
         emit: &mut dyn FnMut(&str) -> io::Result<()>,
     ) -> Result<StreamAnswer, StreamFailure> {
-        let prompt = self.prompt(messages)?;
-        let before = self.model.residency_stats();
+        let (prompt, before) = (self.prompt(messages)?, self.model.residency_stats());
         let mut tokens = Vec::with_capacity(max_new);
         let mut text = SafeText::new(self.tokenizer);
         let generation =
@@ -251,7 +237,7 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
-            facts: cache_facts(&self.model.residency_stats().since(&before)),
+            facts: served::request_facts(&self.model.residency_stats().since(&before), "-"),
         })
     }
 }

@@ -25,6 +25,7 @@
 
 use crate::local_chat_api::lifecycle::Timeline;
 use crate::metrics::{self, Counters};
+use crate::residency::CacheStats;
 use crate::{PrefillArm, SessionFacts, Stop};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -102,6 +103,33 @@ fn flag(value: Option<bool>) -> String {
 
 fn count(value: Option<u64>) -> String {
     value.map_or_else(|| "-".to_string(), |v| v.to_string())
+}
+
+/// The RAM-tier share of one request, in the served row's three cache keys: the
+/// delta between the pre-request and post-request cache snapshots.
+pub fn cache_facts(delta: &CacheStats) -> ServedFacts {
+    ServedFacts {
+        file_bytes: delta.bytes_read,
+        cache_hits: delta.hits,
+        cache_misses: delta.misses,
+        ..ServedFacts::default()
+    }
+}
+
+/// One request's own RAM/SSD row, printed only when the run records served rows.
+pub fn report_request_cache(stats: &CacheStats, req: &str) {
+    if served_recording() {
+        println!("{} req={req}", stats.line());
+    }
+}
+
+/// A backend's one call per request: print this request's cache row and return
+/// the facts the served row carries. A `ChatBackend` does not see the request
+/// id, so it passes `-` (the format's unknown, never a claimed key) and the
+/// listener re-emits the joinable PROFILE row with the real id.
+pub fn request_facts(delta: &CacheStats, req: &str) -> ServedFacts {
+    report_request_cache(delta, req);
+    cache_facts(delta)
 }
 
 impl ServedRequest<'_> {

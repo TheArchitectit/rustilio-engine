@@ -186,10 +186,12 @@ the same tiered cache as Qwen3.8: preparation and every session source are one
 RAM-tier delta as `file_bytes`, `cache_hits` and `cache_misses`. The new
 synthetic-source suite proves a first pass misses and counts every byte, a
 second pass is served from RAM, and an attached SSD tier serves promotions
-(all-features suite 634 passing). Evidence:
+(all-features suite 634 passing). Each request now also prints its own cache
+row through `served::report_request_cache`, with the request id reported as
+unknown because a backend does not see it. Evidence:
 [record](openspec/changes/product-efficiency/evidence/pt0047-qwen36-cache.md).
-The per-request cumulative residency line and the non-CUDA SSD configuration
-are NOT_RUN with named owners; no device or qualification claim is made.
+The non-CUDA SSD configuration and the real-pack rows are NOT_RUN with named
+owners; no device or qualification claim is made.
 
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
