@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-31T00:36:07Z
+# DevGate release checksums — generated 2026-12-31T00:36:13Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
