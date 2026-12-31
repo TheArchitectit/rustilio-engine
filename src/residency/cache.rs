@@ -1,4 +1,4 @@
-// spec: product-efficiency-14
+// spec: product-efficiency-14, product-efficiency-17
 //! The bounded RAM range cache and its SSD read-through/demotion policy.
 use super::ssd::SsdTier;
 use super::stats::CacheStats;

@@ -1,4 +1,4 @@
-// spec: product-loopback-01, product-loopback-04
+// spec: product-loopback-01, product-loopback-04, product-efficiency-17
 //! Explicit-CUDA Qwen3.8 loopback chat; there is no CPU serving fallback.
 use super::{
     ANSWER, Answer, ChatBackend, ChatMessage, ChatPrompt, Error, Failure, LoopbackChat,

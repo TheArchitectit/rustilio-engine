@@ -113,13 +113,17 @@ impl CacheStats {
     /// subtractable counters, with the declared fill bound and the measured
     /// read-ahead last. `req` is the served row's join key.
     ///
+    /// Every counter `since` differences is carried, the four SSD physical
+    /// counters included: `ssd_spilled_bytes`, `ssd_reread_bytes`,
+    /// `ssd_spill_events` and `ssd_reread_events`.
+    ///
     /// The gauges are left out on purpose: `used_bytes` and `ssd_used_bytes`
     /// are occupancy at the snapshot, so their difference is not a transfer
     /// and would read as one. `window_bytes` is the declared bound this
     /// request's fills stayed inside, not a delta.
     pub fn request_line(&self, req: &str) -> String {
         format!(
-            "residency-request: scope=request req={req} hits={} misses={} hit_bytes={} miss_bytes={} bytes_read={} fills={} evictions={} ssd_hits={} ssd_hit_bytes={} demoted_ranges={} demoted_bytes={} promoted_ranges={} promoted_bytes={} discarded_ranges={} discarded_bytes={} window_bytes={} read_ahead_bytes={}",
+            "residency-request: scope=request req={req} hits={} misses={} hit_bytes={} miss_bytes={} bytes_read={} fills={} evictions={} ssd_hits={} ssd_hit_bytes={} demoted_ranges={} demoted_bytes={} promoted_ranges={} promoted_bytes={} discarded_ranges={} discarded_bytes={} ssd_spilled_bytes={} ssd_reread_bytes={} ssd_spill_events={} ssd_reread_events={} window_bytes={} read_ahead_bytes={}",
             self.hits,
             self.misses,
             self.hit_bytes,
@@ -135,6 +139,10 @@ impl CacheStats {
             self.promoted_bytes,
             self.discarded_ranges,
             self.discarded_bytes,
+            self.ssd_spilled_bytes,
+            self.ssd_reread_bytes,
+            self.ssd_spill_events,
+            self.ssd_reread_events,
             self.window_bytes,
             self.read_ahead_bytes
         )

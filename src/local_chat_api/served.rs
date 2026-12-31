@@ -1,4 +1,4 @@
-// spec: product-accelerator-18
+// spec: product-accelerator-18, product-efficiency-17
 //! The served-path row and the join key (design §4, §5).
 //!
 //! One line per admitted request, on the server's stdout, in the design's fixed
@@ -181,7 +181,13 @@ fn stop_name(stop: Option<Stop>) -> &'static str {
 /// Whether this run prints served rows: `RUSTILIO_PROFILE=1`, read once.
 pub fn served_recording() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var_os("RUSTILIO_PROFILE").is_some_and(|v| v == "1"))
+    *ENABLED.get_or_init(|| recording_enabled(std::env::var_os("RUSTILIO_PROFILE").as_deref()))
+}
+
+/// The switch itself, separated from the once-per-process environment read so a
+/// test can drive both positions without leaving environment state behind.
+fn recording_enabled(profile: Option<&std::ffi::OsStr>) -> bool {
+    profile.is_some_and(|v| v == "1")
 }
 
 /// Print the row for one admitted request. A refused or failed request that
@@ -203,15 +209,21 @@ pub fn emit(request: &ServedRequest<'_>) {
 /// this, so `req` is the PROFILE row's join key and an adapter that cannot see
 /// the request id passes `-`.
 pub fn report_request_cache(stats: &CacheStats, req: &str) {
-    if served_recording() {
-        println!("{}", stats.request_line(req));
+    if let Some(row) = request_cache_row(stats, req, served_recording()) {
+        println!("{row}");
     }
+}
+
+/// The helper's whole gate: the row exists exactly when recording is on.
+fn request_cache_row(stats: &CacheStats, req: &str, recording: bool) -> Option<String> {
+    recording.then(|| stats.request_line(req))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::local_chat_api::lifecycle::Lifecycle;
+    use std::ffi::OsStr;
 
     fn timeline() -> Timeline {
         let mut life = Lifecycle::new();
@@ -349,5 +361,47 @@ mod tests {
             "{row}"
         );
         assert!(!row.contains("residency: scope=cumulative"), "{row}");
+    }
+
+    /// The printing gate is real, not decorative: the helper has a row exactly
+    /// when recording is on and none when it is off, and the switch parses only
+    /// the one documented value. The environment is read once per process, so
+    /// both positions are driven through the predicate rather than by mutating
+    /// the environment under other tests.
+    #[test]
+    fn the_request_cache_row_prints_only_when_recording_is_on() {
+        let delta = CacheStats {
+            hits: 2,
+            window_bytes: 4096,
+            read_ahead_bytes: 3584,
+            ..CacheStats::default()
+        };
+        let on = request_cache_row(&delta, "chatcmpl-gated", true);
+        assert_eq!(
+            on.as_deref()
+                .map(|row| row
+                    .starts_with("residency-request: scope=request req=chatcmpl-gated hits=2")),
+            Some(true),
+            "{on:?}"
+        );
+        assert_eq!(
+            request_cache_row(&delta, "chatcmpl-gated", false),
+            None,
+            "the row is suppressed when recording is off"
+        );
+        assert!(recording_enabled(Some(OsStr::new("1"))));
+        for off in [
+            None,
+            Some(OsStr::new("")),
+            Some(OsStr::new("0")),
+            Some(OsStr::new("true")),
+        ] {
+            assert!(!recording_enabled(off), "{off:?} is not recording");
+        }
+        // The live gate is the predicate, read from this process's environment.
+        assert_eq!(
+            served_recording(),
+            recording_enabled(std::env::var_os("RUSTILIO_PROFILE").as_deref())
+        );
     }
 }

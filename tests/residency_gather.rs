@@ -1,4 +1,4 @@
-// spec: product-efficiency-07, product-efficiency-08, product-efficiency-09, product-efficiency-10, product-efficiency-11
+// spec: product-efficiency-07, product-efficiency-08, product-efficiency-09, product-efficiency-10, product-efficiency-11, product-efficiency-17
 //! Integration tests for PT-0012 checked row gathers, independent row reference
 //! parity, and logical-versus-physical IO amplification traces.
 

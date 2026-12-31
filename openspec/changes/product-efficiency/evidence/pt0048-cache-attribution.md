@@ -5,6 +5,15 @@ Recorded 2026-12-31 on the CPU-only test path. This record supports
 and bound result from the unit suite; it makes no device, driver, model-quality,
 real-NVMe or P5 claim.
 
+Recorded at the reviewed code revision
+`41f9480c8c2e54fb2dcdb1d1fd1f1cc95d015566` ("Report one request's cache delta
+and bound the read-ahead fill"). The review fixups that followed it are
+comment, format and test only: they extend `// spec:` bindings, append the four
+SSD physical counters to the request row (keys appended in the cumulative
+order, before `window_bytes`, pinned by the same exact-string test), add one
+gate test, and edit this record. No counter is recomputed, no bound moves and
+no existing row key is renamed, reordered or removed.
+
 ## Design (task 12.1)
 
 The cumulative row keeps every key it had. Its only addition, appended last, is
@@ -20,9 +29,13 @@ last. The exact format is pinned by
 `tests/cache_attribution.rs::the_request_row_reports_the_delta_in_a_stable_key_order`:
 
 ```
-residency-request: scope=request req=<join-key> hits= misses= hit_bytes= miss_bytes= bytes_read= fills= evictions= ssd_hits= ssd_hit_bytes= demoted_ranges= demoted_bytes= promoted_ranges= promoted_bytes= discarded_ranges= discarded_bytes= window_bytes= read_ahead_bytes=
+residency-request: scope=request req=<join-key> hits= misses= hit_bytes= miss_bytes= bytes_read= fills= evictions= ssd_hits= ssd_hit_bytes= demoted_ranges= demoted_bytes= promoted_ranges= promoted_bytes= discarded_ranges= discarded_bytes= ssd_spilled_bytes= ssd_reread_bytes= ssd_spill_events= ssd_reread_events= window_bytes= read_ahead_bytes=
 ```
 
+- Every counter `since` differences is carried, the four SSD physical counters
+  `ssd_spilled_bytes`, `ssd_reread_bytes`, `ssd_spill_events` and
+  `ssd_reread_events` included; they sit in the cumulative row's order, ahead of
+  the two trailing keys.
 - The gauges `used_bytes` and `ssd_used_bytes` are deliberately absent: they are
   occupancy at the snapshot, so their difference is not a transfer and would
   read as one. `window_bytes` is the declared bound the request's fills stayed
@@ -39,6 +52,13 @@ residency-request: scope=request req=<join-key> hits= misses= hit_bytes= miss_by
   (`RUSTILIO_PROFILE=1`) and by nothing else, so a fully warm request prints a
   row of hits rather than silence. An adapter that cannot see the server request
   id passes `-`; the Qwen3.8 path does exactly that today.
+
+  The gate is asserted, not only inspected: the switch is the pure predicate
+  `recording_enabled(Option<&OsStr>)` and the row is `request_cache_row(...,
+  recording)`, so `the_request_cache_row_prints_only_when_recording_is_on`
+  drives both positions without touching the environment — the row exists when
+  recording is on (`Some`), is absent when it is off (`None`), and only `"1"`
+  turns it on.
 - The Qwen3.8 adapter calls it once per request, beside the cumulative row, in
   `report_residency` (`src/local_chat_api/qwen35.rs:116-129`); `served_facts`
   keeps the three existing scalar keys `file_bytes`, `cache_hits` and
@@ -72,14 +92,21 @@ residency-request: scope=request req=<join-key> hits= misses= hit_bytes= miss_by
 
 ## Measured (task 12.2, 12.3)
 
-`cargo test --locked` on the CPU-only path: 375 passed, 0 failed.
-`cargo test --locked --all-features`: 634 passed, 0 failed, 138 ignored.
+`cargo test --locked` on the CPU-only path: 375 passed, 0 failed, 1 ignored.
+`cargo test --locked --all-features`: 635 passed, 0 failed, 138 ignored.
 `cargo fmt --all -- --check`: PASS.
 `cargo clippy --locked --all-targets --all-features -- -D warnings`: PASS.
 No GPU, CUDA library or downloaded model was used [measured].
 
-`tests/cache_attribution.rs` (new, 6 tests) plus one in-file test in
-`src/local_chat_api/served.rs` that pins the helper and its row:
+The counts above are measured at the fixup revision, after the review's fixes;
+at the reviewed revision `41f9480…` they were 375 / 634 / 138. The difference is
+the one added gate test, which lives in `src/local_chat_api/served.rs` and so
+counts in the `--all-features` suite only, beside the default suite's unchanged
+375 [measured].
+
+`tests/cache_attribution.rs` (new, 6 tests) plus two in-file tests in
+`src/local_chat_api/served.rs` — one that pins the helper's row, one that pins
+its gate:
 
 - `one_request_delta_reconciles_with_the_cumulative_counters` — a request of
   three reads against a 32-byte RAM budget and a 16-byte window with an SSD tier

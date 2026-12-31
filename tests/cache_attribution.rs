@@ -143,8 +143,9 @@ fn assert_reconciles(before: &CacheStats, after: &CacheStats, delta: &CacheStats
 }
 
 /// The request row is a published contract like the cumulative row: fixed
-/// order, the join key after the scope, and the declared bound plus the
-/// measured read-ahead last.
+/// order, the join key after the scope, every subtractable counter (the four
+/// SSD physical counters included), and the declared bound plus the measured
+/// read-ahead last.
 #[test]
 fn the_request_row_reports_the_delta_in_a_stable_key_order() {
     let delta = CacheStats {
@@ -175,7 +176,7 @@ fn the_request_row_reports_the_delta_in_a_stable_key_order() {
     };
     assert_eq!(
         delta.request_line("chatcmpl-probe"),
-        "residency-request: scope=request req=chatcmpl-probe hits=4 misses=5 hit_bytes=6 miss_bytes=7 bytes_read=10 fills=8 evictions=9 ssd_hits=11 ssd_hit_bytes=12 demoted_ranges=13 demoted_bytes=14 promoted_ranges=15 promoted_bytes=16 discarded_ranges=18 discarded_bytes=19 window_bytes=2 read_ahead_bytes=24"
+        "residency-request: scope=request req=chatcmpl-probe hits=4 misses=5 hit_bytes=6 miss_bytes=7 bytes_read=10 fills=8 evictions=9 ssd_hits=11 ssd_hit_bytes=12 demoted_ranges=13 demoted_bytes=14 promoted_ranges=15 promoted_bytes=16 discarded_ranges=18 discarded_bytes=19 ssd_spilled_bytes=20 ssd_reread_bytes=21 ssd_spill_events=22 ssd_reread_events=23 window_bytes=2 read_ahead_bytes=24"
     );
     // The gauges are not deltas and are not printed as if they were.
     let row = delta.request_line("chatcmpl-probe");
