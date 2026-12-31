@@ -295,3 +295,25 @@ A model record SHALL name the licence its files carry, keep a publisher's reques
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-evidence-21 | PARTIAL | registered follow-up; lands through PT-0038 | NOT_RUN until PT-0038's evidence is reviewed |
+
+### Requirement: Claims are short leases with a 24-hour stale threshold and an audited lead override
+<!-- id: product-evidence-22 -->
+A partition claim SHALL be a lease, not ownership. A claim with no activity for 24 hours SHALL be releasable by another session with a reason, and the lead SHALL be able to release a claim before that threshold only through an explicit override that records the reason in the ledger. Active delegated work sessions SHALL still block release, and no claim or override SHALL authorize device, model or driver work.
+
+#### Scenario: A stale claim returns to the pool
+- **WHEN** a claim has had no activity for 24 hours
+- **THEN** another session can release it with a reason, and the ledger records the release
+
+#### Scenario: The lead overrules an abandoned claim
+- **WHEN** the lead releases a claim before the threshold with the override and a reason
+- **THEN** the claim returns to proposed and the ledger records the override, the reason and the releasing agent
+
+#### Scenario: An active delegated session still blocks release
+- **WHEN** a claim has an active delegated work session
+- **THEN** release is refused until that session is closed, even with the override
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-22 | PARTIAL | registered follow-up; lands through PT-0041 | NOT_RUN until PT-0041's evidence is reviewed |

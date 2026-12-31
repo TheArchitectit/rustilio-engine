@@ -135,3 +135,4 @@ edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.
 | product-evidence-21 | gate-integrity | SL-0037 | Model licence records name the licence and the use decision; carried by PT-0038 |
 | product-release-08 | release-readiness | SL-0038 | The engine installs as a versioned binary with one managed service; carried by PT-0039 |
 | product-core-09 | graph-state | SL-0039 | The engine is split into a base crate and three leaf crates with no behavior change; carried by PT-0040 |
+| product-evidence-22 | gate-integrity | SL-0040 | Claims are short leases with a 24-hour stale threshold and an audited lead override; carried by PT-0041 |

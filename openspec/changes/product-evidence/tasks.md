@@ -58,3 +58,8 @@ The four checked rows below reproduce only the independent approvals at
 ## P0.8 — Licence and use decision records (row product-evidence-21)
 
 - [ ] 13.1 Correct every Bienenelfe licence statement to Apache 2.0 and record that this project is research, any internal use is for research, and all use of the model is subject to the end user's licence agreement with the model's creator.
+
+## P0.9 — Claim leases and lead override (row product-evidence-22)
+
+- [ ] 14.1 Set the stale-claim threshold to 24 hours and add an explicit lead override to release, with the override and reason recorded in the ledger; update the collaboration contract and tests.
+- [ ] 14.2 Prove stale release at 24 hours and override before 24 hours in the two-clone protocol suite, and record the PT-0016 override that clears the abandoned claude-lead claim.

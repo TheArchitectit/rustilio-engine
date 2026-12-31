@@ -269,3 +269,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-core-09
 - **Owned tasks:** 4.1, 4.2, 4.3, 4.4, 4.5
 - **Acceptance rows:** product-core-09 is proven by PT-0040's reviewed evidence: the same tests pass before and after the split, with no call site and no test changed; no device result is claimed.
+
+## SL-0040 (P0.9) — package: product-evidence
+
+- **Owned requirements:** product-evidence-22
+- **Owned tasks:** 14.1, 14.2
+- **Acceptance rows:** product-evidence-22 is proven by PT-0041's reviewed evidence: the two-clone protocol suite shows a 24-hour stale release and an audited lead override, and the PT-0016 override is recorded with its reason.
