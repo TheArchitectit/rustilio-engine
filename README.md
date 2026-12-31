@@ -415,11 +415,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.76
+## Latest alpha: v0.1.0-alpha.77
 
-Changed: The served cache now has a bounded file-backed SSD tier with exact demotion and promotion, reconciled logical and physical counters, and preparation reads in the same tier. The loopback settings surface and VRAM-resolved kernel tuning from the prior window remain in the tree.
+Changed: Records the PT-0045 SSD-tier review confirmation, registers the three cache partitions (per-tensor placement, tiered-cache coverage, per-request attribution), and lands per-request RAM/SSD cache attribution with a measured, bounded read-ahead fill beside the unchanged cumulative counters.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.76`; `cargo test --locked --all-features` passes 626 tests, Clippy passes with warnings denied, and the tier evidence is recorded in `openspec/changes/product-efficiency/evidence/pt0045-tiered-residency.md`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.77`; `cargo test --locked --all-features` passes 635 tests, Clippy passes with warnings denied, and the attribution evidence is recorded in `openspec/changes/product-efficiency/evidence/pt0048-cache-attribution.md`. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
 
 ## Release history
 
