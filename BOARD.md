@@ -35,3 +35,4 @@
 | SL-0031 | P5.2d | accepted |  |  |  |  |
 | SL-0032 | P5.3 | proposed |  |  |  |  |
 | SL-0033 | P6.6 | accepted |  |  |  |  |
+| SL-0034 | P0.5 | proposed |  |  |  |  |
