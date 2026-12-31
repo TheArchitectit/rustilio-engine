@@ -21,6 +21,17 @@ else
   exit 2
 fi
 
+# Gate coverage: every gate the runner can select has an entry, and a gate
+# that cannot run names its blocker and owner. A missing tooling checkout is
+# NOT_RUN (exit 2), never a pass.
+if [[ -f scripts/check-gate-coverage.py ]]; then
+  cov_rc=0
+  python3 -B scripts/check-gate-coverage.py || cov_rc=$?
+  if [[ $cov_rc -ne 0 && $cov_rc -ne 2 ]]; then
+    exit "$cov_rc"
+  fi
+fi
+
 if [[ -f scripts/check-openspec-sync.py ]]; then
   sync_rc=0
   python3 -B scripts/check-openspec-sync.py --repo . || sync_rc=$?

@@ -1,0 +1,49 @@
+# spec: product-evidence-19
+# Dependency rules for this repository. Checked with `cargo deny check`.
+#
+# The licence allow list is the set this dependency tree actually carries,
+# read from the lockfile. Copyleft licences are denied by being absent from
+# that list: a crate under a copyleft licence fails the licence check.
+# Every advisory in the ignore list states the dependency path that brings
+# it in and why it is accepted. The list is empty: no advisory is ignored.
+
+[graph]
+targets = ["x86_64-unknown-linux-gnu"]
+# The checks read the whole tree. Several crates, and the licence terms they
+# carry, are reached only through an optional feature; checking the default
+# feature set alone would miss them.
+all-features = true
+
+[output]
+feature-depth = 1
+
+[advisories]
+# A known vulnerability, an unsound crate or an unmaintained crate fails
+# the check at the tool's default level; no key is needed for it here.
+yanked = "warn"
+# Empty on purpose. Adding an entry is a reviewed change that names the
+# advisory, the path that brings it in, and the reason.
+ignore = []
+
+[licenses]
+confidence-threshold = 0.8
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "Unlicense",
+    "Unicode-3.0",
+    "ISC",
+    "Zlib",
+]
+
+# The licence expressions this tree carries are satisfied by the SPDX terms
+# above; `Unlicense/MIT` in one crate's manifest is read as the same terms.
+# No clarify entry is needed: every crate's expression is machine readable.
+
+[sources]
+unknown-registry = "warn"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-31T05:40:56Z
+# DevGate release checksums — generated 2026-12-31T05:58:58Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 94dfc0efca012731cabccdd179d71d3bb4ced6dc9f34f53320ba6addcf16652f  scripts/bienenelfe-layer-oracle.py
@@ -29,7 +29,7 @@ fb989bf886aa01157f0a333d4085ebeddae8bed1c281846d120fef404c2fa3fc  scripts/check-
 61591b2a0a1c14cf1aaff5c2e3e10c8b28d9fe1c927e646698c4bdabe2980066  scripts/check-inkling2-text-chat.sh
 c18b95d9ce644735583972ade96f85c39d1e425431cae27d9a75f4a25a3336aa  scripts/check-inkling2-text-output.sh
 59dc90858441f452833f006c6dd2f6251836f908b2698dce2809b6abe7fc4bd3  scripts/check-inkling2-tokenizer.sh
-40612c152fc1598b8b2d5e7ee59a76f7d28fc394e226a340cdb9a3d2c7acf7fc  scripts/check-local.sh
+804deed104c236c8b397a74726ca4b6b46c25eb544a615fba4f7cd478273aa0a  scripts/check-local.sh
 dba1789e492c94c650708e584bfde2f6aed6c4c9585b536092ad79f69ad348b3  scripts/check-nvdriver.py
 b9760d6e1790d07df1ccc917ca8e6ca52b98a1050aba4b972a5dc66604866e42  scripts/check-openspec-sync.py
 d9805d8af18259e82a47686d4da478e4468059261eb02e4c5d8fc56a3db45e52  scripts/check-product-plan.py
