@@ -221,6 +221,16 @@ backend does not see it. Evidence:
 The non-CUDA SSD configuration and the real-pack rows are NOT_RUN with named
 owners; no device or qualification claim is made.
 
+2026-12-31: the acceptance GPU battery now runs as a tracked procedure. On one
+designated GPU of the dev host, bare metal and supervised, the three integer
+fixtures match the CPU oracle through the CLI and through `check-cuda`, the two
+device-gated packed Q6_K tests pass, and the residency rows keep their format in
+the CUDA build. LQ-016, LQ-018 and every served device request stay NOT_RUN: no
+pinned open GGUF artifact is staged and a model-workload run is a different
+class. Evidence:
+[record](openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md).
+No qualification, model-parity, performance or support claim is made.
+
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
 ## Model goals
