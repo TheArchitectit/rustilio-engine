@@ -55,13 +55,45 @@ architecture in the upstream llama.cpp source (`src/models/bienenelfe1.cpp`):
 - Each sub-block is output, then its post-norm, then the add; the expert
   block reads the normalized sum of the attention residual.
 
-## NOT_RUN: reference comparison
+## The independent oracle
+
+`scripts/bienenelfe-layer-oracle.py` is the reference: stdlib-only Python
+that reads the raw GGUF, dequantizes each block layout, and computes one
+expert layer from first principles. No external engine is involved.
+
+One layer was scored through the engine and through the oracle on the same
+generated input. On its first run the oracle caught a real defect in itself:
+its Q5_0 high-bit ordering was wrong, so layer 6 (Q5_0) appeared to diverge
+while layer 0 (Q8_0) matched. Decoding one 22-byte block in both
+implementations showed the same values in a different order; the oracle's
+layout was corrected to the one the engine and GGML use.
+
+After the correction, on the CPU path:
+
+| Layer | Down-projection type | Largest difference | Relative |
+| --- | --- | --- | --- |
+| 0 | Q8_0 | 7.9e-9 | 5.5e-6 |
+| 6 | Q5_0 | 9.3e-9 | 5.9e-6 |
+
+## The device run (task 10.5, partial)
+
+On the single-GPU host, with the stock CUDA backend and no CPU fallback:
+
+| Layer | Down-projection type | Experts chosen | Output finite | Largest difference from the oracle | Relative |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Q8_0 | 155, 232, 293, 180, 153, 188 | yes | 7.9e-9 | 5.5e-6 |
+| 6 | Q5_0 | 250, 132, 196, 87, 295, 348 | yes | 9.3e-9 | 5.9e-6 |
+
+The device chose the same six experts as the CPU path for each layer and
+reproduced the oracle to the same precision as the CPU path. This covers the
+expert block only. It is one layer at a time, not the full graph.
+
+## NOT_RUN
 
 | Check | State | Blocker | Owner |
 | --- | --- | --- | --- |
-| Compare one prompt against an independent decoder | NOT_RUN | no reference engine for this architecture is built on either GPU host; the host's llama.cpp tree predates this model file | PT-0033 holder |
-| Run the layout on the device | NOT_RUN | the device path for this layout is not written | PT-0033 holder |
+| Attention block against a reference | NOT_RUN | no oracle written for the attention block | PT-0033 holder |
+| Full fifty-layer graph on the device | NOT_RUN | the attention block and the stack are not yet checked against a reference | PT-0033 holder |
 
-Everything above shows that the layer **runs** and that its rules match the
-reference's source. Nothing yet shows the output is **correct**: that needs
-the reference run. No speed, fit, quality or device claim is made.
+No speed, fit, quality or throughput claim is made. The timings above are
+single runs on one card and are not a measurement.
