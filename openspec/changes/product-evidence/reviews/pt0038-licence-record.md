@@ -27,13 +27,16 @@ in the claim ledger.
   `check-openspec-sync`: OK; checksums verify; `gen_floors`: 0 FAIL.
 - `cargo fmt --check` and `cargo clippy --locked --all-targets --all-features
   -- -D warnings`: exit 0.
-- `cargo test --locked`: 969 passed, 0 failed.
+- Submitter-recorded `cargo test --locked`: 969 passed, 0 failed (writer's gate log, not a reviewer run).
 - `check-release.py`: PASS at the reviewed tips.
 - AIGGP and `check-local` show the same standing baseline as the base: the
   secret-scan finding in `product-loopback` and the seven suite failures; no
   new red result is attributable to this record. `spec-state` is NOT_RUN.
 
-The nvdriver source gate was refreshed and verified at handoff; it names the
-source tree only and supports no claim about an installed or running module.
+The writer's nvdriver handoff gate passed:
+`PASS nvdriver master d05b9d6568613659ba3a583770bd31899fe95989 matches expected d05b9d6568613659ba3a583770bd31899fe95989`.
+The reviewer's independent source gate was NOT_RUN because its environment
+had no per-session clone; that is not a waiver. The gate names the source
+tree only and supports no claim about an installed or running module.
 
 REVIEW PASS — fit to land at the submitted tip.
