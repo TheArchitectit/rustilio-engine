@@ -58,10 +58,12 @@ GPU tests executed:
 
 Every `Tests executed:` entry is a test file (`tests/x.py`, `tests/x.rs`) or a
 `path::selector` whose selector text appears in that file at the accepted commit.
-Every `GPU tests executed:` entry is a runner target and selector, or a recorded
-GPU battery result that carries the accepted commit. The GPU leg is a supervised
-run on a GPU on bare metal under the tracked GPU test procedure; a tooling change
-with no GPU surface satisfies it with the standing battery result at that SHA.
+Every `GPU tests executed:` entry is a row of the tracked GPU runner, or a
+recorded GPU battery result carrying the full SHA of an ancestor of the accepted
+commit (`git merge-base --is-ancestor <recorded> <accepted>`). The GPU leg is a
+supervised run on a GPU on bare metal under the tracked GPU test procedure; a
+tooling change with no GPU surface satisfies it with the standing battery result
+at an ancestor of its commit.
 
 The partition gate refuses an acceptance whose records miss a leg or name a
 target the commit does not hold, and the claim-ledger check reports an accepted

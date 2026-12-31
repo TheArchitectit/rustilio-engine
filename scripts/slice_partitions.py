@@ -82,6 +82,7 @@ GPU_ENTRY = re.compile(r"^(?P<path>[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:sh|md|json|t
                        r"(?:::(?P<selector>[A-Za-z0-9_.:-]+))?$")
 GPU_RUNNERS = ("scripts/run-gpu-tests.sh", "scripts/run-gpu-workload.sh")
 GPU_RESULTS = (".md", ".json", ".txt")
+FULL_SHA = re.compile(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])")
 # A row name the tracked runner emits, derived from scripts/run-gpu-tests.sh:
 # a dotted name (build.cuda-binary, device.identity, live-lane.LQ-009,
 # rows.request-id-join, readiness.clean-tree, model-workload.gpu) or the
@@ -125,9 +126,19 @@ def evidence_entries(text, section=EVIDENCE_SECTION):
 
 
 def row_emitted(text, selector):
-    """True when the runner emits that row name as a whole token."""
-    return re.search(r'(?m)^[ \t]*(?:row|fail)[ \t]+["\']?%s(?=["\'\s]|$)'
-                     % re.escape(selector), text) is not None
+    """True when the runner emits that row name, statically or from its list."""
+    if re.search(r'(?m)^[ \t]*(?:row|fail)[ \t]+["\']?%s(?=["\'\s]|$)'
+                 % re.escape(selector), text):
+        return True
+    # A family the runner builds from a loop variable (`row fixtures.cuda.$fixture`)
+    # is citable when the family is emitted and the name appears in the runner's
+    # own list, so the selector is derived from the text and never invented.
+    family, _, leaf = selector.rpartition(".")
+    if not family:
+        return False
+    if not re.search(r'(?m)^[ \t]*(?:row|fail)[ \t]+["\']?%s\.\$' % re.escape(family), text):
+        return False
+    return re.search(r"(?<![\w.-])%s(?![\w.-])" % re.escape(leaf), text) is not None
 
 
 def gpu_entry_error(commit, path, target, selector, source):
@@ -145,9 +156,20 @@ def gpu_entry_error(commit, path, target, selector, source):
                     % (path, target, selector, commit[:8]))
         return None
     if target.endswith(GPU_RESULTS):
-        if commit[:12] not in source.stdout:
-            return ("%s names %s, and that record carries no GPU result for %s"
-                    % (path, target, commit[:12]))
+        cited = FULL_SHA.findall(source.stdout)
+        if not cited:
+            return ("%s names %s, and that record carries no full commit SHA: name the "
+                    "revision the battery ran at" % (path, target))
+        if not re.search(r"(?i)\bbattery\b", source.stdout):
+            return ("%s names %s, and that record reports no battery result: the file "
+                    "must name the battery it reports" % (path, target))
+        for sha in cited:
+            if ledger.git("cat-file", "-e", sha + "^{commit}", ok=False).returncode:
+                return ("%s names %s, and the record cites %s, which is not a commit in "
+                        "this repository" % (path, target, sha[:12]))
+            if ledger.git("merge-base", "--is-ancestor", sha, commit, ok=False).returncode:
+                return ("%s names %s, and the record cites %s, which is not an ancestor "
+                        "of the accepted commit %s" % (path, target, sha[:12], commit[:12]))
         return None
     return ("%s names %s, which is not GPU evidence: a GPU entry is a row of a "
             "tracked GPU runner (%s) or a recorded battery result carrying %s"

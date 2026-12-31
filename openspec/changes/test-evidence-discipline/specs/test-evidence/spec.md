@@ -64,15 +64,15 @@ This rule SHALL authorize supervised GPU test execution only. It SHALL NOT autho
 ### Requirement: GPU-executed evidence is the second mandatory leg
 <!-- id: test-evidence-discipline-04 -->
 
-An acceptance SHALL name GPU-executed tests at the same commit, run on a GPU on bare metal under the tracked GPU test procedure. A tooling change with no GPU surface SHALL satisfy the leg with the standing GPU battery result at that SHA. A partition missing either leg SHALL be unaccepted, never accepted with a pending note.
+An acceptance SHALL name GPU-executed tests at the same commit, run on a GPU on bare metal under the tracked GPU test procedure. A tooling change with no GPU surface SHALL satisfy the leg with a battery result carrying a full SHA of an ancestor of the accepted commit. A partition missing either leg SHALL be unaccepted, never accepted with a pending note.
 
 #### Scenario: a tooling change cites the standing battery
 - **WHEN** an accepted change touches no GPU surface
-- **THEN** its `GPU tests executed:` entry names the standing GPU battery result or runner at that commit, and the entry resolves there
+- **THEN** its `GPU tests executed:` entry names a battery result carrying the full 40-hex SHA of an ancestor of the accepted commit, and that ancestor resolves in the repository
 
-#### Scenario: a GPU result for another commit is refused
-- **WHEN** a GPU entry names a recorded result that carries a different commit
-- **THEN** the acceptance is refused, because the leg is evidence for that SHA and no other
+#### Scenario: a GPU result for an unrelated commit is refused
+- **WHEN** a GPU entry names a recorded result citing a commit that is not an ancestor of the accepted commit, or citing no full SHA at all
+- **THEN** the acceptance is refused, because the leg is evidence for a revision this commit descends from and no other
 
 #### Scenario: the GPU battery runs with the change applied
 - **WHEN** the tracked GPU test procedure runs the battery on the platform with this change applied

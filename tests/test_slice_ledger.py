@@ -106,7 +106,10 @@ class LedgerTest(unittest.TestCase):
         (t / "a/scripts").mkdir()
         (t / "a/scripts/run-gpu-tests.sh").write_text(
             "#!/usr/bin/env bash\nrow() { printf '%s\\n' \"$1|$2\"; }\n"
-            "row rows.request-id-join rows PASS\n")
+            "row rows.request-id-join rows PASS\n"
+            "for fixture in bigram residual contextual; do\n"
+            "  row \"fixtures.cuda.$fixture\" fixtures PASS \"matches the CPU oracle\"\n"
+            "done\n")
         sh(self.a, "git", "add", ".")
         sh(self.a, "git", "commit", "-qm", "registry")
         sh(self.a, "git", "push", "-q", "origin", "main")
@@ -309,10 +312,97 @@ class LedgerTest(unittest.TestCase):
                "--agent", "rev", "--note", note)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
 
+    def test_accept_takes_a_gpu_result_for_an_ancestor_commit(self):
+        # A commit's content is fixed before its SHA exists, so a recorded result
+        # names the revision the battery ran at, which is an ancestor.
+        base = sh(self.a, "git", "rev-parse", "HEAD").stdout.strip()
+        (Path(self.a) / "evidence/gpu-battery.md").write_text(
+            "GPU acceptance battery result\n\nRevision: %s\nbattery: PASS\n" % base)
+        note = "result.md"
+        (Path(self.a) / note).write_text(
+            "PASS\n\nTests executed:\n- tests/test_fixture.py\n"
+            "\nGPU tests executed:\n- evidence/gpu-battery.md\n")
+        sh(self.a, "git", "add", ".")
+        sh(self.a, "git", "commit", "-qm", "battery record")
+        sh(self.a, "git", "push", "-q", "origin", "HEAD:main")
+        self.ok(self.accepted(note))
+        state = json.loads(self.part(self.a, "status", "PT-0001", "--json").stdout)
+        self.assertEqual(state["state"], "accepted")
+
+    def test_accept_refuses_a_gpu_result_for_a_non_ancestor_commit(self):
+        tree = sh(self.a, "git", "mktree").stdout.strip()
+        strays = sh(self.a, "git", "commit-tree", tree, "-m", "unrelated root")
+        stray = strays.stdout.strip()
+        self.assertEqual(strays.returncode, 0, strays.stderr)
+        sh(self.a, "git", "update-ref", "refs/heads/stray", stray)
+        sh(self.a, "git", "push", "-q", "origin", "refs/heads/stray")
+        sh(self.b, "git", "fetch", "-q", "origin")
+        (Path(self.a) / "evidence/gpu-battery.md").write_text(
+            "battery result\n\nRevision: %s\nbattery: PASS\n" % stray)
+        note = "stray.md"
+        (Path(self.a) / note).write_text(
+            "PASS\n\nTests executed:\n- tests/test_fixture.py\n"
+            "\nGPU tests executed:\n- evidence/gpu-battery.md\n")
+        sh(self.a, "git", "add", ".")
+        sh(self.a, "git", "commit", "-qm", "stray record")
+        sh(self.a, "git", "push", "-q", "origin", "HEAD:main")
+        p = self.accepted(note)
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("is not an ancestor of the accepted commit", p.stderr)
+        self.assertIn(stray[:12], p.stderr)
+
+    def test_reverting_the_ancestor_check_reddens_its_negative(self):
+        script = self.mutated(
+            ('            if ledger.git("merge-base", "--is-ancestor", sha, commit, ok=False).returncode:',
+             "            if False:"))
+        tree = sh(self.a, "git", "mktree").stdout.strip()
+        stray = sh(self.a, "git", "commit-tree", tree, "-m", "unrelated root").stdout.strip()
+        sh(self.a, "git", "update-ref", "refs/heads/stray", stray)
+        sh(self.a, "git", "push", "-q", "origin", "refs/heads/stray")
+        sh(self.b, "git", "fetch", "-q", "origin")
+        (Path(self.a) / "evidence/gpu-battery.md").write_text(
+            "battery result\n\nRevision: %s\nbattery: PASS\n" % stray)
+        note = "stray.md"
+        (Path(self.a) / note).write_text(
+            "PASS\n\nTests executed:\n- tests/test_fixture.py\n"
+            "\nGPU tests executed:\n- evidence/gpu-battery.md\n")
+        sh(self.a, "git", "add", ".")
+        sh(self.a, "git", "commit", "-qm", "stray record")
+        sh(self.a, "git", "push", "-q", "origin", "HEAD:main")
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one", "--evidence", note))
+        p = sh(self.a, sys.executable, script, "accept", "PT-0001",
+               "--agent", "rev", "--note", note)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    def test_accept_takes_a_dynamic_fixture_row_the_runner_lists(self):
+        note = "fixture-row.md"
+        (Path(self.a) / note).write_text(
+            "PASS\n\nTests executed:\n- tests/test_fixture.py\n"
+            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::fixtures.cuda.bigram\n")
+        sh(self.a, "git", "add", note)
+        sh(self.a, "git", "commit", "-qm", "note fixture row")
+        sh(self.a, "git", "push", "-q", "origin", "HEAD:main")
+        self.ok(self.accepted(note))
+        state = json.loads(self.part(self.a, "status", "PT-0001", "--json").stdout)
+        self.assertEqual(state["state"], "accepted")
+
+    def test_accept_refuses_a_dynamic_fixture_row_the_runner_lists_nowhere(self):
+        note = "fixture-unlisted.md"
+        (Path(self.a) / note).write_text(
+            "PASS\n\nTests executed:\n- tests/test_fixture.py\n"
+            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::fixtures.cuda.unlisted\n")
+        sh(self.a, "git", "add", note)
+        sh(self.a, "git", "commit", "-qm", "note unlisted fixture")
+        sh(self.a, "git", "push", "-q", "origin", "HEAD:main")
+        p = self.accepted(note)
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("fixtures.cuda.unlisted", p.stderr)
+
     def test_accept_refuses_a_gpu_result_for_another_commit(self):
         p = self.accepted("othercommit.md")
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
-        self.assertIn("carries no GPU result for", p.stderr)
+        self.assertIn("which is not a commit in this repository", p.stderr)
 
     def test_dropping_the_gpu_entry_rule_reddens_its_negative_test(self):
         # With only the entry classification disabled, the CPU file passes the

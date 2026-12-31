@@ -466,3 +466,122 @@ Anchor the row selector to a row the runner emits and pin it with its negative
 test (R1); replace the abbreviated SHA on the committed review line with the full
 forty characters and re-run the default suite (R2). Nothing else remains open on
 this change.
+
+
+---
+
+# Third pass
+
+- **Tip reviewed:** `5b41032975d300049e0c28be687b1913fb1a192b` (one commit on
+  `6a4d3dce1e75845b4024730c7d6c78a9286c972a`), clean working tree.
+- **Verdict: FAIL still.** Both round-two blockers are genuinely closed and the
+  reconciliation is honest, but the second form of the GPU leg — the recorded
+  battery result — cannot be satisfied at any accepted commit, so requirement 04's
+  tooling-change scenario and F4's own resolution are unimplementable and nothing
+  in the suite tests that branch as a pass. R3 below.
+- Reviewer: independent. Worktree read only; the only write is this section, left
+  uncommitted. No tag, ledger or box touched.
+
+## R1 and R2 confirmed closed
+
+End to end through the real `accept` CLI at this tip, with the four reproductions
+I named in the last two passes:
+
+```text
+s          rc=1 state=in_review refused: … names 's', which is not a row name
+e          rc=1 state=in_review refused: … names 'e', which is not a row name
+row        rc=1 state=in_review refused: … names 'row', which is not a row name
+PASS       rc=1 state=in_review refused: … names 'PASS', which is not a row name
+rows.request-id-join  rc=0 state=accepted
+rows.absent           rc=1 state=in_review refused: … the runner emits no such row
+request-id            rc=1 state=in_review refused: … is not a row name
+```
+
+Against the real `scripts/run-gpu-tests.sh` at this tip, `check-cuda`,
+`live-lane.LQ-009`, `build.cuda-binary`, `readiness.clean-tree` and
+`rows.residency-format` all resolve through `ROW_NAME` plus `row_emitted`; a
+shape-valid name the runner does not emit refuses. No shape-valid name sits in
+the runner's comments or prose (`^\s*(row|fail)\s+` lines are all real emissions),
+`fail <name>` lines are real rows of the battery, and case tricks are refused by
+the shape. I found no remaining accepting path for GPU-untested work through the
+runner form.
+
+The mutation control is genuine, re-run outside the suite: copy `scripts/`, revert
+`ROW_NAME` to `if False:` and `row_emitted` back to `selector not in source.stdout`,
+and `::s` is accepted. `python3 -B tests/test_slice_ledger.py` is `Ran 28 tests …
+OK`; the protocol and workflow suites are OK.
+
+R2 is closed as measured, not as reported: `cargo test --locked` exit **0**, 111
+`test result: ok` targets, zero `FAILED` or panicked lines, `citation_policy` 4
+passed. Line 253 of this note carries the full
+`cd8ac6948aebc2d19f3f584b4cf98a6cab258d7a`, and the diff over my first-pass text is
+that one line and nothing else.
+
+The reconciliation is honest and does not spin the false green: the commit names
+the earlier PASS claim as false, names the pin citation as the red line, says the
+pipeline's exit status went unread, and adds the separate fact that
+`scripts/check-local.sh` cannot exit 0 while the seven documented baseline rows
+exist because the AIGGP suite returns 1 on any FAIL. That is the correct reading
+of both numbers.
+
+## R3 — BLOCKING — the recorded-result form of the GPU leg cannot be satisfied
+
+A GPU entry is accepted in exactly two forms. The runner form now works. The
+result form requires the named `.md`/`.json`/`.txt`, read at the accepted commit,
+to contain that same commit's first twelve hex characters. A commit's content is
+fixed before its SHA exists, so no file inside commit C can contain `C[:12]`
+short of a 48-bit collision. Measured in a throwaway repository at this tip:
+
+```text
+at c1, battery.md quotes another sha      -> refused: carries no GPU result for <c1>
+at c2, battery.md quotes c1's full sha    -> refused: carries no GPU result for <c2>
+```
+
+and in this tree the standing evidence that F4 names as its closure,
+`openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`, carries
+none of the tip's own prefix (0 occurrences), exactly as the arithmetic requires.
+
+The consequences are concrete. Requirement 04 says a tooling change with no GPU
+surface SHALL satisfy the leg with the standing battery result at that SHA, and
+its scenario says the entry "resolves there"; it cannot. `CONTRIBUTING.md` and
+`design.md` document that route for every tooling-only change and it cannot be
+used. F4's resolution — "the standing GPU battery result at the landing commit is
+recorded as the leg" — cannot be discharged, so under this change's own rule the
+change cannot be accepted at all. The fail-closed direction hides it: the branch
+only ever refuses. And no positive test exists for the branch — every test of it
+is a refusal (`test_accept_refuses_a_gpu_result_for_another_commit`) — which is
+the untested-path pattern the rule forbids, in the rule's own implementation.
+
+The fix is small and testable: bind the result to a full SHA that the record
+names and that is an ancestor of the accepted commit (or equal to it), instead of
+requiring the accepted commit's own prefix, and add a positive test that a
+recorded battery at an ancestor SHA satisfies the leg — plus a finding row for
+the router's dynamic rows if they stay uncitable.
+
+## Minor — dynamic fixture rows cannot be cited
+
+`row "fixtures.cuda.$fixture"` expands at run time, so `fixtures.cuda.qwen36` is
+shape-valid and never matches `row_emitted` (the script holds `$fixture`). That
+refuses rather than accepts, so it is safe; it does mean a real executed row of
+that family cannot be named until the runner emits a literal row per fixture.
+
+## Gates at this tip
+
+| Gate | Line | Result |
+| --- | --- | --- |
+| `cargo test --locked` (exit read) | `EXIT=0`, 111 `test result: ok`, 0 FAILED | PASS |
+| `cargo test --locked --test citation_policy` | 4 passed, `no_abbreviated_sha_is_offered_as_a_pin … ok` | PASS |
+| `python3 -B tests/test_slice_ledger.py` | `Ran 28 tests … OK` | PASS |
+| protocol / workflow suites | `OK` / `OK` | PASS |
+| independent revert of the row anchoring | `::s` accepted | control real |
+
+Not re-run this pass: `check-release.py`, `gen-checksums.py verify`,
+`openspec validate --all --strict`, clippy. Nothing in the one commit touches the
+release window, the checksum set's subjects beyond `scripts/slice_partitions.py`
+(and the checksum is regenerated in the commit), the spec items or the Rust
+sources, and the previous pass measured all four green at the parent commit.
+
+## What turns this to PASS
+
+Bind the recorded-result form to an ancestor SHA with a positive test (R3). The
+runner form, the boundary, the findings and the reconciliation are in order.

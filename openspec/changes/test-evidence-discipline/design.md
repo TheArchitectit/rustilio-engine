@@ -58,7 +58,8 @@
   `scripts/run-gpu-workload.sh` with `::row-name`, where the name matches the
   runner's own row shape and the runner has a `row <name>` or `fail <name>` line
   for it at the accepted commit) or a recorded result (`path` ending `.md`,
-  `.json` or `.txt`) whose text carries the accepted commit. Any other
+  `.json` or `.txt`) that names the battery it reports and carries full 40-hex
+  SHAs, each an ancestor of (or equal to) the accepted commit. Any other
   path, including a test file, is refused as not GPU evidence.
 - **Refusals:** exit 1 with a message naming the partition, the missing section
   or the absent target and the abbreviated commit. No state is written.
