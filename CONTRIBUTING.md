@@ -179,8 +179,8 @@ Three things run it:
 
 - `scripts/check-before-run.sh` is the one command to run by hand before any
   check sequence, on a developer machine or a GPU host.
-- `scripts/check-local.sh` runs it first, before the release gate, the cargo
-  sequence or the suite.
+- `scripts/check-local.sh` runs it as its first action, ahead of its own usage
+  and release dispatch, the cargo sequence and the suite.
 - `.github/workflows/gates.yml` runs it as its first check step, so a CI run
   names the pushed commit it is evidence for.
 

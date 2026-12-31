@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-31T03:36:26Z
+# DevGate release checksums — generated 2026-12-31T03:53:30Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
@@ -28,11 +28,11 @@ fb989bf886aa01157f0a333d4085ebeddae8bed1c281846d120fef404c2fa3fc  scripts/check-
 61591b2a0a1c14cf1aaff5c2e3e10c8b28d9fe1c927e646698c4bdabe2980066  scripts/check-inkling2-text-chat.sh
 c18b95d9ce644735583972ade96f85c39d1e425431cae27d9a75f4a25a3336aa  scripts/check-inkling2-text-output.sh
 59dc90858441f452833f006c6dd2f6251836f908b2698dce2809b6abe7fc4bd3  scripts/check-inkling2-tokenizer.sh
-14a9edc1e2c86916df6952795e4c97f24c17bed3e5fc4fd25d58110004803039  scripts/check-local.sh
+40612c152fc1598b8b2d5e7ee59a76f7d28fc394e226a340cdb9a3d2c7acf7fc  scripts/check-local.sh
 dba1789e492c94c650708e584bfde2f6aed6c4c9585b536092ad79f69ad348b3  scripts/check-nvdriver.py
 b9760d6e1790d07df1ccc917ca8e6ca52b98a1050aba4b972a5dc66604866e42  scripts/check-openspec-sync.py
 d9805d8af18259e82a47686d4da478e4468059261eb02e4c5d8fc56a3db45e52  scripts/check-product-plan.py
-43e2f4731e8748bbef61fac3998f34f8132d746e6ced6b3202ccdaa07bf8a214  scripts/check-pushed.py
+9c63b4a07fdc1bdf661019c3c06739f523ea74c808f5aec44a1437950ffa6e3b  scripts/check-pushed.py
 2c205b03b5e9e6e39e735f956e933f67215000b6a472c083c3448afd892bb558  scripts/check-qwen36-base.sh
 b5eaac495493ecc421cd3f6ec49d4f0893de706d2aefa0aa7e48d23bc4efd8b1  scripts/check-qwen36-block.sh
 f03ed47a7f7a22b0e192827f1e9f4eac28f1f2e7699e4f697105ed77e1118226  scripts/check-qwen36-chat-continuation.sh

@@ -4,6 +4,14 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
+# Commit and push before any check runs: a result measured on local-only
+# work cannot be reproduced and the work can be lost with the checkout. This
+# gate is first, ahead of the usage and release dispatch, so no check at all
+# runs on local-only work.
+if [[ -f scripts/check-pushed.py ]]; then
+  python3 -B scripts/check-pushed.py
+fi
+
 if [[ $# -eq 0 ]]; then
   python3 -B scripts/check-release.py
 elif [[ $# -eq 2 && $1 == "--candidate" ]]; then
@@ -11,12 +19,6 @@ elif [[ $# -eq 2 && $1 == "--candidate" ]]; then
 else
   echo "usage: $0 [--candidate v0.1.0-alpha.N]" >&2
   exit 2
-fi
-
-# Commit and push before any check runs: a result measured on local-only
-# work cannot be reproduced and the work can be lost with the checkout.
-if [[ -f scripts/check-pushed.py ]]; then
-  python3 -B scripts/check-pushed.py
 fi
 
 if [[ -f scripts/check-openspec-sync.py ]]; then

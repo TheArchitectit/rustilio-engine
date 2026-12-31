@@ -59,8 +59,21 @@ class CheckPushed(unittest.TestCase):
         run(self.clone, "branch", "--set-upstream-to=origin/main", "-q")
         (self.clone / "f").write_text("3\n")
         run(self.clone, "commit", "-q", "-am", "two")
-        rc = check_pushed.main(["--repo", str(self.clone)])
+        # The new commit is the only local-only thing: the tree is clean and
+        # the branch's own tip is not on the remote. Capture the gate's output
+        # so the refusal is attributed to the ahead-of-remote rule.
+        import contextlib, io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = check_pushed.main(["--repo", str(self.clone)])
         self.assertEqual(rc, 1)
+        self.assertIn("commits its remote origin/main does not", out.getvalue())
+
+    def test_a_clean_pushed_checkout_with_an_upstream_passes(self):
+        run(self.clone, "push", "-q", "origin", "HEAD:refs/heads/main")
+        run(self.clone, "branch", "--set-upstream-to=origin/main", "-q")
+        rc = check_pushed.main(["--repo", str(self.clone)])
+        self.assertEqual(rc, 0)
 
 
 if __name__ == "__main__":

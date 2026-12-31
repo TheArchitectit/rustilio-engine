@@ -72,8 +72,9 @@ def main(argv: list[str] | None = None) -> int:
     # detached or unpushed tip is local-only even when every branch is clean.
     try:
         contains = git(root, "branch", "-r", "--contains", head)
-    except subprocess.CalledProcessError:
-        contains = ""
+    except subprocess.CalledProcessError as error:
+        print(f"FAIL: could not tell which remote branches hold {head[:12]}: {error.output.strip()}")
+        return 2
     if not contains:
         problems.append(f"commit {head[:12]} is not on any remote branch")
 
