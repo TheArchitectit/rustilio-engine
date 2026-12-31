@@ -1,0 +1,27 @@
+[Unit]
+Description=Rustilio engine (local GGUF inference)
+Documentation=https://github.com/TheArchitectit/rustilio-engine
+After=network.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/rustilio/engine.env
+# The endpoint's context, max_new and kv_type live in this JSON file. The
+# engine reads it once at launch; restart the service after editing it.
+Environment=RUSTILIO_CHAT_SETTINGS=%h/.config/rustilio/chat.json
+# A direct `systemctl start` must refuse missing configuration by name rather
+# than shifting the launch arguments onto a default.
+ExecStartPre=/bin/sh -c 'test -n "$$RUSTILIO_MODEL" && test -r "$$RUSTILIO_MODEL" || { echo "RUSTILIO_MODEL is missing or unreadable" >&2; exit 1; }'
+ExecStartPre=/bin/sh -c 'test -n "$$RUSTILIO_TOKENIZER" && test -r "$$RUSTILIO_TOKENIZER" || { echo "RUSTILIO_TOKENIZER is missing or unreadable" >&2; exit 1; }'
+ExecStartPre=/bin/sh -c 'case "$$RUSTILIO_PORT" in ""|*[!0-9]*) echo "RUSTILIO_PORT must be a number from 1 to 65535" >&2; exit 1;; esac; test "$$RUSTILIO_PORT" -ge 1 && test "$$RUSTILIO_PORT" -le 65535'
+ExecStartPre=/bin/sh -c 'case "$$RUSTILIO_DEVICE" in ""|*[!0-9]*) echo "RUSTILIO_DEVICE must be a non-negative number" >&2; exit 1;; esac'
+ExecStartPre=/bin/sh -c 'case "$$RUSTILIO_CLI_CONTEXT" in ""|*[!0-9]*) echo "RUSTILIO_CLI_CONTEXT must be a positive number" >&2; exit 1;; esac; test "$$RUSTILIO_CLI_CONTEXT" -ge 1'
+ExecStartPre=/bin/sh -c 'test -r "%h/.config/rustilio/chat.json" || { echo "chat.json is missing or unreadable" >&2; exit 1; }'
+ExecStart=__BIN_LINK__ serve-qwen35 "${RUSTILIO_MODEL}" "${RUSTILIO_TOKENIZER}" "${RUSTILIO_PORT}" "${RUSTILIO_CLI_CONTEXT}" "${RUSTILIO_DEVICE}"
+Restart=on-failure
+RestartSec=2
+KillMode=control-group
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target

@@ -24,6 +24,7 @@ This is the index for the alpha merge `461c9ca`. [`../README.md`](../README.md) 
 - [`ALPHA.md`](ALPHA.md) — alpha entry, first milestone, evidence and privacy rules.
 - [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — failing test, evidence and independent review.
 - [`RELEASING.md`](RELEASING.md) — the local release-cadence gate and tagging procedure: first-parent counting, the two exclusions, contiguous alpha tags, the README release note and the read-only candidate preview.
+- [`INSTALL-ENGINE.md`](INSTALL-ENGINE.md) — install the engine as a versioned binary with a managed user service, its JSON settings file (`context`, `max_new`, `kv_type`), and the commands to run and upgrade it.
 - [`../openspec/SPRINTS.md`](../openspec/SPRINTS.md) — active queue, roles and definition of done.
 - [`claude-code.md`](claude-code.md) — maintainer pre-handoff check; the default path is the CPU test path only (`cargo test --locked` and the three integer fixtures) — never a CPU product backend, serving mode or fallback. Product inference is GPU-only on open GGUF.
 - [`testing/LIVE-LANE.md`](testing/LIVE-LANE.md) — the direct-inference live lane: marker and manifest join, fail-closed pin/grant/budget core, and the activation threshold. Every row is opt-in and `HOLD`; no live row is qualified.

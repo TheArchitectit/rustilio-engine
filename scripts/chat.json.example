@@ -1,0 +1,5 @@
+{
+  "context": 2048,
+  "max_new": 512,
+  "kv_type": "Q4_0"
+}

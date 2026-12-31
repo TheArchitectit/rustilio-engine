@@ -17,5 +17,6 @@
   "test_topology_hygiene": 11,
   "test_work_branch_policy": 10,
   "test_check_pushed": 5,
-  "test_check_gate_coverage": 11
+  "test_check_gate_coverage": 11,
+  "test_installer": 7
 }
