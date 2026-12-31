@@ -1,4 +1,4 @@
-// spec: product-efficiency-04, product-efficiency-05, product-efficiency-07, product-efficiency-08, product-efficiency-09, product-efficiency-10, product-efficiency-11, product-efficiency-12
+// spec: product-efficiency-04, product-efficiency-05, product-efficiency-07, product-efficiency-08, product-efficiency-09, product-efficiency-10, product-efficiency-11, product-efficiency-12, product-efficiency-14
 //! Tiered residency: a bounded RAM read cache in front of the artifact file,
 //! an optional SSD tier behind it, checked row gathers without whole-table
 //! promotion, and separated expert-bank versus row-table placement policies.

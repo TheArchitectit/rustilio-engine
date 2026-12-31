@@ -1,3 +1,4 @@
+// spec: product-efficiency-14
 //! The declared per-tier placement plan and its admission arithmetic.
 use super::RangeCache;
 use crate::graph_state::admission::Tier;

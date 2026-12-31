@@ -20,9 +20,17 @@ whole model is placed across tiers.
   explicit entry map. Demotion writes once, promotion consumes the entry, and
   overlapping stale entries are discarded before a new fill. The file is
   truncated at attach: a previous process's entries are not a valid cache.
+  Before a write would push the physical file past the ceiling, live entries
+  are compacted into a fresh file, so the declared budget bounds both logical
+  occupancy and file length.
 - Fail-closed behavior: a demotion that would exceed the ceiling, or a write
   error, reinserts the range in RAM and returns the error. The read fails; the
-  bytes do not disappear.
+  bytes do not disappear. Promotion makes room before consuming the SSD entry,
+  so a failed eviction cannot drop it.
+- Counters: logical demotions, promotions and discards reconcile with live SSD
+  occupancy (`demoted - promoted - discarded = ssd_used_bytes`). The tier's own
+  `SpillStats` are also surfaced as physical transfer counters, which include
+  compaction rewrites and therefore need not equal logical demotion bytes.
 - `packed_generate.rs` now builds one `CachedReader` for preparation, so the
   head and decoder weight reads are counted in the same tier as session reads.
 - `settings.rs`, `chat.json`, the web settings page and the installer docs
@@ -31,17 +39,19 @@ whole model is placed across tiers.
 
 ## Correctness (measured)
 
-- `cargo test --locked --all-features`: 622 passed, 0 failed.
+- `cargo test --locked --all-features`: 626 passed, 0 failed.
 - `cargo clippy --locked --all-targets --all-features -- -D warnings`: PASS.
-- `tests/residency_cache.rs`: 17 tests, including exact demotion/promotion,
-  promotion of a read that starts inside a demoted window, and the
-  full-SSD fail-closed case. The pre-existing cache and plan tests moved there
-  unchanged.
-- A temporary live-lane harness (not committed, so the default suite stays
-  CPU-only) ran on the laptop with the pinned Qwen3.8 2B Q6_K artifact:
-  preparation reads are counted, the small RAM budget demotes to SSD, and the
-  final hidden rows with the tier on and off are exactly equal. Result: 1
-  passed in 5.66 s.
+- `tests/residency_cache.rs`: 19 tests, including exact demotion/promotion,
+  promotion of a read that starts inside a demoted window, the full-SSD
+  fail-closed case, a non-zero SSD plan budget, and a churn test that keeps
+  the spill file within its ceiling while the logical counters reconcile.
+  The pre-existing cache and plan tests moved there unchanged.
+- `src/residency/ssd.rs` adds a fault-injection test proving an SSD write
+  failure leaves the range resident and fails the read.
+- `tests/tiered_prepare.rs` is tracked live-lane row LQ-022. On the laptop
+  with the pinned Qwen3.8 2B Q6_K artifact, preparation reads are counted,
+  the small RAM budget demotes to SSD, and the final hidden rows with the
+  tier on and off are exactly equal.
 - The default suite remains CPU-only and needs no model or device.
 
 ## Laptop observations (measured)
@@ -60,7 +70,7 @@ After one 256-token request the cumulative line included:
 ```
 hits=4951 misses=483 bytes_read=2025848832 fills=483 evictions=54
 used_bytes=67108864 demoted_ranges=54 demoted_bytes=226492416
-ssd_backing_bytes=213909504
+ssd_used_bytes=213909504
 ```
 
 The preparation reads are in `bytes_read`; the RAM tier demoted 54 ranges
@@ -76,7 +86,10 @@ ceiling, two prompts produced:
 hits=137 misses=5169 bytes_read=1550721024 fills=5169 evictions=5104
 used_bytes=8134656 ssd_hits=100 ssd_hit_bytes=660672
 demoted_ranges=5104 demoted_bytes=1592233984
-promoted_ranges=100 promoted_bytes=57409536 ssd_backing_bytes=1527865344
+promoted_ranges=100 promoted_bytes=57409536 ssd_used_bytes=1527865344
+discarded_ranges=44 discarded_bytes=6959104
+ssd_spilled_bytes=1592233984 ssd_reread_bytes=57409536
+ssd_spill_events=5104 ssd_reread_events=100
 ```
 
 and after the second prompt:
@@ -85,15 +98,21 @@ and after the second prompt:
 hits=191 misses=5215 bytes_read=1550786560 fills=5215 evictions=5152
 used_bytes=8003584 ssd_hits=145 ssd_hit_bytes=736272
 demoted_ranges=5152 demoted_bytes=1627164672
-promoted_ranges=145 promoted_bytes=92143616 ssd_backing_bytes=1527996416
+promoted_ranges=145 promoted_bytes=92143616 ssd_used_bytes=1527996416
+discarded_ranges=45 discarded_bytes=7024640
+ssd_spilled_bytes=1627164672 ssd_reread_bytes=92143616
+ssd_spill_events=5152 ssd_reread_events=145
 ```
 
 The SSD tier served 100 then 145 reads (660,672 then 736,272 bytes) that
-would otherwise have gone to the artifact. The first run's zero SSD hits are
-retained as a negative result: exact start-key lookup did not match reads that
-landed inside a demoted window. The covering-range lookup fixed it, and the
-unit test `a_read_inside_a_demoted_window_promotes_that_window` pins that
-behavior.
+would otherwise have gone to the artifact. The counters reconcile:
+1,592,233,984 demoted - 57,409,536 promoted - 6,959,104 discarded =
+1,527,865,344 live bytes after the first prompt, and
+1,627,164,672 - 92,143,616 - 7,024,640 = 1,527,996,416 after the second
+[arithmetic]. The first run's zero SSD hits are retained as a negative
+result: exact start-key lookup did not match reads that landed inside a
+demoted window. The covering-range lookup fixed it, and the unit test
+`a_read_inside_a_demoted_window_promotes_that_window` pins that behavior.
 
 The service was restored to its prior `chat.json` and `engine.env` after the
 runs, and the temporary SSD file was left outside the repository.

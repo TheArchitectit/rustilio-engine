@@ -1,3 +1,4 @@
+// spec: product-efficiency-14
 //! Observed RAM/SSD tier counters and their stable log line.
 
 /// One snapshot of the cache counters; every figure is observed, never derived.
@@ -23,7 +24,16 @@ pub struct CacheStats {
     pub demoted_bytes: u64,
     pub promoted_ranges: u64,
     pub promoted_bytes: u64,
-    pub ssd_backing_bytes: u64,
+    pub ssd_used_bytes: u64,
+    /// Entries dropped because a newer fill superseded them.
+    pub discarded_ranges: u64,
+    pub discarded_bytes: u64,
+    /// Physical transfers reported by the SSD tier itself, including
+    /// compaction rewrites.
+    pub ssd_spilled_bytes: u64,
+    pub ssd_reread_bytes: u64,
+    pub ssd_spill_events: u64,
+    pub ssd_reread_events: u64,
 }
 
 impl CacheStats {
@@ -52,14 +62,20 @@ impl CacheStats {
             demoted_bytes: sub(self.demoted_bytes, before.demoted_bytes),
             promoted_ranges: sub(self.promoted_ranges, before.promoted_ranges),
             promoted_bytes: sub(self.promoted_bytes, before.promoted_bytes),
-            ssd_backing_bytes: self.ssd_backing_bytes,
+            ssd_used_bytes: self.ssd_used_bytes,
+            discarded_ranges: sub(self.discarded_ranges, before.discarded_ranges),
+            discarded_bytes: sub(self.discarded_bytes, before.discarded_bytes),
+            ssd_spilled_bytes: sub(self.ssd_spilled_bytes, before.ssd_spilled_bytes),
+            ssd_reread_bytes: sub(self.ssd_reread_bytes, before.ssd_reread_bytes),
+            ssd_spill_events: sub(self.ssd_spill_events, before.ssd_spill_events),
+            ssd_reread_events: sub(self.ssd_reread_events, before.ssd_reread_events),
         }
     }
 
     /// One line, stable key order, for the server log.
     pub fn line(&self) -> String {
         format!(
-            "residency: scope=cumulative hits={} misses={} hit_bytes={} miss_bytes={} bytes_read={} fills={} evictions={} used_bytes={} budget_bytes={} window_bytes={} ssd_hits={} ssd_hit_bytes={} demoted_ranges={} demoted_bytes={} promoted_ranges={} promoted_bytes={} ssd_backing_bytes={}",
+            "residency: scope=cumulative hits={} misses={} hit_bytes={} miss_bytes={} bytes_read={} fills={} evictions={} used_bytes={} budget_bytes={} window_bytes={} ssd_hits={} ssd_hit_bytes={} demoted_ranges={} demoted_bytes={} promoted_ranges={} promoted_bytes={} ssd_used_bytes={} discarded_ranges={} discarded_bytes={} ssd_spilled_bytes={} ssd_reread_bytes={} ssd_spill_events={} ssd_reread_events={}",
             self.hits,
             self.misses,
             self.hit_bytes,
@@ -76,7 +92,13 @@ impl CacheStats {
             self.demoted_bytes,
             self.promoted_ranges,
             self.promoted_bytes,
-            self.ssd_backing_bytes
+            self.ssd_used_bytes,
+            self.discarded_ranges,
+            self.discarded_bytes,
+            self.ssd_spilled_bytes,
+            self.ssd_reread_bytes,
+            self.ssd_spill_events,
+            self.ssd_reread_events
         )
     }
 }

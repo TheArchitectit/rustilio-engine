@@ -304,6 +304,19 @@
         "max_tokens": 1024,
         "max_seconds": 1800
       }
+    },
+    {
+      "id": "LQ-022",
+      "file": "tests/tiered_prepare.rs",
+      "test": "preparation_reads_through_the_tiers_and_preserves_logits",
+      "pin": "qwen35-q6k",
+      "cell": "cpu-reference-q35",
+      "opt_in": true,
+      "blocker": "artifact HOLD: the tier-on/tier-off parity run needs the pinned Q6_K file, which the default check host does not hold",
+      "budget": {
+        "max_tokens": 1024,
+        "max_seconds": 1800
+      }
     }
   ]
 }

@@ -217,7 +217,7 @@ fn an_evicted_range_demotes_to_ssd_and_promotes_with_identical_bytes() {
     let stats = reader.stats();
     assert_eq!(stats.demoted_ranges, 1);
     assert_eq!(stats.demoted_bytes, 16);
-    assert_eq!(stats.ssd_backing_bytes, 16);
+    assert_eq!(stats.ssd_used_bytes, 16);
     assert_eq!(stats.bytes_read, 48);
 
     reader.seek(SeekFrom::Start(0)).unwrap();
@@ -231,7 +231,7 @@ fn an_evicted_range_demotes_to_ssd_and_promotes_with_identical_bytes() {
     assert_eq!(stats.promoted_ranges, 1);
     assert_eq!(stats.promoted_bytes, 16);
     assert_eq!(stats.bytes_read, 48, "promotion does not read the artifact");
-    assert_eq!(stats.ssd_backing_bytes, 16, "the next LRU range demoted");
+    assert_eq!(stats.ssd_used_bytes, 16, "the next LRU range demoted");
     let _ = std::fs::remove_file(&path);
 }
 
@@ -272,10 +272,52 @@ fn a_full_ssd_tier_keeps_the_range_resident_and_fails_closed() {
     assert!(reader.read_exact(&mut buf).is_err());
     let stats = reader.stats();
     assert_eq!(stats.used_bytes, 16, "the refused range stays resident");
-    assert_eq!(stats.ssd_backing_bytes, 0);
+    assert_eq!(stats.ssd_used_bytes, 0);
     assert_eq!(
         stats.bytes_read, 16,
         "the second artifact read never happened"
+    );
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn the_spill_file_stays_within_its_ceiling_and_counters_reconcile() {
+    let path = ssd_path("compact");
+    let cache = Rc::new(RefCell::new(RangeCache::new(16, 16)));
+    cache.borrow_mut().attach_ssd(&path, 64).unwrap();
+    let mut reader = CachedReader::new(source(256), cache.clone()).unwrap();
+    for start in [0u64, 16, 32, 48, 8, 56] {
+        reader.seek(SeekFrom::Start(start)).unwrap();
+        let mut buf = [0u8; 16];
+        reader.read_exact(&mut buf).unwrap();
+    }
+    let stats = reader.stats();
+    let file_len = std::fs::metadata(&path).unwrap().len();
+    assert!(file_len <= 64, "spill file is {file_len} bytes");
+    assert!(stats.discarded_bytes > 0, "superseded entries are counted");
+    assert!(
+        stats.ssd_spilled_bytes > stats.demoted_bytes,
+        "compaction rewrote live entries"
+    );
+    assert_eq!(
+        stats.demoted_bytes - stats.promoted_bytes - stats.discarded_bytes,
+        stats.ssd_used_bytes,
+        "logical demotion, promotion and discard reconcile with occupancy"
+    );
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn the_plan_declares_a_configured_ssd_budget() {
+    let path = ssd_path("plan");
+    let mut cache = RangeCache::new(1 << 20, 4096);
+    cache.attach_ssd(&path, 8 << 20).unwrap();
+    let plan = TierPlan::for_run(1_595_361_536, &cache);
+    assert_eq!(plan.ssd_backing_bytes, 8 << 20);
+    assert_eq!(
+        plan.reject_threshold_bytes,
+        (1 << 20) + (8 << 20),
+        "the threshold includes the declared SSD budget"
     );
     let _ = std::fs::remove_file(&path);
 }
@@ -299,10 +341,16 @@ fn the_line_reports_every_counter() {
         demoted_bytes: 14,
         promoted_ranges: 15,
         promoted_bytes: 16,
-        ssd_backing_bytes: 17,
+        ssd_used_bytes: 17,
+        discarded_ranges: 18,
+        discarded_bytes: 19,
+        ssd_spilled_bytes: 20,
+        ssd_reread_bytes: 21,
+        ssd_spill_events: 22,
+        ssd_reread_events: 23,
     };
     assert_eq!(
         stats.line(),
-        "residency: scope=cumulative hits=4 misses=5 hit_bytes=6 miss_bytes=7 bytes_read=10 fills=8 evictions=9 used_bytes=3 budget_bytes=1 window_bytes=2 ssd_hits=11 ssd_hit_bytes=12 demoted_ranges=13 demoted_bytes=14 promoted_ranges=15 promoted_bytes=16 ssd_backing_bytes=17"
+        "residency: scope=cumulative hits=4 misses=5 hit_bytes=6 miss_bytes=7 bytes_read=10 fills=8 evictions=9 used_bytes=3 budget_bytes=1 window_bytes=2 ssd_hits=11 ssd_hit_bytes=12 demoted_ranges=13 demoted_bytes=14 promoted_ranges=15 promoted_bytes=16 ssd_used_bytes=17 discarded_ranges=18 discarded_bytes=19 ssd_spilled_bytes=20 ssd_reread_bytes=21 ssd_spill_events=22 ssd_reread_events=23"
     );
 }

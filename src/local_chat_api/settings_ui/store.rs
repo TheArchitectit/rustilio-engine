@@ -47,11 +47,10 @@ impl Document {
         if self.q6k_chunks > 32 {
             return Err(String::from("q6k_chunks must be 0 to 32"));
         }
-        if !self.ssd_path.is_empty() != (self.ssd_bytes > 0) {
-            return Err(String::from(
-                "ssd_path and ssd_bytes must be set together (path and a positive byte count)",
-            ));
-        }
+        crate::local_chat_api::settings::validate_ssd(
+            (!self.ssd_path.is_empty()).then_some(self.ssd_path.as_str()),
+            self.ssd_bytes,
+        )?;
         Ok(())
     }
 

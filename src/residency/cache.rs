@@ -1,3 +1,4 @@
+// spec: product-efficiency-14
 //! The bounded RAM range cache and its SSD read-through/demotion policy.
 use super::ssd::SsdTier;
 use super::stats::CacheStats;
@@ -51,6 +52,13 @@ impl RangeCache {
         self.ssd.as_ref().map_or(0, |ssd| ssd.ceiling)
     }
 
+    #[cfg(test)]
+    pub(super) fn fail_ssd_writes(&mut self) {
+        if let Some(ssd) = self.ssd.as_mut() {
+            ssd.fail_writes = true;
+        }
+    }
+
     /// The budget D-LI-12 and H-DD-01 give this process, with env overrides.
     pub fn from_env() -> Self {
         Self::new(cache_budget_bytes(), window_bytes())
@@ -60,7 +68,16 @@ impl RangeCache {
         let mut stats = self.stats;
         stats.used_bytes = self.used as u64;
         stats.window_bytes = self.window.min(self.budget) as u64;
-        stats.ssd_backing_bytes = self.ssd.as_ref().map_or(0, |ssd| ssd.used);
+        if let Some(ssd) = &self.ssd {
+            let transfers = ssd.stats();
+            stats.ssd_used_bytes = ssd.used;
+            stats.discarded_ranges = ssd.discarded_ranges;
+            stats.discarded_bytes = ssd.discarded_bytes;
+            stats.ssd_spilled_bytes = transfers.spilled_bytes;
+            stats.ssd_reread_bytes = transfers.reread_bytes;
+            stats.ssd_spill_events = transfers.spill_events;
+            stats.ssd_reread_events = transfers.reread_events;
+        }
         stats
     }
 
@@ -110,20 +127,22 @@ impl RangeCache {
         }
     }
 
-    /// Promote the SSD entry covering `start..start+len`, if any. The entry is
-    /// consumed and returned with its own artifact start so the caller can
-    /// insert it at the right offset and serve the requested slice.
-    fn promote_ssd(&mut self, start: u64, len: usize) -> io::Result<Option<(u64, Vec<u8>)>> {
-        let promoted = {
-            let Some(ssd) = self.ssd.as_mut() else {
-                return Ok(None);
-            };
-            let Some(entry_start) = ssd.covering(start, len) else {
-                return Ok(None);
-            };
-            ssd.promote(entry_start)?.map(|data| (entry_start, data))
-        };
-        if let Some((_, data)) = &promoted {
+    /// The SSD entry covering `start..start+len`, with its own start and
+    /// length, when the tier has one.
+    fn ssd_covering(&self, start: u64, len: usize) -> Option<(u64, u64)> {
+        self.ssd.as_ref()?.covering_len(start, len)
+    }
+
+    /// Consume one SSD entry and count the promotion. The caller has already
+    /// made room in RAM, so a failed eviction cannot drop the entry.
+    fn promote_ssd_entry(&mut self, entry_start: u64) -> io::Result<Option<Vec<u8>>> {
+        let promoted = self
+            .ssd
+            .as_mut()
+            .map(|ssd| ssd.promote(entry_start))
+            .transpose()?
+            .flatten();
+        if let Some(data) = &promoted {
             self.stats.promoted_ranges += 1;
             self.stats.promoted_bytes += data.len() as u64;
         }
@@ -171,28 +190,33 @@ impl RangeCache {
         }
 
         let fill = len.max(self.window).min(self.budget);
-        if let Some((entry_start, data)) = self.promote_ssd(start, len)? {
-            let offset = usize::try_from(start - entry_start)
-                .map_err(|e| io::Error::other(format!("SSD range offset: {e}")))?;
-            let end = entry_start + data.len() as u64;
-            self.evict_to(self.budget.saturating_sub(data.len()))?;
-            self.remove_overlapping(entry_start, end);
-            if let Some(ssd) = self.ssd.as_mut() {
-                ssd.discard_overlapping(entry_start, end)?;
+        if let Some((entry_start, entry_len)) = self.ssd_covering(start, len) {
+            // Make room before consuming the SSD entry. If eviction fails, the
+            // entry is still in the tier and the read fails without losing it.
+            self.evict_to(self.budget.saturating_sub(entry_len as usize))?;
+            if let Some(data) = self.promote_ssd_entry(entry_start)? {
+                let offset = usize::try_from(start - entry_start)
+                    .map_err(|e| io::Error::other(format!("SSD range offset: {e}")))?;
+                let end = entry_start + data.len() as u64;
+                self.remove_overlapping(entry_start, end);
+                if let Some(ssd) = self.ssd.as_mut() {
+                    ssd.discard_overlapping(entry_start, end)?;
+                }
+                let data_len = data.len();
+                buf.copy_from_slice(&data[offset..offset + len]);
+                self.used += data_len;
+                self.ranges.insert(
+                    entry_start,
+                    Range {
+                        data: data.into_boxed_slice(),
+                        tick,
+                    },
+                );
+                self.stats.fills += 1;
+                self.stats.ssd_hits += 1;
+                self.stats.ssd_hit_bytes += len as u64;
+                return Ok(len);
             }
-            self.used += data.len();
-            self.ranges.insert(
-                entry_start,
-                Range {
-                    data: data.clone().into_boxed_slice(),
-                    tick,
-                },
-            );
-            self.stats.fills += 1;
-            self.stats.ssd_hits += 1;
-            self.stats.ssd_hit_bytes += len as u64;
-            buf.copy_from_slice(&data[offset..offset + len]);
-            return Ok(len);
         }
         self.evict_to(self.budget.saturating_sub(fill))?;
         let mut data = vec![0u8; fill];

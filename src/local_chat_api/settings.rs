@@ -146,11 +146,7 @@ impl Settings {
             Err(std::env::VarError::NotPresent) => file.ssd_bytes.unwrap_or(0),
             Err(_) => return Err(String::from("RUSTILIO_CHAT_SSD_BYTES must be a byte count")),
         };
-        if ssd_path.is_some() != (ssd_bytes > 0) {
-            return Err(String::from(
-                "ssd_path and ssd_bytes must be set together (path and a positive byte count)",
-            ));
-        }
+        validate_ssd(ssd_path.as_deref(), ssd_bytes)?;
         let mut settings = Self::new(
             context,
             positive("RUSTILIO_CHAT_MAX_NEW")?.or(file.max_new),
@@ -191,6 +187,18 @@ impl Settings {
 
 fn default_path() -> Option<PathBuf> {
     std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config/rustilio/chat.json"))
+}
+
+/// The SSD pair is all-or-nothing: a path needs a positive byte ceiling and
+/// a ceiling needs a path.
+pub(super) fn validate_ssd(path: Option<&str>, bytes: u64) -> Result<(), String> {
+    let has_path = path.is_some_and(|path| !path.is_empty());
+    if has_path != (bytes > 0) {
+        return Err(String::from(
+            "ssd_path and ssd_bytes must be set together (path and a positive byte count)",
+        ));
+    }
+    Ok(())
 }
 
 fn configured_path() -> Option<PathBuf> {
@@ -244,6 +252,15 @@ mod tests {
     #[test]
     fn unknown_file_fields_are_refused() {
         assert!(serde_json::from_str::<File>(r#"{"context":1,"surprise":1}"#).is_err());
+    }
+
+    #[test]
+    fn the_ssd_pair_is_all_or_nothing() {
+        assert!(validate_ssd(None, 0).is_ok());
+        assert!(validate_ssd(Some("/tmp/tier.bin"), 1).is_ok());
+        assert!(validate_ssd(Some("/tmp/tier.bin"), 0).is_err());
+        assert!(validate_ssd(None, 1).is_err());
+        assert!(validate_ssd(Some(""), 0).is_ok());
     }
 
     #[test]
