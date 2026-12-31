@@ -94,11 +94,12 @@ impl Layout {
                 index.architecture()
             )));
         }
-        let u32_meta = |key: &str, want: u32| match index.metadata.get(&format!("{ARCHITECTURE}.{key}")) {
-            Some(Metadata::U32(v)) if *v == want => Ok(()),
-            Some(Metadata::U32(v)) => Err(bad(format_args!("{key} is {v}, pinned {want}"))),
-            _ => Err(bad(format_args!("invalid metadata {key}"))),
-        };
+        let u32_meta =
+            |key: &str, want: u32| match index.metadata.get(&format!("{ARCHITECTURE}.{key}")) {
+                Some(Metadata::U32(v)) if *v == want => Ok(()),
+                Some(Metadata::U32(v)) => Err(bad(format_args!("{key} is {v}, pinned {want}"))),
+                _ => Err(bad(format_args!("invalid metadata {key}"))),
+            };
         u32_meta("block_count", LAYERS)?;
         u32_meta("embedding_length", HIDDEN)?;
         u32_meta("attention.head_count", HEADS)?;
@@ -114,30 +115,46 @@ impl Layout {
         u32_meta("vocab_size", VOCAB)?;
         // The router applies its weights as stored: no softmax over the
         // routing scores and no normalization of the chosen weights.
-        match index.metadata.get(&format!("{ARCHITECTURE}.expert_weights_norm")) {
+        match index
+            .metadata
+            .get(&format!("{ARCHITECTURE}.expert_weights_norm"))
+        {
             Some(Metadata::Scalar) => {}
-            _ => return Err(bad("expert weights are declared normalized; the pin is unnormalized")),
+            _ => {
+                return Err(bad(
+                    "expert weights are declared normalized; the pin is unnormalized",
+                ));
+            }
         }
-        match index.metadata.get(&format!("{ARCHITECTURE}.expert_gating_func")) {
+        match index
+            .metadata
+            .get(&format!("{ARCHITECTURE}.expert_gating_func"))
+        {
             Some(Metadata::U32(2)) => {}
             _ => return Err(bad("declared gating is not softmax (2)")),
         }
         // The window pattern must match the pinned rule; the file's own
         // array is the authority when it is present.
-        if let Some(pattern) = index.metadata_bool_array(&format!("{ARCHITECTURE}.attention.sliding_window_pattern")) {
+        if let Some(pattern) =
+            index.metadata_bool_array(&format!("{ARCHITECTURE}.attention.sliding_window_pattern"))
+        {
             if pattern.len() != LAYERS as usize {
-                return Err(bad("sliding-window pattern length differs from the layer count"));
+                return Err(bad(
+                    "sliding-window pattern length differs from the layer count",
+                ));
             }
             for (layer, &on) in pattern.iter().enumerate() {
                 let expected = matches!(attention_for(layer as u32), Attention::Sliding);
                 if on != expected {
-                    return Err(bad(format_args!("layer {layer} contradicts the pinned window pattern")));
+                    return Err(bad(format_args!(
+                        "layer {layer} contradicts the pinned window pattern"
+                    )));
                 }
             }
         }
         let checked = |name: String, kind: Option<Kind>, shape: &[u64]| -> Result<()> {
             match index.tensors.get(&name) {
-                Some(t) if kind.map_or(true, |k| t.kind() == k) && t.shape() == shape => Ok(()),
+                Some(t) if kind.is_none_or(|k| t.kind() == k) && t.shape() == shape => Ok(()),
                 Some(t) => Err(bad(format_args!(
                     "{name} is {:?} {:?}, pinned {:?} {shape:?}",
                     t.kind(),
@@ -147,19 +164,20 @@ impl Layout {
                 None => Err(bad(format_args!("missing {name}"))),
             }
         };
-        let layer_tensor = |layer: u32, suffix: &str, kind: Option<Kind>, shape: &[u64]| -> Result<()> {
-            let name = format!("blk.{layer}.{suffix}");
-            match index.tensors.get(&name) {
-                Some(t) if kind.map_or(true, |k| t.kind() == k) && t.shape() == shape => Ok(()),
-                Some(t) => Err(bad(format_args!(
-                    "{name} is {:?} {:?}, pinned {:?} {shape:?}",
-                    t.kind(),
-                    t.shape(),
-                    kind.unwrap_or(Kind::F32)
-                ))),
-                None => Err(bad(format_args!("missing {name}"))),
-            }
-        };
+        let layer_tensor =
+            |layer: u32, suffix: &str, kind: Option<Kind>, shape: &[u64]| -> Result<()> {
+                let name = format!("blk.{layer}.{suffix}");
+                match index.tensors.get(&name) {
+                    Some(t) if kind.is_none_or(|k| t.kind() == k) && t.shape() == shape => Ok(()),
+                    Some(t) => Err(bad(format_args!(
+                        "{name} is {:?} {:?}, pinned {:?} {shape:?}",
+                        t.kind(),
+                        t.shape(),
+                        kind.unwrap_or(Kind::F32)
+                    ))),
+                    None => Err(bad(format_args!("missing {name}"))),
+                }
+            };
         let h = u64::from(HIDDEN);
         let kv = u64::from(KV_HEADS * HEAD_SIZE);
         let q = u64::from(HEADS * HEAD_SIZE);
@@ -169,29 +187,50 @@ impl Layout {
         // stored at one of two types, in a block pattern the file declares
         // only through the tensors themselves. Read each layer's types from
         // the index; refuse a type outside the two the file uses.
-        let value_or_down = |layer: u32, suffix: &str, shape: &[u64], allowed: [Kind; 2]| -> Result<Kind> {
-            let name = format!("blk.{layer}.{suffix}");
-            match index.tensors.get(&name) {
-                Some(t) if t.shape() == shape => {
-                    if t.kind() == allowed[0] || t.kind() == allowed[1] {
-                        Ok(t.kind())
-                    } else {
-                        Err(bad(format_args!("{name} is {:?}, pinned {:?} or {:?}", t.kind(), allowed[0], allowed[1])))
+        let value_or_down =
+            |layer: u32, suffix: &str, shape: &[u64], allowed: [Kind; 2]| -> Result<Kind> {
+                let name = format!("blk.{layer}.{suffix}");
+                match index.tensors.get(&name) {
+                    Some(t) if t.shape() == shape => {
+                        if t.kind() == allowed[0] || t.kind() == allowed[1] {
+                            Ok(t.kind())
+                        } else {
+                            Err(bad(format_args!(
+                                "{name} is {:?}, pinned {:?} or {:?}",
+                                t.kind(),
+                                allowed[0],
+                                allowed[1]
+                            )))
+                        }
                     }
+                    Some(t) => Err(bad(format_args!(
+                        "{name} is {:?} {:?}, pinned shape {shape:?}",
+                        t.kind(),
+                        t.shape()
+                    ))),
+                    None => Err(bad(format_args!("missing {name}"))),
                 }
-                Some(t) => Err(bad(format_args!("{name} is {:?} {:?}, pinned shape {shape:?}", t.kind(), t.shape()))),
-                None => Err(bad(format_args!("missing {name}"))),
-            }
-        };
+            };
         let mut layers = Vec::with_capacity(LAYERS as usize);
         for layer in 0..LAYERS {
             let attention = attention_for(layer);
             layer_tensor(layer, "attn_norm.weight", Some(Kind::F32), &[h])?;
             layer_tensor(layer, "attn_q.weight", Some(Kind::Q4K), &[h, q])?;
             layer_tensor(layer, "attn_k.weight", Some(Kind::Q4K), &[h, kv])?;
-            let value_kind = value_or_down(layer, "attn_v.weight", &[h, kv], [Kind::Q4K, Kind::Q6K])?;
-            layer_tensor(layer, "attn_q_norm.weight", Some(Kind::F32), &[u64::from(HEAD_SIZE)])?;
-            layer_tensor(layer, "attn_k_norm.weight", Some(Kind::F32), &[u64::from(HEAD_SIZE)])?;
+            let value_kind =
+                value_or_down(layer, "attn_v.weight", &[h, kv], [Kind::Q4K, Kind::Q6K])?;
+            layer_tensor(
+                layer,
+                "attn_q_norm.weight",
+                Some(Kind::F32),
+                &[u64::from(HEAD_SIZE)],
+            )?;
+            layer_tensor(
+                layer,
+                "attn_k_norm.weight",
+                Some(Kind::F32),
+                &[u64::from(HEAD_SIZE)],
+            )?;
             layer_tensor(layer, "attn_output.weight", Some(Kind::Q4K), &[q, h])?;
             layer_tensor(layer, "post_attention_norm.weight", Some(Kind::F32), &[h])?;
             layer_tensor(layer, "ffn_norm.weight", Some(Kind::F32), &[h])?;
@@ -199,12 +238,19 @@ impl Layout {
             layer_tensor(layer, "exp_probs_b.bias", Some(Kind::F32), &[e])?;
             layer_tensor(layer, "ffn_gate_exps.weight", Some(Kind::Q4K), &[h, f, e])?;
             layer_tensor(layer, "ffn_up_exps.weight", Some(Kind::Q4K), &[h, f, e])?;
-            let down_kind = value_or_down(layer, "ffn_down_exps.weight", &[f, h, e], [Kind::Q5_0, Kind::Q8_0])?;
+            let down_kind = value_or_down(
+                layer,
+                "ffn_down_exps.weight",
+                &[f, h, e],
+                [Kind::Q5_0, Kind::Q8_0],
+            )?;
             layer_tensor(layer, "ffn_gate_shexp.weight", Some(Kind::Q4K), &[h, f])?;
             layer_tensor(layer, "ffn_up_shexp.weight", Some(Kind::Q4K), &[h, f])?;
             // The shared expert's down-projection carries the routed experts' type.
             if index.tensors[&format!("blk.{layer}.ffn_down_shexp.weight")].kind() != down_kind {
-                return Err(bad(format_args!("blk.{layer}.ffn_down_shexp.weight differs from the routed experts' type")));
+                return Err(bad(format_args!(
+                    "blk.{layer}.ffn_down_shexp.weight differs from the routed experts' type"
+                )));
             }
             layer_tensor(layer, "post_ffw_norm.weight", Some(Kind::F32), &[h])?;
             layers.push(LayerLayout {
@@ -214,9 +260,17 @@ impl Layout {
                 down_kind,
             });
         }
-        checked("token_embd.weight".into(), Some(Kind::Q4K), &[h, u64::from(VOCAB)])?;
+        checked(
+            "token_embd.weight".into(),
+            Some(Kind::Q4K),
+            &[h, u64::from(VOCAB)],
+        )?;
         checked("output_norm.weight".into(), Some(Kind::F32), &[h])?;
-        checked("output.weight".into(), Some(Kind::Q6K), &[h, u64::from(VOCAB)])?;
+        checked(
+            "output.weight".into(),
+            Some(Kind::Q6K),
+            &[h, u64::from(VOCAB)],
+        )?;
         let layers: [LayerLayout; LAYERS as usize] = layers
             .try_into()
             .map_err(|_| bad("layer table size differs from the pin"))?;
@@ -275,9 +329,14 @@ pub struct ExpertOutput {
 impl<'a> ExpertLayer<'a> {
     /// Bind one layer's expert block. The layout must already be bound.
     pub fn bind(index: &'a Index, layout: &Layout, layer: u32) -> Result<Self> {
-        let layer_layout = layout.layer(layer).ok_or_else(|| bad("layer out of range"))?;
+        let layer_layout = layout
+            .layer(layer)
+            .ok_or_else(|| bad("layer out of range"))?;
         let t = |suffix: &str| tensor(index, layer, suffix);
-        let epsilon = match index.metadata.get(&format!("{ARCHITECTURE}.attention.layer_norm_rms_epsilon")) {
+        let epsilon = match index
+            .metadata
+            .get(&format!("{ARCHITECTURE}.attention.layer_norm_rms_epsilon"))
+        {
             Some(Metadata::F32(v)) if v.is_finite() && *v >= 0.0 => *v,
             _ => return Err(bad("invalid metadata layer_norm_rms_epsilon")),
         };
@@ -332,7 +391,14 @@ impl<'a> ExpertLayer<'a> {
             let gate = project(self.gate, file, span, f, backend, input)?;
             let up = project(self.up, file, span, f, backend, input)?;
             let activated = silu_mul(&gate, &up);
-            let output = project(self.down, file, u64::from(id as u32) * u64::from(h), h, backend, &activated)?;
+            let output = project(
+                self.down,
+                file,
+                u64::from(id as u32) * u64::from(h),
+                h,
+                backend,
+                &activated,
+            )?;
             for (sum, value) in values.iter_mut().zip(output) {
                 *sum += value * weight;
             }
@@ -386,7 +452,11 @@ fn project(
 /// logits only to choose which experts are used. Each chosen expert then
 /// contributes its unbiased softmax probability, never normalized over
 /// the selection.
-fn route(logits: &[f32], bias: &[f32], k: usize) -> Result<(Vec<f32>, Vec<(usize, f32)>)> {
+/// The routing result: every expert's probability, and the chosen experts
+/// with the weight each contributes.
+type Routing = (Vec<f32>, Vec<(usize, f32)>);
+
+fn route(logits: &[f32], bias: &[f32], k: usize) -> Result<Routing> {
     if logits.len() != bias.len() || k == 0 || k > logits.len() {
         return Err(bad("invalid routing dimensions"));
     }
@@ -420,7 +490,7 @@ fn softmax(scores: &[f32]) -> Result<Vec<f32>> {
 }
 
 /// The routing rule, exposed for its unit test.
-pub fn route_test(logits: &[f32], bias: &[f32], k: usize) -> Result<(Vec<f32>, Vec<(usize, f32)>)> {
+pub fn route_test(logits: &[f32], bias: &[f32], k: usize) -> Result<Routing> {
     route(logits, bias, k)
 }
 
@@ -494,7 +564,9 @@ const KV_WIDTH: usize = (KV_HEADS * HEAD_SIZE) as usize;
 impl<'a> AttentionLayer<'a> {
     /// Bind one layer's attention block.
     pub fn bind(index: &'a Index, layout: &Layout, layer: u32) -> Result<Self> {
-        let layer_layout = layout.layer(layer).ok_or_else(|| bad("layer out of range"))?;
+        let layer_layout = layout
+            .layer(layer)
+            .ok_or_else(|| bad("layer out of range"))?;
         let t = |suffix: &str| tensor(index, layer, suffix);
         let f32_meta = |key: &str| match index.metadata.get(&format!("{ARCHITECTURE}.{key}")) {
             Some(Metadata::F32(v)) if v.is_finite() && *v > 0.0 => Ok(*v),
@@ -530,8 +602,22 @@ impl<'a> AttentionLayer<'a> {
     ) -> Result<Vec<f32>> {
         let normalized = rms(hidden, self.norm, self.epsilon, file)?;
         let mut query = project(self.query, file, 0, HEADS * HEAD_SIZE, backend, &normalized)?;
-        let mut key = project(self.key, file, 0, KV_HEADS * HEAD_SIZE, backend, &normalized)?;
-        let value = project(self.value, file, 0, KV_HEADS * HEAD_SIZE, backend, &normalized)?;
+        let mut key = project(
+            self.key,
+            file,
+            0,
+            KV_HEADS * HEAD_SIZE,
+            backend,
+            &normalized,
+        )?;
+        let value = project(
+            self.value,
+            file,
+            0,
+            KV_HEADS * HEAD_SIZE,
+            backend,
+            &normalized,
+        )?;
         // Per-head query and key normalization before RoPE.
         per_head_rms(&mut query, self.query_norm, self.epsilon, file)?;
         per_head_rms(&mut key, self.key_norm, self.epsilon, file)?;
@@ -576,7 +662,12 @@ impl<'a> AttentionLayer<'a> {
 }
 
 /// RMS-normalize `hidden` with `weight`, read from the file.
-fn rms(hidden: &[f32], weight: &TensorSpan, epsilon: f32, file: &mut (impl std::io::Read + std::io::Seek)) -> Result<Vec<f32>> {
+fn rms(
+    hidden: &[f32],
+    weight: &TensorSpan,
+    epsilon: f32,
+    file: &mut (impl std::io::Read + std::io::Seek),
+) -> Result<Vec<f32>> {
     let w = weight.read_rows(file, 0, 1)?.into_weights();
     if w.len() != hidden.len() || hidden.iter().any(|v| !v.is_finite()) {
         return Err(bad("invalid RMS input"));
@@ -587,9 +678,14 @@ fn rms(hidden: &[f32], weight: &TensorSpan, epsilon: f32, file: &mut (impl std::
 }
 
 /// RMS-normalize each head of `vector` with the one shared head weight.
-fn per_head_rms(vector: &mut [f32], weight: &TensorSpan, epsilon: f32, file: &mut (impl std::io::Read + std::io::Seek)) -> Result<()> {
+fn per_head_rms(
+    vector: &mut [f32],
+    weight: &TensorSpan,
+    epsilon: f32,
+    file: &mut (impl std::io::Read + std::io::Seek),
+) -> Result<()> {
     let w = weight.read_rows(file, 0, 1)?.into_weights();
-    if w.len() != HEAD_SIZE as usize || vector.len() % HEAD_SIZE as usize != 0 {
+    if w.len() != HEAD_SIZE as usize || !vector.len().is_multiple_of(HEAD_SIZE as usize) {
         return Err(bad("invalid per-head normalization"));
     }
     for head in vector.chunks_mut(HEAD_SIZE as usize) {
@@ -679,7 +775,9 @@ impl<'a> Layer<'a> {
         position: usize,
         hidden: &[f32],
     ) -> Result<Vec<f32>> {
-        let attended = self.attention.forward(file, backend, cache, position, hidden)?;
+        let attended = self
+            .attention
+            .forward(file, backend, cache, position, hidden)?;
         // Attention: output, then post-attention norm, then add the input.
         let attended = rms(&attended, self.post_attention_norm, self.epsilon, file)?;
         let ffn_input: Vec<f32> = hidden.iter().zip(&attended).map(|(&h, &a)| h + a).collect();
@@ -687,7 +785,7 @@ impl<'a> Layer<'a> {
         // expert, post-FFN norm, then add the expert block's input.
         let normalized = rms(&ffn_input, self.ffn_norm, self.epsilon, file)?;
         let values = self.experts.forward(file, backend, &normalized)?.values;
-        let mut residual = values;
+        let residual = values;
         let mixed = rms(&residual, self.post_ffw_norm, self.epsilon, file)?;
         let out: Vec<f32> = ffn_input.iter().zip(&mixed).map(|(&x, &m)| x + m).collect();
         if out.iter().any(|v| !v.is_finite()) {
@@ -695,5 +793,4 @@ impl<'a> Layer<'a> {
         }
         Ok(out)
     }
-
 }

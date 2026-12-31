@@ -18,11 +18,11 @@ pub struct Header {
 /// the product of the remaining dimensions.
 fn span(shape: &[u64], kind: u32) -> u64 {
     let (block, bytes) = match kind {
-        0 => (1u64, 4u64),     // F32
-        6 => (32, 22),         // Q5_0
-        8 => (32, 34),         // Q8_0
-        12 => (256, 144),      // Q4_K
-        14 => (256, 210),      // Q6_K
+        0 => (1u64, 4u64), // F32
+        6 => (32, 22),     // Q5_0
+        8 => (32, 34),     // Q8_0
+        12 => (256, 144),  // Q4_K
+        14 => (256, 210),  // Q6_K
         _ => unreachable!("unsupported kind in the test"),
     };
     shape[0] / block * bytes * shape[1..].iter().product::<u64>()
@@ -80,7 +80,11 @@ fn tensors() -> Vec<(String, Vec<u64>, u32)> {
         push(b.clone() + "exp_probs_b.bias", &[384], 0);
         push(b.clone() + "ffn_gate_exps.weight", &[h, 192, 384], 12);
         push(b.clone() + "ffn_up_exps.weight", &[h, 192, 384], 12);
-        push(b.clone() + "ffn_down_exps.weight", &[192, h, 384], down_kind);
+        push(
+            b.clone() + "ffn_down_exps.weight",
+            &[192, h, 384],
+            down_kind,
+        );
         push(b.clone() + "ffn_gate_shexp.weight", &[h, 192], 12);
         push(b.clone() + "ffn_up_shexp.weight", &[h, 192], 12);
         push(b.clone() + "ffn_down_shexp.weight", &[192, h], down_kind);
@@ -92,7 +96,10 @@ fn tensors() -> Vec<(String, Vec<u64>, u32)> {
 impl Header {
     /// The pinned header, with `mutate` applied to the metadata before the
     /// tensors are written and `tensor_edit` applied to one tensor entry.
-    fn build(mutate: impl FnOnce(&mut Vec<u8>), tensor_edit: impl Fn(&mut (String, Vec<u64>, u32))) -> Self {
+    fn build(
+        mutate: impl FnOnce(&mut Vec<u8>),
+        tensor_edit: impl Fn(&mut (String, Vec<u64>, u32)),
+    ) -> Self {
         let mut bytes = b"GGUF\x03\0\0\0".to_vec();
         let tensors = tensors();
         bytes.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
@@ -119,7 +126,11 @@ impl Header {
         keys += 1;
         kv_f32(&mut bytes, "bienenelfe1.rope.freq_base", 2000.0);
         keys += 1;
-        kv_f32(&mut bytes, "bienenelfe1.attention.layer_norm_rms_epsilon", 1e-6);
+        kv_f32(
+            &mut bytes,
+            "bienenelfe1.attention.layer_norm_rms_epsilon",
+            1e-6,
+        );
         keys += 1;
         kv_u32(&mut bytes, "bienenelfe1.expert_count", 384);
         keys += 1;
@@ -141,7 +152,11 @@ impl Header {
         keys += 1;
         kv_u32(&mut bytes, "bienenelfe1.attention.sliding_window", 513);
         keys += 1;
-        kv_u32(&mut bytes, "bienenelfe1.expert_shared_feed_forward_length", 192);
+        kv_u32(
+            &mut bytes,
+            "bienenelfe1.expert_shared_feed_forward_length",
+            192,
+        );
         keys += 1;
         // the 50-entry sliding-window pattern, as a bool array
         s(&mut bytes, "bienenelfe1.attention.sliding_window_pattern");
@@ -184,7 +199,10 @@ impl Header {
         // The declared logical size covers the header and the span every
         // tensor's shape implies. No tensor data is ever read: a refusal
         // proves the pin stopped at the index, before any data byte.
-        Index::parse_prefix(&self.bytes, self.bytes.len() as u64 + self.logical_bytes + 32)
+        Index::parse_prefix(
+            &self.bytes,
+            self.bytes.len() as u64 + self.logical_bytes + 32,
+        )
     }
 }
 
@@ -194,26 +212,38 @@ fn the_pinned_layout_is_recognized() {
     let index = header.index().expect("the pinned header parses");
     let layout = Layout::bind(&index).expect("the pinned layout binds");
     assert_eq!(layout.layers().len(), 50);
-    assert_eq!(layout.layer(0).map(|l| l.attention), Some(Attention::Sliding));
+    assert_eq!(
+        layout.layer(0).map(|l| l.attention),
+        Some(Attention::Sliding)
+    );
     assert_eq!(layout.layer(4).map(|l| l.attention), Some(Attention::Full));
     assert_eq!(layout.layer(9).map(|l| l.attention), Some(Attention::Full));
     assert_eq!(layout.layer(49).map(|l| l.attention), Some(Attention::Full));
     assert_eq!(layout.layer(50), None);
     // Mixed types inside the graph: each layer's types are read from the
     // index, and both allowed types appear.
-    let values: std::collections::BTreeSet<_> = layout.layers().iter().map(|l| l.value_kind).collect();
-    let downs: std::collections::BTreeSet<_> = layout.layers().iter().map(|l| l.down_kind).collect();
+    let values: std::collections::BTreeSet<_> =
+        layout.layers().iter().map(|l| l.value_kind).collect();
+    let downs: std::collections::BTreeSet<_> =
+        layout.layers().iter().map(|l| l.down_kind).collect();
     assert_eq!(values.len(), 2);
     assert_eq!(downs.len(), 2);
-    assert_eq!(layout.layer(0).map(|l| l.value_kind), Some(rustilio_engine::gguf::Kind::Q6K));
-    assert_eq!(layout.layer(6).map(|l| l.value_kind), Some(rustilio_engine::gguf::Kind::Q4K));
+    assert_eq!(
+        layout.layer(0).map(|l| l.value_kind),
+        Some(rustilio_engine::gguf::Kind::Q6K)
+    );
+    assert_eq!(
+        layout.layer(6).map(|l| l.value_kind),
+        Some(rustilio_engine::gguf::Kind::Q4K)
+    );
 }
 
 #[test]
 fn a_different_layout_is_refused_before_any_tensor_is_read() {
     // Each mutation changes one pinned fact. The header still parses as
     // GGUF, so the refusal comes from the layout pin, not the file reader.
-    let cases: [(&str, fn(&mut Vec<u8>)); 4] = [
+    type Mutation = fn(&mut Vec<u8>);
+    let cases: [(&str, Mutation); 4] = [
         ("architecture", |b| {
             let at = find_text(b, "bienenelfe1", "general.architecture");
             b[at..at + 11].copy_from_slice(b"llama\0\0\0\0\0\0");
@@ -237,15 +267,21 @@ fn a_different_layout_is_refused_before_any_tensor_is_read() {
         let err = Layout::bind(&index).expect_err(label);
         let text = err.to_string();
         assert!(text.contains("bienenelfe1 layout"), "{label}: {text}");
-        assert!(!text.contains("tensor"), "{label} was refused by a tensor read: {text}");
+        assert!(
+            !text.contains("tensor"),
+            "{label} was refused by a tensor read: {text}"
+        );
     }
     // A tensor whose stored type differs from the pin is refused by name,
     // again before any data byte: the index alone carries the type.
-    let header = Header::build(|_| {}, |entry| {
-        if entry.0 == "blk.0.attn_v.weight" {
-            entry.2 = 8; // Q8_0, a type the value projection never uses
-        }
-    });
+    let header = Header::build(
+        |_| {},
+        |entry| {
+            if entry.0 == "blk.0.attn_v.weight" {
+                entry.2 = 8; // Q8_0, a type the value projection never uses
+            }
+        },
+    );
     let index = header.index().expect("the header still parses as GGUF");
     let text = Layout::bind(&index).expect_err("mixed type").to_string();
     assert!(text.contains("blk.0.attn_v.weight"), "{text}");
@@ -257,7 +293,9 @@ fn find_u32(bytes: &[u8], key: &str) -> usize {
     let mut from = 0;
     while let Some(at) = bytes[from..].windows(8).position(|w| w == needle) {
         let start = from + at;
-        if bytes[start + 8..].starts_with(key.as_bytes()) && bytes[start + 8 + key.len()..].starts_with(&4u32.to_le_bytes()) {
+        if bytes[start + 8..].starts_with(key.as_bytes())
+            && bytes[start + 8 + key.len()..].starts_with(&4u32.to_le_bytes())
+        {
             return start + 8 + key.len() + 4;
         }
         from = start + 1;
@@ -299,7 +337,10 @@ fn routing_follows_the_reference_rule() {
     // The softmax covers all 384 experts, so the chosen six sum to well
     // under one, and each weight is its unbiased probability.
     let sum: f32 = chosen.iter().map(|c| c.1).sum();
-    assert!(sum < 1.0, "six of 384 softmax weights must not sum to 1: {sum}");
+    assert!(
+        sum < 1.0,
+        "six of 384 softmax weights must not sum to 1: {sum}"
+    );
     assert!(chosen[0].1 > chosen[5].1);
     assert!((probabilities.iter().sum::<f32>() - 1.0).abs() < 1e-4);
 
@@ -310,7 +351,10 @@ fn routing_follows_the_reference_rule() {
     let (_, chosen_b) = route_test(&logits, &biased, 6).unwrap();
     assert_eq!(chosen_b[0].0, 0, "a large bias selects expert 0 first");
     let weight_unbiased = probabilities[0];
-    assert_eq!(chosen_b[0].1, weight_unbiased, "the bias must not change the weight");
+    assert_eq!(
+        chosen_b[0].1, weight_unbiased,
+        "the bias must not change the weight"
+    );
     // The next five are still the unbiased top five.
     assert_eq!(chosen_b[1].0, 383);
 
@@ -324,8 +368,12 @@ fn the_sliding_window_keeps_only_its_window() {
     let width = 256; // KV_HEADS * HEAD_SIZE
     let mut cache = AttentionCache::default();
     for position in 0..600 {
-        cache.keys.extend(std::iter::repeat_n(position as f32, width));
-        cache.values.extend(std::iter::repeat_n(position as f32, width));
+        cache
+            .keys
+            .extend(std::iter::repeat_n(position as f32, width));
+        cache
+            .values
+            .extend(std::iter::repeat_n(position as f32, width));
         cache.len += 1;
         cache.trim_for_test(513, position);
     }
