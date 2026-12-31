@@ -63,3 +63,8 @@ The four checked rows below reproduce only the independent approvals at
 
 - [ ] 14.1 Set the stale-claim threshold to 24 hours and add an explicit lead override to release, with the override and reason recorded in the ledger; update the collaboration contract and tests.
 - [ ] 14.2 Prove stale release at 24 hours and override before 24 hours in the two-clone protocol suite, and record the PT-0016 override that clears the abandoned claude-lead claim.
+
+## P0.10 — Dependency-free claim eligibility (row product-evidence-23)
+
+- [ ] 15.1 Remove depends_on from claim eligibility while keeping blocked_on and unknown-dependency validation; update the collaboration contract and tests.
+- [ ] 15.2 Prove dependent partitions can be claimed in either order, an unknown dependency does not block a claim but fails the metadata check, and an explicit blocker still holds.

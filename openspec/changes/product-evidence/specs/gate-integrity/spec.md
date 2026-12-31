@@ -317,3 +317,25 @@ A partition claim SHALL be a lease, not ownership. A claim with no activity for 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-evidence-22 | PARTIAL | registered follow-up; lands through PT-0041 | NOT_RUN until PT-0041's evidence is reviewed |
+
+### Requirement: Claim eligibility does not depend on other work
+<!-- id: product-evidence-23 -->
+Claim eligibility SHALL NOT depend on another partition or slice being accepted. The registry MAY record depends_on as advisory route metadata, and validation SHALL still report an unknown dependency, but a dependency SHALL NOT make a proposed partition unclaimable. Explicit blocked_on holds and the active-package check SHALL remain enforced.
+
+#### Scenario: Dependent work can be claimed in parallel
+- **WHEN** a proposed partition records depends_on on another partition that is not accepted
+- **THEN** the partition is claimable, and the dependency remains visible as route metadata
+
+#### Scenario: An unknown dependency is reported without blocking
+- **WHEN** a partition records a dependency on an unknown partition
+- **THEN** the claim is allowed and the metadata check reports the unknown dependency
+
+#### Scenario: An explicit blocker still holds
+- **WHEN** a partition carries a blocked_on entry
+- **THEN** the partition is not claimable until the blocker is removed
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-23 | PARTIAL | registered follow-up; lands through PT-0042 | NOT_RUN until PT-0042's evidence is reviewed |

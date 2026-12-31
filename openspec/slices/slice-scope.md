@@ -275,3 +275,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-evidence-22
 - **Owned tasks:** 14.1, 14.2
 - **Acceptance rows:** product-evidence-22 is proven by PT-0041's reviewed evidence: the two-clone protocol suite shows a 24-hour stale release and an audited lead override, and the PT-0016 override is recorded with its reason.
+
+## SL-0041 (P0.10) — package: product-evidence
+
+- **Owned requirements:** product-evidence-23
+- **Owned tasks:** 15.1, 15.2
+- **Acceptance rows:** product-evidence-23 is proven by PT-0042's reviewed evidence: dependent partitions are claimable in either order, an unknown dependency is reported without blocking, and an explicit blocker still holds.
