@@ -39,6 +39,7 @@
 | PT-0035 | SL-0034 | Work is pushed before any check runs | accepted | integration-62 |  | 2026-12-31T04:04:50Z |  |
 | PT-0036 | SL-0035 | Every gate is accounted for and every dependency rule has a stated reason | accepted | integration-62 |  | 2026-12-31T06:57:05Z |  |
 | PT-0037 | SL-0036 | Pinned dependencies with known advisories are upgraded and the rest stay visible | claimed | integration-62 |  | 2026-12-31T06:58:57Z |  |
+| PT-0038 | SL-0037 | Model licence records name the licence and the use decision | claimed | integration-62 |  | 2026-12-31T07:04:17Z |  |
 
 ## Active agent work sessions
 
