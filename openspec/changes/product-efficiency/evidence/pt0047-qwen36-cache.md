@@ -200,3 +200,43 @@ record: the adapters are wired, the counters are proven on synthetic sources and
 each request prints its own `scope=request` delta beside the unchanged
 cumulative counters, while the real-pack rows, the joinable request id and the
 non-CUDA SSD configuration remain NOT_RUN with named owners.
+
+## Merge reconciliation with PT-0048 (2026-12-31)
+
+`origin/main` at `4ff41bac5dffb76a60fb6282a24813643a45d8b0` carries PT-0048's
+per-request cache attribution, which landed the row formatter this partition had
+built locally. The two lanes are unified on main's formatter; no row builder is
+duplicated.
+
+- **One formatter.** `CacheStats::request_line(&self, req)` in
+  `src/residency/stats.rs` is the only request-row builder. The local copy in
+  `src/local_chat_api/served.rs` is deleted. Its key list, which is what the
+  branch prints:
+  `hits misses hit_bytes miss_bytes bytes_read fills evictions ssd_hits
+  ssd_hit_bytes demoted_ranges demoted_bytes promoted_ranges promoted_bytes
+  discarded_ranges discarded_bytes ssd_spilled_bytes ssd_reread_bytes
+  ssd_spill_events ssd_reread_events window_bytes read_ahead_bytes`.
+- **One reporter, two rows.** There is a single `report_request_cache(now,
+  before, req)` in `served.rs`. It prints
+  `now.since(before).request_line(req)` and then the real cumulative
+  `now.line()`, both under `served_recording()`. The cumulative row is emitted
+  from that shared helper for all three adapters, so no listener prints it
+  itself.
+- **Facts unchanged.** `request_facts(now, before, req)` fills exactly
+  `file_bytes`, `cache_hits` and `cache_misses` from `CacheStats::since`, and
+  `cache_facts(delta)` is the same mapping, so the served row is the same on
+  both lanes.
+- **One gate.** The Qwen3.8 listener (`src/local_chat_api/qwen35.rs`) printed
+  its own cumulative row behind `hits + misses > 0` and then the request row.
+  It now makes one call to the shared reporter, so its cumulative row is gated
+  by `served_recording()` like the request row: a request that read nothing
+  prints zeros rather than silence, and neither row can be printed twice.
+- **Row count per request.** Exactly one `residency-request:` row and exactly
+  one `residency: scope=cumulative` row, on all three adapters; pinned by
+  `a_request_prints_one_delta_row_and_one_cumulative_row` and
+  `the_rows_print_only_when_recording_is_on` in `served.rs`.
+- **Counts after the merge** [measured]: `cargo test --locked` 375 passed, 0
+  failed, 1 ignored; `cargo test --locked --all-features` 644 passed, 0 failed,
+  138 ignored; `cargo clippy --locked --all-targets --all-features -- -D
+  warnings` PASS; `cargo fmt --all -- --check` PASS; `.devgate` checksum verify
+  OK (1,255 checked).

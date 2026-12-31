@@ -1,4 +1,4 @@
-// spec: product-accelerator-18
+// spec: product-accelerator-18, product-efficiency-17
 //! The served-path row and the join key (design §4, §5).
 //!
 //! One line per admitted request, on the server's stdout, in the design's fixed
@@ -116,44 +116,31 @@ pub fn cache_facts(delta: &CacheStats) -> ServedFacts {
     }
 }
 
-/// One request's own RAM/SSD row: `scope=request`, in the tier line's key
-/// order. `CacheStats::line()` is the process-cumulative row and is never
-/// printed for a delta — the two rows are distinct and sit side by side.
-pub fn request_line(delta: &CacheStats, req: &str) -> String {
-    format!(
-        "residency-request: scope=request req={req} hits={} misses={} hit_bytes={} miss_bytes={} bytes_read={} fills={} evictions={} ssd_hits={} ssd_hit_bytes={} demoted_ranges={} demoted_bytes={} promoted_ranges={} promoted_bytes={} discarded_ranges={} discarded_bytes={} ssd_spilled_bytes={} ssd_reread_bytes={} ssd_spill_events={} ssd_reread_events={} window_bytes={}",
-        delta.hits,
-        delta.misses,
-        delta.hit_bytes,
-        delta.miss_bytes,
-        delta.bytes_read,
-        delta.fills,
-        delta.evictions,
-        delta.ssd_hits,
-        delta.ssd_hit_bytes,
-        delta.demoted_ranges,
-        delta.demoted_bytes,
-        delta.promoted_ranges,
-        delta.promoted_bytes,
-        delta.discarded_ranges,
-        delta.discarded_bytes,
-        delta.ssd_spilled_bytes,
-        delta.ssd_reread_bytes,
-        delta.ssd_spill_events,
-        delta.ssd_reread_events,
-        delta.window_bytes
-    )
+/// The two cache rows one request earns, printed only when the run records
+/// served rows: this request's own delta labeled `scope=request`, then the
+/// unchanged process-cumulative counters. `req` is the served row's join key.
+///
+/// The request row is `CacheStats::request_line` — one formatter for every lane,
+/// with the truncation-free key order and `read_ahead_bytes` included — and the
+/// cumulative row is `CacheStats::line`, so a delta is never printed as the
+/// totals (the defect recorded as N-04) and the two rows cannot drift apart.
+pub fn report_request_cache(now: &CacheStats, before: &CacheStats, req: &str) {
+    if let Some((request, cumulative)) = request_cache_rows(now, before, req, served_recording()) {
+        println!("{request}");
+        println!("{cumulative}");
+    }
 }
 
-/// The two cache rows a request earns, printed only when the run records served
-/// rows: this request's own delta labeled `scope=request`, then the unchanged
-/// process-cumulative counters. The delta is never printed as the totals, so a
-/// log consumer reads it beside them and cannot count it twice.
-pub fn report_request_cache(now: &CacheStats, before: &CacheStats, req: &str) {
-    if served_recording() {
-        println!("{}", request_line(&now.since(before), req));
-        println!("{}", now.line());
-    }
+/// The helper's whole gate: both rows exist exactly when recording is on, and
+/// the pair is ordered request-then-cumulative so a log consumer reads the delta
+/// beside the totals.
+fn request_cache_rows(
+    now: &CacheStats,
+    before: &CacheStats,
+    req: &str,
+    recording: bool,
+) -> Option<(String, String)> {
+    recording.then(|| (now.since(before).request_line(req), now.line()))
 }
 
 /// A backend's one call per request: print this request's two cache rows and
@@ -241,7 +228,13 @@ fn stop_name(stop: Option<Stop>) -> &'static str {
 /// Whether this run prints served rows: `RUSTILIO_PROFILE=1`, read once.
 pub fn served_recording() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var_os("RUSTILIO_PROFILE").is_some_and(|v| v == "1"))
+    *ENABLED.get_or_init(|| recording_enabled(std::env::var_os("RUSTILIO_PROFILE").as_deref()))
+}
+
+/// The switch itself, separated from the once-per-process environment read so a
+/// test can drive both positions without leaving environment state behind.
+fn recording_enabled(profile: Option<&std::ffi::OsStr>) -> bool {
+    profile.is_some_and(|v| v == "1")
 }
 
 /// Print the row for one admitted request. A refused or failed request that
@@ -257,6 +250,7 @@ pub fn emit(request: &ServedRequest<'_>) {
 mod tests {
     use super::*;
     use crate::local_chat_api::lifecycle::Lifecycle;
+    use std::ffi::OsStr;
 
     fn timeline() -> Timeline {
         let mut life = Lifecycle::new();
@@ -377,35 +371,73 @@ mod tests {
         }
     }
 
-    /// A request delta is never printed as the cumulative row: the request row
-    /// says `scope=request`, keeps the tier line's key order for the keys it
-    /// carries and names the join key it was given.
+    /// A request prints exactly two cache rows: its own delta under
+    /// `scope=request`, in the shared formatter's key order, and then the
+    /// unchanged totals. The delta is never printed as them.
     #[test]
-    fn the_request_row_is_scoped_to_the_request() {
-        let line = request_line(&snapshot(2, 3, 24_576), "chatcmpl-probe");
+    fn a_request_prints_one_delta_row_and_one_cumulative_row() {
+        let (request, cumulative) = request_cache_rows(
+            &snapshot(3, 6, 40_960),
+            &snapshot(1, 4, 32_768),
+            "chatcmpl-probe",
+            true,
+        )
+        .expect("recording prints the pair");
         assert!(
-            line.starts_with(
-                "residency-request: scope=request req=chatcmpl-probe hits=2 misses=3 hit_bytes=8192 miss_bytes=24576 bytes_read=24576 fills=0 evictions=0 ssd_hits=0"
+            request.starts_with(
+                "residency-request: scope=request req=chatcmpl-probe hits=2 misses=2 hit_bytes=8192 miss_bytes=16384 bytes_read=8192"
             ),
-            "{line}"
+            "{request}"
         );
-        assert!(!line.contains("scope=cumulative"), "{line}");
-        assert!(line.ends_with("window_bytes=0"), "{line}");
+        assert!(
+            request.ends_with(" window_bytes=0 read_ahead_bytes=0"),
+            "{request}"
+        );
+        assert!(!request.contains("scope=cumulative"), "{request}");
+        // The gauges are the totals' own; a delta row does not claim them.
+        assert!(!request.contains("used_bytes"), "{request}");
+        assert!(
+            cumulative.starts_with("residency: scope=cumulative hits=3 misses=6"),
+            "{cumulative}"
+        );
+        assert!(!cumulative.contains("req="), "{cumulative}");
     }
 
-    /// The cumulative row keeps its own literal, unchanged, so the two rows read
-    /// differently and a consumer can tell the delta from the totals.
+    /// The printing gate is real, not decorative: the pair exists exactly when
+    /// recording is on, and the switch parses only the one documented value. The
+    /// environment is read once per process, so both positions are driven
+    /// through the predicate rather than by mutating it under other tests.
     #[test]
-    fn the_cumulative_row_is_unchanged_beside_the_request_row() {
-        let stats = snapshot(2, 3, 24_576);
+    fn the_rows_print_only_when_recording_is_on() {
+        let now = snapshot(2, 0, 0);
         assert!(
-            stats
-                .line()
-                .starts_with("residency: scope=cumulative hits=2 misses=3"),
-            "{}",
-            stats.line()
+            request_cache_rows(&now, &snapshot(0, 0, 0), "-", false).is_none(),
+            "the rows are suppressed when recording is off"
         );
-        assert!(!stats.line().contains("req="), "{}", stats.line());
+        let (request, cumulative) =
+            request_cache_rows(&now, &snapshot(0, 0, 0), "-", true).expect("recording prints");
+        assert!(
+            request.starts_with("residency-request: scope=request req=- hits=2"),
+            "{request}"
+        );
+        assert!(
+            cumulative.starts_with("residency: scope=cumulative hits=2"),
+            "{cumulative}"
+        );
+        assert!(recording_enabled(Some(OsStr::new("1"))));
+        for off in [
+            None,
+            Some(OsStr::new("")),
+            Some(OsStr::new("0")),
+            Some(OsStr::new("true")),
+        ] {
+            assert!(!recording_enabled(off), "{off:?} is not recording");
+        }
+        // The live gate is the predicate, read from this process's environment.
+        assert_eq!(
+            served_recording(),
+            recording_enabled(std::env::var_os("RUSTILIO_PROFILE").as_deref())
+        );
     }
 
     /// The three facts a served row carries are the delta's own values, taken

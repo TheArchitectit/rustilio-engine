@@ -14,6 +14,10 @@ measured surface: the new per-request cache row prints a request delta through
 `CacheStats::line()`, which says `scope=cumulative`. Everything else in the
 partition holds up, including the size-gate fix and all gates.
 
+**Superseded: this FAIL is closed. Final verdict PASS at
+`71e8aafa278cb58952bfae19fe65dab47f75eab7`** — see the re-review section at the
+end of this file.
+
 Labels: **[measured]** a command and its output, run in this checkout ·
 **[inspected]** quoted source at this SHA · **[arithmetic]** computed from
 quoted figures. No device, model, CUDA or NVMe run was made; nothing here
@@ -240,3 +244,122 @@ gate's own `check_file_sizes`.
 4. **F4, F5** — correct the two spec lines.
 
 F6–F9 are observations: record them or accept them, they block nothing.
+
+---
+
+## Re-review at `71e8aafa278cb58952bfae19fe65dab47f75eab7` — verdict PASS
+
+Re-reviewed SHA: `71e8aafa278cb58952bfae19fe65dab47f75eab7` ("Reconcile the
+tests/gguf.rs size cap with the cache window"), tree clean, branch
+`work/2026-12-31-pt-0047-eae7a4b39ecc`, pushed at this SHA
+(`git ls-remote` → `71e8aafa278cb58952bfae19fe65dab47f75eab7`). Two commits since
+the failed review: `2b4445c` ("Scope the request cache row and publish the
+cumulative row beside it") and `71e8aaf`. Same diff base
+`2fa2f2f6efa382ed448f27ffe9a5024a5aae7898`.
+
+**Verdict: PASS.** F1 is closed, the four minors are closed, and nothing
+regressed. One merge note (N1) and the untouched observations (F6, F8, F9)
+remain; none of them is a defect in this tree.
+
+### F1 — closed at `2b4445c`
+
+- `served::request_line` **[inspected]** `src/local_chat_api/served.rs:122-149`
+  builds the row itself and its literal is
+  `residency-request: scope=request req={req} …`; it never passes a delta to
+  `CacheStats::line()`. `report_request_cache(now, before, req)`
+  **[inspected]** `:152-157` prints that row and then `now.line()`, the real
+  post-request cumulative snapshot, both under the same `served_recording()`
+  gate the two listeners already used.
+- All three call sites pass `(now, before)` **[measured]**:
+  `src/local_chat_api.rs:213`, `:240`, `src/local_chat_api/minicpm5.rs:82`.
+- `scope=cumulative` is now emitted by exactly one place, the cumulative line
+  itself **[measured]** `grep -rn "scope=cumulative" src/` → `src/residency/stats.rs:78`
+  (plus the assertion at `served.rs:392`). No site prints a delta under it, so
+  the N-04 class is not present. The Qwen3.8 baseline is unchanged and still
+  prints the cumulative line from the process snapshot
+  (`src/local_chat_api/qwen35.rs:114-122`).
+- Requirement scenario 2 is now met as written: the delta is published beside
+  the unchanged totals rather than as them.
+
+### Prior minors — closed
+
+| prior | closure at this SHA |
+| --- | --- |
+| F2 `tests/gguf.rs` over cap and unreported | reported in the record with the true figures (2,522 base, +12, 2,534 now) and reconciled as a reasoned override (§"Size cap reconciliation" below) |
+| F3 no helper tests | three tests added and passing (below) |
+| F4 wrong spec id on the new module | `src/minicpm5_identity.rs:1` now `// spec: minicpm5-packed-moe-03`, the binding the moved code carried |
+| F5 adapter spec line not extended | `src/minicpm5_graph.rs:1` now `minicpm5-packed-moe-03, product-efficiency-16` |
+
+The three tests do assert what they claim **[measured]** `src/local_chat_api/served.rs:384-427`:
+`the_request_row_is_scoped_to_the_request` pins the `scope=request req=` prefix,
+the tier key order and the absence of `scope=cumulative`;
+`the_cumulative_row_is_unchanged_beside_the_request_row` pins the cumulative
+literal and that it carries no `req=`;
+`the_facts_carry_exactly_the_request_delta` pins `file_bytes`/`cache_hits`/
+`cache_misses` to the same `since` values and that nothing else is filled.
+
+### Size cap reconciliation (was F2) — reasoned, in the documented place
+
+`.guardrails/scope.json` raises only `tests/gguf.rs` from 2500 to 2600 with a
+reason that matches the tree **[measured]**: 2,534 lines at this tip, 2,522 at
+the base, +12 from this window, cap strictly above the current count, parser
+split named as the follow-up. With the diff's touched set the gate's own
+classifier reports **no blocking breach** and lists only `overridden` warnings
+(`tests/gguf.rs` 2,534/2,600, `src/local_chat_api.rs` 1,398/1,400,
+`src/minicpm5_graph.rs` 673/700). `python3 -B .devgate/scripts/gen-checksums.py
+verify --repo .` → `VERIFY OK — 124 checksums match`, exit 0. The diff changes
+no other guardrail, cap or gate configuration.
+
+### Gates at this SHA [measured]
+
+```
+$ cargo fmt --all -- --check                                    exit 0
+$ cargo test --locked                  368 passed, 0 failed, 1 ignored, 108 suites
+$ cargo test --locked --all-features   637 passed, 0 failed, 138 ignored, 108 suites
+$ cargo clippy --locked --all-targets --all-features -- -D warnings     clean
+$ cargo test --locked --all-features --lib served
+    7 passed (the 3 new helper tests among them)
+$ python3 -B .devgate/scripts/regression_check.py --all
+    gate-report: regression OK — 27 checked
+$ python3 -B .devgate/scripts/gen-checksums.py verify --repo .
+    VERIFY OK — 124 checksums match
+```
+
+368 and 637 match the record exactly (637 = 634 + the 3 helper tests). The two
+independent runs used separate target directories, so the counts are not a warm
+cache artefact.
+
+### N1 — merge note (not a defect here)
+
+The request row stops at `window_bytes=` **[inspected]**
+`src/local_chat_api/served.rs:124`, while PT-0048's `CacheStats::request_line`
+**[inspected]** `src/residency/stats.rs:126` in that lane carries one more key,
+`read_ahead_bytes=`. Every earlier key and its order are identical, and the
+occupancy keys are excluded by both lanes for the same reason. `read_ahead_bytes`
+does not exist in this tree's `CacheStats`, so the omission is unavoidable here
+and cannot be "documented" beyond what the record already says ("reconcile at
+merge with the sibling's version of the same name"). It is harmless for a
+`key=value` consumer and only matters to a positional parser.
+
+The two lanes also export the same name with different signatures — this branch
+`report_request_cache(now, before, req)` printing two rows, the sibling
+`report_request_cache(stats, req)` printing one. At merge keep the sibling's
+`CacheStats::request_line` (it owns the extra key) and have this branch's helper
+delegate to it and keep printing the cumulative row beside it. Name the missing
+key in the merge note so the join does not silently drop it.
+
+### F6, F8, F9 — unchanged and accepted
+
+F6 (MiniCPM5 preparation source is caller-owned) and F9 (each listener builds its
+own `RangeCache`) are documented in the record exactly as they are; F8 (1,398
+against the 1,400 override) is untouched and stays a named follow-up. F7 was
+adopted: the record now calls the SSD identity counter bookkeeping and points at
+`delta.bytes_read == served` as the independent assertion.
+
+### Process observation (for the lead, not a code finding)
+
+This review file, left uncommitted by the reviewer as the handoff requires, was
+committed by the writer at `2b4445c`. Its content was not altered **[measured]**
+by reading the committed file against the reviewed text, but the reviewer's
+verdict now travels as author-side content. A re-review is appended rather than
+rewritten so the history stays legible.
