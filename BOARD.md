@@ -40,3 +40,4 @@
 | SL-0036 | P0.7 | proposed |  |  |  |  |
 | SL-0037 | P0.8 | accepted |  |  |  |  |
 | SL-0038 | P6.2e | accepted |  |  |  |  |
+| SL-0039 | P1.3 | proposed |  |  |  |  |
