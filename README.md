@@ -241,6 +241,14 @@ third column of the same
 [record](openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md).
 This adds no new claim.
 
+2026-12-31: the battery ran a third time at the pin-bump merge tip
+`5db8740`, after `origin/main` moved the AIGGP gate-tooling pin and cut
+`v0.1.0-alpha.81`. Every row repeats for the fourth consecutive revision: the
+fixtures and `check-cuda` match the CPU oracle, both packed Q6_K device tests
+pass, and the NOT_RUN rows keep their blockers. The nvdriver bracket at that run
+closed on one commit at both ends. Evidence: the fourth column of the same
+[record](openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md).
+
 2026-12-31: the guardrail tooling pin moved to AIGGP `main` at `6616fd9045cf7603915d11befe3c22e72a1ee14b` (framework 1.11.2 plus the collaborative-slices and runner changes) and the gate battery was re-measured at main `cd8ac6948aebc2d19f3f584b4cf98a6cab258d7a`: `23 OK, 7 FAIL, 2 NOT_RUN`, the same seven red rows as before the bump — no row turned green and none turned red. The one content change is `spec-index`, which now also enforces change-package provenance and reports 61 packages with no pinned `Authored-at`/citation section ([record](docs/qa/2026-12-31-aiggp-pin-bump.md)).
 
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
