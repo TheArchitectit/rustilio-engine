@@ -75,7 +75,10 @@ class PartitionTest(unittest.TestCase):
                                  "partition": p["id"], "slice": p["slice"], "binding_complete": True})
         for name, rows in (("task-map", tasks), ("requirement-tasks", bindings)):
             (sl / (name + ".jsonl")).write_text("".join(json.dumps(r) + "\n" for r in rows))
-        (t / "a/note.md").write_text("PASS\n")
+        (t / "a/note.md").write_text(
+            "PASS\n\nTests executed:\n- tests/fixture_protocol.py\n")
+        (t / "a/tests").mkdir()
+        (t / "a/tests/fixture_protocol.py").write_text("def test_fixture():\n    pass\n")
         scripts = t / "a/scripts"
         scripts.mkdir()
         for name in ("slice_ledger.py", "slice_partitions.py", "slice_bridge.py",

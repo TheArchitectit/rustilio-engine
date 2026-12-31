@@ -39,6 +39,42 @@ The best contribution narrows one uncertainty: a question small enough to answer
 the right reason, evidence a reviewer can rerun (command, revision, output,
 label), and a statement of what is still open.
 
+## Tested before done
+
+Nothing is deliberately untested here. A behavior is claimed, accepted or
+released only with named tests that were executed and pass at that exact commit,
+and the acceptance record carries them in a `Tests executed:` section the gate
+resolves in the accepted tree.
+
+```text
+Tests executed:
+- tests/test_slice_ledger.py::LedgerTest.test_accept_without_named_tests_is_refused
+- tests/gguf.rs
+```
+
+Every entry is a test file (`tests/x.py`, `tests/x.rs`) or a `path::selector`
+whose selector text appears in that file at the accepted commit. The partition
+gate refuses an acceptance whose records name no such entry or name a target the
+commit does not hold, and the claim-ledger check reports an accepted partition
+that names none as a `[claim-ledger]` finding. The rule binds from the instant it
+landed: an acceptance made before it is never reddened, and there is no skip,
+waive or bypass switch. The requirement is
+[`test-evidence-discipline-04`](openspec/changes/test-evidence-discipline/specs/test-evidence/spec.md).
+
+A behavior that was not executed is unclaimable and becomes an open finding with
+a named owner and resolution criteria, labeled `[measured]`, `[inspected]`,
+`[inferred]` or `[unverified]` with its command and revision. A footnote, a plan
+and the phrase deliberately not tested are not a result. The open rows for this
+repository live with the change that requires them, as in
+[`findings.md`](openspec/changes/test-evidence-discipline/findings.md): the
+failure registry holds fixed defects, and `collab block` blocks a claim, so an
+unclaimed gap is a blocking note beside its requirement.
+
+The rule forbids claiming untested behavior; it never requires or authorizes the
+run. Device, driver, model and runner work keep their own holds, so a behavior
+that needs one stays unclaimed with an owner and blocker rather than being
+exempted, and no CPU product path or fallback is added so a test can reach it.
+
 ## Naming on a multi-model platform
 
 This platform serves many models. Qwen3.6, Qwen3.8 2B, Inkling-2, SmolLM2 and

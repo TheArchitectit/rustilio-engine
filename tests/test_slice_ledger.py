@@ -5,12 +5,14 @@ is not a branch; a clone must fetch it explicitly. Every remote here is a
 disposable local bare repository.
 """
 import hashlib
+import importlib.util
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import time
+import types
 import unittest
 from pathlib import Path
 
@@ -75,6 +77,17 @@ class LedgerTest(unittest.TestCase):
         for name, rows in (("task-map", tasks), ("requirement-tasks", bindings)):
             (sl / (name + ".jsonl")).write_text("".join(json.dumps(r) + "\n" for r in rows))
         (t / "a/note.md").write_text("PASS\n")
+        (t / "a/note.md").write_text(
+            "PASS\n\nTests executed:\n"
+            "- tests/test_fixture.py::Fixture.test_evidence\n")
+        (t / "a/bare.md").write_text("PASS at this commit.\n")
+        (t / "a/absent.md").write_text(
+            "PASS\n\nTests executed:\n- tests/test_missing.py::Fixture.test_nothing\n")
+        (t / "a/selectorless.md").write_text(
+            "PASS\n\nTests executed:\n- tests/test_fixture.py::Fixture.test_not_here\n")
+        (t / "a/tests").mkdir()
+        (t / "a/tests/test_fixture.py").write_text(
+            "class Fixture:\n    def test_evidence(self):\n        pass\n")
         sh(self.a, "git", "add", ".")
         sh(self.a, "git", "commit", "-qm", "registry")
         sh(self.a, "git", "push", "-q", "origin", "main")
@@ -94,6 +107,10 @@ class LedgerTest(unittest.TestCase):
 
     def ledger(self, d, *args, env=None):
         return sh(d, sys.executable, TOOL, *args, env=env)
+
+    ENFORCEMENT = ("                error = evidence_error(sha, [extra.get(\"note\")] + st[\"evidence\"])\n"
+                   "                if error:\n"
+                   "                    raise Refused(1, \"%s is unclaimable: %s\" % (pt, error))\n")
 
     def ok(self, p):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
@@ -187,8 +204,110 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(self.part(self.a, "claim", "PT-0001", "--agent", "one").returncode, 12)
         self.assertEqual(self.part(self.a, "check").returncode, 1)
 
+    def test_accept_takes_a_record_that_names_real_tests(self):
+        self.ok(self.accepted("note.md"))
+        state = json.loads(self.part(self.a, "status", "PT-0001", "--json").stdout)
+        self.assertEqual(state["state"], "accepted")
+
+    def test_accept_without_named_tests_is_refused(self):
+        p = self.accepted("bare.md")
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("Tests executed", p.stderr)
+        state = json.loads(self.part(self.a, "status", "PT-0001", "--json").stdout)
+        self.assertEqual(state["state"], "in_review", "a refused accept wrote no event")
+
+    def test_accept_refuses_a_test_absent_from_the_tree(self):
+        p = self.accepted("absent.md")
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("tests/test_missing.py", p.stderr)
+
+    def test_accept_refuses_a_selector_absent_from_its_file(self):
+        p = self.accepted("selectorless.md")
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("Fixture.test_not_here", p.stderr)
+
+    def test_there_is_no_bypass_switch(self):
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one", "--evidence", "bare.md"))
+        p = self.part(self.a, "accept", "PT-0001", "--agent", "rev", "--note", "bare.md",
+                      "--skip-evidence")
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+
+    def test_removing_the_enforcement_reddens_the_negative_test(self):
+        # The same scenario as the refusal test, run against a copy of the gate
+        # with the accept-path check removed: the acceptance then succeeds, so
+        # the negative test measures that line and not a larger proxy.
+        source = (ROOT / "scripts" / "slice_partitions.py").read_text()
+        self.assertIn(self.ENFORCEMENT, source)
+        scripts = Path(self.a) / "scripts"
+        scripts.mkdir()
+        for script in (ROOT / "scripts").glob("*.py"):
+            (scripts / script.name).write_text(script.read_text())
+        mutated = scripts / "slice_partitions.py"
+        mutated.write_text(source.replace(self.ENFORCEMENT, ""))
+        self.assertNotIn(self.ENFORCEMENT, mutated.read_text())
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one", "--evidence", "bare.md"))
+        p = sh(self.a, sys.executable, str(mutated), "accept", "PT-0001",
+               "--agent", "rev", "--note", "bare.md")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    def accepted(self, note="note.md"):
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one", "--evidence", note))
+        return self.part(self.b, "accept", "PT-0001", "--agent", "rev", "--note", note)
+
     def test_no_registry_is_not_run(self):
         self.assertEqual(self.ledger(self.a, "--registry-ref", "nope", "check").returncode, 3)
+
+
+class EvidenceBoundary(unittest.TestCase):
+    """The rule never reds an acceptance made before it landed."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location(
+            "slice_partitions", ROOT / "scripts" / "slice_partitions.py")
+        cls.gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.gate)
+
+    def store(self, last):
+        class Led:
+            def fetch(self):
+                pass
+
+            def tip(self):
+                return "HEAD"
+
+        state = {"state": "accepted", "commit": "0" * 40, "note": "review.md",
+                 "evidence": [], "last": last}
+        store = types.SimpleNamespace(led=Led())
+
+        def meta():
+            return {"SL-0001": {}}, {"PT-0001": {"slice": "SL-0001"}}, {}
+
+        def all_states(tip, reg, parts):
+            return {}, {"PT-0001": dict(state)}
+
+        store.meta, store.all_states = meta, all_states
+        return store
+
+    def test_entries_are_read_from_the_named_section(self):
+        text = ("PASS\n\nTests executed:\n"
+                "- `tests/a.py::K.test_one`\n- tests/b.rs\n\nPassed 12.\n")
+        self.assertEqual(self.gate.evidence_entries(text),
+                         ["tests/a.py::K.test_one", "tests/b.rs"])
+        self.assertEqual(self.gate.evidence_entries("PASS\n"), [])
+
+    def test_an_earlier_acceptance_is_grandfathered(self):
+        self.assertEqual(self.gate.EVIDENCE_RULE_FROM, "2027-01-01T00:00:00Z")
+        self.assertEqual(self.gate.evidence_findings(self.store("2026-12-31T23:59:59Z")), [])
+
+    def test_an_acceptance_from_the_rule_onward_is_reported(self):
+        found = self.gate.evidence_findings(self.store(self.gate.EVIDENCE_RULE_FROM))
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("PT-0001", found[0])
+        self.assertIn("Tests executed", found[0])
 
 
 if __name__ == "__main__":

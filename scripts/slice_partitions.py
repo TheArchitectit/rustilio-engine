@@ -58,17 +58,119 @@ scope_claim_metadata = _store.scope_claim_metadata
 view = load("collaboration_view")
 sessions = load("slice_sessions")
 session_rules = load("slice_session_state")
-check = load("slice_partition_replay").check
+replay_check = load("slice_partition_replay").check
 
 Refused = ledger.Refused
 VERSION = "claim-ledger/v1"
 ID = re.compile(r"^PT-\d{4}$")
+
+# spec: test-evidence-discipline-01, test-evidence-discipline-04
+# Every record accepted at or after this instant names the tests executed at the
+# accepted commit. The boundary is a recorded instant, never a re-reading of
+# history, so an acceptance made before the rule landed is grandfathered and is
+# never reddened by it. There is no skip, waive or bypass switch.
+EVIDENCE_RULE_FROM = "2027-01-01T00:00:00Z"
+EVIDENCE_SECTION = "tests executed"
+TEST_ENTRY = re.compile(r"^(?P<path>[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:py|rs))"
+                        r"(?:::(?P<selector>[A-Za-z0-9_:.]+))?$")
 
 
 def valid_id(value):
     if not value or not ID.match(value):
         raise Refused(2, "invalid claim id %r: only a partition (PT-nnnn) is claimable" % value)
     return value
+
+
+def evidence_entries(text):
+    """The entries under a record's 'Tests executed:' section, in order.
+
+    The section ends at the next heading, or at the first blank line after an
+    entry, so prose and pass counts below it are never read as a test name.
+    """
+    entries, inside = [], False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.lstrip("#").strip().strip("*").strip().rstrip(":").strip().lower() == EVIDENCE_SECTION:
+            inside = True
+            continue
+        if not inside:
+            continue
+        if not line or line.startswith("#"):
+            if entries or line.startswith("#"):
+                break
+            continue
+        token = line.lstrip("-*+ ").strip("`").split()[0].strip("`,") if line else ""
+        if token:
+            entries.append(token)
+    return entries
+
+
+def evidence_error(commit, paths):
+    """None when the records name executed tests present at commit, else why.
+
+    A name resolves when its file exists at the commit and, for a
+    `path::selector` entry, the selector's leaf text appears in that file.
+    """
+    entries = []
+    for path in paths:
+        blob = ledger.git("show", "%s:%s" % (commit, path), ok=False)
+        if blob.returncode:
+            continue
+        entries.append((path, evidence_entries(blob.stdout)))
+    if not any(found for _, found in entries):
+        return ("no executed tests are named at %s: record a 'Tests executed:' section "
+                "naming each test file or path::selector that ran" % commit[:8])
+    for path, found in entries:
+        for entry in found:
+            match = TEST_ENTRY.match(entry)
+            if not match:
+                return "%s names %r, which is not a test file or path::selector" % (path, entry)
+            target, selector = match.group("path"), match.group("selector")
+            source = ledger.git("show", "%s:%s" % (commit, target), ok=False)
+            if source.returncode:
+                return "%s names %s, which does not exist at %s" % (path, target, commit[:8])
+            if selector and selector.rsplit(".", 1)[-1] not in source.stdout:
+                return ("%s names %s::%s, and %s holds no such name at %s"
+                        % (path, target, selector, target, commit[:8]))
+    return None
+
+
+def evidence_findings(store):
+    """Accepted partitions, from the rule onward, whose record names no test."""
+    store.led.fetch()
+    reg, parts, _ = store.meta()
+    tip = store.led.tip()
+    if tip is None or not parts:
+        return []
+    _, states = store.all_states(tip, reg, parts)
+    findings = []
+    for pt in sorted(parts):
+        state = states[pt]
+        if state["state"] != "accepted" or not state["commit"] or not state["note"]:
+            continue
+        if (state["last"] or "") < EVIDENCE_RULE_FROM:
+            continue
+        error = evidence_error(state["commit"], [state["note"]] + state["evidence"])
+        if error:
+            findings.append("%s: %s (test-evidence-discipline-04)" % (pt, error))
+    return findings
+
+
+def check(store):
+    """The replayed gate plus the test-evidence findings it prints."""
+    result = replay_check(store)
+    try:
+        evidence = evidence_findings(store)
+    except (Refused, ValueError, KeyError) as exc:
+        print("[claim-ledger] test-evidence audit could not run: %s" % exc, file=sys.stderr)
+        print("gate-report: claim-ledger FAIL — test-evidence audit not run")
+        return 1
+    for finding in evidence:
+        print("[claim-ledger] " + finding, file=sys.stderr)
+    if evidence:
+        print("gate-report: claim-ledger FAIL — %d test-evidence finding(s)" % len(evidence))
+        return 1
+    return result
 
 
 def line(parts, parts_st, parents, pt):
@@ -173,6 +275,9 @@ def change(store, args, type_):
                 for path in [extra.get("note")] + st["evidence"]:
                     if not path or ledger.git("cat-file", "-e", "%s:%s" % (sha, path), ok=False).returncode:
                         raise Refused(1, "%s does not exist at %s" % (path, sha[:8]))
+                error = evidence_error(sha, [extra.get("note")] + st["evidence"])
+                if error:
+                    raise Refused(1, "%s is unclaimable: %s" % (pt, error))
             error = session_rules.completion_error(st, sha)
             if error:
                 raise Refused(1, error)

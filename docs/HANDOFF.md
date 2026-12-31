@@ -47,6 +47,11 @@ Use a fresh `work/<YYYY-MM-DD>-<label>` branch for child commits. For a stopped 
 
 ## Checks and boundaries
 
+An unclaimed gate-integrity gap is a blocking note: a row in the owning change's
+`findings.md`, with owner, label, revision and resolution criteria, as
+[`test-evidence-discipline`](../openspec/changes/test-evidence-discipline/findings.md)
+does. The failure registry is for fixed defects, not open gaps.
+
 Use your own Rustup, Cargo home and target directory. Install the untracked AIGGP framework at `.devgate` at the commit `CONTRIBUTING.md` pins; a newer checkout changes some gate results. Never add it as a submodule. Every build is wrapped, including ad hoc cargo commands. `check-local.sh` wraps its own build. From a clean committed tree:
 
 ```sh
