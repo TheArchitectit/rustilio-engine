@@ -1,1 +1,2 @@
 {"agent": "integration-62", "claim": "206618e2c465", "partition": "PT-0046", "scope_commit": "2fa2f2f6efa382ed448f27ffe9a5024a5aae7898", "scope_sha256": "c86c41397f4724df061ee320d992fabc2576fb23d06aaeffd771ee675cd90661", "slice": "PT-0046", "ts": "2026-12-31T18:35:34Z", "type": "claim"}
+{"agent": "integration-62", "claim": "206618e2c465", "commit": "feeffac9c92e955169c36775e52de9871deed023", "evidence": ["openspec/changes/product-efficiency/evidence/pt0046-placement.md"], "partition": "PT-0046", "slice": "PT-0046", "ts": "2026-12-31T20:15:16Z", "type": "submit"}
