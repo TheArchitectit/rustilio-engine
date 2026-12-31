@@ -82,7 +82,7 @@ impl Settings {
     /// `RUSTILIO_CHAT_SETTINGS` that cannot be read or parsed is an error; the
     /// default location is optional.
     pub fn load(cli_context: usize) -> Result<Self, String> {
-        let named = std::env::var_os("RUSTILIO_CHAT_SETTINGS").map(PathBuf::from);
+        let named = configured_path();
         let path = named.clone().or_else(default_path);
         let file = match path.as_deref().map(std::fs::read_to_string) {
             Some(Err(e)) if named.is_some() || e.kind() != std::io::ErrorKind::NotFound => {
@@ -166,12 +166,14 @@ fn default_path() -> Option<PathBuf> {
     std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config/rustilio/chat.json"))
 }
 
+fn configured_path() -> Option<PathBuf> {
+    std::env::var_os("RUSTILIO_CHAT_SETTINGS").map(PathBuf::from)
+}
+
 /// The settings file the listener reads: the explicit environment path, or
 /// the per-user default. The web surface writes the same path.
 pub(super) fn settings_path() -> Option<PathBuf> {
-    std::env::var_os("RUSTILIO_CHAT_SETTINGS")
-        .map(PathBuf::from)
-        .or_else(default_path)
+    configured_path().or_else(default_path)
 }
 
 fn positive(name: &str) -> Result<Option<usize>, String> {

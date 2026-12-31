@@ -32,12 +32,16 @@ reference project's cold-env/hot-DB split.
   `X-Frame-Options: DENY`.
 - `src/local_chat_api/settings_ui/store.rs` — a typed `Document` validated by
   `Settings::new` and `KernelSetting::parse`, so the page cannot persist a
-  document the loader would refuse. Saving writes a complete document to a
-  same-directory temporary file with mode `0600`, `fsync`s it, renames it over
-  `chat.json`, and syncs the directory where supported.
+  document the loader would refuse. The snapshot reports per-setting
+  provenance (environment, file or default) beside the effective value.
+  Saving writes a complete document to a same-directory temporary file with
+  mode `0600`, `fsync`s it, renames it over `chat.json`, and syncs the
+  directory where supported.
 - `src/local_chat_api/settings_ui/page.{html,css,js}` — a dependency-free
-  page with every setting, provenance and a restart-required banner. No
-  inline script or style, so the strict CSP holds.
+  page with every setting the listener reads, its provenance badge and a
+  restart-required banner. No inline script or style, so the strict CSP holds.
+- `scripts/install-engine.sh` — the successful install line now also prints
+  the settings-page URL.
 - `src/local_chat_api.rs`, `serve.rs`, `exposure.rs` — the route is dispatched
   before body parsing and before inference admission, on both the serial and
   responsive accept paths. It never opens the backend.
@@ -62,11 +66,12 @@ the listener itself may be reachable.
 - `python3 -B scripts/partition-scopes.py`: 44 partitions, 177 task rows,
   78 bindings, 10 dispositions.
 - `tests/local_chat_api_settings_ui.rs` proves: HTML/CSS routes and security
-  headers; effective-value and provenance JSON; a valid PUT writes the file
-  and is accepted by `Settings::load`; an invalid `q6k_chunks` is refused with
-  the file unchanged; a foreign Origin and a foreign Host are refused; a
-  same-origin request to `/v1/models` still gets the existing 403; and the
-  backend is never called.
+  headers; effective-value and per-setting provenance JSON; a valid PUT and
+  POST write the file and are accepted by `Settings::load`; an invalid
+  `q6k_chunks` is refused with the file unchanged; a 64 KiB body is refused
+  with 413; an unsupported method gets 405 with `Allow`; a foreign Origin and
+  a foreign Host are refused; a same-origin request to `/v1/models` still gets
+  the existing 403; and the backend is never called.
 - `settings_ui::store::tests` prove validation, unknown-field refusal and
   atomic replacement with no temporary file left behind.
 

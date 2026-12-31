@@ -129,6 +129,7 @@ port=$RUSTILIO_PORT
 for _ in $(seq 1 60); do
   if curl -s --noproxy '*' -m 2 "http://127.0.0.1:$port/v1/models" >/dev/null 2>&1; then
     echo "install: service is answering on 127.0.0.1:$port"
+    echo "install: settings page is at http://127.0.0.1:$port/settings"
     exit 0
   fi
   sleep 1

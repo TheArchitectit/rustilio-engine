@@ -73,9 +73,45 @@ pub(super) fn snapshot(handle: &Handle) -> Value {
         "path": handle.path,
         "effective": Document::from_settings(&handle.settings),
         "file": file,
+        "provenance": provenance(file.as_ref()),
         "env_overrides": env_overrides(),
         "restart_required": handle.restart_required.load(Ordering::Relaxed),
         "applies_on": "service restart",
+    })
+}
+
+/// Per-setting provenance: an environment override wins, then the file, then
+/// the built-in or launch default. The page renders this beside each field.
+fn provenance(file: Option<&Value>) -> Value {
+    let object = file.and_then(Value::as_object);
+    let in_file = |key: &str| object.is_some_and(|values| values.contains_key(key));
+    let chat_env = |key: &str| std::env::var_os(key).is_some();
+    let q6k_env = |key: &str, active: &str| std::env::var(key).is_ok_and(|value| value != active);
+    let source = |key: &str, environment: bool| {
+        if environment {
+            "environment"
+        } else if in_file(key) {
+            "file"
+        } else {
+            "default"
+        }
+    };
+    json!({
+        "context": source("context", chat_env("RUSTILIO_CHAT_CONTEXT")),
+        "max_new": source("max_new", chat_env("RUSTILIO_CHAT_MAX_NEW")),
+        "kv_type": source("kv_type", chat_env("RUSTILIO_CHAT_KV_TYPE")),
+        "decode_kernel": source(
+            "decode_kernel",
+            chat_env("RUSTILIO_CHAT_DECODE_KERNEL") || q6k_env("RUSTILIO_Q6K_DECODE", "auto"),
+        ),
+        "prefill_kernel": source(
+            "prefill_kernel",
+            chat_env("RUSTILIO_CHAT_PREFILL_KERNEL") || q6k_env("RUSTILIO_Q6K_PREFILL", "auto"),
+        ),
+        "q6k_chunks": source(
+            "q6k_chunks",
+            chat_env("RUSTILIO_CHAT_Q6K_CHUNKS") || q6k_env("RUSTILIO_Q6K_CHUNKS", "0"),
+        ),
     })
 }
 

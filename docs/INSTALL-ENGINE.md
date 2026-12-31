@@ -91,8 +91,8 @@ place. The file is read once at launch, so edit it and run
 ## Web settings
 
 The CUDA listener serves a loopback-only settings page at
-`http://127.0.0.1:8091/settings` (replace the port with `RUSTILIO_PORT`). It
-lists every setting with its effective value and provenance, validates a
+`http://127.0.0.1:8090/settings` (replace the port with `RUSTILIO_PORT`). It
+lists every setting the listener reads with its effective value and provenance, validates a
 change with the same rules as the file, and writes `chat.json` atomically. A
 save reports `restart_required`; run
 `systemctl --user restart rustilio-engine` to apply it. The page is not

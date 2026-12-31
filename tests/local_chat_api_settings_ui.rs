@@ -117,6 +117,8 @@ fn settings_page_reads_validates_and_persists_without_touching_inference() {
     assert_eq!(snapshot["effective"]["kv_type"], "Q4_0");
     assert_eq!(snapshot["effective"]["decode_kernel"], "auto");
     assert_eq!(snapshot["path"], path.to_string_lossy().as_ref());
+    assert_eq!(snapshot["provenance"]["context"], "file");
+    assert_eq!(snapshot["provenance"]["decode_kernel"], "default");
 
     let update = r#"{"context":4096,"max_new":777,"kv_type":"Q8_0","decode_kernel":"fused","prefill_kernel":"split","q6k_chunks":7}"#;
     let origin = format!("Origin: http://127.0.0.1:{port}\r\n");
@@ -149,6 +151,36 @@ fn settings_page_reads_validates_and_persists_without_touching_inference() {
     assert_eq!(on_disk["prefill_kernel"], "split");
     assert_eq!(on_disk["q6k_chunks"], 7);
     Settings::load(2048).expect("the listener accepts the saved document");
+
+    // POST is the same save path, and an unsupported method is refused with
+    // its Allow header rather than reaching the store.
+    let (status, _, _) = roundtrip(
+        &server,
+        &backend,
+        wire::request("POST", "/settings/api", port, update, &origin),
+    );
+    assert_eq!(status, 200);
+    let (status, headers, _) = roundtrip(
+        &server,
+        &backend,
+        wire::request("DELETE", "/settings/api", port, "", ""),
+    );
+    assert_eq!(status, 405);
+    assert!(
+        headers
+            .to_ascii_lowercase()
+            .contains("allow: get, put, post")
+    );
+
+    let before = std::fs::read_to_string(&path).unwrap();
+    let oversized = format!("{{\"context\":\"{}\"}}", "x".repeat(70 * 1024));
+    let (status, _, _) = roundtrip(
+        &server,
+        &backend,
+        wire::request("PUT", "/settings/api", port, &oversized, &origin),
+    );
+    assert_eq!(status, 413);
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), before);
 
     let before = std::fs::read_to_string(&path).unwrap();
     let invalid = r#"{"context":4096,"max_new":777,"kv_type":"Q8_0","decode_kernel":"fused","prefill_kernel":"split","q6k_chunks":33}"#;

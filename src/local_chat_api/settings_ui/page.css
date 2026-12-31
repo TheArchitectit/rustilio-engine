@@ -36,6 +36,7 @@ h2 { margin: 0 0 18px; font-size: 1.05rem; }
 .badge.pending { color: #f0bd78; border-color: #6c4d27; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 label { display: grid; gap: 7px; color: var(--muted); font-size: .84rem; }
+.source { justify-self: start; border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; font-size: .68rem; color: var(--muted); }
 input, select {
   width: 100%;
   border: 1px solid var(--line);

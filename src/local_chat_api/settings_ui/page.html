@@ -22,29 +22,29 @@
       </div>
       <form id="settings-form">
         <div class="grid">
-          <label>Context tokens
+          <label>Context tokens <span class="source" id="context-source"></span>
             <input id="context" name="context" type="number" min="1" required>
           </label>
-          <label>Max new tokens
+          <label>Max new tokens <span class="source" id="max_new-source"></span>
             <input id="max_new" name="max_new" type="number" min="1" required>
           </label>
-          <label>KV cache type
+          <label>KV cache type <span class="source" id="kv_type-source"></span>
             <select id="kv_type" name="kv_type">
               <option>F16</option><option>Q8_0</option><option>Q5_1</option>
               <option>Q5_0</option><option>Q4_1</option><option>Q4_0</option>
             </select>
           </label>
-          <label>Decode kernel
+          <label>Decode kernel <span class="source" id="decode_kernel-source"></span>
             <select id="decode_kernel" name="decode_kernel">
               <option>auto</option><option>fused</option><option>split</option>
             </select>
           </label>
-          <label>Prefill kernel
+          <label>Prefill kernel <span class="source" id="prefill_kernel-source"></span>
             <select id="prefill_kernel" name="prefill_kernel">
               <option>auto</option><option>fused</option><option>split</option>
             </select>
           </label>
-          <label>Q6_K slices
+          <label>Q6_K slices <span class="source" id="q6k_chunks-source"></span>
             <input id="q6k_chunks" name="q6k_chunks" type="number" min="0" max="32" required>
           </label>
         </div>

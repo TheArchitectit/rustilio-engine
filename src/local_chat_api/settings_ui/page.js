@@ -16,8 +16,16 @@ function fill(values) {
   }
 }
 
+function renderProvenance(provenance) {
+  for (const key of fields) {
+    const label = document.getElementById(`${key}-source`);
+    if (label && provenance[key]) label.textContent = provenance[key];
+  }
+}
+
 function render(snapshot) {
   fill(snapshot.effective);
+  renderProvenance(snapshot.provenance || {});
   document.getElementById("path").textContent = snapshot.path || "unavailable";
   const overrides = snapshot.env_overrides || [];
   document.getElementById("overrides").textContent = overrides.length ? overrides.join(", ") : "none";
