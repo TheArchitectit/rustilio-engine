@@ -1,4 +1,4 @@
-// spec: product-accelerator-18
+// spec: product-accelerator-20
 //! The served prefill control arm (`served-reference-path`, TK-0127).
 //!
 //! The served surface reaches prefill at one call, `ModelSession::prefill`
