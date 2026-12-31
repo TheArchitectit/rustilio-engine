@@ -139,6 +139,16 @@ before the split, with no test file changed. Evidence:
 [record](openspec/changes/product-core/evidence/pt0040-crate-split.md). No
 device qualification or product speed claim is made.
 
+2026-12-31: the served Q6_K path gained VRAM-resolved kernel tuning and
+explicit `decode_kernel`, `prefill_kernel` and `q6k_chunks` settings. On the
+3.61 GiB laptop cell, `auto` selects the split decode path; removing the
+output and partial-buffer zeroing memsets raised warm decode from 25.81 to
+26.53 tokens/s (about 2.6%) with 615 all-features tests passing. The fused
+kernel reduced launches and allocations but was slower on this cell and stays
+available only by explicit choice. Evidence:
+[record](openspec/changes/product-accelerator/evidence/pt0043-laptop-performance.md).
+No qualification or competitor claim is made.
+
 2026-12-31: partition claims are now 24-hour leases with an audited lead
 override instead of a 48-hour hold. The abandoned `claude-lead` claim on
 PT-0016 was released under the override with its reason recorded; the override
