@@ -169,10 +169,10 @@ def ready(reg, order, states):
 def lane_projection(reg, order):
     """Batch the registry DAG by depends_on only (ignore live state and blocked_on).
 
-    This is a dependency projection, not a claim state: it answers "which slices
-    could be claimed together if every earlier dependency were accepted", so the
-    parallel shape is visible even while a transient live claim holds a slice.
-    Open decisions are annotated separately, never silently dropped.
+    This is a route projection, not a claim state: it shows the order declared
+    by depends_on. Claim eligibility does not use it, so independent work can
+    run in parallel even while a transient live claim holds a slice. Open
+    decisions are annotated separately, never silently dropped.
     """
     accepted, batches = set(), []
     while True:
@@ -281,10 +281,10 @@ def render(reg, order, states, req_map, scope, totals, source_note):
 
     lines.append("## Dependency lane projection (registry-only, not a claim state)")
     lines.append("")
-    lines.append("If every earlier dependency were accepted, the batches below could be")
-    lines.append("claimed in parallel. It is derived from `depends_on` alone, so it shows the")
-    lines.append("available width even while a live claim holds a slice; an item marked")
-    lines.append("*also gated* still needs its open decision first.")
+    lines.append("Route order from `depends_on`. This is not a claim gate: every proposed")
+    lines.append("partition is claimable unless it has an explicit `blocked_on` hold, so the")
+    lines.append("batches below show route order only; an item marked *also gated* still needs")
+    lines.append("its open decision first.")
     lines.append("")
     for i, batch in enumerate(lane_projection(reg, order)):
         shown = []
