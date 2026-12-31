@@ -156,14 +156,18 @@ A window already closed by a validated tag is checked, and any over-limit releas
 ### Requirement: Alpha identities are contiguous first-parent tags
 <!-- id: alpha-release-discipline-13 -->
 
-The gate SHALL accept only local Git tags named `v0.1.0-alpha.N` with N starting at 1 and increasing by one, placed on commits in the first-parent line after the base and reachable from HEAD, and SHALL reject a gap, duplicate, off-line placement or out-of-order tag. It SHALL validate every tag after the base, not only the latest.
+The gate SHALL accept only local Git tags named `v0.1.0-alpha.N` with N starting at 1 and increasing by one, placed on a reviewed point of the main line's ancestry after the base (a first-parent commit, or a main-side tip brought onto the line by the mandated merge-before-land flow) and reachable from HEAD, with each tag's commit a strict descendant of the previous tag's commit, and SHALL reject a gap, duplicate, off-line placement or out-of-order tag. It SHALL validate every tag after the base, not only the latest.
 
 #### Scenario: contiguous tags
-- **WHEN** tags `v0.1.0-alpha.1` through `v0.1.0-alpha.N` exist on first-parent commits after the base
+- **WHEN** tags `v0.1.0-alpha.1` through `v0.1.0-alpha.N` exist on commits of the main line's ancestry after the base
 - **THEN** the gate accepts the sequence, validates every tag and reports the highest as the latest release
 
+#### Scenario: merge-brought tag
+- **WHEN** a tag's commit reached HEAD as a merge's second parent through the mandated merge-before-land flow, so it is an ancestor of HEAD but not a first-parent commit
+- **THEN** the gate accepts it and measures its window where it arrives on the line, because a release is a reviewed point on the main line's ancestry
+
 #### Scenario: gap, duplicate or off-line tag
-- **WHEN** a number is missing, repeated, or attached to a commit outside the first-parent line
+- **WHEN** a number is missing, repeated, or attached to a commit outside the main line's ancestry, or a tag's commit is not a strict descendant of the previous tag's commit
 - **THEN** the gate is blocked and names the offending tag
 
 #### Scenario: version and plan separation

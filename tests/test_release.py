@@ -160,6 +160,50 @@ class GateCase(unittest.TestCase):
             self.assertIn(word, output)
 
 
+class TestMergedTopology(GateCase):
+    """The mandated merge-before-land flow must not red the gate forever.
+
+    A tag cut on main arrives on a work branch as a merge's second parent, and
+    finish-work then fast-forwards main to that branch tip, so the tag is an
+    ancestor of HEAD but never a first-parent commit. Ancestry is the rule.
+    """
+
+    def test_merge_brought_release_passes(self) -> None:
+        fx = self.fx
+        fx.git("checkout", "-q", "-b", "work")
+        fx.change("src/work.txt")
+        fx.git("checkout", "-q", "main")
+        fx.change("src/one.txt")
+        fx.note(1, "Add the first substantive fixture change and its release note.")
+        fx.tag("v0.1.0-alpha.1")
+        fx.git("checkout", "-q", "work")
+        fx.git("merge", "--no-ff", "--no-edit", "-m", "merge main", "main")
+        fx.change("src/three.txt")
+        fx.note(2, "Add the second substantive fixture change on the work branch.")
+        fx.tag("v0.1.0-alpha.2")
+        fx.git("checkout", "-q", "main")
+        fx.git("merge", "--ff-only", "work")
+        proc = fx.run()
+        self.assertPass(proc)
+        self.assertIn("latest=v0.1.0-alpha.2", proc.stdout)
+
+    def test_merge_brought_tag_with_a_stale_note_is_refused(self) -> None:
+        fx = self.fx
+        fx.git("checkout", "-q", "-b", "work")
+        fx.change("src/work.txt")
+        fx.git("checkout", "-q", "main")
+        fx.change("src/one.txt")
+        fx.note(1, "Add the first substantive fixture change and its release note.")
+        fx.tag("v0.1.0-alpha.1")
+        fx.git("checkout", "-q", "work")
+        fx.git("merge", "--no-ff", "--no-edit", "-m", "merge main", "main")
+        fx.change("src/three.txt")
+        fx.tag("v0.1.0-alpha.2")
+        fx.git("checkout", "-q", "main")
+        fx.git("merge", "--ff-only", "work")
+        self.assertFail(fx.run(), "release v0.1.0-alpha.2 README")
+
+
 class TestBootstrapAndCandidate(GateCase):
     def test_bootstrap_count_and_candidate(self) -> None:
         self.fx.change("src/one.txt")
@@ -580,10 +624,10 @@ class TestTagsAndCandidates(GateCase):
         fx.change("src/side.txt")
         fx.tag("v0.1.0-alpha.1")
         fx.git("checkout", "-q", "main")
-        self.assertFail(fx.run(), "first-parent line")
+        self.assertFail(fx.run(), "not on the main line's ancestry")
         fx = self.fresh()
         fx.tag("v0.1.0-alpha.1", annotated=True, rev="HEAD^")
-        self.assertFail(fx.run(), "first-parent line")
+        self.assertFail(fx.run(), "not on the main line's ancestry")
 
     def test_candidate_sequence_rules(self) -> None:
         self.fx.change("src/one.txt")

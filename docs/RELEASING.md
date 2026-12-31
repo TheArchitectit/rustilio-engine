@@ -4,7 +4,7 @@ Use Python 3.11+ and Git. The release check runs offline; it needs neither a mod
 
 ## What a release is here
 
-An alpha release is a local Git tag named `v0.1.0-alpha.N`. It is a development label for a reviewed point on the first-parent line, not the crate version (`Cargo.toml` stays `0.1.0`), not a P6 milestone, and not a GitHub release. The gate reads local tags only: this checkout cannot prove what any remote server holds, so fetch tags and keep full history before relying on it.
+An alpha release is a local Git tag named `v0.1.0-alpha.N`. It is a development label for a reviewed point on the main line's ancestry — the first-parent line, or a main-side tip that the mandated merge-before-land flow brought onto the line — not the crate version (`Cargo.toml` stays `0.1.0`), not a P6 milestone, and not a GitHub release. The gate reads local tags only: this checkout cannot prove what any remote server holds, so fetch tags and keep full history before relying on it.
 
 A release conventionally carries one to three small, reviewed changes. The tracked policy file `scripts/release-policy.json` sets `max_changes` to `5`; there is no command-line override. Every release window between tags, including the first one after the base, needs at least one counted change, and a candidate needs a substantive change since the last release. An open window at or above `max_changes` with no validated tag is blocked.
 
@@ -63,7 +63,11 @@ gate still does not authorize anything by itself:
 git tag v0.1.0-alpha.N
 ```
 
-The tag must name a commit on the first-parent line after the base, be contiguous with the previous tag, and carry the matching README section. Do not move, delete or rewrite an existing tag to make a check pass.
+The tag must name a commit on the main line's ancestry after the base — the
+first-parent line, or a main-side tip carried in by the mandated
+merge-before-land flow — be contiguous with the previous tag, be a strict
+descendant of the previous tag's commit, and carry the matching README
+section. Do not move, delete or rewrite an existing tag to make a check pass.
 
 ## Postcheck
 

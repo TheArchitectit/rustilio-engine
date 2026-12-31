@@ -47,6 +47,7 @@ BASE = "ec03e4251473f5a83dc312bf87533804390a40f6"  # re-anchored 2026-12-27 (own
 # rewrite the pairwise audit cannot see past. The audit window starts at the
 # documented restructure; append-only is enforced from here. See
 # docs/process-findings-2026-12-27.md.
+FIXTURE_BASE = "c14714639a3c10e298026248d7d398d03fc423d7"  # the release gate's fixed base
 CORE_FIELDS = ("failure_id", "timestamp", "category", "severity", "error_message",
                "root_cause", "affected_files", "fix_commit", "regression_pattern",
                "prevention_rule", "status")
@@ -605,6 +606,143 @@ class NodeCompileGuardTests(unittest.TestCase):
         wrong = subprocess.CompletedProcess([], 0, stdout="{}", stderr="")
         errors = self._errors(return_value=wrong)
         self.assertTrue(any("unexpected shape" in error for error in errors), errors)
+
+
+class ReleaseGateTopologyTests(unittest.TestCase):
+    """Pin the gate's ancestry rule for the mandated merge-before-land flow.
+
+    The handoff rule requires merging origin/main into a work branch before
+    landing, and finish-work then fast-forwards main to that branch tip, so a
+    tag cut on main reaches the new tip as a merge's second parent and is never
+    a first-parent commit. The gate therefore reads ancestry instead: a
+    genuinely out-of-order tag and a stale README note stay refused.
+    """
+
+    NOTE = ("# Fixture\n\nNo release yet.\n\n## Latest alpha: {tag}\n"
+            "Changed: {changed}\n\nVerify: python3 -B tests/test_release.py passes.\n")
+    STUB = ("import sys\n"
+            "print('PASS prevention gate: rows=1 named_tests=1 registry=AIGGP append_only=clean')\n"
+            "sys.exit(0)\n")
+
+    def _env(self, root):
+        config = Path(root).parent / "gitconfig"
+        if not config.exists():
+            config.write_text("", encoding="utf-8")
+        return dict(os.environ, GIT_CONFIG_NOSYSTEM="1",
+                    GIT_CONFIG_GLOBAL=str(config), GIT_TERMINAL_PROMPT="0")
+
+    def _git(self, root, *args):
+        proc = subprocess.run(
+            ["git", "-C", str(root), "-c", "user.name=Fixture",
+             "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", *args],
+            capture_output=True, text=True, env=self._env(root))
+        if proc.returncode != 0:
+            raise AssertionError(f"git {' '.join(args)} failed: {proc.stderr}")
+        return proc
+
+    def _write(self, root, rel, text):
+        path = Path(root) / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def _commit(self, root, message, *paths):
+        self._git(root, "add", "--", *paths)
+        self._git(root, "commit", "-qm", message)
+
+    def _change(self, root, rel):
+        self._write(root, rel, "change\n")
+        self._commit(root, rel, rel)
+
+    def _note(self, root, number, changed):
+        self._write(root, "README.md",
+                    self.NOTE.format(tag=f"v0.1.0-alpha.{number}", changed=changed))
+        self._commit(root, f"note {number}", "README.md")
+
+    def _repo(self, tmp):
+        """A git repo whose gate script names its own base commit.
+
+        The script and helper stay untracked, as in tests/test_release.py, so the
+        gate's tracked-tree cleanliness check still has a clean tree to read.
+        """
+        repo = Path(tmp) / "repo"
+        repo.mkdir(parents=True, exist_ok=True)
+        self._write(repo, "Cargo.toml", '[package]\nname = "fixture"\nversion = "0.1.0"\n')
+        self._write(repo, "README.md", "# Fixture\n\nNo release yet.\n")
+        self._git(repo, "init", "-q", "-b", "main")
+        self._commit(repo, "root", "Cargo.toml", "README.md")
+        self._write(repo, "src/base.txt", "base\n")
+        self._commit(repo, "base", "src/base.txt")
+        base = self._git(repo, "rev-parse", "HEAD").stdout.strip()
+        text = (ROOT / "scripts" / "check-release.py").read_text(encoding="utf-8")
+        if FIXTURE_BASE not in text:
+            raise AssertionError("check-release.py no longer carries its BASE literal")
+        self._write(repo, "scripts/check-release.py", text.replace(FIXTURE_BASE, base))
+        self._write(repo, "scripts/release_notes.py",
+                    (ROOT / "scripts" / "release_notes.py").read_text(encoding="utf-8"))
+        self._write(repo, "scripts/release-policy.json", '{"max_changes": 5}')
+        self._write(repo, "tests/test_prevention.py", self.STUB)
+        return repo
+
+    def _run(self, repo):
+        return subprocess.run([sys.executable, "-B", "scripts/check-release.py"],
+                              cwd=str(repo), capture_output=True, text=True,
+                              env=self._env(repo))
+
+    def test_merge_brought_release_is_accepted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._repo(tmp)
+            self._git(repo, "checkout", "-q", "-b", "work")
+            self._change(repo, "src/work.txt")
+            self._git(repo, "checkout", "-q", "main")
+            self._change(repo, "src/one.txt")
+            self._note(repo, 1, "Add the first substantive fixture change and its release note.")
+            self._git(repo, "tag", "v0.1.0-alpha.1")
+            self._git(repo, "checkout", "-q", "work")
+            self._git(repo, "merge", "--no-ff", "--no-edit", "-m", "merge main", "main")
+            self._change(repo, "src/three.txt")
+            self._note(repo, 2, "Add the second substantive fixture change on the work branch.")
+            self._git(repo, "tag", "v0.1.0-alpha.2")
+            self._git(repo, "checkout", "-q", "main")
+            self._git(repo, "merge", "--ff-only", "work")
+            off_line = self._git(repo, "rev-list", "--first-parent", "HEAD").stdout
+            self.assertNotIn(self._git(repo, "rev-parse", "v0.1.0-alpha.1^{commit}").stdout.strip(),
+                             off_line.split())
+            proc = self._run(repo)
+            self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+            self.assertIn("latest=v0.1.0-alpha.2", proc.stdout)
+
+    def test_out_of_order_and_stale_note_releases_are_still_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._repo(tmp)
+            for branch, path, number in (("sidea", "src/a.txt", 1), ("sideb", "src/b.txt", 2)):
+                self._git(repo, "checkout", "-q", "-b", branch, "main")
+                self._change(repo, path)
+                self._note(repo, number, f"Add the number {number} substantive fixture change.")
+                self._git(repo, "tag", f"v0.1.0-alpha.{number}")
+            self._git(repo, "checkout", "-q", "main")
+            self._git(repo, "merge", "--no-ff", "--no-edit", "-m", "merge sidea", "sidea")
+            self._git(repo, "merge", "--no-ff", "--no-edit", "-X", "theirs",
+                      "-m", "merge sideb", "sideb")
+            proc = self._run(repo)
+            self.assertNotEqual(0, proc.returncode, proc.stdout)
+            self.assertIn("is out of order", proc.stdout + proc.stderr)
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._repo(tmp)
+            self._git(repo, "checkout", "-q", "-b", "work")
+            self._change(repo, "src/work.txt")
+            self._git(repo, "checkout", "-q", "main")
+            self._change(repo, "src/one.txt")
+            self._note(repo, 1, "Add the first substantive fixture change and its release note.")
+            self._git(repo, "tag", "v0.1.0-alpha.1")
+            self._git(repo, "checkout", "-q", "work")
+            self._git(repo, "merge", "--no-ff", "--no-edit", "-m", "merge main", "main")
+            self._change(repo, "src/three.txt")
+            self._git(repo, "tag", "v0.1.0-alpha.2")
+            self._git(repo, "checkout", "-q", "main")
+            self._git(repo, "merge", "--ff-only", "work")
+            proc = self._run(repo)
+            self.assertNotEqual(0, proc.returncode, proc.stdout)
+            self.assertIn("release v0.1.0-alpha.2 README", proc.stdout + proc.stderr)
 
 
 if __name__ == "__main__":

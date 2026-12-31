@@ -69,6 +69,43 @@ class Context:
         self.pos = {commit: i for i, commit in enumerate(self.ordered)}
         self.parent = {revs[i]: revs[i + 1] for i in range(len(revs) - 1)}
         self._readme, self._sub = {}, {}
+        self._ancestor = {}
+
+    def ancestor(self, earlier, later):
+        """True when ``earlier`` is an ancestor of (or equal to) ``later``."""
+        key = (earlier, later)
+        if key not in self._ancestor:
+            proc = git(["merge-base", "--is-ancestor", earlier, later], self.root)
+            if proc.returncode not in (0, 1):
+                detail = proc.stderr.decode("utf-8", "replace").strip()
+                raise Gate(f"git merge-base failed for {earlier[:12]}: {detail}", 2)
+            self._ancestor[key] = proc.returncode == 0
+        return self._ancestor[key]
+
+    def line_position(self, commit):
+        """Where ``commit`` sits on the first-parent line's ancestry.
+
+        A release is a reviewed point on the main line's ancestry: either a
+        commit on the first-parent line itself, or a main-side tip brought in by
+        the mandated merge-before-land flow (a merge's second parent and what it
+        carries). The position is the earliest first-parent commit that already
+        contains ``commit``, so a merge-brought release is measured where it
+        arrives instead of being rejected for sitting off the line; the mapping
+        is exact for a commit that is on the line. Returns None when the commit
+        is not an ancestor of HEAD at all.
+        """
+        if commit in self.pos:
+            return self.pos[commit]
+        if not self.ordered or not self.ancestor(commit, self.ordered[-1]):
+            return None
+        low, high = 0, len(self.ordered) - 1
+        while low < high:
+            middle = (low + high) // 2
+            if self.ancestor(commit, self.ordered[middle]):
+                high = middle
+            else:
+                low = middle + 1
+        return low
 
     def readme(self, rev):
         if rev not in self._readme:
@@ -215,14 +252,20 @@ def discover_tags(ctx):
 
 
 def audit_releases(ctx, tags):
-    releases, prior, last_pos = [], set(), -1
+    releases, prior, last_pos, previous = [], set(), -1, None
     for number, name, commit in tags:
-        position = ctx.pos.get(commit)
+        position = ctx.line_position(commit)
         if position is None:
-            raise Gate(f"alpha tag {name} is not on the first-parent line after the base", 1)
-        if position <= last_pos:
-            raise Gate(f"alpha tag {name} is out of order or shares a commit with a prior tag", 1)
-        last_pos = position
+            raise Gate(f"alpha tag {name} is not on the main line's ancestry after "
+                       "the base (neither the first-parent line nor a main-side "
+                       "tip brought in by a merge)", 1)
+        if previous is not None:
+            if previous == commit or position <= last_pos:
+                raise Gate(f"alpha tag {name} is out of order or shares a commit with a prior tag", 1)
+            if not ctx.ancestor(previous, commit):
+                raise Gate(f"alpha tag {name} is out of order: its commit is not a "
+                           "descendant of the previous tag's commit", 1)
+        previous, last_pos = commit, position
         note, err = rn.validate_note_section(ctx.readme(commit) or "", name)
         if err:
             raise Gate(f"release {name} README: {err}", 1)
