@@ -274,3 +274,26 @@ The pinned serde_json SHALL be at least 1.0.157 and the pinned tiny_http at leas
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-evidence-20 | PARTIAL | registered follow-up; lands through PT-0037 | NOT_RUN until PT-0037's evidence is reviewed |
+
+### Requirement: Model licence records name the licence and the use decision
+<!-- id: product-evidence-21 -->
+A model record SHALL name the licence its files actually carry, distinguish a licence condition from a publisher request, and record the owner decision on use.
+The Bienenelfe-Mini quantisations carry Apache 2.0. The publisher states that it imposes no condition beyond that licence and separately asks for research-only use; the record SHALL carry both facts and the owner decision that use under the licence terms is allowed.
+
+#### Scenario: The licence is named from the file
+- **WHEN** the model record is read
+- **THEN** it names Apache 2.0 from the licence file, not a licence the file does not carry
+
+#### Scenario: A request is not a licence condition
+- **WHEN** the publisher asks for research-only use while imposing no added condition
+- **THEN** the record states the request and the licence separately
+
+#### Scenario: The use decision is recorded
+- **WHEN** the owner decides whether the model may be used
+- **THEN** the record names the decision and the licence terms it rests on
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-21 | PARTIAL | registered follow-up; lands through PT-0038 | NOT_RUN until PT-0038's evidence is reviewed |

@@ -54,3 +54,7 @@ The four checked rows below reproduce only the independent approvals at
 
 - [ ] 12.1 Upgrade the pinned serde_json to at least 1.0.157 and tiny_http to at least 0.12.2, with the lockfile, and keep the advisory ignore list empty.
 - [ ] 12.2 Record the remaining unmaintained crate and its dependency path, and prove the advisory check still fails on it rather than passing by omission.
+
+## P0.8 — Licence and use decision records (row product-evidence-21)
+
+- [ ] 13.1 Correct every Bienenelfe licence statement to Apache 2.0 with the publisher's research-only request, and record the owner decision that use under the licence terms is allowed.

@@ -132,3 +132,4 @@ edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.
 | product-evidence-18 | gate-integrity | SL-0034 | Work is pushed before any check runs; carried by PT-0035 |
 | product-evidence-19 | gate-integrity | SL-0035 | Every gate is accounted for and every dependency rule has a stated reason; carried by PT-0036 |
 | product-evidence-20 | gate-integrity | SL-0036 | Pinned dependencies with known advisories are upgraded and the rest stay visible; carried by PT-0037 |
+| product-evidence-21 | gate-integrity | SL-0037 | Model licence records name the licence and the use decision; carried by PT-0038 |
