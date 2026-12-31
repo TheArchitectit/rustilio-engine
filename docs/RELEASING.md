@@ -69,6 +69,13 @@ merge-before-land flow — be contiguous with the previous tag, be a strict
 descendant of the previous tag's commit, and carry the matching README
 section. Do not move, delete or rewrite an existing tag to make a check pass.
 
+Put the tag at the release-record commit, or make the record the landing's last
+commit before you tag. The gate accepts a record introduced earlier in the same
+window — a review note or a gate fix may land after it — but it requires the
+record to be written inside the window since the previous tag and the tag's
+commit to carry that exact block; a tag whose block was inherited from before
+the window stays refused.
+
 ## Postcheck
 
 Run the gate again at the tagged commit:

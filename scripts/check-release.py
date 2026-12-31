@@ -251,7 +251,66 @@ def discover_tags(ctx):
     return tags
 
 
+def parent_block(ctx, commit):
+    """The README note block ``commit``'s first parent carries, if any.
+
+    The same block means the record was inherited; a different one replaced it."""
+    parent = ctx.parent.get(commit)
+    return rn.first_note(ctx.readme(parent) or "") if parent else None
+
+
+def introduces_note(ctx, commit, heading):
+    """True when ``commit`` carries ``heading``'s block and not the one it inherited."""
+    note = rn.first_note(ctx.readme(commit) or "")
+    if note is None or note.heading != heading:
+        return False
+    before = parent_block(ctx, commit)
+    return before is None or before.block_text != note.block_text
+
+
+def window_introduction(ctx, start, stop, heading):
+    """The first commit in the window ``(start, stop]`` that writes ``heading``.
+
+    Positions on the first-parent line, ``-1`` before the first release. A
+    docs-only review note or a gate fix may land between the record and the tag.
+    """
+    for commit in ctx.ordered[start + 1:stop + 1]:
+        if introduces_note(ctx, commit, heading):
+            return commit
+    return None
+
+
+def introduction_commit(ctx, commit, heading):
+    """Walk the first-parent chain back to the commit that wrote ``heading``'s block."""
+    note = rn.first_note(ctx.readme(commit) or "")
+    if note is None:
+        return None
+    while True:
+        before, parent = parent_block(ctx, commit), ctx.parent.get(commit)
+        if before is None or parent is None or before.block_text != note.block_text:
+            return commit
+        commit = parent
+
+
+def note_window_refusal(ctx, commit, heading, label):
+    """The refusal for a record the window did not write, naming where it came from."""
+    written = introduction_commit(ctx, commit, heading)
+    where = (f"the block was introduced at {written[:12]} before this window's start"
+             if written else "no commit in this window wrote the block")
+    return Gate(f"{label}: the note is unchanged in this window ({where}; the note is "
+                "unchanged from its first parent)", 1)
+
+
 def audit_releases(ctx, tags):
+    """Check every tag carries a fresh release record introduced in its window.
+
+    The record is fresh when the block at the tag names that tag and some commit
+    in the window wrote it, its Changed text differs from every earlier release's
+    and, when the tag commit replaced an older block, from the text it replaced.
+    The earlier form demanded the record commit BE the tag commit; a review note
+    or a gate fix landing after the record is fresh and correct, so the proxy was
+    the defect.
+    """
     releases, prior, last_pos, previous = [], set(), -1, None
     for number, name, commit in tags:
         position = ctx.line_position(commit)
@@ -265,16 +324,15 @@ def audit_releases(ctx, tags):
             if not ctx.ancestor(previous, commit):
                 raise Gate(f"alpha tag {name} is out of order: its commit is not a "
                            "descendant of the previous tag's commit", 1)
-        previous, last_pos = commit, position
+        start, previous, last_pos = last_pos, commit, position
         note, err = rn.validate_note_section(ctx.readme(commit) or "", name)
         if err:
             raise Gate(f"release {name} README: {err}", 1)
-        parent = ctx.parent.get(commit)
-        pnote = rn.first_note(ctx.readme(parent) or "") if parent else None
-        if pnote and pnote.block_text == note.block_text:
-            raise Gate(f"release {name} README: the note is unchanged from its first parent", 1)
+        if window_introduction(ctx, start, position, note.heading) is None:
+            raise note_window_refusal(ctx, commit, note.heading, f"release {name} README")
+        before = parent_block(ctx, commit)
         norm = rn.normalize_changed(note.changed)
-        if pnote and rn.normalize_changed(pnote.changed) == norm:
+        if before and before.heading != note.heading and rn.normalize_changed(before.changed) == norm:
             raise Gate(f"release {name} README: Changed reuses its parent's text", 1)
         if norm in prior:
             raise Gate(f"release {name} README: Changed reuses an earlier release's text", 1)
@@ -371,14 +429,14 @@ def candidate_mode(ctx, releases, count, total, excluded, limit, candidate):
     note, err = rn.validate_note_section(ctx.readme(ctx.head) or "", candidate)
     if err:
         raise Gate(f"candidate README: {err}", 1)
-    parent = ctx.parent.get(ctx.head)
-    pnote = rn.first_note(ctx.readme(parent) or "") if parent else None
-    if pnote and pnote.block_text == note.block_text:
-        raise Gate("candidate README: the note is unchanged from HEAD's first parent", 1)
+    stop = ctx.pos[ctx.head]
+    if window_introduction(ctx, releases[-1].pos if releases else -1, stop, note.heading) is None:
+        raise note_window_refusal(ctx, ctx.head, note.heading, "candidate README")
     norm = rn.normalize_changed(note.changed)
     prior = {release.changed for release in releases}
-    if pnote:
-        prior.add(rn.normalize_changed(pnote.changed))
+    before = parent_block(ctx, ctx.head)
+    if before and before.heading != note.heading:
+        prior.add(rn.normalize_changed(before.changed))
     if norm in prior:
         raise Gate("candidate README: Changed reuses an earlier release's text", 1)
     warnings = recovered(releases, limit)

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
@@ -482,15 +483,46 @@ class TestReadmeValidation(GateCase):
         fx.commit("fake", "README.md")
         self.assertFail(fx.run("--candidate", "v0.1.0-alpha.1"), "missing")
 
-    def test_unchanged_note_and_tag_only_release(self) -> None:
+    def test_note_introduced_before_the_tag_passes(self) -> None:
+        """The real landing shape: record, then a review note, then the tag.
+
+        FAIL-RELEASE-NOTE-AT-TAG: the record was written at an earlier commit of
+        the same landing and the tag named the landed tip, so the block at the
+        tag equalled the block at its first parent. The record is fresh in the
+        window and is carried at the tag, which is the whole requirement.
+        """
         self.fx.change("src/one.txt")
         self.fx.note(1, "Add the first substantive fixture change and its release note.")
         self.fx.tag("v0.1.0-alpha.1")
         self.fx.change("src/two.txt")
         self.fx.note(2, "Add the second substantive fixture change for a new window.")
+        record = self.fx.rev()
+        self.fx.change("docs/review.txt")
         self.fx.empty("tag holder")
         self.fx.tag("v0.1.0-alpha.2")
-        self.assertFail(self.fx.run(), "unchanged")
+        self.assertNotEqual(record, self.fx.rev(), "the tag must sit after the record")
+        proc = self.fx.run()
+        self.assertPass(proc)
+        self.assertIn("latest=v0.1.0-alpha.2", proc.stdout)
+
+    def test_tag_only_release_with_an_inherited_note_is_refused(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Add the first substantive fixture change and its release note.")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.fx.change("src/two.txt")
+        self.fx.empty("tag holder")
+        self.fx.tag("v0.1.0-alpha.2")
+        self.assertFail(self.fx.run(), "release v0.1.0-alpha.2 README",
+                        "expected '## Latest alpha: v0.1.0-alpha.2'")
+
+    def test_changed_copied_from_the_replaced_block_is_refused(self) -> None:
+        self.fx.change("src/one.txt")
+        self.fx.note(1, "Update the loader cache path for the first release.")
+        self.fx.tag("v0.1.0-alpha.1")
+        self.fx.change("src/two.txt")
+        self.fx.note(2, "Update the loader cache path for the first release.")
+        self.fx.tag("v0.1.0-alpha.2")
+        self.assertFail(self.fx.run(), "reuses")
 
     def test_note_only_tag_is_not_a_release(self) -> None:
         self.fx.note(1, "Only a release note exists in this window.")
@@ -692,6 +724,86 @@ class TestPreventionAndConfig(GateCase):
         self.assertEqual(self.fx.run().returncode, 2)
         self.fx.install()
         self.assertEqual(self.fx.run("--limit", "99").returncode, 2)
+
+
+def load_gate_module():
+    """Import the gate by path for the unit seams a fixture repository cannot reach."""
+    scripts = str(SOURCE_SCRIPT.parent)
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    spec = importlib.util.spec_from_file_location("check_release_under_test", SOURCE_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def readme_note(number: int, changed: str) -> str:
+    return NOTE.format(tag=f"v0.1.0-alpha.{number}", changed=changed, verify=VERIFY)
+
+
+class StubContext:
+    """Just enough of the gate's Context for the note-window predicate.
+
+    Positions index a first-parent line of commits; each commit carries one
+    README note block. ``at`` re-maps a commit's position, which is how a tag
+    brought in by a merge is measured where it arrives instead of where it was
+    written. Nothing here touches Git.
+    """
+
+    def __init__(self, blocks: dict, at: dict | None = None) -> None:
+        self.ordered = list(blocks)
+        self.pos = {commit: index for index, commit in enumerate(self.ordered)}
+        self.pos.update(at or {})
+        self.parent = {commit: self.ordered[index - 1]
+                       for index, commit in enumerate(self.ordered) if index}
+        self.blocks = blocks
+
+    def readme(self, rev: str) -> str:
+        return self.blocks[rev]
+
+    def line_position(self, commit: str) -> int:
+        return self.pos[commit]
+
+    def ancestor(self, earlier: str, later: str) -> bool:
+        return self.ordered.index(earlier) <= self.ordered.index(later)
+
+
+class TestReleaseNoteWindow(unittest.TestCase):
+    """Pin the freshness predicate where a fixture repository cannot reach it.
+
+    The record must be written inside the window, so a block written before the
+    window's start stays refused: here the previous tag arrives by a merge at a
+    line position after the commit that wrote the next release's block, which is
+    exactly the "inherited from before the window" case.
+    """
+
+    def test_block_written_before_the_window_is_refused(self) -> None:
+        gate = load_gate_module()
+        ctx = StubContext({
+            "c0": readme_note(1, "Write the first release record for the window."),
+            "c1": readme_note(2, "Write the second release record for the window."),
+            "c2": readme_note(2, "Write the second release record for the window."),
+            "c3": readme_note(2, "Write the second release record for the window."),
+        }, at={"c0": 2})
+        tags = [(1, "v0.1.0-alpha.1", "c0"), (2, "v0.1.0-alpha.2", "c3")]
+        with self.assertRaises(gate.Gate) as caught:
+            gate.audit_releases(ctx, tags)
+        message = str(caught.exception)
+        self.assertIn("the note is unchanged in this window", message)
+        self.assertIn("introduced at c1", message)
+
+    def test_block_written_inside_the_window_is_accepted(self) -> None:
+        gate = load_gate_module()
+        ctx = StubContext({
+            "c0": readme_note(1, "Write the first release record for the window."),
+            "c1": readme_note(1, "Write the first release record for the window."),
+            "c2": readme_note(2, "Write the second release record for the window."),
+            "c3": readme_note(2, "Write the second release record for the window."),
+        })
+        tags = [(1, "v0.1.0-alpha.1", "c1"), (2, "v0.1.0-alpha.2", "c3")]
+        releases = gate.audit_releases(ctx, tags)
+        self.assertEqual(["v0.1.0-alpha.1", "v0.1.0-alpha.2"],
+                         [release.tag for release in releases])
 
 
 if __name__ == "__main__":

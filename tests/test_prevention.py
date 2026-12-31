@@ -711,6 +711,32 @@ class ReleaseGateTopologyTests(unittest.TestCase):
             self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
             self.assertIn("latest=v0.1.0-alpha.2", proc.stdout)
 
+    def test_record_introduced_before_the_tag_is_accepted(self):
+        """The landed shape of a cut: record, review note, gate fix, tag at the tip.
+
+        FAIL-RELEASE-NOTE-AT-TAG: the alpha.79 record was written by one commit
+        and the tag was cut two docs-only commits later, so the strict
+        "unchanged from its first parent" proxy refused a release the contract
+        allows. The record must be introduced in the window and carried at the
+        tag; where in the landing it was written is not the requirement.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._repo(tmp)
+            self._change(repo, "src/one.txt")
+            self._note(repo, 1, "Add the first substantive fixture change and its release note.")
+            record = self._git(repo, "rev-parse", "HEAD").stdout.strip()
+            self._write(repo, "docs/review.txt", "review confirmation\n")
+            self._commit(repo, "review note", "docs/review.txt")
+            self._write(repo, "src/base.txt", "base, shortened\n")  # gate fix after the record
+            self._commit(repo, "length fix", "src/base.txt")
+            self._git(repo, "tag", "v0.1.0-alpha.1")
+            tagged = self._git(repo, "rev-parse", "v0.1.0-alpha.1^{commit}").stdout.strip()
+            self.assertNotEqual(record, tagged, "the tag must sit after the record commit")
+            proc = self._run(repo)
+            self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+            self.assertIn("latest=v0.1.0-alpha.1", proc.stdout)
+            self.assertIn("count=0", proc.stdout)
+
     def test_out_of_order_and_stale_note_releases_are_still_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = self._repo(tmp)
