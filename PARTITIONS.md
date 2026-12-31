@@ -18,9 +18,9 @@
 | PT-0014 | SL-0015 | P5.1a Approved qualification cell | accepted | claude-lead |  | 2026-12-29T02:27:14Z |  |
 | PT-0015 | SL-0016 | P5.1b Calibration parity and fit | accepted | claude-lead |  | 2026-12-30T20:08:11Z |  |
 | PT-0016 | SL-0017 | P5.2 Backend selection, parity and transfer | proposed |  |  | 2026-12-31T14:05:53Z |  |
-| PT-0017 | SL-0017 | P5.2 Split plan and rollback | proposed |  |  |  | PT-0016 |
+| PT-0017 | SL-0017 | P5.2 Split plan and rollback | proposed |  |  |  |  |
 | PT-0018 | SL-0018 | P6.1 Release candidate assembly | proposed |  |  |  |  |
-| PT-0019 | SL-0018 | P6.1 Daily-use acceptance | proposed |  |  |  | PT-0018 |
+| PT-0019 | SL-0018 | P6.1 Daily-use acceptance | proposed |  |  |  |  |
 | PT-0020 | SL-0019 | P6.2a Second graph release envelope | proposed |  |  |  |  |
 | PT-0021 | SL-0020 | P6.2b Independent expansion tracks | proposed |  |  |  |  |
 | PT-0022 | SL-0021 | Bind MiniCPM5-15B-A2.5B and verify its routed experts on CPU | accepted | claude-lead |  | 2026-12-29T18:53:48Z |  |
@@ -43,7 +43,7 @@
 | PT-0039 | SL-0038 | The engine installs as a versioned binary with one managed service | accepted | integration-62 |  | 2026-12-31T08:07:09Z |  |
 | PT-0040 | SL-0039 | The engine is split into a base crate and three leaf crates with no behavior change | accepted | integration-62 |  | 2026-12-31T09:04:11Z |  |
 | PT-0041 | SL-0040 | Claims are short leases with a 24-hour stale threshold and an audited lead override | accepted | integration-62 |  | 2026-12-31T14:45:44Z |  |
-| PT-0042 | SL-0041 | Claim eligibility does not depend on other work | claimed | integration-62 |  | 2026-12-31T15:33:29Z |  |
+| PT-0042 | SL-0041 | Claim eligibility does not depend on other work | in_review | integration-62 |  | 2026-12-31T15:35:39Z |  |
 
 ## Active agent work sessions
 
