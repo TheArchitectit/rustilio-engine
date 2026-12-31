@@ -60,20 +60,17 @@ metadata only and does not gate a claim.
 | SL-0042 | P5.2e | accepted | — | 1/22 | 0/3 | — | accepted — no action; evidence stands |
 | SL-0043 | P6.2f | accepted | — | 1/9 | 0/4 | — | accepted — no action; evidence stands |
 | SL-0044 | P4.4 | accepted | — | 1/17 | 0/5 | — | accepted — no action; evidence stands |
-| SL-0045 | P4.5 | proposed | — | 1/17 | 0/4 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
-| SL-0046 | P4.6 | proposed | — | 1/17 | 0/3 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
-| SL-0047 | P4.7 | proposed | — | 1/17 | 0/3 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
+| SL-0045 | P4.5 | accepted | — | 1/17 | 0/4 | — | accepted — no action; evidence stands |
+| SL-0046 | P4.6 | accepted | — | 1/17 | 0/3 | — | accepted — no action; evidence stands |
+| SL-0047 | P4.7 | accepted | — | 1/17 | 0/3 | — | accepted — no action; evidence stands |
 
 ## Parallel view — parent dependencies clear
 
-4 parent slice(s) have no unmet parent dependencies: **SL-0017(P5.2), SL-0045(P4.5), SL-0046(P4.6), SL-0047(P4.7)**.
+1 parent slice(s) have no unmet parent dependencies: **SL-0017(P5.2)**.
 
 This snapshot does not include partition claims. Consult the live ledger before checkout:
 
 - **SL-0017(P5.2)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
-- **SL-0045(P4.5)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
-- **SL-0046(P4.6)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
-- **SL-0047(P4.7)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
 
 ## Blocked and on what
 
