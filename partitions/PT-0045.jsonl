@@ -1,1 +1,2 @@
 {"agent": "integration-62", "claim": "0c3cc8cccd5c", "partition": "PT-0045", "scope_commit": "93799c8fa88aa42a858710d978ba5bea68b2007f", "scope_sha256": "b1d7823c9fca122cd1449ad75e7785d6cac9fde01b929075732e50d4162b8e62", "slice": "PT-0045", "ts": "2026-12-31T17:47:26Z", "type": "claim"}
+{"agent": "integration-62", "claim": "0c3cc8cccd5c", "commit": "44b487808f2a2f560854b559a440571f3ca68a22", "evidence": ["openspec/changes/product-efficiency/evidence/pt0045-tiered-residency.md"], "partition": "PT-0045", "slice": "PT-0045", "ts": "2026-12-31T18:26:25Z", "type": "submit"}
