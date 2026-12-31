@@ -67,9 +67,9 @@ class Generator(unittest.TestCase):
         }
         self.assertEqual(product_totals, {
             "product-evidence": 23, "product-core": 9, "product-loopback": 8,
-            "product-measurement": 13, "product-efficiency": 14,
+            "product-measurement": 13, "product-efficiency": 17,
             "product-accelerator": 22, "product-release": 9})
-        self.assertEqual(sum(product_totals.values()), 98)
+        self.assertEqual(sum(product_totals.values()), 101)
         # no slice owns zero requirements, and no requirement is unowned
         for sid in reg:
             self.assertTrue(req_map.get(sid), "%s owns no requirement" % sid)
@@ -141,7 +141,7 @@ class PartitionScopes(unittest.TestCase):
         self.assertEqual(parts['PT-0028']['tasks'], ['TK-0132', 'TK-0133', 'TK-0134'])
         self.assertEqual([parts[f'PT-{n:04d}']['slice'] for n in range(29, 33)],
                          ['SL-0028', 'SL-0029', 'SL-0030', 'SL-0031'])
-        self.assertEqual(len(self.rows('partitions')), 45)
+        self.assertEqual(len(self.rows('partitions')), 48)
         self.assertEqual(parts['PT-0027']['depends_on'], ['PT-0026'])
         self.assertNotEqual(parts['PT-0017']['tasks'][0], parts['PT-0026']['tasks'][0])
 

@@ -230,3 +230,61 @@ The engine SHALL maintain a bounded RAM tier in front of an optional file-backed
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-efficiency-14 | PARTIAL | registered follow-up; lands through PT-0045 | NOT_RUN until PT-0045's evidence is reviewed |
+
+### Requirement: Per-tensor placement feeds the RAM and SSD tiers
+<!-- id: product-efficiency-15 -->
+The loader SHALL place each tensor by a declared per-tensor placement set derived from a device budget, SHALL stream every other tensor through the tiered RAM/SSD source, and SHALL preserve the exact output rows of the all-device path. Placement SHALL NOT change arithmetic or silently substitute a precision or layout.
+
+#### Scenario: Placement follows the declared budget
+- **WHEN** a load runs with a declared device budget and a per-tensor placement set
+- **THEN** every tensor in the set is placed on the device, every other tensor is served by the tiered source, and the plan reports the admitted device set
+
+#### Scenario: Streamed tensors keep exact rows
+- **WHEN** the same load runs with the full placement set and with the reduced one
+- **THEN** both runs return identical output rows, and no precision or layout is substituted for a streamed tensor
+
+#### Scenario: Tier counters attribute the streamed traffic
+- **WHEN** a run streams tensors outside the device set
+- **THEN** those reads appear in the RAM and SSD tier counters, with no whole-table promotion and no unaccounted device bytes
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-efficiency-15 | PARTIAL | registered follow-up; lands through PT-0046 | NOT_RUN until PT-0046's evidence is reviewed |
+
+### Requirement: Every served model reads through the tiered cache
+<!-- id: product-efficiency-16 -->
+Every served model SHALL read artifact bytes through the shared tiered cache, and one request SHALL report the RAM and SSD bytes it served and fetched beside the cumulative counters.
+
+#### Scenario: The Qwen3.6 adapter's reads are counted in the same cache
+- **WHEN** the Qwen3.6 adapter serves a request with the tier configured
+- **THEN** its artifact reads appear in the same RAM and SSD counters the Qwen3.8 path reports, and no served model keeps a private uncounted read path
+
+#### Scenario: Per-request attribution reports RAM/SSD delta separately from cumulative
+- **WHEN** a request completes against the shared cache
+- **THEN** the report gives that request's RAM and SSD bytes served and fetched as a delta, beside the unchanged cumulative counters
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-efficiency-16 | PARTIAL | registered follow-up; lands through PT-0047 | NOT_RUN until PT-0047's evidence is reviewed |
+
+### Requirement: Cache attribution and read-ahead stay measured and bounded
+<!-- id: product-efficiency-17 -->
+Each request SHALL report its own RAM/SSD cache delta, and the read-ahead window SHALL stay a bounded fill with no whole-table promotion.
+
+#### Scenario: Per-request delta reports hits, misses, SSD hits, promotions, demotions and artifact bytes
+- **WHEN** a request completes
+- **THEN** its delta reports RAM hits and misses, SSD hits, promoted and demoted ranges and the artifact bytes read, and the delta reconciles with the cumulative counters
+
+#### Scenario: A fill stays within the declared window and no table is promoted whole
+- **WHEN** a read triggers a read-ahead fill
+- **THEN** the filled range stays inside the declared window, no table is promoted whole, and a wider fill request is refused rather than silently widened
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-efficiency-17 | PARTIAL | registered follow-up; lands through PT-0048 | NOT_RUN until PT-0048's evidence is reviewed |

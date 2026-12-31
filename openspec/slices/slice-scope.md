@@ -299,3 +299,21 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-efficiency-14
 - **Owned tasks:** 9.1, 9.2, 9.3, 9.4, 9.5
 - **Acceptance rows:** product-efficiency-14 is proven by PT-0045's reviewed evidence: exact demotion/promotion, reconciled per-tier counters, tiered preparation and per-token reads, fail-closed SSD behavior and parity with the tier on and off.
+
+## SL-0045 (P4.5) — package: product-efficiency
+
+- **Owned requirements:** product-efficiency-15
+- **Owned tasks:** 10.1, 10.2, 10.3, 10.4
+- **Acceptance rows:** product-efficiency-15 is proven by PT-0046's reviewed evidence: exact output rows for the streamed tensors against the all-device path, streamed reads in the RAM and SSD counters and the admitted device set in the plan; no device result or qualification is claimed.
+
+## SL-0046 (P4.6) — package: product-efficiency
+
+- **Owned requirements:** product-efficiency-16
+- **Owned tasks:** 11.1, 11.2, 11.3
+- **Acceptance rows:** product-efficiency-16 is proven by PT-0047's reviewed evidence: the Qwen3.6 adapter's artifact reads pass through the shared tiered cache and are counted in the same RAM and SSD counters as the Qwen3.8 path; no device result is claimed.
+
+## SL-0047 (P4.7) — package: product-efficiency
+
+- **Owned requirements:** product-efficiency-17
+- **Owned tasks:** 12.1, 12.2, 12.3
+- **Acceptance rows:** product-efficiency-17 is proven by PT-0048's reviewed evidence: one request's RAM and SSD delta reconciles with the cumulative counters, and the read-ahead fill stays inside the declared window with no whole-table promotion; no device result is claimed.

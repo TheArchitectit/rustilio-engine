@@ -140,3 +140,6 @@ edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.
 | product-accelerator-22 | accelerated-inference | SL-0042 | Served inference performance improves on the measured laptop cell; carried by PT-0043 |
 | product-release-09 | release-readiness | SL-0043 | The loopback settings surface is complete, validated and persistent; carried by PT-0044 |
 | product-efficiency-14 | residency-policy | SL-0044 | RAM and SSD tiers serve the resident path with measured locality; carried by PT-0045 |
+| product-efficiency-15 | residency-policy | SL-0045 | Per-tensor placement feeds the RAM and SSD tiers; carried by PT-0046 |
+| product-efficiency-16 | residency-policy | SL-0046 | Every served model reads through the tiered cache; carried by PT-0047 |
+| product-efficiency-17 | residency-policy | SL-0047 | Cache attribution and read-ahead stay measured and bounded; carried by PT-0048 |

@@ -39,3 +39,22 @@ P4.1a: [entry and synthetic fixture evidence](evidence/p41a.md) and [independent
 - [ ] 9.3 Route preparation and per-token reads through the tiered source, with `ssd_path` and `ssd_bytes` settings and plan accounting.
 - [ ] 9.4 Prove parity with the tier on and off, reconcile the counters and record the served-path evidence.
 - [ ] 9.5 Update the README and record the remaining device and NVMe gaps; no qualification is claimed.
+
+## P4.5 — Per-tensor placement feeds the RAM and SSD tiers (row product-efficiency-15)
+
+- [ ] 10.1 Give the loader a declared device budget and a per-tensor placement set instead of the all-or-nothing packed-Q6_K predicate.
+- [ ] 10.2 Stream every tensor outside the device set through the tiered source and prove its rows equal the all-device path exactly.
+- [ ] 10.3 Prove the streamed tensors' reads appear in the RAM and SSD counters and the plan reports the admitted device set.
+- [ ] 10.4 Record the placement evidence and the remaining gaps; no qualification is claimed.
+
+## P4.6 — Every served model reads through the tiered cache (row product-efficiency-16)
+
+- [ ] 11.1 Route the Qwen3.6 adapter's artifact reads through the shared tiered cache.
+- [ ] 11.2 Prove the adapter's reads are counted in the same RAM/SSD counters as the Qwen3.8 path.
+- [ ] 11.3 Record the cache coverage evidence and gaps.
+
+## P4.7 — Cache attribution and read-ahead stay measured and bounded (row product-efficiency-17)
+
+- [ ] 12.1 Report one request's RAM/SSD cache delta beside the cumulative cache line.
+- [ ] 12.2 Measure the bounded read-ahead fill and prove no whole-table promotion.
+- [ ] 12.3 Record the attribution and read-ahead evidence and gaps.
