@@ -30,3 +30,9 @@ This is the P6 work queue under `local-inference-2026`. No box starts checked. A
 - [ ] 4.3 Speculative verifier-only differential gate: target output and tool events unchanged with the drafter attached; acceptance is not quality; sidecars only when header-coupled.
 - [ ] 4.4 Wider backlog and beyond-memory registry: product surfaces, multi-device, Flash-Next (~94 GB, 10/512) and DeepSeek (116.84 GB, 6/384) are separate admission tests; reject the partial 2/5 DeepSeek set; no download.
 - [ ] 4.5 Maintain the qualification ledger with one row per track; every unobserved track stays `NOT_RUN` with an owner and no bundled or inherited claim.
+
+## 5. Installer and managed service (row product-release-08)
+
+- [ ] 5.1 Write the installer: versioned prefix, user-path link, configuration file, and an idempotent re-run.
+- [ ] 5.2 Write the user service unit with a fixed port, a stale-process guard, configuration checks and journald logging.
+- [ ] 5.3 Prove install, start, stop, restart, upgrade and missing-configuration refusal on a clean host account, and record the commands and results.

@@ -35,3 +35,4 @@
 {"alias": "P0.6", "change": "product-evidence", "dep_notes": {}, "depends_on": ["SL-0034"], "id": "SL-0035", "integration": "main"}
 {"alias": "P0.7", "change": "product-evidence", "dep_notes": {}, "depends_on": ["SL-0035"], "id": "SL-0036", "integration": "main"}
 {"alias": "P0.8", "change": "product-evidence", "dep_notes": {}, "depends_on": ["SL-0035"], "id": "SL-0037", "integration": "main"}
+{"alias": "P6.2e", "change": "product-release", "dep_notes": {}, "depends_on": [], "id": "SL-0038", "integration": "main"}

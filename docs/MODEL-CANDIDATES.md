@@ -131,6 +131,59 @@ about 1T / 49B). Their published quant sizes are recorded in the research note
 rather than copied here because they are far outside the current envelope. They
 are watch-list entries, not near-term support.
 
+## Permissively licensed MoE candidates, 2026-12-31
+
+*Added on the owner's request to find more MoE models without restrictive
+licensing. Candidates only, under the intake rules above. Licenses are the
+repository tags on Hugging Face, sizes and parameter totals are the published
+GGUF files' own figures, and expert counts come from each model's
+`config.json`. Nothing was downloaded, loaded or run. "llama.cpp arch" means the
+name is present in mainline llama.cpp, not that this engine supports it. Read
+the full license and card again before any row is promoted.*
+
+### Fits a 16 GB card as a file (context and runtime memory not measured)
+
+| Candidate | Total params | Experts (active / total per layer) | License | Smallest listed 4-bit / Q6_K | GGUF source | llama.cpp arch |
+| --- | --- | --- | --- | --- | --- | --- |
+| [Granite-Swash-3B-A600M](https://huggingface.co/ibm-granite/granite-swash-3b-a600m) | 3.0B | 4 / 48 | Apache 2.0 | size not checked | third party | `granite_swa` |
+| [Phi-tiny-MoE](https://huggingface.co/microsoft/Phi-tiny-MoE-instruct) | 3.8B | 2 / 16 | MIT | Q8_0 4.00 GB only checked | third party | `phimoe` |
+| [Trinity-Nano-Preview](https://huggingface.co/arcee-ai/Trinity-Nano-Preview) | 6.1B | 8 / 128 | OpenMDW-1.1 | 3.79 / 5.06 GB | publisher | `afmoe` |
+| [Granite-4.0-H-Tiny](https://huggingface.co/ibm-granite/granite-4.0-h-tiny) | 6.9B | 6 / 64, Mamba hybrid | Apache 2.0 | 4.23 / 5.71 GB | publisher | `granitehybrid` |
+| [Mellum2.1-12B-A2.5B](https://huggingface.co/JetBrains/Mellum2.1-12B-A2.5B-Instruct) (code) | 12.1B | 8 / 64 | Apache 2.0 | 8.07 / 10.88 GB | publisher | `mellum` |
+| [gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) | 20.9B | 4 / 32 | Apache 2.0 | MXFP4 12.11 GB | ggml-org | `gpt-oss` |
+| [ERNIE-4.5-21B-A3B](https://huggingface.co/baidu/ERNIE-4.5-21B-A3B-Thinking) | 21.8B | 64 total | Apache 2.0 | 13.33 / 17.97 GB (Q6_K over) | third party | `ernie4_5-moe` |
+| [Trinity-Mini](https://huggingface.co/arcee-ai/Trinity-Mini) | 26.1B | 8 / 128 | OpenMDW-1.1 | 15.94 / 21.52 GB (Q4 tight, Q6_K over) | publisher | `afmoe` |
+
+### Over 16 GB as a file: needs expert streaming or a bigger card
+
+| Candidate | Total params | Experts (active / total per layer) | License | Q4_K_M | GGUF source | llama.cpp arch |
+| --- | --- | --- | --- | --- | --- | --- |
+| [gemma-4-26B-A4B](https://huggingface.co/google/gemma-4-26B-A4B-it) | 25.2B | 8 / 128 | Apache 2.0 | 16.95 GB | third party | `gemma4` |
+| [GLM-4.7-Flash](https://huggingface.co/zai-org/GLM-4.7-Flash) | 29.9B | 4 / 64 + 1 shared | MIT | 18.31 GB | third party | `deepseek2` |
+| [Qwen3-30B-A3B-2507](https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507) and [Coder](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct) | 30.5B | 8 / 128 | Apache 2.0 | 18.56 GB | third party | `qwen3moe` |
+| [Laguna-XS.2](https://huggingface.co/poolside/Laguna-XS.2) (code) | 33.4B | 8 / 256 | Apache 2.0 | 20.27 GB | third party | `laguna` |
+| [Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B) | 34.7B | 8 / 256 | Apache 2.0 | 22.13 GB | third party | `qwen35moe` |
+| [Ornith-1.5-35B-A3B](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B) | 35.5B | 8 / 256 | MIT | 21.71 GB | publisher | `qwen35moe` |
+| [Kimi-Linear-48B-A3B](https://huggingface.co/moonshotai/Kimi-Linear-48B-A3B-Instruct) | 49.1B | 8 / 256 | MIT | 29.70 GB | third party | `kimi-linear` |
+| [Qwen3-Next-80B-A3B](https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct) | 79.7B | 10 / 512 | Apache 2.0 | 48.41 GB | publisher | `qwen3next` |
+
+The `qwen35moe` rows are the cheapest graph to add on paper: the tree already
+has Qwen3.6 `qwen35moe` code on the CPU test path. No GPU path exists for it.
+
+Permissive but far outside the current envelope, watch only: Qwen3.5-122B-A10B
+(Apache 2.0), GLM-4.5-Air (MIT), Ling-3.2-air (MIT), gpt-oss-120b (Apache 2.0),
+Mistral-Small-4-119B (Apache 2.0), Step-3.7-Flash (Apache 2.0).
+
+### License notes on models already listed
+
+- **LFM2.5-8B-A1B is restrictively licensed.** It uses the LFM Open License
+  v1.0, which limits commercial use for organizations with annual revenue of
+  US $10 million or more. Treat it as not permissive.
+- Velvet2-12B-A2.7B and Maxwell-V1-Flash are tagged Apache 2.0.
+- Nemotron-Labs-Cascade-3-30B-A3B is OpenMDW-1.1 (noted above); Hy4.1-flash and
+  Qwen3.8-Flash-Next carry custom licenses.
+- Laguna-XS-2.1 is OpenMDW-1.1; the XS.2 row above is the Apache 2.0 release.
+
 ## Relationship to the plan
 
 [`D-LI-02`](../openspec/changes/local-inference-2026/sprint-plan.md) is the
