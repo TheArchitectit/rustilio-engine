@@ -156,7 +156,7 @@ A window already closed by a validated tag is checked, and any over-limit releas
 ### Requirement: Alpha identities are contiguous first-parent tags
 <!-- id: alpha-release-discipline-13 -->
 
-The gate SHALL accept only local Git tags named `v0.1.0-alpha.N` with N starting at 1 and increasing by one, placed on a reviewed point of the main line's ancestry after the base (a first-parent commit, or a main-side tip brought onto the line by the mandated merge-before-land flow) and reachable from HEAD, with each tag's commit a strict descendant of the previous tag's commit, and SHALL reject a gap, duplicate, off-line placement or out-of-order tag. It SHALL validate every tag after the base, not only the latest.
+The gate SHALL accept only local Git tags named `v0.1.0-alpha.N`, numbered from 1 upward by one, on a reviewed point of the main line's ancestry after the base — a first-parent commit, or a merge-brought main-side tip — and reachable from HEAD, each tag's commit a strict descendant of the previous one's. It SHALL reject a gap, duplicate, off-line placement or out-of-order tag, and SHALL validate every tag after the base, not only the latest.
 
 #### Scenario: contiguous tags
 - **WHEN** tags `v0.1.0-alpha.1` through `v0.1.0-alpha.N` exist on commits of the main line's ancestry after the base
@@ -177,6 +177,10 @@ The gate SHALL accept only local Git tags named `v0.1.0-alpha.N` with N starting
 #### Scenario: HEAD matches the latest tag
 - **WHEN** at least one validated tag exists
 - **THEN** the HEAD README release block equals the latest tagged section; before the first tag it is absent, except in candidate preview
+
+#### Scenario: every tag's release note is validated
+- **WHEN** the gate validates a tag after the base, not only the latest
+- **THEN** it validates that tag's README release block and requires its Changed text to differ from its first parent and from every earlier release
 
 #### Closure
 
