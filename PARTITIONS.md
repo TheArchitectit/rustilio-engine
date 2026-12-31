@@ -33,7 +33,7 @@
 | PT-0029 | SL-0028 | Live-lane test governance | accepted | integration-62 |  | 2026-12-31T00:21:07Z |  |
 | PT-0030 | SL-0029 | Repeated-L6 capture runner | accepted | integration-62 |  | 2026-12-31T00:37:45Z |  |
 | PT-0031 | SL-0030 | Tier plan enforcement | accepted | integration-62 |  | 2026-12-31T00:47:58Z |  |
-| PT-0032 | SL-0031 | Served prefill is measurable with counters and a reference arm | claimed | integration-62 |  | 2026-12-31T01:01:48Z |  |
+| PT-0032 | SL-0031 | Served prefill is measurable with counters and a reference arm | in_review | integration-62 |  | 2026-12-31T01:02:05Z |  |
 
 ## Active agent work sessions
 
