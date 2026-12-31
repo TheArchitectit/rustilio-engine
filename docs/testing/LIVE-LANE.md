@@ -6,8 +6,12 @@ evidence that a live row ran.
 
 The default check path is CPU-only and model-free: `cargo test --locked` and
 the three integer fixtures must pass with no GPU, no CUDA library and no
-downloaded model. The live lane is the separate class of tests that can only
-pass on a real cell — a held GGUF artifact, or a CUDA device.
+downloaded model. That path proves the engine, not a model. The live lane is
+the separate class of tests that can only pass on a real cell — a held GGUF
+artifact, or a CUDA device — and it is where a model adapter is validated:
+its layer runs on the device and is compared against an independent oracle
+that reads the raw GGUF. A CPU control row proves the reference path once;
+it is not run in the loop and it never stands in for a device result.
 
 ## Contract
 

@@ -190,6 +190,26 @@ reach the cargo gates by any of the three paths.
 A record that names a result names the commit it was measured at. A `NOT_RUN`
 row names its blocker and owner and is replaced only by a measured result.
 
+## Check model work on the device
+
+A model adapter is validated on the GPU, not on the CPU. The CPU suite proves
+the engine builds and its unit tests hold; it does not validate a model.
+
+- **Prove a layer on the device against an oracle.** The oracle is a
+  stdlib-only reference that reads the raw GGUF, dequantizes each block layout
+  and computes the layer from first principles. Run the adapter's layer on the
+  device and compare the two. One such run proves the decode, the routing and
+  the arithmetic together.
+- **Do not build a reference engine.** This project replaces llama.cpp; it is
+  never a dependency, a build step or a check.
+- **CPU controls are not the loop.** Run a CPU control on a real model file
+  once at the end of a change to confirm nothing drifted. Do not add CPU
+  reference runs to prove a device path, and do not compare two CPU outputs
+  to each other and call a device result proven.
+- **Keep the device run the evidence.** A record names the device class, the
+  oracle, the largest difference and the relative difference. It makes no
+  speed claim from a single run.
+
 ## Before every rebuild
 
 This section is the authority for how any rebuild runs; other documents link

@@ -16,6 +16,15 @@ fixtures, with no GPU, CUDA library or downloaded model. A CUDA or driver reques
 is explicit and fails closed; never add a CPU product backend, serving mode or
 fallback, weaken a gate, or retry a red result into green.
 
+**Model work is checked on the device, not on the CPU.** The CPU suite above
+proves the engine builds and its unit tests hold. It is not where a model
+adapter is validated. A model adapter is proven by running its layer on the
+GPU against an independent oracle (a stdlib-only reference that reads the raw
+GGUF and does the math), not by CPU reference runs against the same file.
+CPU controls on real model files are run once at the end of a change to
+confirm nothing drifted, not in the loop. Do not add a CPU control to prove a
+device path; run the device path against the oracle instead.
+
 ## Multi-model naming
 
 The platform serves many models. Cross-model modules carry no model name and
