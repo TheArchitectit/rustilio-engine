@@ -1,7 +1,7 @@
-# DevGate release checksums — generated 2026-12-31T07:22:32Z
+# DevGate release checksums — generated 2026-12-31T07:24:36Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
-94dfc0efca012731cabccdd179d71d3bb4ced6dc9f34f53320ba6addcf16652f  scripts/bienenelfe-layer-oracle.py
+131f9c4094d369a8cbf99fe4e16bdbf3a849db0b9db156a1c913573119155f03  scripts/bienenelfe-layer-oracle.py
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
 25b2fa96a244cb9f3febe199bfd69cb19a8b22d528ad190ebfbec30d1b568ca2  scripts/check-before-run.sh
 d1ad113f17db8271870260aeb8250f5f59f08d04f518a110fe511aef2b53283f  scripts/check-dense-ffn-slice.sh

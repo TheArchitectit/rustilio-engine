@@ -1,0 +1,90 @@
+# Install the engine as a managed user service
+
+The installer puts one engine binary in a versioned prefix, links it onto the
+user path, writes the configuration files once, and runs the engine as a
+`systemd --user` service. The service owns the listener, so a stale process
+from an earlier run cannot hold the port.
+
+## Build
+
+```sh
+cargo build --release --locked --features served-reference-path
+```
+
+## Install
+
+```sh
+scripts/install-engine.sh
+```
+
+The installer:
+
+1. copies `target/release/rustilio-engine` to
+   `~/.local/lib/rustilio/<version>/rustilio-engine`;
+2. links `~/.local/bin/rustilio-engine` to that version;
+3. writes `~/.config/rustilio/engine.env` and
+   `~/.config/rustilio/chat.json` if they do not exist;
+4. writes `~/.config/systemd/user/rustilio-engine.service`, enables it and
+   starts it;
+5. waits for `http://127.0.0.1:<port>/v1/models` to answer. If it does not,
+   the link is rolled back to the previous version and the service is
+   restarted.
+
+A second run with the same or a newer version keeps the operator's
+`engine.env` and `chat.json` unchanged, links the new binary and leaves the
+previous version directory in place. Use `--version NAME` to choose the
+prefix name, `--prefix DIR` to choose the prefix root, and `--no-service` to
+write files without touching the service manager.
+
+## Configuration
+
+`~/.config/rustilio/engine.env` names the artifact and the listener:
+
+| Setting | Meaning |
+| --- | --- |
+| `RUSTILIO_MODEL` | absolute path to the GGUF file |
+| `RUSTILIO_TOKENIZER` | absolute path to `tokenizer.json` |
+| `RUSTILIO_PORT` | loopback port, default 8090 |
+| `RUSTILIO_DEVICE` | device index, default 0 |
+| `RUSTILIO_CLI_CONTEXT` | fallback context for the launch argument |
+
+`~/.config/rustilio/chat.json` is the endpoint's own settings file. The
+service points `RUSTILIO_CHAT_SETTINGS` at it and restarts to apply a change:
+
+| Field | Meaning |
+| --- | --- |
+| `context` | session context in tokens |
+| `max_new` | default completion budget for one request |
+| `kv_type` | KV cache type: `F16`, `Q8_0`, `Q5_1`, `Q5_0`, `Q4_1`, `Q4_0` |
+
+The environment can override the JSON file with `RUSTILIO_CHAT_CONTEXT`,
+`RUSTILIO_CHAT_MAX_NEW` and `RUSTILIO_CHAT_KV_TYPE`; the launch argument is
+the last resort. The file is read once at launch, so edit it and run
+`systemctl --user restart rustilio-engine`.
+
+## Operate
+
+```sh
+systemctl --user status rustilio-engine
+systemctl --user restart rustilio-engine
+systemctl --user stop rustilio-engine
+journalctl --user -u rustilio-engine -f
+scripts/rustilio-engine-status.sh
+```
+
+The service is a user service: it needs no root and no reboot. It stops the
+previous instance before starting, so a stale process from an earlier
+version cannot hold the port. A process started outside the service from the
+same prefix is stopped by the installer; a process from elsewhere that holds
+the port makes the service fail, and `journalctl --user -u
+rustilio-engine` names the failure rather than starting a second listener.
+
+## Remove
+
+```sh
+systemctl --user disable --now rustilio-engine
+rm -f ~/.local/bin/rustilio-engine ~/.config/systemd/user/rustilio-engine.service
+```
+
+The versioned directories under `~/.local/lib/rustilio` and the
+configuration under `~/.config/rustilio` are left in place.

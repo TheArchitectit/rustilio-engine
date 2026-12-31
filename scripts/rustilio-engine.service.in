@@ -1,0 +1,22 @@
+[Unit]
+Description=Rustilio engine (local GGUF inference)
+Documentation=https://github.com/TheArchitectit/rustilio-engine
+After=network.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/rustilio/engine.env
+# The endpoint's context, max_new and kv_type live in this JSON file. The
+# engine reads it once at launch; restart the service after editing it.
+Environment=RUSTILIO_CHAT_SETTINGS=%h/.config/rustilio/chat.json
+ExecStartPre=/usr/bin/test -r ${RUSTILIO_MODEL}
+ExecStartPre=/usr/bin/test -r ${RUSTILIO_TOKENIZER}
+ExecStartPre=/usr/bin/test -r %h/.config/rustilio/chat.json
+ExecStart=%h/.local/bin/rustilio-engine serve-qwen35 ${RUSTILIO_MODEL} ${RUSTILIO_TOKENIZER} ${RUSTILIO_PORT} ${RUSTILIO_CLI_CONTEXT} ${RUSTILIO_DEVICE}
+Restart=on-failure
+RestartSec=2
+KillMode=control-group
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target

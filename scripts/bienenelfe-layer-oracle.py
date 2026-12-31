@@ -13,8 +13,9 @@ the expert transform the engine must reproduce for one layer:
     down over the selected rows (Q5_0 or Q8_0 192x1024, per layer)
     routed sum, then add the shared expert
 
-Emits the proof JSON an engine test consumes. The model is research-only and
-never ships.
+Emits the proof JSON an engine test consumes. The model is Apache 2.0. This
+project is research, any internal use is for research, and all use of the
+model is subject to the end user's licence agreement with the model's creator.
 """
 import hashlib
 import json
