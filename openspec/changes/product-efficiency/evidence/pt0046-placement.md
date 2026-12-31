@@ -211,3 +211,41 @@ gate plus two smaller items. The follow-up commit closes them:
   outside the placement set, so the loader refuses those names instead of
   inventing a tier, and the plan's per-tensor accounting covers the retainable
   set only.
+
+## Merge with origin/main (2026-12-31)
+
+The PT-0046 branch was merged with `origin/main` at `4ff41bac5dffb76a60fb6282a24813643a45d8b0`
+(PT-0048 per-request cache attribution) before landing, as the handoff rule
+requires; the merge is a merge commit, never a rebase or a force. The merge ran
+with no textual conflicts.
+
+- `src/local_chat_api/qwen35.rs` took both regions unchanged: main's
+  `report_residency` now prints the cumulative row and then
+  `served::report_request_cache(&stats.since(&before.cache), "-")`, and this
+  branch's plan region declares `device_placement` from the header index,
+  prints `TierPlan::for_run(..).with_device(placement.gpu_bytes(&index), ..)`,
+  prints `placement.line(&index)` and calls `prepare_with_placement`. The two
+  regions are disjoint in the file (served row ~116–129, plan ~262–319), so no
+  hand resolution was needed; the placement code compiles against main's
+  `CacheStats`, which now carries `read_ahead_bytes` and `request_line`.
+- Exactly one `report_request_cache` definition survives in `served.rs` (plus
+  its own unit-test call), and one call site in `qwen35.rs`, so a request prints
+  the cumulative residency row, the request cache row and the served row once
+  each — no cache row is printed twice.
+- `.guardrails/scope.json` merged with this lane's two entries intact
+  (`src/packed_decoder.rs` hard 700, `src/packed_operators.rs` hard 1150); main
+  did not touch the file, so `tests/gguf.rs` (hard 2500) is unchanged here and
+  the separate PT-0047 bump does not appear in this merge.
+- `README.md` keeps main's `v0.1.0-alpha.77` record untouched beside this
+  branch's dated placement status line.
+- `src/residency/cache.rs`, `stats.rs` and their tests merged textually clean;
+  this branch's `placement.rs`, `plan.rs` and `mod.rs` changes are unaffected.
+
+Re-gated in the merged tree: `cargo fmt --all -- --check`, `cargo test --locked`
+(375 passed), `cargo test --locked --all-features` (644 passed, 0 failed, which
+now includes PT-0048's `tests/cache_attribution.rs`), Clippy `-D warnings`,
+`gen-checksums.py verify` and `regression_check.py --all` (0 over hard limit).
+The row formats are unchanged by the merge: the plan row stays
+`placement-set: device_tensors=N device_bytes=N streamed_tensors=N
+streamed_bytes=N` beside the tier plan, and the request row is main's
+`residency-request: scope=request ... window_bytes=N read_ahead_bytes=N`.
