@@ -101,7 +101,9 @@ the local `.devgate/` clone tracks AIGGP `main` at
 unreleased changes. The protocol copies here carry framework-side requirement
 pragmas only, except the branch-retirement scripts (`retire-work.sh`,
 `finish-work.sh`, `check-work-branches.py`) and the slice board's route column,
-which are one upstream revision behind [record](qa/2026-12-31-aiggp-pin-bump.md).
+which are byte-identical to the framework copies at
+`0dc093d4565f02f584d2a5a3b114cf9775c82026`, three upstream commits behind the
+tip [record](qa/2026-12-31-aiggp-pin-bump.md).
 
 A red gate is a result to record, not a reason to weaken, retry or skip a check.
 Keep hostnames, usernames, serials and private paths out of diffs, logs and
