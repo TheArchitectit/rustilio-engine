@@ -356,11 +356,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.71
+## Latest alpha: v0.1.0-alpha.72
 
-Changed: This window lands the Apache 2.0 Bienenelfe licence record and a managed user service. The installer versions the binary, refuses a missing model, tokenizer, port, device or context, keeps the previous version, and reads context, max_new and kv_type from the JSON settings. On the laptop test cell the service matrix measured Q4_0 as the best KV type for decode and the longer prefill rows, about 26 tokens/s sustained decode and 35–45 tokens/s prefill; a 1024-token prefill chunk was no faster than 512 and was reverted. Gates at the recorded nvdriver identity: 969 Rust tests and 27 installer/tracker tests passed; AIGGP stayed at 24 OK, 7 FAIL, 1 NOT_RUN with the pre-existing product-loopback secret finding and no new red result. No device qualification or product speed claim is made.
+Changed: This window replaces the unmaintained paste macro crate rather than suppressing it: serde_json 1.0.157 and tiny_http 0.12.2 are pinned, and the gemm family, pulp and tokenizers now resolve to maintained pastey 0.2.4 with no paste package in the lockfile. The Bienenelfe licence record was accepted with its independent review record. The window's checks: cargo deny passes all four sections, 609 all-features tests passed, and the tracker and gate-wiring suites passed 20 tests with 119 subtests; the AIGGP suite stayed at its standing 24 OK, 7 FAIL, 1 NOT_RUN baseline with the pre-existing secret-scan finding and no new red result. No device qualification or product speed claim is made.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.71`; the pre-tag candidate check refused at the cadence limit (`count=5`), which the standing release policy closes by tagging this reviewed record. `openspec validate --all --strict` passes 64 of 64 and the installer, tracker and gate-wiring suites pass 27 tests with 119 subtests.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.72`; the pre-tag candidate check refused at the cadence limit (`count=5`), which the standing release policy closes by tagging this reviewed record. `cargo deny --all-features check` passes, `cargo test --locked --all-features` passes 609 tests, and `openspec validate --all --strict` passes 64 of 64.
 
 ## Release history
 
