@@ -180,6 +180,16 @@ together instead of queuing behind one another. Evidence:
 [record](openspec/changes/product-evidence/evidence/pt0042-dependency-free.md).
 No device, model or driver work is authorized by a claim.
 
+2026-12-31: the loader places weights per tensor instead of all-or-nothing. The
+device set is declared before the backend exists, filled widest first to the
+`RUSTILIO_DEVICE_WEIGHTS_BYTES` budget, and every tensor outside it streams
+through the RAM/SSD source; the printed plan restates the admitted device bytes
+and the set beside it. On a synthetic packed layer the streamed rows are exactly
+the all-device rows and the streamed matrix is attributed to the tier counters.
+Evidence:
+[record](openspec/changes/product-efficiency/evidence/pt0046-placement.md).
+No device-budget or device-memory measurement is claimed.
+
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
 ## Model goals

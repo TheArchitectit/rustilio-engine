@@ -16,8 +16,10 @@ use std::io::{Read, Seek};
 use crate::{
     Backend, Error, PreparedMatvec, Result,
     gguf::{Index, Metadata, TensorSpan},
+    graph_state::admission::Tier,
     kv_cache::{KvType, Q4Kv},
     metrics::{self, OpKind, OpLabel},
+    residency::PlacementSet,
 };
 
 const HIDDEN: usize = 2048;
@@ -40,13 +42,12 @@ pub(crate) const MAX_TEXT_POSITIONS: usize = 32_768;
 pub(crate) const TILE_ROWS: usize = 128;
 
 #[derive(Clone, Copy)]
-#[allow(dead_code)]
-pub(crate) enum ProjectionStorage {
+pub(crate) enum ProjectionStorage<'p> {
     Resident,
-    FileBacked,
-    /// Keep the packed rows resident when the backend can reduce against them
-    /// on the device; otherwise stream them from the artifact.
-    PackedOrFile,
+    /// Keep the tensor's packed rows on the device exactly where the declared
+    /// placement puts it there, and stream every other tensor through the
+    /// indexed source. A tensor the set says nothing about is refused.
+    Placed(&'p PlacementSet),
 }
 pub(crate) trait WeightSource: Read + Seek {}
 impl<T: Read + Seek> WeightSource for T {}
@@ -99,8 +100,12 @@ impl Layout {
     }
 }
 
+fn tensor_name(layer: u32, suffix: &str) -> String {
+    format!("blk.{layer}.{suffix}")
+}
+
 fn tensor<'a>(index: &'a Index, layer: u32, suffix: &str, shape: &[u64]) -> Result<&'a TensorSpan> {
-    let name = format!("blk.{layer}.{suffix}");
+    let name = tensor_name(layer, suffix);
     match index.tensors.get(&name) {
         Some(t) if t.shape() == shape => Ok(t),
         _ => Err(model_error(format_args!(
@@ -134,7 +139,7 @@ impl<'a> Projection<'a> {
         shape: (usize, usize),
         file: &mut (impl Read + Seek),
         backend: &'a dyn Backend,
-        storage: ProjectionStorage,
+        storage: ProjectionStorage<'_>,
     ) -> Result<Self> {
         let (cols, rows) = shape;
         let t = tensor(index, layer, suffix, &[cols as u64, rows as u64])?;
@@ -152,36 +157,49 @@ impl<'a> Projection<'a> {
                 }
                 ProjectionWeights::Resident(tiles)
             }
-            ProjectionStorage::FileBacked => ProjectionWeights::FileBacked(t.clone(), backend),
-            ProjectionStorage::PackedOrFile => {
-                let prepare = t.kind() == crate::gguf::Kind::Q6K && backend.prepares_packed_q6k();
-                let resident = if prepare {
-                    // The span reader bounds one call's element count, so the
-                    // whole matrix is read tile by tile and uploaded once.
-                    let mut packed = Vec::with_capacity(rows * (cols / 256) * 210);
-                    for start in (0..rows).step_by(TILE_ROWS) {
-                        let count = TILE_ROWS.min(rows - start);
-                        packed.extend_from_slice(&t.read_packed_q6k_rows(
-                            file,
-                            start as u64,
-                            count as u32,
-                        )?);
+            ProjectionStorage::Placed(placement) => {
+                let name = tensor_name(layer, suffix);
+                match placement.tier_required(&name).map_err(model_error)? {
+                    Tier::Gpu => {
+                        // A device-placeable tensor is a packed Q6_K one: any
+                        // other kind would substitute a layout or precision the
+                        // declared set did not admit.
+                        if t.kind() != crate::gguf::Kind::Q6K || !backend.prepares_packed_q6k() {
+                            return Err(model_error(format_args!(
+                                "{name} is placed on the device but the backend cannot retain its packed Q6_K rows"
+                            )));
+                        }
+                        // The span reader bounds one call's element count, so
+                        // the whole matrix is read tile by tile and uploaded
+                        // once.
+                        let mut packed = Vec::with_capacity(rows * (cols / 256) * 210);
+                        for start in (0..rows).step_by(TILE_ROWS) {
+                            let count = TILE_ROWS.min(rows - start);
+                            packed.extend_from_slice(&t.read_packed_q6k_rows(
+                                file,
+                                start as u64,
+                                count as u32,
+                            )?);
+                        }
+                        match backend.prepare_packed(rows as u32, cols as u32, &packed)? {
+                            Some(handle) if handle.shape() == (rows as u32, cols as u32) => {
+                                ProjectionWeights::Packed(handle)
+                            }
+                            Some(_) => {
+                                return Err(model_error(
+                                    "backend returned a different prepared shape",
+                                ));
+                            }
+                            None => {
+                                return Err(model_error(
+                                    "backend did not retain promised Q6_K weights",
+                                ));
+                            }
+                        }
                     }
-                    backend.prepare_packed(rows as u32, cols as u32, &packed)?
-                } else {
-                    None
-                };
-                match resident {
-                    Some(handle) if handle.shape() == (rows as u32, cols as u32) => {
-                        ProjectionWeights::Packed(handle)
-                    }
-                    Some(_) => {
-                        return Err(model_error("backend returned a different prepared shape"));
-                    }
-                    None if prepare => {
-                        return Err(model_error("backend did not retain promised Q6_K weights"));
-                    }
-                    None => ProjectionWeights::FileBacked(t.clone(), backend),
+                    // Every other declared tier streams the tensor through the
+                    // indexed source, one tile at a time.
+                    Tier::Ram | Tier::Ssd => ProjectionWeights::FileBacked(t.clone(), backend),
                 }
             }
         };
@@ -452,12 +470,31 @@ impl<'a> PreparedGatedDelta<'a> {
         Self::prepare_with_storage(index, layer, file, backend, ProjectionStorage::Resident)
     }
 
+    /// Prepare one mixer under a declared placement: the set's device tensors
+    /// are retained packed and every other tensor streams through the indexed
+    /// source at step time. A tensor the set does not place is refused.
+    pub fn prepare_placed(
+        index: &Index,
+        layer: u32,
+        file: &mut (impl Read + Seek),
+        backend: &'a dyn Backend,
+        placement: &PlacementSet,
+    ) -> Result<Self> {
+        Self::prepare_with_storage(
+            index,
+            layer,
+            file,
+            backend,
+            ProjectionStorage::Placed(placement),
+        )
+    }
+
     pub(crate) fn prepare_with_storage(
         index: &Index,
         layer: u32,
         file: &mut (impl Read + Seek),
         backend: &'a dyn Backend,
-        storage: ProjectionStorage,
+        storage: ProjectionStorage<'_>,
     ) -> Result<Self> {
         let layout = Layout::bind(index)?;
         if layer >= 24 || (layer + 1).is_multiple_of(4) {
@@ -561,6 +598,20 @@ impl GatedDeltaSession<'_, '_> {
 
     pub fn step(&mut self, input: &[f32]) -> Result<Vec<f32>> {
         let ProposedMixer { output, commit, .. } = self.propose(input, None)?;
+        commit();
+        Ok(output)
+    }
+
+    /// The streaming form of [`Self::step`]: one position with the indexed
+    /// source available, so a projection outside the declared device set reads
+    /// through the tiers instead of failing. [`Self::step`] is the resident-only
+    /// entry point and refuses a streamed projection.
+    pub fn step_with(
+        &mut self,
+        source: &mut (impl Read + Seek),
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        let ProposedMixer { output, commit, .. } = self.propose(input, Some(source))?;
         commit();
         Ok(output)
     }
@@ -778,7 +829,7 @@ impl<'a> PreparedAttention<'a> {
         layer: u32,
         file: &mut (impl Read + Seek),
         backend: &'a dyn Backend,
-        storage: ProjectionStorage,
+        storage: ProjectionStorage<'_>,
     ) -> Result<Self> {
         let l = Layout::bind(index)?;
         if layer >= 24 || !(layer + 1).is_multiple_of(4) {
@@ -872,6 +923,11 @@ impl AttentionSession<'_, '_> {
     pub fn kv_at(&self, pos: usize) -> Option<(Vec<f32>, Vec<f32>)> {
         self.cache.get(pos).map(Q4Kv::dequantize)
     }
+    /// Resident-only step. A projection outside the declared device set streams,
+    /// and this entry point supplies no source, so a streamed projection fails
+    /// here by design; the prefill paths and `GatedDeltaSession::step_with`
+    /// carry the source. The attention mixer has no streaming single-position
+    /// entry point yet.
     pub fn step(&mut self, input: &[f32]) -> Result<Vec<f32>> {
         let ProposedMixer { output, commit, .. } = self.propose(input, None)?;
         commit();

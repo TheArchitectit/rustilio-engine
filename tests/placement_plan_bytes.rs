@@ -7,7 +7,10 @@
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::gguf::Index;
-use rustilio_engine::packed_decoder::{QWEN35_VOCAB, device_weights_bytes};
+use rustilio_engine::graph_state::admission::Tier;
+use rustilio_engine::packed_decoder::{
+    QWEN35_VOCAB, device_placement, device_weights_bytes, retainable_weights,
+};
 
 /// The base graph's block count: physical block 24 is the MTP block and is
 /// never prepared.
@@ -154,20 +157,73 @@ fn pinned_table() -> Vec<Entry> {
 }
 
 #[test]
-fn the_pinned_table_implies_the_declared_device_weight_set() {
+fn the_pinned_table_implies_the_declared_device_set_without_a_budget() {
     let index = index_of(pinned_table());
     assert_eq!(index.tensors.len(), 335);
     let artifact_bytes: u64 = index.tensors.values().map(|tensor| tensor.nbytes()).sum();
     assert_eq!(artifact_bytes, 1_595_361_536);
-    // 96.07 % of the artifact is device-resident: the base blocks' Q6_K
-    // projections plus the tied head.
+    // Unbudgeted, the retainable set is the whole device set: the base blocks'
+    // Q6_K projections plus the tied head, 96.07 % of the artifact.
+    let placed = device_placement(&index, true, None);
+    assert_eq!(placed.gpu_bytes(&index).unwrap(), 1_543_234_560);
+    // The unbudgeted set keeps the whole retainable list, so nothing it places
+    // streams. Block 24's MTP Q6_K and every F32 tensor are not in the set at
+    // all: the loader refuses those names rather than inventing a tier for
+    // them, and they stay outside the plan's per-tensor accounting.
+    assert_eq!(placed.streamed_bytes(&index).unwrap(), 0);
+    // One rule, two readers: the aggregate figure and the placement agree.
     assert_eq!(device_weights_bytes(&index, true), 1_543_234_560);
-    // The remainder is block 24's MTP Q6_K plus every F32 tensor.
     assert_eq!(
-        artifact_bytes - device_weights_bytes(&index, true),
-        52_126_976
+        placed.len(),
+        retainable_weights(&index).len(),
+        "every retainable tensor is placed either way"
     );
-    assert_eq!(device_weights_bytes(&index, false), 0);
+    // A backend that does not retain packed Q6_K places nothing at all.
+    assert!(device_placement(&index, false, None).is_empty());
+}
+
+#[test]
+fn a_device_budget_admits_the_widest_tensors_it_holds_and_streams_the_rest() {
+    let index = index_of(pinned_table());
+    let candidates = retainable_weights(&index);
+    let budget = 512 << 20;
+    let placed = device_placement(&index, true, Some(budget));
+
+    // The budget is a ceiling, the widest tensor is inside the set, and the run
+    // does not admit everything: part of the set streams.
+    let admitted = placed.gpu_bytes(&index).unwrap();
+    assert!(
+        admitted <= budget,
+        "the admitted set stays inside the budget"
+    );
+    let widest = candidates
+        .iter()
+        .max_by_key(|(name, bytes)| (*bytes, std::cmp::Reverse(*name)))
+        .copied()
+        .unwrap();
+    assert_eq!(placed.tier_of(widest.0), Some(Tier::Gpu));
+    let (mut smallest_admitted, mut largest_streamed) = (u64::MAX, 0u64);
+    for (name, bytes) in &candidates {
+        match placed.tier_of(name) {
+            Some(Tier::Gpu) => smallest_admitted = smallest_admitted.min(*bytes),
+            Some(Tier::Ram) => largest_streamed = largest_streamed.max(*bytes),
+            _ => {}
+        }
+    }
+    assert!(smallest_admitted != u64::MAX, "the set admits something");
+    assert!(largest_streamed > 0, "the set streams the rest");
+    assert!(
+        smallest_admitted >= largest_streamed,
+        "the fill is widest first: no streamed tensor is wider than an admitted one"
+    );
+    // Nothing is dropped: the two tiers together are the retainable set.
+    assert_eq!(
+        placed.gpu_bytes(&index).unwrap() + placed.streamed_bytes(&index).unwrap(),
+        device_weights_bytes(&index, true)
+    );
+    // The alphabetical last tensor of the index is the tied head; iteration
+    // order is not the fill order, so the head is placed by its size.
+    assert!(index.tensors.keys().last().unwrap() == "token_embd.weight");
 }
 
 #[test]
@@ -187,6 +243,15 @@ fn the_device_set_is_the_shared_predicate_not_the_tensor_table() {
     // The same table on a backend that does not retain packed Q6_K places none
     // of it: every projection falls back to the file.
     assert_eq!(device_weights_bytes(&index, false), 0);
+
+    let placed = device_placement(&index, true, None);
+    assert_eq!(placed.gpu_bytes(&index).unwrap(), projection + head);
+    assert_eq!(placed.tier_of("blk.3.attn_q.weight"), Some(Tier::Gpu));
+    assert_eq!(placed.tier_of("token_embd.weight"), Some(Tier::Gpu));
+    // The MTP block and the F32 tensor are outside the set, so the loader
+    // refuses a name it does not place instead of guessing a tier.
+    assert_eq!(placed.tier_of("blk.24.nextn.eh_proj.weight"), None);
+    assert_eq!(placed.tier_of("blk.0.ffn_gate.weight"), None);
 }
 
 #[cfg(feature = "cuda")]

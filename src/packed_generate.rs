@@ -15,7 +15,7 @@ use crate::{
     qwen_tokenizer::QwenTokenizer,
     qwen_vocab::END_OF_TEXT_ID,
     qwen35_head::PreparedLmHead,
-    residency::{CacheStats, CachedReader, RangeCache},
+    residency::{CacheStats, CachedReader, PlacementSet, RangeCache},
 };
 
 pub struct FileBackedQwen35<'index, 'backend, F> {
@@ -80,6 +80,28 @@ where
         kv: KvType,
         cache: Rc<RefCell<RangeCache>>,
     ) -> Result<Self> {
+        let placement = crate::packed_decoder::device_placement(
+            index,
+            backend.prepares_packed_q6k(),
+            crate::residency::placement::declared_device_budget()
+                .map_err(|error| Error::Backend(error.to_string()))?,
+        );
+        Self::prepare_with_placement(index, open, backend, max_context, kv, cache, &placement)
+    }
+
+    /// The same preparation under a placement the caller derived, so the plan
+    /// the caller printed and the weights this load retains are one declaration.
+    /// Every tensor outside the device set streams through the tiered source the
+    /// sessions already read.
+    pub fn prepare_with_placement(
+        index: &'index Index,
+        open: F,
+        backend: &'backend dyn Backend,
+        max_context: usize,
+        kv: KvType,
+        cache: Rc<RefCell<RangeCache>>,
+        placement: &PlacementSet,
+    ) -> Result<Self> {
         if !(1..=crate::packed_operators::MAX_TEXT_POSITIONS).contains(&max_context) {
             return Err(Error::Request(
                 "Qwen3.8 generation context is outside the accepted range",
@@ -94,8 +116,14 @@ where
         // token instead of starting at zero after the model is built.
         let mut source = CachedReader::new(open()?, Rc::clone(&cache))
             .map_err(|e| Error::Backend(format!("Qwen3.8 prepare source: {e}")))?;
-        let head = PreparedLmHead::bind_resident(index, backend, &mut source)?;
-        let decoder = PreparedBaseDecoder::prepare_file_backed(index, &mut source, backend, kv)?;
+        let head = PreparedLmHead::bind_placed(index, backend, &mut source, placement)?;
+        let decoder = PreparedBaseDecoder::prepare_file_backed_placed(
+            index,
+            &mut source,
+            backend,
+            kv,
+            placement,
+        )?;
         Ok(Self {
             decoder,
             head,

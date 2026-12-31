@@ -251,7 +251,7 @@ The loader SHALL place each tensor by a declared per-tensor placement set derive
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-15 | PARTIAL | registered follow-up; lands through PT-0046 | NOT_RUN until PT-0046's evidence is reviewed |
+| product-efficiency-15 | PARTIAL | registered follow-up; lands through PT-0046: the loader reads a declared `PlacementSet` filled from a device budget (widest first), streams every other tensor through the tiered source, and the plan restates `gpu_bytes` of the admitted set | NOT_RUN until PT-0046's evidence is reviewed |
 
 ### Requirement: Every served model reads through the tiered cache
 <!-- id: product-efficiency-16 -->

@@ -9,7 +9,7 @@ use crate::{
     cuda::Cuda,
     gguf::{Index, MAX_HEADER_BYTES},
     metrics,
-    packed_decoder::{QWEN35_VOCAB, WIDTH, device_weights_bytes},
+    packed_decoder::{QWEN35_VOCAB, WIDTH},
     packed_generate::{FileBackedQwen35, bind_chat},
     qwen_vocab::TEXT_IDS,
     residency::{RangeCache, TierPlan},
@@ -254,11 +254,13 @@ where
     let index = Index::parse_prefix(&prefix, PACK_SIZE).map_err(setup)?;
     bind_chat(&index).map_err(setup)?;
     // The declared plan is emitted from the header index, before the backend
-    // exists and before the first weight byte is read. The device figures are
-    // read off that index, not off the device: every base-block Q6_K projection
-    // and the tied head are what a backend retaining packed Q6_K holds, and the
-    // widest prepared call is the head. Scratch is declared beside the weights
-    // because it is a per-call peak, not a weight byte.
+    // exists and before the first weight byte is read. The device set is the
+    // placement the loader will use: the retainable tensors filled to the
+    // declared device budget, widest first, and every other tensor streamed
+    // through the tiers. The plan restates those bytes rather than the
+    // all-or-nothing figure, so it never promises device bytes the backend
+    // does not keep. Scratch is declared beside the weights because it is a
+    // per-call peak, not a weight byte.
     let cache = Rc::new(RefCell::new(RangeCache::from_env()));
     if let Some(path) = settings.ssd_path.as_deref() {
         cache
@@ -266,11 +268,25 @@ where
             .attach_ssd(std::path::Path::new(path), settings.ssd_bytes)?;
     }
     let artifact_bytes = index.tensors.values().map(|t| t.nbytes()).sum();
+    let placement = crate::packed_decoder::device_placement(
+        &index,
+        crate::cuda::retains_packed_q6k(),
+        crate::residency::placement::declared_device_budget()
+            .map_err(|error| setup(Error::Backend(error.to_string())))?,
+    );
     let plan = TierPlan::for_run(artifact_bytes, &cache.borrow()).with_device(
-        device_weights_bytes(&index, crate::cuda::retains_packed_q6k()),
+        placement
+            .gpu_bytes(&index)
+            .map_err(|error| setup(Error::Backend(error.to_string())))?,
         crate::cuda::packed_call_scratch_bytes(QWEN35_VOCAB, WIDTH as u32),
     );
     println!("{}", plan.line());
+    println!(
+        "{}",
+        placement
+            .line(&index)
+            .map_err(|error| setup(Error::Backend(error.to_string())))?
+    );
     let tuning = crate::CudaTuning {
         decode: match settings.tuning.decode {
             super::settings::KernelSetting::Auto => crate::KernelChoice::Auto,
@@ -285,8 +301,16 @@ where
         chunks: settings.tuning.chunks,
     };
     let gpu = Cuda::with_tuning(device, tuning).map_err(setup)?;
-    let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, settings.kv, cache)
-        .map_err(setup)?;
+    let model = FileBackedQwen35::prepare_with_placement(
+        &index,
+        open,
+        &gpu,
+        max_context,
+        settings.kv,
+        cache,
+        &placement,
+    )
+    .map_err(setup)?;
     let backend = Qwen35Answer {
         model: &model,
         tokenizer: &tokenizer,

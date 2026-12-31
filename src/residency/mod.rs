@@ -1,4 +1,4 @@
-// spec: product-efficiency-04, product-efficiency-05, product-efficiency-07, product-efficiency-08, product-efficiency-09, product-efficiency-10, product-efficiency-11, product-efficiency-12, product-efficiency-14
+// spec: product-efficiency-04, product-efficiency-05, product-efficiency-07, product-efficiency-08, product-efficiency-09, product-efficiency-10, product-efficiency-11, product-efficiency-12, product-efficiency-14, product-efficiency-15
 //! Tiered residency: a bounded RAM read cache in front of the artifact file,
 //! an optional SSD tier behind it, checked row gathers without whole-table
 //! promotion, and separated expert-bank versus row-table placement policies.
@@ -12,6 +12,8 @@
 mod cache;
 pub mod gather;
 mod gather_types;
+#[cfg(feature = "gguf")]
+pub mod placement;
 mod plan;
 pub mod policy;
 mod reader;
@@ -21,6 +23,8 @@ mod ssd;
 mod stats;
 
 pub use cache::RangeCache;
+#[cfg(feature = "gguf")]
+pub use placement::{PlacementError, PlacementSet};
 pub use plan::{SegmentPlacement, TierBudgetError, TierPlan};
 pub use reader::CachedReader;
 pub use stats::CacheStats;

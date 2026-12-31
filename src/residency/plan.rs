@@ -50,7 +50,10 @@ impl TierPlan {
     /// The same plan with the device set declared: the weight bytes the index
     /// implies and the peak scratch of its widest prepared call. Both are read
     /// off the header index, so the plan stays what it claims to be, emitted
-    /// before the backend exists and before the first weight byte.
+    /// before the backend exists and before the first weight byte. The caller
+    /// passes the admitted placement's own byte sum, so a bounded device budget
+    /// is declared as the bytes the run keeps, never as the whole retainable
+    /// set.
     ///
     /// The reject threshold is restated here because the device set is one of
     /// its three terms: a plan that declared 1.44 GiB of device weights beside a

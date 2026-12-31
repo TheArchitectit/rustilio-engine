@@ -5,15 +5,19 @@ use std::io::{Read, Seek};
 use crate::{
     Backend, Error, PreparedMatvec, Result, Token,
     gguf::{Index, TensorSpan},
+    graph_state::admission::Tier,
     greedy_id,
     metrics::{self, OpKind, OpLabel},
     packed_decoder::{BaseDecoderOutput, BaseDecoderSession, QWEN35_VOCAB},
+    residency::PlacementSet,
 };
 
 const HIDDEN_WIDTH: usize = 2048;
 const ROW_TILE: u32 = 512;
 /// The tied head is one operator, named as the tensor it reads.
 const LABEL: OpLabel = OpLabel::named("token_embd.weight");
+/// The tied head's artifact name: the placement set's entry for the matrix.
+const TIED_HEAD: &str = "token_embd.weight";
 
 pub struct PreparedLmHead<'index, 'backend> {
     span: &'index TensorSpan,
@@ -58,27 +62,63 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
         })
     }
 
-    /// Prepare the tied head once through its packed device copy. The caller
-    /// authenticates that the index and source are the same artifact.
+    /// Prepare the tied head once through its packed device copy when the
+    /// declared placement puts it on the device; otherwise the head streams its
+    /// row tiles through the source beside every other streamed tensor. The
+    /// caller authenticates that the index and source are the same artifact.
+    pub fn bind_placed(
+        index: &'index Index,
+        backend: &'backend dyn Backend,
+        source: &mut (impl Read + Seek),
+        placement: &PlacementSet,
+    ) -> Result<Self> {
+        let mut head = Self::bind(index, backend)?;
+        // spec: product-accelerator-18, product-efficiency-15
+        match placement
+            .tier_required(TIED_HEAD)
+            .map_err(|error| Error::Backend(error.to_string()))?
+        {
+            Tier::Gpu => head.retain(backend, source)?,
+            Tier::Ram | Tier::Ssd => {}
+        }
+        Ok(head)
+    }
+
+    /// Bind the head under the all-device placement the prepared decoder of the
+    /// same call derives: retained where the backend keeps packed Q6_K, and
+    /// streamed otherwise.
     pub fn bind_resident(
         index: &'index Index,
         backend: &'backend dyn Backend,
         source: &mut (impl Read + Seek),
     ) -> Result<Self> {
-        let mut head = Self::bind(index, backend)?;
-        // spec: product-accelerator-18
-        if head.span.kind() == crate::gguf::Kind::Q6K && head.backend.prepares_packed_q6k() {
+        let placement = crate::packed_decoder::device_placement(
+            index,
+            backend.prepares_packed_q6k(),
+            crate::residency::placement::declared_device_budget()
+                .map_err(|error| Error::Backend(error.to_string()))?,
+        );
+        Self::bind_placed(index, backend, source, &placement)
+    }
+
+    /// One device copy of the whole vocabulary matrix, read off the source row
+    /// tile by row tile.
+    fn retain(
+        &mut self,
+        backend: &'backend dyn Backend,
+        source: &mut (impl Read + Seek),
+    ) -> Result<()> {
+        if self.span.kind() == crate::gguf::Kind::Q6K && backend.prepares_packed_q6k() {
             let mut packed = Vec::new();
             for first in (0..QWEN35_VOCAB).step_by(ROW_TILE as usize) {
                 let count = (QWEN35_VOCAB - first).min(ROW_TILE);
-                packed.extend_from_slice(&head.span.read_packed_q6k_rows(
+                packed.extend_from_slice(&self.span.read_packed_q6k_rows(
                     source,
                     u64::from(first),
                     count,
                 )?);
             }
-            let handle = head
-                .backend
+            let handle = backend
                 .prepare_packed(QWEN35_VOCAB, HIDDEN_WIDTH as u32, &packed)?
                 .ok_or(Error::Shape(
                     "Qwen3.8 head backend cannot hold the vocabulary",
@@ -88,9 +128,13 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
                     "Qwen3.8 head backend returned a different shape",
                 ));
             }
-            head.resident = Some(handle);
+            self.resident = Some(handle);
+            return Ok(());
         }
-        Ok(head)
+        Err(Error::Backend(
+            "Qwen3.8 head is placed on the device but the backend cannot retain its packed Q6_K rows"
+                .to_owned(),
+        ))
     }
 
     pub fn score(&self, source: &mut (impl Read + Seek), hidden: &[f32]) -> Result<VocabOutput> {

@@ -10,6 +10,7 @@ use crate::{
         AttentionSession, GatedDeltaSession, PreparedAttention, PreparedGatedDelta, Projection,
         ProjectionStorage, ProposedMixer, WeightSource, static_weights,
     },
+    residency::PlacementSet,
 };
 
 pub(crate) const WIDTH: usize = 2048;
@@ -32,7 +33,7 @@ impl<'a> DenseFfn<'a> {
         layer: u32,
         source: &mut (impl Read + Seek),
         backend: &'a dyn Backend,
-        storage: ProjectionStorage,
+        storage: ProjectionStorage<'_>,
     ) -> Result<Self> {
         Ok(Self {
             gate: Projection::prepare(
@@ -157,7 +158,7 @@ impl<'index, 'backend> PreparedDecoderBlock<'index, 'backend> {
         layer: u32,
         source: &mut (impl Read + Seek),
         backend: &'backend dyn Backend,
-        storage: ProjectionStorage,
+        storage: ProjectionStorage<'_>,
     ) -> Result<Self> {
         if layer >= BASE_LAYERS {
             return Err(Error::Request(
@@ -343,42 +344,68 @@ pub struct BaseDecoderOutput {
 /// The weight bytes this index puts on the device once it is prepared on a
 /// backend that retains packed Q6_K, read off the tensor table alone.
 ///
-/// It mirrors the predicate the two preparation sites share rather than
-/// restating their tensor list: `ProjectionStorage::PackedOrFile` keeps the
-/// packed rows exactly when the tensor's kind is `Kind::Q6K`, and the tied
-/// head's `bind_resident` keeps them on the same test. So the set is every
-/// Q6_K tensor of base blocks `0..BASE_LAYERS` plus the tied head, and a
-/// backend that answers `false` places none of them.
+/// It is the sum of [`retainable_weights`], the set the placement derivation
+/// fills to the declared budget, and a backend that answers `false` places
+/// none of it.
+pub fn device_weights_bytes(index: &Index, retains_packed_q6k: bool) -> u64 {
+    if !retains_packed_q6k {
+        return 0;
+    }
+    retainable_weights(index)
+        .into_iter()
+        .fold(0u64, |total, (_, bytes)| total.saturating_add(bytes))
+}
+
+/// The tensors a prepared base graph can keep on a device, one entry per Q6_K
+/// tensor of base blocks `0..BASE_LAYERS` plus the tied head, in index order
+/// with the tied head last. The placement fill applies its own order.
 ///
 /// Outside the set, each for a reason: physical block 24 (the MTP block, never
 /// prepared), the F32 tensors (`static_weights` reads norms, `ssm_conv1d`,
 /// `ssm_a` and `ssm_dt.bias` into host vectors), and the KV cache (host-side
 /// blocks, never uploaded). Per-call scratch is not a weight byte and is
 /// declared separately by the plan.
-pub fn device_weights_bytes(index: &Index, retains_packed_q6k: bool) -> u64 {
-    if !retains_packed_q6k {
-        return 0;
-    }
+pub fn retainable_weights(index: &Index) -> Vec<(&str, u64)> {
     let base_blocks = index.tensors.iter().filter_map(|(name, span)| {
         let layer: u32 = name.strip_prefix("blk.")?.split_once('.')?.0.parse().ok()?;
-        (layer < BASE_LAYERS && span.kind() == Kind::Q6K).then_some(span.nbytes())
+        (layer < BASE_LAYERS && span.kind() == Kind::Q6K).then_some((name.as_str(), span.nbytes()))
     });
     let tied_head = index
         .tensors
         .get("token_embd.weight")
         .filter(|span| span.kind() == Kind::Q6K)
-        .map_or(0, TensorSpan::nbytes);
-    base_blocks.fold(tied_head, u64::saturating_add)
+        .map_or(Vec::new(), |span| {
+            vec![("token_embd.weight", span.nbytes())]
+        });
+    base_blocks.chain(tied_head).collect()
+}
+
+/// The placement the prepared graph loads under: the retainable set filled to
+/// `budget_bytes` widest first, or nothing at all where the backend cannot
+/// retain packed Q6_K. Derived from the index alone, before any weight byte is
+/// read, so the printed plan and the loader read one declaration.
+pub fn device_placement(
+    index: &Index,
+    retains_packed_q6k: bool,
+    budget_bytes: Option<u64>,
+) -> PlacementSet {
+    if !retains_packed_q6k {
+        return PlacementSet::empty();
+    }
+    PlacementSet::admit_within(&retainable_weights(index), budget_bytes.unwrap_or(u64::MAX))
 }
 
 impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {
     /// The caller authenticates that the index and source are the same artifact.
     /// Exactly base blocks 0..24 are bound; physical block 24 is never prepared.
-    pub fn prepare_file_backed(
+    /// The placement is the one the caller derived, so every streamed tensor
+    /// reads through the source the sessions already hold.
+    pub fn prepare_file_backed_placed(
         index: &'index Index,
         source: &mut (impl Read + Seek),
         backend: &'backend dyn Backend,
         kv: KvType,
+        placement: &PlacementSet,
     ) -> Result<Self> {
         if index.architecture() != Some("qwen35") {
             return Err(Error::Shape("Qwen3.8 decoder requires qwen35 metadata"));
@@ -404,7 +431,7 @@ impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {
                     layer,
                     source,
                     backend,
-                    ProjectionStorage::PackedOrFile,
+                    ProjectionStorage::Placed(placement),
                 )
             })
             .collect::<Result<Vec<_>>>()?;
@@ -415,6 +442,23 @@ impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {
             kv,
             backend,
         })
+    }
+
+    /// The caller authenticates that the index and source are the same artifact.
+    /// Exactly base blocks 0..24 are bound; physical block 24 is never prepared.
+    pub fn prepare_file_backed(
+        index: &'index Index,
+        source: &mut (impl Read + Seek),
+        backend: &'backend dyn Backend,
+        kv: KvType,
+    ) -> Result<Self> {
+        let placement = device_placement(
+            index,
+            backend.prepares_packed_q6k(),
+            crate::residency::placement::declared_device_budget()
+                .map_err(|error| Error::Backend(error.to_string()))?,
+        );
+        Self::prepare_file_backed_placed(index, source, backend, kv, &placement)
     }
 
     /// The backend the decoder streams its tiles through.
