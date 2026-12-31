@@ -69,3 +69,28 @@ The release package SHALL pin the runtime and model identity, run offline withou
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-release-07 | RECORD | `openspec/changes/product-release/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+
+### Requirement: The engine installs as a versioned binary with one managed service
+<!-- id: product-release-08 -->
+The engine SHALL install as a versioned binary with one managed user service for a configured model, port and device. The installer SHALL be idempotent, SHALL keep the previous version until the new one passes its checks, and SHALL never require a reboot or a driver change. The service SHALL own the listener, refuse missing configuration and leave no stale process.
+#### Scenario: Install and start
+- **WHEN** the installer runs with a model, tokenizer, port and device
+- **THEN** the binary is linked on the user path, the user service is enabled, and the configured endpoint answers on the configured port
+
+#### Scenario: A stale process cannot hold the port
+- **WHEN** an engine process from an earlier run is still bound to the port
+- **THEN** the service stops it before starting, or refuses with a named error, and no second listener starts
+
+#### Scenario: Missing configuration is refused
+- **WHEN** the model path, tokenizer or port is missing or invalid
+- **THEN** the service does not start and names the missing setting, rather than starting on a default
+
+#### Scenario: Upgrade keeps the previous version
+- **WHEN** a new version is installed over an older one
+- **THEN** both versions remain in the prefix until the new service passes its check, and a failed check restores the previous link
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-release-08 | PARTIAL | registered follow-up; lands through PT-0039 | NOT_RUN until PT-0039's evidence is reviewed |

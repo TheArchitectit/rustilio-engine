@@ -257,3 +257,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-evidence-21
 - **Owned tasks:** 13.1
 - **Acceptance rows:** product-evidence-21 is proven by PT-0038's reviewed evidence: the licence file and model card are quoted, and the project's research use is recorded.
+
+## SL-0038 (P6.2e) — package: product-release
+
+- **Owned requirements:** product-release-08
+- **Owned tasks:** 5.1, 5.2, 5.3
+- **Acceptance rows:** product-release-08 is proven by PT-0039's reviewed evidence on a clean host account: install, start, stop, restart, upgrade and missing-configuration refusal, with no reboot and no driver change.
