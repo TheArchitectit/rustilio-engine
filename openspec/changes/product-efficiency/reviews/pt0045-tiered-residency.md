@@ -6,7 +6,7 @@ and reconcile its counters"), diff base `origin/main` =
 §"Prior findings"). Reviewer: independent (did not write this work). Branch
 `work/2026-12-31-pt-0045-0c3cc8cccd5c`.
 
-**Final SHA: `efec0fd499f788d32faae75fe2090825235f4e57` — verdict PASS stands.**
+**Final SHA: `80d94e437fc8dd4d457a001fde4d49da969187f2` — verdict PASS stands.**
 See §"Final-SHA confirmation" at the end. F1–F5 (blocking/major) and F6–F8
 (medium) are closed at `f07e0e1`, three of the five compaction findings (N1
 partly, N2, N3) are closed or documented at `efec0fd`, and N4–N5 are naming
@@ -176,4 +176,24 @@ What changed, and that it is not a regression:
 N4 and N5 remain open naming observations, as recorded above. Nothing at this SHA
 changes a served byte, a counter, a ceiling decision on a healthy tier, the spec
 binding or the release record, so the PASS at `f07e0e1` carries forward unchanged.
+
+## Final-SHA confirmation — `80d94e437fc8dd4d457a001fde4d49da969187f2`
+
+**Verdict: PASS — no code behaviour changed since `efec0fd`.** The only `src/`
+change is a rustdoc link in `with_device`'s doc comment (`plan.rs:54-58`,
+``[`Route::admit`]`` → `` `RouteRun::admit` ``); the rest of the range is the
+evidence line for the wrapped gate and `bebef45`, which already carried the
+release record and this note. Re-run at this SHA **[measured]**: `check-pushed`
+PASS (`80d94e437fc8 is pushed; the checkout is clean`), tracker regenerates
+`tracking.md` identically, `check-openspec-sync` OK. A doc comment cannot alter a
+demotion, a promotion, a counter, a ceiling decision or the churn test.
+
+Recorded landing precondition, not a code defect: `check-release.py` exits 1 at
+this SHA in both modes — `FAIL: HEAD README: heading is '## Latest alpha:
+v0.1.0-alpha.76', expected '## Latest alpha: v0.1.0-alpha.75'` and `FAIL:
+candidate README: the note is unchanged from HEAD's first parent` — because the
+alpha.76 record landed in `bebef45` and no `v0.1.0-alpha.76` tag exists locally or
+on origin. Cutting the tag at `bebef45` (first-parent, contiguous after alpha.75,
+carrying the matching section) satisfies the plain gate; until then the gate
+blocks the push. Same shape as F2, one release record later.
 
