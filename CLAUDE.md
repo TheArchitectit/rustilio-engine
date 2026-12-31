@@ -175,7 +175,7 @@ Use `python3 -B scripts/collaboration.py status` to see holders, sessions and bl
 `next` lists eligible PTs. Run `python3 -B scripts/collaboration.py checkout PT-nnnn --agent <id>`
 before editing; it generates the dated, unique `work/` branch name. A nonzero exit means stop. Keep the claim handle in this checkout,
 use public session labels, heartbeat daily and include `Slice: SL-nnnn` in commits.
-Only a partition (PT-nnnn) is claimable; a slice alias or SL-nnnn is refused with exit 2. There is no integration claim.
+Only a partition (PT-nnnn) is claimable; a slice alias or SL-nnnn is refused with exit 2. There is no integration claim. A claim is a 24-hour lease, not ownership: another session may release it after 24 hours without activity, and the lead may release it earlier only with `release --override --reason`, which records the override and reason in the ledger. Active delegated sessions still block release, and no override authorizes device, model or driver work.
 
 Never leave a commit local-only. Push the work branch, verify its exact SHA, submit
 with `check-in` and obtain independent review. The lead uses

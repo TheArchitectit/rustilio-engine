@@ -137,10 +137,14 @@ A partition may hold only one holder at a time. The writer submits and never
 accepts. A reviewer must be a different session from the holder and from
 anyone who worked inside the claim. A rejection returns the partition to
 `claimed` and stays on the record with its reason. Releasing a claim needs a
-reason; a claim can be released by its holder at any time, and by anyone else
-only after it has had no activity for 48 hours. Delegated work inside a claim
-is recorded with the `session-` commands, which never claim a partition and
-never accept work.
+reason; a claim is a 24-hour lease, not ownership. A claim can be released by
+its holder at any time, and by another session after it has had no activity
+for 24 hours. The lead may release another holder's claim before that
+threshold only with `release --override --reason`, which records the override,
+the reason and the releasing agent in the ledger; an override is not a device,
+model or driver authorization. Active delegated work sessions still block
+release. Delegated work inside a claim is recorded with the `session-` commands,
+which never claim a partition and never accept work.
 
 ## What changed, and what was retired
 
@@ -253,7 +257,8 @@ gates stay `FAIL` or `NOT_RUN` until the findings are addressed.
    work for review and verify the remote SHA. Submit the pushed commit and
    evidence paths from the claiming checkout. Blocked work needs a blocker,
    owner role and expiry. Heartbeat daily; release abandoned work with a reason.
-   Never take over, release or edit another session's claim.
+   Never take over, release or edit another session's claim except through the
+   24-hour stale rule or an audited lead override.
 2. The independent reviewer checks the submitted revision and records the
    verdict; the post-commit audit owns evidence-backed task ticks. Do not
    accept with open partition tasks.

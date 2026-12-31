@@ -139,6 +139,12 @@ before the split, with no test file changed. Evidence:
 [record](openspec/changes/product-core/evidence/pt0040-crate-split.md). No
 device qualification or product speed claim is made.
 
+2026-12-31: partition claims are now 24-hour leases with an audited lead
+override instead of a 48-hour hold. The abandoned `claude-lead` claim on
+PT-0016 was released under the override with its reason recorded; the override
+does not authorize device, model or driver work. Evidence:
+[record](openspec/changes/product-evidence/evidence/pt0041-claim-lease.md).
+
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
 ## Model goals
