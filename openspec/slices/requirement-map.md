@@ -130,3 +130,4 @@ edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.
 | product-accelerator-21 | accelerated-inference | SL-0032 | A second graph runs the all-expert Bienenelfe layout on the device; carried by PT-0033 |
 | minicpm5-packed-moe-04 | minicpm5-packed-moe | SL-0033 | A MiniCPM5 layer is read at the quantization type its tensors store; carried by PT-0034 |
 | product-evidence-18 | gate-integrity | SL-0034 | Work is pushed before any check runs; carried by PT-0035 |
+| product-evidence-19 | gate-integrity | SL-0035 | Every gate is accounted for and every dependency rule has a stated reason; carried by PT-0036 |

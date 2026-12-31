@@ -44,3 +44,8 @@ The four checked rows below reproduce only the independent approvals at
 - [ ] 10.1 Add scripts/check-pushed.py, the gate that refuses local changes, a branch ahead of its remote, or a commit on no remote branch.
 - [ ] 10.2 Run the gate first from scripts/check-local.sh, from scripts/check-before-run.sh and from the gates workflow; state the work order in CONTRIBUTING.md.
 - [ ] 10.3 Test the four refusals and the pass against a private bare remote.
+
+## P0.6 — Gate coverage and dependency rules (row product-evidence-19)
+
+- [ ] 11.1 Write the gate coverage manifest with one entry per gate in the suite, a blocker and owner for each gate that cannot run, and a check that refuses a mismatch with the suite.
+- [ ] 11.2 Add the dependency rules: deny copyleft, known vulnerabilities and unsound crates, with a written reason for every ignored advisory.

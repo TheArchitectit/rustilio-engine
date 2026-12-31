@@ -239,3 +239,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-evidence-18
 - **Owned tasks:** 10.1, 10.2, 10.3
 - **Acceptance rows:** product-evidence-18 is proven by PT-0035's reviewed evidence; no device result is claimed.
+
+## SL-0035 (P0.6) — package: product-evidence
+
+- **Owned requirements:** product-evidence-19
+- **Owned tasks:** 11.1, 11.2
+- **Acceptance rows:** product-evidence-19 is proven by PT-0036's reviewed evidence; no device result is claimed.

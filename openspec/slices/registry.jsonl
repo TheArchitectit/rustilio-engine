@@ -32,3 +32,4 @@
 {"alias": "P5.3", "change": "product-accelerator", "dep_notes": {}, "depends_on": ["SL-0025"], "id": "SL-0032", "integration": "main"}
 {"alias": "P6.6", "change": "minicpm5-packed-moe", "dep_notes": {}, "depends_on": ["SL-0023"], "id": "SL-0033", "integration": "main"}
 {"alias": "P0.5", "change": "product-evidence", "dep_notes": {}, "depends_on": [], "id": "SL-0034", "integration": "main"}
+{"alias": "P0.6", "change": "product-evidence", "dep_notes": {}, "depends_on": ["SL-0034"], "id": "SL-0035", "integration": "main"}

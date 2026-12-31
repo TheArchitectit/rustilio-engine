@@ -228,3 +228,26 @@ The work order is: commit and push, record NOT_RUN for each pending check, run t
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-evidence-18 | PARTIAL | registered follow-up; lands through PT-0035 | NOT_RUN until PT-0035's evidence is reviewed |
+
+### Requirement: Every gate is accounted for and every dependency rule has a stated reason
+<!-- id: product-evidence-19 -->
+The repository SHALL carry a gate coverage manifest with one entry per gate in the gate suite: where it runs, in what form, and for a gate that cannot run a named blocker and its owner.
+The repository SHALL also carry dependency rules that deny copyleft licences, known vulnerabilities and unsound crates, and state a reason for every advisory it ignores.
+
+#### Scenario: Every gate has an entry
+- **WHEN** the coverage manifest is compared with the gate suite
+- **THEN** each gate id appears exactly once, and a gate in either file and not the other is refused
+
+#### Scenario: A gate that cannot run is named
+- **WHEN** a gate has no enabled detector or lacks its input on this repository
+- **THEN** its entry carries the blocker and the owner, so it is reported and never dropped
+
+#### Scenario: An ignored advisory has a reason
+- **WHEN** a known advisory is listed as ignored
+- **THEN** the entry names the advisory, the dependency path that brings it in, and why it is accepted
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-19 | PARTIAL | registered follow-up; lands through PT-0036 | NOT_RUN until PT-0036's evidence is reviewed |
