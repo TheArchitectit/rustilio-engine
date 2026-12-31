@@ -96,8 +96,12 @@ The slice protocol itself now lives upstream: the RUSTILIO evolution (the
 non-branch claim ref, PT-only derived slice state, generated work branch
 names, and compare-and-delete landing and retirement) was amended into
 AIGGP's `add-collaborative-slices` change and released as v1.11.0/v1.11.1;
-the local `.devgate/` clone tracks v1.11.1, and the protocol scripts here
-differ from the framework copies only by framework-side requirement pragmas.
+the local `.devgate/` clone tracks AIGGP `main` at
+`6616fd9045cf7603915d11befe3c22e72a1ee14b` — framework `VERSION` 1.11.2 plus
+unreleased changes. The protocol copies here carry framework-side requirement
+pragmas only, except the branch-retirement scripts (`retire-work.sh`,
+`finish-work.sh`, `check-work-branches.py`) and the slice board's route column,
+which are one upstream revision behind [record](qa/2026-12-31-aiggp-pin-bump.md).
 
 A red gate is a result to record, not a reason to weaken, retry or skip a check.
 Keep hostnames, usernames, serials and private paths out of diffs, logs and

@@ -221,6 +221,8 @@ backend does not see it. Evidence:
 The non-CUDA SSD configuration and the real-pack rows are NOT_RUN with named
 owners; no device or qualification claim is made.
 
+2026-12-31: the guardrail tooling pin moved to AIGGP `main` at `6616fd9045cf7603915d11befe3c22e72a1ee14b` (framework 1.11.2 plus the collaborative-slices and runner changes) and the gate battery was re-measured at main `cd8ac6948aebc2d19f3f584b4cf98a6cab258d7a`: `23 OK, 7 FAIL, 2 NOT_RUN`, the same seven red rows as before the bump — no row turned green and none turned red. The one content change is `spec-index`, which now also enforces change-package provenance and reports 61 packages with no pinned `Authored-at`/citation section ([record](docs/qa/2026-12-31-aiggp-pin-bump.md)).
+
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
 ## Model goals
