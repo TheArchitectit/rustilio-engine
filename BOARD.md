@@ -30,6 +30,6 @@
 | SL-0026 | P5.2c | accepted |  |  |  |  |
 | SL-0027 | P0.3c | accepted |  |  |  |  |
 | SL-0028 | P0.4a | accepted |  |  |  |  |
-| SL-0029 | P0.4b | proposed |  |  |  |  |
+| SL-0029 | P0.4b | accepted |  |  |  |  |
 | SL-0030 | P4.3 | proposed |  |  |  |  |
 | SL-0031 | P5.2d | proposed |  |  |  |  |
