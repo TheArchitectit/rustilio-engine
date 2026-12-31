@@ -156,6 +156,30 @@ Replaying a historical command, harness or `PASS` at an old SHA reproduces
 history at that SHA; it is never current evidence and does not discharge the
 run-start and handoff checks above.
 
+## Commit and push before any check runs
+
+Every check run (tests, gates, a build, a device or model run) happens on a
+commit that already exists on a remote branch. The work order is fixed:
+
+1. **Commit and push** the change to its `work/` branch first. Nothing runs a
+   check on an uncommitted file.
+2. **Record `NOT_RUN`** for each check that has not run yet, in that same
+   pushed commit, so the state is written down before any result exists.
+3. **Run the checks** on that pushed commit.
+4. **Commit and push the measured result**, replacing each `NOT_RUN` row.
+
+The reason is loss: work that exists only in one checkout can be lost with it,
+and a result measured on it cannot be reproduced at a named commit.
+
+`scripts/check-pushed.py` enforces the order. It refuses to let a check
+sequence start when the checkout has local changes, when a branch is ahead of
+its remote, or when the checked-out commit is on no remote branch.
+`scripts/check-local.sh` runs it first, and the rebuild wrapper already refuses
+a dirty tree, so a local-only change cannot reach the cargo gates.
+
+A record that names a result names the commit it was measured at. A `NOT_RUN`
+row names its blocker and owner and is replaced only by a measured result.
+
 ## Before every rebuild
 
 This section is the authority for how any rebuild runs; other documents link

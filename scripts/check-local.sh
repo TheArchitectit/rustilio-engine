@@ -13,6 +13,12 @@ else
   exit 2
 fi
 
+# Commit and push before any check runs: a result measured on local-only
+# work cannot be reproduced and the work can be lost with the checkout.
+if [[ -f scripts/check-pushed.py ]]; then
+  python3 -B scripts/check-pushed.py
+fi
+
 if [[ -f scripts/check-openspec-sync.py ]]; then
   sync_rc=0
   python3 -B scripts/check-openspec-sync.py --repo . || sync_rc=$?
