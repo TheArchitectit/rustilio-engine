@@ -445,11 +445,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.78
+## Latest alpha: v0.1.0-alpha.79
 
-Changed: Routes the Qwen3.6 and MiniCPM5 adapters through the shared RAM/SSD tiered cache and unifies per-request cache reporting: one request-scoped row and one unchanged cumulative row per request across all three served models.
+Changed: Places weights per tensor from a declared device set instead of all-or-nothing, streams every tensor outside the set through the RAM/SSD source with rows bit-identical to the all-device run (including the recurrent ssm_alpha/ssm_beta pair), refuses a packed Q6_K tensor it cannot stream instead of changing its rows, and reads a release tag by the main line's ancestry so the mandated merge-before-land flow no longer reds the cadence gate.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.78`; `cargo test --locked --all-features` passes 644 tests, Clippy passes with warnings denied, and the cache-coverage evidence is recorded in `openspec/changes/product-efficiency/evidence/pt0047-qwen36-cache.md`. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.79`; `cargo test --locked` passes 375 tests, `cargo test --locked --all-features` passes 653, Clippy passes with warnings denied, and the placement and gate-conformance evidence is recorded in `openspec/changes/product-efficiency/evidence/pt0046-placement.md`.
 
 ## Release history
 
