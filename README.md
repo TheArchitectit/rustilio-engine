@@ -386,11 +386,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.73
+## Latest alpha: v0.1.0-alpha.74
 
-Changed: This window splits the engine into base, GGUF, CUDA and fixtures crates with re-exports at the existing paths and no test file changed, and replaces 48-hour claim holds with 24-hour leases plus an audited lead override. The split passes 360 default tests and 609 all-features tests, the same all-features total as before; the protocol suite passes 25 tests, and PT-0016's abandoned claude-lead claim was released under the override with its reason recorded. The matching framework change is upstream in AIGGP-Agentic-Framework PR 82. No device qualification or product speed claim is made.
+Changed: Claim eligibility is independent of other work, and the served Q6_K path gains VRAM-resolved kernel tuning plus removal of per-projection zeroing memsets. The measured laptop decode improvement is about 2.6%, with the fused-kernel and transfer negative results recorded.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.73`; the pre-tag candidate check refused at the cadence limit (`count=5`), which the standing release policy closes by tagging this reviewed record. The protocol, tracker and gate-wiring suites pass 45 tests with 121 subtests, and `openspec validate --all --strict` passes 64 of 64.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.74`; `cargo test --locked --all-features` passes 615 tests, Clippy passes with warnings denied, and the same-cell A/B is recorded in `openspec/changes/product-accelerator/evidence/pt0043-laptop-performance.md`.
 
 ## Release history
 
