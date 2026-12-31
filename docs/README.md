@@ -51,7 +51,7 @@ This is the index for the alpha merge `461c9ca`. [`../README.md`](../README.md) 
 - [`review-2026/g1-platform-review.md`](review-2026/g1-platform-review.md) -- G1 current-upstream compatibility review under its own review identity (a label, not a pin); review only, no transfer.
 - [`research/alternate-driver-support/README.md`](research/alternate-driver-support/README.md) — question, bottom line and non-claims; the five numbered notes follow it.
 - [`GPU-PLAN.md`](GPU-PLAN.md) — proposed lead GPU sequencing for Rust `nvdriver`; live-upstream check via `../scripts/check-nvdriver.py` (no fixed pin), historical citations at an exact snapshot, priority only, no hardware or approval.
-- [`MODEL-CANDIDATES.md`](MODEL-CANDIDATES.md) — register of open-GGUF models prepped as possible future graphs, recorded against D-LI-02. Candidates only: no support, fit, quality or performance claim, and no work authorization. Carries the Apache 2.0 licence, a research-only request and a third-party conversion-fidelity warning.
+- [`MODEL-CANDIDATES.md`](MODEL-CANDIDATES.md) — register of open-GGUF models prepped as possible future graphs, recorded against D-LI-02. Candidates only: no support, fit, quality or performance claim, and no work authorization. Carries a research-only license restriction and a third-party conversion-fidelity warning.
 - [`MODEL-GOALS.md`](MODEL-GOALS.md) — the target model, the tiny MoE candidates and current status against them, with diagrams. Dated; no support or fit claim.
 
 ## Conventions

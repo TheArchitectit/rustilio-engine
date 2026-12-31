@@ -1,7 +1,7 @@
-# DevGate release checksums — generated 2026-12-31T07:24:36Z
+# DevGate release checksums — generated 2026-12-31T07:25:02Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
-131f9c4094d369a8cbf99fe4e16bdbf3a849db0b9db156a1c913573119155f03  scripts/bienenelfe-layer-oracle.py
+94dfc0efca012731cabccdd179d71d3bb4ced6dc9f34f53320ba6addcf16652f  scripts/bienenelfe-layer-oracle.py
 77d393ce6f2e472edf0fa39944c547e45f24c774f4b84d8e6931fb342c41bfd3  scripts/check-bank-ceiling.sh
 25b2fa96a244cb9f3febe199bfd69cb19a8b22d528ad190ebfbec30d1b568ca2  scripts/check-before-run.sh
 d1ad113f17db8271870260aeb8250f5f59f08d04f518a110fe511aef2b53283f  scripts/check-dense-ffn-slice.sh
@@ -86,6 +86,7 @@ ab14c3b9fa0a2e1964f8aa805954578377f023802ed133f184f0ff2cca351ccb  scripts/inklin
 e2f4e2584bca3e942447c6b09c66aae288f41d89207fa8caf6fe09b5ab606299  scripts/inkling2-text-chat-oracle.py
 57d6de96edb224994af8fc5d4e89da76a40696ef2c375e729ea86042a86e19de  scripts/inkling2-text-output-oracle.py
 58e23a0fc9ed0bb5d123b8197828ffa31814af3ef45a6447e5e3773b33121faa  scripts/inkling2-tokenizer-oracle.py
+0f9ac5d3aa8bcb03b02c2640467b1ed42fd3f13584b1bcc8b003a92a0edf1f4b  scripts/install-engine.sh
 27b5a8e527b8d69ee04aedb4101e902b9b67ff38e809268f672aad1da4a51b05  scripts/measure-served-qwen35.py
 083d413efb6e4d27d995cd0386c515e7a834292bfcb816714399ddd841da4c0d  scripts/minicpm5-layer-oracle.py
 9f9231cd4c08f9256a1b101a9ad1085fd63432c6384e7f5de10e9b0087561f30  scripts/nvdriver/evidence-lib.sh
@@ -109,6 +110,7 @@ c4436919d76bced45647bab89af6f6734bb39c33b1a6dba88d68830289c667ab  scripts/regist
 b4a8d5022c51fbc9b976e745c878a16f12817b7a67ae8ddb5f7a8abfb2cfe8f9  scripts/release_notes.py
 601727e2a98ea3aed153d44ab9a9d000a400ab53c4799c30725d39172dde6ab5  scripts/retire-work.sh
 ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e  scripts/run-aiggp-gates.sh
+3cf6d86db175ae3dc4d71dc878fe618825d82cbb625b0a9e370662e6a039758d  scripts/rustilio-engine-status.sh
 502aacec0128c07fce3f0ee2bd82ab9ef5192e58bb63256f8f607cf084149142  scripts/slice_bridge.py
 c2df2dc25fc5f3966f9972f15799d56f3839d39fa9fb3a24fd0c004b35932401  scripts/slice_ledger.py
 42befc29865c7e938063d7ef3095565e4f1071b913cf35a5ef8120d497671d0e  scripts/slice_partition_replay.py
