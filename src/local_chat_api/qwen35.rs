@@ -2,7 +2,7 @@
 //! Explicit-CUDA Qwen3.8 loopback chat; there is no CPU serving fallback.
 use super::{
     ANSWER, Answer, ChatBackend, ChatMessage, ChatPrompt, Error, Failure, LoopbackChat,
-    PreparedModel, QwenTokenizer, Request, SafeText, StreamAnswer, StreamFailure, Token,
+    PreparedModel, QwenTokenizer, Request, SafeText, Settings, StreamAnswer, StreamFailure, Token,
     contains_marker, longest_marker, marker_prefix_hold, open_verified_pack, served,
 };
 use crate::{
@@ -15,12 +15,24 @@ use crate::{
     residency::{RangeCache, TierPlan},
 };
 use std::cell::RefCell;
-use std::io::{Read, Seek};
+use std::io::{self, Read, Seek};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 
 pub const QWEN35_MODEL_ID: &str = "qwen3.8-2b-q6_k";
+
+impl LoopbackChat {
+    #[cfg(feature = "cuda")]
+    pub fn bind_qwen35(port: u16, settings: Settings) -> io::Result<Self> {
+        let mut server = Self::bind_named(port, QWEN35_MODEL_ID)?;
+        server.output_limit = Some(settings.max_new);
+        server.context = settings.context;
+        server.demand = super::admission::Demand::for_context(settings.context);
+        server.settings_ui = Some(super::settings_ui::Handle::new(settings));
+        Ok(server)
+    }
+}
 
 pub struct Qwen35Answer<'a, 'i, 'b, F> {
     pub model: &'a FileBackedQwen35<'i, 'b, F>,
@@ -248,6 +260,11 @@ where
     // widest prepared call is the head. Scratch is declared beside the weights
     // because it is a per-call peak, not a weight byte.
     let cache = Rc::new(RefCell::new(RangeCache::from_env()));
+    if let Some(path) = settings.ssd_path.as_deref() {
+        cache
+            .borrow_mut()
+            .attach_ssd(std::path::Path::new(path), settings.ssd_bytes)?;
+    }
     let artifact_bytes = index.tensors.values().map(|t| t.nbytes()).sum();
     let plan = TierPlan::for_run(artifact_bytes, &cache.borrow()).with_device(
         device_weights_bytes(&index, crate::cuda::retains_packed_q6k()),
@@ -299,7 +316,7 @@ pub fn serve_verified_qwen35(
     let max_context = settings.context;
     let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
     let tokenizer_path = tokenizer.to_path_buf();
-    let server = LoopbackChat::bind_qwen35(port, settings).map_err(input)?;
+    let server = LoopbackChat::bind_qwen35(port, settings.clone()).map_err(input)?;
     // Announce readiness only once the worker has built the model. The worker
     // raises `built` after the model exists or returns an error, which the
     // accept loop turns into a stop so a bind that never finishes setup is

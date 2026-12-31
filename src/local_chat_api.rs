@@ -556,20 +556,6 @@ impl LoopbackChat {
         self.context = context;
         self
     }
-    #[cfg(feature = "cuda")]
-    pub fn bind_qwen35(port: u16, settings: Settings) -> io::Result<Self> {
-        let mut server = Self::bind_named(port, QWEN35_MODEL_ID)?;
-        server.output_limit = Some(settings.max_new);
-        server.context = settings.context;
-        server.demand = admission::Demand::for_context(settings.context);
-        server.settings_ui = Some(settings_ui::Handle::new(settings));
-        Ok(server)
-    }
-    pub fn bind_minicpm5(port: u16, max_new: usize) -> io::Result<Self> {
-        let mut server = Self::bind_named(port, MINICPM5_MODEL_ID)?;
-        server.output_limit = Some(max_new);
-        Ok(server)
-    }
     pub fn port(&self) -> u16 {
         self.port
     }
@@ -760,21 +746,6 @@ impl LoopbackChat {
 
     fn request_stamp(&self) -> String {
         self.identity().0
-    }
-
-    fn require_local(&self, req: &Request) -> Result<(), JsonResponse> {
-        if req.remote_addr().is_none_or(|a| !a.ip().is_loopback())
-            || !matches!(one_header(req,"Host"), Some(h) if h==format!("127.0.0.1:{}",self.port)||h==format!("localhost:{}",self.port))
-            || req.headers().iter().any(|h| h.field.equiv("Origin"))
-        {
-            return Err(error(
-                403,
-                "invalid_request_error",
-                "local_only",
-                "Only local non-browser clients are supported.",
-            ));
-        }
-        Ok(())
     }
 }
 

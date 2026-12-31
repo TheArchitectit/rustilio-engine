@@ -158,6 +158,15 @@ the prior file. Evidence:
 [record](openspec/changes/product-release/evidence/pt0044-settings-surface.md).
 No remote-management or device qualification claim is made.
 
+2026-12-31: the RAM cache gained a file-backed SSD tier. Evicted ranges are
+demoted with a byte ceiling and promoted on re-read, preparation reads now
+count in the same tier, and the served path reports per-tier counters. On the
+laptop, an 8 MiB RAM budget with a 64 KiB window served 145 reads (736,272
+bytes) from SSD after two prompts, and the tier-on and tier-off hidden rows
+were exactly equal. Evidence:
+[record](openspec/changes/product-efficiency/evidence/pt0045-tiered-residency.md).
+No real-NVMe latency or device qualification claim is made.
+
 2026-12-31: partition claims are now 24-hour leases with an audited lead
 override instead of a 48-hour hold. The abandoned `claude-lead` claim on
 PT-0016 was released under the override with its reason recorded; the override

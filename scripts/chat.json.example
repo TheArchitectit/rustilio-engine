@@ -4,5 +4,7 @@
   "kv_type": "Q4_0",
   "decode_kernel": "auto",
   "prefill_kernel": "auto",
-  "q6k_chunks": 0
+  "q6k_chunks": 0,
+  "ssd_path": "",
+  "ssd_bytes": 0
 }

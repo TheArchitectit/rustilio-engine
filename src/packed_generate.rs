@@ -89,8 +89,13 @@ where
             Some(Metadata::U32(id)) if *id < QWEN35_VOCAB => *id,
             _ => return Err(Error::Shape("Qwen3.8 source has no valid primary EOS")),
         };
-        let head = PreparedLmHead::bind_resident(index, backend, &mut open()?)?;
-        let decoder = PreparedBaseDecoder::prepare_file_backed(index, &mut open()?, backend, kv)?;
+        // Preparation reads the same tiered source the sessions use, so the
+        // RAM/SSD counters include the weight bytes read before the first
+        // token instead of starting at zero after the model is built.
+        let mut source = CachedReader::new(open()?, Rc::clone(&cache))
+            .map_err(|e| Error::Backend(format!("Qwen3.8 prepare source: {e}")))?;
+        let head = PreparedLmHead::bind_resident(index, backend, &mut source)?;
+        let decoder = PreparedBaseDecoder::prepare_file_backed(index, &mut source, backend, kv)?;
         Ok(Self {
             decoder,
             head,

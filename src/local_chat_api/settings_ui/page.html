@@ -47,6 +47,12 @@
           <label>Q6_K slices <span class="source" id="q6k_chunks-source"></span>
             <input id="q6k_chunks" name="q6k_chunks" type="number" min="0" max="32" required>
           </label>
+          <label>SSD tier path <span class="source" id="ssd_path-source"></span>
+            <input id="ssd_path" name="ssd_path" type="text" placeholder="/var/lib/rustilio/ssd-tier.bin">
+          </label>
+          <label>SSD tier bytes <span class="source" id="ssd_bytes-source"></span>
+            <input id="ssd_bytes" name="ssd_bytes" type="number" min="0" required>
+          </label>
         </div>
         <div class="actions">
           <button id="save" type="submit">Save settings</button>

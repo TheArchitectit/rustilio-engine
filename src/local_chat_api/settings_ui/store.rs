@@ -20,6 +20,8 @@ pub(super) struct Document {
     pub(super) decode_kernel: String,
     pub(super) prefill_kernel: String,
     pub(super) q6k_chunks: u32,
+    pub(super) ssd_path: String,
+    pub(super) ssd_bytes: u64,
 }
 
 impl Document {
@@ -31,6 +33,8 @@ impl Document {
             decode_kernel: kernel_name(settings.tuning.decode).to_string(),
             prefill_kernel: kernel_name(settings.tuning.prefill).to_string(),
             q6k_chunks: settings.tuning.chunks,
+            ssd_path: settings.ssd_path.clone().unwrap_or_default(),
+            ssd_bytes: settings.ssd_bytes,
         }
     }
 
@@ -42,6 +46,11 @@ impl Document {
         KernelSetting::parse(&self.prefill_kernel)?;
         if self.q6k_chunks > 32 {
             return Err(String::from("q6k_chunks must be 0 to 32"));
+        }
+        if !self.ssd_path.is_empty() != (self.ssd_bytes > 0) {
+            return Err(String::from(
+                "ssd_path and ssd_bytes must be set together (path and a positive byte count)",
+            ));
         }
         Ok(())
     }
@@ -112,6 +121,8 @@ fn provenance(file: Option<&Value>) -> Value {
             "q6k_chunks",
             chat_env("RUSTILIO_CHAT_Q6K_CHUNKS") || q6k_env("RUSTILIO_Q6K_CHUNKS", "0"),
         ),
+        "ssd_path": source("ssd_path", chat_env("RUSTILIO_CHAT_SSD_PATH")),
+        "ssd_bytes": source("ssd_bytes", chat_env("RUSTILIO_CHAT_SSD_BYTES")),
     })
 }
 
@@ -124,6 +135,8 @@ fn env_overrides() -> Vec<&'static str> {
         ("decode_kernel", "RUSTILIO_CHAT_DECODE_KERNEL"),
         ("prefill_kernel", "RUSTILIO_CHAT_PREFILL_KERNEL"),
         ("q6k_chunks", "RUSTILIO_CHAT_Q6K_CHUNKS"),
+        ("ssd_path", "RUSTILIO_CHAT_SSD_PATH"),
+        ("ssd_bytes", "RUSTILIO_CHAT_SSD_BYTES"),
     ] {
         if std::env::var_os(key).is_some() {
             names.push(name);
@@ -174,6 +187,12 @@ fn changed(before: &Document, after: &Document) -> Vec<&'static str> {
     }
     if before.q6k_chunks != after.q6k_chunks {
         names.push("q6k_chunks");
+    }
+    if before.ssd_path != after.ssd_path {
+        names.push("ssd_path");
+    }
+    if before.ssd_bytes != after.ssd_bytes {
+        names.push("ssd_bytes");
     }
     names
 }
@@ -235,6 +254,8 @@ mod tests {
             decode_kernel: "fused".into(),
             prefill_kernel: "split".into(),
             q6k_chunks: 7,
+            ssd_path: String::new(),
+            ssd_bytes: 0,
         }
     }
 
@@ -259,7 +280,7 @@ mod tests {
     #[test]
     fn unknown_fields_are_refused() {
         assert!(
-            serde_json::from_str::<Document>(r#"{"context":1,"max_new":1,"kv_type":"Q4_0","decode_kernel":"auto","prefill_kernel":"auto","q6k_chunks":0,"extra":1}"#)
+            serde_json::from_str::<Document>(r#"{"context":1,"max_new":1,"kv_type":"Q4_0","decode_kernel":"auto","prefill_kernel":"auto","q6k_chunks":0,"ssd_path":"","ssd_bytes":0,"extra":1}"#)
                 .is_err()
         );
     }

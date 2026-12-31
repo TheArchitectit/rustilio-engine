@@ -66,6 +66,8 @@ service points `RUSTILIO_CHAT_SETTINGS` at it and restarts to apply a change:
 | `decode_kernel` | `auto`, `fused` or `split`; `auto` uses the VRAM policy |
 | `prefill_kernel` | `auto`, `fused` or `split`; `auto` uses the VRAM policy |
 | `q6k_chunks` | Q6_K slice count, `0` for the kernel default or `1`–`32` |
+| `ssd_path` | optional file-backed SSD tier path; empty disables the tier |
+| `ssd_bytes` | SSD tier byte ceiling; required and positive with `ssd_path` |
 
 An explicit `kv_type`, `decode_kernel`, `prefill_kernel` or `q6k_chunks` is
 never changed by the automatic policy. The policy only resolves `auto` (and
@@ -79,8 +81,9 @@ Environment overrides are `RUSTILIO_CHAT_KV_TYPE`,
 
 The environment can override the JSON file with `RUSTILIO_CHAT_CONTEXT`,
 `RUSTILIO_CHAT_MAX_NEW`, `RUSTILIO_CHAT_KV_TYPE`,
-`RUSTILIO_CHAT_DECODE_KERNEL`, `RUSTILIO_CHAT_PREFILL_KERNEL` and
-`RUSTILIO_CHAT_Q6K_CHUNKS`; the launch argument is the last resort. The
+`RUSTILIO_CHAT_DECODE_KERNEL`, `RUSTILIO_CHAT_PREFILL_KERNEL`,
+`RUSTILIO_CHAT_Q6K_CHUNKS`, `RUSTILIO_CHAT_SSD_PATH` and
+`RUSTILIO_CHAT_SSD_BYTES`; the launch argument is the last resort. The
 lower-level `RUSTILIO_Q6K_DECODE`, `RUSTILIO_Q6K_PREFILL` and
 `RUSTILIO_Q6K_CHUNKS` variables are a CUDA-backend override: a non-`auto`
 kernel or nonzero chunk count there wins over both the file and the
@@ -92,16 +95,20 @@ place. The file is read once at launch, so edit it and run
 
 The CUDA listener serves a loopback-only settings page at
 `http://127.0.0.1:8090/settings` (replace the port with `RUSTILIO_PORT`). It
-lists every setting the listener reads with its effective value and provenance, validates a
-change with the same rules as the file, and writes `chat.json` atomically. A
+lists every setting the listener reads with its effective value and
+provenance, validates a change with the same rules as the file, and writes
+`chat.json` atomically. A
 save reports `restart_required`; run
 `systemctl --user restart rustilio-engine` to apply it. The page is not
 available on a non-loopback exposure, and the chat routes keep their existing
 non-browser guard.
 
 The page uses `GET /settings/api` for the effective document and
-`PUT /settings/api` (or `POST`) with a complete JSON document to save. A
-request with a foreign `Host` or `Origin` is refused and leaves the file
+`PUT /settings/api` (or `POST`) with a complete JSON document to save. The
+SSD tier is disabled by default; set both `ssd_path` and a positive
+`ssd_bytes` to enable it. A save with only one of the two is refused.
+
+A request with a foreign `Host` or `Origin` is refused and leaves the file
 unchanged. The response names the changed keys and whether a restart is
 required; an environment override is reported because it shadows the file.
 

@@ -14,6 +14,14 @@ use crate::{
 
 pub const MINICPM5_MODEL_ID: &str = "minicpm5-15b-a2.5b-q4_k_m";
 
+impl LoopbackChat {
+    pub fn bind_minicpm5(port: u16, max_new: usize) -> std::io::Result<Self> {
+        let mut server = Self::bind_named(port, MINICPM5_MODEL_ID)?;
+        server.output_limit = Some(max_new);
+        Ok(server)
+    }
+}
+
 const ANSWER: ChatOptions = ChatOptions {
     enable_thinking: false,
 };

@@ -180,6 +180,21 @@ fn answer_route_error(server: &LoopbackChat, req: Request, response: JsonRespons
 }
 
 impl LoopbackChat {
+    fn require_local(&self, req: &Request) -> Result<(), JsonResponse> {
+        if req.remote_addr().is_none_or(|a| !a.ip().is_loopback())
+            || !matches!(one_header(req,"Host"), Some(h) if h==format!("127.0.0.1:{}",self.port)||h==format!("localhost:{}",self.port))
+            || req.headers().iter().any(|h| h.field.equiv("Origin"))
+        {
+            return Err(error(
+                403,
+                "invalid_request_error",
+                "local_only",
+                "Only local non-browser clients are supported.",
+            ));
+        }
+        Ok(())
+    }
+
     /// Answer the loopback settings page or its JSON API on any thread. The
     /// route never opens the inference backend.
     #[cfg(feature = "cuda")]

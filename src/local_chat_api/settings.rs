@@ -53,7 +53,7 @@ impl Default for Tuning {
 }
 
 /// The settings for one CUDA listener.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Settings {
     /// Session context in tokens; KV storage grows as positions are used.
     pub(super) context: usize,
@@ -63,6 +63,10 @@ pub struct Settings {
     pub(super) kv: KvType,
     /// Q6_K kernel tuning; an explicit choice is never changed by auto.
     pub(super) tuning: Tuning,
+    /// Optional file-backed SSD tier path. `None` keeps the RAM-only cache.
+    pub(super) ssd_path: Option<String>,
+    /// SSD tier byte ceiling; zero when no SSD tier is configured.
+    pub(super) ssd_bytes: u64,
 }
 
 #[derive(Deserialize, Default)]
@@ -74,6 +78,8 @@ struct File {
     decode_kernel: Option<String>,
     prefill_kernel: Option<String>,
     q6k_chunks: Option<u32>,
+    ssd_path: Option<String>,
+    ssd_bytes: Option<u64>,
 }
 
 impl Settings {
@@ -128,12 +134,31 @@ impl Settings {
         if tuning.chunks > 32 {
             return Err(String::from("q6k_chunks must be 0 to 32"));
         }
+        let ssd_path = std::env::var("RUSTILIO_CHAT_SSD_PATH")
+            .ok()
+            .or(file.ssd_path)
+            .filter(|path| !path.is_empty());
+        let ssd_bytes = match std::env::var("RUSTILIO_CHAT_SSD_BYTES") {
+            Ok(raw) => raw
+                .trim()
+                .parse::<u64>()
+                .map_err(|_| String::from("RUSTILIO_CHAT_SSD_BYTES must be a byte count"))?,
+            Err(std::env::VarError::NotPresent) => file.ssd_bytes.unwrap_or(0),
+            Err(_) => return Err(String::from("RUSTILIO_CHAT_SSD_BYTES must be a byte count")),
+        };
+        if ssd_path.is_some() != (ssd_bytes > 0) {
+            return Err(String::from(
+                "ssd_path and ssd_bytes must be set together (path and a positive byte count)",
+            ));
+        }
         let mut settings = Self::new(
             context,
             positive("RUSTILIO_CHAT_MAX_NEW")?.or(file.max_new),
             kv.as_deref(),
         )?;
         settings.tuning = tuning;
+        settings.ssd_path = ssd_path;
+        settings.ssd_bytes = ssd_bytes;
         Ok(settings)
     }
 
@@ -158,6 +183,8 @@ impl Settings {
             max_new,
             kv,
             tuning: Tuning::default(),
+            ssd_path: None,
+            ssd_bytes: 0,
         })
     }
 }

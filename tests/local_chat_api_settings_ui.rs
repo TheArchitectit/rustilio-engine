@@ -119,8 +119,10 @@ fn settings_page_reads_validates_and_persists_without_touching_inference() {
     assert_eq!(snapshot["path"], path.to_string_lossy().as_ref());
     assert_eq!(snapshot["provenance"]["context"], "file");
     assert_eq!(snapshot["provenance"]["decode_kernel"], "default");
+    assert_eq!(snapshot["effective"]["ssd_path"], "");
+    assert_eq!(snapshot["effective"]["ssd_bytes"], 0);
 
-    let update = r#"{"context":4096,"max_new":777,"kv_type":"Q8_0","decode_kernel":"fused","prefill_kernel":"split","q6k_chunks":7}"#;
+    let update = r#"{"context":4096,"max_new":777,"kv_type":"Q8_0","decode_kernel":"fused","prefill_kernel":"split","q6k_chunks":7,"ssd_path":"","ssd_bytes":0}"#;
     let origin = format!("Origin: http://127.0.0.1:{port}\r\n");
     let (status, _, body) = roundtrip(
         &server,
@@ -150,6 +152,8 @@ fn settings_page_reads_validates_and_persists_without_touching_inference() {
     assert_eq!(on_disk["decode_kernel"], "fused");
     assert_eq!(on_disk["prefill_kernel"], "split");
     assert_eq!(on_disk["q6k_chunks"], 7);
+    assert_eq!(on_disk["ssd_path"], "");
+    assert_eq!(on_disk["ssd_bytes"], 0);
     Settings::load(2048).expect("the listener accepts the saved document");
 
     // POST is the same save path, and an unsupported method is refused with
@@ -183,7 +187,7 @@ fn settings_page_reads_validates_and_persists_without_touching_inference() {
     assert_eq!(std::fs::read_to_string(&path).unwrap(), before);
 
     let before = std::fs::read_to_string(&path).unwrap();
-    let invalid = r#"{"context":4096,"max_new":777,"kv_type":"Q8_0","decode_kernel":"fused","prefill_kernel":"split","q6k_chunks":33}"#;
+    let invalid = r#"{"context":4096,"max_new":777,"kv_type":"Q8_0","decode_kernel":"fused","prefill_kernel":"split","q6k_chunks":33,"ssd_path":"","ssd_bytes":0}"#;
     let (status, _, _) = roundtrip(
         &server,
         &backend,

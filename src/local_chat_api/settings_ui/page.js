@@ -1,4 +1,4 @@
-const fields = ["context", "max_new", "kv_type", "decode_kernel", "prefill_kernel", "q6k_chunks"];
+const fields = ["context", "max_new", "kv_type", "decode_kernel", "prefill_kernel", "q6k_chunks", "ssd_path", "ssd_bytes"];
 const form = document.getElementById("settings-form");
 const save = document.getElementById("save");
 const message = document.getElementById("message");

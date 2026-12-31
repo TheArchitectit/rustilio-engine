@@ -73,6 +73,8 @@ class Installer(unittest.TestCase):
             "decode_kernel": "auto",
             "prefill_kernel": "auto",
             "q6k_chunks": 0,
+            "ssd_path": "",
+            "ssd_bytes": 0,
         })
         unit = (self.home / ".config/systemd/user/rustilio-engine.service").read_text()
         self.assertIn("RUSTILIO_CHAT_SETTINGS=%h/.config/rustilio/chat.json", unit)
