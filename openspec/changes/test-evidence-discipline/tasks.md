@@ -24,19 +24,23 @@ absent; the independent post-commit audit owns every tick.
   selector. Evidence: `LedgerTest.test_accept_without_named_tests_is_refused`,
   `test_accept_refuses_a_test_absent_from_the_tree`,
   `test_accept_refuses_a_selector_absent_from_its_file`.
-- [ ] 2.2 Require the GPU leg and refuse a check-path-only record. Evidence:
-  `LedgerTest.test_accept_without_gpu_tests_is_refused`,
-  `test_accept_refuses_a_gpu_target_absent_from_the_tree`.
+- [ ] 2.2 Require the GPU leg in its two bound forms and refuse anything else.
+  Evidence: `LedgerTest.test_accept_without_gpu_tests_is_refused`,
+  `test_accept_refuses_a_cpu_test_file_as_the_gpu_leg`,
+  `test_accept_refuses_a_gpu_row_the_runner_does_not_emit`,
+  `test_accept_refuses_a_gpu_result_for_another_commit`,
+  `EvidenceBoundary.test_adjacent_headings_terminate_the_section`.
 - [ ] 2.3 Keep the passing path working for a record that names both legs.
   Evidence: `LedgerTest.test_accept_takes_a_record_that_names_both_legs`.
 - [ ] 2.4 Report an accepted partition missing a leg as a `[claim-ledger]`
   finding from the rule onward, and never red an earlier acceptance. Evidence:
-  `EvidenceBoundary.test_an_earlier_acceptance_is_grandfathered`,
-  `EvidenceBoundary.test_an_acceptance_from_the_rule_onward_is_reported`.
+  `EvidenceBoundary.test_an_earlier_acceptance_is_grandfathered` (a later event
+  does not redden it), `EvidenceBoundary.test_an_acceptance_from_the_rule_onward_is_reported`.
 - [ ] 2.5 Prove each negative test measures its own enforcement line, and that no
   bypass switch exists. Evidence:
   `LedgerTest.test_removing_the_enforcement_reddens_the_negative_tests`,
   `LedgerTest.test_dropping_the_gpu_leg_reddens_its_negative_test`,
+  `LedgerTest.test_dropping_the_gpu_entry_rule_reddens_its_negative_test`,
   `LedgerTest.test_there_is_no_bypass_switch`.
 
 ## F — Owned findings for the known gaps

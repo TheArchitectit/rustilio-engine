@@ -1,0 +1,285 @@
+# Review — tested before done (test-evidence-discipline)
+
+- **Branch:** `work/2026-12-31-tested-before-done`
+- **Verdict: FAIL** at `380064577e75a9ab0e0bcba380d04423db3926f0`
+  (base `a9763a64c90152da9cdc9ff13cb824048a2ba531`)
+- Commits: `1c0bdfb` requirement + spec + gate + tests + docs + findings,
+  `2671add` lifecycle fixture notes, `3800645` GPU leg.
+- Reviewer: independent; did not write this code; the worktree was read only. The
+  only file written by this review is this note, and it is left uncommitted. No
+  tag, ledger, registry or task box was touched.
+- Environment: `CARGO_TARGET_DIR=/var/tmp/tbd-review-target`,
+  `TMPDIR=/var/tmp/tbd-review-tmp`, `CARGO_HOME=/var/tmp/tested-before-done-cargo`,
+  `RUSTUP_HOME=/var/tmp/tested-before-done-rustup`, both target and temp removed
+  after the run. No GPU, no device, no model, no network gate action was taken.
+
+The paper is strong and nearly every machine check is green. The verdict is FAIL
+on one point only: **the enforcement can still accept a GPU-untested record, on
+the ordinary path, and the repository's own fixtures write exactly that shape.**
+The named path is in F1 below.
+
+## F1 — BLOCKING — a GPU-untested acceptance passes: the GPU leg accepts an ordinary CPU test file, and a runner entry is bound to no commit
+
+Reproduced at this commit, no worktree write:
+
+```sh
+cd /var/tmp/tbd-probe && python3 -B probe3.py
+# commit 16abf89d6715 tree: ['review.md', 'tests/test_slice_ledger.py']
+# check leg -> ACCEPTED
+# GPU leg -> ACCEPTED
+```
+
+The record was
+
+```text
+Tests executed:
+- tests/test_slice_ledger.py
+
+GPU tests executed:
+- tests/test_slice_ledger.py
+```
+
+on a commit whose only test target is a one-function CPU stub. Both gate legs
+return `None` (`scripts/slice_partitions.py:115` `evidence_error`), so `accept`
+proceeds to `store.transact` and writes the acceptance event. No GPU test, no GPU
+runner and no GPU result exists anywhere in that tree.
+
+Two independent causes, both in `evidence_error`'s GPU branch:
+
+1. `GPU_ENTRY` (`scripts/slice_partitions.py:80-81`) admits any `path` ending
+   `.py`, `.rs` or `.sh`, and `GPU_RUNNERS` (`:82`) then skips the commit check
+   for all of them. Any test file at the commit satisfies the mandatory second
+   leg. Requirement 04's own text is narrower than the code: "its
+   `GPU tests executed:` entry names the standing GPU battery result or runner at
+   that commit". A CPU test file is neither, and the gate cannot tell the
+   difference because it never looks for a GPU marker.
+2. The commit binding is applied only to the recorded-result branch
+   (`.md`/`.json`/`.txt`) at `:149-151`. A runner entry gets no commit check at
+   all, so scenario "a GPU result for another commit is refused" is proven for
+   results only; a runner named in a record whose battery last ran at an older
+   SHA resolves.
+
+This is not theoretical: the fixtures that this change had to touch to keep the
+suites green use precisely this shape. `tests/test_slice_ledger.py:98` writes
+`scripts/run-gpu-tests.sh::gpu_parity` over a script whose body is
+`cargo test --features cuda gpu_` (plausible), but
+`tests/test_collaborative_slices_protocol.py:80` and
+`tests/test_collaboration_workflow.py:53` both write
+`tests/fixture_gpu.py::gpu_fixture` over a two-line CPU stub
+(`def gpu_fixture(): pass`). The accepted precedent in the tree is therefore "a
+`.py` with a `gpu_` name is the GPU leg", and that record is accepted at any SHA.
+
+Per the mandate this is the immediate FAIL: the requirement text says nothing
+GPU-untested may be accepted, and an acceptance whose GPU leg names a CPU stub is
+GPU-untested while the gate reports success. Minimal fix (either is enough, both
+is better):
+
+- require a GPU marker on a runner entry — the path or the selector carries the
+  GPU token (`gpu`, `cuda`, `nv`) — or drop the runner branch and accept only the
+  recorded-result form that carries the accepted commit;
+- add the negative test this hole leaves unproven, e.g.
+  `test_accept_refuses_a_cpu_test_file_as_the_gpu_leg`, asserting the exact
+  record above is refused. Under the rule this change imposes on everyone else,
+  an untested leg is an unclaimable gap, and no such test or finding row exists.
+
+## F2 — MEDIUM — the documented section terminator is not the implemented one
+
+The design (`design.md:18-22`), the interfaces list (`:45-47`) and
+`CONTRIBUTING.md` all say the section "ends at the next heading", and the design
+explicitly allows a plain-text heading ("Markdown headings are allowed"). The
+loop at `scripts/slice_partitions.py:91-114` breaks only on a blank line or a
+line starting `#`. With both headings adjacent and no blank line:
+
+```text
+Tests executed:
+- tests/test_slice_ledger.py
+GPU tests executed:
+- scripts/run-gpu-tests.sh::gpu_parity
+```
+
+the check leg reads the literal token `GPU` as an entry and refuses with
+`names 'GPU', which is not a test file or path::selector target`
+(`probe2.py`, case `cpu_test_file_as_gpu_leg`). Dangerous direction is the safe
+one — it refuses — but the contract a contributor is told to follow is not the
+contract enforced, the message names the wrong cause, and no test pins the shape:
+`EvidenceBoundary.test_entries_are_read_from_the_named_section` uses only the
+blank-line form. Terminate on either heading spelling, and test the adjacent
+shape.
+
+## F3 — MEDIUM — the package's own GPU leg is unexecuted and is tracked without resolution criteria
+
+Commit `3800645` honestly writes `GPU tests executed: NOT_RUN at this commit`.
+Requirement 02 then requires the gap to be an open finding with a named owner and
+resolution criteria. It is only a sentence in `traceability.md`'s "Open gap"
+column ("recorded as NOT_RUN with the lead as owner"). There is no F4 row in
+`findings.md` with criteria, so the one gap this package creates for itself does
+not meet the form it imposes. Add the row. (Citing the lead as owner is fine;
+owner rows for the change's own leg are exactly what requirement 02 is for.)
+
+## F4 — LOW — the grandfathering date is honest and documented, but not the instant the rule landed
+
+`EVIDENCE_RULE_FROM = "2027-01-01T00:00:00Z"` (`:73`) sits after the landing day
+(2026-12-31). Timing is right for comparison — ledger stamps are
+`%Y-%m-%dT%H:%M:%SZ` (`scripts/slice_ledger.py:32`), so the string compare at
+`:169` is total and correct. Two rulings:
+
+- The **write path is bound unconditionally**: the accept loop at `:299-302` does
+  not consult the boundary, so from landing no leg-less acceptance can be
+  created. That is the property that matters, and it holds.
+- The **report path** therefore skips leg-less acceptances made in the window,
+  which is narrower than requirement 05's "binds the records made after this rule
+  lands". It is disclosed: `design.md:67-68` calls it "a short grandfathering
+  window" and the code comment says the same. Honest, and I do not treat it as
+  concealment — but `CONTRIBUTING.md`'s "binds from the instant it landed" is the
+  true statement about `accept` and a slightly off one about `check`. Set the
+  constant to the landing instant at handoff and the mismatch disappears.
+
+## F5 — LOW — the grandfather is keyed on the last event, not the acceptance event
+
+`:169` compares `state["last"]`, maintained by every event
+(`scripts/slice_session_state.py:67`). A partition accepted before the rule that
+receives one post-boundary event is re-examined and reported, i.e. an earlier
+acceptance can be reddened after the fact — the one thing requirement 05's third
+scenario forbids. The `EvidenceBoundary` test supplies a synthetic `last` and
+cannot see this. Use the acceptance event's own stamp.
+
+## F6 — LOW — read-back counts in commit messages
+
+`3800645` says the ledger suite holds "22 test methods". `grep -c 'def test_'`
+returns 22, but one of those is the fixture source string at
+`tests/test_slice_ledger.py:96`; unittest runs **21**, which matches the report.
+`1c0bdfb`'s "19" is the same off-by-one (18 real at that commit). The accept-path
+line numbers are a line or two out (`300` is the `evidence_error` call, the
+`raise` is `302`) but every other quoted line number is exact. Cosmetic only.
+
+## Ruling on point 1 — the requirement is right in substance
+
+Five requirements, paragraphs 349 / 379 / 295 / 325 / 361 characters, all under
+the strict limit; `openspec validate --all --strict` gives
+`Totals: 65 passed, 0 failed (65 items)`, one item more than the 64-item base.
+
+(a) No accept without both legs at the SHA: stated in 01 and 04, and the accept
+path implements both. **Except through F1**, which is why my verdict is FAIL.
+
+(b) Tooling-only changes satisfy the GPU leg with the standing battery at the
+SHA: correct and explicit — requirement 04 paragraph 3 and the scenario at 69-71.
+The recorded-result branch that implements it checks the commit, and a record for
+another SHA is refused (`md_with_other_commit` in `probe2.py`).
+
+(c) It authorises supervised GPU tests only: correct, and stated three times
+(`spec.md:54`, `CLAUDE.md` bullet, `CONTRIBUTING.md`) including the explicit
+exclusion of driver install, module load, reset, reboot, power cycle and
+qualification. Nothing in the diff touches nvdriver, a device or a module.
+
+(d) "GPU behavior pending" impossible to accept: correct in wording, and
+enforced only as far as F1 permits. With a CPU stub in the GPU section the gate
+accepts, so the state the scenario forbids is reachable.
+
+## Ruling on point 2 — enforcement is the right shape; one hole, one bypass-free
+
+- Fail-closed: yes, in the primary sense. `accept` refuses before
+  `store.transact` (`:299-302`), one leg alone refuses with a message naming the
+  missing section (`test_accept_without_named_tests_is_refused`,
+  `test_accept_without_gpu_tests_is_refused` both assert the partition stayed
+  `in_review`, i.e. no event written), and a name absent from the tree refuses
+  the exact target and the abbreviated SHA. `check`'s audit failure path exits 1
+  with `test-evidence audit not run` (`:184-189`) rather than passing silently.
+- Not a weakening of the pre-existing gates: the note/evidence existence loop and
+  `session_rules.completion_error` are untouched and still run after the new
+  check. `replay_check` is called, not replaced (`check` wraps it and returns its
+  result when there are no findings).
+- No bypass: `--skip-evidence` exits 2 from argparse, the flag does not exist, no
+  environment variable consults a skip, and the only accept entry points are
+  `scripts/slice_partitions.py accept` and `scripts/collaboration.py accept`,
+  which delegates to it. `scripts/slice_ledger.py accept` is a retired slice-level
+  command that raises `Refused(2)` (`scripts/slice_ledger.py:508-510`), so it writes no event. One hole
+  (F1) and no bypass (the switch would be a bypass; F1 is an accepted shape).
+- Forward-only: implemented, documented and tested
+  (`EvidenceBoundary.test_an_earlier_acceptance_is_grandfathered`,
+  `test_an_acceptance_from_the_rule_onward_is_reported`, which asserts two
+  findings and the `test-evidence-discipline-05` tag on the GPU one). The live
+  registry still replays clean:
+  `gate-report: claim-ledger OK — 47 parents; 48 partitions; 0 finding(s); tip 93394553b97f`.
+  Boundary and window are honest; see F4 and F5 for the two precision defects.
+- Mutation controls exist and are real, not proxies: `mutated()` copies the whole
+  `scripts/` tree into the fixture and imports `self.ENFORCEMENT` verbatim
+  (asserted present, then asserted absent after replacement).
+  `test_removing_the_enforcement_reddens_the_negative_tests` removes the loop and
+  asserts the bare record then accepts; `test_dropping_the_gpu_leg_reddens_its_negative_test`
+  narrows `(False, True)` to `(False,)` and asserts the check-only record then
+  accepts. Both pass and both measure the right line.
+
+## Ruling on point 5 — scope and hygiene are clean except F2/F3 above
+
+- No `.devgate` in the tree or the diff; no tag moved (`v0.1.0-alpha.81` still
+  `01fec39`, no tag points at this HEAD); no task box ticked (`tasks.md` is all
+  `[ ]`, the independent audit keeps the ticks); no `unsafe`; `Slice: SL-0045` in
+  all three commits.
+- `CHECKSUMS.sha256` regenerated correctly and verifies:
+  `gen-checksums: VERIFY OK — 124 checksums match`, and the
+  `scripts/slice_partitions.py` digest is the new `438c1770…` to match the file.
+- `CONTRIBUTING.md` (new "Tested before done" section) and the `CLAUDE.md` bullet
+  say the same thing as the spec: two mandatory legs, `Tests executed:` and
+  `GPU tests executed:`, resolution in the accepted tree, unaccepted rather than
+  pending, unexecuted behaviour as an owned finding, GPU test execution only and
+  no driver/module/reset/reboot/qualification. `docs/HANDOFF.md` points a blocking
+  note at the owning change. One wording nicety only: see F4 on "from the instant
+  it landed".
+- Fixture changes are naming-only, as claimed: `tests/test_collaborative_slices_protocol.py`
+  adds two headings and two stub files, `tests/test_collaboration_workflow.py`
+  the same; neither touches a claim, submit or accept call, and both suites pass
+  (26 and 3 tests, OK).
+- Unregistered requirement ids: honest and consistent with precedent, and it is
+  what keeps the pinned count. `openspec/slices/requirement-tasks.jsonl` binds 82
+  requirement rows across 10 of the 65 changes on disk; 55 changes including this
+  one carry no binding, and no gate requires one —
+  `python3 -B scripts/partition-scopes.py` (render only, no `--write`) and the
+  claim-ledger check both stay clean at 48 partitions, and the traceability table
+  claims no partition binding. Ruling: honest, correctly silent about a binding
+  it does not claim; one sentence in `proposal.md` naming the non-registration
+  would make it auditable instead of merely true.
+
+## Ruling on point 4 — findings mechanism justified, failure registry not misused
+
+`findings.md`'s justification is correct and matches the tree: there is no
+in-tree open-findings register; `.guardrails/failure-registry.jsonl` is for fixed
+defects; `collab block` blocks a claimed partition and these gaps belong to none.
+The registry is untouched by the diff. F3's shape (blocking note beside the owning
+change) is the right one under `CLAUDE.md` and now `docs/HANDOFF.md`.
+
+Wording is honest on the point that has since moved: F1 says "OPEN until the lead
+lands `173c307`" and F2 "OPEN until the lead lands `893366c`", both scoped
+"unlanded at this head". That is a record of its writing, not a false current
+claim; F2's branch has landed at `cd8ac69` since, and the table in
+`findings.md`/`traceability.md` will read stale until the lead flips it at the
+landing, which the file's own closing paragraph prescribes. No objection.
+
+## Gates run by this reviewer at `3800645`
+
+| Gate | Line | Result |
+| --- | --- | --- |
+| `python3 -B tests/test_slice_ledger.py` | `Ran 21 tests … OK` | PASS |
+| `python3 -B tests/test_collaborative_slices_protocol.py` | `Ran 26 tests … OK` | PASS |
+| `python3 -B tests/test_collaboration_workflow.py` | `Ran 3 tests … OK` | PASS |
+| `cargo test --locked` | `test result: ok. 19 passed; 0 failed` … all targets, doc-tests 0 | PASS |
+| `cargo test --locked --all-features` | 63 `test result: ok` lines, `0 failed` throughout | PASS |
+| `cargo clippy --locked --all-features --all-targets -- -D warnings` | `Finished dev profile` | PASS |
+| `openspec validate --all --strict` | `Totals: 65 passed, 0 failed (65 items)` | PASS |
+| `python3 -B .devgate/scripts/gen-checksums.py verify --repo .` | `gen-checksums: VERIFY OK — 124 checksums match` | PASS |
+| `python3 -B scripts/slice_partitions.py --registry-ref HEAD check` | `gate-report: claim-ledger OK — 47 parents; 48 partitions; 0 finding(s); tip 93394553b97f` | PASS |
+| `python3 -B scripts/check-release.py` | `FAIL: alpha tag v0.1.0-alpha.81 is not on the main line's ancestry after the base (neither the first-parent line nor a main-side tip brought in by a merge)` (exit 1) | base artifact, not a change defect |
+
+The `check-release.py` line is exact output and needs its meaning stated. This
+branch descends from `a9763a6`, which is before the `v0.1.0-alpha.81` cut that
+landed on `main`; the tag is therefore not on this branch's ancestry and the
+candidate-mode topology check refuses. It says nothing about the change: on
+`main` the count reads 1 first-parent change since alpha.81, so no release is due
+from this window and the release cut stays on the cadence. It is not green here
+and I am not reading it as green.
+
+## What would turn this to PASS
+
+F1 fixed and pinned by its own negative test; F2's terminator matched to its
+documented contract with the adjacent-heading shape tested; F3 recorded as a
+findings row with criteria; F4's constant set to the landing instant; F5 keyed on
+the acceptance event. F6 is cosmetic.

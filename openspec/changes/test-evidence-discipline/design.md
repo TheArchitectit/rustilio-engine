@@ -7,24 +7,31 @@
   satisfy it. A file name alone is not enough for a selector entry: the
   selector's leaf text must appear in that file at that commit.
 - **Two legs, both mandatory.** The check-path leg names test files or selectors.
-  The GPU leg names a tracked GPU runner with its selector, or a recorded battery
-  result that carries the accepted commit, which is how a change with no GPU
-  surface satisfies it. Neither leg substitutes for the other, and there is no
-  "accepted with GPU pending" state: the gate refuses before writing the event.
+  The GPU leg has exactly two forms and both are bound to the accepted commit: a
+  row of `scripts/run-gpu-tests.sh` (or `scripts/run-gpu-workload.sh`) that the
+  runner's own text emits at that SHA, or a recorded battery result that carries
+  the SHA. An ordinary test file is neither, whatever its name, and is refused by
+  name; a result for a different commit is refused. Neither leg substitutes for
+  the other, and there is no "accepted with GPU pending" state: the gate refuses
+  before writing the event.
 - **The GPU leg is evidence for one SHA and nothing wider.** A recorded result
   whose text carries a different commit is refused. A passing GPU test at a
   commit supports that test at that commit; it does not assert a qualification,
   a supported device or a P5 row, and it changes no hardware state.
 - **The section is named, and the section — not the whole note — is read.** A
   record must carry the literal headings `Tests executed:` and
-  `GPU tests executed:` (Markdown headings are allowed). A section ends at the
-  next heading or at the first blank line after an entry, so a pass count, prose
-  or a conclusion below it is never mistaken for a test name.
-- **The boundary is a recorded instant.** `EVIDENCE_RULE_FROM` is the cut point.
-  An acceptance whose recorded event time is earlier is grandfathered and is
-  never reddened by a rule that did not exist when it was made. A boundary read
-  back from history would have to guess which commit introduced the rule and
-  would rewrite the meaning of past acceptances, which this package refuses.
+  `GPU tests executed:`, in the Markdown or the plain-text spelling. A section
+  ends at the next heading (either spelling, blank line or not) or at the first
+  blank line after an entry, so a pass count, prose or a conclusion below it is
+  never mistaken for a test name.
+- **The boundary is the landing instant, read from the acceptance event.**
+  `EVIDENCE_RULE_FROM` holds the instant this rule landed. An acceptance whose
+  own event stamp is earlier is grandfathered and is never reddened by a rule
+  that did not exist when it was made; the comparison reads the acceptance event,
+  not the partition's last event, so a later heartbeat, release or reopen cannot
+  redden an acceptance after the fact. A boundary read back from history would
+  have to guess which commit introduced the rule and would rewrite the meaning of
+  past acceptances, which this package refuses.
 - **Acceptance refuses; the check reports.** `accept` raises before writing the
   event, so a refused acceptance leaves the partition in review. `check` cannot
   refuse an event that already exists without retroactively reddening it, so it
@@ -47,9 +54,11 @@
   `Tests executed:` and `GPU tests executed:`, each with at least one entry.
 - **Check-path entry:** `tests/x.py`, `tests/x.rs` or `path::selector` where
   `path` ends in `.py` or `.rs`.
-- **GPU entry:** a runner target (`path::selector`, `path` ending `.py`, `.rs` or
-  `.sh`) or a recorded result (`path` ending `.md`, `.json` or `.txt`) whose text
-  carries the accepted commit.
+- **GPU entry:** a row of a tracked GPU runner (`scripts/run-gpu-tests.sh` or
+  `scripts/run-gpu-workload.sh` with `::row-name`, the row present in that
+  runner's text at the accepted commit) or a recorded result (`path` ending
+  `.md`, `.json` or `.txt`) whose text carries the accepted commit. Any other
+  path, including a test file, is refused as not GPU evidence.
 - **Refusals:** exit 1 with a message naming the partition, the missing section
   or the absent target and the abbreviated commit. No state is written.
 - **Findings:** `[claim-ledger] <PT-nnnn>: <reason> (test-evidence-discipline-04|05)`
@@ -62,8 +71,9 @@
   name that cannot be resolved is not evidence.
 - The GPU leg makes every acceptance depend on a run that agents may not start on
   their own. The standing battery result at the accepted commit is the intended
-  route for tooling-only changes, and a change with a GPU surface waits for a
-  supervised run instead of being exempted.
+  route for tooling-only changes, a runner row binds the leg to the battery that
+  emits it, and a change with a GPU surface waits for a supervised run instead of
+  being exempted.
 - The instant boundary leaves a short grandfathering window in exchange for never
   rewriting an acceptance.
 - Requiring every entry to resolve refuses a record that cites a target the

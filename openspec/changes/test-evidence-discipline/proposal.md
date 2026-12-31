@@ -25,9 +25,13 @@ that needs one is recorded as untested with a named owner rather than exempted.
   supervised GPU tests authorized and nothing more; acceptance fails closed.
 - Enforce it in `scripts/slice_partitions.py`: `accept` refuses unless a record
   in the acceptance set carries `Tests executed:` and `GPU tests executed:`
-  sections whose entries are test files, `path::selector` names, or a tracked GPU
-  runner or result present at the accepted commit. `check` prints a
-  `[claim-ledger]` finding and reports FAIL for an accepted partition missing a leg.
+  sections. A check-path entry is a test file or `path::selector` present at the
+  accepted commit. A GPU entry is exactly one of two forms bound to that commit:
+  a row of `scripts/run-gpu-tests.sh` (or `scripts/run-gpu-workload.sh`) that the
+  runner's text emits at that SHA, or a recorded battery result carrying the SHA;
+  an ordinary test file under the GPU heading is refused by name. `check` prints
+  a `[claim-ledger]` finding and reports FAIL for an accepted partition missing a
+  leg.
 - Bind the rule forward only. Acceptances recorded before the rule landed are
   grandfathered by a recorded instant, so no accepted partition is reddened
   retroactively; there is no skip, waive or bypass switch.
@@ -40,6 +44,10 @@ that needs one is recorded as untested with a named owner rather than exempted.
   under CLAUDE.md's "Evidence and documentation".
 
 ## Impact
+
+The five requirement ids are not bound to a partition row: this change claims no
+partition, the ids are carried by this change's own traceability table, and no
+gate requires a binding (the slices tooling renders 48 partitions either way).
 
 Local tooling, tests and documentation only: `scripts/slice_partitions.py`,
 `tests/test_slice_ledger.py`, two fixture notes that accept partitions,

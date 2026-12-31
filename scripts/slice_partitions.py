@@ -66,20 +66,23 @@ ID = re.compile(r"^PT-\d{4}$")
 
 # spec: test-evidence-discipline-01, test-evidence-discipline-04, test-evidence-discipline-05
 # Every record accepted at or after this instant names the tests executed at the
-# accepted commit, on the check path and on the GPU. The boundary is a recorded
-# instant, never a re-reading of history, so an acceptance made before the rule
-# landed is grandfathered and is never reddened by it. There is no skip, waive or
-# bypass switch.
-EVIDENCE_RULE_FROM = "2027-01-01T00:00:00Z"
+# accepted commit, on the check path and on the GPU. The boundary is the landing
+# instant recorded here, never a re-reading of history, so an acceptance stamped
+# before it is grandfathered and is never reddened by it. There is no skip, waive
+# or bypass switch.
+EVIDENCE_RULE_FROM = "2026-12-31T23:04:00Z"
 EVIDENCE_SECTION = "tests executed"
 GPU_SECTION = "gpu tests executed"
 TEST_ENTRY = re.compile(r"^(?P<path>[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:py|rs))"
                         r"(?:::(?P<selector>[A-Za-z0-9_:.]+))?$")
-# A GPU entry is a runner target with its selector, or a recorded battery result
-# whose text carries the accepted commit.
-GPU_ENTRY = re.compile(r"^(?P<path>[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:py|rs|sh|md|json|txt))"
-                       r"(?:::(?P<selector>[A-Za-z0-9_:.-]+))?$")
-GPU_RUNNERS = (".py", ".rs", ".sh")
+# The GPU leg has exactly two forms, both bound to the accepted commit: a row of
+# a tracked GPU runner at that SHA, or a recorded battery result carrying the SHA.
+# An ordinary test file is neither and is refused.
+GPU_ENTRY = re.compile(r"^(?P<path>[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:sh|md|json|txt))"
+                       r"(?:::(?P<selector>[A-Za-z0-9_.:-]+))?$")
+GPU_RUNNERS = ("scripts/run-gpu-tests.sh", "scripts/run-gpu-workload.sh")
+GPU_RESULTS = (".md", ".json", ".txt")
+PLAIN_HEADING = re.compile(r"^(?:\*\*)?[A-Za-z][A-Za-z0-9 _-]*:(?:\*\*)?$")
 
 
 def valid_id(value):
@@ -91,8 +94,9 @@ def valid_id(value):
 def evidence_entries(text, section=EVIDENCE_SECTION):
     """The entries under a record's named section, in order.
 
-    The section ends at the next heading, or at the first blank line after an
-    entry, so prose and pass counts below it are never read as a test name.
+    The section ends at the next heading — a Markdown heading or the plain-text
+    form the contract also allows — or at the first blank line after an entry, so
+    prose and pass counts below it are never read as a test name.
     """
     entries, inside = [], False
     for raw in text.splitlines():
@@ -106,10 +110,32 @@ def evidence_entries(text, section=EVIDENCE_SECTION):
             if entries or line.startswith("#"):
                 break
             continue
+        if PLAIN_HEADING.match(line):
+            break
         token = line.lstrip("-*+ ").strip("`").split()[0].strip("`,") if line else ""
         if token:
             entries.append(token)
     return entries
+
+
+def gpu_entry_error(commit, path, target, selector, source):
+    """Why one GPU entry does not resolve at commit, or None."""
+    if target in GPU_RUNNERS:
+        if not selector:
+            return ("%s names the GPU runner %s without a row name; name the row "
+                    "the runner emitted at %s" % (path, target, commit[:8]))
+        if selector not in source.stdout:
+            return ("%s names %s::%s, and that runner emits no such row at %s"
+                    % (path, target, selector, commit[:8]))
+        return None
+    if target.endswith(GPU_RESULTS):
+        if commit[:12] not in source.stdout:
+            return ("%s names %s, and that record carries no GPU result for %s"
+                    % (path, target, commit[:12]))
+        return None
+    return ("%s names %s, which is not GPU evidence: a GPU entry is a row of a "
+            "tracked GPU runner (%s) or a recorded battery result carrying %s"
+            % (path, target, " or ".join(GPU_RUNNERS), commit[:12]))
 
 
 def evidence_error(commit, paths, gpu=False):
@@ -117,8 +143,8 @@ def evidence_error(commit, paths, gpu=False):
 
     A check-path name resolves when its file exists at the commit and, for a
     `path::selector` entry, the selector's leaf text appears in that file. A GPU
-    name resolves the same way against a runner target, or as a recorded result
-    that carries the accepted commit for a change with no GPU surface.
+    name resolves as a row of a tracked GPU runner at that commit, or as a
+    recorded battery result that carries the accepted commit.
     """
     section = GPU_SECTION if gpu else EVIDENCE_SECTION
     kind = "GPU-executed test" if gpu else "executed test"
@@ -136,21 +162,32 @@ def evidence_error(commit, paths, gpu=False):
         for entry in found:
             match = (GPU_ENTRY if gpu else TEST_ENTRY).match(entry)
             if not match:
-                return ("%s names %r, which is not a %s target"
-                        % (path, entry, "GPU runner or recorded result" if gpu else
-                           "test file or path::selector"))
+                if gpu:
+                    return ("%s names %r, which is not GPU evidence: a GPU entry is a "
+                            "row of a tracked GPU runner (%s) or a recorded battery result "
+                            "carrying %s"
+                            % (path, entry, " or ".join(GPU_RUNNERS), commit[:12]))
+                return ("%s names %r, which is not a test file or path::selector target"
+                        % (path, entry))
             target, selector = match.group("path"), match.group("selector")
             source = ledger.git("show", "%s:%s" % (commit, target), ok=False)
             if source.returncode:
                 return "%s names %s, which does not exist at %s" % (path, target, commit[:8])
-            if selector and selector.rsplit(".", 1)[-1] not in source.stdout:
+            if gpu:
+                error = gpu_entry_error(commit, path, target, selector, source)
+                if error:
+                    return error
+            elif selector and selector.rsplit(".", 1)[-1] not in source.stdout:
                 return ("%s names %s::%s, and %s holds no such name at %s"
                         % (path, target, selector, target, commit[:8]))
-            if gpu and not selector and not target.endswith(GPU_RUNNERS) and \
-                    commit[:12] not in source.stdout:
-                return ("%s names %s, and that record carries no result for %s"
-                        % (path, target, commit[:12]))
     return None
+
+
+def acceptance_stamp(store, tip, pt):
+    """The timestamp of the acceptance event in force for pt."""
+    accepts = [event for event in store.v2_events(tip, pt)
+               if event.get("type") == "accept" and event.get("ts")]
+    return accepts[-1]["ts"] if accepts else None
 
 
 def evidence_findings(store):
@@ -166,7 +203,9 @@ def evidence_findings(store):
         state = states[pt]
         if state["state"] != "accepted" or not state["commit"] or not state["note"]:
             continue
-        if (state["last"] or "") < EVIDENCE_RULE_FROM:
+        # The boundary reads the acceptance event's own stamp, not the last
+        # event: a later heartbeat or release must not redden an earlier accept.
+        if (acceptance_stamp(store, tip, pt) or "") < EVIDENCE_RULE_FROM:
             continue
         records = [state["note"]] + state["evidence"]
         for gpu in (False, True):

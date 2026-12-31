@@ -79,7 +79,7 @@ class LedgerTest(unittest.TestCase):
         (t / "a/note.md").write_text(
             "PASS\n\nTests executed:\n"
             "- tests/test_fixture.py::Fixture.test_evidence\n"
-            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::gpu_parity\n")
+            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::rows.request-id-join\n")
         (t / "a/bare.md").write_text("PASS at this commit.\n")
         (t / "a/checkonly.md").write_text(
             "PASS\n\nTests executed:\n- tests/test_fixture.py::Fixture.test_evidence\n")
@@ -87,16 +87,26 @@ class LedgerTest(unittest.TestCase):
             "PASS\n\nTests executed:\n- tests/test_missing.py::Fixture.test_nothing\n")
         (t / "a/nogpu.md").write_text(
             "PASS\n\nTests executed:\n- tests/test_fixture.py::Fixture.test_evidence\n"
-            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::gpu_not_here\n")
+            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::rows.no-such-row\n")
+        (t / "a/cpu.md").write_text(
+            "PASS\n\nTests executed:\n- tests/test_fixture.py::Fixture.test_evidence\n"
+            "\nGPU tests executed:\n- tests/test_fixture.py\n")
+        (t / "a/othercommit.md").write_text(
+            "PASS\n\nTests executed:\n- tests/test_fixture.py::Fixture.test_evidence\n"
+            "\nGPU tests executed:\n- evidence/gpu-battery.md\n")
+        (t / "a/evidence").mkdir()
+        (t / "a/evidence/gpu-battery.md").write_text(
+            "battery at 1111111111111111111111111111111111111111: PASS\n")
         (t / "a/selectorless.md").write_text(
             "PASS\n\nTests executed:\n- tests/test_fixture.py::Fixture.test_not_here\n"
-            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::gpu_parity\n")
+            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::rows.request-id-join\n")
         (t / "a/tests").mkdir()
         (t / "a/tests/test_fixture.py").write_text(
             "class Fixture:\n    def test_evidence(self):\n        pass\n")
         (t / "a/scripts").mkdir()
         (t / "a/scripts/run-gpu-tests.sh").write_text(
-            "#!/usr/bin/env bash\ngpu_parity() { cargo test --features cuda gpu_; }\n")
+            "#!/usr/bin/env bash\nrow() { printf '%s\\n' \"$1|$2\"; }\n"
+            "row rows.request-id-join rows PASS\n")
         sh(self.a, "git", "add", ".")
         sh(self.a, "git", "commit", "-qm", "registry")
         sh(self.a, "git", "push", "-q", "origin", "main")
@@ -239,10 +249,37 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
         self.assertIn("tests/test_missing.py", p.stderr)
 
-    def test_accept_refuses_a_gpu_target_absent_from_the_tree(self):
+    def test_accept_refuses_a_gpu_row_the_runner_does_not_emit(self):
         p = self.accepted("nogpu.md")
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
-        self.assertIn("gpu_not_here", p.stderr)
+        self.assertIn("rows.no-such-row", p.stderr)
+
+    def test_accept_refuses_a_cpu_test_file_as_the_gpu_leg(self):
+        # The reviewer's record: the same ordinary test file in both sections.
+        p = self.accepted("cpu.md")
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("is not GPU evidence", p.stderr)
+        self.assertIn("scripts/run-gpu-tests.sh", p.stderr)
+        state = json.loads(self.part(self.a, "status", "PT-0001", "--json").stdout)
+        self.assertEqual(state["state"], "in_review", "a refused accept wrote no event")
+
+    def test_accept_refuses_a_gpu_result_for_another_commit(self):
+        p = self.accepted("othercommit.md")
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("carries no GPU result for", p.stderr)
+
+    def test_dropping_the_gpu_entry_rule_reddens_its_negative_test(self):
+        # With only the entry classification disabled, the CPU file passes the
+        # GPU leg, so the refusal measures that rule and not a larger proxy.
+        script = self.mutated(
+            ("(?:sh|md|json|txt)", "(?:py|rs|sh|md|json|txt)"),
+            ("            if gpu:\n                error = gpu_entry_error(",
+             "            if False:\n                error = gpu_entry_error("))
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one", "--evidence", "cpu.md"))
+        p = sh(self.a, sys.executable, script, "accept", "PT-0001",
+               "--agent", "rev", "--note", "cpu.md")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
 
     def test_accept_refuses_a_selector_absent_from_its_file(self):
         p = self.accepted("selectorless.md")
@@ -256,23 +293,24 @@ class LedgerTest(unittest.TestCase):
                       "--skip-evidence")
         self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
 
-    def mutated(self, old, new):
-        """A copy of the gate with one enforcement line changed, per test."""
+    def mutated(self, *edits):
+        """A copy of the gate with enforcement fragments changed, per test."""
         source = (ROOT / "scripts" / "slice_partitions.py").read_text()
-        self.assertIn(self.ENFORCEMENT, source)
+        for old, new in edits:
+            self.assertIn(old, source)
+            source = source.replace(old, new, 1)
+            self.assertNotIn(old, source)
         scripts = Path(self.a) / "scripts"
         for script in (ROOT / "scripts").glob("*.py"):
             (scripts / script.name).write_text(script.read_text())
         mutated = scripts / "slice_partitions.py"
-        mutated.write_text(source.replace(self.ENFORCEMENT, new if old == self.ENFORCEMENT
-                                         else source.replace(old, new)))
-        self.assertNotIn(old, mutated.read_text())
+        mutated.write_text(source)
         return str(mutated)
 
     def test_removing_the_enforcement_reddens_the_negative_tests(self):
         # With the whole block removed the bare record is accepted, so the
         # refusals measure this enforcement and not a larger proxy.
-        script = self.mutated(self.ENFORCEMENT, "")
+        script = self.mutated((self.ENFORCEMENT, ""))
         self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
         self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one", "--evidence", "bare.md"))
         p = sh(self.a, sys.executable, script, "accept", "PT-0001",
@@ -283,7 +321,7 @@ class LedgerTest(unittest.TestCase):
         # The same check-only record, with the loop narrowed to the check-path
         # leg: the GPU refusal is what the negative test measures.
         gpu_only = self.ENFORCEMENT.replace("(False, True)", "(False,)")
-        script = self.mutated(self.ENFORCEMENT, gpu_only)
+        script = self.mutated((self.ENFORCEMENT, gpu_only))
         self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
         self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one",
                           "--evidence", "checkonly.md"))
@@ -310,7 +348,7 @@ class EvidenceBoundary(unittest.TestCase):
         cls.gate = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.gate)
 
-    def store(self, last):
+    def store(self, accept_ts, last=None):
         class Led:
             def fetch(self):
                 pass
@@ -319,7 +357,7 @@ class EvidenceBoundary(unittest.TestCase):
                 return "HEAD"
 
         state = {"state": "accepted", "commit": "0" * 40, "note": "review.md",
-                 "evidence": [], "last": last}
+                 "evidence": [], "last": last or accept_ts}
         store = types.SimpleNamespace(led=Led())
 
         def meta():
@@ -328,7 +366,11 @@ class EvidenceBoundary(unittest.TestCase):
         def all_states(tip, reg, parts):
             return {}, {"PT-0001": dict(state)}
 
-        store.meta, store.all_states = meta, all_states
+        def v2_events(tip, pt):
+            return [{"type": "claim", "ts": "2026-12-30T00:00:00Z"},
+                    {"type": "accept", "ts": accept_ts}]
+
+        store.meta, store.all_states, store.v2_events = meta, all_states, v2_events
         return store
 
     def test_entries_are_read_from_the_named_section(self):
@@ -338,9 +380,17 @@ class EvidenceBoundary(unittest.TestCase):
                          ["tests/a.py::K.test_one", "tests/b.rs"])
         self.assertEqual(self.gate.evidence_entries("PASS\n"), [])
 
+    def test_adjacent_headings_terminate_the_section(self):
+        # The documented contract allows a plain-text heading with no blank line.
+        text = ("Tests executed:\n- tests/a.py\nGPU tests executed:\n"
+                "- scripts/run-gpu-tests.sh::rows.request-id-join\n")
+        self.assertEqual(self.gate.evidence_entries(text), ["tests/a.py"])
+        self.assertEqual(self.gate.evidence_entries(text, self.gate.GPU_SECTION),
+                         ["scripts/run-gpu-tests.sh::rows.request-id-join"])
+
     def test_an_earlier_acceptance_is_grandfathered(self):
-        self.assertEqual(self.gate.EVIDENCE_RULE_FROM, "2027-01-01T00:00:00Z")
-        self.assertEqual(self.gate.evidence_findings(self.store("2026-12-31T23:59:59Z")), [])
+        self.assertEqual(self.gate.evidence_findings(self.store("2026-12-31T23:03:59Z",
+                                                               last="2027-06-01T00:00:00Z")), [])
 
     def test_an_acceptance_from_the_rule_onward_is_reported(self):
         found = self.gate.evidence_findings(self.store(self.gate.EVIDENCE_RULE_FROM))
