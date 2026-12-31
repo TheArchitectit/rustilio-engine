@@ -45,7 +45,7 @@
 | PT-0041 | SL-0040 | Claims are short leases with a 24-hour stale threshold and an audited lead override | accepted | integration-62 |  | 2026-12-31T14:45:44Z |  |
 | PT-0042 | SL-0041 | Claim eligibility does not depend on other work | accepted | integration-62 |  | 2026-12-31T15:51:29Z |  |
 | PT-0043 | SL-0042 | Served inference performance improves on the measured laptop cell | accepted | integration-62 |  | 2026-12-31T17:21:40Z |  |
-| PT-0044 | SL-0043 | The loopback settings surface is complete, validated and persistent | claimed | integration-62 |  | 2026-12-31T17:33:06Z |  |
+| PT-0044 | SL-0043 | The loopback settings surface is complete, validated and persistent | in_review | integration-62 |  | 2026-12-31T17:41:12Z |  |
 
 ## Active agent work sessions
 
