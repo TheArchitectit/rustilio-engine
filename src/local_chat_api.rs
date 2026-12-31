@@ -210,7 +210,7 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: output.generation.tokens.len(),
             stop: output.generation.stop,
-            facts: served::request_facts(&self.model.residency_stats().since(&before), "-"),
+            facts: served::request_facts(&self.model.residency_stats(), &before, "-"),
         })
     }
 
@@ -237,7 +237,7 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
-            facts: served::request_facts(&self.model.residency_stats().since(&before), "-"),
+            facts: served::request_facts(&self.model.residency_stats(), &before, "-"),
         })
     }
 }

@@ -1,4 +1,4 @@
-// spec: product-efficiency-16
+// spec: minicpm5-packed-moe-03
 //! The pinned MiniCPM5 publisher identity, split out of `minicpm5_graph.rs` so
 //! the graph module stays inside its size ceiling.
 //!

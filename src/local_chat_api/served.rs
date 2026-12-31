@@ -116,20 +116,53 @@ pub fn cache_facts(delta: &CacheStats) -> ServedFacts {
     }
 }
 
-/// One request's own RAM/SSD row, printed only when the run records served rows.
-pub fn report_request_cache(stats: &CacheStats, req: &str) {
+/// One request's own RAM/SSD row: `scope=request`, in the tier line's key
+/// order. `CacheStats::line()` is the process-cumulative row and is never
+/// printed for a delta — the two rows are distinct and sit side by side.
+pub fn request_line(delta: &CacheStats, req: &str) -> String {
+    format!(
+        "residency-request: scope=request req={req} hits={} misses={} hit_bytes={} miss_bytes={} bytes_read={} fills={} evictions={} ssd_hits={} ssd_hit_bytes={} demoted_ranges={} demoted_bytes={} promoted_ranges={} promoted_bytes={} discarded_ranges={} discarded_bytes={} ssd_spilled_bytes={} ssd_reread_bytes={} ssd_spill_events={} ssd_reread_events={} window_bytes={}",
+        delta.hits,
+        delta.misses,
+        delta.hit_bytes,
+        delta.miss_bytes,
+        delta.bytes_read,
+        delta.fills,
+        delta.evictions,
+        delta.ssd_hits,
+        delta.ssd_hit_bytes,
+        delta.demoted_ranges,
+        delta.demoted_bytes,
+        delta.promoted_ranges,
+        delta.promoted_bytes,
+        delta.discarded_ranges,
+        delta.discarded_bytes,
+        delta.ssd_spilled_bytes,
+        delta.ssd_reread_bytes,
+        delta.ssd_spill_events,
+        delta.ssd_reread_events,
+        delta.window_bytes
+    )
+}
+
+/// The two cache rows a request earns, printed only when the run records served
+/// rows: this request's own delta labeled `scope=request`, then the unchanged
+/// process-cumulative counters. The delta is never printed as the totals, so a
+/// log consumer reads it beside them and cannot count it twice.
+pub fn report_request_cache(now: &CacheStats, before: &CacheStats, req: &str) {
     if served_recording() {
-        println!("{} req={req}", stats.line());
+        println!("{}", request_line(&now.since(before), req));
+        println!("{}", now.line());
     }
 }
 
-/// A backend's one call per request: print this request's cache row and return
-/// the facts the served row carries. A `ChatBackend` does not see the request
-/// id, so it passes `-` (the format's unknown, never a claimed key) and the
-/// listener re-emits the joinable PROFILE row with the real id.
-pub fn request_facts(delta: &CacheStats, req: &str) -> ServedFacts {
-    report_request_cache(delta, req);
-    cache_facts(delta)
+/// A backend's one call per request: print this request's two cache rows and
+/// return the facts the served row carries. A `ChatBackend` does not see the
+/// request id, so it passes `-` (the format's unknown, never a claimed key) and
+/// the listener re-emits the joinable PROFILE row with the real id.
+pub fn request_facts(now: &CacheStats, before: &CacheStats, req: &str) -> ServedFacts {
+    report_request_cache(now, before, req);
+    cache_facts(&now.since(before))
 }
 
 impl ServedRequest<'_> {
@@ -331,5 +364,64 @@ mod tests {
         assert!(line.contains("prepare_ms=-"), "{line}");
         assert!(line.contains("queue_ms=-"), "{line}");
         assert!(line.contains("first_token_ms=-"), "{line}");
+    }
+
+    fn snapshot(hits: u64, misses: u64, bytes_read: u64) -> CacheStats {
+        CacheStats {
+            hits,
+            misses,
+            hit_bytes: hits * 4096,
+            miss_bytes: misses * 8192,
+            bytes_read,
+            ..CacheStats::default()
+        }
+    }
+
+    /// A request delta is never printed as the cumulative row: the request row
+    /// says `scope=request`, keeps the tier line's key order for the keys it
+    /// carries and names the join key it was given.
+    #[test]
+    fn the_request_row_is_scoped_to_the_request() {
+        let line = request_line(&snapshot(2, 3, 24_576), "chatcmpl-probe");
+        assert!(
+            line.starts_with(
+                "residency-request: scope=request req=chatcmpl-probe hits=2 misses=3 hit_bytes=8192 miss_bytes=24576 bytes_read=24576 fills=0 evictions=0 ssd_hits=0"
+            ),
+            "{line}"
+        );
+        assert!(!line.contains("scope=cumulative"), "{line}");
+        assert!(line.ends_with("window_bytes=0"), "{line}");
+    }
+
+    /// The cumulative row keeps its own literal, unchanged, so the two rows read
+    /// differently and a consumer can tell the delta from the totals.
+    #[test]
+    fn the_cumulative_row_is_unchanged_beside_the_request_row() {
+        let stats = snapshot(2, 3, 24_576);
+        assert!(
+            stats
+                .line()
+                .starts_with("residency: scope=cumulative hits=2 misses=3"),
+            "{}",
+            stats.line()
+        );
+        assert!(!stats.line().contains("req="), "{}", stats.line());
+    }
+
+    /// The three facts a served row carries are the delta's own values, taken
+    /// from the post-request snapshot against the pre-request one.
+    #[test]
+    fn the_facts_carry_exactly_the_request_delta() {
+        let before = snapshot(1, 4, 32_768);
+        let now = snapshot(3, 6, 40_960);
+        let delta = now.since(&before);
+        for facts in [cache_facts(&delta), request_facts(&now, &before, "-")] {
+            assert_eq!(facts.file_bytes, delta.bytes_read, "{}", facts.file_bytes);
+            assert_eq!(facts.cache_hits, delta.hits);
+            assert_eq!(facts.cache_misses, delta.misses);
+            assert_eq!((delta.hits, delta.misses, delta.bytes_read), (2, 2, 8192));
+            // Nothing else in the served row is filled from the cache.
+            assert_eq!((facts.verify_bytes, facts.total_ms), (None, 0));
+        }
     }
 }

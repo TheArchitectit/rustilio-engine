@@ -33,18 +33,26 @@ measurement on the 35B artifact and not a P5 qualification.
   `cache_misses` from `residency_stats().since(&before)` and nothing else.
   Existing fields only; no field was added, removed or renamed. The facts
   helper itself lives in `src/local_chat_api/served.rs`
-  (`served::request_facts`), so the listener file did not grow.
+  (`served::request_facts(now, before, req)`), so the listener file did not
+  grow. That helper prints two cache rows per request — the request's own delta
+  as `residency-request: scope=request req=…` and the post-request process
+  snapshot as `CacheStats::line()`, `residency: scope=cumulative …` — so the
+  delta appears beside the totals instead of being labeled as them.
   `src/local_chat_api/minicpm5.rs` threads the cache into the CPU listener and
   counts preparation through the same handle.
 - The pinned MiniCPM5 identity — `PACK_BYTES`, `PACK_SHA256`,
   `REPOSITORY_COMMIT`, `Identity`, `Identity::measure`, `require_pinned` and
   `verify_identity` — moved unchanged into the new `src/minicpm5_identity.rs`
-  (77 lines, `// spec: product-efficiency-16`) because the graph module was
+  (77 lines, still `// spec: minicpm5-packed-moe-03`, the binding the moved code
+  carried in `src/minicpm5_graph.rs`) because the graph module was
   already over its ceiling. `minicpm5_graph` re-exports every moved name, so
   `minicpm5_graph::Identity`, `minicpm5_graph::PACK_BYTES` and
   `minicpm5_graph::verify_identity` keep working for the tests and the
   listener. It is a move, not a rewrite: the pin and the refusal are the same
-  bytes.
+  bytes. `src/minicpm5_graph.rs` line 1 now reads
+  `// spec: minicpm5-packed-moe-03, product-efficiency-16`, because that module
+  also holds the cache field, the cached source opener and the second
+  constructor.
 - `tests/gguf.rs`'s synthetic Qwen3.6 rows pass `RangeCache::new(0, 1)`: a zero
   budget stores nothing, so no read-ahead can reach past the tile a row asked
   for and the fault-injection row still counts exactly one denied final head
@@ -76,23 +84,54 @@ physically serve, so the cache counter and the artifact agree:
 | MiniCPM5 session seam | first cursor misses and counts the bytes, second cursor hits |
 
 The SSD reconciliation row is the one that proves the tier, not just the RAM
-cache, is on the adapter's path: `bytes_read + ssd_hit_bytes + hit_bytes`
-equals the requested bytes, so no byte is served both by the artifact and the
-tier. The earlier version of that assertion compared `bytes_read` with
-`hit_bytes + miss_bytes` and failed (`bytes_read=65536` against `131072`): a
-miss served by the SSD tier is still a miss, and its bytes are counted in
-`ssd_hit_bytes`, not in `bytes_read`. The corrected assertion records that
-semantics as a negative result kept in the test.
+cache, is on the adapter's path. The independent assertion there is
+`delta.bytes_read == served`, the cache's own byte counter against the
+counting source's physically served bytes; the neighbouring
+`bytes_read + ssd_hit_bytes + hit_bytes` identity is counter bookkeeping that
+holds because every request length equals the window in that test, so it is
+recorded as bookkeeping and not as proof. The earlier version of the assertion
+compared `bytes_read` with `hit_bytes + miss_bytes` and failed
+(`bytes_read=65536` against `131072`): a miss served by the SSD tier is still a
+miss, and its bytes are counted in `ssd_hit_bytes`, not in `bytes_read`. The
+corrected assertion records that semantics as a negative result kept in the
+test.
 
 ## Correctness (measured)
 
-- `cargo test --locked`: 368 passed, 0 failed, 108 suites.
-- `cargo test --locked --all-features`: 634 passed, 0 failed, 108 suites (626
-  before this partition, plus the 8 new rows).
-- `cargo clippy --locked --all-targets --all-features -- -D warnings`: PASS.
 - `cargo fmt --all -- --check`: PASS.
+- `cargo test --locked`: 368 passed, 0 failed, 1 ignored, 108 suites (unchanged:
+  `local_chat_api` is behind the `local-chat-api` feature, so the new rows run
+  in the all-features suite).
+- `cargo test --locked --all-features`: 637 passed, 0 failed, 138 ignored, 108
+  suites (626 before this partition, plus the 8 tiered-read rows and the 3 new
+  served-row helpers).
+- `cargo clippy --locked --all-targets --all-features -- -D warnings`: PASS.
 - No `unsafe` was added, no dependency was added, and the default suite stays
   CPU-only with no model, device or network.
+
+## The two cache rows (measured)
+
+`tests` in `src/local_chat_api/served.rs` pin the format:
+
+- `the_request_row_is_scoped_to_the_request`: the request row starts
+  `residency-request: scope=request req=chatcmpl-probe`, never says
+  `scope=cumulative`, and ends `window_bytes=`;
+- `the_cumulative_row_is_unchanged_beside_the_request_row`:
+  `CacheStats::line()` still starts `residency: scope=cumulative` and carries no
+  `req=`, so the delta and the totals cannot be read as one row;
+- `the_facts_carry_exactly_the_request_delta`: `cache_facts` and
+  `request_facts` both report `file_bytes`, `cache_hits` and `cache_misses`
+  equal to the same `since` values (2, 2, 8192 in the fixture), and fill nothing
+  else.
+
+The request row prints these keys, in `CacheStats::line()`'s order, restricted
+to the keys that describe a delta:
+`hits misses hit_bytes miss_bytes bytes_read fills evictions ssd_hits
+ssd_hit_bytes demoted_ranges demoted_bytes promoted_ranges promoted_bytes
+discarded_ranges discarded_bytes ssd_spilled_bytes ssd_reread_bytes
+ssd_spill_events ssd_reread_events window_bytes`. The occupancy figures
+(`used_bytes`, `budget_bytes`, `ssd_used_bytes`) are snapshot, not delta, and
+are printed only by the cumulative row.
 
 ## Remaining gaps (NOT_RUN)
 
@@ -103,18 +142,27 @@ semantics as a negative result kept in the test.
   test cell; owner: PT-0047 lead, next measured window.
 - **Real MiniCPM5 pack through the cached graph: NOT_RUN.** It needs the pinned
   9,115,883,936-byte publisher pack; owner: PT-0047 lead.
-- **Per-request cumulative residency line: wired, with the id reported as
-  unknown.** `src/local_chat_api/served.rs` now exports
-  `report_request_cache(stats: &CacheStats, req: &str)` (gated by
-  `served_recording()`) and `request_facts(delta: &CacheStats, req: &str)`,
-  which prints the request's own cache row and returns the three served facts.
-  Both Qwen3.6 answer paths and the MiniCPM5 path call `request_facts` with
-  `req = "-"`, the format's unknown: a `ChatBackend` does not see the request
-  id, and inventing one would print a row the client harness cannot join.
-  Reconcile at merge with the sibling's version of the same name; the call
-  sites are `src/local_chat_api.rs:213` and `:240`. A joinable row needs the
-  real id at `src/local_chat_api.rs:839`, inside `report_served`, which this
-  partition does not own.
+- **Per-request cache rows: two rows, the join key reported as unknown.**
+  `src/local_chat_api/served.rs` exports `request_line(delta, req)` (the
+  request-scoped row), `report_request_cache(now, before, req)` (prints that row
+  and the post-request cumulative row) and
+  `request_facts(now, before, req)`, which prints both rows and returns the
+  three served facts. The request row is `residency-request: scope=request
+  req=<key> …`; the cumulative row is the unchanged `CacheStats::line()`,
+  `residency: scope=cumulative …`. A request delta is therefore never printed
+  under `scope=cumulative` — the defect recorded as N-04
+  (`evidence/p42a-ram-tier.md:125`) — and the delta sits beside the totals, as
+  requirement scenario 2 asks. Both rows print only when `served_recording()`
+  is on (`RUSTILIO_PROFILE=1`), the same gate the two listeners already used.
+  Both Qwen3.6 answer paths and the MiniCPM5 path pass `req = "-"`, the format's
+  unknown: a `ChatBackend` does not see the request id, and inventing one would
+  print a row the client harness cannot join. Reconcile at merge with the
+  sibling's version of the same name; the call sites are
+  `src/local_chat_api.rs:213` and `:240` and
+  `src/local_chat_api/minicpm5.rs:82`. **A joinable row — the real request id on
+  both rows — is NOT_RUN**: it needs `src/local_chat_api.rs:839`, inside
+  `report_served`, which this partition does not own; owner: the served-row
+  partition.
 - **SSD configuration for a non-CUDA listener: NOT_RUN.** `ssd_path` and
   `ssd_bytes` live in the CUDA-only settings module, so the Qwen3.6 and
   MiniCPM5 CPU listeners can attach no SSD tier by configuration today; the
@@ -130,8 +178,16 @@ semantics as a negative result kept in the test.
   `served.rs` instead of growing the listener. `src/minicpm5_graph.rs` is 673
   lines, 13 fewer than the 686 it carried before this partition and well under
   its 700 override, because the identity block moved to
-  `src/minicpm5_identity.rs`. `src/local_chat_api/served.rs` is 335 lines
-  (under the 500 hard limit) after the two additive helpers.
+  `src/minicpm5_identity.rs`. `src/local_chat_api/served.rs` is 427 lines
+  (under the 500 hard limit) after the row helpers and their three tests.
+  `tests/gguf.rs` is **2,534 lines against a 2,500 override** [measured]:
+  the file already measured 2,522 at the diff base, and this partition adds 12
+  lines there — one five-line `quiet()` helper and the five
+  `prepare_with_cache(…, quiet())` call sites, three of which stay one line and
+  two of which rustfmt splits. The cap is not reachable from this diff: 34
+  lines would have to come out of pre-existing synthetic rows, which would
+  delete behavior this partition does not own. Reported for the lead's reasoned
+  override rather than silently waived.
 - **Reads outside the tier.** Identity and verified-pack hashing still stream
   the whole artifact outside the cache (`verify_bytes`) and MiniCPM5 identity
   does the same; that is the pre-existing verified-read contract, not a model
@@ -140,6 +196,7 @@ semantics as a negative result kept in the test.
 ## Closure row
 
 `product-efficiency-16` is PARTIAL until independent review accepts this
-record: the adapters are wired and the counters are proven on synthetic
-sources, while the real-pack rows, the cumulative per-request line and the
+record: the adapters are wired, the counters are proven on synthetic sources and
+each request prints its own `scope=request` delta beside the unchanged
+cumulative counters, while the real-pack rows, the joinable request id and the
 non-CUDA SSD configuration remain NOT_RUN with named owners.

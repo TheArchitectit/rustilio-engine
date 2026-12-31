@@ -1,4 +1,4 @@
-// spec: minicpm5-packed-moe-03
+// spec: minicpm5-packed-moe-03, product-efficiency-16
 //! Identity-gated CPU graph for the pinned MiniCPM5-15B-A2.5B publisher GGUF.
 //!
 //! One prepared graph covers all 28 blocks: gated self-attention on every
