@@ -138,5 +138,5 @@ and this document makes no speed, fit, quality or support claim.
 - Read [`CLAUDE.md`](../../CLAUDE.md) before any run: hardware and the
   alternate driver are on `HOLD`; a device or driver window is separately
   authorised.
-- The skeleton was prepared in a detached worktree of `origin/main`; no commit
-  stands behind it yet, and nothing in this tree is evidence of a live run.
+- The lane landed through partition PT-0029; its independent review is
+  [`LIVE-LANE-REVIEW-2026-12-30.md`](LIVE-LANE-REVIEW-2026-12-30.md), and nothing in this tree is evidence of a live run.
