@@ -54,7 +54,10 @@ The documented baseline is the seven red rows in
 [`2026-12-30-aiggp-gates-debt.md`](2026-12-30-aiggp-gates-debt.md). The
 re-measured state [measured, command `bash scripts/check-local.sh && DEVGATE_ROOT="$PWD/.devgate" python3 -B scripts/rebuild.py -- bash scripts/run-aiggp-gates.sh`,
 revision `cd8ac6948aebc2d19f3f584b4cf98a6cab258d7a`, framework overlay at the new
-pin, own full nvdriver clone and own rustup, cargo and target trees]:
+pin, own full nvdriver clone and own rustup, cargo and target trees]. The table
+carries 32 data rows (23 OK, 7 FAIL, 2 NOT_RUN); the landing commit message calls
+it 31, which the message does not get to keep — the file is right and history is
+not rewritten.
 
 | Gate | Old pin | New pin | Detail at the new pin |
 | --- | --- | --- | --- |
@@ -96,15 +99,25 @@ is the only gate change attributable to the pin:
 
 - `spec-index` [measured, command `python3 -B <overlay>/scripts/spec_index.py --repo . --check`,
   revision `cd8ac6948aebc2d19f3f584b4cf98a6cab258d7a`, both pins]: 1263 checked
-  and FAIL at both pins. At the old pin the only finding is the pre-existing
+  and FAIL at both pins. At the old pin the only finding is the carried
   `openspec/INDEX.md` drift; at the new pin the gate also enforces change-package
-  provenance and reports 61 more: 64 active change packages against 7 sections
-  in `openspec/SHA-PROVENANCE.md`, so 61 packages have no `Authored-at` date,
-  full-hex `Authored-against` and citation block. The file also carries 4
-  sections for packages that are no longer active. The gate's own remedy: "pin
-  'Authored-at' + full-SHA citations per active package". Owner: each
-  requirement's own package for its section; the file's maintainer for the four
-  stale sections. It is not fixed from this record.
+  provenance and reports 61 more: 64 active change packages against 3
+  package-section citations in `openspec/SHA-PROVENANCE.md`
+  (`product-efficiency`, `alpha-release-discipline`, `minicpm5-packed-moe`), so
+  64 − 3 = 61 packages have no `Authored-at` date, full-hex `Authored-against`
+  and `### Citations` block. What the gate checks, per active package: a
+  `## <package>` section, an `Authored-at` ISO date, a full-hex
+  `Authored-against` and a full-SHA citation under `### Citations`; its only
+  whole-file rule is that every backticked hex run is a full 40-hex SHA. The
+  file's other four `##` headings are not package sections and no check reads
+  them. The gate's own remedy: "pin 'Authored-at' + full-SHA citations per
+  active package". Owner: each requirement's own package for its section. It is
+  not fixed from this record.
+- the `openspec/INDEX.md` drift the same row reports at both pins has no owner in
+  the 2026-12-30 note, whose red-gate list does not name `spec-index` at all.
+  Owner: lead, the index file's owning surface; remedy location
+  `openspec/INDEX.md`, regenerated from the tree with the gate's own `--write`
+  and reviewed as a diff — re-derived here, not run from this record.
 
 The other six red rows are the same content as the 2026-12-30 note's rows, for
 the same reasons. The `proof-gate` and `completion-audit` counts differ from that
@@ -133,13 +146,18 @@ two gate tools behind those rows are byte-identical between the pins.
   both pins.
 - [measured] The protocol copies in `scripts/` against the new pin are identical
   except the framework-side requirement pragmas in `slice_partitions.py`,
-  `slice_ledger.py` and `collaboration_claim.sh`, and one upstream revision of
-  real change in `check-work-branches.py` (`--recover`), `finish-work.sh`
-  (atomic retirement helper) and `retire-work.sh` (`--preserve`, receipt
-  transaction), plus the board's `Blocked on` column. Those three retirement
-  scripts and the board column are this repository's own work, not the pin, and
-  are reported here rather than refreshed from this record. Owner: the
-  collaborative-slices partition that owns the retirement path.
+  `slice_ledger.py` and `collaboration_claim.sh`, and the retirement scripts
+  `check-work-branches.py`, `finish-work.sh` and `retire-work.sh`, plus the
+  board's `Blocked on` column. The three retirement scripts are byte-identical
+  to the framework copies at
+  `0dc093d4565f02f584d2a5a3b114cf9775c82026` and three upstream commits touch
+  them between that commit and the tip (`b7814f0513c10d28292bb8d83ab0c7838a68f579`,
+  `0176689c5664ef30374181d9c9d5e278b111f5fc`,
+  `30faf2fc857e26e2c4815ee42331eed2ef392474`: preserved branch tips, the
+  atomic archive and receipt transaction, and `--recover`), so the shipped
+  behavior is that commit's, not the tip's. Those scripts and the board column are this repository's own work,
+  not the pin, and are reported here rather than refreshed from this record.
+  Owner: the collaborative-slices partition that owns the retirement path.
 
 ## Overlays refreshed to the new pin
 
