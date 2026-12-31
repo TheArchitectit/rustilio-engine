@@ -1,1 +1,2 @@
 {"agent": "integration-62", "claim": "ea642068fd02", "partition": "PT-0036", "scope_commit": "23554a10a78f415fa2af347bf77ff9a216896bf4", "scope_sha256": "40204c1cd2435b8adb5620e573312441f88154c1a34813b24ebe03af57492da9", "slice": "PT-0036", "ts": "2026-12-31T05:42:09Z", "type": "claim"}
+{"agent": "integration-62", "claim": "ea642068fd02", "commit": "d5a07a2615c272e5af0273a74a5b091153acf036", "evidence": ["openspec/changes/product-evidence/evidence/pt0036-gate-coverage.md"], "partition": "PT-0036", "slice": "PT-0036", "ts": "2026-12-31T06:26:32Z", "type": "submit"}
