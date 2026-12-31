@@ -105,6 +105,53 @@ fn count(value: Option<u64>) -> String {
     value.map_or_else(|| "-".to_string(), |v| v.to_string())
 }
 
+/// The RAM-tier share of one request, in the served row's three cache keys: the
+/// delta between the pre-request and post-request cache snapshots.
+pub fn cache_facts(delta: &CacheStats) -> ServedFacts {
+    ServedFacts {
+        file_bytes: delta.bytes_read,
+        cache_hits: delta.hits,
+        cache_misses: delta.misses,
+        ..ServedFacts::default()
+    }
+}
+
+/// The two cache rows one request earns, printed only when the run records
+/// served rows: this request's own delta labeled `scope=request`, then the
+/// unchanged process-cumulative counters. `req` is the served row's join key.
+///
+/// The request row is `CacheStats::request_line` — one formatter for every lane,
+/// with the truncation-free key order and `read_ahead_bytes` included — and the
+/// cumulative row is `CacheStats::line`, so a delta is never printed as the
+/// totals (the defect recorded as N-04) and the two rows cannot drift apart.
+pub fn report_request_cache(now: &CacheStats, before: &CacheStats, req: &str) {
+    if let Some((request, cumulative)) = request_cache_rows(now, before, req, served_recording()) {
+        println!("{request}");
+        println!("{cumulative}");
+    }
+}
+
+/// The helper's whole gate: both rows exist exactly when recording is on, and
+/// the pair is ordered request-then-cumulative so a log consumer reads the delta
+/// beside the totals.
+fn request_cache_rows(
+    now: &CacheStats,
+    before: &CacheStats,
+    req: &str,
+    recording: bool,
+) -> Option<(String, String)> {
+    recording.then(|| (now.since(before).request_line(req), now.line()))
+}
+
+/// A backend's one call per request: print this request's two cache rows and
+/// return the facts the served row carries. A `ChatBackend` does not see the
+/// request id, so it passes `-` (the format's unknown, never a claimed key) and
+/// the listener re-emits the joinable PROFILE row with the real id.
+pub fn request_facts(now: &CacheStats, before: &CacheStats, req: &str) -> ServedFacts {
+    report_request_cache(now, before, req);
+    cache_facts(&now.since(before))
+}
+
 impl ServedRequest<'_> {
     /// The one line, in the design's fixed key order.
     ///
@@ -197,26 +244,6 @@ pub fn emit(request: &ServedRequest<'_>) {
     if served_recording() {
         println!("{}", request.line());
     }
-}
-
-/// Print one request's own RAM/SSD tier delta, the second machine-readable row
-/// (product-efficiency-17). `stats` is `CacheStats::since(before)` for that
-/// request, so every figure is the request's own and never the process total.
-/// The row is gated by the same switch as the served row and by nothing else: a
-/// fully warm request prints a row of hits and a zero read-ahead, not silence.
-///
-/// Cross-model seam: the adapters that keep no cache of their own still call
-/// this, so `req` is the PROFILE row's join key and an adapter that cannot see
-/// the request id passes `-`.
-pub fn report_request_cache(stats: &CacheStats, req: &str) {
-    if let Some(row) = request_cache_row(stats, req, served_recording()) {
-        println!("{row}");
-    }
-}
-
-/// The helper's whole gate: the row exists exactly when recording is on.
-fn request_cache_row(stats: &CacheStats, req: &str, recording: bool) -> Option<String> {
-    recording.then(|| stats.request_line(req))
 }
 
 #[cfg(test)]
@@ -333,61 +360,69 @@ mod tests {
         assert!(line.contains("first_token_ms=-"), "{line}");
     }
 
-    /// The cross-model seam: every adapter reports its own tier delta through
-    /// one helper, and the row it prints is the delta's own, never a total.
-    #[test]
-    fn the_request_cache_row_is_the_deltas_own() {
-        let delta = CacheStats {
-            hits: 2,
-            misses: 1,
-            hit_bytes: 2048,
-            miss_bytes: 512,
-            bytes_read: 4096,
-            fills: 1,
-            window_bytes: 4096,
-            read_ahead_bytes: 3584,
+    fn snapshot(hits: u64, misses: u64, bytes_read: u64) -> CacheStats {
+        CacheStats {
+            hits,
+            misses,
+            hit_bytes: hits * 4096,
+            miss_bytes: misses * 8192,
+            bytes_read,
             ..CacheStats::default()
-        };
-        // Recording is off in a test process, so the helper is silent and must
-        // not panic; the row it prints is pinned through the formatter.
-        report_request_cache(&delta, "-");
-        let row = delta.request_line("chatcmpl-cache");
-        assert!(
-            row.starts_with("residency-request: scope=request req=chatcmpl-cache hits=2"),
-            "{row}"
-        );
-        assert!(
-            row.ends_with(" window_bytes=4096 read_ahead_bytes=3584"),
-            "{row}"
-        );
-        assert!(!row.contains("residency: scope=cumulative"), "{row}");
+        }
     }
 
-    /// The printing gate is real, not decorative: the helper has a row exactly
-    /// when recording is on and none when it is off, and the switch parses only
-    /// the one documented value. The environment is read once per process, so
-    /// both positions are driven through the predicate rather than by mutating
-    /// the environment under other tests.
+    /// A request prints exactly two cache rows: its own delta under
+    /// `scope=request`, in the shared formatter's key order, and then the
+    /// unchanged totals. The delta is never printed as them.
     #[test]
-    fn the_request_cache_row_prints_only_when_recording_is_on() {
-        let delta = CacheStats {
-            hits: 2,
-            window_bytes: 4096,
-            read_ahead_bytes: 3584,
-            ..CacheStats::default()
-        };
-        let on = request_cache_row(&delta, "chatcmpl-gated", true);
-        assert_eq!(
-            on.as_deref()
-                .map(|row| row
-                    .starts_with("residency-request: scope=request req=chatcmpl-gated hits=2")),
-            Some(true),
-            "{on:?}"
+    fn a_request_prints_one_delta_row_and_one_cumulative_row() {
+        let (request, cumulative) = request_cache_rows(
+            &snapshot(3, 6, 40_960),
+            &snapshot(1, 4, 32_768),
+            "chatcmpl-probe",
+            true,
+        )
+        .expect("recording prints the pair");
+        assert!(
+            request.starts_with(
+                "residency-request: scope=request req=chatcmpl-probe hits=2 misses=2 hit_bytes=8192 miss_bytes=16384 bytes_read=8192"
+            ),
+            "{request}"
         );
-        assert_eq!(
-            request_cache_row(&delta, "chatcmpl-gated", false),
-            None,
-            "the row is suppressed when recording is off"
+        assert!(
+            request.ends_with(" window_bytes=0 read_ahead_bytes=0"),
+            "{request}"
+        );
+        assert!(!request.contains("scope=cumulative"), "{request}");
+        // The gauges are the totals' own; a delta row does not claim them.
+        assert!(!request.contains("used_bytes"), "{request}");
+        assert!(
+            cumulative.starts_with("residency: scope=cumulative hits=3 misses=6"),
+            "{cumulative}"
+        );
+        assert!(!cumulative.contains("req="), "{cumulative}");
+    }
+
+    /// The printing gate is real, not decorative: the pair exists exactly when
+    /// recording is on, and the switch parses only the one documented value. The
+    /// environment is read once per process, so both positions are driven
+    /// through the predicate rather than by mutating it under other tests.
+    #[test]
+    fn the_rows_print_only_when_recording_is_on() {
+        let now = snapshot(2, 0, 0);
+        assert!(
+            request_cache_rows(&now, &snapshot(0, 0, 0), "-", false).is_none(),
+            "the rows are suppressed when recording is off"
+        );
+        let (request, cumulative) =
+            request_cache_rows(&now, &snapshot(0, 0, 0), "-", true).expect("recording prints");
+        assert!(
+            request.starts_with("residency-request: scope=request req=- hits=2"),
+            "{request}"
+        );
+        assert!(
+            cumulative.starts_with("residency: scope=cumulative hits=2"),
+            "{cumulative}"
         );
         assert!(recording_enabled(Some(OsStr::new("1"))));
         for off in [
@@ -403,5 +438,22 @@ mod tests {
             served_recording(),
             recording_enabled(std::env::var_os("RUSTILIO_PROFILE").as_deref())
         );
+    }
+
+    /// The three facts a served row carries are the delta's own values, taken
+    /// from the post-request snapshot against the pre-request one.
+    #[test]
+    fn the_facts_carry_exactly_the_request_delta() {
+        let before = snapshot(1, 4, 32_768);
+        let now = snapshot(3, 6, 40_960);
+        let delta = now.since(&before);
+        for facts in [cache_facts(&delta), request_facts(&now, &before, "-")] {
+            assert_eq!(facts.file_bytes, delta.bytes_read, "{}", facts.file_bytes);
+            assert_eq!(facts.cache_hits, delta.hits);
+            assert_eq!(facts.cache_misses, delta.misses);
+            assert_eq!((delta.hits, delta.misses, delta.bytes_read), (2, 2, 8192));
+            // Nothing else in the served row is filled from the cache.
+            assert_eq!((facts.verify_bytes, facts.total_ms), (None, 0));
+        }
     }
 }

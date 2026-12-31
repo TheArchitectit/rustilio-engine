@@ -1,4 +1,4 @@
-// spec: minicpm5-packed-moe-03
+// spec: minicpm5-packed-moe-03, product-efficiency-16
 //! Identity-gated CPU graph for the pinned MiniCPM5-15B-A2.5B publisher GGUF.
 //!
 //! One prepared graph covers all 28 blocks: gated self-attention on every
@@ -10,15 +10,12 @@ use crate::{
     Backend, Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
     gguf::{Index, Metadata, TensorSpan},
     minicpm5::{PackedMoe, project},
+    residency::{CacheStats, CachedReader, RangeCache},
 };
+use std::cell::RefCell;
 use std::io::{Read, Seek};
+use std::rc::Rc;
 
-/// Bytes of the pinned publisher artifact (`MiniCPM5-15B-A2.5B-Q4_K_M.gguf`).
-pub const PACK_BYTES: u64 = 9_115_883_936;
-/// LFS SHA-256 of the pinned publisher artifact, from the PT-0022 evidence.
-pub const PACK_SHA256: &str = "658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523";
-/// Publisher repository commit the pack was pinned at (PT-0022 evidence).
-pub const REPOSITORY_COMMIT: &str = "b88a7997e986940c7c55bb6f584ff73d2322ae66";
 /// Vocabulary rows the pack declares (`tokenizer.ggml.tokens` length).
 pub const VOCAB: u32 = 130_560;
 
@@ -38,61 +35,9 @@ fn bad(message: impl std::fmt::Display) -> Error {
     Error::Backend(format!("MiniCPM5 graph: {message}"))
 }
 
-/// The measured identity of one publisher artifact: byte count and whole-file
-/// SHA-256. A graph binds only after this record matches the pinned PT-0022 one.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Identity {
-    pub bytes: u64,
-    pub sha256: String,
-}
-
-impl Identity {
-    /// Stream the artifact once and record its byte count and SHA-256. Nothing is
-    /// read into memory beyond one chunk, so the 9.1 GB pack never has to fit.
-    pub fn measure(path: &std::path::Path) -> Result<Self> {
-        use sha2::{Digest, Sha256};
-        let file = std::fs::File::open(path)
-            .map_err(|e| bad(format_args!("cannot open the pinned pack: {e}")))?;
-        let bytes = file
-            .metadata()
-            .map_err(|e| bad(format_args!("cannot stat the pinned pack: {e}")))?
-            .len();
-        let mut reader = std::io::BufReader::with_capacity(1 << 20, file);
-        let mut hasher = Sha256::new();
-        let mut chunk = vec![0u8; 1 << 20];
-        loop {
-            let read = reader
-                .read(&mut chunk)
-                .map_err(|e| bad(format_args!("cannot read the pinned pack: {e}")))?;
-            if read == 0 {
-                break;
-            }
-            hasher.update(&chunk[..read]);
-        }
-        let sha256 = format!("{:x}", hasher.finalize());
-        Ok(Self { bytes, sha256 })
-    }
-
-    /// Refuse unless the measured identity is exactly the PT-0022 pin.
-    pub fn require_pinned(self) -> Result<Self> {
-        if self.bytes != PACK_BYTES {
-            return Err(Error::Request(
-                "MiniCPM5 pack byte count does not match the pinned publisher GGUF",
-            ));
-        }
-        if self.sha256 != PACK_SHA256 {
-            return Err(Error::Request(
-                "MiniCPM5 pack SHA-256 does not match the pinned publisher GGUF",
-            ));
-        }
-        Ok(self)
-    }
-}
-
-/// Verify a pack path against the pinned identity before any graph binds.
-pub fn verify_identity(path: &std::path::Path) -> Result<Identity> {
-    Identity::measure(path)?.require_pinned()
-}
+pub use crate::minicpm5_identity::{
+    Identity, PACK_BYTES, PACK_SHA256, REPOSITORY_COMMIT, verify_identity,
+};
 
 struct Linear<'index, 'backend> {
     span: &'index TensorSpan,
@@ -165,18 +110,55 @@ pub struct PreparedMiniCpm5<'index, 'backend> {
     rope_base: f32,
     spec: ModelSpec,
     artifact: std::path::PathBuf,
+    /// The tiered cache every session source of this graph reads through, the
+    /// same `RangeCache` type the Qwen paths report.
+    cache: Rc<RefCell<RangeCache>>,
+}
+
+/// Open the pin through the shared tiered cache: one view per session, counted
+/// in the same RAM/SSD counters as every other adapter.
+pub fn cached_source(
+    artifact: &std::path::Path,
+    cache: &Rc<RefCell<RangeCache>>,
+) -> Result<CachedReader<std::fs::File>> {
+    let file = std::fs::File::open(artifact)
+        .map_err(|e| bad(format_args!("cannot reopen the pinned pack: {e}")))?;
+    CachedReader::new(file, Rc::clone(cache))
+        .map_err(|e| bad(format_args!("cannot open the cached pack view: {e}")))
 }
 
 impl<'index, 'backend> PreparedMiniCpm5<'index, 'backend> {
     /// Bind the full graph from a checked index of the pinned pack. The caller
     /// authenticates the artifact through [`verify_identity`] first; this also
-    /// cross-checks the declared architecture and byte count.
+    /// cross-checks the declared architecture and byte count. Session reads use
+    /// a private tiered cache sized from the environment; pass a cache to
+    /// [`Self::prepare_with_cache`] to share one handle.
     pub fn prepare(
         index: &'index Index,
         artifact: &std::path::Path,
         source: &mut (impl Read + Seek),
         backend: &'backend dyn Backend,
         max_context: usize,
+    ) -> Result<Self> {
+        Self::prepare_with_cache(
+            index,
+            artifact,
+            source,
+            backend,
+            max_context,
+            Rc::new(RefCell::new(RangeCache::from_env())),
+        )
+    }
+
+    /// Prepare against a caller-owned tiered cache. Two adapters handed the same
+    /// `Rc` report one set of RAM/SSD counters.
+    pub fn prepare_with_cache(
+        index: &'index Index,
+        artifact: &std::path::Path,
+        source: &mut (impl Read + Seek),
+        backend: &'backend dyn Backend,
+        max_context: usize,
+        cache: Rc<RefCell<RangeCache>>,
     ) -> Result<Self> {
         if index.architecture() != Some("minicpm5_moe") {
             return Err(Error::Shape(
@@ -232,6 +214,7 @@ impl<'index, 'backend> PreparedMiniCpm5<'index, 'backend> {
                 max_context,
             },
             artifact: artifact.to_path_buf(),
+            cache,
         })
     }
 
@@ -239,9 +222,13 @@ impl<'index, 'backend> PreparedMiniCpm5<'index, 'backend> {
         self.spec
     }
 
+    /// Cumulative tiered-residency counters: hits, misses, bytes and occupancy.
+    pub fn residency_stats(&self) -> CacheStats {
+        self.cache.borrow().stats()
+    }
+
     pub fn start_session(&self) -> Result<Session<'_, 'index, 'backend>> {
-        let source = std::fs::File::open(&self.artifact)
-            .map_err(|e| bad(format_args!("cannot reopen the pinned pack: {e}")))?;
+        let source = cached_source(&self.artifact, &self.cache)?;
         Ok(Session {
             model: self,
             source,
@@ -267,7 +254,7 @@ impl<'index, 'backend> PreparedModel for PreparedMiniCpm5<'index, 'backend> {
 
 pub struct Session<'session, 'index, 'backend> {
     model: &'session PreparedMiniCpm5<'index, 'backend>,
-    source: std::fs::File,
+    source: CachedReader<std::fs::File>,
     caches: Vec<LayerCache>,
 }
 

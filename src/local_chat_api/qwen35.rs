@@ -109,23 +109,19 @@ where
     }
 }
 
-/// One process-cumulative residency line after a request, on the same stream
-/// as the plan, and beside it the same request's own delta. The cumulative row
-/// keeps its keys and its gate; the request row is the served row's second
-/// line and is gated by `served_recording()`.
+/// The cumulative residency line and, beside it, the same request's own delta:
+/// both rows come from one shared reporter, gated by `served_recording()`, so a
+/// request prints exactly one `residency-request:` row and one
+/// `residency: scope=cumulative` row and the delta is never the totals.
 fn report_residency<F, R>(model: &FileBackedQwen35<'_, '_, F>, before: &BeforeRequest)
 where
     F: Fn() -> crate::Result<R>,
     R: Read + Seek + 'static,
 {
-    let stats = model.residency_stats();
-    if stats.hits + stats.misses > 0 {
-        println!("{}", stats.line());
-    }
     // The Qwen3.8 backend does not observe the request id: `req` is the served
     // row's join key and is printed there. The single-slot inference loop runs
-    // one request at a time, so this row and its PROFILE row are adjacent.
-    served::report_request_cache(&stats.since(&before.cache), "-");
+    // one request at a time, so these rows and their PROFILE row are adjacent.
+    served::report_request_cache(&model.residency_stats(), &before.cache, "-");
 }
 
 impl<F, R> Qwen35Answer<'_, '_, '_, F>

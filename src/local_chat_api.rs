@@ -177,7 +177,7 @@ where
     }
 
     fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
-        let prompt = self.prompt(messages)?;
+        let (prompt, before) = (self.prompt(messages)?, self.model.residency_stats());
         let output = self
             .model
             .generate_chat_prompt(self.tokenizer, &prompt, max_new)
@@ -210,7 +210,7 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: output.generation.tokens.len(),
             stop: output.generation.stop,
-            facts: served::ServedFacts::default(),
+            facts: served::request_facts(&self.model.residency_stats(), &before, "-"),
         })
     }
 
@@ -220,7 +220,7 @@ where
         max_new: usize,
         emit: &mut dyn FnMut(&str) -> io::Result<()>,
     ) -> Result<StreamAnswer, StreamFailure> {
-        let prompt = self.prompt(messages)?;
+        let (prompt, before) = (self.prompt(messages)?, self.model.residency_stats());
         let mut tokens = Vec::with_capacity(max_new);
         let mut text = SafeText::new(self.tokenizer);
         let generation =
@@ -237,7 +237,7 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
-            facts: served::ServedFacts::default(),
+            facts: served::request_facts(&self.model.residency_stats(), &before, "-"),
         })
     }
 }

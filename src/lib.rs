@@ -32,6 +32,8 @@ pub mod minicpm5_chat;
 #[cfg(feature = "gguf")]
 pub mod minicpm5_graph;
 #[cfg(feature = "gguf")]
+pub mod minicpm5_identity;
+#[cfg(feature = "gguf")]
 pub mod packed_decoder;
 #[cfg(feature = "qwen-tokenizer")]
 pub mod packed_generate;

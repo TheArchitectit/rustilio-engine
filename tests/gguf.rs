@@ -1330,10 +1330,16 @@ mod qwen36_generation {
     use super::*;
     use rustilio_engine::{
         ModelSession, PreparedModel, Stop, greedy_id, qwen_tokenizer::QwenTokenizer,
-        qwen_vocab::QWEN_VOCAB, qwen36_generate::FileBackedQwen36,
+        qwen_vocab::QWEN_VOCAB, qwen36_generate::FileBackedQwen36, residency::RangeCache,
     };
     use sha2::{Digest, Sha256};
     use std::{cell::Cell, rc::Rc};
+
+    /// A cache that stores nothing and reads a byte at a time: no read-ahead
+    /// reaches past the tile a row asked for.
+    fn quiet() -> Rc<std::cell::RefCell<RangeCache>> {
+        Rc::new(std::cell::RefCell::new(RangeCache::new(0, 1)))
+    }
 
     const PREFIX: u64 = 16 * 1024 * 1024;
     const LOGICAL: u64 = 22_853_663_008;
@@ -1467,7 +1473,8 @@ mod qwen36_generation {
         .unwrap();
         assert!(hole.read_exact(&mut [0]).is_err());
         let max_context = if matches!(gate, Gate::Limit) { 4 } else { 8 };
-        let model = FileBackedQwen36::prepare(&index, factory, max_context).unwrap();
+        let model =
+            FileBackedQwen36::prepare_with_cache(&index, factory, max_context, quiet()).unwrap();
         let tokenizer = QwenTokenizer::load(&root.join("tokenizer.json")).unwrap();
         let oracle: Oracle =
             serde_json::from_reader(File::open(root.join("generation-oracle.json")).unwrap())
@@ -1630,7 +1637,7 @@ mod qwen36_generation {
         let root = Path::new(&root);
         let (index, covered, files) = chat_sources(root, false);
         let factory = || Ok(open_chat_sources(&files, &covered));
-        let model = FileBackedQwen36::prepare(&index, factory, 16).unwrap();
+        let model = FileBackedQwen36::prepare_with_cache(&index, factory, 16, quiet()).unwrap();
         let tokenizer = QwenTokenizer::load(&root.join("tokenizer.json")).unwrap();
         let messages = [ChatMessage::User("Hi")];
         let options = ChatOptions {
@@ -1785,7 +1792,8 @@ mod qwen36_generation {
         } else {
             16
         };
-        let model = FileBackedQwen36::prepare(&index, factory, context).unwrap();
+        let model =
+            FileBackedQwen36::prepare_with_cache(&index, factory, context, quiet()).unwrap();
         let tokenizer = QwenTokenizer::load(&root.join("tokenizer.json")).unwrap();
         let messages = [ChatMessage::User("Hi")];
         let options = ChatOptions {
@@ -1946,7 +1954,7 @@ mod qwen36_generation {
             openings.set(openings.get() + 1);
             Ok(open_chat_sources(&files, &covered))
         };
-        let model = FileBackedQwen36::prepare(&index, factory, 16).unwrap();
+        let model = FileBackedQwen36::prepare_with_cache(&index, factory, 16, quiet()).unwrap();
         let tokenizer = QwenTokenizer::load(&root.join("tokenizer.json")).unwrap();
         let options = ChatOptions {
             enable_thinking: false,
@@ -2141,9 +2149,13 @@ mod qwen36_generation {
         }
         assert_eq!(map.len(), 7753);
         let covered = sorted_checked(map);
-        let model =
-            FileBackedQwen36::prepare(&index, || Ok(open_chat_sources(&files, &covered)), 16)
-                .unwrap();
+        let model = FileBackedQwen36::prepare_with_cache(
+            &index,
+            || Ok(open_chat_sources(&files, &covered)),
+            16,
+            quiet(),
+        )
+        .unwrap();
         let tokenizer = QwenTokenizer::load(&root.join("tokenizer.json")).unwrap();
         assert_eq!(tokenizer.decode(&oracle.tokens).unwrap(), answer.text);
         if compare_logits {

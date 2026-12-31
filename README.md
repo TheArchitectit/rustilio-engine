@@ -206,6 +206,21 @@ Evidence:
 [record](openspec/changes/product-efficiency/evidence/pt0046-placement.md).
 No device-budget or device-memory measurement is claimed.
 
+2026-12-31: the Qwen3.6 and MiniCPM5 adapters now read artifact bytes through
+the same tiered cache as Qwen3.8: preparation and every session source are one
+`CachedReader` over one `RangeCache`, and both loopback answer paths report the
+RAM-tier delta as `file_bytes`, `cache_hits` and `cache_misses`. The new
+synthetic-source suite proves a first pass misses and counts every byte, a
+second pass is served from RAM, and an attached SSD tier serves promotions
+(all-features suite 644 passing). Each request prints two cache rows: its own
+delta as `residency-request: scope=request`, and the unchanged process
+`residency: scope=cumulative` totals beside it, so a request figure is never
+labeled cumulative. Both rows report the request id as unknown because a
+backend does not see it. Evidence:
+[record](openspec/changes/product-efficiency/evidence/pt0047-qwen36-cache.md).
+The non-CUDA SSD configuration and the real-pack rows are NOT_RUN with named
+owners; no device or qualification claim is made.
+
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
 ## Model goals
@@ -430,11 +445,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.77
+## Latest alpha: v0.1.0-alpha.78
 
-Changed: Records the PT-0045 SSD-tier review confirmation, registers the three cache partitions (per-tensor placement, tiered-cache coverage, per-request attribution), and lands per-request RAM/SSD cache attribution with a measured, bounded read-ahead fill beside the unchanged cumulative counters.
+Changed: Routes the Qwen3.6 and MiniCPM5 adapters through the shared RAM/SSD tiered cache and unifies per-request cache reporting: one request-scoped row and one unchanged cumulative row per request across all three served models.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.77`; `cargo test --locked --all-features` passes 635 tests, Clippy passes with warnings denied, and the attribution evidence is recorded in `openspec/changes/product-efficiency/evidence/pt0048-cache-attribution.md`. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.78`; `cargo test --locked --all-features` passes 644 tests, Clippy passes with warnings denied, and the cache-coverage evidence is recorded in `openspec/changes/product-efficiency/evidence/pt0047-qwen36-cache.md`. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
 
 ## Release history
 
