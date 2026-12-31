@@ -1,9 +1,10 @@
 # PT-0033 evidence: the Bienenelfe layout on the research-only file
 
-Recorded 2027-01-01 on the GPU host that holds the file (CPU path only for
-this record; no device work). This record supports requirement
-`product-accelerator-21`. Host names, account names and personal paths are
-withheld. The model is research-only: it informs adapter work and never ships.
+Recorded 2027-01-01 on the GPU host that holds the file. This record
+supports requirement `product-accelerator-21`. It carries one CPU-path
+measurement and one device measurement, each labelled below. Host names,
+account names and personal paths are withheld. The model is research-only:
+it informs adapter work and never ships.
 
 ## Pinned artifact identity
 
@@ -29,7 +30,7 @@ Two facts were corrected against the real file after a first reading:
 
 ## What ran (tasks 10.1 to 10.4, CPU path)
 
-At commit `678f32546561` (full SHA recorded at check-in):
+At the tip submitted for review (the commit this record is read back at):
 
 1. **Layout bind.** `Layout::bind` accepted the real file's index: every one
    of the 903 tensor names, shapes and types matched, and the ten
@@ -84,9 +85,14 @@ On the single-GPU host, with the stock CUDA backend and no CPU fallback:
 | 0 | Q8_0 | 155, 232, 293, 180, 153, 188 | yes | 7.9e-9 | 5.5e-6 |
 | 6 | Q5_0 | 250, 132, 196, 87, 295, 348 | yes | 9.3e-9 | 5.9e-6 |
 
-The device chose the same six experts as the CPU path for each layer and
-reproduced the oracle to the same precision as the CPU path. This covers the
-expert block only. It is one layer at a time, not the full graph.
+The device chose the same six experts as the CPU path for each layer. Its
+largest differences from the oracle, 7.9e-9 and 9.3e-9, are the same digits
+the CPU path produced against the same oracle: both paths run the same
+adapter code against the same backend contract, so agreement to that level is
+expected and is not by itself evidence that the two paths differ or agree
+with each other. The device observation is that the layer runs on the stock
+CUDA backend with no CPU fallback and reproduces the oracle within 9.3e-9.
+This covers the expert block only, one layer at a time, not the full graph.
 
 ## NOT_RUN
 

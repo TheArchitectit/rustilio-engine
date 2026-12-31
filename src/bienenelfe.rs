@@ -58,9 +58,12 @@ pub struct LayerLayout {
     pub layer: u32,
     /// Sliding or full attention on this layer.
     pub attention: Attention,
-    /// Value-projection type: Q4_K on the sliding layers, Q6_K on the full ones.
+    /// Value-projection type, read from this layer's own tensor: one of
+    /// Q4_K or Q6_K. The file stores the two in blocks across the layers,
+    /// not by attention class.
     pub value_kind: Kind,
-    /// Expert down-projection type: Q5_0 on the sliding layers, Q8_0 on the full ones.
+    /// Expert down-projection type, read from this layer's own tensor: one
+    /// of Q5_0 or Q8_0, in the same block pattern as the value projection.
     pub down_kind: Kind,
 }
 
@@ -246,12 +249,10 @@ impl Layout {
             )?;
             layer_tensor(layer, "ffn_gate_shexp.weight", Some(Kind::Q4K), &[h, f])?;
             layer_tensor(layer, "ffn_up_shexp.weight", Some(Kind::Q4K), &[h, f])?;
-            // The shared expert's down-projection carries the routed experts' type.
-            if index.tensors[&format!("blk.{layer}.ffn_down_shexp.weight")].kind() != down_kind {
-                return Err(bad(format_args!(
-                    "blk.{layer}.ffn_down_shexp.weight differs from the routed experts' type"
-                )));
-            }
+            // The shared expert's down-projection carries the routed experts'
+            // type and the pinned shape; a missing tensor is refused here like
+            // every other, never indexed directly.
+            layer_tensor(layer, "ffn_down_shexp.weight", Some(down_kind), &[f, h])?;
             layer_tensor(layer, "post_ffw_norm.weight", Some(Kind::F32), &[h])?;
             layers.push(LayerLayout {
                 layer,

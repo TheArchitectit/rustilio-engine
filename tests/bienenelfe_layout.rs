@@ -287,6 +287,60 @@ fn a_different_layout_is_refused_before_any_tensor_is_read() {
     assert!(text.contains("blk.0.attn_v.weight"), "{text}");
 }
 
+#[test]
+fn every_layer_tensor_is_pinned_including_the_shared_expert_down() {
+    // The shared expert's down-projection is pinned by shape and type like
+    // every other tensor: a wrong shape is refused by name, and an absent
+    // tensor is refused rather than reached by a direct index.
+    // A wrong type on the pinned shape reaches the pin's own check: the
+    // tensor's byte size is unchanged, so the file reader still accepts
+    // the header and the layout pin is what refuses.
+    let header = Header::build(
+        |_| {},
+        |entry| {
+            if entry.0 == "blk.7.ffn_down_shexp.weight" {
+                entry.2 = 8; // Q8_0 where layer 7 stores Q5_0
+            }
+        },
+    );
+    let index = header.index().expect("the header still parses as GGUF");
+    let text = Layout::bind(&index).expect_err("wrong type").to_string();
+    assert!(text.contains("blk.7.ffn_down_shexp.weight"), "{text}");
+    // A wrong shape is refused too, one step earlier, by the file reader,
+    // because the shape changes the tensor's byte size.
+    let header = Header::build(
+        |_| {},
+        |entry| {
+            if entry.0 == "blk.7.ffn_down_shexp.weight" {
+                entry.1 = vec![192, 1023];
+            }
+        },
+    );
+    assert!(
+        header.index().is_err(),
+        "a wrong shape must be refused somewhere"
+    );
+
+    let header = Header::build(
+        |_| {},
+        |entry| {
+            if entry.0 == "blk.7.ffn_down_shexp.weight" {
+                entry.0 = "blk.7.ffn_down_shexp.renamed".into();
+            }
+        },
+    );
+    let index = header.index().expect("the header still parses as GGUF");
+    let text = Layout::bind(&index).expect_err("absent tensor").to_string();
+    assert!(
+        text.contains("missing blk.7.ffn_down_shexp.weight"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("panicked"),
+        "an absent tensor must be refused: {text}"
+    );
+}
+
 /// Offset of the u32 value of `key` in a metadata block.
 fn find_u32(bytes: &[u8], key: &str) -> usize {
     let needle = (key.len() as u64).to_le_bytes();
