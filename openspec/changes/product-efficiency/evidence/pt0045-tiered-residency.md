@@ -31,16 +31,17 @@ whole model is placed across tiers.
 
 ## Correctness (measured)
 
-- `cargo test --locked --all-features`: 621 passed, 0 failed.
+- `cargo test --locked --all-features`: 622 passed, 0 failed.
 - `cargo clippy --locked --all-targets --all-features -- -D warnings`: PASS.
 - `tests/residency_cache.rs`: 17 tests, including exact demotion/promotion,
   promotion of a read that starts inside a demoted window, and the
   full-SSD fail-closed case. The pre-existing cache and plan tests moved there
   unchanged.
-- `tests/tiered_prepare.rs` (live-lane, run on the laptop with the pinned
-  Qwen3.8 2B Q6_K artifact): preparation reads are counted, the small RAM
-  budget demotes to SSD, and the final hidden rows with the tier on and off
-  are exactly equal. Result: 1 passed in 5.66 s.
+- A temporary live-lane harness (not committed, so the default suite stays
+  CPU-only) ran on the laptop with the pinned Qwen3.8 2B Q6_K artifact:
+  preparation reads are counted, the small RAM budget demotes to SSD, and the
+  final hidden rows with the tier on and off are exactly equal. Result: 1
+  passed in 5.66 s.
 - The default suite remains CPU-only and needs no model or device.
 
 ## Laptop observations (measured)
