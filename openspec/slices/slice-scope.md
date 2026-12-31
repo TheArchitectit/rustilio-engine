@@ -263,3 +263,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-release-08
 - **Owned tasks:** 5.1, 5.2, 5.3
 - **Acceptance rows:** product-release-08 is proven by PT-0039's reviewed evidence on a clean host account: install, start, stop, restart, upgrade and missing-configuration refusal, with no reboot and no driver change.
+
+## SL-0039 (P1.3) — package: product-core
+
+- **Owned requirements:** product-core-09
+- **Owned tasks:** 4.1, 4.2, 4.3, 4.4, 4.5
+- **Acceptance rows:** product-core-09 is proven by PT-0040's reviewed evidence: the same tests pass before and after the split, with no call site and no test changed; no device result is claimed.

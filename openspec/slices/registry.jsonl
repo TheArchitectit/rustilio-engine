@@ -36,3 +36,4 @@
 {"alias": "P0.7", "change": "product-evidence", "dep_notes": {}, "depends_on": ["SL-0035"], "id": "SL-0036", "integration": "main"}
 {"alias": "P0.8", "change": "product-evidence", "dep_notes": {}, "depends_on": ["SL-0035"], "id": "SL-0037", "integration": "main"}
 {"alias": "P6.2e", "change": "product-release", "dep_notes": {}, "depends_on": [], "id": "SL-0038", "integration": "main"}
+{"alias": "P1.3", "change": "product-core", "dep_notes": {"SL-0006": "checked artifact view and stable identity from P1.1"}, "depends_on": ["SL-0006"], "id": "SL-0039", "integration": "main"}

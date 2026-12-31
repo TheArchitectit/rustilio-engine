@@ -72,3 +72,30 @@ Graph- and container-specific behavior SHALL stay in adapters. The runtime SHALL
 #### Scenario: Divergence or shared-runtime family branch
 - **WHEN** a token stream, stop or EOS differs, a teacher-forced logit is non-finite or exceeds tolerance, or the runtime needs a family-specific state path
 - **THEN** qualification fails, the result is recorded as a failure, and no capability or support claim is made for that graph
+
+### Requirement: The engine is split into a base crate and three leaf crates with no behavior change
+<!-- id: product-core-09 -->
+The engine SHALL split into a base crate (error type, backend contract, counters), a GGUF crate (file reader and codecs), a CUDA crate (device backend), and a fixtures crate (integer fixtures and CPU oracle).
+The engine SHALL re-export each moved module at its existing path, so no call site changes and the existing tests prove behavior is unchanged. Model adapters stay in the engine crate.
+
+#### Scenario: A leaf builds without the hardware
+- **WHEN** the fixtures crate and the GGUF crate are built and tested on their own
+- **THEN** neither pulls in the CUDA backend, and their tests pass without a device
+
+#### Scenario: No call site changes
+- **WHEN** the split is applied
+- **THEN** every existing import path under the engine crate still resolves through a re-export, and no adapter, test or script edits an import
+
+#### Scenario: Nothing moved in behavior
+- **WHEN** the engine is built and tested at the split with every feature on
+- **THEN** the same tests pass as before the split, with no test added, removed or edited, and the release build succeeds
+
+#### Scenario: The dependency order is one direction
+- **WHEN** the crate graph is read
+- **THEN** the base crate depends on none of the others, the leaf crates depend only on the base and on each other where the code requires it, and the engine depends on all of them
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-core-09 | PARTIAL | registered follow-up; lands through PT-0040 | NOT_RUN until PT-0040's evidence is reviewed |

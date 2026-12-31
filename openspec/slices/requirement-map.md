@@ -134,3 +134,4 @@ edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.
 | product-evidence-20 | gate-integrity | SL-0036 | Pinned dependencies with known advisories are upgraded and the rest stay visible; carried by PT-0037 |
 | product-evidence-21 | gate-integrity | SL-0037 | Model licence records name the licence and the use decision; carried by PT-0038 |
 | product-release-08 | release-readiness | SL-0038 | The engine installs as a versioned binary with one managed service; carried by PT-0039 |
+| product-core-09 | graph-state | SL-0039 | The engine is split into a base crate and three leaf crates with no behavior change; carried by PT-0040 |

@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-31T08:21:57Z
+# DevGate release checksums — generated 2026-12-31T08:37:01Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 131f9c4094d369a8cbf99fe4e16bdbf3a849db0b9db156a1c913573119155f03  scripts/bienenelfe-layer-oracle.py
@@ -92,7 +92,7 @@ e2f4e2584bca3e942447c6b09c66aae288f41d89207fa8caf6fe09b5ab606299  scripts/inklin
 9f9231cd4c08f9256a1b101a9ad1085fd63432c6384e7f5de10e9b0087561f30  scripts/nvdriver/evidence-lib.sh
 1611582603df0c61b4e449ec8b4ca66df19f22ff3de86e2d6ba1185523764305  scripts/nvdriver/sprint02-baseline.sh
 9e6a47a3ebfc851f4c2ac54bbe85b2aa5b8ba879b87100b6a3c03daa7729cfec  scripts/nvdriver/sprint03-evidence.sh
-0b1fd4c1ba19dc5f4c8a27da512b2fadc290b7c7b1294a44bf55b0fbaaf226ee  scripts/partition-scopes.py
+99caa673759432d02b9fe83a63145ac34524135aa76b6b2135ea4724d0c65ea1  scripts/partition-scopes.py
 a8349bdc1d96c390e91565de543474d4f158e5782394a5d74831b343f15f65d9  scripts/poc-ffn-bank-ceiling.py
 94be196d9634a733743957897eaf10b7264590fc4dc8d06615d7bb6972ef765b  scripts/qwen36-answer-oracle.py
 fe8158633e91351a5a050c13c0a4108b3f2f3396c4b79e42d080c62ac80e437f  scripts/qwen36-base-oracle.py

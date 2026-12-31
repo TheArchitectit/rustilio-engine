@@ -22,3 +22,11 @@
 stays open because it failed (`evidence/p12b/00-summary.md`). Superseded,
 2026-12-29: the earlier text here read "not yet measured."
 - [ ] 1.2b.3 Qualify each later model's graph through the same contracts as its own phase starts; record any family branch, token/stop/EOS mismatch or logit-tolerance change as a failed qualification.
+
+## 4. Crate split (row product-core-09)
+
+- [ ] 4.1 Move the error type, the backend contract and the counters into the base crate, and make the engine re-export them.
+- [ ] 4.2 Move the GGUF reader and its codecs into the GGUF crate, depending on the base crate.
+- [ ] 4.3 Move the device backend and its helpers into the CUDA crate, behind the existing cuda feature.
+- [ ] 4.4 Move the integer fixtures and the CPU oracle into the fixtures crate, and confirm it builds and tests without a device.
+- [ ] 4.5 Build and test the engine with every feature on at the split, and record that no call site changed and no test changed.
