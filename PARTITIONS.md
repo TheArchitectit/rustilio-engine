@@ -32,7 +32,7 @@
 | PT-0028 | SL-0027 | Bring two over-limit requirement statements inside the pinned validator's limit | accepted | integration-62 |  | 2026-12-30T23:36:08Z |  |
 | PT-0029 | SL-0028 | Live-lane test governance | accepted | integration-62 |  | 2026-12-31T00:21:07Z |  |
 | PT-0030 | SL-0029 | Repeated-L6 capture runner | accepted | integration-62 |  | 2026-12-31T00:37:45Z |  |
-| PT-0031 | SL-0030 | Tier plan enforcement | in_review | integration-62 |  | 2026-12-31T00:43:48Z |  |
+| PT-0031 | SL-0030 | Tier plan enforcement | claimed | integration-62 |  | 2026-12-31T00:47:21Z |  |
 | PT-0032 | SL-0031 | Served prefill is measurable with counters and a reference arm | proposed |  |  |  |  |
 
 ## Active agent work sessions
