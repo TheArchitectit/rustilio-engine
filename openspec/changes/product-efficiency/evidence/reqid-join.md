@@ -2,6 +2,13 @@
 
 # F1 closed: the per-request cache rows carry the request's own id
 
+Branch `work/2026-12-31-reqid-join`. The change commit is
+`173c307b45bb6731679f9eb3595bfab60f0c3323` (base `a9763a64`, reviewed PASS at
+that SHA in `openspec/changes/product-evidence/reviews/2026-12-31-reqid-join.md`)
+and the merged tip is `c3e32637badc0ad08a476adfced32b7442cbeef1` (merge of
+`origin/main` `2e688aa4de9fe7f7536c6e47de0f451cf96dd24c`). Every claim below is
+for the exact SHA its section names.
+
 Follow-up to PT-0048 (`4ff41ba`, reviewed at `03524ae`), whose row
 `Per-request req join key` was OPEN: the request row printed `req=-` because a
 `ChatBackend` never saw the id the listener admitted, while the served
@@ -70,7 +77,7 @@ row — is exact.
 ## Executed tests
 
 `tests/reqid_join.rs` (284 lines, under the 600 test cap), all six executed at
-this SHA with
+`173c307b45bb6731679f9eb3595bfab60f0c3323` with
 `cargo test --locked --all-features --test reqid_join`:
 
 | Test | What it proves |
@@ -96,6 +103,22 @@ restored before the next one [measured]:
 | Qwen3.8 adapter passes `"-"` again | `all_three_adapters_report_the_admitted_id` FAILED |
 | the Chat Completions scope entry removed | `a_requests_rows_carry_the_id_the_listener_admitted`, `consecutive_requests_get_distinct_ids` FAILED |
 | the scope fixed at one literal id for every request | `a_requests_rows_carry_the_id_the_listener_admitted`, `consecutive_requests_get_distinct_ids` FAILED |
+
+## Two deliberate widenings, and what the structural guard cannot prove
+
+- `src/local_chat_api.rs:30` is `pub mod served` where it was `mod served`. It is
+  deliberate: the pair, the scope and the accessor are the product's reporting
+  contract, and the integration test that executes the real `serve_request` path
+  reaches them through the crate. The crate is `publish = false`, so no external
+  surface is claimed; the module's own docs already state the row contract
+  [inspected].
+- The three-adapter assertion is a source scan (`include_str!` plus a string
+  check), so it proves the qualified call is present and that no seam passes the
+  placeholder — not that the call is the argument at a seam a comment could
+  shadow (review finding M2, non-blocking). The executed half is the shared
+  reporter and the listener path; the device adapters' live rows stay `NOT_RUN`
+  below, and no claim is made that a Qwen3.8 or MiniCPM5 request joined its row
+  on a live lane.
 
 ## Gaps and NOT_RUN
 
