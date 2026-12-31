@@ -21,6 +21,7 @@ host topology are deliberately not recorded here.
 | single-merge arrival | `893366c398ef4d27f055ae472502f01564fbbc0e` | branch `work/2026-12-31-n1-merge`, throwaway checkout; tooling-only, the standing battery result at the SHA satisfies it |
 | procedure merge | `2c3c4fa981306daa6a1056847a60bfa396f58c7a` | merge of `origin/main` `cd8ac6948aebc2d19f3f584b4cf98a6cab258d7a` into `work/2026-12-31-gpu-test-procedure`; the battery re-ran at the merged tip so no row rests on a pre-merge revision |
 | pin-bump merge | `5db874073a2941420ee914c04f69452476f28efa` | merge of `origin/main` `01fec3937d600843eeac9d997401e1a602bebbb0` plus the review record and the two Low findings; the battery re-ran at the merged tip |
+| request-id join merge | `e30e16dbe8249955b8d7c3ebec4eaca15b2474d5` | `work/2026-12-31-reqid-join` after merging `origin/main` `2e688aa4de9fe7f7536c6e47de0f451cf96dd24c`; `173c307b45bb6731679f9eb3595bfab60f0c3323` is an ancestor, and the battery re-ran at this tip |
 
 The two throwaway checkouts were created from `origin/main`
 `a9763a64c90152da9cdc9ff13cb824048a2ba531` at the exact lane SHA; the runner was
@@ -70,29 +71,38 @@ The advance is the canonical tip moving between lanes, not a mid-run drift: the
 battery compares the run-start and run-end identity and fails closed on a
 mismatch, so the rows below belong to exactly that source identity.
 
+The request-id join merge run at `e30e16dbe8249955b8d7c3ebec4eaca15b2474d5`
+used the same invocation in this lane's own worktree, with the run-start
+identity `PASS nvdriver master a1362dd3b1d1441e18067e888fc29bdef2c2ba1a up to date`
+and `PASS rust stable 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25`; the
+wrapper re-verified both after the battery and printed
+`PASS rebuild verified nvdriver a1362dd3b1d1441e18067e888fc29bdef2c2ba1a rust 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25`.
+Both ends of the bracket name the same nvdriver commit, so the row set above
+belongs to exactly that source identity.
+
 ## GPU tests executed
 
-| Row | 173c307 | 893366c | 2c3c4fa | 5db8740 |
-| --- | --- | --- | --- | --- |
-| `readiness.device-node` | PASS | PASS | PASS | PASS |
-| `readiness.watchdog` | PASS | PASS | PASS | PASS |
-| `readiness.model-server-ports` | PASS | PASS | PASS | PASS |
-| `readiness.clean-tree` | PASS | PASS | PASS | PASS |
-| `readiness.page-cache` | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
-| `build.cuda-binary` (the binary builds with `--features cuda`) | PASS | PASS | PASS | PASS |
-| `fixtures.cuda.bigram` | PASS | PASS | PASS | PASS |
-| `fixtures.cuda.residual` | PASS | PASS | PASS | PASS |
-| `fixtures.cuda.contextual` | PASS | PASS | PASS | PASS |
-| `device.identity` | PASS | PASS | PASS | PASS |
-| `check-cuda` (stock fixture gate, exact parity line) | PASS | PASS | PASS | PASS |
-| `live-lane.LQ-009` (packed Q6_K rows match the CPU reference) | PASS | PASS | PASS | PASS |
-| `live-lane.LQ-010` (split Q6_K reduction is bitwise repeatable) | PASS | PASS | PASS | PASS |
-| `rows.residency-format` | PASS | PASS | PASS | PASS |
-| `rows.request-id-join` | PASS | NOT_RUN | NOT_RUN | NOT_RUN |
-| `live-lane.LQ-016` | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
-| `live-lane.LQ-018` | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
-| `served.device-request` | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
-| `model-workload.gpu` | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| Row | 173c307 | 893366c | 2c3c4fa | 5db8740 | e30e16d |
+| --- | --- | --- | --- | --- | --- |
+| `readiness.device-node` | PASS | PASS | PASS | PASS | PASS |
+| `readiness.watchdog` | PASS | PASS | PASS | PASS | PASS |
+| `readiness.model-server-ports` | PASS | PASS | PASS | PASS | PASS |
+| `readiness.clean-tree` | PASS | PASS | PASS | PASS | PASS |
+| `readiness.page-cache` | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| `build.cuda-binary` (the binary builds with `--features cuda`) | PASS | PASS | PASS | PASS | PASS |
+| `fixtures.cuda.bigram` | PASS | PASS | PASS | PASS | PASS |
+| `fixtures.cuda.residual` | PASS | PASS | PASS | PASS | PASS |
+| `fixtures.cuda.contextual` | PASS | PASS | PASS | PASS | PASS |
+| `device.identity` | PASS | PASS | PASS | PASS | PASS |
+| `check-cuda` (stock fixture gate, exact parity line) | PASS | PASS | PASS | PASS | PASS |
+| `live-lane.LQ-009` (packed Q6_K rows match the CPU reference) | PASS | PASS | PASS | PASS | PASS |
+| `live-lane.LQ-010` (split Q6_K reduction is bitwise repeatable) | PASS | PASS | PASS | PASS | PASS |
+| `rows.residency-format` | PASS | PASS | PASS | PASS | PASS |
+| `rows.request-id-join` | PASS | NOT_RUN | NOT_RUN | NOT_RUN | PASS |
+| `live-lane.LQ-016` | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| `live-lane.LQ-018` | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| `served.device-request` | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| `model-workload.gpu` | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 
 The `2c3c4fa` column repeats the `893366c` column row for row: the merge brought
 in release-gate tooling only, and `work/2026-12-31-reqid-join` is not an ancestor
@@ -100,6 +110,13 @@ of the merged tip, so `rows.request-id-join` stays NOT_RUN there by the same
 contract rather than a blanket failure. The `5db8740` column repeats it again:
 that merge brought the AIGGP pin bump and a release record, no code path the
 battery executes.
+
+The `e30e16d` column is the request-id join lane's own merged tip, and it is the
+first merge column whose history contains `173c307b45bb6731679f9eb3595bfab60f0c3323`:
+the merge brought the release-gate fix, the AIGGP pin bump, `v0.1.0-alpha.81` and
+the GPU procedure, and `rows.request-id-join` reports PASS here for the same
+reason it does in the `173c307` column — the join is in the ancestry, not
+inferred from a neighbouring cell.
 
 All rows are `measured` on the device the battery selected, except
 `rows.residency-format` and `rows.request-id-join`, which are a **row-format**
@@ -139,6 +156,16 @@ predates the join, so its served row prints the placeholder by design and the
 battery asserts the matching contract instead of a blanket failure. The merged
 tip `2c3c4fa` reports the same NOT_RUN for the same reason: the join branch is
 not in its ancestry.
+
+At `e30e16d`, the joined lane's merged tip, the same run measured the join on the
+Messages surface [measured; id redacted to its shape]:
+
+```
+residency-request: scope=request req=msg_rustilio-<pid>-<clock>-<seq> hits=2 misses=2 hit_bytes=0 miss_bytes=0 bytes_read=8192 fills=0 evictions=0 ssd_hits=0 ssd_hit_bytes=0 demoted_ranges=0 demoted_bytes=0 promoted_ranges=0 promoted_bytes=0 discarded_ranges=0 discarded_bytes=0 ssd_spilled_bytes=0 ssd_reread_bytes=0 ssd_spill_events=0 ssd_reread_events=0 window_bytes=0 read_ahead_bytes=0
+```
+
+so `rows.request-id-join` is PASS there: `173c307b45bb6731679f9eb3595bfab60f0c3323`
+is an ancestor of the merged tip and the row carries the admitted id.
 
 **Scope of this row.** It is a row-format check in the CUDA build: the served
 path ran with the `local-chat-api` and `cuda` features in the same binary the

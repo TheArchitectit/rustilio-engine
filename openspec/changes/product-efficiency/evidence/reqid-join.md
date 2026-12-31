@@ -104,6 +104,47 @@ restored before the next one [measured]:
 | the Chat Completions scope entry removed | `a_requests_rows_carry_the_id_the_listener_admitted`, `consecutive_requests_get_distinct_ids` FAILED |
 | the scope fixed at one literal id for every request | `a_requests_rows_carry_the_id_the_listener_admitted`, `consecutive_requests_get_distinct_ids` FAILED |
 
+## The battery at the merged tip
+
+The supervised fixture-parity battery ran once at
+`e30e16dbe8249955b8d7c3ebec4eaca15b2474d5` (cell `pascal-control`, public device
+label `gpu-0`, run class supervised fixture-parity device-lane check — no
+qualification, model-workload or unattended row, no performance claim), as one
+wrapped rebuild with the run-start identity
+`PASS nvdriver master a1362dd3b1d1441e18067e888fc29bdef2c2ba1a up to date` and
+the closed bracket
+`PASS rebuild verified nvdriver a1362dd3b1d1441e18067e888fc29bdef2c2ba1a rust 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25` [measured].
+
+```
+GPU tests executed:
+  fixtures.cuda.bigram      PASS
+  fixtures.cuda.residual    PASS
+  fixtures.cuda.contextual  PASS
+  device.identity           PASS   CUDA gpu-0 cell=pascal-control sm_61, driver=proprietary (proc_version), nvrtc=12.9
+  check-cuda                PASS   exact parity line, exit 0
+  live-lane.LQ-009          PASS
+  live-lane.LQ-010          PASS
+  rows.residency-format     PASS
+  rows.request-id-join      PASS   a served request row carries the admitted id, never the placeholder
+  live-lane.LQ-016          NOT_RUN  needs the pinned Qwen3.8 Q6_K artifact
+  live-lane.LQ-018          NOT_RUN  needs the pinned Qwen3.8 Q6_K artifact
+  served.device-request     NOT_RUN  a served device request is a model-workload run
+  model-workload.gpu        NOT_RUN  no pinned open GGUF artifact on this host
+```
+
+`rows.request-id-join` is PASS at a tip where `173c307` is an ancestor, and the
+run measured the joined row on the Messages surface:
+`residency-request: scope=request req=msg_rustilio-<pid>-<clock>-<seq> …`
+[measured; id redacted to its shape]. The full row table, the readiness record and
+the device-identity redaction live in
+`openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`, whose
+`e30e16d` column this note references rather than duplicates.
+
+This closes the NOT_RUN the earlier section of this note recorded for the shared
+reporter on a device-capable build. It does not become a claim that a served
+Qwen3.8 or MiniCPM5 request on a live lane joined its row: `served.device-request`
+and the two LQ model rows stay NOT_RUN with their pinned-artifact blocker.
+
 ## Two deliberate widenings, and what the structural guard cannot prove
 
 - `src/local_chat_api.rs:30` is `pub mod served` where it was `mod served`. It is
