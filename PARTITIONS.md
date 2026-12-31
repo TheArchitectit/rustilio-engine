@@ -41,7 +41,7 @@
 | PT-0037 | SL-0036 | Pinned dependencies with known advisories are upgraded and the rest stay visible | accepted | integration-62 |  | 2026-12-31T08:38:18Z |  |
 | PT-0038 | SL-0037 | Model licence records name the licence and the use decision | accepted | integration-62 |  | 2026-12-31T08:19:48Z |  |
 | PT-0039 | SL-0038 | The engine installs as a versioned binary with one managed service | accepted | integration-62 |  | 2026-12-31T08:07:09Z |  |
-| PT-0040 | SL-0039 | The engine is split into a base crate and three leaf crates with no behavior change | in_review | integration-62 |  | 2026-12-31T08:50:39Z |  |
+| PT-0040 | SL-0039 | The engine is split into a base crate and three leaf crates with no behavior change | accepted | integration-62 |  | 2026-12-31T09:04:11Z |  |
 
 ## Active agent work sessions
 
