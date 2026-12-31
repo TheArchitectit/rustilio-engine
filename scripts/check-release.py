@@ -4,12 +4,11 @@
 
 Measures substantive first-parent changes after the fixed alpha base, validates
 contiguous ``v0.1.0-alpha.N`` tags and each tagged commit's README release note,
-checks that committed HEAD still carries the latest note (and that README.md
-exists even at bootstrap), runs the prevention test, and prints a one-line
-result. The prevention test must exit zero AND print the positive
-``PASS prevention gate: rows=N named_tests=N`` marker with both counts equal, so
-a silent success cannot stand in for a real gate. ``--candidate`` is a read-only
-preview: the gate writes nothing, creates no tag or ref, and needs no network.
+checks that committed HEAD still carries the latest note, runs the prevention
+test, and prints a one-line result. The prevention test must exit zero AND print
+the positive 'PASS prevention gate: rows=N named_tests=N' marker with equal
+counts, so a silent success cannot stand in for a real gate. ``--candidate`` is
+a read-only preview: it writes nothing, creates no tag or ref, needs no network.
 
 Usage: python3 -B scripts/check-release.py [--candidate v0.1.0-alpha.N]
 """
@@ -30,8 +29,7 @@ TAG = re.compile(r"^v0\.1\.0-alpha\.([1-9][0-9]*)$")
 POLICY = Path(__file__).resolve().parent / "release-policy.json"
 AUTOMATED = "docs/qa/automated-runs/"
 CRATE_VERSION = "0.1.0"
-PREVENTION_MARKER = re.compile(
-    r"^PASS prevention gate: rows=(\d+) named_tests=(\d+)\b", re.MULTILINE)
+PREVENTION_MARKER = re.compile(r"^PASS prevention gate: rows=(\d+) named_tests=(\d+)\b", re.MULTILINE)
 
 
 class Gate(Exception):
@@ -52,8 +50,8 @@ class Release:
 
 def git(args, root, text=True):
     env = dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1")
-    return subprocess.run(["git", "-c", "core.quotepath=false", *args],
-                          cwd=root, capture_output=True, text=text, env=env)
+    return subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=root,
+                          capture_output=True, text=text, env=env)
 
 
 def out(args, root):
@@ -64,12 +62,11 @@ def out(args, root):
 class Context:
     def __init__(self, root, head, revs):
         self.root, self.head, self.revs = root, head, revs
-        self.chain = revs[:revs.index(BASE)]            # newest -> oldest
-        self.ordered = list(reversed(self.chain))       # oldest -> newest
+        self.ordered = list(reversed(revs[:revs.index(BASE)]))   # oldest -> newest
         self.pos = {commit: i for i, commit in enumerate(self.ordered)}
         self.parent = {revs[i]: revs[i + 1] for i in range(len(revs) - 1)}
         self._readme, self._sub = {}, {}
-        self._ancestor = {}
+        self._ancestor, self._contained = {}, {}
 
     def ancestor(self, earlier, later):
         """True when ``earlier`` is an ancestor of (or equal to) ``later``."""
@@ -83,16 +80,12 @@ class Context:
         return self._ancestor[key]
 
     def line_position(self, commit):
-        """Where ``commit`` sits on the first-parent line's ancestry.
+        """Where ``commit`` arrives on the first-parent line's ancestry.
 
-        A release is a reviewed point on the main line's ancestry: either a
-        commit on the first-parent line itself, or a main-side tip brought in by
-        the mandated merge-before-land flow (a merge's second parent and what it
-        carries). The position is the earliest first-parent commit that already
-        contains ``commit``, so a merge-brought release is measured where it
-        arrives instead of being rejected for sitting off the line; the mapping
-        is exact for a commit that is on the line. Returns None when the commit
-        is not an ancestor of HEAD at all.
+        The earliest first-parent commit that already contains ``commit``, so a
+        main-side release a merge brings in is measured where it arrives. It is
+        an arrival, not an order: one merge can bring several releases at one
+        position. None when the commit is not an ancestor of HEAD.
         """
         if commit in self.pos:
             return self.pos[commit]
@@ -107,16 +100,35 @@ class Context:
                 low = middle + 1
         return low
 
+    def first_parent(self, commit):
+        """The commit's own first parent, resolved off the line when needed."""
+        if commit not in self.parent:
+            resolved = out(["rev-parse", "--verify", "--quiet", f"{commit}^1"], self.root)
+            self.parent[commit] = resolved.strip() if resolved else None
+        return self.parent[commit]
+
+    def newly_contained(self, floor, stop):
+        """Commits ``stop`` contains and ``floor`` does not, oldest first."""
+        key = (floor, stop)
+        if key not in self._contained:
+            args = ["rev-list", "--topo-order", "--reverse", stop]
+            if floor:
+                args += ["--not", floor]
+            proc = git(args, self.root)
+            if proc.returncode != 0:
+                raise Gate(f"git rev-list failed for {stop[:12]}: "
+                           + proc.stderr.decode("utf-8", "replace").strip(), 2)
+            self._contained[key] = proc.stdout.split()
+        return self._contained[key]
+
     def readme(self, rev):
         if rev not in self._readme:
             proc = git(["show", f"{rev}:README.md"], self.root, text=False)
-            self._readme[rev] = (proc.stdout.decode("utf-8", "replace")
-                                 if proc.returncode == 0 else None)
+            self._readme[rev] = proc.stdout.decode("utf-8", "replace") if proc.returncode == 0 else None
         return self._readme[rev]
 
     def paths(self, parent, child):
-        proc = git(["diff", "--no-renames", "--name-only", "-z", parent, child],
-                   self.root, text=False)
+        proc = git(["diff", "--no-renames", "--name-only", "-z", parent, child], self.root, text=False)
         if proc.returncode != 0:
             detail = proc.stderr.decode("utf-8", "replace").strip()
             raise Gate(f"git diff failed for {child[:12]}: {detail}", 2)
@@ -126,7 +138,7 @@ class Context:
         """Return None when the commit counts, else the exclusion reason."""
         if commit in self._sub:
             return self._sub[commit]
-        parent = self.parent.get(commit)
+        parent = self.first_parent(commit)
         paths = self.paths(parent, commit) if parent else []
         reason = None
         if not paths:
@@ -149,10 +161,10 @@ def parse_args(argv):
         if arg in ("-h", "--help"):
             print(__doc__.strip())
             raise SystemExit(0)
-        if arg != "--candidate":
-            raise Gate(f"unknown argument {arg!r}; the only option is --candidate", 2)
-        if index + 1 >= len(argv):
-            raise Gate("--candidate needs a value like v0.1.0-alpha.2", 2)
+        if arg != "--candidate" or index + 1 >= len(argv):
+            raise Gate(f"unknown argument {arg!r}; the only option is --candidate"
+                       if arg != "--candidate" else
+                       "--candidate needs a value like v0.1.0-alpha.2", 2)
         candidate, index = argv[index + 1], index + 2
     if candidate is not None and not TAG.fullmatch(candidate):
         raise Gate(f"malformed candidate {candidate!r}; expected v0.1.0-alpha.N", 2)
@@ -185,10 +197,9 @@ def check_crate_version(head, root):
     if proc.returncode != 0:
         raise Gate("Cargo.toml is missing at HEAD", 1)
     try:
-        data = tomllib.loads(proc.stdout.decode("utf-8"))
+        version = tomllib.loads(proc.stdout.decode("utf-8")).get("package", {}).get("version")
     except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
         raise Gate(f"Cargo.toml at HEAD is not valid TOML: {exc}", 1)
-    version = data.get("package", {}).get("version")
     if version != CRATE_VERSION:
         raise Gate(f"Cargo.toml package.version is {version!r}; it must stay {CRATE_VERSION}", 1)
 
@@ -206,13 +217,12 @@ def run_prevention(root):
         raise Gate("prevention test failed, release blocked:\n  " + "\n  ".join(tail), 1)
     match = PREVENTION_MARKER.search(proc.stdout)
     if not match:
-        raise Gate("prevention test exited zero without a positive "
-                   "'PASS prevention gate: rows=N named_tests=N' marker; a silent "
-                   "success is not a passing gate", 1)
+        raise Gate("prevention test exited zero without a positive 'PASS prevention gate: "
+                   "rows=N named_tests=N' marker; a silent success is not a passing gate", 1)
     rows, named = int(match.group(1)), int(match.group(2))
     if rows <= 0 or named <= 0 or rows != named:
-        raise Gate(f"prevention gate marker rows={rows} named_tests={named} is not a "
-                   "positive, equal count of executed named regressions", 1)
+        raise Gate(f"prevention gate marker rows={rows} named_tests={named} is not a positive, "
+                   "equal count of executed named regressions", 1)
 
 
 def discover_tags(ctx):
@@ -220,21 +230,16 @@ def discover_tags(ctx):
     if proc.returncode != 0:
         detail = proc.stderr.strip()
         raise Gate(f"git for-each-ref failed, tags cannot be discovered: {detail}", 2)
-    family = []
-    for ref in proc.stdout.splitlines():
-        if not ref.startswith("refs/tags/"):
-            continue
-        name = ref[len("refs/tags/"):]
-        if name == "v0.1.0-alpha" or name.startswith("v0.1.0-alpha."):
-            family.append(name)
     tags = []
-    for name in family:
+    for ref in proc.stdout.splitlines():
+        name = ref[len("refs/tags/"):]
+        if not (name == "v0.1.0-alpha" or name.startswith("v0.1.0-alpha.")):
+            continue
         match = TAG.fullmatch(name)
         if not match:
             raise Gate(f"malformed alpha tag {name!r}; expected v0.1.0-alpha.N", 1)
-        ref = f"refs/tags/{name}"
-        proc = git(["rev-parse", "--verify", "--quiet", ref + "^{commit}"], ctx.root)
-        commit = proc.stdout.strip() if proc.returncode == 0 else ""
+        commit = (out(["rev-parse", "--verify", "--quiet", ref + "^{commit}"], ctx.root)
+                  or "").strip()
         if not commit:
             raise Gate(f"alpha tag {name} ({ref}) does not resolve to a commit", 1)
         tags.append((int(match.group(1)), name, commit))
@@ -252,10 +257,8 @@ def discover_tags(ctx):
 
 
 def parent_block(ctx, commit):
-    """The README note block ``commit``'s first parent carries, if any.
-
-    The same block means the record was inherited; a different one replaced it."""
-    parent = ctx.parent.get(commit)
+    """The README note block ``commit``'s first parent carries, if any (else None)."""
+    parent = ctx.first_parent(commit)
     return rn.first_note(ctx.readme(parent) or "") if parent else None
 
 
@@ -268,28 +271,21 @@ def introduces_note(ctx, commit, heading):
     return before is None or before.block_text != note.block_text
 
 
-def window_introduction(ctx, start, stop, heading):
-    """The first commit in the window ``(start, stop]`` that writes ``heading``.
-
-    Positions on the first-parent line, ``-1`` before the first release. A
-    docs-only review note or a gate fix may land between the record and the tag.
-    """
-    for commit in ctx.ordered[start + 1:stop + 1]:
-        if introduces_note(ctx, commit, heading):
-            return commit
-    return None
+def window_introduction(ctx, floor, stop, heading):
+    """The first commit arriving at ``stop`` and not at ``floor`` that writes ``heading``."""
+    return next((commit for commit in ctx.newly_contained(floor, stop)
+                 if introduces_note(ctx, commit, heading)), None)
 
 
 def introduction_commit(ctx, commit, heading):
     """Walk the first-parent chain back to the commit that wrote ``heading``'s block."""
     note = rn.first_note(ctx.readme(commit) or "")
-    if note is None:
-        return None
-    while True:
-        before, parent = parent_block(ctx, commit), ctx.parent.get(commit)
+    while note is not None:
+        before, parent = parent_block(ctx, commit), ctx.first_parent(commit)
         if before is None or parent is None or before.block_text != note.block_text:
             return commit
         commit = parent
+    return None
 
 
 def note_window_refusal(ctx, commit, heading, label):
@@ -301,17 +297,24 @@ def note_window_refusal(ctx, commit, heading, label):
                 "unchanged from its first parent)", 1)
 
 
+def arrival_floor(ctx, previous, position):
+    """Where a release starts in ancestry: its predecessor's arrival, else its predecessor's commit."""
+    if previous is None:
+        return None
+    return ctx.ordered[previous.pos] if position > previous.pos else previous.commit
+
+
 def audit_releases(ctx, tags):
     """Check every tag carries a fresh release record introduced in its window.
 
     The record is fresh when the block at the tag names that tag and some commit
     in the window wrote it, its Changed text differs from every earlier release's
-    and, when the tag commit replaced an older block, from the text it replaced.
-    The earlier form demanded the record commit BE the tag commit; a review note
-    or a gate fix landing after the record is fresh and correct, so the proxy was
-    the defect.
+    and, when the tag commit replaced an older block, from the text it replaced;
+    where in the landing it was written is not the requirement. Arrival is a
+    position, order is ancestry: one merge may bring several releases at one
+    position, and the earlier tag must then be a strict ancestor of the later.
     """
-    releases, prior, last_pos, previous = [], set(), -1, None
+    releases, prior, previous = [], set(), None
     for number, name, commit in tags:
         position = ctx.line_position(commit)
         if position is None:
@@ -319,16 +322,16 @@ def audit_releases(ctx, tags):
                        "the base (neither the first-parent line nor a main-side "
                        "tip brought in by a merge)", 1)
         if previous is not None:
-            if previous == commit or position <= last_pos:
+            if previous.commit == commit or position < previous.pos:
                 raise Gate(f"alpha tag {name} is out of order or shares a commit with a prior tag", 1)
-            if not ctx.ancestor(previous, commit):
+            if not ctx.ancestor(previous.commit, commit):
                 raise Gate(f"alpha tag {name} is out of order: its commit is not a "
                            "descendant of the previous tag's commit", 1)
-        start, previous, last_pos = last_pos, commit, position
         note, err = rn.validate_note_section(ctx.readme(commit) or "", name)
         if err:
             raise Gate(f"release {name} README: {err}", 1)
-        if window_introduction(ctx, start, position, note.heading) is None:
+        if window_introduction(ctx, arrival_floor(ctx, previous, position),
+                               commit, note.heading) is None:
             raise note_window_refusal(ctx, commit, note.heading, f"release {name} README")
         before = parent_block(ctx, commit)
         norm = rn.normalize_changed(note.changed)
@@ -337,27 +340,34 @@ def audit_releases(ctx, tags):
         if norm in prior:
             raise Gate(f"release {name} README: Changed reuses an earlier release's text", 1)
         prior.add(norm)
-        releases.append(Release(number, name, commit, position, norm))
+        releases.append(previous := Release(number, name, commit, position, norm))
     return releases
 
 
+def arrival_window(ctx, previous, release):
+    """The commits a release newly contains: its arrival minus the one before it."""
+    if previous is None:
+        return ctx.ordered[:release.pos + 1]
+    if release.pos > previous.pos:
+        return ctx.ordered[previous.pos + 1:release.pos + 1]
+    return ctx.newly_contained(previous.commit, release.commit)
+
+
 def window_counts(ctx, releases):
-    start, total, excluded = -1, 0, 0
+    start, total, excluded, previous = -1, 0, 0, None
     for release in releases:
-        release.count = sum(1 for commit in ctx.ordered
-                            if start < ctx.pos[commit] <= release.pos
-                            and ctx.substantive(commit) is None)
+        window = arrival_window(ctx, previous, release)
+        release.count = sum(1 for commit in window if ctx.substantive(commit) is None)
         if release.count == 0:
             raise Gate(f"release {release.tag} has no substantive change in its window; "
                        "a tag-only or README-note-only release is not allowed", 1)
-        start = release.pos
+        previous, start = release, release.pos
     current = 0
     for commit in ctx.ordered:
-        if ctx.substantive(commit) is None:
-            total += 1
-            current += ctx.pos[commit] > start
-        else:
-            excluded += 1
+        counts = ctx.substantive(commit) is None
+        total += counts
+        current += counts and ctx.pos[commit] > start
+        excluded += not counts
     return current, total, excluded
 
 
@@ -371,28 +381,22 @@ def overrun(count, limit, latest):
     return (f"cadence overrun: count={count} {where} reached limit={limit}; "
             f"create {target} now, without rewriting history")
 
-
 def recovered(releases, limit):
     return [f"release {release.tag} recovered an overrun: window count={release.count} "
             f"reached limit={limit}" for release in releases if release.count > limit]
 
 
 def finish(count, total, excluded, limit, latest, head, next_tag, candidate, warnings):
-    parts = ["PASS", f"count={count}", f"limit={limit}",
-             f"remaining={max(0, limit - count)}",
+    parts = ["PASS", f"count={count}", f"limit={limit}", f"remaining={max(0, limit - count)}",
              f"latest={latest or 'none'}", f"head={head}"]
-    if next_tag:
-        parts.append(f"next={next_tag}")
-    if candidate:
-        parts.append(f"candidate={candidate}")
+    parts += ([f"next={next_tag}"] if next_tag else []) + ([f"candidate={candidate}"] if candidate else [])
     print(" ".join(parts))
     print(f"total={total} excluded={excluded}")
     for warning in warnings:
         print(f"WARNING: {warning}")
-    if candidate:
-        print("NOTE: read-only preview; tagging needs separate authorization and this run wrote nothing.")
-    else:
-        print("NOTE: a passing gate is not a release; human review remains required and this run wrote nothing.")
+    print("NOTE: read-only preview; tagging needs separate authorization and this run wrote nothing."
+          if candidate else
+          "NOTE: a passing gate is not a release; human review remains required and this run wrote nothing.")
     return 0
 
 
@@ -400,11 +404,9 @@ def default_mode(ctx, releases, count, total, excluded, limit, latest):
     if releases:
         top = releases[-1]
         head_note, err = rn.validate_note_section(ctx.readme(ctx.head) or "", top.tag)
-        if err:
-            raise Gate(f"HEAD README: {err}", 1)
         tag_note, terr = rn.validate_note_section(ctx.readme(top.commit) or "", top.tag)
-        if terr:
-            raise Gate(f"latest tag README: {terr}", 1)
+        if err or terr:
+            raise Gate(f"{'HEAD' if err else 'latest tag'} README: {err or terr}", 1)
         if head_note.block_text != tag_note.block_text:
             raise Gate(f"HEAD README note no longer matches latest tag {top.tag}", 1)
         if count >= limit:
@@ -423,14 +425,13 @@ def candidate_mode(ctx, releases, count, total, excluded, limit, candidate):
     if candidate != expected:
         raise Gate(f"candidate {candidate} is out of sequence; expected {expected}", 1)
     if count == 0:
-        where = releases[-1].tag if releases else "the base"
-        raise Gate(f"no substantive change since {where}; a tag-only or "
-                   "README-note-only release is not allowed", 1)
+        raise Gate(f"no substantive change since {releases[-1].tag if releases else 'the base'}; "
+                   "a tag-only or README-note-only release is not allowed", 1)
     note, err = rn.validate_note_section(ctx.readme(ctx.head) or "", candidate)
     if err:
         raise Gate(f"candidate README: {err}", 1)
-    stop = ctx.pos[ctx.head]
-    if window_introduction(ctx, releases[-1].pos if releases else -1, stop, note.heading) is None:
+    floor = arrival_floor(ctx, releases[-1] if releases else None, ctx.pos[ctx.head])
+    if window_introduction(ctx, floor, ctx.head, note.heading) is None:
         raise note_window_refusal(ctx, ctx.head, note.heading, "candidate README")
     norm = rn.normalize_changed(note.changed)
     prior = {release.changed for release in releases}
@@ -449,15 +450,13 @@ def candidate_mode(ctx, releases, count, total, excluded, limit, candidate):
 
 def main(argv):
     candidate = parse_args(argv)
-    root = out(["rev-parse", "--show-toplevel"], os.getcwd())
-    if not root or not root.strip():
+    top = out(["rev-parse", "--show-toplevel"], os.getcwd())
+    if not top or not top.strip():
         raise Gate("not inside a Git work tree", 2)
-    root = root.strip()
-    policy_root = POLICY.parent.parent.resolve()
+    root, policy_root = top.strip(), POLICY.parent.parent.resolve()
     if Path(root).resolve() != policy_root:
         raise Gate(f"this script belongs to {policy_root}, but the working tree here is "
-                   f"{Path(root).resolve()}; refusing to run another checkout's prevention "
-                   "script", 2)
+                   f"{Path(root).resolve()}; refusing to run another checkout's prevention script", 2)
     dirty = dirty_paths(root)
     if dirty:
         raise Gate("tracked files are modified, staged or deleted; commit or discard them "

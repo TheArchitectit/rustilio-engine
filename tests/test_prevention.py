@@ -770,6 +770,37 @@ class ReleaseGateTopologyTests(unittest.TestCase):
             self.assertNotEqual(0, proc.returncode, proc.stdout)
             self.assertIn("release v0.1.0-alpha.2 README", proc.stdout + proc.stderr)
 
+    def test_two_releases_in_one_merge_are_accepted(self):
+        """One merge brings two main-side releases; both must be accepted in order.
+
+        FAIL-RELEASE-MERGE-ARRIVAL: the branch forks before either tag, main cuts
+        alpha.1 and alpha.2, then the fork merges main once. Both tags are
+        second-parent ancestors and arrive at the same position, so the gate must
+        order the pair by ancestry and give each release its own window.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._repo(tmp)
+            self._git(repo, "checkout", "-q", "-b", "work")
+            self._change(repo, "src/work.txt")
+            self._git(repo, "checkout", "-q", "main")
+            self._change(repo, "src/one.txt")
+            self._note(repo, 1, "Add the first substantive fixture change and its release note.")
+            self._git(repo, "tag", "v0.1.0-alpha.1")
+            self._change(repo, "src/two.txt")
+            self._note(repo, 2, "Add the second substantive fixture change on the main line.")
+            self._git(repo, "tag", "v0.1.0-alpha.2")
+            self._git(repo, "checkout", "-q", "work")
+            self._git(repo, "merge", "--no-ff", "--no-edit", "-m", "merge main", "main")
+            line = self._git(repo, "rev-list", "--first-parent", "HEAD").stdout.split()
+            for name in ("v0.1.0-alpha.1", "v0.1.0-alpha.2"):
+                commit = self._git(repo, "rev-parse", f"{name}^{{commit}}").stdout.strip()
+                self.assertNotIn(commit, line, "both tags must sit off the first-parent line")
+                self.assertIn(commit, self._git(repo, "rev-list", line[0]).stdout.split(),
+                              "both tags must arrive at the same line commit")
+            proc = self._run(repo)
+            self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+            self.assertIn("latest=v0.1.0-alpha.2", proc.stdout)
+
 
 if __name__ == "__main__":
     sys.exit(main())

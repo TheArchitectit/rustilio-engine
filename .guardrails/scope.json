@@ -66,12 +66,12 @@
  ],
  "size_overrides": {
   "tests/test_release.py": {
-   "hard": 820,
-   "reason": "Pre-existing test debt (698 lines at feeffac, already above the 600 test cap before this change); the 2026-12-31 release-gate note-window fix (FAIL-RELEASE-NOTE-AT-TAG) replaced the old record-must-be-the-tag test with the corrected-semantics cases and added the note-window unit seam, 810 lines at this tip; split the black-box fixture families (window, readme validation, tags and candidates) into per-surface modules is the named follow-up review."
+   "hard": 945,
+   "reason": "Pre-existing test debt (698 lines at feeffac, already above the 600 test cap before this change; 810 after FAIL-RELEASE-NOTE-AT-TAG); the 2026-12-31 merge-arrival fix (FAIL-RELEASE-MERGE-ARRIVAL) added the two-releases-in-one-merge fixture, its wrong-order refusal and the shared-arrival unit seams, 905 lines at this tip; split the black-box fixture families (window, readme validation, tags and candidates) into per-surface modules is the named follow-up review."
   },
   "tests/test_prevention.py": {
-   "hard": 790,
-   "reason": "Pre-existing test debt (749 lines at feeffac, already above the 600 test cap before this change); the 2026-12-31 release-gate note-window fix added the named regression ReleaseGateTopologyTests.test_record_introduced_before_the_tag_is_accepted, 775 lines at this tip; move the driver-workflow and pattern-rule scanners beside the modules they exercise is the named follow-up review."
+   "hard": 840,
+   "reason": "Pre-existing test debt (749 lines at feeffac, already above the 600 test cap before this change; 775 after FAIL-RELEASE-NOTE-AT-TAG); the 2026-12-31 merge-arrival fix added the named regression ReleaseGateTopologyTests.test_two_releases_in_one_merge_are_accepted, 806 lines at this tip; move the driver-workflow and pattern-rule scanners beside the modules they exercise is the named follow-up review."
   },
   "src/minicpm5_graph.rs": {
    "hard": 700,

@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-31T21:53:11Z
+# DevGate release checksums — generated 2026-12-31T22:28:25Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 131f9c4094d369a8cbf99fe4e16bdbf3a849db0b9db156a1c913573119155f03  scripts/bienenelfe-layer-oracle.py
@@ -48,7 +48,7 @@ bfe1aff0d50d8ab6de8fe9c4e3758709f7095a22075964e1fa072f2870221be2  scripts/check-
 01da598fb04be8a3c3276d249296364c14df63a5c8e6f1ff0d63b4d395cf3aa3  scripts/check-qwen36-local-stream.sh
 5dc0f35db1c47621e82bc3b1235ed341c440a6eeee1ff85f92230b420dedf720  scripts/check-qwen36-operators.sh
 faa20c9fcf0f22d5cdea9507eceae75e0844dbf1bed0a3525d5054a10e308e98  scripts/check-qwen36-stack.sh
-1d89ca3115dc76b61f2d93c9a186f13a2c3faa2cfe8463ec9286c70f3368941c  scripts/check-release.py
+e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5  scripts/check-release.py
 52c5c15dd7323f42d3786965db69199356f92c6ec2347a6faa8fb1e9284e99a8  scripts/check-smollm2-batching.sh
 3d6333b95b3f7bbfd66d9deb6d06063cb045751ee6bb65ef762e517fe9bae026  scripts/check-smollm2-speculative.sh
 28e8429763f27a738e76ed1309d6e401632da6156f6eaaa2126c49df1187917a  scripts/check-smollm2.sh
