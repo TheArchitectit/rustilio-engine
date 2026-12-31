@@ -42,4 +42,4 @@
 | SL-0038 | P6.2e | accepted |  |  |  |  |
 | SL-0039 | P1.3 | accepted |  |  |  |  |
 | SL-0040 | P0.9 | accepted |  |  |  |  |
-| SL-0041 | P0.10 | proposed |  |  |  |  |
+| SL-0041 | P0.10 | accepted |  |  |  |  |
