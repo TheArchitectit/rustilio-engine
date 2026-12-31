@@ -381,19 +381,20 @@ fn project(
     Ok(output)
 }
 
-/// The router: a softmax over the scores plus bias picks the experts, and
-/// each chosen expert contributes its softmax probability as stored. The
-/// declared `expert_weights_norm` is false, so nothing is normalized over
+/// The router, as the reference defines it: a softmax over the unbiased
+/// logits gives every expert's weight; the routing bias is added to the
+/// logits only to choose which experts are used. Each chosen expert then
+/// contributes its unbiased softmax probability, never normalized over
 /// the selection.
 fn route(logits: &[f32], bias: &[f32], k: usize) -> Result<(Vec<f32>, Vec<(usize, f32)>)> {
     if logits.len() != bias.len() || k == 0 || k > logits.len() {
         return Err(bad("invalid routing dimensions"));
     }
-    let scores: Vec<f32> = logits.iter().zip(bias).map(|(&l, &b)| l + b).collect();
-    let mut probabilities = softmax(&scores)?;
+    let probabilities = softmax(logits)?;
     if probabilities.iter().any(|p| !p.is_finite()) {
         return Err(bad("invalid routing probabilities"));
     }
+    let scores: Vec<f32> = logits.iter().zip(bias).map(|(&l, &b)| l + b).collect();
     let mut ids: Vec<usize> = (0..scores.len()).collect();
     ids.sort_unstable_by(|&a, &b| {
         if scores[a] == scores[b] {
@@ -436,4 +437,263 @@ fn silu_mul(gate: &[f32], up: &[f32]) -> Vec<f32> {
             g * sigmoid * u
         })
         .collect()
+}
+
+/// One layer's attention block, bound from the index.
+pub struct AttentionLayer<'a> {
+    layer: LayerLayout,
+    norm: &'a TensorSpan,
+    query: &'a TensorSpan,
+    key: &'a TensorSpan,
+    value: &'a TensorSpan,
+    query_norm: &'a TensorSpan,
+    key_norm: &'a TensorSpan,
+    output: &'a TensorSpan,
+    epsilon: f32,
+    rope_base: f32,
+}
+
+/// The per-layer key and value cache. A sliding layer keeps only its
+/// window; a full layer keeps every position.
+#[derive(Clone, Debug, Default)]
+pub struct AttentionCache {
+    /// Flattened keys: `positions x (KV_HEADS * HEAD_SIZE)`.
+    pub keys: Vec<f32>,
+    /// Flattened values, the same shape as `keys`.
+    pub values: Vec<f32>,
+    /// Positions held, after any window trim.
+    pub len: usize,
+    /// The absolute position of `keys[0]`.
+    pub first: usize,
+}
+
+impl AttentionCache {
+    /// Drop positions older than `window` behind `position`. Public for
+    /// its unit test.
+    pub fn trim_for_test(&mut self, window: usize, position: usize) {
+        self.trim(window, position)
+    }
+
+    fn trim(&mut self, window: usize, position: usize) {
+        let keep = window.min(position + 1);
+        let drop = (position + 1 - keep).saturating_sub(self.first);
+        if drop == 0 {
+            return;
+        }
+        let width = KV_WIDTH;
+        self.keys.drain(..drop * width);
+        self.values.drain(..drop * width);
+        self.first += drop;
+        self.len -= drop;
+    }
+}
+
+/// Width of the flattened key or value row.
+const KV_WIDTH: usize = (KV_HEADS * HEAD_SIZE) as usize;
+
+impl<'a> AttentionLayer<'a> {
+    /// Bind one layer's attention block.
+    pub fn bind(index: &'a Index, layout: &Layout, layer: u32) -> Result<Self> {
+        let layer_layout = layout.layer(layer).ok_or_else(|| bad("layer out of range"))?;
+        let t = |suffix: &str| tensor(index, layer, suffix);
+        let f32_meta = |key: &str| match index.metadata.get(&format!("{ARCHITECTURE}.{key}")) {
+            Some(Metadata::F32(v)) if v.is_finite() && *v > 0.0 => Ok(*v),
+            _ => Err(bad(format_args!("invalid metadata {key}"))),
+        };
+        Ok(Self {
+            layer: layer_layout,
+            norm: t("attn_norm.weight")?,
+            query: t("attn_q.weight")?,
+            key: t("attn_k.weight")?,
+            value: t("attn_v.weight")?,
+            query_norm: t("attn_q_norm.weight")?,
+            key_norm: t("attn_k_norm.weight")?,
+            output: t("attn_output.weight")?,
+            epsilon: f32_meta("attention.layer_norm_rms_epsilon")?,
+            rope_base: f32_meta("rope.freq_base")?,
+        })
+    }
+
+    /// The layer's pinned layout.
+    pub fn layout(&self) -> LayerLayout {
+        self.layer
+    }
+
+    /// Attend at `position` from `hidden`, through the layer's cache.
+    pub fn forward(
+        &self,
+        file: &mut (impl std::io::Read + std::io::Seek),
+        backend: &dyn crate::Backend,
+        cache: &mut AttentionCache,
+        position: usize,
+        hidden: &[f32],
+    ) -> Result<Vec<f32>> {
+        let normalized = rms(hidden, self.norm, self.epsilon, file)?;
+        let mut query = project(self.query, file, 0, HEADS * HEAD_SIZE, backend, &normalized)?;
+        let mut key = project(self.key, file, 0, KV_HEADS * HEAD_SIZE, backend, &normalized)?;
+        let value = project(self.value, file, 0, KV_HEADS * HEAD_SIZE, backend, &normalized)?;
+        // Per-head query and key normalization before RoPE.
+        per_head_rms(&mut query, self.query_norm, self.epsilon, file)?;
+        per_head_rms(&mut key, self.key_norm, self.epsilon, file)?;
+        // RoPE applies on the sliding layers only; the full-attention
+        // layers use no positional encoding (the reference's NoPE).
+        if self.layer.attention == Attention::Sliding {
+            rope(&mut query, HEADS as usize, position, self.rope_base);
+            rope(&mut key, KV_HEADS as usize, position, self.rope_base);
+        }
+        cache.keys.extend_from_slice(&key);
+        cache.values.extend_from_slice(&value);
+        cache.len += 1;
+        if self.layer.attention == Attention::Sliding {
+            cache.trim(SLIDING_WINDOW as usize, position);
+        }
+        let scale = 1.0 / (HEAD_SIZE as f32).sqrt();
+        let mut attended = vec![0.0f32; HEADS as usize * HEAD_SIZE as usize];
+        for head in 0..HEADS as usize {
+            let kv_head = head * KV_HEADS as usize / HEADS as usize;
+            let q = &query[head * HEAD_SIZE as usize..(head + 1) * HEAD_SIZE as usize];
+            let mut scores = Vec::with_capacity(cache.len);
+            for step in 0..cache.len {
+                let base = step * KV_WIDTH + kv_head * HEAD_SIZE as usize;
+                let k = &cache.keys[base..base + HEAD_SIZE as usize];
+                scores.push(dot(q, k) * scale);
+            }
+            softmax_in_place(&mut scores);
+            let out = &mut attended[head * HEAD_SIZE as usize..(head + 1) * HEAD_SIZE as usize];
+            for (step, &weight) in scores.iter().enumerate() {
+                let base = step * KV_WIDTH + kv_head * HEAD_SIZE as usize;
+                let v = &cache.values[base..base + HEAD_SIZE as usize];
+                for d in 0..HEAD_SIZE as usize {
+                    out[d] += weight * v[d];
+                }
+            }
+        }
+        if attended.iter().any(|v| !v.is_finite()) {
+            return Err(bad("nonfinite attention output"));
+        }
+        project(self.output, file, 0, HIDDEN, backend, &attended)
+    }
+}
+
+/// RMS-normalize `hidden` with `weight`, read from the file.
+fn rms(hidden: &[f32], weight: &TensorSpan, epsilon: f32, file: &mut (impl std::io::Read + std::io::Seek)) -> Result<Vec<f32>> {
+    let w = weight.read_rows(file, 0, 1)?.into_weights();
+    if w.len() != hidden.len() || hidden.iter().any(|v| !v.is_finite()) {
+        return Err(bad("invalid RMS input"));
+    }
+    let mean = hidden.iter().map(|v| v * v).sum::<f32>() / hidden.len() as f32;
+    let scale = 1.0 / (mean + epsilon).sqrt();
+    Ok(hidden.iter().zip(w).map(|(&v, w)| v * scale * w).collect())
+}
+
+/// RMS-normalize each head of `vector` with the one shared head weight.
+fn per_head_rms(vector: &mut [f32], weight: &TensorSpan, epsilon: f32, file: &mut (impl std::io::Read + std::io::Seek)) -> Result<()> {
+    let w = weight.read_rows(file, 0, 1)?.into_weights();
+    if w.len() != HEAD_SIZE as usize || vector.len() % HEAD_SIZE as usize != 0 {
+        return Err(bad("invalid per-head normalization"));
+    }
+    for head in vector.chunks_mut(HEAD_SIZE as usize) {
+        let mean = head.iter().map(|v| v * v).sum::<f32>() / head.len() as f32;
+        let scale = 1.0 / (mean + epsilon).sqrt();
+        for (v, w) in head.iter_mut().zip(&w) {
+            *v *= scale * w;
+        }
+    }
+    Ok(())
+}
+
+fn rope(vector: &mut [f32], heads: usize, position: usize, base: f32) {
+    for head in 0..heads {
+        let start = head * HEAD_SIZE as usize;
+        for pair in 0..HEAD_SIZE as usize / 2 {
+            let exponent = 2.0 * pair as f64 / HEAD_SIZE as f64;
+            let freq = (base as f64).powf(-exponent);
+            let angle = position as f64 * freq;
+            let (sin, cos) = angle.sin_cos();
+            let x0 = f64::from(vector[start + 2 * pair]);
+            let x1 = f64::from(vector[start + 2 * pair + 1]);
+            vector[start + 2 * pair] = (x0 * cos - x1 * sin) as f32;
+            vector[start + 2 * pair + 1] = (x0 * sin + x1 * cos) as f32;
+        }
+    }
+}
+
+fn dot(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b).map(|(&x, &y)| x * y).sum()
+}
+
+fn softmax_in_place(scores: &mut [f32]) {
+    let max = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let mut sum = 0.0f32;
+    for score in scores.iter_mut() {
+        let e = (*score - max).exp();
+        *score = e;
+        sum += e;
+    }
+    if sum > 0.0 {
+        for score in scores.iter_mut() {
+            *score /= sum;
+        }
+    }
+}
+
+/// One complete layer: attention and the expert block with their norms
+/// and residual connections.
+pub struct Layer<'a> {
+    attention: AttentionLayer<'a>,
+    experts: ExpertLayer<'a>,
+    post_attention_norm: &'a TensorSpan,
+    ffn_norm: &'a TensorSpan,
+    post_ffw_norm: &'a TensorSpan,
+    epsilon: f32,
+}
+
+impl<'a> Layer<'a> {
+    /// Bind one complete layer.
+    pub fn bind(index: &'a Index, layout: &Layout, layer: u32) -> Result<Self> {
+        let attention = AttentionLayer::bind(index, layout, layer)?;
+        let experts = ExpertLayer::bind(index, layout, layer)?;
+        let epsilon = attention.epsilon;
+        Ok(Self {
+            attention,
+            experts,
+            post_attention_norm: tensor(index, layer, "post_attention_norm.weight")?,
+            ffn_norm: tensor(index, layer, "ffn_norm.weight")?,
+            post_ffw_norm: tensor(index, layer, "post_ffw_norm.weight")?,
+            epsilon,
+        })
+    }
+
+    /// The layer's pinned layout.
+    pub fn layout(&self) -> LayerLayout {
+        self.attention.layout()
+    }
+
+    /// Run the layer at `position`: residual attention, then the residual
+    /// expert block, each followed by its own normalization.
+    pub fn forward(
+        &self,
+        file: &mut (impl std::io::Read + std::io::Seek),
+        backend: &dyn crate::Backend,
+        cache: &mut AttentionCache,
+        position: usize,
+        hidden: &[f32],
+    ) -> Result<Vec<f32>> {
+        let attended = self.attention.forward(file, backend, cache, position, hidden)?;
+        // Attention: output, then post-attention norm, then add the input.
+        let attended = rms(&attended, self.post_attention_norm, self.epsilon, file)?;
+        let ffn_input: Vec<f32> = hidden.iter().zip(&attended).map(|(&h, &a)| h + a).collect();
+        // Expert block: normalized input, routed experts plus the shared
+        // expert, post-FFN norm, then add the expert block's input.
+        let normalized = rms(&ffn_input, self.ffn_norm, self.epsilon, file)?;
+        let values = self.experts.forward(file, backend, &normalized)?.values;
+        let mut residual = values;
+        let mixed = rms(&residual, self.post_ffw_norm, self.epsilon, file)?;
+        let out: Vec<f32> = ffn_input.iter().zip(&mixed).map(|(&x, &m)| x + m).collect();
+        if out.iter().any(|v| !v.is_finite()) {
+            return Err(bad("nonfinite layer output"));
+        }
+        Ok(out)
+    }
+
 }

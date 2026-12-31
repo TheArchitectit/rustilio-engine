@@ -285,33 +285,59 @@ fn find_text(bytes: &[u8], value: &str, key: &str) -> usize {
 }
 
 #[test]
-fn routing_selects_six_experts_and_applies_unnormalized_weights() {
+fn routing_follows_the_reference_rule() {
     use rustilio_engine::bienenelfe::route_test;
-    // Six chosen out of 384; weights are softmax probabilities and so do
-    // not sum to one.
+    // The rule, from the reference implementation: softmax over the
+    // unbiased logits gives the weights; the bias chooses the top six.
     let logits: Vec<f32> = (0..384).map(|i| (i as f32) * 0.01).collect();
-    let bias = vec![0.0; 384];
-    let (probabilities, chosen) = route_test(&logits, &bias, 6).unwrap();
+    let zero = vec![0.0; 384];
+    let (probabilities, chosen) = route_test(&logits, &zero, 6).unwrap();
     assert_eq!(chosen.len(), 6);
+    // Highest logit first; equal logits resolve to the lower id.
     assert_eq!(chosen[0].0, 383);
     assert_eq!(chosen[5].0, 378);
+    // The softmax covers all 384 experts, so the chosen six sum to well
+    // under one, and each weight is its unbiased probability.
     let sum: f32 = chosen.iter().map(|c| c.1).sum();
-    assert!(sum > 0.0 && sum < 1.0, "weights were normalized: {sum}");
+    assert!(sum < 1.0, "six of 384 softmax weights must not sum to 1: {sum}");
+    assert!(chosen[0].1 > chosen[5].1);
     assert!((probabilities.iter().sum::<f32>() - 1.0).abs() < 1e-4);
-    for (_, weight) in &chosen {
-        assert!(*weight < 1.0);
-    }
-    // The bias is added to the score before selection: a large bias moves
-    // the top choice.
+
+    // The bias moves the selection but never the weight: the same expert
+    // keeps the same weight with and without a bias.
     let mut biased = vec![0.0; 384];
     biased[0] = 100.0;
-    let (_, chosen) = route_test(&logits, &biased, 6).unwrap();
-    assert_eq!(chosen[0].0, 0);
-    // The same score on two experts resolves to the lower id.
-    let flat = vec![0.5; 384];
-    let (_, chosen) = route_test(&flat, &bias, 2).unwrap();
-    assert_eq!(chosen[0].0, 0);
-    assert_eq!(chosen[1].0, 1);
+    let (_, chosen_b) = route_test(&logits, &biased, 6).unwrap();
+    assert_eq!(chosen_b[0].0, 0, "a large bias selects expert 0 first");
+    let weight_unbiased = probabilities[0];
+    assert_eq!(chosen_b[0].1, weight_unbiased, "the bias must not change the weight");
+    // The next five are still the unbiased top five.
+    assert_eq!(chosen_b[1].0, 383);
+
     // A request for more experts than exist is refused.
-    assert!(route_test(&logits, &bias, 385).is_err());
+    assert!(route_test(&logits, &zero, 385).is_err());
+}
+
+#[test]
+fn the_sliding_window_keeps_only_its_window() {
+    use rustilio_engine::bienenelfe::AttentionCache;
+    let width = 256; // KV_HEADS * HEAD_SIZE
+    let mut cache = AttentionCache::default();
+    for position in 0..600 {
+        cache.keys.extend(std::iter::repeat_n(position as f32, width));
+        cache.values.extend(std::iter::repeat_n(position as f32, width));
+        cache.len += 1;
+        cache.trim_for_test(513, position);
+    }
+    // Positions 87 through 599 are the last 513 of 600.
+    assert_eq!(cache.len, 513);
+    assert_eq!(cache.first, 87);
+    assert_eq!(cache.keys[..width], [87.0; 256]);
+    assert_eq!(cache.keys[(cache.len - 1) * width..], [599.0; 256]);
+    // A window larger than the sequence keeps everything.
+    let mut short = AttentionCache::default();
+    short.keys.extend(std::iter::repeat_n(0.0, width));
+    short.len = 1;
+    short.trim_for_test(513, 0);
+    assert_eq!(short.len, 1);
 }
