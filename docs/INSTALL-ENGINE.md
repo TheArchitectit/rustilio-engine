@@ -80,8 +80,12 @@ Environment overrides are `RUSTILIO_CHAT_KV_TYPE`,
 The environment can override the JSON file with `RUSTILIO_CHAT_CONTEXT`,
 `RUSTILIO_CHAT_MAX_NEW`, `RUSTILIO_CHAT_KV_TYPE`,
 `RUSTILIO_CHAT_DECODE_KERNEL`, `RUSTILIO_CHAT_PREFILL_KERNEL` and
-`RUSTILIO_CHAT_Q6K_CHUNKS`; the launch argument is the last resort. The file
-is read once at launch, so edit it and run
+`RUSTILIO_CHAT_Q6K_CHUNKS`; the launch argument is the last resort. The
+lower-level `RUSTILIO_Q6K_DECODE`, `RUSTILIO_Q6K_PREFILL` and
+`RUSTILIO_Q6K_CHUNKS` variables are a CUDA-backend override: a non-`auto`
+kernel or nonzero chunk count there wins over both the file and the
+`RUSTILIO_CHAT_*` layer, while `auto` and `0` leave the settings value in
+place. The file is read once at launch, so edit it and run
 `systemctl --user restart rustilio-engine`.
 
 ## Operate

@@ -32,7 +32,9 @@ values and scales), one device-to-host copy and one synchronization, plus a
 partial-buffer allocation and a reduction launch for the split Q6_K path.
 The earlier baseline profile recorded 127,788 launches, 63,894 syncs,
 127,788 H2D copies, 63,894 D2H copies and 10.64 GB of allocations for the
-281/282-token profile task [measured, prior PT-0043 profile log].
+281/282-token profile task [measured, prior PT-0043 profile log; the
+pre-tuning source revision was not retained, so this row is historical
+context rather than a same-revision control].
 
 The fused Q6_K kernel removed the partial buffer and one launch per
 projection: 63,894 launches, 1.06 GB allocated and zero scratch, with the
@@ -62,7 +64,7 @@ remain recorded; the reverted code is not in the submitted tree.
 The combined-upload experiments reduced the H2D copy count but were slower
 than the two direct uploads, so the copy-count reduction is not a kept
 optimization [measured]. The fused kernel's launch and allocation reduction
-is real, but its decode rate is about 9% below split on this cell [measured];
+is real, but its decode rate is about 8% below split on this cell [measured];
 it remains available through `decode_kernel: "fused"` and is not selected by
 `auto` here.
 
@@ -91,11 +93,20 @@ runs the same path.
 | `auto` | 26.61, 26.25 | 26.43 tokens/s | 1295 ms |
 | `split` | 26.55, 26.44 | 26.50 tokens/s | 1301 ms |
 
-Against the 25.81 tokens/s split baseline, the kept change is about 2.5% at
-the same cell and configuration [measured]. The 61-token prefill is about
-47 tokens/s in the final rows, against about 45 tokens/s for the baseline
-rows [measured]. These are short served measurements, not sustained
-qualification runs.
+A final interleaved control alternated the `base` build and the kept build in
+one session, six rounds, and discarded each build's first cold request. The
+five warm samples per build are [measured]:
+
+| Build | Warm decode samples (tokens/s) | Warm mean decode | Warm prefill mean |
+| --- | --- | --- | --- |
+| base | 28.05, 27.74, 26.78, 26.89, 26.50 | 27.19 tokens/s | 1338 ms |
+| kept | 29.87, 27.91, 27.83, 27.18, 27.19 | 28.00 tokens/s | 1297 ms |
+
+The interleaved improvement is 3.0% at the same cell and configuration
+[measured]; the earlier non-interleaved confirmation was 25.81 to 26.53
+tokens/s, about 2.8%. The 61-token prefill is about 47 tokens/s in the final
+rows, against about 45 tokens/s for the baseline rows [measured]. These are
+short served measurements, not sustained qualification runs.
 
 Final 281-token profile [measured]:
 

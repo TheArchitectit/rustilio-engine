@@ -112,8 +112,9 @@ impl CudaCounters {
         result
     }
 
-    /// Every `alloc_zeros::<T>(n)`; `scratch` marks the per-call intermediate
-    /// storage and adds it to the two scratch figures as well.
+    /// Every device allocation, zeroed or written-before-read; `scratch`
+    /// marks the per-call intermediate storage and adds it to the two scratch
+    /// figures as well.
     pub(super) fn allocate(&self, slots: usize, elem: usize, scratch: bool) {
         let bytes = (slots as u64).saturating_mul(elem as u64);
         self.alloc_calls.fetch_add(1, Relaxed);

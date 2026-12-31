@@ -142,8 +142,8 @@ device qualification or product speed claim is made.
 2026-12-31: the served Q6_K path gained VRAM-resolved kernel tuning and
 explicit `decode_kernel`, `prefill_kernel` and `q6k_chunks` settings. On the
 3.61 GiB laptop cell, `auto` selects the split decode path; removing the
-output and partial-buffer zeroing memsets raised warm decode from 25.81 to
-26.53 tokens/s (about 2.6%) with 615 all-features tests passing. The fused
+output and partial-buffer zeroing memsets raised warm decode from 27.19 to
+28.00 tokens/s (about 3.0%) in an interleaved control with 615 all-features tests passing. The fused
 kernel reduced launches and allocations but was slower on this cell and stays
 available only by explicit choice. Evidence:
 [record](openspec/changes/product-accelerator/evidence/pt0043-laptop-performance.md).
@@ -388,7 +388,7 @@ It does not cover the full 10.47 GB pack, long context, sampling, other models o
 
 ## Latest alpha: v0.1.0-alpha.74
 
-Changed: Claim eligibility is independent of other work, and the served Q6_K path gains VRAM-resolved kernel tuning plus removal of per-projection zeroing memsets. The measured laptop decode improvement is about 2.6%, with the fused-kernel and transfer negative results recorded.
+Changed: Claim eligibility is independent of other work, and the served Q6_K path gains VRAM-resolved kernel tuning plus removal of per-projection zeroing memsets. The measured laptop decode improvement is about 3.0% in an interleaved control, with the fused-kernel and transfer negative results recorded.
 
 Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.74`; `cargo test --locked --all-features` passes 615 tests, Clippy passes with warnings denied, and the same-cell A/B is recorded in `openspec/changes/product-accelerator/evidence/pt0043-laptop-performance.md`.
 
