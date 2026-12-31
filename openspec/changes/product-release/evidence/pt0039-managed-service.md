@@ -42,7 +42,7 @@ tokens; decode was a fixed 256-token completion. The server's own
 | 16384 | Q8_0 | 44.72 | 36.78 | 31.62 | 24.71 |
 | 16384 | F16 | 44.89 | 34.73 | 26.54 | 23.80 |
 
-`Q4_0` is the fastest cache type on every row. The 32K and 16K rows were run
+`Q4_0` is the fastest cache type for decode and for the 222- and 822-token prefill rows; the 23-token prefill cell is effectively tied across types. The 32K and 16K rows were run
 in sequence, and the laptop's power cap and thermal state moved the later
 rows, so the small difference between those two context settings is not a
 context effect.

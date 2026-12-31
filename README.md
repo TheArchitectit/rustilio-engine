@@ -124,6 +124,14 @@ requires the HEAD note block to match the tagged one, and history is never
 rewritten; this dated line is the correction, demanded by the independent
 post-landing audit of the release commit (2026-12-30).
 
+2026-12-31: the managed user service (PT-0039) was installed on the laptop
+test cell and exercised across KV cache types and context settings. `Q4_0`
+was fastest for decode; sustained decode was about 26 tokens/s and prefill
+35–45 tokens/s, with no warm difference between 2K and 32K context. A larger
+prefill chunk was measured and reverted. Evidence:
+[record](openspec/changes/product-release/evidence/pt0039-managed-service.md).
+No product speed or fit claim, and no competitor engine was built or run.
+
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
 ## Model goals
