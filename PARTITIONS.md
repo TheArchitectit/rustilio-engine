@@ -43,7 +43,7 @@
 | PT-0039 | SL-0038 | The engine installs as a versioned binary with one managed service | accepted | integration-62 |  | 2026-12-31T08:07:09Z |  |
 | PT-0040 | SL-0039 | The engine is split into a base crate and three leaf crates with no behavior change | accepted | integration-62 |  | 2026-12-31T09:04:11Z |  |
 | PT-0041 | SL-0040 | Claims are short leases with a 24-hour stale threshold and an audited lead override | accepted | integration-62 |  | 2026-12-31T14:45:44Z |  |
-| PT-0042 | SL-0041 | Claim eligibility does not depend on other work | in_review | integration-62 |  | 2026-12-31T15:40:55Z |  |
+| PT-0042 | SL-0041 | Claim eligibility does not depend on other work | claimed | integration-62 |  | 2026-12-31T15:42:41Z |  |
 
 ## Active agent work sessions
 
