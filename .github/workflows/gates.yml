@@ -67,6 +67,13 @@ jobs:
       - name: Fetch the claim ref
         run: git fetch --quiet origin +refs/claims/ledger:refs/claims/ledger || true
 
+      # Every later step is a check run, and a check run is only evidence
+      # for a commit that exists on a remote. The triggering commit is on one
+      # by construction (this job was started by a push or a pull request), so
+      # this step proves that and refuses a checkout that drifted from it.
+      - name: pushed-before-checks
+        run: bash scripts/check-before-run.sh
+
       # Each job gets its own clean full upstream source clone outside the
       # engine tree. The configured URL is validated by rebuild.py against the
       # canonical upstream; no shared checkout or private host path is stored

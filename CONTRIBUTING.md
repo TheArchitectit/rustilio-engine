@@ -174,8 +174,18 @@ and a result measured on it cannot be reproduced at a named commit.
 `scripts/check-pushed.py` enforces the order. It refuses to let a check
 sequence start when the checkout has local changes, when a branch is ahead of
 its remote, or when the checked-out commit is on no remote branch.
-`scripts/check-local.sh` runs it first, and the rebuild wrapper already refuses
-a dirty tree, so a local-only change cannot reach the cargo gates.
+
+Three things run it:
+
+- `scripts/check-before-run.sh` is the one command to run by hand before any
+  check sequence, on a developer machine or a GPU host.
+- `scripts/check-local.sh` runs it first, before the release gate, the cargo
+  sequence or the suite.
+- `.github/workflows/gates.yml` runs it as its first check step, so a CI run
+  names the pushed commit it is evidence for.
+
+The rebuild wrapper also refuses a dirty tree, so a local-only change cannot
+reach the cargo gates by any of the three paths.
 
 A record that names a result names the commit it was measured at. A `NOT_RUN`
 row names its blocker and owner and is replaced only by a measured result.
