@@ -128,6 +128,19 @@ resolved independently and are never rewritten by kernel tuning [inspected:
 - `cargo clippy --locked --all-targets --all-features -- -D warnings`: PASS
   [measured].
 - `python3 -B tests/test_installer.py`: 7 passed [measured].
+- The wrapped cargo/fixture gate (`scripts/rebuild.py` around fmt, both test
+  suites, Clippy, release build, the three CPU fixtures, installer tests and
+  the partition check) passed at nvdriver
+  `55b12ff67ec5b8fb634518a992909ec87323b155`, Rust 1.101.0 [measured].
+- The AIGGP suite ran at nvdriver
+  `758e7e4fdd455eb0d37d3e756a79c1e64bdfaa22`: 23 OK, 7 FAIL, 2 NOT_RUN,
+  with `openspec validate --all --strict` 64/64 [measured]. The red rows are
+  the documented baseline debt (`semantic-scan`, `secret-scan`, `charset`,
+  `manifest-join`, `openspec-proof`, `completion-audit`) plus the
+  `openspec/INDEX.md` drift for the untouched `validator-conformance-corrections`
+  spec; the two NOT_RUN rows are `topology-hygiene` (no deny-list) and
+  `spec-state` (no published specs). No new gate row is introduced by this
+  partition [inspected: per-gate logs and `docs/qa/2026-12-30-aiggp-gates-debt.md`].
 - The per-projection H2D/D2H copies and synchronization remain. Removing
   them needs device-resident activation flow across projections and is the
   next optimization target.
