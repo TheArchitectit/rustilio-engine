@@ -29,7 +29,7 @@ task, and does not authorize a download, a run or a release.
 
 | Candidate | Publisher | Total / active | Routing | Context | Publisher GGUF sizes | License |
 | --- | --- | --- | --- | --- | --- | --- |
-| Bienenelfe-Mini | Aleph Alpha | 11.9B / 0.65B | 6 of 384 experts + 1 shared, 50 all-MoE layers | 262K | IQ3_XXS 5.37 GB, IQ4_XS 6.57 GB, Q4_K_M about 8 GB, Q6_K 10.8 GB | Apache 2.0 **with a research-only restriction in the model card — do not ship it in anything** |
+| Bienenelfe-Mini | Aleph Alpha | 11.9B / 0.65B | 6 of 384 experts + 1 shared, 50 all-MoE layers | 262K | IQ3_XXS 5.37 GB, IQ4_XS 6.57 GB, Q4_K_M about 8 GB, Q6_K 10.8 GB | Apache 2.0; the model card asks for research-only use and adds no licence condition |
 | MiniCPM5-15B-A2.5B | OpenBMB | 15B / 2.5B | 16 of 160 experts + 1 shared | 524K | Q4_K_M 9.12 GB, Q8_0 16 GB, BF16 30 GB | Apache 2.0 per the model card; any GGUF conversion needs its own identity and parity check (see the note below) |
 
 ### Bienenelfe-Mini (Aleph Alpha)
@@ -41,10 +41,10 @@ template is ChatML-style; vocabulary is 128K. On the publisher's own evals the
 Q4_K_M build loses 2.0 points and the IQ3_XXS build loses 13.4, so the cheaper
 quant is not free.
 
-**The license is the gating fact.** Apache 2.0 on the repository, but the model
-card restricts use to research. It must not be shipped in anything — not a
-release, not a bundle, not a redistributed weight. It can inform adapter work.
-It cannot be a shipped model.
+**The licence and the request are different facts.** The quantisations are
+Apache 2.0, and the model card says the publisher imposes no condition beyond
+that licence; it separately asks for research-only use. This project is
+research, and the model is not included in this repository or its releases.
 
 ### MiniCPM5-15B-A2.5B (OpenBMB)
 
@@ -77,7 +77,7 @@ registry process. Every row remains `NOT_RUN` until then.
 | Goal slice | Model | Registry | Graph class | Fit / size class | Entry dependency | Evidence gate |
 | --- | --- | --- | --- | --- | --- | --- |
 | M-small-1 | Qwen3.8 2B Q6_K | M-13 | first engine graph | 1.61 GB; current Phase 1 artifact | P5.1b engine gate passes | P1.2 CPU oracle, then P5.1b device parity |
-| M-small-2 | Bienenelfe-Mini (GGUF) | future | MoE 11.9B/0.65B, 50 all-MoE layers | 5.37-10.8 GB publisher quants | Phase 1 engine gate passes; identity, license and open-GGUF proof | Small-MoE graph + oracle; research-only, never ship |
+| M-small-2 | Bienenelfe-Mini (GGUF) | future | MoE 11.9B/0.65B, 50 all-MoE layers | 5.37-10.8 GB publisher quants | Phase 1 engine gate passes; identity, license and open-GGUF proof | Small-MoE graph + oracle; Apache 2.0, research use |
 | M-small-3 | MiniCPM5-15B-A2.5B (GGUF) | future | MoE 15B/2.5B, 16/160 + shared | 9.12 GB Q4_K_M publisher quant | Phase 1 engine gate passes; conversion identity and parity check | Small-MoE graph + oracle; optional DSpark draft check |
 | M-small-4 | LFM2.5-8B-A1B | future | MoE 8B/1B, 32 experts, 4 active | lower quants fit target cards per research note | owned open GGUF identity + engine gate | Small-MoE bring-up |
 | M-small-5 | Velvet2-12B-A2.7B | future | MoE 12.6B/2.7B, 2 dense + 28 MoE | small enough for bring-up per note | owned GGUF + llama.cpp/support verified | Small-MoE graph + oracle |
@@ -156,7 +156,7 @@ first — Qwen3.8 2B (M-13, serving), then MiniCPM5-15B-A2.5B (2.5B active,
 Q4_K_M 9.12 GB; routed experts verified on CPU under PT-0022), then
 Inkling-2-Mini. Qwen4-35B-A3B keeps the Phase 2 daily-primary jump: that
 order is goal-driven (the product target), not size-driven. Bienenelfe-Mini
-stays research-only and never ships. MiniCPM5's remaining gate before a
+is used for research under Apache 2.0 and is not redistributed here. MiniCPM5's remaining gate before a
 served graph is the publisher-GGUF identity and parity check; the named
 vehicle is the P6.2a second-graph release envelope (PT-0020), which the
 registry sequences after the P6.1 release candidate.

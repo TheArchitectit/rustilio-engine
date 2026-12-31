@@ -219,7 +219,7 @@ The engine SHALL expose opt-in profiling counters for device calls and bytes, an
 The engine SHALL run the open `bienenelfe1` GGUF layout through the same runtime contract as the dense graph and SHALL refuse a file whose architecture or pinned counts differ from that layout before any tensor is read.
 The layout has mixed quantization types in one layer, 384 routed experts with 6 used per token plus 1 shared, an unnormalized router, a 513-token sliding window on four of every five layers, and a second post-FFN normalization.
 #### Scenario: Pinned layout is recognized
-- **WHEN** the pinned research-only file is opened by size and digest
+- **WHEN** the pinned file is opened by size and digest
 - **THEN** the adapter binds its architecture, layer, head, window and expert counts and every later read is checked against them
 
 #### Scenario: Mixed types inside one layer

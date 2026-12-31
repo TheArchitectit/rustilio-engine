@@ -277,8 +277,7 @@ The pinned serde_json SHALL be at least 1.0.157 and the pinned tiny_http at leas
 
 ### Requirement: Model licence records name the licence and the use decision
 <!-- id: product-evidence-21 -->
-A model record SHALL name the licence its files actually carry, distinguish a licence condition from a publisher request, and state the use this project makes of the model.
-The Bienenelfe-Mini quantisations carry Apache 2.0. The publisher states that it imposes no condition beyond that licence and separately asks for research-only use. This project is research, so the use is within that request; no production use is claimed.
+A model record SHALL name the licence its files carry, keep a publisher's request distinct from a licence condition, and state the use this project makes of the model.
 #### Scenario: The licence is named from the file
 - **WHEN** the model record is read
 - **THEN** it names Apache 2.0 from the licence file, not a licence the file does not carry
@@ -289,7 +288,7 @@ The Bienenelfe-Mini quantisations carry Apache 2.0. The publisher states that it
 
 #### Scenario: The project's use is recorded
 - **WHEN** the record states how the model is used here
-- **THEN** it says the project is research and makes no production or shipping claim
+- **THEN** it says this project is research, so the use is within that request, that the model is not included in the repository or its releases, and that no production claim is made
 
 #### Closure
 
