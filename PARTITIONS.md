@@ -42,7 +42,7 @@
 | PT-0038 | SL-0037 | Model licence records name the licence and the use decision | accepted | integration-62 |  | 2026-12-31T08:19:48Z |  |
 | PT-0039 | SL-0038 | The engine installs as a versioned binary with one managed service | accepted | integration-62 |  | 2026-12-31T08:07:09Z |  |
 | PT-0040 | SL-0039 | The engine is split into a base crate and three leaf crates with no behavior change | accepted | integration-62 |  | 2026-12-31T09:04:11Z |  |
-| PT-0041 | SL-0040 | Claims are short leases with a 24-hour stale threshold and an audited lead override | claimed | integration-62 |  | 2026-12-31T14:04:08Z |  |
+| PT-0041 | SL-0040 | Claims are short leases with a 24-hour stale threshold and an audited lead override | in_review | integration-62 |  | 2026-12-31T14:07:11Z |  |
 
 ## Active agent work sessions
 
