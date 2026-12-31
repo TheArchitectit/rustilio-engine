@@ -76,9 +76,11 @@ class PartitionTest(unittest.TestCase):
         for name, rows in (("task-map", tasks), ("requirement-tasks", bindings)):
             (sl / (name + ".jsonl")).write_text("".join(json.dumps(r) + "\n" for r in rows))
         (t / "a/note.md").write_text(
-            "PASS\n\nTests executed:\n- tests/fixture_protocol.py\n")
+            "PASS\n\nTests executed:\n- tests/fixture_protocol.py\n"
+            "\nGPU tests executed:\n- tests/fixture_gpu.py::gpu_fixture\n")
         (t / "a/tests").mkdir()
         (t / "a/tests/fixture_protocol.py").write_text("def test_fixture():\n    pass\n")
+        (t / "a/tests/fixture_gpu.py").write_text("def gpu_fixture():\n    pass\n")
         scripts = t / "a/scripts"
         scripts.mkdir()
         for name in ("slice_ledger.py", "slice_partitions.py", "slice_bridge.py",

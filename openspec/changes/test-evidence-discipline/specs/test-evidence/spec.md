@@ -9,18 +9,22 @@ refusals live in the scenarios, not in the requirement paragraph. -->
 ### Requirement: Accepted behavior names the tests executed at the accepted commit
 <!-- id: test-evidence-discipline-01 -->
 
-No behavior SHALL be claimed, accepted or released without named tests that were executed and pass at the exact commit. The record SHALL carry a `Tests executed:` section, and every entry SHALL be a repository test file (`tests/x.py`, `tests/x.rs`) or a selector (`tests/x.rs::module::test`), each present in the tree at that commit.
+No behavior SHALL be claimed, accepted or released without named tests executed and passing at the exact commit, on the check path and on a GPU. The record SHALL carry `Tests executed:` and `GPU tests executed:` sections, and every entry SHALL be a test file, a `path::selector`, or a tracked GPU runner or result present in the tree at that commit.
 
-#### Scenario: a record that names executed tests is accepted
-- **WHEN** an acceptance record carries a `Tests executed:` section naming a test file and a selector that exist in the accepted tree
-- **THEN** the acceptance gate proceeds and the named targets are the executed evidence at that commit
+#### Scenario: a record that names both legs is accepted
+- **WHEN** an acceptance record carries a `Tests executed:` entry and a `GPU tests executed:` entry that both exist in the accepted tree
+- **THEN** the acceptance gate proceeds and those names are the executed evidence at that commit
 
 #### Scenario: a record with no such section is refused
 - **WHEN** an acceptance record carries no `Tests executed:` section, or an empty one
 - **THEN** the acceptance is refused with a message naming the missing section and no acceptance event is written
 
+#### Scenario: a check-path leg alone is refused
+- **WHEN** a record names executed tests but no `GPU tests executed:` entry
+- **THEN** the acceptance is refused: the partition is unaccepted, not accepted with a pending note
+
 #### Scenario: a name that is not in the tree is refused
-- **WHEN** a record names a test file or selector that does not exist at the accepted commit
+- **WHEN** a record names a test file, selector, GPU runner or GPU result that does not exist at the accepted commit
 - **THEN** the acceptance is refused with a message naming the absent target and the commit
 
 #### Scenario: a selector absent from its file is refused
@@ -33,41 +37,58 @@ No behavior SHALL be claimed, accepted or released without named tests that were
 Behavior that was not executed SHALL be unclaimable and SHALL be recorded as an open finding with a named owner and resolution criteria. A footnote, a plan, a code read or the phrase deliberately not tested SHALL NOT stand in for a result. Each row SHALL carry the label it was observed under — [measured], [inspected], [inferred] or [unverified] — with its command and revision.
 
 #### Scenario: an unexecuted gap becomes an owned finding
-- **WHEN** a behavior cannot be claimed because it has not executed in the default check path
+- **WHEN** a behavior cannot be claimed because it has not executed in the check path or on a GPU
 - **THEN** an open finding names the gap, its owner, its resolution criteria, its label and the command or revision it rests on
 
 #### Scenario: prose is not a substitute for a result
-- **WHEN** a record describes a behavior as deliberately untested, planned or obviously working without an executed test or an owned finding
+- **WHEN** a record describes a behavior as GPU behavior pending, deliberately untested, planned or obviously working without an executed test or an owned finding
 - **THEN** that behavior is unclaimable and the record is incomplete
 
 #### Scenario: a resolved row states what was measured
 - **WHEN** an owner closes a finding
-- **THEN** the row names the executed test and the revision that closed it, and no earlier row is edited
+- **THEN** the row names the executed test, the leg it ran on and the revision that closed it, and no earlier row is edited
 
-### Requirement: The rule authorizes no device, driver or model action
+### Requirement: The rule authorizes supervised GPU tests and nothing more
 <!-- id: test-evidence-discipline-03 -->
 
-This rule SHALL forbid claiming untested behavior and SHALL NOT require, authorize or imply a device, driver, model, network or runner action. A behavior that cannot execute in the default check path SHALL stay unclaimed with its owner and blocker, never waived, and no CPU product path, serving mode or fallback SHALL be added to make it testable.
+This rule SHALL authorize supervised GPU test execution only. It SHALL NOT authorize a driver install, a module load, a reset, a reboot, a power cycle, a qualification run, a model download or network access, and SHALL NOT imply that a claimed behavior is qualified on hardware that was not run.
 
-#### Scenario: an untestable row stays unclaimed
-- **WHEN** a behavior needs a device, driver or model run that the existing holds forbid
-- **THEN** the behavior is recorded as untested with an owner and blocker, and no claim, qualification or support statement is made
+#### Scenario: a qualification is not implied
+- **WHEN** a record names a passing GPU test at a commit
+- **THEN** it supports that test at that commit and claims no qualification, support statement or P5 row
 
-#### Scenario: no waiver and no fallback
-- **WHEN** a change would exempt a behavior from the rule or add a fallback path so it can run on the test phase
-- **THEN** the change is refused, because the rule adds no authority and no product backend
+#### Scenario: no hardware state change
+- **WHEN** evidence would need a driver install, module load, reset, reboot or power cycle to run
+- **THEN** it is not obtained by an agent, and the behavior stays unclaimed with an owner and blocker
 
-### Requirement: Acceptance fails closed on the named tests
+### Requirement: GPU-executed evidence is the second mandatory leg
 <!-- id: test-evidence-discipline-04 -->
 
-The partition gate SHALL refuse a new acceptance whose evidence record names no executed test or names a target absent from the accepted commit, and SHALL report an accepted partition without such names as a gate finding. Enforcement SHALL bind the records made after this rule lands and SHALL NOT red a partition accepted before it. No skip, waive, retry or bypass switch SHALL exist.
+An acceptance SHALL name GPU-executed tests at the same commit, run on a GPU on bare metal under the tracked GPU test procedure. A tooling change with no GPU surface SHALL satisfy the leg with the standing GPU battery result at that SHA. A partition missing either leg SHALL be unaccepted, never accepted with a pending note.
+
+#### Scenario: a tooling change cites the standing battery
+- **WHEN** an accepted change touches no GPU surface
+- **THEN** its `GPU tests executed:` entry names the standing GPU battery result or runner at that commit, and the entry resolves there
+
+#### Scenario: a GPU result for another commit is refused
+- **WHEN** a GPU entry names a recorded result that carries a different commit
+- **THEN** the acceptance is refused, because the leg is evidence for that SHA and no other
+
+#### Scenario: the GPU battery runs with the change applied
+- **WHEN** the tracked GPU test procedure runs the battery on the platform with this change applied
+- **THEN** its result at that commit is the leg, and no device state is changed to obtain it
+
+### Requirement: Acceptance fails closed on the named tests
+<!-- id: test-evidence-discipline-05 -->
+
+The partition gate SHALL refuse a new acceptance whose record misses a leg or names a target absent from the accepted commit, and SHALL report an accepted partition missing a leg as a gate finding. Enforcement SHALL bind the records made after this rule lands and SHALL NOT red a partition accepted before it. No skip, waive, retry or bypass switch SHALL exist.
 
 #### Scenario: a new acceptance without named tests is refused
-- **WHEN** a reviewer accepts a partition after the rule landed with evidence naming no executed test
+- **WHEN** a reviewer accepts a partition after the rule landed with evidence missing either leg
 - **THEN** the gate exits nonzero with a message naming the partition and the missing section, and writes no acceptance event
 
 #### Scenario: the check reports an accepted partition without names
-- **WHEN** the claim-ledger check replays a partition accepted after the rule landed whose record names no test
+- **WHEN** the claim-ledger check replays a partition accepted after the rule landed whose record misses a leg
 - **THEN** the check prints a `[claim-ledger]` finding naming the partition and reports FAIL
 
 #### Scenario: an earlier acceptance is not reddened
@@ -75,11 +96,11 @@ The partition gate SHALL refuse a new acceptance whose evidence record names no 
 - **THEN** the check reports no test-evidence finding for it, because the rule never reds accepted history
 
 #### Scenario: removing the enforcement reddens its own test
-- **WHEN** the enforcement call is removed from the gate
-- **THEN** the named refusal test fails, because it asserts the exact gate behaviour rather than a proxy
+- **WHEN** the enforcement call or its GPU leg is removed from the gate
+- **THEN** the corresponding named refusal test fails, because it asserts the exact gate behaviour rather than a proxy
 
 #### Scenario: there is no bypass switch
-- **WHEN** the gate is invoked with any flag or environment variable meant to skip the test-evidence check
+- **WHEN** the gate is invoked with any flag or environment variable meant to skip a leg
 - **THEN** the flag does not exist and the check still runs
 
 Rows in this change's [traceability](../traceability.md) carry the state, the

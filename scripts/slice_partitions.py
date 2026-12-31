@@ -64,15 +64,22 @@ Refused = ledger.Refused
 VERSION = "claim-ledger/v1"
 ID = re.compile(r"^PT-\d{4}$")
 
-# spec: test-evidence-discipline-01, test-evidence-discipline-04
+# spec: test-evidence-discipline-01, test-evidence-discipline-04, test-evidence-discipline-05
 # Every record accepted at or after this instant names the tests executed at the
-# accepted commit. The boundary is a recorded instant, never a re-reading of
-# history, so an acceptance made before the rule landed is grandfathered and is
-# never reddened by it. There is no skip, waive or bypass switch.
+# accepted commit, on the check path and on the GPU. The boundary is a recorded
+# instant, never a re-reading of history, so an acceptance made before the rule
+# landed is grandfathered and is never reddened by it. There is no skip, waive or
+# bypass switch.
 EVIDENCE_RULE_FROM = "2027-01-01T00:00:00Z"
 EVIDENCE_SECTION = "tests executed"
+GPU_SECTION = "gpu tests executed"
 TEST_ENTRY = re.compile(r"^(?P<path>[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:py|rs))"
                         r"(?:::(?P<selector>[A-Za-z0-9_:.]+))?$")
+# A GPU entry is a runner target with its selector, or a recorded battery result
+# whose text carries the accepted commit.
+GPU_ENTRY = re.compile(r"^(?P<path>[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:py|rs|sh|md|json|txt))"
+                       r"(?:::(?P<selector>[A-Za-z0-9_:.-]+))?$")
+GPU_RUNNERS = (".py", ".rs", ".sh")
 
 
 def valid_id(value):
@@ -81,8 +88,8 @@ def valid_id(value):
     return value
 
 
-def evidence_entries(text):
-    """The entries under a record's 'Tests executed:' section, in order.
+def evidence_entries(text, section=EVIDENCE_SECTION):
+    """The entries under a record's named section, in order.
 
     The section ends at the next heading, or at the first blank line after an
     entry, so prose and pass counts below it are never read as a test name.
@@ -90,7 +97,7 @@ def evidence_entries(text):
     entries, inside = [], False
     for raw in text.splitlines():
         line = raw.strip()
-        if line.lstrip("#").strip().strip("*").strip().rstrip(":").strip().lower() == EVIDENCE_SECTION:
+        if line.lstrip("#").strip().strip("*").strip().rstrip(":").strip().lower() == section:
             inside = True
             continue
         if not inside:
@@ -105,26 +112,33 @@ def evidence_entries(text):
     return entries
 
 
-def evidence_error(commit, paths):
+def evidence_error(commit, paths, gpu=False):
     """None when the records name executed tests present at commit, else why.
 
-    A name resolves when its file exists at the commit and, for a
-    `path::selector` entry, the selector's leaf text appears in that file.
+    A check-path name resolves when its file exists at the commit and, for a
+    `path::selector` entry, the selector's leaf text appears in that file. A GPU
+    name resolves the same way against a runner target, or as a recorded result
+    that carries the accepted commit for a change with no GPU surface.
     """
+    section = GPU_SECTION if gpu else EVIDENCE_SECTION
+    kind = "GPU-executed test" if gpu else "executed test"
     entries = []
     for path in paths:
         blob = ledger.git("show", "%s:%s" % (commit, path), ok=False)
         if blob.returncode:
             continue
-        entries.append((path, evidence_entries(blob.stdout)))
+        entries.append((path, evidence_entries(blob.stdout, section)))
     if not any(found for _, found in entries):
-        return ("no executed tests are named at %s: record a 'Tests executed:' section "
-                "naming each test file or path::selector that ran" % commit[:8])
+        return ("no %ss are named at %s: record a '%s' section naming each %s that ran"
+                % (kind, commit[:8],
+                   "GPU tests executed:" if gpu else "Tests executed:", kind))
     for path, found in entries:
         for entry in found:
-            match = TEST_ENTRY.match(entry)
+            match = (GPU_ENTRY if gpu else TEST_ENTRY).match(entry)
             if not match:
-                return "%s names %r, which is not a test file or path::selector" % (path, entry)
+                return ("%s names %r, which is not a %s target"
+                        % (path, entry, "GPU runner or recorded result" if gpu else
+                           "test file or path::selector"))
             target, selector = match.group("path"), match.group("selector")
             source = ledger.git("show", "%s:%s" % (commit, target), ok=False)
             if source.returncode:
@@ -132,11 +146,15 @@ def evidence_error(commit, paths):
             if selector and selector.rsplit(".", 1)[-1] not in source.stdout:
                 return ("%s names %s::%s, and %s holds no such name at %s"
                         % (path, target, selector, target, commit[:8]))
+            if gpu and not selector and not target.endswith(GPU_RUNNERS) and \
+                    commit[:12] not in source.stdout:
+                return ("%s names %s, and that record carries no result for %s"
+                        % (path, target, commit[:12]))
     return None
 
 
 def evidence_findings(store):
-    """Accepted partitions, from the rule onward, whose record names no test."""
+    """Accepted partitions, from the rule onward, whose record misses a leg."""
     store.led.fetch()
     reg, parts, _ = store.meta()
     tip = store.led.tip()
@@ -150,9 +168,12 @@ def evidence_findings(store):
             continue
         if (state["last"] or "") < EVIDENCE_RULE_FROM:
             continue
-        error = evidence_error(state["commit"], [state["note"]] + state["evidence"])
-        if error:
-            findings.append("%s: %s (test-evidence-discipline-04)" % (pt, error))
+        records = [state["note"]] + state["evidence"]
+        for gpu in (False, True):
+            error = evidence_error(state["commit"], records, gpu=gpu)
+            if error:
+                findings.append("%s: %s (test-evidence-discipline-%s)"
+                                % (pt, error, "05" if gpu else "04"))
     return findings
 
 
@@ -275,9 +296,10 @@ def change(store, args, type_):
                 for path in [extra.get("note")] + st["evidence"]:
                     if not path or ledger.git("cat-file", "-e", "%s:%s" % (sha, path), ok=False).returncode:
                         raise Refused(1, "%s does not exist at %s" % (path, sha[:8]))
-                error = evidence_error(sha, [extra.get("note")] + st["evidence"])
-                if error:
-                    raise Refused(1, "%s is unclaimable: %s" % (pt, error))
+                for gpu in (False, True):
+                    error = evidence_error(sha, [extra.get("note")] + st["evidence"], gpu=gpu)
+                    if error:
+                        raise Refused(1, "%s is unclaimable: %s" % (pt, error))
             error = session_rules.completion_error(st, sha)
             if error:
                 raise Refused(1, error)
