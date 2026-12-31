@@ -29,7 +29,7 @@ the tree stayed clean and the result is attributable to the recorded revision
 
 ## Invocations
 
-Both runs, from a clean checkout, as one wrapped rebuild:
+The two lane runs, from a clean checkout, as one wrapped rebuild:
 
 ```sh
 NVDRIVER_SOURCE=<this session's own clean full nvdriver clone> \
@@ -64,6 +64,11 @@ mismatch, so the rows below belong to exactly that source identity.
 
 | Row | 173c307 | 893366c | 2c3c4fa |
 | --- | --- | --- | --- |
+| `readiness.device-node` | PASS | PASS | PASS |
+| `readiness.watchdog` | PASS | PASS | PASS |
+| `readiness.model-server-ports` | PASS | PASS | PASS |
+| `readiness.clean-tree` | PASS | PASS | PASS |
+| `readiness.page-cache` | NOT_RUN | NOT_RUN | NOT_RUN |
 | `build.cuda-binary` (the binary builds with `--features cuda`) | PASS | PASS | PASS |
 | `fixtures.cuda.bigram` | PASS | PASS | PASS |
 | `fixtures.cuda.residual` | PASS | PASS | PASS |
@@ -87,6 +92,9 @@ contract rather than a blanket failure.
 All rows are `measured` on the device the battery selected, except
 `rows.residency-format` and `rows.request-id-join`, which are a **row-format**
 check in the CUDA build and dispatch no device work (stated below, not upgraded).
+The four PASS readiness rows are the block the battery writes before the build,
+and `readiness.page-cache` is the fifth, `NOT_RUN` in the table and in the
+NOT_RUN list below.
 
 The three integer fixtures, executed through the invocation the acceptance
 finding names and compared with the CPU oracle's payload [measured]:

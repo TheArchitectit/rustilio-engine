@@ -66,14 +66,31 @@ bias the result. The row is recorded rather than skipped.
 
 Every row below is a named invocation. `gpu-0` is the only visible device.
 
+The battery builds the engine once and then runs that binary, so that every
+executed row runs the same executable at the same revision:
+
+```sh
+cargo build --locked --features cuda --bin rustilio-engine
+BIN="${CARGO_TARGET_DIR:-target}/debug/rustilio-engine"
+```
+
+`cargo run --locked --features cuda -- <args>` is the equivalent one-shot form of
+the same invocation; it builds and runs the same binary with the same arguments.
+The subcommands and arguments below are written with `$BIN` because that is what
+the battery executes, and an executor who substitutes `cargo run … --` for
+`$BIN` runs the rows the acceptance finding names.
+
 1. **CLI fixture parity, three integer fixtures.** The invocation the acceptance
    finding names, executed and compared against the CPU oracle's payload:
 
    ```sh
-   cargo run --locked --features cuda -- run cuda bigram
-   cargo run --locked --features cuda -- run cuda residual
-   cargo run --locked --features cuda -- run cuda contextual
+   "$BIN" run cuda bigram
+   "$BIN" run cuda residual
+   "$BIN" run cuda contextual
    ```
+
+   One-shot equivalent: `cargo run --locked --features cuda -- run cuda bigram`
+   (and the same for `residual` and `contextual`).
 
    Pass: for each fixture the CUDA payload (`model=… tokens=[…] stop=…`) equals
    the `run cpu` payload exactly. The fixture set is the three integer fixtures,
@@ -82,8 +99,10 @@ Every row below is a named invocation. `gpu-0` is the only visible device.
 2. **The stock fixture gate.** One command, one parity line:
 
    ```sh
-   cargo run --locked --features cuda -- check-cuda 0
+   "$BIN" check-cuda 0
    ```
+
+   One-shot equivalent: `cargo run --locked --features cuda -- check-cuda 0`.
 
    Pass: the final line is exactly `CUDA parity PASS (atol=0.00001, rtol=0.00001)`
    and the run exits 0. The gate compares every prepared fixture's logits and
