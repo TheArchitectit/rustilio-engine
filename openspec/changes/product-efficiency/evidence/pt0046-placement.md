@@ -22,7 +22,11 @@ device budget on hardware.
   `retainable_weights` is every Q6_K tensor of base blocks `0..24` plus the tied
   head, and `device_placement(index, retains_packed_q6k, budget)` fills it.
   `device_weights_bytes` is now the sum of the same list, so the aggregate
-  figure and the placement cannot disagree.
+  figure and the placement cannot disagree. A backend that cannot retain packed
+  Q6_K keeps no weight row, so its derivation uses a zero device budget and
+  places every retainable tensor on the RAM tier: the run streams the artifact
+  instead of handing the loader an empty set that fails each projection as
+  "not placed by the declared set".
 - The device budget is declared, not assumed: `RUSTILIO_DEVICE_WEIGHTS_BYTES`
   (in bytes) bounds the device set, and an absent override derives the set
   without a weight ceiling. A malformed figure is refused, never read as
@@ -48,49 +52,91 @@ device budget on hardware.
 
 ## Correctness (measured)
 
-- `cargo test --locked`: 368 passed, 0 failed, 1 ignored (the live-lane row).
-- `cargo test --locked --all-features`: 631 passed, 0 failed, 138 ignored (live
-  lane, device and artifact rows).
+Reported per command, because the placement tests are `#![cfg(feature =
+"gguf")]` integration tests and the plain command runs none of them:
+
+- `cargo test --locked`: 368 passed, 0 failed, 1 ignored (the live-lane row);
+  0 of the placement tests run here.
+- `cargo test --locked --all-features`: 634 passed, 0 failed, 138 ignored (live
+  lane, device and artifact rows); this is the command that runs
+  `tests/placement_streaming.rs` (7 tests) and `tests/placement_plan_bytes.rs`
+  (5 tests).
 - `cargo clippy --locked --all-targets --all-features -- -D warnings`: PASS.
 - `cargo fmt --all -- --check`: PASS.
-- `tests/placement_streaming.rs` (new, 4 tests):
-  - `streamed_rows_equal_the_all_device_path_exactly`: one synthetic packed
-    `qwen35` gated-delta layer with real bodies, prepared twice under a
-    retaining backend — once with every Q6_K matrix on the device and once with
-    the widest matrix streamed — produces bit-identical rows for four
-    positions, over non-zero state.
-  - `streamed_reads_are_counted_and_the_plan_reports_the_admitted_set`: the
-    streamed run reads at least one extra pass of the streamed matrix
-    (10,321,920 B) from the tiered source than the all-device run, the reads
-    miss the RAM tier, no streamed table is promoted whole, and the plan and set
-    lines report the admitted set (`device_tensors=2`, the admitted byte sum).
-  - `a_device_budget_admits_the_widest_tensors_and_streams_the_rest`: a budget
-    holding only the widest tensor admits exactly it; a budget below every
-    tensor streams all of them; the unbudgeted fill admits the whole retainable
-    list; an MTP name the set does not place answers `None` and is refused by
-    name.
-  - `a_budget_overrun_and_an_unplaced_tensor_are_refused_by_name`: a declaration
-    wider than its budget is refused as `OverBudget` naming the `gpu` tier and
-    the widest tensor, the same declaration inside the budget is accepted, and a
-    prepared mixer refuses a tensor the set does not place by name.
-- `tests/placement_plan_bytes.rs`: the pinned-table case now asserts the
-  placement's admitted set (`gpu_bytes = 1 543 234 560` unbudgeted, the same
-  aggregate as before) and a 512 MiB budget case that admits a widest-first
-  prefix and streams the rest; the F32/MTP names are asserted outside the set.
-  The segment refusal cases are unchanged.
+
+`tests/placement_streaming.rs` (7 tests, `--all-features`):
+
+- `the_smallest_retainable_tensors_stream_with_bit_identical_rows`: the fixture
+  stores `ssm_alpha`/`ssm_beta` as Q6_K, as the shipped graph requires, and the
+  placement varies only their tier (the other three Q6_K matrices stay on the
+  device). Both are 26,880 B each and are the smallest retainable tensors, so
+  this is the placement a binding budget produces first. Four positions over
+  non-zero state produce rows equal bit for bit to the all-device arm.
+- `streamed_rows_equal_the_all_device_path_exactly`: the same synthetic layer
+  with the widest matrix streamed; the streamed row equals the all-device row
+  for four positions over non-zero state.
+- `a_streamed_tensor_that_would_change_rows_is_refused_by_name`: a backend that
+  keeps packed Q6_K but has no streaming Q6_K x Q8_K kernel serves the
+  all-device set, and the same backend refuses a set that streams a Q6_K tensor,
+  naming the tensor and the row change. This is the safety net: a streamed path
+  that cannot match the retained path is refused, never silently different.
+- `a_backend_that_retains_nothing_places_every_tensor_on_the_host_tier`: the
+  derivation for a non-retaining backend places every retainable tensor on RAM
+  (`device_tensors=0`, `streamed_bytes` equal to the whole retainable set) and
+  the CPU reference backend prepares and steps the model under it, so the lane
+  streams the file instead of failing every projection as "not placed by the
+  declared set".
+- `streamed_reads_are_counted_and_the_plan_reports_the_admitted_set`: the
+  streamed run reads at least one extra pass of the streamed matrix
+  (10,321,920 B) from the tiered source than the all-device run, the reads miss
+  the RAM tier, the resident figure stays at most a thousandth of the streamed
+  table while more than a full pass of it was served, and the plan and set lines
+  report the admitted set (`device_tensors=4`, the admitted byte sum).
+- `a_device_budget_admits_the_widest_tensors_and_streams_the_rest`: a budget
+  holding only the widest tensor admits exactly it; a budget below every tensor
+  streams all of them; the unbudgeted fill admits the whole retainable list; an
+  MTP name the set does not place answers `None` and is refused by name.
+- `a_budget_overrun_and_an_unplaced_tensor_are_refused_by_name`: a declaration
+  wider than its budget is refused as `OverBudget` naming the `gpu` tier and the
+  widest tensor, the same declaration inside the budget is accepted, and a
+  prepared mixer refuses a tensor the set does not place by name.
+
+`tests/placement_plan_bytes.rs` (5 tests, `--all-features`): the pinned-table
+case asserts the placement's admitted set (`gpu_bytes = 1 543 234 560`
+unbudgeted, the same aggregate as before), that a non-retaining backend places
+the whole retainable set on RAM with zero device bytes, and a 512 MiB budget
+case that admits a widest-first prefix and streams the rest; the F32/MTP names
+are asserted outside the set. The segment refusal cases are unchanged.
+
+## Streaming arithmetic (measured)
+
+- The streamed arm and the retained arm run the same kernel for a packed Q6_K
+  weight tile: `ProjectionWeights::FileBacked` reads packed rows and calls
+  `Backend::matvec_q6k_q8k`, and `ProjectionWeights::Packed` reduces the
+  retained rows through the backend's prepared handle, which is the same
+  `matvec_q6k_q8k` kernel (`gguf.rs`, the kernel quantizes the activation block
+  internally). The earlier per-suffix `q8_activations` flag selected the kernel
+  by tier — F32 decode for a streamed `ssm_alpha`/`ssm_beta`, Q6_K x Q8_K for a
+  retained one — and is removed, so the tier no longer selects the arithmetic
+  for any tensor. The F32 decode path remains only for a genuinely F32 weight,
+  which no placement can put on the device and which therefore streams in both
+  arms [measured: the two new row-parity tests above, `--all-features`].
+- A backend that keeps packed Q6_K but cannot stream it under that kernel makes
+  the placement refuse the tensor by name at prepare time, before the first
+  weight byte, instead of substituting an F32 decode.
+
+## Review outcome
+
+The independent review of `0e20430` recorded FAIL on the placement defect above
+(`reviews/pt0046-placement.md`). The blocking finding is fixed in the commit
+that carries this record: the two arms now share one kernel, the fixture stores
+the two recurrent projections Q6_K so the parity test exercises the case, the
+safety-net refusal is named and tested, the non-retaining placement is all-RAM,
+and the vacuous promotion assertion is replaced by a resident-bytes-versus-table
+comparison.
 
 ## Negative and remaining results
 
-- The recurrent `ssm_alpha`/`ssm_beta` projections keep `q8_activations = false`
-  (llama.cpp raises them to F32), so a streamed copy of one of them computes
-  through the FP32 decode path while a retained copy computes Q6_K x Q8_K. The
-  two are therefore not bit-identical: a budget that streams those two changes
-  their rows relative to the all-device path [inspected:
-  `src/packed_operators.rs`, the `q8_activations` predicate and the two arms of
-  `apply`]. The parity test therefore keeps them streamed in both arms and
-  exercises parity on the Q8_K-eligible matrices. The fix — one activation
-  precision for both arms, or keeping those two tensors device-side by rule —
-  is not made here and needs its own row and owner.
 - The tied head's rows are not compared under the two placements in this
   record: the vocabulary matrix is 417,177,600 B and no synthetic artifact of
   that size is built in a unit test. Only its placement decision is covered.

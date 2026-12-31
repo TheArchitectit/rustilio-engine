@@ -184,8 +184,13 @@ No device, model or driver work is authorized by a claim.
 device set is declared before the backend exists, filled widest first to the
 `RUSTILIO_DEVICE_WEIGHTS_BYTES` budget, and every tensor outside it streams
 through the RAM/SSD source; the printed plan restates the admitted device bytes
-and the set beside it. On a synthetic packed layer the streamed rows are exactly
-the all-device rows and the streamed matrix is attributed to the tier counters.
+and the set beside it. A streamed tensor runs the same kernel a retained copy
+runs, so the tier never selects the arithmetic: on a synthetic packed layer the
+streamed rows are bit-identical to the all-device rows for every tensor,
+including the recurrent `ssm_alpha`/`ssm_beta` pair, and the streamed matrix is
+attributed to the tier counters. A backend that keeps packed Q6_K but cannot
+stream it under that kernel refuses the tensor by name instead of changing its
+rows, and one that retains nothing places every tensor on the host tier.
 Evidence:
 [record](openspec/changes/product-efficiency/evidence/pt0046-placement.md).
 No device-budget or device-memory measurement is claimed.

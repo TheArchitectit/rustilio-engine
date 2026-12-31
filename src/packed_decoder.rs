@@ -381,18 +381,24 @@ pub fn retainable_weights(index: &Index) -> Vec<(&str, u64)> {
 }
 
 /// The placement the prepared graph loads under: the retainable set filled to
-/// `budget_bytes` widest first, or nothing at all where the backend cannot
-/// retain packed Q6_K. Derived from the index alone, before any weight byte is
-/// read, so the printed plan and the loader read one declaration.
+/// `budget_bytes` widest first. A backend that cannot retain packed Q6_K keeps
+/// no weight row, so its device budget is zero and every retainable tensor is
+/// placed on the RAM tier: the run streams the whole artifact through the
+/// indexed source instead of failing each projection with "not placed by the
+/// declared set", which would name the wrong cause. Derived from the index
+/// alone, before any weight byte is read, so the printed plan and the loader
+/// read one declaration.
 pub fn device_placement(
     index: &Index,
     retains_packed_q6k: bool,
     budget_bytes: Option<u64>,
 ) -> PlacementSet {
-    if !retains_packed_q6k {
-        return PlacementSet::empty();
-    }
-    PlacementSet::admit_within(&retainable_weights(index), budget_bytes.unwrap_or(u64::MAX))
+    let budget = match (retains_packed_q6k, budget_bytes) {
+        (false, _) => 0,
+        (true, Some(bytes)) => bytes,
+        (true, None) => u64::MAX,
+    };
+    PlacementSet::admit_within(&retainable_weights(index), budget)
 }
 
 impl<'index, 'backend> PreparedBaseDecoder<'index, 'backend> {

@@ -27,6 +27,10 @@ const CONV_WIDTH: u64 = 6144;
 const VALUE_HEADS: u64 = 16;
 const VALUE_WIDTH: u64 = 2048;
 
+// ---------------------------------------------------------------------------
+// Backends
+// ---------------------------------------------------------------------------
+
 /// A backend that retains the packed Q6_K matrix at preparation and reduces
 /// against it with the same kernel the streamed path uses, so the two arms
 /// differ only in where the rows were read from.
@@ -65,6 +69,34 @@ impl Backend for RetainingCpu {
         input: &[f32],
     ) -> Result<Vec<f32>> {
         rustilio_engine::gguf::matvec_q6k_q8k(rows, cols, packed, input)
+    }
+
+    fn prepares_packed_q6k(&self) -> bool {
+        true
+    }
+
+    fn prepare_packed<'a>(
+        &'a self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+    ) -> Result<Option<Box<dyn PreparedMatvec + 'a>>> {
+        Ok(Some(Box::new(Retained {
+            rows,
+            cols,
+            packed: packed.to_vec(),
+        })))
+    }
+}
+
+/// A backend that keeps the packed Q6_K rows on the device but has no streaming
+/// Q6_K x Q8_K kernel: a streamed copy of a Q6_K tensor would decode to F32 and
+/// change its rows, so the loader must refuse that tensor by name.
+struct RetainsWithoutStreaming;
+
+impl Backend for RetainsWithoutStreaming {
+    fn matvec(&self, weights: Matrix<'_>, input: &[f32]) -> Result<Vec<f32>> {
+        Cpu.matvec(weights, input)
     }
 
     fn prepares_packed_q6k(&self) -> bool {
@@ -174,14 +206,11 @@ fn layer_zero() -> Vec<Tensor> {
         q6k("blk.0.attn_qkv.weight", [HIDDEN as u64, CONV_WIDTH]),
         q6k("blk.0.attn_gate.weight", [HIDDEN as u64, VALUE_WIDTH]),
         q6k("blk.0.ssm_out.weight", [VALUE_WIDTH, HIDDEN as u64]),
-        // The two recurrent projections are F32 in this fixture: a placement
-        // may not put a non-Q6_K tensor on the device, so they stream.
-        f32_tensor(
-            "blk.0.ssm_alpha.weight",
-            &[HIDDEN as u64, VALUE_HEADS],
-            0.01,
-        ),
-        f32_tensor("blk.0.ssm_beta.weight", &[HIDDEN as u64, VALUE_HEADS], 0.01),
+        // The two recurrent projections are Q6_K in the shipped graph, so the
+        // fixture stores them Q6_K: they are retainable and a budget can stream
+        // either of them.
+        q6k("blk.0.ssm_alpha.weight", [HIDDEN as u64, VALUE_HEADS]),
+        q6k("blk.0.ssm_beta.weight", [HIDDEN as u64, VALUE_HEADS]),
         f32_tensor("blk.0.ssm_conv1d.weight", &[4, CONV_WIDTH], 0.02),
         f32_tensor("blk.0.ssm_norm.weight", &[128], 0.5),
         f32_tensor("blk.0.ssm_a", &[VALUE_HEADS], -0.25),
@@ -308,19 +337,17 @@ fn hidden(position: usize) -> Vec<f32> {
         .collect()
 }
 
-/// The device set the declared budget leaves room for: the three Q6_K matrices
-/// on the device.
+/// The all-device arm: every retainable tensor of the fixture on the device.
 fn full_set() -> PlacementSet {
     let mut set = PlacementSet::empty();
     for name in [
         "blk.0.attn_qkv.weight",
         "blk.0.attn_gate.weight",
         "blk.0.ssm_out.weight",
+        "blk.0.ssm_alpha.weight",
+        "blk.0.ssm_beta.weight",
     ] {
         set.place(name, Tier::Gpu);
-    }
-    for name in ["blk.0.ssm_alpha.weight", "blk.0.ssm_beta.weight"] {
-        set.place(name, Tier::Ram);
     }
     set
 }
@@ -332,9 +359,77 @@ fn partial_set() -> PlacementSet {
     set
 }
 
+/// The same set with exactly the two smallest retainable tensors streamed, the
+/// placement a binding budget produces first.
+fn smallest_streamed_set() -> PlacementSet {
+    let mut set = full_set();
+    for name in ["blk.0.ssm_alpha.weight", "blk.0.ssm_beta.weight"] {
+        set.place(name, Tier::Ram);
+    }
+    set
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
+
+#[test]
+fn the_smallest_retainable_tensors_stream_with_bit_identical_rows() {
+    let artifact = Artifact::new(&layer_zero());
+    let index = artifact.index();
+    let backend = RetainingCpu;
+
+    // Exactly the two recurrent projections stream. They are the smallest
+    // retainable tensors in the artifact as well as in the shipped graph, so
+    // this is the placement a binding budget produces first.
+    let streamed = [
+        index.tensors["blk.0.ssm_alpha.weight"].nbytes(),
+        index.tensors["blk.0.ssm_beta.weight"].nbytes(),
+    ];
+    assert_eq!(streamed, [26_880, 26_880]);
+    let candidates = rustilio_engine::packed_decoder::retainable_weights(&index);
+    let smallest = candidates.iter().map(|(_, bytes)| *bytes).min().unwrap();
+    assert_eq!(smallest, 26_880, "the streamed pair is the smallest pair");
+    for (name, bytes) in &candidates {
+        if name.ends_with("ssm_alpha.weight") || name.ends_with("ssm_beta.weight") {
+            assert_eq!(*bytes, smallest);
+        } else {
+            assert!(
+                *bytes > smallest,
+                "{name} is not wider than the streamed pair"
+            );
+        }
+    }
+    let set = smallest_streamed_set();
+    assert_eq!(set.tier_of("blk.0.ssm_alpha.weight"), Some(Tier::Ram));
+    assert_eq!(set.tier_of("blk.0.ssm_beta.weight"), Some(Tier::Ram));
+    assert_eq!(set.names_on(Tier::Gpu).count(), 3);
+
+    let full =
+        PreparedGatedDelta::prepare_placed(&index, 0, &mut artifact.open(), &backend, &full_set())
+            .unwrap();
+    let partial =
+        PreparedGatedDelta::prepare_placed(&index, 0, &mut artifact.open(), &backend, &set)
+            .unwrap();
+    let mut all_device = full.start();
+    let mut streamed_rows = partial.start();
+    let (mut full_source, mut partial_source) = (artifact.open(), artifact.open());
+    for position in 0..4 {
+        let input = hidden(position);
+        let device_row = all_device.step_with(&mut full_source, &input).unwrap();
+        let streamed_row = streamed_rows
+            .step_with(&mut partial_source, &input)
+            .unwrap();
+        assert_eq!(
+            streamed_row, device_row,
+            "position {position}: streaming ssm_alpha/ssm_beta changed the row"
+        );
+    }
+    assert!(
+        all_device.state().iter().any(|value| *value != 0.0),
+        "the mixer ran on real values, so the parity is not a comparison of zeros"
+    );
+}
 
 #[test]
 fn streamed_rows_equal_the_all_device_path_exactly() {
@@ -369,6 +464,71 @@ fn streamed_rows_equal_the_all_device_path_exactly() {
         all_device.state().iter().any(|value| *value != 0.0),
         "the mixer ran on real values, so the parity is not a comparison of zeros"
     );
+}
+
+#[test]
+fn a_streamed_tensor_that_would_change_rows_is_refused_by_name() {
+    let artifact = Artifact::new(&layer_zero());
+    let index = artifact.index();
+    // The full device set is servable: the backend retains every packed row and
+    // the streamed arm is unused.
+    PreparedGatedDelta::prepare_placed(
+        &index,
+        0,
+        &mut artifact.open(),
+        &RetainsWithoutStreaming,
+        &full_set(),
+    )
+    .unwrap();
+    // Streaming one Q6_K tensor on the same backend would swap the retained
+    // Q6_K x Q8_K kernel for an F32 decode, so the loader refuses the tensor
+    // instead of changing its rows.
+    let refused = PreparedGatedDelta::prepare_placed(
+        &index,
+        0,
+        &mut artifact.open(),
+        &RetainsWithoutStreaming,
+        &partial_set(),
+    );
+    let error = match refused {
+        Ok(_) => panic!("a row-changing streamed tensor was accepted"),
+        Err(error) => error,
+    };
+    let text = error.to_string();
+    assert!(
+        text.contains("blk.0.attn_qkv.weight"),
+        "the refusal names the streamed tensor: {text}"
+    );
+    assert!(
+        text.contains("rows"),
+        "the refusal names the row change: {text}"
+    );
+}
+
+#[test]
+fn a_backend_that_retains_nothing_places_every_tensor_on_the_host_tier() {
+    let artifact = Artifact::new(&layer_zero());
+    let index = artifact.index();
+    // A non-retaining backend keeps no weight row: the derivation places every
+    // retainable tensor on RAM instead of returning an empty set, so the CPU
+    // lane streams the file as before.
+    let placement =
+        rustilio_engine::packed_decoder::device_placement(&index, false, Some(u64::MAX));
+    assert_eq!(placement.gpu_bytes(&index).unwrap(), 0);
+    assert_eq!(
+        placement.streamed_bytes(&index).unwrap(),
+        rustilio_engine::packed_decoder::device_weights_bytes(&index, true)
+    );
+    assert_eq!(placement.names_on(Tier::Gpu).count(), 0);
+    assert_eq!(placement.names_on(Tier::Ram).count(), 5);
+    // The loader honours it: every projection streams through the source and
+    // none fails as "not placed by the declared set".
+    let prepared =
+        PreparedGatedDelta::prepare_placed(&index, 0, &mut artifact.open(), &Cpu, &placement)
+            .unwrap();
+    let mut session = prepared.start();
+    let row = session.step_with(&mut artifact.open(), &hidden(0)).unwrap();
+    assert_eq!(row.len(), HIDDEN);
 }
 
 #[test]
@@ -412,9 +572,17 @@ fn streamed_reads_are_counted_and_the_plan_reports_the_admitted_set() {
     );
     let tiered = cache.borrow().stats();
     assert!(tiered.misses > 0, "the streamed reads missed the RAM tier");
+    // Promotion: the resident tier keeps a window, while more than a full pass
+    // of the streamed matrix was served through it, so the resident figure
+    // cannot have grown with the table.
     assert!(
-        tiered.used_bytes <= tiered.budget_bytes,
-        "no streamed table was promoted whole"
+        tiered.bytes_read >= streamed_matrix,
+        "the streamed pass was served through the tiered source"
+    );
+    assert!(
+        tiered.used_bytes <= streamed_matrix / 1000,
+        "no streamed table was promoted whole: {} B resident against a {streamed_matrix} B table",
+        tiered.used_bytes
     );
 
     // The plan prints the admitted set, not the all-or-nothing figure.
@@ -430,12 +598,12 @@ fn streamed_reads_are_counted_and_the_plan_reports_the_admitted_set() {
     assert_eq!(
         set_line,
         format!(
-            "placement-set: device_tensors=2 device_bytes={} streamed_tensors=3 streamed_bytes={}",
+            "placement-set: device_tensors=4 device_bytes={} streamed_tensors=1 streamed_bytes={}",
             placement.gpu_bytes(&index).unwrap(),
             placement.streamed_bytes(&index).unwrap()
         )
     );
-    assert!(set_line.contains("device_tensors=2"));
+    assert!(set_line.contains("device_tensors=4"));
 }
 
 #[test]

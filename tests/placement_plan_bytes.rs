@@ -178,8 +178,17 @@ fn the_pinned_table_implies_the_declared_device_set_without_a_budget() {
         retainable_weights(&index).len(),
         "every retainable tensor is placed either way"
     );
-    // A backend that does not retain packed Q6_K places nothing at all.
-    assert!(device_placement(&index, false, None).is_empty());
+    // A backend that does not retain packed Q6_K keeps nothing on the device:
+    // its set places every retainable tensor on the RAM tier rather than coming
+    // back empty, so the run streams the artifact instead of failing each
+    // projection as unplaced.
+    let streamed = device_placement(&index, false, None);
+    assert_eq!(streamed.gpu_bytes(&index).unwrap(), 0);
+    assert_eq!(
+        streamed.streamed_bytes(&index).unwrap(),
+        device_weights_bytes(&index, true)
+    );
+    assert_eq!(streamed.names_on(Tier::Ram).count(), placed.len());
 }
 
 #[test]

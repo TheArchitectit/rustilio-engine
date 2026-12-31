@@ -124,7 +124,6 @@ pub(crate) struct Projection<'a> {
     weights: ProjectionWeights<'a>,
     cols: usize,
     rows: usize,
-    q8_activations: bool,
     /// The backend this projection was bound to, kept so an operator row can
     /// take its counter delta without the caller threading it back in.
     backend: &'a dyn Backend,
@@ -198,8 +197,25 @@ impl<'a> Projection<'a> {
                         }
                     }
                     // Every other declared tier streams the tensor through the
-                    // indexed source, one tile at a time.
-                    Tier::Ram | Tier::Ssd => ProjectionWeights::FileBacked(t.clone(), backend),
+                    // indexed source, one tile at a time. The streamed arm runs
+                    // the same Q6_K x Q8_K kernel the device arm retains, so the
+                    // tier a tensor lands on never selects its arithmetic. A
+                    // backend that would retain the packed rows but cannot
+                    // stream them under that kernel would decode to F32 here and
+                    // change the rows, so the tensor is refused by name instead
+                    // of being streamed differently.
+                    tier @ (Tier::Ram | Tier::Ssd) => {
+                        if t.kind() == crate::gguf::Kind::Q6K
+                            && backend.prepares_packed_q6k()
+                            && !backend.supports_q6k_q8k()
+                        {
+                            return Err(model_error(format_args!(
+                                "{name} is placed on the {} tier but the backend keeps packed Q6_K and cannot stream it through the retained arm's Q6_K x Q8_K kernel, so streaming it would change its rows",
+                                tier.label(),
+                            )));
+                        }
+                        ProjectionWeights::FileBacked(t.clone(), backend)
+                    }
                 }
             }
         };
@@ -209,9 +225,6 @@ impl<'a> Projection<'a> {
             rows,
             backend,
             label: OpLabel::layer(layer, suffix),
-            // llama.cpp explicitly raises the recurrent alpha/beta projections
-            // to F32. Every other Q6_K projection uses Q8_K activations.
-            q8_activations: !matches!(suffix, "ssm_alpha.weight" | "ssm_beta.weight"),
         })
     }
     /// The operator row's shape keys, in the order the row prints them.
@@ -255,9 +268,12 @@ impl<'a> Projection<'a> {
                 let file = source.as_deref_mut().ok_or(Error::Request(
                     "file-backed Qwen3.8 projection requires its indexed source",
                 ))?;
-                let packed_q6k = self.q8_activations
-                    && span.kind() == crate::gguf::Kind::Q6K
-                    && backend.supports_q6k_q8k();
+                // The retained and streamed arms run one kernel for the same
+                // weight kind: a packed Q6_K tile is reduced with Q6_K x Q8_K
+                // whatever tier it is read from, so placement cannot change the
+                // rows. Only a genuinely F32 weight decodes before its matvec.
+                let packed_q6k =
+                    span.kind() == crate::gguf::Kind::Q6K && backend.supports_q6k_q8k();
                 let step = if packed_q6k {
                     (crate::gguf::MAX_ROW_ELEMENTS / self.cols.max(1)).max(1)
                 } else {
@@ -346,9 +362,8 @@ impl<'a> Projection<'a> {
                 let file = source.as_deref_mut().ok_or(Error::Request(
                     "file-backed Qwen3.8 projection requires its indexed source",
                 ))?;
-                let packed_q6k = self.q8_activations
-                    && span.kind() == crate::gguf::Kind::Q6K
-                    && backend.supports_q6k_q8k();
+                let packed_q6k =
+                    span.kind() == crate::gguf::Kind::Q6K && backend.supports_q6k_q8k();
                 let step = if packed_q6k {
                     (crate::gguf::MAX_ROW_ELEMENTS / self.cols.max(1)).max(1)
                 } else {
@@ -596,6 +611,9 @@ impl GatedDeltaSession<'_, '_> {
         &self.history
     }
 
+    /// Resident-only step. A projection outside the declared device set streams,
+    /// and this entry point supplies no source, so a streamed projection fails
+    /// here by design; [`Self::step_with`] carries the indexed source.
     pub fn step(&mut self, input: &[f32]) -> Result<Vec<f32>> {
         let ProposedMixer { output, commit, .. } = self.propose(input, None)?;
         commit();
