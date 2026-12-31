@@ -34,6 +34,7 @@
 | PT-0030 | SL-0029 | Repeated-L6 capture runner | accepted | integration-62 |  | 2026-12-31T00:37:45Z |  |
 | PT-0031 | SL-0030 | Tier plan enforcement | accepted | integration-62 |  | 2026-12-31T00:47:58Z |  |
 | PT-0032 | SL-0031 | Served prefill is measurable with counters and a reference arm | accepted | integration-62 |  | 2026-12-31T01:03:24Z |  |
+| PT-0033 | SL-0032 | A second graph runs the all-expert Bienenelfe layout on the device | claimed | integration-62 |  | 2026-12-31T02:28:46Z |  |
 
 ## Active agent work sessions
 
