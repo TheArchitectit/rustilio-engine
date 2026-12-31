@@ -37,7 +37,7 @@
 | PT-0033 | SL-0032 | A second graph runs the all-expert Bienenelfe layout on the device | accepted | integration-62 |  | 2026-12-31T05:26:04Z |  |
 | PT-0034 | SL-0033 | A MiniCPM5 layer is read at the quantization type its tensors store | accepted | integration-62 |  | 2026-12-31T03:34:56Z |  |
 | PT-0035 | SL-0034 | Work is pushed before any check runs | accepted | integration-62 |  | 2026-12-31T04:04:50Z |  |
-| PT-0036 | SL-0035 | Every gate is accounted for and every dependency rule has a stated reason | in_review | integration-62 |  | 2026-12-31T06:42:17Z |  |
+| PT-0036 | SL-0035 | Every gate is accounted for and every dependency rule has a stated reason | claimed | integration-62 |  | 2026-12-31T06:53:17Z |  |
 
 ## Active agent work sessions
 
