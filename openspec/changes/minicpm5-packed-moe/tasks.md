@@ -13,3 +13,8 @@
 - [ ] Gate the CPU graph against the independent reference: declared greedy token stream, stops, EOS and finite teacher-forced logits within the tolerance declared before the run.
 - [ ] Serve the bound graph on the stock device through the loopback server: /v1/models lists it and a chat completion reproduces the CPU-reference token stream; record fit and usable context from measured allocation.
 - [ ] Record evidence rows and open gaps; no throughput or quality claim, and no DSpark draft (separate track).
+
+## 3. Per-layer quantization types (row minicpm5-packed-moe-04)
+
+- [ ] 3.1 Read each routed-expert down-projection at its stored type, accepting Q4_K or Q6_K, and refuse any other type by name.
+- [ ] 3.2 Bind the pinned publisher file as a full graph through every layer and run the pinned greedy input; record the result and no speed claim.

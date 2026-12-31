@@ -128,3 +128,4 @@ edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.
 | product-efficiency-13 | residency-policy | SL-0030 | Tier plan enforcement; carried by PT-0031 |
 | product-accelerator-20 | accelerated-inference | SL-0031 | Served prefill is measurable with counters and a reference arm; carried by PT-0032 |
 | product-accelerator-21 | accelerated-inference | SL-0032 | A second graph runs the all-expert Bienenelfe layout on the device; carried by PT-0033 |
+| minicpm5-packed-moe-04 | minicpm5-packed-moe | SL-0033 | A MiniCPM5 layer is read at the quantization type its tensors store; carried by PT-0034 |

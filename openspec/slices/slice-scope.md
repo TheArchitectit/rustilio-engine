@@ -227,3 +227,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-accelerator-21
 - **Owned tasks:** 10.1, 10.2, 10.3, 10.4, 10.5
 - **Acceptance rows:** product-accelerator-21 is proven by PT-0033's reviewed evidence on the device; the model is research-only and never ships.
+
+## SL-0033 (P6.6) — package: minicpm5-packed-moe
+
+- **Owned requirements:** minicpm5-packed-moe-04
+- **Owned tasks:** 3.1, 3.2
+- **Acceptance rows:** minicpm5-packed-moe-04 is proven by PT-0034's reviewed evidence on the pinned publisher file; no speed claim.

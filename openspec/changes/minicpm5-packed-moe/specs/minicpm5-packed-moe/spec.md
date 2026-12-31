@@ -53,3 +53,27 @@ The MiniCPM5 adapter SHALL serve the pinned publisher GGUF as a bound graph whos
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | minicpm5-packed-moe-03 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0024; the identity-gated served graph, its CPU parity and the stock-device reproduction land through that partition |
+
+### Requirement: A MiniCPM5 layer is read at the quantization type its tensors store
+<!-- id: minicpm5-packed-moe-04 -->
+The MiniCPM5 adapter SHALL read each routed-expert down-projection at the quantization type its tensor declares, accept either of the two types the pinned publisher file stores (Q4_K and Q6_K), and refuse any other type before any tensor byte is read.
+The pinned file stores the two types in blocks across its 28 layers; no single type describes the file.
+
+
+#### Scenario: Each layer at its own stored type
+- **WHEN** a layer whose down-projection is stored at Q4_K is bound, then one stored at Q6_K
+- **THEN** both bind, and each down-projection is decoded by its own type
+
+#### Scenario: A type the file never uses is refused
+- **WHEN** a down-projection names a type outside the two the pinned file stores
+- **THEN** the adapter refuses before any tensor byte is read and names the tensor and the type
+
+#### Scenario: The pinned file binds end to end
+- **WHEN** the pinned publisher file is bound as a full graph
+- **THEN** every layer binds at its stored type and the graph reaches greedy generation
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| minicpm5-packed-moe-04 | PARTIAL | registered follow-up; lands through PT-0034 | NOT_RUN until PT-0034's evidence is reviewed |
