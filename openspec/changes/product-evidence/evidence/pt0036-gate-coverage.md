@@ -1,6 +1,6 @@
 # PT-0036 evidence: gate coverage and dependency rules
 
-Recorded 2027-01-01 (CPU path only; no device work). This record supports
+Recorded 2026-12-31 (CPU path only; no device work). This record supports
 requirement `product-evidence-19`.
 
 ## Gate coverage
@@ -65,7 +65,9 @@ change; this record does not close them.
 
 ## What this record does not show
 
-No device, speed, fit or quality claim is made. The coverage table's blocker
-for the `regression` gate is a tooling gap: the gate scans uncommitted work,
-which the push-before-checks rule removes. Its remedy (a diff base) is open
-and is not part of this partition.
+No device, speed, fit or quality claim is made. Earlier versions of this
+record and of the coverage table said the `regression` gate could not run
+because it scans uncommitted work. That was wrong: the runner passes it
+`--all` and it scans committed content, so it runs here. The earlier
+`NOT_RUN` result on a clean tree was an empty input, not a gate that cannot
+run. The table and this record now carry that correction.
