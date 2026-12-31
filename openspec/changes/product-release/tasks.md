@@ -36,3 +36,10 @@ This is the P6 work queue under `local-inference-2026`. No box starts checked. A
 - [ ] 5.1 Write the installer: versioned prefix, user-path link, configuration file, and an idempotent re-run.
 - [ ] 5.2 Write the user service unit with a fixed port, a stale-process guard, configuration checks and journald logging.
 - [ ] 5.3 Prove install, start, stop, restart, upgrade and missing-configuration refusal on a clean host account, and record the commands and results.
+
+## P6.2f — Loopback settings surface (row product-release-09)
+
+- [ ] 6.1 Add a typed settings document and store with atomic replacement, provenance and validation tests.
+- [ ] 6.2 Serve the loopback web page and JSON API with a strict Host/Origin guard, a content-security policy and route tests.
+- [ ] 6.3 Wire the surface into the installer, settings file and docs, and prove restart apply and explicit-value preservation.
+- [ ] 6.4 Record the settings-surface evidence and update the README; no device qualification is claimed.

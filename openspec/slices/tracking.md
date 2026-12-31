@@ -30,42 +30,44 @@ metadata only and does not gate a claim.
 | SL-0012 | P3.2b | accepted | — | 2/13 | 0/2 | — | accepted — no action; evidence stands |
 | SL-0013 | P4.1 | accepted | — | 3/13 | 0/10 | — | accepted — no action; evidence stands |
 | SL-0014 | P4.2 | accepted | — | 9/13 | 0/14 | — | accepted — no action; evidence stands |
-| SL-0015 | P5.1a | accepted | — | 8/21 | 0/5 | — | accepted — no action; evidence stands |
-| SL-0016 | P5.1b | accepted | — | 5/21 | 0/6 | — | accepted — no action; evidence stands |
-| SL-0017 | P5.2 | proposed | — | 4/21 | 0/9 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
-| SL-0018 | P6.1 | proposed | — | 4/8 | 0/8 | SL-0017 | waiting on SL-0017 |
-| SL-0019 | P6.2a | proposed | — | 2/8 | 0/4 | SL-0018 | waiting on SL-0018 |
-| SL-0020 | P6.2b | proposed | — | 1/8 | 0/5 | SL-0019 | waiting on SL-0019 |
+| SL-0015 | P5.1a | accepted | — | 8/22 | 0/5 | — | accepted — no action; evidence stands |
+| SL-0016 | P5.1b | accepted | — | 5/22 | 0/6 | — | accepted — no action; evidence stands |
+| SL-0017 | P5.2 | proposed | — | 4/22 | 0/9 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
+| SL-0018 | P6.1 | proposed | — | 4/9 | 0/8 | SL-0017 | waiting on SL-0017 |
+| SL-0019 | P6.2a | proposed | — | 2/9 | 0/4 | SL-0018 | waiting on SL-0018 |
+| SL-0020 | P6.2b | proposed | — | 1/9 | 0/5 | SL-0019 | waiting on SL-0019 |
 | SL-0021 | P6.3 | accepted | — | 2/4 | 0/0 (5 unmapped) | — | accepted — no action; evidence stands |
 | SL-0022 | P6.4 | accepted | — | 1/3 | 0/0 (5 unmapped) | — | accepted — no action; evidence stands |
 | SL-0023 | P6.5 | accepted | — | 1/4 | 0/0 (5 unmapped) | — | accepted — no action; evidence stands |
 | SL-0024 | P6.6 | accepted | — | 2/3 | 0/0 (6 unmapped) | — | accepted — no action; evidence stands |
-| SL-0025 | P5.2b | accepted | — | 1/21 | 0/3 (2 unmapped) | — | accepted — no action; evidence stands |
-| SL-0026 | P5.2c | accepted | — | 1/21 | 0/3 | — | accepted — no action; evidence stands |
+| SL-0025 | P5.2b | accepted | — | 1/22 | 0/3 (2 unmapped) | — | accepted — no action; evidence stands |
+| SL-0026 | P5.2c | accepted | — | 1/22 | 0/3 | — | accepted — no action; evidence stands |
 | SL-0027 | P0.3c | accepted | — | 1/1 | 0/3 | — | accepted — no action; evidence stands |
 | SL-0028 | P0.4a | accepted | — | 1/23 | 0/3 | — | accepted — no action; evidence stands |
 | SL-0029 | P0.4b | accepted | — | 1/23 | 0/2 | — | accepted — no action; evidence stands |
 | SL-0030 | P4.3 | accepted | — | 1/13 | 0/2 | — | accepted — no action; evidence stands |
-| SL-0031 | P5.2d | accepted | — | 1/21 | 0/2 | — | accepted — no action; evidence stands |
-| SL-0032 | P5.3 | accepted | — | 1/21 | 0/5 | — | accepted — no action; evidence stands |
+| SL-0031 | P5.2d | accepted | — | 1/22 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0032 | P5.3 | accepted | — | 1/22 | 0/5 | — | accepted — no action; evidence stands |
 | SL-0033 | P6.6 | accepted | — | 1/4 | 0/2 | — | accepted — no action; evidence stands |
 | SL-0034 | P0.5 | accepted | — | 1/23 | 0/3 | — | accepted — no action; evidence stands |
 | SL-0035 | P0.6 | accepted | — | 1/23 | 0/2 | — | accepted — no action; evidence stands |
 | SL-0036 | P0.7 | accepted | — | 1/23 | 0/2 | — | accepted — no action; evidence stands |
 | SL-0037 | P0.8 | accepted | — | 1/23 | 0/1 | — | accepted — no action; evidence stands |
-| SL-0038 | P6.2e | accepted | — | 1/8 | 0/3 | — | accepted — no action; evidence stands |
+| SL-0038 | P6.2e | accepted | — | 1/9 | 0/3 | — | accepted — no action; evidence stands |
 | SL-0039 | P1.3 | accepted | — | 1/9 | 0/5 | — | accepted — no action; evidence stands |
 | SL-0040 | P0.9 | accepted | — | 1/23 | 0/2 | — | accepted — no action; evidence stands |
-| SL-0041 | P0.10 | proposed | — | 1/23 | 0/2 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
+| SL-0041 | P0.10 | accepted | — | 1/23 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0042 | P5.2e | accepted | — | 1/22 | 0/3 | — | accepted — no action; evidence stands |
+| SL-0043 | P6.2f | proposed | — | 1/9 | 0/4 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
 
 ## Parallel view — parent dependencies clear
 
-2 parent slice(s) have no unmet parent dependencies: **SL-0017(P5.2), SL-0041(P0.10)**.
+2 parent slice(s) have no unmet parent dependencies: **SL-0017(P5.2), SL-0043(P6.2f)**.
 
 This snapshot does not include partition claims. Consult the live ledger before checkout:
 
 - **SL-0017(P5.2)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
-- **SL-0041(P0.10)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
+- **SL-0043(P6.2f)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
 
 ## Blocked and on what
 
@@ -80,7 +82,7 @@ partition is claimable unless it has an explicit `blocked_on` hold, so the
 batches below show route order only; an item marked *also gated* still needs
 its open decision first.
 
-- **Batch 0** — SL-0001(P0.1a), SL-0021(P6.3), SL-0022(P6.4), SL-0027(P0.3c), SL-0028(P0.4a), SL-0029(P0.4b), SL-0030(P4.3), SL-0031(P5.2d), SL-0034(P0.5), SL-0038(P6.2e), SL-0040(P0.9), SL-0041(P0.10)
+- **Batch 0** — SL-0001(P0.1a), SL-0021(P6.3), SL-0022(P6.4), SL-0027(P0.3c), SL-0028(P0.4a), SL-0029(P0.4b), SL-0030(P4.3), SL-0031(P5.2d), SL-0034(P0.5), SL-0038(P6.2e), SL-0040(P0.9), SL-0041(P0.10), SL-0042(P5.2e), SL-0043(P6.2f)
 - **Batch 1** — SL-0002(P0.1b), SL-0003(P0.2a), SL-0035(P0.6)
 - **Batch 2** — SL-0004(P0.2b), SL-0009(P3.1a), SL-0011(P3.2a), SL-0015(P5.1a), SL-0036(P0.7), SL-0037(P0.8)
 - **Batch 3** — SL-0005(P1.1)
