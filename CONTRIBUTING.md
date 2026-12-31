@@ -430,7 +430,7 @@ are feature-gated and need data you already own, not part of the default path.
 The [Agent Guardrails Template](https://github.com/TheArchitectit/agent-guardrails-template)
 supplies safety practices and the [AIGGP Agentic Framework](https://github.com/TheArchitectit/AIGGP-Agentic-Framework)
 supplies DevGate tooling, checked locally under `.devgate/` at
-`3990af58bf649cff9b334025f81f38b182135d25` (untracked; never commit it). Gate
+`6616fd9045cf7603915d11befe3c22e72a1ee14b` (untracked; never commit it). Gate
 inputs are tracked in `.guardrails/scope.json`, `openspec/gate-config.json` and
 `.guardrails/spec-dispositions.json`. A missing tool makes its gate `NOT_RUN`
 with a named blocker, not a pass or waiver; a green scan is not a support claim
