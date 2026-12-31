@@ -124,6 +124,17 @@ requires the HEAD note block to match the tagged one, and history is never
 rewritten; this dated line is the correction, demanded by the independent
 post-landing audit of the release commit (2026-12-30).
 
+2026-12-31: the served path now reports each request's own RAM/SSD cache
+delta. A miss fills the declared window and the tail is counted as
+`read_ahead_bytes`; a read wider than the window is served uncached instead of
+widening the fill, so no request pulls a table in whole. The cumulative
+`residency:` row keeps its keys and gains `read_ahead_bytes` last; the new
+`residency-request:` row carries the request's hits, misses, SSD hits,
+promotions, demotions, discards and artifact bytes. Unit evidence only: the
+CPU-only suite measures the bounds, and no device, model or P5 claim is made.
+Evidence:
+[record](openspec/changes/product-efficiency/evidence/pt0048-cache-attribution.md).
+
 2026-12-31: the managed user service (PT-0039) was installed on the laptop
 test cell and exercised across KV cache types and context settings. `Q4_0`
 was fastest for decode; sustained decode was about 26 tokens/s and prefill

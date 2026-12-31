@@ -421,3 +421,59 @@ fn cold_then_warm_amplification_and_unavailable_ratios() {
     assert_eq!(unavail.physical_bytes_read, PhysicalCounter::Unavailable);
     assert_eq!(unavail.io_amplification(), None);
 }
+
+/// product-efficiency-17: the read-ahead fill is a measured, bounded tail and a
+/// table larger than the working set is never promoted whole.
+#[test]
+fn the_read_ahead_fill_stays_inside_the_window_and_promotes_no_table_whole() {
+    let window = 16 * 1024;
+    let (table, data) = synthetic_88b_table(4096, 0, 0);
+    assert!(table.nbytes > window, "the table is wider than the window");
+    let mode = GatherMode::BoundedPageWindow {
+        page_bytes: 4096,
+        window_bytes: window,
+        // Wider than the window on purpose: the fill is clamped, never widened
+        // to the request.
+        read_ahead_bytes: 1 << 20,
+        allow_split: false,
+    };
+    let mut g = RowGatherer::new(table.clone(), mode).unwrap();
+
+    // A table wider than the working set is refused as a whole promotion
+    // before any byte is read.
+    assert_eq!(
+        g.check_no_whole_promotion(),
+        Err(GatherError::WholeTablePromotionForbidden {
+            table: "ple.synthetic".into(),
+            table_bytes: table.nbytes,
+            budget_bytes: window,
+        })
+    );
+
+    // Every row of the table, gathered at once, stays inside the window.
+    let all: Vec<u64> = (0..4096).collect();
+    let mut spy = CountingSparseSource::new(table.backing_bytes);
+    let (rows, trace) = g
+        .gather("whole-table", &mut spy, &all, InitialCacheState::Cold, true)
+        .unwrap();
+    assert_eq!(rows.len(), 4096);
+    assert_eq!(rows[4095], &data[4095 * 88..4096 * 88]);
+    assert!(!trace.whole_table_promoted);
+    assert!(g.resident_bytes() <= window);
+    assert!(trace.coalesced_spans.len() > 1);
+    for &(start, end) in &trace.coalesced_spans {
+        assert!(
+            end - start <= window,
+            "span {start}..{end} is wider than the {window}-byte window"
+        );
+    }
+    // No span is widened past the window, so the per-fetch read-ahead tail is
+    // bounded. With contiguous pages coalesced across the window the tail is
+    // zero here: the requested span already filled it. That is the measured
+    // result, not a missing figure.
+    assert!(trace.read_ahead_bytes_fetched <= window * trace.fetch_count);
+    assert_eq!(
+        trace.physical_bytes_read,
+        PhysicalCounter::Observed(spy.bytes_read)
+    );
+}

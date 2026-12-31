@@ -25,6 +25,7 @@
 
 use crate::local_chat_api::lifecycle::Timeline;
 use crate::metrics::{self, Counters};
+use crate::residency::CacheStats;
 use crate::{PrefillArm, SessionFacts, Stop};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -192,6 +193,21 @@ pub fn emit(request: &ServedRequest<'_>) {
     }
 }
 
+/// Print one request's own RAM/SSD tier delta, the second machine-readable row
+/// (product-efficiency-17). `stats` is `CacheStats::since(before)` for that
+/// request, so every figure is the request's own and never the process total.
+/// The row is gated by the same switch as the served row and by nothing else: a
+/// fully warm request prints a row of hits and a zero read-ahead, not silence.
+///
+/// Cross-model seam: the adapters that keep no cache of their own still call
+/// this, so `req` is the PROFILE row's join key and an adapter that cannot see
+/// the request id passes `-`.
+pub fn report_request_cache(stats: &CacheStats, req: &str) {
+    if served_recording() {
+        println!("{}", stats.request_line(req));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -303,5 +319,35 @@ mod tests {
         assert!(line.contains("prepare_ms=-"), "{line}");
         assert!(line.contains("queue_ms=-"), "{line}");
         assert!(line.contains("first_token_ms=-"), "{line}");
+    }
+
+    /// The cross-model seam: every adapter reports its own tier delta through
+    /// one helper, and the row it prints is the delta's own, never a total.
+    #[test]
+    fn the_request_cache_row_is_the_deltas_own() {
+        let delta = CacheStats {
+            hits: 2,
+            misses: 1,
+            hit_bytes: 2048,
+            miss_bytes: 512,
+            bytes_read: 4096,
+            fills: 1,
+            window_bytes: 4096,
+            read_ahead_bytes: 3584,
+            ..CacheStats::default()
+        };
+        // Recording is off in a test process, so the helper is silent and must
+        // not panic; the row it prints is pinned through the formatter.
+        report_request_cache(&delta, "-");
+        let row = delta.request_line("chatcmpl-cache");
+        assert!(
+            row.starts_with("residency-request: scope=request req=chatcmpl-cache hits=2"),
+            "{row}"
+        );
+        assert!(
+            row.ends_with(" window_bytes=4096 read_ahead_bytes=3584"),
+            "{row}"
+        );
+        assert!(!row.contains("residency: scope=cumulative"), "{row}");
     }
 }
