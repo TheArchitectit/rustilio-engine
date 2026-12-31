@@ -46,6 +46,7 @@
 | PT-0042 | SL-0041 | Claim eligibility does not depend on other work | accepted | integration-62 |  | 2026-12-31T15:51:29Z |  |
 | PT-0043 | SL-0042 | Served inference performance improves on the measured laptop cell | accepted | integration-62 |  | 2026-12-31T17:21:40Z |  |
 | PT-0044 | SL-0043 | The loopback settings surface is complete, validated and persistent | accepted | integration-62 |  | 2026-12-31T17:42:13Z |  |
+| PT-0045 | SL-0044 | RAM and SSD tiers serve the resident path with measured locality | claimed | integration-62 |  | 2026-12-31T17:47:26Z |  |
 
 ## Active agent work sessions
 
