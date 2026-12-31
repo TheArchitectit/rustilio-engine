@@ -404,11 +404,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.75
+## Latest alpha: v0.1.0-alpha.76
 
-Changed: Adds the loopback web settings surface with atomic persistence, per-setting provenance and restart-aware saves, and registers the RAM/SSD tiering partition with its measured-locality contract.
+Changed: The served cache now has a bounded file-backed SSD tier with exact demotion and promotion, reconciled logical and physical counters, and preparation reads in the same tier. The loopback settings surface and VRAM-resolved kernel tuning from the prior window remain in the tree.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.75`; `cargo test --locked --all-features` passes 619 tests, Clippy passes with warnings denied, and the settings surface is recorded in `openspec/changes/product-release/evidence/pt0044-settings-surface.md`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.76`; `cargo test --locked --all-features` passes 626 tests, Clippy passes with warnings denied, and the tier evidence is recorded in `openspec/changes/product-efficiency/evidence/pt0045-tiered-residency.md`.
 
 ## Release history
 

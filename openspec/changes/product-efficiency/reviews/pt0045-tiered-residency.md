@@ -6,9 +6,11 @@ and reconcile its counters"), diff base `origin/main` =
 §"Prior findings"). Reviewer: independent (did not write this work). Branch
 `work/2026-12-31-pt-0045-0c3cc8cccd5c`.
 
-**Verdict: PASS.** F1–F5 (blocking/major) and F6–F8 (medium) are closed at this
-SHA. Five new non-blocking findings (N1–N5) come from the compaction work; none
-of them loses or mis-serves a byte, and each fails closed.
+**Final SHA: `efec0fd499f788d32faae75fe2090825235f4e57` — verdict PASS stands.**
+See §"Final-SHA confirmation" at the end. F1–F5 (blocking/major) and F6–F8
+(medium) are closed at `f07e0e1`, three of the five compaction findings (N1
+partly, N2, N3) are closed or documented at `efec0fd`, and N4–N5 are naming
+observations. Nothing found at any SHA loses or mis-serves a byte.
 
 Labels: **[inspected]** quoted source at the SHA · **[measured]** a command and
 its output, run in this checkout · **[arithmetic]** computed from quoted figures.
@@ -33,7 +35,6 @@ $ python3 -B scripts/check-openspec-sync.py   gate-report: OK — 22 checked
 $ python3 -B tests/test_slices_tracker.py     12 tests OK
 $ python3 -B tests/test_installer.py          7 tests OK
 ```
-
 ## Closure of the prior findings
 
 | prior | what it was | closure at `f07e0e1` | state |
@@ -58,32 +59,39 @@ test total is consistent too: 622 + 2 (`residency_cache`) + 1 (`ssd.rs`) + 1
 
 ### N1 — `compact()` does not restore its entry map when it fails **[inspected]**
 
-Two early returns leave `self.entries`/`used` describing ranges the store no
-longer holds: the per-entry `reread(...)?` loop (`ssd.rs:167-175`) discards every
-already-reread entry from the store map, and the re-spill loop on the error path
-(`ssd.rs:187-195`) returns before restoring the map if a re-spill itself fails.
-Every later `promote`/`discard` for such a key then fails with `UnknownSegment`,
-and the failure propagates into `read_through`, so the tier stops serving. It is
-fail-closed and no byte is mis-served, but the entry map is now a claim the tier
-cannot honour. Save the map first, or drop the affected entries from `entries`
-and `used` on every error path.
+*Partly closed at `efec0fd`* (`ssd.rs:167-182`): the per-entry reread loop now
+re-spills every already-read entry before returning, so the entry map, `used` and
+the store agree again after a reread failure. Two narrow remainders:
 
-### N2 — the ceiling bounds each file, not peak disk usage **[inspected]**
+- the re-spill on that path updates neither `file_len` nor (on failure) the map:
+  if a re-spill itself fails it is ignored (`let _ =`), and if it succeeds the
+  physical file has grown by the re-spilled bytes while `file_len` has not, so a
+  later demote can pass the `file_len + len > ceiling` test with the file already
+  past the ceiling. It resynchronises at the next successful compaction
+  (`file_len = saved_bytes`), so the drift is bounded and self-correcting;
+- the older error path in `write_compacted`'s caller still restores the map only
+  if every re-spill succeeds (`ssd.rs:187-200`), unchanged from `f07e0e1`.
+
+Every later `promote`/`discard` for a key the store no longer holds fails with
+`UnknownSegment`, and the failure propagates into `read_through`, so the tier
+stops serving. Still fail-closed and no byte is mis-served.
+
+### N2 — the ceiling bounds each file, not peak disk usage **[closed at `efec0fd`]**
 
 `write_compacted` writes the whole live set to a second file before the rename
-(`ssd.rs:206-247`), so a compaction transiently needs up to `2 × ceiling` on the
-filesystem. The evidence says "the declared budget bounds both logical occupancy
-and file length", which is true per file and silent about the transient. A tier
-pointed at a filesystem sized to exactly `ssd_bytes` will still fail the
-compaction, and then every demotion.
+(`ssd.rs:216-262`), so a compaction transiently needs up to `2 × ceiling`. The
+evidence now says so in plain words ("the filesystem needs temporary headroom up
+to twice the ceiling"). A tier on a filesystem sized to exactly `ssd_bytes` still
+fails its first compaction and then every demotion, but that is now a documented
+operating requirement rather than an undocumented surprise.
 
-### N3 — LQ-022 does not verify the artifact identity it relies on **[inspected]**
+### N3 — LQ-022 did not verify the artifact identity it relies on **[closed at `efec0fd`]**
 
-`tests/tiered_prepare.rs` opens `RUSTILIO_Q35_MODEL` directly instead of through
-`tests/support/live_lane.rs`, so a live run proves the tier changes no arithmetic
-for *whatever* file that variable names, not for the pinned SHA-256. `LQ-022` is
-a HOLD row, so this is not a contradiction today, but the evidence's "the pinned
-Qwen3.8 2B Q6_K artifact" is the harness's assumption, not its check.
+`tests/tiered_prepare.rs` now takes its path from `live_lane::acquire("LQ-022")`,
+which verifies the pinned size and SHA-256 through `HostSources` before the path
+is used, and the evidence says so. The literal `RUSTILIO_Q35_MODEL` read is kept
+deliberately so the static live-lane detector still classifies the test as the
+row it declares.
 
 ### N4 — the plan line still calls a budget "backing" **[inspected]**
 
@@ -120,3 +128,52 @@ stands as the record for that SHA; every item is closed above.
 - Unchanged from the first review and still true: no per-tensor placement policy,
   no real-NVMe latency or endurance claim, Qwen3.6's adapter uncached, and
   per-route attribution at tier boundaries still open.
+
+## Final-SHA confirmation — `efec0fd499f788d32faae75fe2090825235f4e57`
+
+**Verdict: PASS.** One commit since `f07e0e1` (`Harden SSD compaction and verify
+the live-lane artifact`), five files, no behavioural change on any non-error
+path. Reviewed in full; the tree is clean and the branch is pushed at this SHA.
+
+Gates **[measured]**, re-run at the final SHA:
+
+```
+$ python3 -B scripts/check-pushed.py
+PASS: efec0fd499f7 is pushed; the checkout is clean                       (exit 0)
+$ python3 -B scripts/check-release.py
+PASS count=4 limit=5 remaining=1 latest=v0.1.0-alpha.75 \
+     head=efec0fd499f788d32faae75fe2090825235f4e57 next=v0.1.0-alpha.76   (exit 0)
+$ git ls-remote origin refs/heads/work/2026-12-31-pt-0045*
+…efec0fd499f788d32faae75fe2090825235f4e57  refs/heads/work/2026-12-31-pt-0045-0c3cc8cccd5c
+$ python3 -B scripts/slices-tracker.py | diff - openspec/slices/tracking.md   (identical)
+$ python3 -B scripts/check-openspec-sync.py   gate-report: OK — 22 checked
+$ python3 -B tests/test_slices_tracker.py 12 OK · tests/test_installer.py 7 OK
+```
+
+What changed, and that it is not a regression:
+
+- **Compaction reread-failure path** (`ssd.rs:167-182`): the already-read entries
+  are re-spilled before the error returns, so `entries`, `used` and the store agree
+  again. Re-read of the diff: the success path, the `entries.is_empty()` truncate
+  path and `write_compacted` are byte-identical to `f07e0e1`, so the churn test's
+  ceiling and identity assertions are untouched. Two narrow remainders stand, both
+  recorded under N1 (no `file_len` update or fallback on that path; the
+  `write_compacted` re-spill still best-effort) and both self-correcting at the
+  next successful compaction.
+- **LQ-022** (`tests/tiered_prepare.rs`): the artifact now comes from
+  `live_lane::acquire("LQ-022")`, which verifies the pinned size and SHA-256. The
+  literal `RUSTILIO_Q35_MODEL` read is kept so the static detector still joins the
+  test to its manifest row; the row, marker, pin, cell, opt-in flag, blocker and
+  budget are unchanged, so `every_live_test_is_marked_and_has_exactly_one_row`
+  keeps its join in both directions.
+- **`tests/support/live_lane.rs`**: a module-scoped `#![allow(dead_code)]` for the
+  now-shared module. It hides dead code inside that one support module only; no
+  library or product source is covered.
+- **Evidence**: the 2×-ceiling headroom and the `acquire` verification are written
+  down; the counter identity, the demotion/promotion figures and the
+  no-NVMe/no-device disclaimers are unchanged and still reconcile **[arithmetic]**.
+
+N4 and N5 remain open naming observations, as recorded above. Nothing at this SHA
+changes a served byte, a counter, a ceiling decision on a healthy tier, the spec
+binding or the release record, so the PASS at `f07e0e1` carries forward unchanged.
+
