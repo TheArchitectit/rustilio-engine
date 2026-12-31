@@ -14,6 +14,7 @@ mod metrics;
 
 use crate::nvrtc_compat;
 use crate::pipeline::{Layer, Pipeline, PreparedPipeline, check_width};
+use crate::tuning::{CudaTuning, ResolvedTuning};
 use crate::{Backend, Error, Matrix, PreparedMatvec, Result};
 use cudarc::{
     driver::{CudaContext, CudaFunction, CudaSlice, CudaStream, LaunchConfig, PushKernelArg},
@@ -111,16 +112,23 @@ pub struct Cuda {
     matvec_q6k: CudaFunction,
     matvec_batch: CudaFunction,
     matvec_q6k_batch: CudaFunction,
+    matvec_q6k_fused: CudaFunction,
     reduce_q6k: CudaFunction,
     relu: CudaFunction,
     add_input: CudaFunction,
     description: String,
+    tuning: ResolvedTuning,
     /// Launch, synchronization, transfer and allocation counters (design §3.1).
     counters: CudaCounters,
 }
 
 impl Cuda {
     pub fn new(device: usize) -> Result<Self> {
+        Self::with_tuning(device, CudaTuning::default())
+    }
+
+    /// Build with explicit tuning; environment overrides still apply.
+    pub fn with_tuning(device: usize, tuning: CudaTuning) -> Result<Self> {
         crate::cuda_soname::anchor();
         if device > i32::MAX as usize {
             return Err(Error::Request("CUDA device index is out of range"));
@@ -131,7 +139,7 @@ impl Cuda {
         }
         // Availability outranks identity (the gate above), and a forced-kind
         // mismatch must cost no device initialisation. Never selects a backend.
-        Self::new_with_trace(device, &mut |_| {})
+        Self::new_with_tuning_trace(device, tuning, &mut |_| {})
     }
 
     /// The ordering seam behind [`Cuda::new`]: run the dispatch-free preflight,
@@ -149,6 +157,14 @@ impl Cuda {
     /// load, launch and transfer ordering is not observable through it.
     #[doc(hidden)]
     pub fn new_with_trace(device: usize, trace: &mut dyn FnMut(&'static str)) -> Result<Self> {
+        Self::new_with_tuning_trace(device, CudaTuning::default(), trace)
+    }
+
+    fn new_with_tuning_trace(
+        device: usize,
+        tuning: CudaTuning,
+        trace: &mut dyn FnMut(&'static str),
+    ) -> Result<Self> {
         // Dispatch-free preflight (drv-pf-01): identity plus dispatch-free NVRTC
         // selection. Device acceptance stays below, after the context exists.
         trace("preflight");
@@ -160,6 +176,11 @@ impl Cuda {
         )?;
         trace("context");
         let ctx = CudaContext::new(device).map_err(cuda_error("initialization"))?;
+        let total_vram = ctx.total_mem().map_err(cuda_error("device memory"))? as u64;
+        let tuning = tuning
+            .with_env()
+            .map_err(Error::Backend)?
+            .resolve(total_vram);
         let name = ctx.name().map_err(cuda_error("device name"))?;
         let (major, minor) = ctx
             .compute_capability()
@@ -186,6 +207,7 @@ impl Cuda {
         let matvec_q6k = load("matvec_q6k_q8k")?;
         let matvec_batch = load("matvec_f32_batch")?;
         let matvec_q6k_batch = load("matvec_q6k_q8k_batch")?;
+        let matvec_q6k_fused = load("matvec_q6k_q8k_fused")?;
         let reduce_q6k = load("reduce_q6k_partials")?;
         let relu = load("relu_f32")?;
         let add_input = load("add_input_f32")?;
@@ -196,10 +218,12 @@ impl Cuda {
             matvec_q6k,
             matvec_batch,
             matvec_q6k_batch,
+            matvec_q6k_fused,
             reduce_q6k,
             relu,
             add_input,
             counters: CudaCounters::new(),
+            tuning,
             description: describe_device(
                 device,
                 &name,
@@ -270,14 +294,29 @@ impl Cuda {
             .map_err(cuda_error(stage))
     }
 
-    /// A zeroed f32 allocation that is per-call intermediate storage: the
-    /// checked reduction-scratch partials at the two `checked_mul` sites.
+    /// An f32 allocation for a kernel that writes every element before any
+    /// read. Skipping the zeroing memset removes one device operation per
+    /// projection; the caller must never expose the buffer on an error path.
+    fn allocate_output_f32(&self, slots: usize, stage: &'static str) -> Result<CudaSlice<f32>> {
+        self.counters
+            .allocate(slots, std::mem::size_of::<f32>(), false);
+        // SAFETY: every caller launches a kernel that writes all `slots`
+        // elements before the matching download; a failed launch returns the
+        // error and drops the buffer without reading it.
+        unsafe { self.stream.alloc::<f32>(slots) }.map_err(cuda_error(stage))
+    }
+
+    /// An f32 allocation for per-call intermediate storage: the checked
+    /// reduction-scratch partials at the two `checked_mul` sites. The Q6_K
+    /// stage writes every slot, including zero for an empty slice, before the
+    /// reduction reads it, so the zeroing memset is unnecessary.
     fn allocate_scratch_f32(&self, slots: usize, stage: &'static str) -> Result<CudaSlice<f32>> {
         self.counters
             .allocate(slots, std::mem::size_of::<f32>(), true);
-        self.stream
-            .alloc_zeros::<f32>(slots)
-            .map_err(cuda_error(stage))
+        // SAFETY: the Q6_K stage writes every (slice, row) partial, including
+        // zero for an empty slice, before the reduction reads it; a failed
+        // launch returns the error and drops the buffer without reading it.
+        unsafe { self.stream.alloc::<f32>(slots) }.map_err(cuda_error(stage))
     }
 
     fn synchronize(&self, stage: &'static str) -> Result<()> {
@@ -306,10 +345,9 @@ impl Cuda {
         if input.len() != cols as usize {
             return Err(Error::Shape("input length must equal columns"));
         }
-        let mut output_dev = self.allocate_f32(rows as usize, "output allocation")?;
+        let mut output_dev = self.allocate_output_f32(rows as usize, "output allocation")?;
         let input_dev = self.upload(input, "input transfer")?;
         self.dispatch_matvec(weights_dev, rows, cols, &input_dev, &mut output_dev)?;
-        // Preallocate initialized memory; the CUDA copy still writes all rows.
         let mut output = vec![0.0_f32; rows as usize];
         self.download(&output_dev, &mut output, "output transfer")?;
         self.synchronize("stream synchronization")?;
@@ -318,7 +356,7 @@ impl Cuda {
 
     /// Quantize the activation against the resident Q6_K rows and reduce both
     /// in one launch; weights never return to the host.
-    fn apply_packed(
+    fn apply_packed_split(
         &self,
         weights_dev: &CudaSlice<u8>,
         rows: u32,
@@ -340,7 +378,7 @@ impl Cuda {
         }
         let q8_dev = self.upload(&q8, "input transfer")?;
         let scales_dev = self.upload(&scales, "scale transfer")?;
-        let chunks = blocks.min(32) as u32;
+        let chunks = self.tuning.chunks_for(blocks);
         // Scratch cost: one partial per (slice, row), checked and failing
         // closed rather than overflowing the element count. The allocation is
         // the counted event; rows*chunks*4 is its reduction control.
@@ -363,7 +401,7 @@ impl Cuda {
             unsafe { args.launch(packed_grid(rows, chunks)) },
             "Q6_K launch",
         )?;
-        let mut output_dev = self.allocate_f32(rows as usize, "output allocation")?;
+        let mut output_dev = self.allocate_output_f32(rows as usize, "output allocation")?;
         let single = 1u32;
         let mut reduce = self.stream.launch_builder(&self.reduce_q6k);
         reduce
@@ -378,6 +416,146 @@ impl Cuda {
             unsafe { reduce.launch(packed_grid(rows, single)) },
             "Q6_K reduction",
         )?;
+        let mut output = vec![0.0_f32; rows as usize];
+        self.download(&output_dev, &mut output, "output transfer")?;
+        self.synchronize("stream synchronization")?;
+        if output.iter().any(|x| !x.is_finite()) {
+            return Err(Error::InvalidLogits);
+        }
+        Ok(output)
+    }
+
+    fn matvec_q6k_q8k_batch_split(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        inputs: &[&[f32]],
+    ) -> Result<Vec<Vec<f32>>> {
+        let blocks = crate::gguf::packed_blocks(rows, cols, packed.len())?;
+        if inputs.is_empty() {
+            return Ok(Vec::new());
+        }
+        let batch = u32::try_from(inputs.len())
+            .map_err(|_| Error::Request("batch exceeds the CUDA grid"))?;
+        for input in inputs {
+            if input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
+                return Err(Error::Shape(
+                    "Q6_K projection requires finite declared inputs",
+                ));
+            }
+        }
+        let data = self.upload(&transpose_packed(rows, packed), "weight transfer")?;
+        let mut q8 = Vec::with_capacity(cols as usize * inputs.len());
+        let mut scales = Vec::with_capacity(blocks * inputs.len());
+        for input in inputs {
+            for chunk in input.as_chunks::<256>().0 {
+                let (scale, values) = crate::gguf::quantize_q8k(chunk);
+                scales.push(scale);
+                q8.extend(values);
+            }
+        }
+        let q8_dev = self.upload(&q8, "input transfer")?;
+        let scales_dev = self.upload(&scales, "scale transfer")?;
+        let chunks = self.tuning.chunks_for(blocks);
+        // Scratch cost: one partial per (position, slice, row), checked and
+        // failing closed rather than overflowing the element count.
+        let partial_slots = (rows as usize)
+            .checked_mul(chunks as usize)
+            .and_then(|per_position| per_position.checked_mul(inputs.len()))
+            .ok_or(Error::Shape("Q6_K partial buffer element count overflows"))?;
+        let mut partials_dev = self.allocate_scratch_f32(partial_slots, "partial allocation")?;
+        let mut args = self.stream.launch_builder(&self.matvec_q6k_batch);
+        args.arg(&mut partials_dev)
+            .arg(&data)
+            .arg(&q8_dev)
+            .arg(&scales_dev)
+            .arg(&rows)
+            .arg(&cols)
+            .arg(&chunks)
+            .arg(&batch);
+        let config = LaunchConfig {
+            grid_dim: (rows.div_ceil(BLOCK_ROWS), chunks, batch),
+            block_dim: (BLOCK_ROWS, 1, 1),
+            shared_mem_bytes: 0,
+        };
+        // SAFETY: the packed length was checked against the shape, every
+        // activation plane covers all columns, and each (position, slice, row)
+        // thread stores exactly one partial slot.
+        self.launch(unsafe { args.launch(config) }, "batched Q6_K launch")?;
+        let mut output_dev =
+            self.allocate_output_f32(rows as usize * inputs.len(), "output allocation")?;
+        let mut reduce = self.stream.launch_builder(&self.reduce_q6k);
+        reduce
+            .arg(&mut output_dev)
+            .arg(&partials_dev)
+            .arg(&rows)
+            .arg(&chunks)
+            .arg(&batch);
+        // SAFETY: stage one filled every (position, slice, row) partial, and
+        // the ordered reduction owns each (position, row) output exactly once.
+        self.launch(
+            unsafe { reduce.launch(packed_grid(rows, batch)) },
+            "batched Q6_K reduction",
+        )?;
+        let mut output = vec![0.0_f32; rows as usize * inputs.len()];
+        self.download(&output_dev, &mut output, "output transfer")?;
+        self.synchronize("stream synchronization")?;
+        if output.iter().any(|x| !x.is_finite()) {
+            return Err(Error::InvalidLogits);
+        }
+        Ok(output
+            .chunks_exact(rows as usize)
+            .map(|row| row.to_vec())
+            .collect())
+    }
+
+    fn apply_packed(
+        &self,
+        weights_dev: &CudaSlice<u8>,
+        rows: u32,
+        cols: u32,
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        if !self.tuning.decode_fused {
+            return self.apply_packed_split(weights_dev, rows, cols, input);
+        }
+        let blocks = crate::gguf::packed_blocks(rows, cols, weights_dev.len())?;
+        if input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
+            return Err(Error::Shape(
+                "Q6_K projection requires finite declared inputs",
+            ));
+        }
+        let mut q8 = Vec::with_capacity(cols as usize);
+        let mut scales = Vec::with_capacity(blocks);
+        for chunk in input.as_chunks::<256>().0 {
+            let (scale, values) = crate::gguf::quantize_q8k(chunk);
+            scales.push(scale);
+            q8.extend(values);
+        }
+        let q8_dev = self.upload(&q8, "input transfer")?;
+        let scales_dev = self.upload(&scales, "scale transfer")?;
+        let chunks = self.tuning.chunks_for(blocks);
+        let mut output_dev = self.allocate_output_f32(rows as usize, "output allocation")?;
+        let single = 1u32;
+        let mut args = self.stream.launch_builder(&self.matvec_q6k_fused);
+        args.arg(&mut output_dev)
+            .arg(weights_dev)
+            .arg(&q8_dev)
+            .arg(&scales_dev)
+            .arg(&rows)
+            .arg(&cols)
+            .arg(&chunks)
+            .arg(&single);
+        let config = LaunchConfig {
+            grid_dim: (rows.div_ceil(32), 1, 1),
+            block_dim: (32, chunks, 1),
+            shared_mem_bytes: 0,
+        };
+        // SAFETY: the packed length was checked against the shape, the
+        // activation quant covers every column, and each block reduces its
+        // slices in the same order as the two-kernel path.
+        self.launch(unsafe { args.launch(config) }, "Q6_K fused launch")?;
         let mut output = vec![0.0_f32; rows as usize];
         self.download(&output_dev, &mut output, "output transfer")?;
         self.synchronize("stream synchronization")?;
@@ -576,7 +754,7 @@ impl Backend for Cuda {
         let weights_dev = self.upload(weights.data(), "weight transfer")?;
         let inputs_dev = self.upload(&flat, "input transfer")?;
         let mut output_dev =
-            self.allocate_f32(rows as usize * inputs.len(), "output allocation")?;
+            self.allocate_output_f32(rows as usize * inputs.len(), "output allocation")?;
         let mut args = self.stream.launch_builder(&self.matvec_batch);
         args.arg(&mut output_dev)
             .arg(&weights_dev)
@@ -611,39 +789,39 @@ impl Backend for Cuda {
         packed: &[u8],
         inputs: &[&[f32]],
     ) -> Result<Vec<Vec<f32>>> {
+        if !self.tuning.prefill_fused {
+            return self.matvec_q6k_q8k_batch_split(rows, cols, packed, inputs);
+        }
         let blocks = crate::gguf::packed_blocks(rows, cols, packed.len())?;
         if inputs.is_empty() {
             return Ok(Vec::new());
         }
         let batch = u32::try_from(inputs.len())
             .map_err(|_| Error::Request("batch exceeds the CUDA grid"))?;
-        let mut q8 = Vec::with_capacity(cols as usize * inputs.len());
-        let mut scales = Vec::with_capacity(blocks * inputs.len());
         for input in inputs {
             if input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
                 return Err(Error::Shape(
                     "Q6_K projection requires finite declared inputs",
                 ));
             }
+        }
+        let data = self.upload(&transpose_packed(rows, packed), "weight transfer")?;
+        let mut q8 = Vec::with_capacity(cols as usize * inputs.len());
+        let mut scales = Vec::with_capacity(blocks * inputs.len());
+        for input in inputs {
             for chunk in input.as_chunks::<256>().0 {
                 let (scale, values) = crate::gguf::quantize_q8k(chunk);
                 scales.push(scale);
                 q8.extend(values);
             }
         }
-        let data = self.upload(&transpose_packed(rows, packed), "weight transfer")?;
         let q8_dev = self.upload(&q8, "input transfer")?;
         let scales_dev = self.upload(&scales, "scale transfer")?;
-        let chunks = blocks.min(32) as u32;
-        // Scratch cost: one partial per (position, slice, row), checked and
-        // failing closed rather than overflowing the element count.
-        let partial_slots = (rows as usize)
-            .checked_mul(chunks as usize)
-            .and_then(|per_position| per_position.checked_mul(inputs.len()))
-            .ok_or(Error::Shape("Q6_K partial buffer element count overflows"))?;
-        let mut partials_dev = self.allocate_scratch_f32(partial_slots, "partial allocation")?;
-        let mut args = self.stream.launch_builder(&self.matvec_q6k_batch);
-        args.arg(&mut partials_dev)
+        let chunks = self.tuning.chunks_for(blocks);
+        let mut output_dev =
+            self.allocate_output_f32(rows as usize * inputs.len(), "output allocation")?;
+        let mut args = self.stream.launch_builder(&self.matvec_q6k_fused);
+        args.arg(&mut output_dev)
             .arg(&data)
             .arg(&q8_dev)
             .arg(&scales_dev)
@@ -652,29 +830,14 @@ impl Backend for Cuda {
             .arg(&chunks)
             .arg(&batch);
         let config = LaunchConfig {
-            grid_dim: (rows.div_ceil(BLOCK_ROWS), chunks, batch),
-            block_dim: (BLOCK_ROWS, 1, 1),
+            grid_dim: (rows.div_ceil(32), batch, 1),
+            block_dim: (32, chunks, 1),
             shared_mem_bytes: 0,
         };
         // SAFETY: the packed length was checked against the shape, every
-        // activation plane covers all columns, and each (position, slice, row)
-        // thread stores exactly one partial slot.
-        self.launch(unsafe { args.launch(config) }, "batched Q6_K launch")?;
-        let mut output_dev =
-            self.allocate_f32(rows as usize * inputs.len(), "output allocation")?;
-        let mut reduce = self.stream.launch_builder(&self.reduce_q6k);
-        reduce
-            .arg(&mut output_dev)
-            .arg(&partials_dev)
-            .arg(&rows)
-            .arg(&chunks)
-            .arg(&batch);
-        // SAFETY: stage one filled every (position, slice, row) partial, and
-        // the ordered reduction owns each (position, row) output exactly once.
-        self.launch(
-            unsafe { reduce.launch(packed_grid(rows, batch)) },
-            "batched Q6_K reduction",
-        )?;
+        // activation plane covers all columns, and each block reduces its
+        // slices in the same order as the two-kernel path.
+        self.launch(unsafe { args.launch(config) }, "batched Q6_K fused launch")?;
         let mut output = vec![0.0_f32; rows as usize * inputs.len()];
         self.download(&output_dev, &mut output, "output transfer")?;
         self.synchronize("stream synchronization")?;

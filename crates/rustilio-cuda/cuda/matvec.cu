@@ -212,3 +212,76 @@ extern "C" __global__ void reduce_q6k_partials(
         total += partials[base + (unsigned long long)slice * rows];
     output[(unsigned long long)b * rows + row] = total;
 }
+
+// Fused Q6_K x Q8_K projection and ordered slice reduction in one launch.
+// One block covers 32 rows and `chunks` slices (threadIdx.y). The per-slice
+// arithmetic and the slice order match matvec_q6k_q8k + reduce_q6k_partials,
+// so the result is bitwise identical while the partial buffer and the second
+// launch disappear.
+extern "C" __global__ void matvec_q6k_q8k_fused(
+    float *output, const unsigned char *weights, const signed char *input_q8,
+    const float *input_scales, unsigned int rows, unsigned int cols,
+    unsigned int chunks, unsigned int batch) {
+    const unsigned int row = blockIdx.x * 32 + threadIdx.x;
+    const unsigned int slice = threadIdx.y;
+    const unsigned int position = blockIdx.y;
+    const unsigned int blocks = cols >> 8;
+    __shared__ float partial[32 * 32];
+    float total = 0.0f;
+    if (row < rows && position < batch && slice < chunks) {
+        const unsigned int first = slice * blocks / chunks;
+        const unsigned int last = (slice + 1) * blocks / chunks;
+        const unsigned long long rows_per_byte = rows;
+        input_q8 += (unsigned long long)position * cols;
+        input_scales += (unsigned long long)position * blocks;
+        for (unsigned int b = first; b < last; ++b) {
+            const unsigned char *block =
+                weights + ((unsigned long long)b * 210) * rows_per_byte + row;
+            const signed char *scales = (const signed char *)(block + 192 * rows_per_byte);
+            int sums[16];
+#pragma unroll
+            for (int g = 0; g < 16; ++g) sums[g] = 0;
+#pragma unroll
+            for (int half = 0; half < 2; ++half) {
+                const unsigned char *ql = block + (half * 64) * rows_per_byte;
+                const unsigned char *qh = block + (128 + half * 32) * rows_per_byte;
+                const int base = half * 128;
+#pragma unroll
+                for (int l = 0; l < 32; ++l) {
+                    const int low = ql[(unsigned long long)l * rows_per_byte];
+                    const int high = ql[(unsigned long long)(l + 32) * rows_per_byte];
+                    const int bits = qh[(unsigned long long)l * rows_per_byte];
+                    int i = base + l;
+                    sums[i >> 4] += (((low & 0x0f) | ((bits & 3) << 4)) - 32) *
+                                    (int)input_q8[b * 256 + i];
+                    i = base + l + 32;
+                    sums[i >> 4] += (((high & 0x0f) | (((bits >> 2) & 3) << 4)) - 32) *
+                                    (int)input_q8[b * 256 + i];
+                    i = base + l + 64;
+                    sums[i >> 4] += (((low >> 4) | (((bits >> 4) & 3) << 4)) - 32) *
+                                    (int)input_q8[b * 256 + i];
+                    i = base + l + 96;
+                    sums[i >> 4] += (((high >> 4) | (((bits >> 6) & 3) << 4)) - 32) *
+                                    (int)input_q8[b * 256 + i];
+                }
+            }
+            const unsigned short raw =
+                (unsigned short)(block[208 * rows_per_byte] | (block[209 * rows_per_byte] << 8));
+            const float d = half_to_float(raw) * input_scales[b];
+            float sum = 0.0f;
+#pragma unroll
+            for (int g = 0; g < 16; ++g)
+                sum += d * (float)scales[(unsigned long long)g * rows_per_byte] *
+                       (float)sums[g];
+            total += sum;
+        }
+    }
+    partial[slice * 32 + threadIdx.x] = total;
+    __syncthreads();
+    if (threadIdx.y == 0 && row < rows && position < batch) {
+        float sum = 0.0f;
+        for (unsigned int s = 0; s < chunks; ++s)
+            sum += partial[s * 32 + threadIdx.x];
+        output[(unsigned long long)position * rows + row] = sum;
+    }
+}

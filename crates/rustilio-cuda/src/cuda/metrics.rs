@@ -1,11 +1,12 @@
 //! Device-side counter carrier for `Cuda` (design §3.1).
 //!
-//! One increment site per counter class, all in the backend: the eleven
-//! `clone_htod` uploads, the four `memcpy_dtoh` downloads, the six
-//! `alloc_zeros` allocations, the six explicit synchronizations and the seven
-//! launches of `src/cuda.rs`, plus the four device calls the per-request
+//! One increment site per counter class, all in the backend: the
+//! `clone_htod` uploads, the `memcpy_dtoh` downloads, the device allocations
+//! (zeroed or written-before-read), the explicit synchronizations and the
+//! kernel launches of `src/cuda.rs`, plus the device calls the per-request
 //! workspace makes in `src/cuda/pipeline.rs`. Sites call the `Cuda` helpers in
-//! `src/cuda.rs`; nothing else touches these fields.
+//! `src/cuda.rs`; nothing else touches these fields. The counters do not count
+//! the zeroing memsets an allocation may perform.
 //!
 //! Counting is `Relaxed`: no counter orders against another, and the run reads
 //! them only between requests. The counters never feed a value back into a

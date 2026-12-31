@@ -63,10 +63,25 @@ service points `RUSTILIO_CHAT_SETTINGS` at it and restarts to apply a change:
 | `context` | session context in tokens |
 | `max_new` | default completion budget for one request |
 | `kv_type` | KV cache type: `F16`, `Q8_0`, `Q5_1`, `Q5_0`, `Q4_1`, `Q4_0` |
+| `decode_kernel` | `auto`, `fused` or `split`; `auto` uses the VRAM policy |
+| `prefill_kernel` | `auto`, `fused` or `split`; `auto` uses the VRAM policy |
+| `q6k_chunks` | Q6_K slice count, `0` for the kernel default or `1`–`32` |
+
+An explicit `kv_type`, `decode_kernel`, `prefill_kernel` or `q6k_chunks` is
+never changed by the automatic policy. The policy only resolves `auto` (and
+`q6k_chunks: 0`) from the device's VRAM. Decode `auto` uses the fused kernel
+below 3 GiB and the split kernel at 3 GiB and above; the measured 3.61 GiB
+laptop cell is in the split range. Prefill `auto` keeps the split path. The
+threshold is a policy boundary, not a claim about unmeasured cards.
+Environment overrides are `RUSTILIO_CHAT_KV_TYPE`,
+`RUSTILIO_CHAT_DECODE_KERNEL`, `RUSTILIO_CHAT_PREFILL_KERNEL` and
+`RUSTILIO_CHAT_Q6K_CHUNKS`.
 
 The environment can override the JSON file with `RUSTILIO_CHAT_CONTEXT`,
-`RUSTILIO_CHAT_MAX_NEW` and `RUSTILIO_CHAT_KV_TYPE`; the launch argument is
-the last resort. The file is read once at launch, so edit it and run
+`RUSTILIO_CHAT_MAX_NEW`, `RUSTILIO_CHAT_KV_TYPE`,
+`RUSTILIO_CHAT_DECODE_KERNEL`, `RUSTILIO_CHAT_PREFILL_KERNEL` and
+`RUSTILIO_CHAT_Q6K_CHUNKS`; the launch argument is the last resort. The file
+is read once at launch, so edit it and run
 `systemctl --user restart rustilio-engine`.
 
 ## Operate

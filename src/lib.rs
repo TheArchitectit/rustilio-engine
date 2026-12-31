@@ -72,6 +72,8 @@ pub use rustilio_base::*;
 #[cfg(feature = "cuda")]
 pub use rustilio_cuda::cuda;
 pub use rustilio_cuda::driver;
+#[cfg(feature = "cuda")]
+pub use rustilio_cuda::{CudaTuning, KernelChoice};
 pub use rustilio_fixtures::{Cpu, fixtures, oracle};
 #[cfg(unix)]
 pub use rustilio_gguf::artifact;

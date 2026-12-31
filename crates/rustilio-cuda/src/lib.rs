@@ -9,5 +9,7 @@ pub mod cuda;
 #[cfg(all(feature = "cuda", target_os = "linux"))]
 pub mod cuda_soname;
 pub mod driver;
+pub mod tuning;
+pub use tuning::{CudaTuning, KernelChoice, ResolvedTuning};
 #[cfg(feature = "cuda")]
 pub mod nvrtc_compat;

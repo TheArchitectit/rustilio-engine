@@ -14,6 +14,44 @@ pub const MAX_CONTEXT: usize = crate::packed_operators::MAX_TEXT_POSITIONS;
 /// The KV types the settings accept, named as llama.cpp names them.
 const KV_TYPES: &str = "F16, Q8_0, Q5_1, Q5_0, Q4_1, Q4_0";
 
+/// The Q6_K kernel choice a listener requests.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum KernelSetting {
+    Auto,
+    Fused,
+    Split,
+}
+
+impl KernelSetting {
+    fn parse(value: &str) -> Result<Self, String> {
+        match value {
+            "auto" => Ok(Self::Auto),
+            "fused" => Ok(Self::Fused),
+            "split" => Ok(Self::Split),
+            _ => Err(String::from("kernel must be auto, fused or split")),
+        }
+    }
+}
+
+/// Kernel tuning from the settings file. `Auto` leaves the choice to the
+/// backend's VRAM-based policy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Tuning {
+    pub(super) decode: KernelSetting,
+    pub(super) prefill: KernelSetting,
+    pub(super) chunks: u32,
+}
+
+impl Default for Tuning {
+    fn default() -> Self {
+        Self {
+            decode: KernelSetting::Auto,
+            prefill: KernelSetting::Auto,
+            chunks: 0,
+        }
+    }
+}
+
 /// The settings for one CUDA listener.
 #[derive(Clone, Copy)]
 pub struct Settings {
@@ -23,6 +61,8 @@ pub struct Settings {
     pub(super) max_new: usize,
     /// The K/V block type the attention layers store their cache in.
     pub(super) kv: KvType,
+    /// Q6_K kernel tuning; an explicit choice is never changed by auto.
+    pub(super) tuning: Tuning,
 }
 
 #[derive(Deserialize, Default)]
@@ -31,6 +71,9 @@ struct File {
     context: Option<usize>,
     max_new: Option<usize>,
     kv_type: Option<String>,
+    decode_kernel: Option<String>,
+    prefill_kernel: Option<String>,
+    q6k_chunks: Option<u32>,
 }
 
 impl Settings {
@@ -54,11 +97,44 @@ impl Settings {
             .or(file.context)
             .unwrap_or(cli_context);
         let kv = std::env::var("RUSTILIO_CHAT_KV_TYPE").ok().or(file.kv_type);
-        Self::new(
+        let decode = std::env::var("RUSTILIO_CHAT_DECODE_KERNEL")
+            .ok()
+            .or(file.decode_kernel);
+        let prefill = std::env::var("RUSTILIO_CHAT_PREFILL_KERNEL")
+            .ok()
+            .or(file.prefill_kernel);
+        let chunks = match std::env::var("RUSTILIO_CHAT_Q6K_CHUNKS") {
+            Ok(raw) => Some(
+                raw.trim()
+                    .parse::<u32>()
+                    .map_err(|_| String::from("RUSTILIO_CHAT_Q6K_CHUNKS must be 0 to 32"))?,
+            ),
+            Err(std::env::VarError::NotPresent) => file.q6k_chunks,
+            Err(_) => return Err(String::from("RUSTILIO_CHAT_Q6K_CHUNKS must be 0 to 32")),
+        };
+        let tuning = Tuning {
+            decode: decode
+                .as_deref()
+                .map(KernelSetting::parse)
+                .transpose()?
+                .unwrap_or(KernelSetting::Auto),
+            prefill: prefill
+                .as_deref()
+                .map(KernelSetting::parse)
+                .transpose()?
+                .unwrap_or(KernelSetting::Auto),
+            chunks: chunks.unwrap_or(0),
+        };
+        if tuning.chunks > 32 {
+            return Err(String::from("q6k_chunks must be 0 to 32"));
+        }
+        let mut settings = Self::new(
             context,
             positive("RUSTILIO_CHAT_MAX_NEW")?.or(file.max_new),
             kv.as_deref(),
-        )
+        )?;
+        settings.tuning = tuning;
+        Ok(settings)
     }
 
     pub fn new(context: usize, max_new: Option<usize>, kv: Option<&str>) -> Result<Self, String> {
@@ -81,6 +157,7 @@ impl Settings {
             context,
             max_new,
             kv,
+            tuning: Tuning::default(),
         })
     }
 }
@@ -97,5 +174,55 @@ fn positive(name: &str) -> Result<Option<usize>, String> {
             Ok(n) if n > 0 => Ok(Some(n)),
             _ => Err(format!("{name} must be a positive integer")),
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn kernel_settings_parse_explicit_choices() {
+        let file: File = serde_json::from_str(
+            r#"{"kv_type":"Q8_0","decode_kernel":"fused","prefill_kernel":"split","q6k_chunks":7}"#,
+        )
+        .expect("settings JSON");
+        assert_eq!(file.kv_type.as_deref(), Some("Q8_0"));
+        assert_eq!(
+            KernelSetting::parse(file.decode_kernel.as_deref().unwrap()).unwrap(),
+            KernelSetting::Fused
+        );
+        assert_eq!(
+            KernelSetting::parse(file.prefill_kernel.as_deref().unwrap()).unwrap(),
+            KernelSetting::Split
+        );
+        assert_eq!(file.q6k_chunks, Some(7));
+    }
+
+    #[test]
+    fn an_unknown_kernel_is_refused() {
+        assert!(KernelSetting::parse("fast").is_err());
+    }
+
+    #[test]
+    fn unknown_file_fields_are_refused() {
+        assert!(serde_json::from_str::<File>(r#"{"context":1,"surprise":1}"#).is_err());
+    }
+
+    #[test]
+    fn auto_tuning_does_not_change_explicit_listener_settings() {
+        let mut settings = Settings::new(8192, Some(777), Some("Q8_0")).expect("settings");
+        settings.tuning = Tuning {
+            decode: KernelSetting::Auto,
+            prefill: KernelSetting::Auto,
+            chunks: 0,
+        };
+        // Resolving kernel policy is a separate value: it cannot rewrite the
+        // listener's context, output budget or KV type.
+        let _resolved = crate::CudaTuning::default().resolve(4 * (1 << 30));
+        assert_eq!(settings.context, 8192);
+        assert_eq!(settings.max_new, 777);
+        assert_eq!(settings.kv, KvType::Q8_0);
+        assert_eq!(settings.tuning, Tuning::default());
     }
 }

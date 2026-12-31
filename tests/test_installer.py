@@ -66,7 +66,14 @@ class Installer(unittest.TestCase):
         self.assertEqual(link.resolve(), installed.resolve())
         self.assertTrue((self.home / ".config/rustilio/engine.env").is_file())
         chat = json.loads((self.home / ".config/rustilio/chat.json").read_text())
-        self.assertEqual(chat, {"context": 2048, "max_new": 512, "kv_type": "Q4_0"})
+        self.assertEqual(chat, {
+            "context": 2048,
+            "max_new": 512,
+            "kv_type": "Q4_0",
+            "decode_kernel": "auto",
+            "prefill_kernel": "auto",
+            "q6k_chunks": 0,
+        })
         unit = (self.home / ".config/systemd/user/rustilio-engine.service").read_text()
         self.assertIn("RUSTILIO_CHAT_SETTINGS=%h/.config/rustilio/chat.json", unit)
         self.assertIn('serve-qwen35 "${RUSTILIO_MODEL}" "${RUSTILIO_TOKENIZER}"', unit)

@@ -1,5 +1,8 @@
 {
   "context": 2048,
   "max_new": 512,
-  "kv_type": "Q4_0"
+  "kv_type": "Q4_0",
+  "decode_kernel": "auto",
+  "prefill_kernel": "auto",
+  "q6k_chunks": 0
 }

@@ -254,7 +254,20 @@ where
         crate::cuda::packed_call_scratch_bytes(QWEN35_VOCAB, WIDTH as u32),
     );
     println!("{}", plan.line());
-    let gpu = Cuda::new(device).map_err(setup)?;
+    let tuning = crate::CudaTuning {
+        decode: match settings.tuning.decode {
+            super::settings::KernelSetting::Auto => crate::KernelChoice::Auto,
+            super::settings::KernelSetting::Fused => crate::KernelChoice::Fused,
+            super::settings::KernelSetting::Split => crate::KernelChoice::Split,
+        },
+        prefill: match settings.tuning.prefill {
+            super::settings::KernelSetting::Auto => crate::KernelChoice::Auto,
+            super::settings::KernelSetting::Fused => crate::KernelChoice::Fused,
+            super::settings::KernelSetting::Split => crate::KernelChoice::Split,
+        },
+        chunks: settings.tuning.chunks,
+    };
+    let gpu = Cuda::with_tuning(device, tuning).map_err(setup)?;
     let model = FileBackedQwen35::prepare(&index, open, &gpu, max_context, settings.kv, cache)
         .map_err(setup)?;
     let backend = Qwen35Answer {
