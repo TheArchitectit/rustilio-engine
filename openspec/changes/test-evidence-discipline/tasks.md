@@ -29,6 +29,8 @@ absent; the independent post-commit audit owns every tick.
   `test_accept_refuses_a_cpu_test_file_as_the_gpu_leg`,
   `test_accept_refuses_a_gpu_row_the_runner_does_not_emit`,
   `test_accept_refuses_a_gpu_result_for_another_commit`,
+  `test_accept_refuses_a_bare_substring_as_a_gpu_row`,
+  `test_accept_takes_an_emitted_gpu_row_by_its_whole_name`,
   `EvidenceBoundary.test_adjacent_headings_terminate_the_section`.
 - [ ] 2.3 Keep the passing path working for a record that names both legs.
   Evidence: `LedgerTest.test_accept_takes_a_record_that_names_both_legs`.
@@ -41,6 +43,7 @@ absent; the independent post-commit audit owns every tick.
   `LedgerTest.test_removing_the_enforcement_reddens_the_negative_tests`,
   `LedgerTest.test_dropping_the_gpu_leg_reddens_its_negative_test`,
   `LedgerTest.test_dropping_the_gpu_entry_rule_reddens_its_negative_test`,
+  `LedgerTest.test_reverting_the_row_anchoring_reddens_the_substring_test`,
   `LedgerTest.test_there_is_no_bypass_switch`.
 
 ## F — Owned findings for the known gaps

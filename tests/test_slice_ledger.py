@@ -263,6 +263,52 @@ class LedgerTest(unittest.TestCase):
         state = json.loads(self.part(self.a, "status", "PT-0001", "--json").stdout)
         self.assertEqual(state["state"], "in_review", "a refused accept wrote no event")
 
+    def test_accept_refuses_a_bare_substring_as_a_gpu_row(self):
+        # The runner's text contains the letters s, e, row and PASS; a selector
+        # that is a substring of that text is not a row the runner emits.
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        for selector in ("s", "e", "row", "PASS"):
+            with self.subTest(selector=selector):
+                note = "bare-%s.md" % selector
+                (Path(self.a) / note).write_text(
+                    "PASS\n\nTests executed:\n- tests/test_fixture.py\n"
+                    "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::%s\n" % selector)
+                sh(self.a, "git", "add", note)
+                sh(self.a, "git", "commit", "-qm", "note " + selector)
+                sh(self.a, "git", "push", "-q", "origin", "HEAD:main")
+                self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one",
+                                  "--evidence", note))
+                p = self.part(self.b, "accept", "PT-0001", "--agent", "rev", "--note", note)
+                self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+                self.assertIn("is not a row name", p.stderr)
+                self.ok(self.part(self.b, "reject", "PT-0001", "--agent", "rev",
+                                  "--reason", "substring selector refused"))
+
+    def test_accept_takes_an_emitted_gpu_row_by_its_whole_name(self):
+        self.ok(self.accepted("note.md"))
+        state = json.loads(self.part(self.a, "status", "PT-0001", "--json").stdout)
+        self.assertEqual(state["state"], "accepted")
+
+    def test_reverting_the_row_anchoring_reddens_the_substring_test(self):
+        # Substring containment was the round-one hole: with it restored, the
+        # one-character selector is accepted and this test goes red.
+        script = self.mutated(
+            ("        if not ROW_NAME.match(selector):", "        if False:"),
+            ("        if not row_emitted(source.stdout, selector):",
+             "        if selector not in source.stdout:"))
+        note = "bare-s.md"
+        (Path(self.a) / note).write_text(
+            "PASS\n\nTests executed:\n- tests/test_fixture.py\n"
+            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::s\n")
+        sh(self.a, "git", "add", note)
+        sh(self.a, "git", "commit", "-qm", "note s")
+        sh(self.a, "git", "push", "-q", "origin", "HEAD:main")
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one", "--evidence", note))
+        p = sh(self.a, sys.executable, script, "accept", "PT-0001",
+               "--agent", "rev", "--note", note)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
     def test_accept_refuses_a_gpu_result_for_another_commit(self):
         p = self.accepted("othercommit.md")
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)

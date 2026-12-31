@@ -55,9 +55,10 @@
 - **Check-path entry:** `tests/x.py`, `tests/x.rs` or `path::selector` where
   `path` ends in `.py` or `.rs`.
 - **GPU entry:** a row of a tracked GPU runner (`scripts/run-gpu-tests.sh` or
-  `scripts/run-gpu-workload.sh` with `::row-name`, the row present in that
-  runner's text at the accepted commit) or a recorded result (`path` ending
-  `.md`, `.json` or `.txt`) whose text carries the accepted commit. Any other
+  `scripts/run-gpu-workload.sh` with `::row-name`, where the name matches the
+  runner's own row shape and the runner has a `row <name>` or `fail <name>` line
+  for it at the accepted commit) or a recorded result (`path` ending `.md`,
+  `.json` or `.txt`) whose text carries the accepted commit. Any other
   path, including a test file, is refused as not GPU evidence.
 - **Refusals:** exit 1 with a message naming the partition, the missing section
   or the absent target and the abbreviated commit. No state is written.

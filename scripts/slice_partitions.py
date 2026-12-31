@@ -82,6 +82,12 @@ GPU_ENTRY = re.compile(r"^(?P<path>[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:sh|md|json|t
                        r"(?:::(?P<selector>[A-Za-z0-9_.:-]+))?$")
 GPU_RUNNERS = ("scripts/run-gpu-tests.sh", "scripts/run-gpu-workload.sh")
 GPU_RESULTS = (".md", ".json", ".txt")
+# A row name the tracked runner emits, derived from scripts/run-gpu-tests.sh:
+# a dotted name (build.cuda-binary, device.identity, live-lane.LQ-009,
+# rows.request-id-join, readiness.clean-tree, model-workload.gpu) or the
+# check-<word> form (check-cuda). A one-character or bare word selector is not a
+# row name and is refused rather than substring-matched.
+ROW_NAME = re.compile(r"^(?:check-[a-z0-9-]+|[a-z][a-z0-9-]*(?:\.[A-Za-z0-9][A-Za-z0-9-]*)+)$")
 PLAIN_HEADING = re.compile(r"^(?:\*\*)?[A-Za-z][A-Za-z0-9 _-]*:(?:\*\*)?$")
 
 
@@ -118,13 +124,23 @@ def evidence_entries(text, section=EVIDENCE_SECTION):
     return entries
 
 
+def row_emitted(text, selector):
+    """True when the runner emits that row name as a whole token."""
+    return re.search(r'(?m)^[ \t]*(?:row|fail)[ \t]+["\']?%s(?=["\'\s]|$)'
+                     % re.escape(selector), text) is not None
+
+
 def gpu_entry_error(commit, path, target, selector, source):
     """Why one GPU entry does not resolve at commit, or None."""
     if target in GPU_RUNNERS:
         if not selector:
             return ("%s names the GPU runner %s without a row name; name the row "
                     "the runner emitted at %s" % (path, target, commit[:8]))
-        if selector not in source.stdout:
+        if not ROW_NAME.match(selector):
+            return ("%s names %r, which is not a row name: name a row of %s as the "
+                    "runner emits it at %s (for example check-cuda or rows.request-id-join)"
+                    % (path, selector, target, commit[:8]))
+        if not row_emitted(source.stdout, selector):
             return ("%s names %s::%s, and that runner emits no such row at %s"
                     % (path, target, selector, commit[:8]))
         return None

@@ -250,7 +250,7 @@ change) is the right one under `CLAUDE.md` and now `docs/HANDOFF.md`.
 Wording is honest on the point that has since moved: F1 says "OPEN until the lead
 lands `173c307`" and F2 "OPEN until the lead lands `893366c`", both scoped
 "unlanded at this head". That is a record of its writing, not a false current
-claim; F2's branch has landed at `cd8ac69` since, and the table in
+claim; F2's branch has landed at `cd8ac6948aebc2d19f3f584b4cf98a6cab258d7a` since, and the table in
 `findings.md`/`traceability.md` will read stale until the lead flips it at the
 landing, which the file's own closing paragraph prescribes. No objection.
 
@@ -283,3 +283,186 @@ F1 fixed and pinned by its own negative test; F2's terminator matched to its
 documented contract with the adjacent-heading shape tested; F3 recorded as a
 findings row with criteria; F4's constant set to the landing instant; F5 keyed on
 the acceptance event. F6 is cosmetic.
+
+
+---
+
+# Follow-up review — second pass
+
+- **Tip reviewed:** `6a4d3dce1e75845b4024730c7d6c78a9286c972a` (commits since the
+  first pass: `f301043` merge of `origin/main` `2e688aa`, then `6a4d3dc` the fix
+  and the first note).
+- **Verdict: FAIL still**, on two new blocking reasons below. The blocking path
+  from the first pass is genuinely closed, and every other first-pass finding is
+  resolved or correctly re-scoped; both new reasons are in the same class as the
+  old one (the check is looser than the contract it states) plus one red gate.
+- Reviewer: independent, did not write this code. Worktree read only; the only
+  write is this appended section, left uncommitted. No tag, ledger or box touched.
+
+## R1 — BLOCKING — a one-character row selector still satisfies the GPU leg
+
+The row-name half of the new tuple is a bare substring test
+(`selector not in source.stdout` in `gpu_entry_error`), so any string the runner's
+script text happens to contain passes. End to end, through the real CLI:
+
+```text
+Tests executed:
+- tests/test_fixture.py
+
+GPU tests executed:
+- scripts/run-gpu-tests.sh::s
+```
+
+```text
+RETURN 0  STATE accepted
+```
+
+That is the ledger fixture's accept path with `tests/test_slice_ledger.py`'s
+harness at this tip: exit 0 and the partition became `accepted`, with no GPU run
+and no row named. `::e`, `::row` (the function definition) and `::PASS` behave the
+same, all through `evidence_error` returning `None`. The design and proposal now
+say the entry is "a row ... that the runner's text emits at that SHA", but the
+implementation never checks for a row *name*: containment is satisfied by a
+single letter. The contract is again narrower than the check, which is what the
+first pass failed on. Minimal fix: anchor the selector to the runner's own row
+call (the string must appear as the first argument of a `row` invocation at the
+accepted SHA), require a minimum length, and pin it with
+`test_accept_refuses_a_one_character_row_selector`.
+
+## R2 — BLOCKING — the default check path is red at this tip
+
+```sh
+cargo test --locked               # tests/citation_policy.rs: no_abbreviated_sha_is_offered_as_a_pin ... FAILED
+cargo test --locked --all-features # same test, same failure
+```
+
+The failure names the cause exactly:
+
+```text
+openspec/changes/product-evidence/reviews/2026-12-31-tested-before-done.md:253 names pin cd8ac69
+```
+
+`tests/citation_policy.rs` treats a `PIN_PHRASES` phrase (the landing phrase) followed
+by 7-39 hex as an offered pin. This note's first-pass text, committed verbatim in
+`6a4d3dc`, puts that phrase immediately before the seven-hex abbreviation of
+`cd8ac6948aebc2d19f3f584b4cf98a6cab258d7a`. Reproduced a second time outside the
+worktree, from a clean export of the commit (`git archive` into an empty tree, its
+own target directory): the same single failure, the same line 253. A passing
+`citation_policy` log found at `/var/tmp/cit.log` is not reproducible at the
+commit, so it was taken from a tree that did not yet hold this note. The record is mine;
+the red is the tree's, and a tree whose default suite fails is not acceptable
+under the rule this change lands. I did not rewrite the landed review text — a
+review record must not be quietly edited after landing, and the edit is a
+one-line change the lead should make with its own named run. Until then
+`scripts/check-local.sh` is red too, whatever the AIGGP battery reported.
+
+## Point 1 confirmed — the first-pass blocking path is closed
+
+The exact record from the first pass now refuses, with the message naming the
+rule:
+
+```text
+note.md names 'tests/test_slice_ledger.py', which is not GPU evidence: a GPU entry
+is a row of a tracked GPU runner (scripts/run-gpu-tests.sh or
+scripts/run-gpu-workload.sh) or a recorded battery result carrying <sha>
+```
+
+Probed at this tip against `evidence_error`: CPU `.py` refused, runner with no row
+refused, real row accepted, non-runner `.sh` refused, absent
+`scripts/run-gpu-workload.sh` refused as absent, `.md`/`.json`/`.txt` result
+without the SHA refused, `.py::row` refused as not GPU evidence. The two forms
+are implemented as claimed and both are bound to the accepted SHA. The residual
+is R1 only.
+
+## Point 2 confirmed — the new tests do the work
+
+`python3 -B tests/test_slice_ledger.py` → `Ran 25 tests … OK`. All 21 prior tests
+still pass; the four additions exist and pass:
+`test_accept_refuses_a_cpu_test_file_as_the_gpu_leg` (my exact record, asserts
+`is not GPU evidence`, the runner path in the message and the partition left
+`in_review`), `test_accept_refuses_a_gpu_result_for_another_commit`,
+`test_accept_refuses_a_gpu_row_the_runner_does_not_emit`,
+`test_dropping_the_gpu_entry_rule_reddens_its_negative_test` and
+`EvidenceBoundary.test_adjacent_headings_terminate_the_section`. The third
+mutation control is genuine: `mutated()` now takes fragments, asserts each one
+present then absent, and the test proves the CPU record is accepted once
+`gpu_entry_error` is disabled and the entry class widened — so the negative test
+measures that rule. What no test covers is R1's degenerate selector.
+
+## Point 3 confirmed — the fixtures stopped teaching the hole
+
+No `def gpu_fixture(): pass` remains anywhere. Both accepting fixtures and the
+ledger fixture write `scripts/run-gpu-tests.sh` with a `row` function and emit
+`row rows.request-id-join rows PASS`, then cite
+`scripts/run-gpu-tests.sh::rows.request-id-join`. They still exercise the
+accepting path: `test_accept_takes_a_record_that_names_both_legs` passes through
+the same `accepted()` helper, and the protocol and workflow suites are OK.
+
+## Point 4 confirmed — the boundary is right, and it is the landing instant
+
+```text
+2026-12-31T23:03:59Z -> findings: 0 GRANDFATHERED
+2026-12-31T23:04:00Z -> findings: 2 reported
+2027-01-01T00:00:00Z -> findings: 2 reported
+2027-06-01T00:00:00Z -> findings: 2 reported
+```
+
+`EVIDENCE_RULE_FROM = "2026-12-31T23:04:00Z"`, and the comparison reads
+`acceptance_stamp`, the partition's own last accept event, not `state["last"]`.
+A later heartbeat no longer reddens an earlier accept (the boundary test sets
+`last` to `2027-06-01` and still expects zero), and no future accept is
+grandfathered. An accepted state with no accept event is skipped; that is safe
+only because `replay_check` runs first and refuses an acceptance with no event —
+[inspected], not measured.
+
+## Point 5 confirmed — the findings are honest and correctly scoped
+
+F2 is `landed pending accept` with the failure row and review commits named and
+all ancestors of this tip; F1 the same for its owner branch; F3 still open; F4
+records this package's own unexecuted GPU leg at the first-pass head with the lead
+as owner and the standing battery at the landing commit as the resolution. That
+is the row my first pass asked for and it is scoped no wider than the gap.
+`proposal.md` now states the deliberate non-registration of the five requirement
+ids and why. The status vocabulary ("landed pending accept", "open") is defined
+in the file and is used consistently.
+
+## Point 6 confirmed — gates at the tip
+
+| Gate | Line | Result |
+| --- | --- | --- |
+| `python3 -B scripts/check-release.py` | `PASS count=1 limit=5 remaining=4 latest=v0.1.0-alpha.81 head=6a4d3dce1e75845b4024730c7d6c78a9286c972a next=v0.1.0-alpha.82` | PASS |
+| `python3 -B .devgate/scripts/gen-checksums.py verify --repo .` | `gen-checksums: VERIFY OK — 125 checksums match` | PASS |
+| `openspec validate --all --strict` | `Totals: 65 passed, 0 failed (65 items)` | PASS |
+| `python3 -B scripts/slice_partitions.py --registry-ref HEAD check` | `gate-report: claim-ledger OK — 47 parents; 48 partitions; 0 finding(s)` | PASS |
+| `cargo test --locked` | `test result: FAILED. 3 passed; 1 failed` (`citation_policy`) | **FAIL** (R2) |
+| `cargo test --locked --all-features` | same single failure | **FAIL** (R2) |
+| `cargo clippy --all-features --all-targets -- -D warnings` | `Finished dev profile` | PASS |
+| `python3 -B tests/test_slice_ledger.py` | `Ran 25 tests … OK` | PASS |
+| `python3 -B tests/test_collaborative_slices_protocol.py` | `OK` | PASS |
+| `python3 -B tests/test_collaboration_workflow.py` | `OK` | PASS |
+
+The alpha.81 ancestry refusal from the first pass is gone, as expected after the
+merge; the window reads one change with four remaining. I did not re-run the
+wrapped `check-local.sh` plus AIGGP battery: the AIGGP half needs the untracked
+overlay at the new pin and I am not installing it, and the claimed
+`23 OK / 7 FAIL / 2 NOT_RUN` is consistent with the QA note's own table and its
+honest correction of the landing message's "31". I spot-checked the note rather
+than the run, and say so: the battery result is [inspected] here, not [measured]
+by me. The local half I did run, and it is red for R2.
+
+## Tree movement after this measurement
+
+The working copy changed while this pass was being written: `scripts/slice_partitions.py`
+and `tests/test_slice_ledger.py` now carry an uncommitted `ROW_NAME` plus
+`row_emitted` check. I measured it as it stands and it closes R1: `::s`, `::row`
+and `::PASS` are refused as "not a row name", a real emitted row is accepted, and
+an absent row is refused. That code is not at the reviewed commit, so the verdict
+below stays pinned to the commit; when it lands with its own tests it resolves R1.
+R2 is unchanged in the working copy, so the default suite is still red there.
+
+## What turns this to PASS
+
+Anchor the row selector to a row the runner emits and pin it with its negative
+test (R1); replace the abbreviated SHA on the committed review line with the full
+forty characters and re-run the default suite (R2). Nothing else remains open on
+this change.

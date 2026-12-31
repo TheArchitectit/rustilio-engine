@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2026-12-31T23:04:48Z
+# DevGate release checksums — generated 2026-12-31T23:24:41Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 131f9c4094d369a8cbf99fe4e16bdbf3a849db0b9db156a1c913573119155f03  scripts/bienenelfe-layer-oracle.py
@@ -116,7 +116,7 @@ c192519215ab6ada6a4badf2301a3163be0bf90c05786ebb9f0bf3ed81b0f429  scripts/rustil
 533fbb4b756e6e355fc66f2ecccf1e08ba7ff39f8dfd6f19dbad896ae5439a7b  scripts/slice_ledger.py
 5823b2851c1e48cf5ba86414858fe48d6c2179990bcf04b9c2223d5778929504  scripts/slice_partition_replay.py
 d9ebe0bda1c01d1972e9cbb6b594d18b2d739936f8a2469b133b3582a6a46bf9  scripts/slice_partition_store.py
-3ed56e5a827fac2a3ea5e077837ad3f740f02ed9894a85667f7759e2b9eaa245  scripts/slice_partitions.py
+b2c0cd48f80ce6e59dbb00249ebf480505216cf4b7ed734f60711727c3d6ed54  scripts/slice_partitions.py
 f0f34dbb88732ad883bbe5940d46bf11888e0c2ee57034e577a922c895d73816  scripts/slice_routing.py
 19e032ea3c315e338576582ccea064b1e910566255dba92fcf35873c3b10b70b  scripts/slice_session_state.py
 9a25e208f8e45f3b9f0c6b39f9395d12a295b7f865b0c4ee703a642f76faf7ce  scripts/slice_sessions.py
