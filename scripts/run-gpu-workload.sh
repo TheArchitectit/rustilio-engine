@@ -133,7 +133,11 @@ run_workload_test() {
   if ! env "$pin_var=$GGUF" CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}" \
     cargo test --locked --features cuda,gguf,qwen-tokenizer --test "$target" "$test" \
     -- --ignored --nocapture >"$LOG_DIR/$log.log" 2>&1; then
-    fail "$name" workload "the device test did not pass on gpu-0; its log names the refusal or mismatch"
+    if grep -qE '^error: could not compile' "$LOG_DIR/$log.log"; then
+      fail "$name" workload "the test binary did not build at this revision on this host, so the row executed nothing"
+    else
+      fail "$name" workload "the device test did not pass on gpu-0; its log names the refusal or mismatch"
+    fi
     return 1
   fi
   if ! grep -qE "^test $test \.\.\. ok" "$LOG_DIR/$log.log"; then
@@ -143,7 +147,7 @@ run_workload_test() {
   row "$name" workload PASS "model=${MODEL} quant=${QUANT}: $test reports ok on gpu-0"
 }
 
-if [[ "$HEADROOM" == yes && "$FAILED" -eq 0 ]]; then
+if [[ "$HEADROOM" == yes ]]; then
   run_workload_test live-lane.LQ-016 RUSTILIO_Q35_MODEL prefill_batched_parity \
     device_prefill_is_repeatable_within_each_path lq016 || true
   run_workload_test live-lane.LQ-018 RUSTILIO_CALIBRATION_MODEL calibration_parity \
@@ -216,7 +220,7 @@ run_served_request() {
   SERVED_ROWS+=("$(grep -E '^residency: scope=cumulative' "$LOG_DIR/served.out" | head -1)")
   SERVED_ROWS+=("$(grep -E '^PROFILE ' "$LOG_DIR/served.out" | head -1)")
 }
-if [[ "$HEADROOM" == yes && "$FAILED" -eq 0 ]]; then
+if [[ "$HEADROOM" == yes ]]; then
   run_served_request || true
 fi
 
