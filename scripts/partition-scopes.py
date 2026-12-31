@@ -52,12 +52,13 @@ GROUPS = [
     (31, 'Served prefill is measurable with counters and a reference arm', 2, {20:[1,2]}),
     (32, 'A second graph runs the all-expert Bienenelfe layout on the device', 5, {21:[1,2,3,4,5]}),
     (33, 'A MiniCPM5 layer is read at the quantization type its tensors store', 2, {4:[1,2]}),
+    (34, 'Work is pushed before any check runs', 3, {18:[1,2,3]}),
 ]
 
 # These historical task ranges were appended after TK-0095, not allocated
 # in package order. Never let setup's temporary numbering escape into Git.
-LATE_TASKS = {21: 103, 22: 108, 23: 113, 24: 118, 25: 124, 26: 129, 27: 132, 28: 135, 29: 138, 30: 140, 31: 142, 32: 144, 33: 149}
-SECTIONS = {21: '1', 22: '1', 23: '2', 24: '3', 25: '4', 26: '5', 27: '2', 28: 'P0.4a', 29: 'P0.4b', 30: 'P4.3', 31: 'P5.2d', 32: 'P5.3', 33: '3'}
+LATE_TASKS = {21: 103, 22: 108, 23: 113, 24: 118, 25: 124, 26: 129, 27: 132, 28: 135, 29: 138, 30: 140, 31: 142, 32: 144, 33: 149, 34: 151}
+SECTIONS = {21: '1', 22: '1', 23: '2', 24: '3', 25: '4', 26: '5', 27: '2', 28: 'P0.4a', 29: 'P0.4b', 30: 'P4.3', 31: 'P5.2d', 32: 'P5.3', 33: '3', 34: 'P0.5'}
 TARGETS = [('product-loopback', 'request-lifecycle', 'product-loopback-08', 'TK-0132'),
            ('qwen36-local-chat-api', 'local-chat-api', 'qwen36-local-chat-api-02', 'TK-0133')]
 

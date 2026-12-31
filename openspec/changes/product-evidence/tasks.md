@@ -38,3 +38,9 @@ The four checked rows below reproduce only the independent approvals at
 
 - [ ] 7.1 Land the repeated-L6 capture runner with its pin table and a pass assertion that requires one running and one passed test.
 - [ ] 7.2 Record that the gate PASS stays NOT_RUN without an external capture tree.
+
+## P0.5 — Push before checks (row product-evidence-18)
+
+- [ ] 10.1 Add scripts/check-pushed.py, the gate that refuses local changes, a branch ahead of its remote, or a commit on no remote branch.
+- [ ] 10.2 Run the gate first from scripts/check-local.sh, from scripts/check-before-run.sh and from the gates workflow; state the work order in CONTRIBUTING.md.
+- [ ] 10.3 Test the four refusals and the pass against a private bare remote.

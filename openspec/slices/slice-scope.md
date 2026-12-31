@@ -233,3 +233,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** minicpm5-packed-moe-04
 - **Owned tasks:** 3.1, 3.2
 - **Acceptance rows:** minicpm5-packed-moe-04 is proven by PT-0034's reviewed evidence on the pinned publisher file; no speed claim.
+
+## SL-0034 (P0.5) — package: product-evidence
+
+- **Owned requirements:** product-evidence-18
+- **Owned tasks:** 10.1, 10.2, 10.3
+- **Acceptance rows:** product-evidence-18 is proven by PT-0035's reviewed evidence; no device result is claimed.

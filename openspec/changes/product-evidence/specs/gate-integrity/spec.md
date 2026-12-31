@@ -201,3 +201,30 @@ A capture-gate runner SHALL select its named test by its module-qualified name, 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-evidence-17 | PARTIAL | registered follow-up; lands through PT-0030 | NOT_RUN until PT-0030's evidence is reviewed |
+
+### Requirement: Work is pushed before any check runs
+<!-- id: product-evidence-18 -->
+A check run SHALL run only on a commit that already exists on a remote branch. The engine gate SHALL refuse to start a check sequence when the checkout has local changes, when a branch is ahead of its remote, or when the checked-out commit is on no remote branch.
+The work order is: commit and push, record NOT_RUN for each pending check, run the checks on that pushed commit, then commit and push the measured result.
+
+#### Scenario: Local changes refuse the sequence
+- **WHEN** a check sequence is started while the checkout has local changes
+- **THEN** the gate refuses before any check runs and names the first local change
+
+#### Scenario: A local-only commit refuses the sequence
+- **WHEN** a branch is ahead of its remote or the checked-out commit is on no remote branch
+- **THEN** the gate refuses and names the branch or the commit
+
+#### Scenario: A pushed clean commit passes
+- **WHEN** the checkout is clean and its commit is on a remote branch
+- **THEN** the gate passes and the sequence names that commit
+
+#### Scenario: The order is followed
+- **WHEN** a change is committed and pushed, its pending checks recorded as NOT_RUN, and the checks then run
+- **THEN** the measured result is committed and pushed against that revision and each NOT_RUN row is replaced
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-18 | PARTIAL | registered follow-up; lands through PT-0035 | NOT_RUN until PT-0035's evidence is reviewed |
