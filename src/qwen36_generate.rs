@@ -1,6 +1,8 @@
-// spec: qwen36-chat-continuation-01, qwen36-greedy-generation-01
+// spec: qwen36-chat-continuation-01, qwen36-greedy-generation-01, product-efficiency-16
 //! Verified raw text adapter; generation and stopping remain in the shared runtime.
+use std::cell::RefCell;
 use std::io::{Read, Seek};
+use std::rc::Rc;
 
 use crate::{
     Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
@@ -11,6 +13,7 @@ use crate::{
     qwen_vocab::{END_OF_TEXT_ID, QWEN_VOCAB},
     qwen36_block::{BaseDecoderSession, PreparedBaseDecoder},
     qwen36_head::PreparedLmHead,
+    residency::{CacheStats, CachedReader, RangeCache},
 };
 
 /// The GGUF architecture string of the pack whose chat surface this adapter
@@ -27,6 +30,10 @@ pub struct FileBackedQwen36<'i, F> {
     spec: ModelSpec,
     chat: Option<ChatTemplate>,
     open: F,
+    /// The tiered cache every artifact read of this adapter goes through. It is
+    /// the same `RangeCache` type the Qwen3.8 path uses, so a caller that hands
+    /// the same handle to both adapters reads one shared RAM/SSD counter set.
+    cache: Rc<RefCell<RangeCache>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -35,11 +42,11 @@ pub struct TextGeneration {
     pub text: String,
 }
 
-pub struct Qwen36GenerationSession<'s, 'i, R> {
+pub struct Qwen36GenerationSession<'s, 'i, R: Read + Seek> {
     accepted: Option<BaseDecoderSession<'s, 'i>>,
     decoder: &'s PreparedBaseDecoder<'i>,
     head: &'s PreparedLmHead<'i>,
-    source: R,
+    source: CachedReader<R>,
     limit: usize,
 }
 
@@ -56,6 +63,19 @@ pub fn bind_chat(index: &Index) -> Result<ChatTemplate> {
     )
 }
 
+/// Open one independent cursor over the artifact through the shared tiered
+/// cache. This is the adapter's only source construction site: preparation and
+/// every session source come from here, so no Qwen3.6 read path stays outside
+/// the RAM/SSD counters.
+pub fn cached_source<F, R>(open: F, cache: &Rc<RefCell<RangeCache>>) -> Result<CachedReader<R>>
+where
+    F: FnOnce() -> Result<R>,
+    R: Read + Seek,
+{
+    CachedReader::new(open()?, Rc::clone(cache))
+        .map_err(|e| Error::Backend(format!("Qwen3.6 source: {e}")))
+}
+
 impl<'i, F, R> FileBackedQwen36<'i, F>
 where
     F: Fn() -> Result<R>,
@@ -63,7 +83,26 @@ where
 {
     /// The source factory must open independent cursors over the exact object
     /// whose header was indexed. It can return a checked range source or file.
+    /// Reads use a private tiered cache sized from the environment
+    /// (`RUSTILIO_CACHE_RAM_BYTES`, `RUSTILIO_CACHE_WINDOW_BYTES`); pass a cache
+    /// to `prepare_with_cache` to share one handle instead.
     pub fn prepare(index: &'i Index, open: F, max_context: usize) -> Result<Self> {
+        Self::prepare_with_cache(
+            index,
+            open,
+            max_context,
+            Rc::new(RefCell::new(RangeCache::from_env())),
+        )
+    }
+
+    /// Prepare against a caller-owned tiered cache. Two adapters handed the same
+    /// `Rc` report one set of RAM/SSD counters.
+    pub fn prepare_with_cache(
+        index: &'i Index,
+        open: F,
+        max_context: usize,
+        cache: Rc<RefCell<RangeCache>>,
+    ) -> Result<Self> {
         if !(1..=1024).contains(&max_context) {
             return Err(Error::Request(
                 "Qwen3.6 CPU generation context must be 1 to 1024",
@@ -77,8 +116,11 @@ where
                 ));
             }
         };
+        // Preparation reads the same tiered source the sessions use, so the
+        // counters include the weight bytes read before the first token.
+        let mut source = cached_source(&open, &cache)?;
         let head = PreparedLmHead::bind(index)?;
-        let decoder = PreparedBaseDecoder::prepare_file_backed_cpu(index, &mut open()?)?;
+        let decoder = PreparedBaseDecoder::prepare_file_backed_cpu(index, &mut source)?;
         Ok(Self {
             decoder,
             head,
@@ -89,7 +131,13 @@ where
             },
             open,
             chat: bind_chat(index).ok(),
+            cache,
         })
+    }
+
+    /// Cumulative tiered-residency counters: hits, misses, bytes and occupancy.
+    pub fn residency_stats(&self) -> CacheStats {
+        self.cache.borrow().stats()
     }
 
     pub fn start_session(&self) -> Result<Qwen36GenerationSession<'_, 'i, R>> {
@@ -97,7 +145,7 @@ where
             accepted: None,
             decoder: &self.decoder,
             head: &self.head,
-            source: (self.open)()?,
+            source: cached_source(&self.open, &self.cache)?,
             limit: self.spec.max_context,
         })
     }
@@ -187,7 +235,7 @@ where
     }
 }
 
-impl<R> Qwen36GenerationSession<'_, '_, R> {
+impl<R: Read + Seek> Qwen36GenerationSession<'_, '_, R> {
     pub fn len(&self) -> usize {
         self.accepted.as_ref().map_or(0, BaseDecoderSession::len)
     }
@@ -202,6 +250,11 @@ impl<R> Qwen36GenerationSession<'_, '_, R> {
     }
     pub fn kv_at(&self, layer: usize, pos: usize) -> Option<(&[f32], &[f32])> {
         self.accepted.as_ref()?.kv_at(layer, pos)
+    }
+    /// This session's source is one view of the shared tiered cache, so its
+    /// stats can be differenced across a request (`CacheStats::since`).
+    pub fn residency_stats(&self) -> CacheStats {
+        self.source.stats()
     }
 }
 

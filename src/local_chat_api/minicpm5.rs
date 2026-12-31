@@ -9,8 +9,11 @@ use crate::{
     Runtime,
     gguf::Index,
     minicpm5_chat::{ChatOptions, MiniCpm5Chat, MiniCpm5Tokenizer},
-    minicpm5_graph::{Identity, PreparedMiniCpm5, verify_identity},
+    minicpm5_graph::{Identity, PreparedMiniCpm5, cached_source, verify_identity},
+    residency::{CacheStats, RangeCache},
 };
+use std::cell::RefCell;
+use std::rc::Rc;
 
 pub const MINICPM5_MODEL_ID: &str = "minicpm5-15b-a2.5b-q4_k_m";
 
@@ -70,6 +73,17 @@ impl MiniCpm5Answer<'_, '_, '_> {
         }
         Ok(text)
     }
+
+    /// This request's RAM-tier delta, read from the graph's shared counters.
+    fn facts(&self, before: &CacheStats) -> super::served::ServedFacts {
+        let delta = self.model.residency_stats().since(before);
+        super::served::ServedFacts {
+            file_bytes: delta.bytes_read,
+            cache_hits: delta.hits,
+            cache_misses: delta.misses,
+            ..super::served::ServedFacts::default()
+        }
+    }
 }
 
 impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
@@ -79,6 +93,7 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
 
     fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
         let prompt = self.prompt(messages)?;
+        let before = self.model.residency_stats();
         let generation = self
             .model
             .generate(&prompt.ids, max_new)
@@ -89,7 +104,7 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
             prompt_tokens: prompt.ids.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
-            facts: super::served::ServedFacts::default(),
+            facts: self.facts(&before),
         })
     }
 
@@ -100,6 +115,7 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
         emit: &mut dyn FnMut(&str) -> std::io::Result<()>,
     ) -> Result<StreamAnswer, StreamFailure> {
         let prompt = self.prompt(messages)?;
+        let before = self.model.residency_stats();
         let mut tokens = Vec::with_capacity(max_new);
         let mut sent = 0usize;
         let generation = Runtime::generate_prepared_observed(
@@ -127,7 +143,7 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
             prompt_tokens: prompt.ids.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
-            facts: super::served::ServedFacts::default(),
+            facts: self.facts(&before),
         })
     }
 }
@@ -149,8 +165,16 @@ pub fn serve_verified_minicpm5(
     let index = Index::inspect(pack)?;
     let chat = MiniCpm5Chat::bind(&index)?;
     let backend = crate::Cpu;
-    let mut source = std::fs::File::open(pack).map_err(input)?;
-    let model = PreparedMiniCpm5::prepare(&index, pack, &mut source, &backend, max_context)?;
+    let cache = Rc::new(RefCell::new(RangeCache::from_env()));
+    let mut source = cached_source(pack, &cache)?;
+    let model = PreparedMiniCpm5::prepare_with_cache(
+        &index,
+        pack,
+        &mut source,
+        &backend,
+        max_context,
+        cache,
+    )?;
     let answer = MiniCpm5Answer {
         model: &model,
         tokenizer: &tokenizer,
