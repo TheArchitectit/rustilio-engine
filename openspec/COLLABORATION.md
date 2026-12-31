@@ -127,7 +127,7 @@ prints one line, `gate-report: claim-ledger OK` or `FAIL`, and exits 0, 1 or
 
 | State | Meaning | Reached by |
 | --- | --- | --- |
-| `proposed` | Open. It may be claimed when its slice is proposed, its package is active and every dependency is accepted | The start; also `release` or `reopen` |
+| `proposed` | Open. It may be claimed when its slice is proposed, its package is active and no explicit `blocked_on` hold applies. `depends_on` is route metadata, not a claim gate | The start; also `release` or `reopen` |
 | `claimed` | One session holds it on a dated `work/` branch | `checkout` |
 | `in_review` | Work is submitted at an exact commit for independent review | `check-in` |
 | `blocked` | A claim is stopped with a recorded reason that names the blocker | `block` |
@@ -145,6 +145,11 @@ the reason and the releasing agent in the ledger; an override is not a device,
 model or driver authorization. Active delegated work sessions still block
 release. Delegated work inside a claim is recorded with the `session-` commands,
 which never claim a partition and never accept work.
+
+`depends_on` records route order for readers; it does not make one partition
+wait for another. Claim eligibility ignores it, so independent work can run in
+parallel. An unknown dependency is still a metadata finding, and an explicit
+`blocked_on` hold still prevents a claim.
 
 ## What changed, and what was retired
 

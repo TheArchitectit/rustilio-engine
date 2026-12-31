@@ -1,6 +1,6 @@
 {
   "test_collaboration_workflow": 3,
-  "test_collaborative_slices_protocol": 25,
+  "test_collaborative_slices_protocol": 26,
   "test_collaborative_slices_setup": 20,
   "test_finish_work": 3,
   "test_gate_wiring": 8,

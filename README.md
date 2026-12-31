@@ -145,6 +145,13 @@ PT-0016 was released under the override with its reason recorded; the override
 does not authorize device, model or driver work. Evidence:
 [record](openspec/changes/product-evidence/evidence/pt0041-claim-lease.md).
 
+2026-12-31: claim eligibility no longer waits on other partitions.
+`depends_on` stays as route metadata, while explicit `blocked_on` holds and
+unknown-dependency validation remain. PT-0016 through PT-0021 are now offered
+together instead of queuing behind one another. Evidence:
+[record](openspec/changes/product-evidence/evidence/pt0042-dependency-free.md).
+No device, model or driver work is authorized by a claim.
+
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
 ## Model goals
