@@ -717,3 +717,216 @@ budget measurement) with owners, not blockers.
 
 No code, test or record was modified by this review; this section is left
 uncommitted beside the round-1 and round-2 notes.
+
+## Fourth review — merged tip, the release-gate ancestry fix and the release record (2026-12-31)
+
+Reviewed SHA `5c015aa79c15654565013e23171901a5fb9f6ff9`. Diff range
+`9db98db..5c015aa`; commit `600b4a0` (merge of `origin/main` `7590d56`),
+`5409fb3` (release-gate ancestry fix), `6373160` (failure-registry row plus
+evidence) and `5c015aa` (the `v0.1.0-alpha.79` record). Reviewer: independent
+(has written none of this work). Requirement `product-efficiency-15`.
+
+## Verdict: PASS
+
+No code, test or record was modified by this review and no tag, ref or commit
+was created in this worktree. Labels as before: **[measured]** a command and its
+output, run in this checkout; **[inspected]** a quoted source at this SHA.
+
+### Ruling on the gate fix: conformance fix, not a weakening
+
+`5409fb3` reads a release tag by ancestry (`git merge-base --is-ancestor`)
+instead of requiring the tag's commit in `git rev-list --first-parent HEAD`.
+The defect is real and pre-dated this branch: the handoff rule mandates merging
+`origin/main` into a work branch and `finish-work.sh` then fast-forwards `main`
+to the tip, so a main-side tag becomes that merge's second parent and is
+permanently off the first-parent line. **[measured]** at this HEAD
+`v0.1.0-alpha.77` is `4ff41ba`, its commit appears `0` times in
+`git rev-list --first-parent HEAD` and `git merge-base --is-ancestor 4ff41ba HEAD`
+exits 0: the old rule could only be cleared by moving a tag or rewriting
+history, both forbidden.
+
+Every protection the old line check carried is preserved, checked one by one:
+
+- **Contiguity** **[inspected]** `expected = list(range(1, len(tags) + 1))` and
+  the duplicate map are outside the changed hunk; `test_release.py` still pins
+  the gap and duplicate refusals (`test_gap_out_of_order_off_line_and_pre_base_tags`).
+- **README block and Changed text** **[inspected]** `rn.validate_note_section`,
+  the first-parent `block_text` comparison, `Changed` vs the tag's own first
+  parent and `if norm in prior` (every earlier release) are untouched.
+- **Ordering** **[measured]** both refusal variants still fire. Two tags on one
+  commit → `alpha tag v0.1.0-alpha.2 is out of order or shares a commit with a
+  prior tag` (`test_release.py:621`). Two tags whose commits are not in
+  descent → `alpha tag v0.1.0-alpha.2 is out of order: its commit is not a
+  descendant of the previous tag's commit` (reproduced from the
+  `ReleaseGateTopologyTests` sidea/sideb topology).
+- **Window and messages** **[inspected]** `window_counts` still counts nonempty
+  first-parent commits in `(start, release.pos]`, `overrun`, `recovered` and
+  `candidate_mode` are unchanged in meaning; a merge-brought tag's `pos` is the
+  first-parent commit that first contains it, so its window is measured where it
+  arrives.
+- **Count-exempt release block** **[measured]** at this HEAD `5c015aa` reports
+  `readme-note`, `600b4a0`/`5409fb3`/`6373160` count, `--candidate` reads
+  `count=2` — the README-only release record is excluded exactly as before.
+
+The tests pin the semantics rather than the message. **[measured]** in a
+throwaway clone outside this worktree with only `5409fb3`'s
+`scripts/check-release.py` hunk reversed, the new positive test fails with the
+reported message it was written against:
+
+```
+FAILED tests/test_prevention.py::ReleaseGateTopologyTests::test_merge_brought_release_is_accepted
+E  AssertionError: 0 != 1 : FAIL: alpha tag v0.1.0-alpha.1 is not on the first-parent line after the base
+```
+
+The two old off-line assertions were **updated, not deleted**
+(`test_release.py` now expects `not on the main line's ancestry` for an
+unmerged side-branch tag and for a pre-base tag), and both refusal cases are
+still asserted, so no case was dropped to make the fix pass. New refusals were
+added beside the positive one: a merge-brought tag with a stale note
+(`TestMergedTopology.test_merge_brought_tag_with_a_stale_note_is_refused`) and
+the out-of-order pair. `regression_pattern`
+`ctx\.pos\.get\(commit\)|first-parent line after the base` is scoped to
+`scripts/check-release.py`, so a reversion is an added line the scanner catches;
+the pattern lives in removed and prose lines today, which the added-line scan
+does not flag.
+
+### Ruling on the spec edit: legitimate
+
+The edited requirement is `alpha-release-discipline-13`, the very requirement
+the gate mis-encoded; leaving it saying "first-parent line" while the gate reads
+ancestry would put the contract and the gate in contradiction. The delta keeps
+the requirement id, rewrites only the placement clause, adds the merge-brought
+scenario and widens the refusal scenario; no requirement or scenario was
+deleted. That is the partition whose requirement the change serves, and the
+alternative (a gate-integrity partition) would leave the contradiction open
+while no such partition is claimed. `docs/RELEASING.md` carries the same wording
+in the two operator-facing places. The row's `spec_path` names
+`docs/RELEASING.md` where earlier rows name the change spec; both were updated
+in the same commit, so the trail holds.
+
+### The merge regressed nothing
+
+- **Ancestry** **[measured]** `git merge-base --is-ancestor 7590d56 HEAD` exits
+  0; `600b4a0`'s parents are `e654fe1` and `7590d56`.
+- **One cache row** **[measured]** `report_request_cache` is defined once
+  (`served.rs:127`) with one production call site (`qwen35.rs:124`) and one call
+  from its own formatter (`served.rs:151`); `CacheStats::request_line` and its
+  `read_ahead_bytes` key are intact (`residency/stats.rs:124-147`).
+- **Placement wiring** **[measured]** `qwen35.rs:279-286` still feeds
+  `placement.gpu_bytes(&index)` into `TierPlan::with_device` and prints
+  `placement.line(&index)`; `qwen35.rs:306` still calls
+  `prepare_with_placement(&index, open, &gpu, max_context, settings.kv, cache, &placement)`.
+  The only `qwen35.rs` change against the first parent is main's
+  `report_residency`/`report_request_cache` region.
+- **README** **[measured]** the merge keeps the `## Latest alpha: v0.1.0-alpha.78`
+  block and both lanes' dated status lines; `5c015aa` then replaces that block.
+- **Size caps** **[measured]** `.guardrails/scope.json` keeps all 20 overrides
+  with identical keys; the only changed entry is `tests/gguf.rs` 2500 → 2600
+  from main's PT-0047 commit. `tests/gguf.rs` 2600, `src/packed_decoder.rs` 700
+  and `src/packed_operators.rs` 1150 are present, and the counts sit under them
+  (2534, 671, 1105 lines).
+
+### The registry row
+
+**[measured]** `FAIL-RELEASE-MERGED-TAG` carries every AIGGP field
+(`failure_id`, `timestamp`, `category`, `severity`, `error_message`,
+`root_cause`, `affected_files`, `fix_commit`, `regression_pattern`,
+`file_glob`, `prevention_rule`, `status`, `evidence`, `spec_path`,
+`regression_test`) plus `updated_at`; `fix_commit` is
+`5409fb3fecacff900aad4d14a9d016debddd59d1`; `regression_test` names the test
+that exists. The diff adds exactly one line at the end of the file and no
+earlier byte moved. `python3 -B .devgate/scripts/failure_registry_check.py` →
+`scope: 196 merged entries [devgate 185, project 11]; 0 error(s), 0 warning(s)`.
+
+### The release record
+
+**[measured]** `5c015aa` is README-only, 3+/3-, confined to the release block
+(one heading, `Changed:`, `Verify:`), and its `Changed` text differs from
+alpha.78's and from every earlier release (the candidate pass enforces the
+latter). The `Verify` line is truthful at the tag: in a throwaway clone with
+`v0.1.0-alpha.79` tagged at `5c015aa`, the gate prints exactly
+`PASS count=0 limit=5 remaining=5 latest=v0.1.0-alpha.79 head=5c015aa79c15…`;
+its `375` and `653` test counts and the Clippy claim reproduce below.
+
+### Gates at this SHA
+
+```
+$ cargo fmt --all -- --check                                            exit 0
+$ cargo test --locked                                                   375 passed, 0 failed
+$ cargo test --locked --all-features                                    653 passed, 0 failed
+$ cargo clippy --locked --all-targets --all-features -- -D warnings     exit 0
+$ python3 -B tests/test_prevention.py
+PASS prevention gate: rows=8 named_tests=8 registry=AIGGP append_only=clean
+$ python3 -B tests/test_release.py                                      Ran 41 tests, OK
+$ python3 -B .devgate/scripts/gen-checksums.py verify --repo .
+gen-checksums: VERIFY OK — 124 checksums match
+$ python3 -B scripts/check-release.py
+FAIL: HEAD README: heading is '## Latest alpha: v0.1.0-alpha.79', expected '## Latest alpha: v0.1.0-alpha.78'
+$ python3 -B scripts/check-release.py --candidate v0.1.0-alpha.79
+PASS count=2 limit=5 remaining=3 latest=v0.1.0-alpha.78 head=5c015aa… next=v0.1.0-alpha.79 candidate=v0.1.0-alpha.79
+```
+
+The default-mode FAIL is the expected pre-tag state of the mandated cadence
+(record commit, `--candidate` pass, then the tag) and is identical at alpha.77
+and alpha.78; the candidate pass is the release-side evidence, and the post-tag
+line is the one measured in the clone above.
+
+### Findings, by severity
+
+**N1 — medium-low, follow-up, fail-closed — two main-side releases in one merge
+collapse to one arrival position.** `line_position` maps every merge-brought tag
+to the earliest first-parent commit that contains it, so two tags carried by the
+same merge share that index and the second is refused by
+`position <= last_pos`. **[measured]** reproduced: alpha.1 and alpha.2 both on
+`main`, one merge into the work branch, then alpha.3 on the tip →
+`FAIL: alpha tag v0.1.0-alpha.2 is out of order or shares a commit with a prior
+tag`. This is the same class the fix removes (a legitimate release red forever,
+because `main` is already fast-forwarded), it refuses rather than accepts, and
+it is not reachable at this tip because alpha.77 and alpha.78 arrived in
+separate merges. Drop the `position <= last_pos` clause once `ancestor(previous,
+commit)` has proven strict descent, or measure the window from the tag's own
+ancestry point; add the two-tags-one-merge case beside the existing positive
+test.
+
+**N2 — low — the acceptance set is "any ancestor of HEAD", wider than the
+documented "main-side tip".** **[inspected]** a tag on a merged side-branch tip
+that is no part of `main` is accepted when its note and its descent from the
+previous tag hold; the docs and the spec say "a main-side tip brought onto the
+line". Nothing on the enumerated protection list is lost (note validation,
+contiguity and ordering still gate it), so this is wording and tightness, not a
+hole: either say "an ancestor of HEAD placed on the landed line" in
+`docs/RELEASING.md` and the spec, or restrict to the merge's second-parent side.
+
+**N3 — low — "after the base" is now enforced indirectly.** **[measured]** a tag
+placed exactly at the gate's base commit maps to position 0 and is refused only
+by note validation (`FAIL: release v0.1.0-alpha.1 README: missing a visible
+'## Latest alpha: v0.1.0-alpha.1' heading`), where the old rule refused it by
+position. Unreachable in practice — the base commit's README carries no alpha
+heading and history is immutable — but the explicit bound became a derived one.
+Clamp `line_position` to return `None` for a commit that is not a strict
+descendant of the base, so the message keeps naming the real reason.
+
+**N4 — informational — the proof ledger's digest for the gate is stale.**
+**[measured]** `.guardrails/openspec-proof-ledger.json` pins
+`scripts/check-release.py` at `61be91a4…` while the file is now `3b40c5aa…`;
+`openspec_proof_gate.py --check` reports `hash-drift (93)` and a standing HARD
+GATE FAILURE, recorded in `.guardrails/spec-dispositions.json` as pre-existing.
+Systemic and older than this branch, so the fix neither introduced nor worsened
+it, but the ledger entry describes a script that no longer exists on disk.
+
+### What passes, re-checked
+
+- Placement behaviour, ties, arithmetic, the tied-head refusal and the plan
+  wiring are unchanged at this tip **[measured]** by the full suites above.
+- The evidence's second-merge section labels its claims `[measured]` and
+  `[inspected]`, names the SHAs and states the merge is not a placement
+  behaviour change; the root-cause narrative matches the code history.
+- Records hygiene: no hostname, username, personal path or dotted quad entered
+  this range (the two `/var/tmp` mentions are the review's own runner notes).
+
+### Required before PASS
+
+None. This section is the PASS and leaves the branch landable as reviewed at
+`5c015aa79c15654565013e23171901a5fb9f6ff9`. N1–N4 are recorded follow-ups; only
+N1 can red the cadence again and then it fails closed. This section is left
+uncommitted for the writer to record.
