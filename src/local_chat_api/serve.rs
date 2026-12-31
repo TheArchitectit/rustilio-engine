@@ -13,6 +13,8 @@
 //! behind the exposure and local-client guard, and the inference path is the
 //! same `serve_request` the serial surface uses.
 
+#[cfg(feature = "cuda")]
+use super::settings_ui;
 use super::{
     ChatBackend, ChatMessage, JsonResponse, Lifecycle, LoopbackChat, Request, ServeOutcome,
     Terminal, anthropic, error, models, one_header, respond,
@@ -85,6 +87,12 @@ fn accept_loop(
         let Some(req) = server.recv_timeout(ACCEPT_TICK)? else {
             continue;
         };
+        #[cfg(feature = "cuda")]
+        if settings_ui::Route::of(req.url()).is_some() {
+            let mut life = Lifecycle::new();
+            server.serve_settings_ui(&mut life, req)?;
+            continue;
+        }
         if models::Route::of(req.url()).is_some() {
             let mut life = Lifecycle::new();
             server.serve_control(&mut life, req)?;
@@ -172,6 +180,35 @@ fn answer_route_error(server: &LoopbackChat, req: Request, response: JsonRespons
 }
 
 impl LoopbackChat {
+    /// Answer the loopback settings page or its JSON API on any thread. The
+    /// route never opens the inference backend.
+    #[cfg(feature = "cuda")]
+    pub(super) fn serve_settings_ui(
+        &self,
+        life: &mut Lifecycle,
+        req: Request,
+    ) -> io::Result<ServeOutcome> {
+        let Some(route) = settings_ui::Route::of(req.url()) else {
+            return Err(io::Error::other(
+                "settings handler received a non-settings route",
+            ));
+        };
+        let outcome = match self.settings_ui.as_ref() {
+            Some(handle) => settings_ui::serve(self, handle, req, route),
+            None => respond(
+                req,
+                error(
+                    404,
+                    "invalid_request_error",
+                    "not_found",
+                    "Route not found.",
+                ),
+            ),
+        };
+        life.terminate(Terminal::from_outcome(&outcome));
+        Ok(outcome)
+    }
+
     /// Answer a control route (`GET /v1/models`) on any thread; it reads only
     /// the bound identity and never opens the backend.
     pub(super) fn serve_control(

@@ -401,6 +401,8 @@ impl super::LoopbackChat {
             admission: super::admission::Admission::new(super::admission::AdmissionLimits::serial()),
             demand: super::admission::Demand::serial(),
             exposure,
+            #[cfg(feature = "cuda")]
+            settings_ui: None,
         })
     }
 

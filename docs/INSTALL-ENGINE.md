@@ -88,6 +88,23 @@ kernel or nonzero chunk count there wins over both the file and the
 place. The file is read once at launch, so edit it and run
 `systemctl --user restart rustilio-engine`.
 
+## Web settings
+
+The CUDA listener serves a loopback-only settings page at
+`http://127.0.0.1:8091/settings` (replace the port with `RUSTILIO_PORT`). It
+lists every setting with its effective value and provenance, validates a
+change with the same rules as the file, and writes `chat.json` atomically. A
+save reports `restart_required`; run
+`systemctl --user restart rustilio-engine` to apply it. The page is not
+available on a non-loopback exposure, and the chat routes keep their existing
+non-browser guard.
+
+The page uses `GET /settings/api` for the effective document and
+`PUT /settings/api` (or `POST`) with a complete JSON document to save. A
+request with a foreign `Host` or `Origin` is refused and leaves the file
+unchanged. The response names the changed keys and whether a restart is
+required; an environment override is reported because it shadows the file.
+
 ## Operate
 
 ```sh

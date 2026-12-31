@@ -63,6 +63,9 @@ pub struct LoopbackChat {
     admission: admission::Admission,
     demand: admission::Demand,
     exposure: exposure::Exposure,
+    /// The loopback settings page, present on the CUDA listener only.
+    #[cfg(feature = "cuda")]
+    settings_ui: Option<settings_ui::Handle>,
 }
 
 pub struct QwenAnswer<'a, 'i, F> {
@@ -544,6 +547,8 @@ impl LoopbackChat {
             admission: admission::Admission::new(admission::AdmissionLimits::serial()),
             demand: admission::Demand::serial(),
             exposure: exposure::Exposure::loopback(),
+            #[cfg(feature = "cuda")]
+            settings_ui: None,
         })
     }
     /// Declare the served context the budgets close against.
@@ -557,6 +562,7 @@ impl LoopbackChat {
         server.output_limit = Some(settings.max_new);
         server.context = settings.context;
         server.demand = admission::Demand::for_context(settings.context);
+        server.settings_ui = Some(settings_ui::Handle::new(settings));
         Ok(server)
     }
     pub fn bind_minicpm5(port: u16, max_new: usize) -> io::Result<Self> {
@@ -596,6 +602,10 @@ impl LoopbackChat {
         backend: &impl ChatBackend,
         mut req: Request,
     ) -> io::Result<ServeOutcome> {
+        #[cfg(feature = "cuda")]
+        if settings_ui::Route::of(req.url()).is_some() {
+            return self.serve_settings_ui(life, req);
+        }
         let anthropic = anthropic::Route::of(req.url());
         if models::Route::of(req.url()).is_some() {
             return self.serve_control(life, req);
@@ -1408,6 +1418,8 @@ where
 
 #[cfg(feature = "cuda")]
 mod settings;
+#[cfg(feature = "cuda")]
+mod settings_ui;
 #[cfg(test)]
 mod tests;
 #[cfg(feature = "cuda")]

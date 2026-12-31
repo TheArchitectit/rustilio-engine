@@ -149,6 +149,15 @@ available only by explicit choice. Evidence:
 [record](openspec/changes/product-accelerator/evidence/pt0043-laptop-performance.md).
 No qualification or competitor claim is made.
 
+2026-12-31: the CUDA listener gained a loopback-only web settings surface at
+`/settings`. It lists every effective setting and its provenance, validates
+with the settings-file rules and writes `chat.json` atomically; a save names
+the restart required to apply it. The laptop check saved a `Q8_0` document,
+restarted the service and observed the new effective values, then restored
+the prior file. Evidence:
+[record](openspec/changes/product-release/evidence/pt0044-settings-surface.md).
+No remote-management or device qualification claim is made.
+
 2026-12-31: partition claims are now 24-hour leases with an audited lead
 override instead of a 48-hour hold. The abandoned `claude-lead` claim on
 PT-0016 was released under the override with its reason recorded; the override

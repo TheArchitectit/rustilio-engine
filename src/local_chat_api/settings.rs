@@ -23,7 +23,7 @@ pub(super) enum KernelSetting {
 }
 
 impl KernelSetting {
-    fn parse(value: &str) -> Result<Self, String> {
+    pub(super) fn parse(value: &str) -> Result<Self, String> {
         match value {
             "auto" => Ok(Self::Auto),
             "fused" => Ok(Self::Fused),
@@ -164,6 +164,14 @@ impl Settings {
 
 fn default_path() -> Option<PathBuf> {
     std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config/rustilio/chat.json"))
+}
+
+/// The settings file the listener reads: the explicit environment path, or
+/// the per-user default. The web surface writes the same path.
+pub(super) fn settings_path() -> Option<PathBuf> {
+    std::env::var_os("RUSTILIO_CHAT_SETTINGS")
+        .map(PathBuf::from)
+        .or_else(default_path)
 }
 
 fn positive(name: &str) -> Result<Option<usize>, String> {

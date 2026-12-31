@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RUSTILIO settings</title>
+  <link rel="stylesheet" href="/settings/page.css">
+  <script src="/settings/page.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <p class="eyebrow">RUSTILIO · loopback</p>
+      <h1>Engine settings</h1>
+      <p class="lede">Every value the listener uses. Saved changes apply when the service restarts.</p>
+    </header>
+
+    <section class="card" aria-labelledby="effective-heading">
+      <div class="card-head">
+        <h2 id="effective-heading">Configuration</h2>
+        <span id="state" class="badge">loading</span>
+      </div>
+      <form id="settings-form">
+        <div class="grid">
+          <label>Context tokens
+            <input id="context" name="context" type="number" min="1" required>
+          </label>
+          <label>Max new tokens
+            <input id="max_new" name="max_new" type="number" min="1" required>
+          </label>
+          <label>KV cache type
+            <select id="kv_type" name="kv_type">
+              <option>F16</option><option>Q8_0</option><option>Q5_1</option>
+              <option>Q5_0</option><option>Q4_1</option><option>Q4_0</option>
+            </select>
+          </label>
+          <label>Decode kernel
+            <select id="decode_kernel" name="decode_kernel">
+              <option>auto</option><option>fused</option><option>split</option>
+            </select>
+          </label>
+          <label>Prefill kernel
+            <select id="prefill_kernel" name="prefill_kernel">
+              <option>auto</option><option>fused</option><option>split</option>
+            </select>
+          </label>
+          <label>Q6_K slices
+            <input id="q6k_chunks" name="q6k_chunks" type="number" min="0" max="32" required>
+          </label>
+        </div>
+        <div class="actions">
+          <button id="save" type="submit">Save settings</button>
+          <span id="message" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="provenance-heading">
+      <h2 id="provenance-heading">Provenance</h2>
+      <dl class="facts">
+        <div><dt>Settings file</dt><dd id="path">—</dd></div>
+        <div><dt>Environment overrides</dt><dd id="overrides">none</dd></div>
+        <div><dt>Applies</dt><dd>service restart</dd></div>
+      </dl>
+      <p class="note">An explicit KV type, context, output budget or kernel choice is never rewritten by automatic tuning. Environment values shown above shadow the file until they are removed.</p>
+    </section>
+  </main>
+</body>
+</html>

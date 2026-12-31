@@ -11,6 +11,21 @@ pub fn request(method: &str, path: &str, port: u16, body: &str, extra: &str) -> 
         body.len()
     )
 }
+/// The raw response for routes that are not JSON (the settings page and its
+/// assets). The caller asserts the status, headers and body itself.
+#[allow(dead_code)] // Shared by test binaries that do not all serve HTML.
+pub fn raw_client(port: u16, wire: String) -> (u16, String, String) {
+    let mut sock = TcpStream::connect(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)).unwrap();
+    sock.set_read_timeout(Some(Duration::from_secs(180)))
+        .unwrap();
+    sock.write_all(wire.as_bytes()).unwrap();
+    let mut full = String::new();
+    sock.read_to_string(&mut full).unwrap();
+    let (headers, body) = full.split_once("\r\n\r\n").unwrap();
+    let status = headers.split_whitespace().nth(1).unwrap().parse().unwrap();
+    (status, headers.to_string(), body.to_string())
+}
+
 pub fn client(port: u16, wire: String) -> (u16, String, Value) {
     let mut sock = TcpStream::connect(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)).unwrap();
     sock.set_read_timeout(Some(Duration::from_secs(180)))
