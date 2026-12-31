@@ -447,11 +447,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.80
+## Latest alpha: v0.1.0-alpha.81
 
-Changed: Makes the release gate read a record's freshness from the window it was introduced in instead of demanding the record commit be the tagged commit, with the stale-note, Changed-reuse and ordering refusals preserved and a named regression row. Also refreshes the residency-policy binding and the tracking board after the three cache lanes landed.
+Changed: Bumps the AIGGP gate-tooling pin to current upstream and re-baselines the suite (the same seven documented red rows, with change-package provenance now measured), fixes the release gate merge-arrival ordering with tests and an appended registry row, and corrects the pin-bump record derivations plus a personal-path redaction in a landed review note.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.80`; `cargo test --locked --all-features` passes 653 tests, `python3 -B tests/test_release.py` passes 45 tests, `python3 -B tests/test_prevention.py` reports 9 rows and 9 named tests, and the fix is recorded in `openspec/changes/product-evidence/reviews/2026-12-31-release-gate-note.md`. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.81`; `cargo test --locked` passes 375 tests, `python3 -B tests/test_release.py` passes 49 tests, `python3 -B tests/test_prevention.py` reports 10 rows and 10 named tests; the re-baseline table is in `docs/qa/2026-12-31-aiggp-pin-bump.md` and the independent reviews are in `openspec/changes/product-evidence/reviews/`. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
 
 ## Release history
 
