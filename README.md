@@ -369,11 +369,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.72
+## Latest alpha: v0.1.0-alpha.73
 
-Changed: This window replaces the unmaintained paste macro crate rather than suppressing it: serde_json 1.0.157 and tiny_http 0.12.2 are pinned, and the gemm family, pulp and tokenizers now resolve to maintained pastey 0.2.4 with no paste package in the lockfile. The Bienenelfe licence record was accepted with its independent review record. The window's checks: cargo deny passes all four sections, 609 all-features tests passed, and the tracker and gate-wiring suites passed 20 tests with 119 subtests; the AIGGP suite stayed at its standing 24 OK, 7 FAIL, 1 NOT_RUN baseline with the pre-existing secret-scan finding and no new red result. No device qualification or product speed claim is made.
+Changed: This window splits the engine into base, GGUF, CUDA and fixtures crates with re-exports at the existing paths and no test file changed, and replaces 48-hour claim holds with 24-hour leases plus an audited lead override. The split passes 360 default tests and 609 all-features tests, the same all-features total as before; the protocol suite passes 25 tests, and PT-0016's abandoned claude-lead claim was released under the override with its reason recorded. The matching framework change is upstream in AIGGP-Agentic-Framework PR 82. No device qualification or product speed claim is made.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.72`; the pre-tag candidate check refused at the cadence limit (`count=5`), which the standing release policy closes by tagging this reviewed record. `cargo deny --all-features check` passes, `cargo test --locked --all-features` passes 609 tests, and `openspec validate --all --strict` passes 64 of 64.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.73`; the pre-tag candidate check refused at the cadence limit (`count=5`), which the standing release policy closes by tagging this reviewed record. The protocol, tracker and gate-wiring suites pass 45 tests with 121 subtests, and `openspec validate --all --strict` passes 64 of 64.
 
 ## Release history
 
