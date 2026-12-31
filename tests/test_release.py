@@ -204,6 +204,60 @@ class TestMergedTopology(GateCase):
         fx.git("merge", "--ff-only", "work")
         self.assertFail(fx.run(), "release v0.1.0-alpha.2 README")
 
+    def arrivals(self, fx) -> dict:
+        """Where each tag arrives on the first-parent line (the earliest container)."""
+        line = list(reversed(fx.git("rev-list", "--first-parent", "HEAD").stdout.decode().split()))
+        return {
+            name: next(index for index, rev in enumerate(line)
+                        if fx.git("merge-base", "--is-ancestor", fx.rev(name), rev,
+                                  check=False).returncode == 0)
+            for name in ("v0.1.0-alpha.1", "v0.1.0-alpha.2")
+        }
+
+    def test_two_releases_in_one_merge_are_accepted_in_order(self) -> None:
+        """F2: one merge brings two main-side releases and both must be accepted.
+
+        The work branch forks before either tag; main then cuts alpha.1 and
+        alpha.2, and the fork merges main once. Both tags are second-parent
+        ancestors and arrive at the same position, so the gate has to order the
+        pair by ancestry and give each release its own window.
+        """
+        fx = self.fx
+        fx.git("checkout", "-q", "-b", "work")
+        fx.change("src/work.txt")
+        fx.git("checkout", "-q", "main")
+        fx.change("src/one.txt")
+        fx.note(1, "Add the first substantive fixture change and its release note.")
+        fx.tag("v0.1.0-alpha.1")
+        fx.change("src/two.txt")
+        fx.note(2, "Add the second substantive fixture change on the main line.")
+        fx.tag("v0.1.0-alpha.2")
+        fx.git("checkout", "-q", "work")
+        fx.git("merge", "--no-ff", "--no-edit", "-m", "merge main", "main")
+        arrival = self.arrivals(fx)
+        self.assertEqual(arrival["v0.1.0-alpha.1"], arrival["v0.1.0-alpha.2"],
+                         "the fixture must collapse both releases onto one arrival")
+        proc = fx.run()
+        self.assertPass(proc)
+        self.assertIn("latest=v0.1.0-alpha.2", proc.stdout)
+
+    def test_one_merge_brought_pair_in_the_wrong_order_is_refused(self) -> None:
+        """A shared arrival is still ordered by ancestry, not by tag number."""
+        fx = self.fx
+        fx.git("checkout", "-q", "-b", "work")
+        fx.change("src/work.txt")
+        fx.git("checkout", "-q", "main")
+        fx.change("src/one.txt")
+        fx.note(2, "Add the second substantive fixture change on the main line.")
+        fx.tag("v0.1.0-alpha.2")
+        fx.change("src/two.txt")
+        fx.note(1, "Add the first substantive fixture change and its release note.")
+        fx.tag("v0.1.0-alpha.1")
+        fx.git("checkout", "-q", "work")
+        fx.git("merge", "--no-ff", "--no-edit", "-m", "merge main", "main")
+        self.assertEqual(len(set(self.arrivals(fx).values())), 1)
+        self.assertFail(fx.run(), "is out of order")
+
 
 class TestBootstrapAndCandidate(GateCase):
     def test_bootstrap_count_and_candidate(self) -> None:
@@ -747,15 +801,15 @@ class StubContext:
     Positions index a first-parent line of commits; each commit carries one
     README note block. ``at`` re-maps a commit's position, which is how a tag
     brought in by a merge is measured where it arrives instead of where it was
-    written. Nothing here touches Git.
+    written. ``index`` keeps the real ancestry order, which is what the window
+    between two arrivals is measured in. Nothing here touches Git.
     """
 
     def __init__(self, blocks: dict, at: dict | None = None) -> None:
         self.ordered = list(blocks)
-        self.pos = {commit: index for index, commit in enumerate(self.ordered)}
+        self.index = {commit: index for index, commit in enumerate(self.ordered)}
+        self.pos = dict(self.index)
         self.pos.update(at or {})
-        self.parent = {commit: self.ordered[index - 1]
-                       for index, commit in enumerate(self.ordered) if index}
         self.blocks = blocks
 
     def readme(self, rev: str) -> str:
@@ -765,7 +819,15 @@ class StubContext:
         return self.pos[commit]
 
     def ancestor(self, earlier: str, later: str) -> bool:
-        return self.ordered.index(earlier) <= self.ordered.index(later)
+        return self.index[earlier] <= self.index[later]
+
+    def first_parent(self, commit: str) -> str | None:
+        index = self.index[commit]
+        return self.ordered[index - 1] if index else None
+
+    def newly_contained(self, floor: str | None, stop: str) -> list:
+        start = self.index[floor] + 1 if floor else 0
+        return self.ordered[start:self.index[stop] + 1]
 
 
 class TestReleaseNoteWindow(unittest.TestCase):
@@ -804,6 +866,39 @@ class TestReleaseNoteWindow(unittest.TestCase):
         releases = gate.audit_releases(ctx, tags)
         self.assertEqual(["v0.1.0-alpha.1", "v0.1.0-alpha.2"],
                          [release.tag for release in releases])
+
+    def test_two_releases_sharing_one_arrival_are_accepted_in_order(self) -> None:
+        """One merge can bring two releases, and they collapse onto one arrival.
+
+        F2: with the window measured only in line positions the second release's
+        window was empty, so a release the contract allows was refused. Each of
+        the two now owns the part of the shared arrival the earlier one did not
+        already contain.
+        """
+        gate = load_gate_module()
+        ctx = StubContext({
+            "c0": "# Fixture\n\nNo release yet.\n",
+            "c1": readme_note(1, "Write the first release record for the window."),
+            "c2": readme_note(2, "Write the second release record for the window."),
+        }, at={"c1": 2, "c2": 2})
+        tags = [(1, "v0.1.0-alpha.1", "c1"), (2, "v0.1.0-alpha.2", "c2")]
+        releases = gate.audit_releases(ctx, tags)
+        self.assertEqual([2, 2], [release.pos for release in releases])
+        self.assertEqual(["v0.1.0-alpha.1", "v0.1.0-alpha.2"],
+                         [release.tag for release in releases])
+
+    def test_shared_arrival_in_the_wrong_order_is_refused(self) -> None:
+        """The tie-break is ancestry: the earlier tag must come first in it."""
+        gate = load_gate_module()
+        ctx = StubContext({
+            "c0": "# Fixture\n\nNo release yet.\n",
+            "c1": readme_note(2, "Write the second release record for the window."),
+            "c2": readme_note(1, "Write the first release record for the window."),
+        }, at={"c1": 2, "c2": 2})
+        tags = [(1, "v0.1.0-alpha.1", "c2"), (2, "v0.1.0-alpha.2", "c1")]
+        with self.assertRaises(gate.Gate) as caught:
+            gate.audit_releases(ctx, tags)
+        self.assertIn("is out of order", str(caught.exception))
 
 
 if __name__ == "__main__":
