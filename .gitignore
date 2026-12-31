@@ -21,3 +21,6 @@ node_modules/
 # The topology deny-list is a map of the network it protects. It comes from the
 # TOPOLOGY_DENYLIST secret or a path outside the tree, never from a commit.
 /.guardrails/topology-denylist.json
+
+# Workspace member build output
+crates/*/target/

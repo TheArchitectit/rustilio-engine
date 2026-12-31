@@ -1,0 +1,17 @@
+[package]
+name = "rustilio-fixtures"
+version = "0.1.0"
+edition = "2024"
+license = "BSD-3-Clause"
+publish = false
+
+[features]
+gguf = ["rustilio-gguf/gguf"]
+
+[dependencies]
+rustilio-base = { path = "../rustilio-base" }
+rustilio-gguf = { path = "../rustilio-gguf" }
+sha2 = "=0.10.9"
+
+[dev-dependencies]
+tempfile = "=3.27.0"

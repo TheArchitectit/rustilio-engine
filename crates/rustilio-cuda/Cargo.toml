@@ -1,0 +1,20 @@
+[package]
+name = "rustilio-cuda"
+version = "0.1.0"
+edition = "2024"
+license = "BSD-3-Clause"
+publish = false
+
+[features]
+cuda = ["dep:cudarc", "dep:libloading", "rustilio-gguf/gguf", "gguf"]
+gguf = []
+cuda-counters = []
+
+[dependencies]
+rustilio-base = { path = "../rustilio-base" }
+rustilio-gguf = { path = "../rustilio-gguf", optional = true }
+cudarc = { version = "=0.19.10", optional = true, default-features = false, features = ["std", "driver", "nvrtc", "dynamic-loading", "cuda-12080"] }
+libloading = { version = "=0.9.1", optional = true }
+
+[dev-dependencies]
+rustilio-gguf = { path = "../rustilio-gguf", features = ["gguf"] }

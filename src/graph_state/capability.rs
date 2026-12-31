@@ -15,25 +15,7 @@ use crate::artifact::DType;
 /// The category of execution unit a backend provides. Declared operator
 /// capabilities are matched against this answer; it is never inferred from a
 /// successful call.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BackendKind {
-    /// A plain host CPU execution path.
-    Cpu,
-    /// A host-mediated path whose device work is not declared here.
-    Host,
-    /// A native device path.
-    Device,
-}
-
-impl BackendKind {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Cpu => "cpu",
-            Self::Host => "host",
-            Self::Device => "device",
-        }
-    }
-}
+pub use rustilio_base::BackendKind;
 
 /// A shape test a capability declares. Shapes are in container order, fastest
 /// dimension first, exactly as `TensorView::shape`.

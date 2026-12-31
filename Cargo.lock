@@ -1075,23 +1075,65 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
+name = "rustilio-base"
+version = "0.1.0"
+
+[[package]]
+name = "rustilio-cuda"
+version = "0.1.0"
+dependencies = [
+ "cudarc",
+ "libloading",
+ "rustilio-base",
+ "rustilio-gguf",
+]
+
+[[package]]
 name = "rustilio-engine"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
  "candle-core",
  "candle-nn",
- "cudarc",
  "half",
  "httpdate",
  "libc",
- "libloading",
+ "rustilio-base",
+ "rustilio-cuda",
+ "rustilio-fixtures",
+ "rustilio-gguf",
  "ruzstd",
  "serde",
  "serde_json",
  "sha2",
  "tempfile",
  "tiny_http",
+ "tokenizers",
+]
+
+[[package]]
+name = "rustilio-fixtures"
+version = "0.1.0"
+dependencies = [
+ "rustilio-base",
+ "rustilio-gguf",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
+name = "rustilio-gguf"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "candle-core",
+ "half",
+ "rustilio-base",
+ "ruzstd",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
  "tokenizers",
 ]
 

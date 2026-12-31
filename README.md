@@ -132,6 +132,13 @@ prefill chunk was measured and reverted. Evidence:
 [record](openspec/changes/product-release/evidence/pt0039-managed-service.md).
 No product speed or fit claim, and no competitor engine was built or run.
 
+2026-12-31: the engine is split into base, GGUF, CUDA and fixtures crates
+with re-exports at the existing paths. The default workspace suite passes 360
+tests and the all-features suite passes 609, the same all-features total as
+before the split, with no test file changed. Evidence:
+[record](openspec/changes/product-core/evidence/pt0040-crate-split.md). No
+device qualification or product speed claim is made.
+
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
 ## Model goals
