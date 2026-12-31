@@ -31,3 +31,11 @@ P4.1a: [entry and synthetic fixture evidence](evidence/p41a.md) and [independent
 
 - [ ] 8.1 Make TierPlan device bytes known or unknown instead of a pinned zero, with the admission threshold derived from the admitted tier budgets.
 - [ ] 8.2 Bound every segment by the artifact and require the set to sum to it before placement.
+
+## P4.4 — RAM and SSD tiers serve the resident path (row product-efficiency-14)
+
+- [ ] 9.1 Add an SSD tier seam to the RAM cache: demote evicted ranges, promote on re-read and count per-tier bytes and events.
+- [ ] 9.2 Implement the file-backed SSD store with a byte ceiling, fail-closed writes and exact byte tests.
+- [ ] 9.3 Route preparation and per-token reads through the tiered source, with `ssd_path` and `ssd_bytes` settings and plan accounting.
+- [ ] 9.4 Prove parity with the tier on and off, reconcile the counters and record the served-path evidence.
+- [ ] 9.5 Update the README and record the remaining device and NVMe gaps; no qualification is claimed.

@@ -395,11 +395,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.74
+## Latest alpha: v0.1.0-alpha.75
 
-Changed: Claim eligibility is independent of other work, and the served Q6_K path gains VRAM-resolved kernel tuning plus removal of per-projection zeroing memsets. The measured laptop decode improvement is about 3.0% in an interleaved control, with the fused-kernel and transfer negative results recorded.
+Changed: Adds the loopback web settings surface with atomic persistence, per-setting provenance and restart-aware saves, and registers the RAM/SSD tiering partition with its measured-locality contract.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.74`; `cargo test --locked --all-features` passes 615 tests, Clippy passes with warnings denied, and the same-cell A/B is recorded in `openspec/changes/product-accelerator/evidence/pt0043-laptop-performance.md`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.75`; `cargo test --locked --all-features` passes 619 tests, Clippy passes with warnings denied, and the settings surface is recorded in `openspec/changes/product-release/evidence/pt0044-settings-surface.md`.
 
 ## Release history
 
