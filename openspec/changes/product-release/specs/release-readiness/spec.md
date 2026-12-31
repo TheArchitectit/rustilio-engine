@@ -94,3 +94,29 @@ The engine SHALL install as a versioned binary with one managed user service for
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-release-08 | PARTIAL | registered follow-up; lands through PT-0039 | NOT_RUN until PT-0039's evidence is reviewed |
+
+### Requirement: The loopback settings surface is complete, validated and persistent
+<!-- id: product-release-09 -->
+The engine SHALL serve a loopback-only web settings surface that lists every operator setting with its effective value and provenance, SHALL validate changes with the settings-file rules, and SHALL persist accepted changes atomically so a restart applies exactly the saved configuration. The surface SHALL NOT expose the listener beyond loopback or change inference behavior.
+
+#### Scenario: The settings page shows effective values
+- **WHEN** an operator opens the settings page from the loopback listener
+- **THEN** every setting shows its effective value and whether it came from the file, an environment override or a default
+
+#### Scenario: A valid change is persisted atomically
+- **WHEN** an operator submits valid settings
+- **THEN** the settings file is replaced atomically and the response names the restart required to apply it
+
+#### Scenario: An invalid or foreign request changes nothing
+- **WHEN** a submitted value is invalid or the request carries a foreign Host or Origin
+- **THEN** the request is refused with a named error and the previous settings file is unchanged
+
+#### Scenario: A restart applies the saved configuration
+- **WHEN** the service restarts after a saved change
+- **THEN** the listener uses the saved values and automatic kernel tuning does not rewrite explicit settings
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-release-09 | PARTIAL | registered follow-up; lands through PT-0044 | NOT_RUN until PT-0044's evidence is reviewed |

@@ -40,3 +40,4 @@
 {"alias": "P0.9", "change": "product-evidence", "dep_notes": {}, "depends_on": [], "id": "SL-0040", "integration": "main"}
 {"alias": "P0.10", "change": "product-evidence", "dep_notes": {}, "depends_on": [], "id": "SL-0041", "integration": "main"}
 {"alias": "P5.2e", "change": "product-accelerator", "dep_notes": {}, "depends_on": [], "id": "SL-0042", "integration": "main"}
+{"alias": "P6.2f", "change": "product-release", "dep_notes": {}, "depends_on": [], "id": "SL-0043", "integration": "main"}

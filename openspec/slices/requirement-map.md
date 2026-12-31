@@ -138,3 +138,4 @@ edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.
 | product-evidence-22 | gate-integrity | SL-0040 | Claims are short leases with a 24-hour stale threshold and an audited lead override; carried by PT-0041 |
 | product-evidence-23 | gate-integrity | SL-0041 | Claim eligibility does not depend on other work; carried by PT-0042 |
 | product-accelerator-22 | accelerated-inference | SL-0042 | Served inference performance improves on the measured laptop cell; carried by PT-0043 |
+| product-release-09 | release-readiness | SL-0043 | The loopback settings surface is complete, validated and persistent; carried by PT-0044 |

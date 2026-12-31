@@ -287,3 +287,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-accelerator-22
 - **Owned tasks:** 16.1, 16.2, 16.3
 - **Acceptance rows:** product-accelerator-22 is proven by PT-0043's reviewed evidence: a measured baseline, one or more kept optimizations with same-cell before/after numbers and passing correctness suites, and recorded negative results.
+
+## SL-0043 (P6.2f) — package: product-release
+
+- **Owned requirements:** product-release-09
+- **Owned tasks:** 6.1, 6.2, 6.3, 6.4
+- **Acceptance rows:** product-release-09 is proven by PT-0044's reviewed evidence: the loopback page and API show every setting and provenance, valid changes persist atomically and apply on restart, invalid or foreign requests change nothing, and explicit settings are not rewritten by auto tuning.
