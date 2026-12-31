@@ -231,6 +231,16 @@ class. Evidence:
 [record](openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md).
 No qualification, model-parity, performance or support claim is made.
 
+2026-12-31: the battery re-ran at the merged procedure tip, after
+`origin/main` landed the release-arrival gate. Every executed row repeats the
+result above — the three integer fixtures and `check-cuda` still match the CPU
+oracle, the two packed Q6_K device tests still pass, and `rows.request-id-join`
+stays NOT_RUN because the join branch is not in that tip's ancestry. The device
+cell, the single-device selection and the redaction are unchanged. Evidence: the
+third column of the same
+[record](openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md).
+This adds no new claim.
+
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
 ## Model goals
