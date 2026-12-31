@@ -20,15 +20,22 @@ scripts/install-engine.sh
 The installer:
 
 1. copies `target/release/rustilio-engine` to
-   `~/.local/lib/rustilio/<version>/rustilio-engine`;
+   `~/.local/lib/rustilio/<version>/rustilio-engine` (written beside the
+   destination and renamed, so re-installing the running version is safe);
 2. links `~/.local/bin/rustilio-engine` to that version;
 3. writes `~/.config/rustilio/engine.env` and
    `~/.config/rustilio/chat.json` if they do not exist;
-4. writes `~/.config/systemd/user/rustilio-engine.service`, enables it and
-   starts it;
-5. waits for `http://127.0.0.1:<port>/v1/models` to answer. If it does not,
-   the link is rolled back to the previous version and the service is
-   restarted.
+4. writes `~/.config/systemd/user/rustilio-engine.service` and enables it;
+5. on a first install, leaves the service stopped until the operator has
+   edited the two configuration files;
+6. on a later run, checks that the model, tokenizer, port, device and context
+   are present and valid, starts the service, and waits for
+   `http://127.0.0.1:<port>/v1/models` to answer. If it does not, the link is
+   rolled back to the previous version and the service is restarted.
+
+A missing or invalid setting is named and the service is not started. The
+unit repeats the checks, so a direct `systemctl --user start` cannot shift the
+launch arguments onto a default port.
 
 A second run with the same or a newer version keeps the operator's
 `engine.env` and `chat.json` unchanged, links the new binary and leaves the
@@ -44,9 +51,9 @@ write files without touching the service manager.
 | --- | --- |
 | `RUSTILIO_MODEL` | absolute path to the GGUF file |
 | `RUSTILIO_TOKENIZER` | absolute path to `tokenizer.json` |
-| `RUSTILIO_PORT` | loopback port, default 8090 |
-| `RUSTILIO_DEVICE` | device index, default 0 |
-| `RUSTILIO_CLI_CONTEXT` | fallback context for the launch argument |
+| `RUSTILIO_PORT` | loopback port, required; the example uses 8090 |
+| `RUSTILIO_DEVICE` | device index, required; the example uses 0 |
+| `RUSTILIO_CLI_CONTEXT` | fallback context for the launch argument, required |
 
 `~/.config/rustilio/chat.json` is the endpoint's own settings file. The
 service points `RUSTILIO_CHAT_SETTINGS` at it and restarts to apply a change:
