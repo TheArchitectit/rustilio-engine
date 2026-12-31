@@ -49,3 +49,8 @@ The four checked rows below reproduce only the independent approvals at
 
 - [ ] 11.1 Write the gate coverage manifest with one entry per gate in the suite, a blocker and owner for each gate that cannot run, and a check that refuses a mismatch with the suite.
 - [ ] 11.2 Add the dependency rules: deny copyleft, known vulnerabilities and unsound crates, with a written reason for every ignored advisory.
+
+## P0.7 — Dependency advisory upgrades (row product-evidence-20)
+
+- [ ] 12.1 Upgrade the pinned serde_json to at least 1.0.157 and tiny_http to at least 0.12.2, with the lockfile, and keep the advisory ignore list empty.
+- [ ] 12.2 Record the remaining unmaintained crate and its dependency path, and prove the advisory check still fails on it rather than passing by omission.

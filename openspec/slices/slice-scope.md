@@ -245,3 +245,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-evidence-19
 - **Owned tasks:** 11.1, 11.2
 - **Acceptance rows:** product-evidence-19 is proven by PT-0036's reviewed evidence; no device result is claimed.
+
+## SL-0036 (P0.7) — package: product-evidence
+
+- **Owned requirements:** product-evidence-20
+- **Owned tasks:** 12.1, 12.2
+- **Acceptance rows:** product-evidence-20 is proven by PT-0037's reviewed evidence: the advisory check reports no serde_json or tiny_http finding and still fails on the remaining unmaintained crate.

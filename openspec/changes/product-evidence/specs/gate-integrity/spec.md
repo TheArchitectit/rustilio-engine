@@ -251,3 +251,26 @@ The repository SHALL also carry dependency rules that deny copyleft licences, kn
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-evidence-19 | PARTIAL | registered follow-up; lands through PT-0036 | NOT_RUN until PT-0036's evidence is reviewed |
+
+### Requirement: Pinned dependencies with known advisories are upgraded and the rest stay visible
+<!-- id: product-evidence-20 -->
+The repository SHALL upgrade the pinned dependencies that carry a known security advisory to a version that fixes it, and SHALL keep every remaining advisory visible in the dependency check rather than ignore it.
+The pinned serde_json SHALL be at least 1.0.157 and the pinned tiny_http at least 0.12.2. The advisory ignore list SHALL stay empty, and an unmaintained crate with no safe upgrade SHALL be recorded with its dependency path and the reason it is accepted.
+
+#### Scenario: The fixed versions are pinned
+- **WHEN** the dependency check runs over every feature
+- **THEN** no advisory for serde_json or tiny_http is reported, and the lockfile carries the upgraded versions
+
+#### Scenario: No advisory is hidden
+- **WHEN** the advisory check runs with the ignore list empty
+- **THEN** every remaining finding is reported, including the unmaintained crate, and the check fails rather than passing by omission
+
+#### Scenario: The unmaintained crate is recorded
+- **WHEN** the dependency check reports the unmaintained crate
+- **THEN** the evidence names its dependency path and states that no safe upgrade is available
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-20 | PARTIAL | registered follow-up; lands through PT-0037 | NOT_RUN until PT-0037's evidence is reviewed |
