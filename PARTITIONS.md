@@ -30,7 +30,7 @@
 | PT-0026 | SL-0025 | Batched prefill for the served dense graph | accepted | claude-lead |  | 2026-12-30T20:08:17Z |  |
 | PT-0027 | SL-0026 | Batched-prefill device-kernel follow-up: full-tile Q6_K reads, CUDA scratch pooling and on-device Q8_K quantization | accepted | claude-lead |  | 2026-12-30T21:17:41Z |  |
 | PT-0028 | SL-0027 | Bring two over-limit requirement statements inside the pinned validator's limit | accepted | integration-62 |  | 2026-12-30T23:36:08Z |  |
-| PT-0029 | SL-0028 | Live-lane test governance | in_review | integration-62 |  | 2026-12-31T00:20:30Z |  |
+| PT-0029 | SL-0028 | Live-lane test governance | accepted | integration-62 |  | 2026-12-31T00:21:07Z |  |
 | PT-0030 | SL-0029 | Repeated-L6 capture runner | claimed | integration-62 |  | 2026-12-31T00:20:52Z |  |
 | PT-0031 | SL-0030 | Tier plan enforcement | proposed |  |  |  |  |
 | PT-0032 | SL-0031 | Served prefill is measurable with counters and a reference arm | proposed |  |  |  |  |
