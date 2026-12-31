@@ -53,7 +53,7 @@ The four checked rows below reproduce only the independent approvals at
 ## P0.7 — Dependency advisory upgrades (row product-evidence-20)
 
 - [ ] 12.1 Upgrade the pinned serde_json to at least 1.0.157 and tiny_http to at least 0.12.2, with the lockfile, and keep the advisory ignore list empty.
-- [ ] 12.2 Record the remaining unmaintained crate and its dependency path, and prove the advisory check still fails on it rather than passing by omission.
+- [ ] 12.2 Replace the unmaintained paste crate on every dependency path with the maintained pastey package, prove it is absent from the lockfile, and record the advisory check with an empty ignore list.
 
 ## P0.8 — Licence and use decision records (row product-evidence-21)
 

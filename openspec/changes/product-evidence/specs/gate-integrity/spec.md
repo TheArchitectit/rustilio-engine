@@ -254,8 +254,8 @@ The repository SHALL also carry dependency rules that deny copyleft licences, kn
 
 ### Requirement: Pinned dependencies with known advisories are upgraded and the rest stay visible
 <!-- id: product-evidence-20 -->
-The repository SHALL upgrade the pinned dependencies that carry a known security advisory to a version that fixes it, and SHALL keep every remaining advisory visible in the dependency check rather than ignore it.
-The pinned serde_json SHALL be at least 1.0.157 and the pinned tiny_http at least 0.12.2. The advisory ignore list SHALL stay empty, and an unmaintained crate with no safe upgrade SHALL be recorded with its dependency path and the reason it is accepted.
+The repository SHALL upgrade pinned dependencies with known security advisories and SHALL keep every remaining advisory visible rather than ignore it.
+The pinned serde_json SHALL be at least 1.0.157 and tiny_http at least 0.12.2, with an empty advisory ignore list. An unmaintained crate SHALL be replaced by a maintained drop-in when one exists; otherwise it SHALL be recorded with its dependency path and the reason it is accepted.
 
 #### Scenario: The fixed versions are pinned
 - **WHEN** the dependency check runs over every feature
@@ -263,11 +263,11 @@ The pinned serde_json SHALL be at least 1.0.157 and the pinned tiny_http at leas
 
 #### Scenario: No advisory is hidden
 - **WHEN** the advisory check runs with the ignore list empty
-- **THEN** every remaining finding is reported, including the unmaintained crate, and the check fails rather than passing by omission
+- **THEN** every remaining finding is reported and the check fails rather than passing by omission
 
-#### Scenario: The unmaintained crate is recorded
-- **WHEN** the dependency check reports the unmaintained crate
-- **THEN** the evidence names its dependency path and states that no safe upgrade is available
+#### Scenario: The unmaintained crate is replaced
+- **WHEN** the dependency check reports an unmaintained crate with a maintained drop-in replacement
+- **THEN** every dependency path is switched to the maintained package and the unmaintained package is absent from the lockfile
 
 #### Closure
 

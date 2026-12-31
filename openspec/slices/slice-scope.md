@@ -250,7 +250,7 @@ claimable and reviewable on this scope alone.
 
 - **Owned requirements:** product-evidence-20
 - **Owned tasks:** 12.1, 12.2
-- **Acceptance rows:** product-evidence-20 is proven by PT-0037's reviewed evidence: the advisory check reports no serde_json or tiny_http finding and still fails on the remaining unmaintained crate.
+- **Acceptance rows:** product-evidence-20 is proven by PT-0037's reviewed evidence: the advisory check reports no serde_json, tiny_http or paste finding, the lockfile carries the fixed versions and the maintained replacement, and no advisory is ignored.
 
 ## SL-0037 (P0.8) — package: product-evidence
 
