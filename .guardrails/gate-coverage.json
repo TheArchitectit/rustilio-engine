@@ -115,10 +115,9 @@
     },
     {
       "id": "regression",
-      "form": "uncommitted work",
-      "status": "runtime_not_run",
-      "blocker": "the gate scans staged and unstaged work, and the push-before-checks rule requires a clean pushed tree before any check runs, so the scan evaluates zero inputs and reports NOT_RUN rather than a pass. It needs a diff base (the branch against main) to scan committed content.",
-      "owner": "@repository-maintainer"
+      "form": "committed content with --all",
+      "status": "runs",
+      "note": "scans committed content with --all; on a clean tree its input is the last change, so the count varies by commit and is never a pass by itself"
     },
     {
       "id": "rules-check",

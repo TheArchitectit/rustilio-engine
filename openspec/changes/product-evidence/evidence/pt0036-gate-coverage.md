@@ -7,12 +7,19 @@ requirement `product-evidence-19`.
 
 `.guardrails/gate-coverage.json` has one entry for each of the 32 gates the
 runner can select: 31 from the pinned suite and the repository-local
-`rust-warnings`. Two gates cannot run here and name their blocker and owner:
-`regression` (it scans uncommitted work, which the push-before-checks rule
-removes) and `spec-state` (no published specs exist at this revision). A third
+`rust-warnings`. One gate cannot run here and names its blocker and owner:
+`spec-state`, because no published specs exist at this revision. A second
 row, `semantic-scan`, runs and reports FAIL because the TypeScript compiler
-API is not on this host; that is a failure with a reason, not a NOT_RUN, and
-the table says so.
+API is not on this host; that is a failure with a reason, not a NOT_RUN.
+The `regression` row runs too: the runner passes it `--all`, so it scans
+committed content, and on a clean tree its input is the last change. The
+number of files it scans varies by commit; that is not a not-run.
+
+Two corrections to this record's first version, both found in review: it
+named three gates that cannot run, including `semantic-scan`, which runs and
+reports FAIL; and it named `regression` as a second not-run, which it is not.
+An earlier release note repeated the first version. That note is immutable
+with its tag and is not rewritten; this record carries the correction.
 
 `scripts/check-gate-coverage.py` compares the table with the suite manifest
 and the runner's local additions, and `scripts/check-local.sh` runs it after
