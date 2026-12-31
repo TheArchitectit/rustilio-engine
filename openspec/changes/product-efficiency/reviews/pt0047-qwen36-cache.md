@@ -356,6 +356,70 @@ against the 1,400 override) is untouched and stays a named follow-up. F7 was
 adopted: the record now calls the SSD identity counter bookkeeping and points at
 `delta.bytes_read == served` as the independent assertion.
 
+### Merged-tip confirmation at `ec28ec80fb687834ea06884778c1f138014266ba` — verdict PASS
+
+Confirmed at the merged tip: `ec28ec80fb687834ea06884778c1f138014266ba` ("Merge
+origin/main into the PT-0047 branch") — tree clean at that SHA, branch
+`work/2026-12-31-pt-0047-eae7a4b39ecc` pushed at it (`git ls-remote`), with
+`4ff41ba` (PT-0048) and the prior verdict `71e8aaf` both ancestors of HEAD. The
+combined diff against each parent was read; no PASS item regressed. This
+paragraph is the only working change in the checkout.
+
+1. **The seam is intact.** `qwen36_generate::cached_source`
+   (`src/qwen36_generate.rs:70-77`) is still the adapter's only source
+   construction site (`:121`, `:148`), the session source is still
+   `CachedReader<R>`, and MiniCPM5 still opens through its `cached_source`
+   (`src/minicpm5_graph.rs:231`, `src/local_chat_api/minicpm5.rs:166`). No
+   `File::open` bypass in either adapter **[measured]** by grep over
+   `src/local_chat_api/` and both graph modules.
+2. **The facts are unchanged.** `ServedFacts` gains no field; Qwen3.8 fills
+   exactly `file_bytes`/`cache_hits`/`cache_misses` from
+   `residency_stats().since(&before.cache)` (`src/local_chat_api/qwen35.rs:78`,
+   `:104-106`) and `served::cache_facts` is the same mapping from `since`.
+3. **The quiet cache still proves the rollback.** `RangeCache::new(0, 1)` takes
+   the bypass branch (`src/residency/cache.rs:190-197`, `len > self.fill_len()`),
+   and `tests/gguf.rs` keeps `fault_count == 1`/`2` and both original error
+   strings (`:1514-1521`, `:1544-1551`) **by diff** — PT-0048's window change
+   touches no line of that test, so its meaning is unweakened.
+4. **Two rows, every lane.** One `residency-request: scope=request` row and one
+   `residency: scope=cumulative` row per request: Qwen3.6 complete and stream
+   (`src/local_chat_api.rs:213`, `:240`), MiniCPM5 complete and stream
+   (`src/local_chat_api/minicpm5.rs:104`, `:143` via `:82`), Qwen3.8 complete and
+   stream (`src/local_chat_api/qwen35.rs:185`, `:215` via `:124`). Each lane
+   reaches the printer exactly once, and
+   `served::report_request_cache(now, before, req)` is the only printer
+   **[measured]** `grep -rn "println!"` over the four files. Qwen3.8's old
+   `hits + misses > 0` quiet gate is gone, so a request that read nothing prints
+   zeros instead of silence — a behaviour change the record states, not a
+   defect.
+5. **One formatter.** The local `served::request_line` is deleted; the only
+   builder is `CacheStats::request_line` (`src/residency/stats.rs:124`), whose
+   key list is byte-identical to PT-0048's literal in
+   `tests/cache_attribution.rs:177-179`, `read_ahead_bytes=` last. No duplicate
+   or divergent builder remains **[measured]** `grep -rn "residency-request" src/`.
+6. **The size entry and merge note are honest.** `tests/gguf.rs` is 2,534 lines
+   on disk against the 2,600 override whose reason names 2,522 base, +12 from
+   this window and the landing tip (`.guardrails/scope.json:92-95`); the merge
+   added no line to it. `evidence/pt0047-qwen36-cache.md:204-242` states the
+   unified formatter, the single reporter, the gate change, the row count and
+   the post-merge counts, all of which this run reproduces.
+
+### Gates at `ec28ec8` [measured]
+
+```
+$ cargo fmt --all -- --check                                    exit 0
+$ cargo test --locked                  375 passed, 0 failed, 1 ignored, 109 suites
+$ cargo test --locked --all-features   644 passed, 0 failed, 138 ignored, 109 suites
+$ cargo clippy --locked --all-targets --all-features -- -D warnings     exit 0
+$ cargo test --locked --all-features --lib served     7 passed (3 helper tests among them)
+```
+
+375 and 644 match the merged record exactly. The 7 tests between 637 and 644 are
+PT-0048's: six in `tests/cache_attribution.rs` and one in
+`tests/residency_gather.rs`. One note, not a blocker: `README.md:200` still reads
+"all-features suite 637 passing" on the PT-0047 milestone line — true at
+`71e8aaf`, 644 at this tip; the evidence merge note carries the current figure.
+
 ### Process observation (for the lead, not a code finding)
 
 This review file, left uncommitted by the reviewer as the handoff requires, was

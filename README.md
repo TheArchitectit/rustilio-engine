@@ -197,7 +197,7 @@ the same tiered cache as Qwen3.8: preparation and every session source are one
 RAM-tier delta as `file_bytes`, `cache_hits` and `cache_misses`. The new
 synthetic-source suite proves a first pass misses and counts every byte, a
 second pass is served from RAM, and an attached SSD tier serves promotions
-(all-features suite 637 passing). Each request prints two cache rows: its own
+(all-features suite 644 passing). Each request prints two cache rows: its own
 delta as `residency-request: scope=request`, and the unchanged process
 `residency: scope=cumulative` totals beside it, so a request figure is never
 labeled cumulative. Both rows report the request id as unknown because a
