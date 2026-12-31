@@ -52,3 +52,11 @@ Rows TK-0124..TK-0128 are the P5.2b batched-prefill rows, the second `## P5.2b` 
 
 - [ ] 9.1 Land opt-in profiling counters for device calls and bytes, off by default.
 - [ ] 9.2 Land the served reference arm behind its feature, refused on any value other than the two named arms.
+
+## P5.3 — Bienenelfe layout (row product-accelerator-21)
+
+- [ ] 10.1 Read the bienenelfe1 header and pin its layout facts; refuse any mismatch before tensor reads.
+- [ ] 10.2 Decode one layer with mixed quantization types, per-head query and key normalization and the second post-FFN normalization against a CPU reference.
+- [ ] 10.3 Route each token to six of 384 experts plus the shared expert with the unnormalized router.
+- [ ] 10.4 Add the sliding window with periodic full attention and separate cache segments.
+- [ ] 10.5 Run the pinned layout on the device and record parity against the CPU reference; no speed claim.

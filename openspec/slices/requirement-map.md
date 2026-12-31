@@ -127,3 +127,4 @@ edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.
 | product-evidence-17 | gate-integrity | SL-0029 | Repeated-L6 capture runner; carried by PT-0030 |
 | product-efficiency-13 | residency-policy | SL-0030 | Tier plan enforcement; carried by PT-0031 |
 | product-accelerator-20 | accelerated-inference | SL-0031 | Served prefill is measurable with counters and a reference arm; carried by PT-0032 |
+| product-accelerator-21 | accelerated-inference | SL-0032 | A second graph runs the all-expert Bienenelfe layout on the device; carried by PT-0033 |

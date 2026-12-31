@@ -221,3 +221,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-accelerator-20
 - **Owned tasks:** 9.1, 9.2
 - **Acceptance rows:** product-accelerator-20 is proven by PT-0032's reviewed evidence; no device result is claimed from the default check path.
+
+## SL-0032 (P5.3) — package: product-accelerator
+
+- **Owned requirements:** product-accelerator-21
+- **Owned tasks:** 10.1, 10.2, 10.3, 10.4, 10.5
+- **Acceptance rows:** product-accelerator-21 is proven by PT-0033's reviewed evidence on the device; the model is research-only and never ships.

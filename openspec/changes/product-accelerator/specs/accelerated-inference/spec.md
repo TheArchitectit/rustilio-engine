@@ -213,3 +213,33 @@ The engine SHALL expose opt-in profiling counters for device calls and bytes, an
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-accelerator-20 | PARTIAL | registered follow-up; lands through PT-0032 | NOT_RUN until PT-0032's evidence is reviewed |
+
+### Requirement: A second graph runs the all-expert Bienenelfe layout on the device
+<!-- id: product-accelerator-21 -->
+The engine SHALL run the open `bienenelfe1` GGUF layout through the same runtime contract as the dense graph and SHALL refuse a file whose architecture or pinned counts differ from that layout before any tensor is read.
+The layout has mixed quantization types in one layer, 384 routed experts with 6 used per token plus 1 shared, an unnormalized router, a 513-token sliding window on four of every five layers, and a second post-FFN normalization.
+#### Scenario: Pinned layout is recognized
+- **WHEN** the pinned research-only file is opened by size and digest
+- **THEN** the adapter binds its architecture, layer, head, window and expert counts and every later read is checked against them
+
+#### Scenario: Mixed types inside one layer
+- **WHEN** a layer stores its value projection at one quantization type and the next layer at another
+- **THEN** each tensor is decoded by its own stored type and no layer is read with a single assumed type
+
+#### Scenario: Routing selects six plus the shared expert
+- **WHEN** a token is scored by one layer
+- **THEN** exactly six routed experts and the shared expert contribute, with the router weights applied as stored and unnormalized
+
+#### Scenario: Sliding window with periodic full attention
+- **WHEN** a layer past the window length is scored
+- **THEN** the four-of-five sliding layers see only the window, every fifth layer sees the whole context, and the cache for each is kept separately
+
+#### Scenario: A different layout is refused
+- **WHEN** a file with another architecture or a mismatching count is named
+- **THEN** the adapter refuses before any tensor is read and names the mismatch
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-21 | PARTIAL | registered follow-up; lands through PT-0033 | NOT_RUN until PT-0033's evidence is reviewed |
