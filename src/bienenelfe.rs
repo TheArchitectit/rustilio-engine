@@ -243,3 +243,197 @@ pub fn tensor<'a>(index: &'a Index, layer: u32, suffix: &str) -> Result<&'a Tens
         .get(&name)
         .ok_or_else(|| bad(format_args!("missing {name}")))
 }
+
+/// One routed-expert layer of the pinned graph.
+pub struct ExpertLayer<'a> {
+    layer: LayerLayout,
+    router: &'a TensorSpan,
+    bias: &'a TensorSpan,
+    gate: &'a TensorSpan,
+    up: &'a TensorSpan,
+    down: &'a TensorSpan,
+    shared_gate: &'a TensorSpan,
+    shared_up: &'a TensorSpan,
+    shared_down: &'a TensorSpan,
+    epsilon: f32,
+}
+
+/// The output of one expert layer: the routing decision and the values.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExpertOutput {
+    /// The router's softmax probabilities for every expert.
+    pub probabilities: Vec<f32>,
+    /// The experts the token uses, in router-score order.
+    pub expert_ids: Vec<usize>,
+    /// The weight each chosen expert contributes: its softmax probability
+    /// as stored, never normalized over the selection.
+    pub expert_weights: Vec<f32>,
+    /// The layer output for the token.
+    pub values: Vec<f32>,
+}
+
+impl<'a> ExpertLayer<'a> {
+    /// Bind one layer's expert block. The layout must already be bound.
+    pub fn bind(index: &'a Index, layout: &Layout, layer: u32) -> Result<Self> {
+        let layer_layout = layout.layer(layer).ok_or_else(|| bad("layer out of range"))?;
+        let t = |suffix: &str| tensor(index, layer, suffix);
+        let epsilon = match index.metadata.get(&format!("{ARCHITECTURE}.attention.layer_norm_rms_epsilon")) {
+            Some(Metadata::F32(v)) if v.is_finite() && *v >= 0.0 => *v,
+            _ => return Err(bad("invalid metadata layer_norm_rms_epsilon")),
+        };
+        Ok(Self {
+            layer: layer_layout,
+            router: t("ffn_gate_inp.weight")?,
+            bias: t("exp_probs_b.bias")?,
+            gate: t("ffn_gate_exps.weight")?,
+            up: t("ffn_up_exps.weight")?,
+            down: t("ffn_down_exps.weight")?,
+            shared_gate: t("ffn_gate_shexp.weight")?,
+            shared_up: t("ffn_up_shexp.weight")?,
+            shared_down: t("ffn_down_shexp.weight")?,
+            epsilon,
+        })
+    }
+
+    /// The layer's pinned layout.
+    pub fn layout(&self) -> LayerLayout {
+        self.layer
+    }
+
+    /// The normalization epsilon the layer's RMS norms use.
+    pub fn epsilon(&self) -> f32 {
+        self.epsilon
+    }
+
+    /// Score one token through the expert block.
+    pub fn forward(
+        &self,
+        file: &mut (impl std::io::Read + std::io::Seek),
+        backend: &dyn crate::Backend,
+        input: &[f32],
+    ) -> Result<ExpertOutput> {
+        if input.len() != HIDDEN as usize || input.iter().any(|v| !v.is_finite()) {
+            return Err(bad("expected one finite hidden vector"));
+        }
+        let logits = project(self.router, file, 0, EXPERTS, backend, input)?;
+        let bias = self.bias.read_rows(file, 0, 1)?.into_weights();
+        if bias.len() != EXPERTS as usize {
+            return Err(bad("routing bias is not one value per expert"));
+        }
+        let (probabilities, selected) = route(&logits, &bias, EXPERTS_USED as usize)?;
+        let (expert_ids, expert_weights): (Vec<_>, Vec<_>) = selected.iter().copied().unzip();
+        let h = HIDDEN;
+        let f = EXPERT_INNER;
+        let mut values = vec![0.0; input.len()];
+        for &(id, weight) in &selected {
+            // Each expert's gate and up rows sit at its own offset in the
+            // stacked expert tensor; the down rows start at `id * hidden`.
+            let span = u64::from(id as u32) * u64::from(f);
+            let gate = project(self.gate, file, span, f, backend, input)?;
+            let up = project(self.up, file, span, f, backend, input)?;
+            let activated = silu_mul(&gate, &up);
+            let output = project(self.down, file, u64::from(id as u32) * u64::from(h), h, backend, &activated)?;
+            for (sum, value) in values.iter_mut().zip(output) {
+                *sum += value * weight;
+            }
+        }
+        let gate = project(self.shared_gate, file, 0, f, backend, input)?;
+        let up = project(self.shared_up, file, 0, f, backend, input)?;
+        let activated = silu_mul(&gate, &up);
+        let shared = project(self.shared_down, file, 0, h, backend, &activated)?;
+        for (sum, value) in values.iter_mut().zip(shared) {
+            *sum += value;
+        }
+        if values.iter().any(|v| !v.is_finite()) {
+            return Err(bad("nonfinite routed output"));
+        }
+        Ok(ExpertOutput {
+            probabilities,
+            expert_ids,
+            expert_weights,
+            values,
+        })
+    }
+}
+
+fn project(
+    tensor: &TensorSpan,
+    file: &mut (impl std::io::Read + std::io::Seek),
+    first: u64,
+    count: u32,
+    backend: &dyn crate::Backend,
+    input: &[f32],
+) -> Result<Vec<f32>> {
+    if input.len() as u64 != tensor.shape()[0] || input.iter().any(|v| !v.is_finite()) {
+        return Err(bad("invalid projection input"));
+    }
+    let chunk = (crate::gguf::MAX_ROW_ELEMENTS / input.len()).max(1) as u32;
+    let mut output = Vec::with_capacity(count as usize);
+    for start in (0..count).step_by(chunk as usize) {
+        let take = chunk.min(count - start);
+        let rows = tensor.read_rows(file, first + u64::from(start), take)?;
+        let values = rows.prepare(backend)?.apply(input)?;
+        if values.len() != take as usize || values.iter().any(|v| !v.is_finite()) {
+            return Err(bad("backend returned invalid projection"));
+        }
+        output.extend(values);
+    }
+    Ok(output)
+}
+
+/// The router: a softmax over the scores plus bias picks the experts, and
+/// each chosen expert contributes its softmax probability as stored. The
+/// declared `expert_weights_norm` is false, so nothing is normalized over
+/// the selection.
+fn route(logits: &[f32], bias: &[f32], k: usize) -> Result<(Vec<f32>, Vec<(usize, f32)>)> {
+    if logits.len() != bias.len() || k == 0 || k > logits.len() {
+        return Err(bad("invalid routing dimensions"));
+    }
+    let scores: Vec<f32> = logits.iter().zip(bias).map(|(&l, &b)| l + b).collect();
+    let mut probabilities = softmax(&scores)?;
+    if probabilities.iter().any(|p| !p.is_finite()) {
+        return Err(bad("invalid routing probabilities"));
+    }
+    let mut ids: Vec<usize> = (0..scores.len()).collect();
+    ids.sort_unstable_by(|&a, &b| {
+        if scores[a] == scores[b] {
+            a.cmp(&b)
+        } else {
+            scores[b].total_cmp(&scores[a])
+        }
+    });
+    ids.truncate(k);
+    let out: Vec<_> = ids.iter().map(|&i| (i, probabilities[i])).collect();
+    Ok((probabilities, out))
+}
+
+fn softmax(scores: &[f32]) -> Result<Vec<f32>> {
+    let Some(&peak) = scores.iter().max_by(|a, b| a.total_cmp(b)) else {
+        return Err(bad("empty routing scores"));
+    };
+    let sum = scores.iter().map(|s| (s - peak).exp()).sum::<f32>();
+    if !sum.is_finite() || sum <= 0.0 {
+        return Err(bad("invalid routing mass"));
+    }
+    Ok(scores.iter().map(|s| (s - peak).exp() / sum).collect())
+}
+
+/// The routing rule, exposed for its unit test.
+pub fn route_test(logits: &[f32], bias: &[f32], k: usize) -> Result<(Vec<f32>, Vec<(usize, f32)>)> {
+    route(logits, bias, k)
+}
+
+fn silu_mul(gate: &[f32], up: &[f32]) -> Vec<f32> {
+    gate.iter()
+        .zip(up)
+        .map(|(&g, &u)| {
+            let sigmoid = if g < 0.0 {
+                let e = g.exp();
+                e / (1.0 + e)
+            } else {
+                1.0 / (1.0 + (-g).exp())
+            };
+            g * sigmoid * u
+        })
+        .collect()
+}

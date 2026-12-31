@@ -283,3 +283,35 @@ fn find_text(bytes: &[u8], value: &str, key: &str) -> usize {
     }
     panic!("key not found: {key}");
 }
+
+#[test]
+fn routing_selects_six_experts_and_applies_unnormalized_weights() {
+    use rustilio_engine::bienenelfe::route_test;
+    // Six chosen out of 384; weights are softmax probabilities and so do
+    // not sum to one.
+    let logits: Vec<f32> = (0..384).map(|i| (i as f32) * 0.01).collect();
+    let bias = vec![0.0; 384];
+    let (probabilities, chosen) = route_test(&logits, &bias, 6).unwrap();
+    assert_eq!(chosen.len(), 6);
+    assert_eq!(chosen[0].0, 383);
+    assert_eq!(chosen[5].0, 378);
+    let sum: f32 = chosen.iter().map(|c| c.1).sum();
+    assert!(sum > 0.0 && sum < 1.0, "weights were normalized: {sum}");
+    assert!((probabilities.iter().sum::<f32>() - 1.0).abs() < 1e-4);
+    for (_, weight) in &chosen {
+        assert!(*weight < 1.0);
+    }
+    // The bias is added to the score before selection: a large bias moves
+    // the top choice.
+    let mut biased = vec![0.0; 384];
+    biased[0] = 100.0;
+    let (_, chosen) = route_test(&logits, &biased, 6).unwrap();
+    assert_eq!(chosen[0].0, 0);
+    // The same score on two experts resolves to the lower id.
+    let flat = vec![0.5; 384];
+    let (_, chosen) = route_test(&flat, &bias, 2).unwrap();
+    assert_eq!(chosen[0].0, 0);
+    assert_eq!(chosen[1].0, 1);
+    // A request for more experts than exist is refused.
+    assert!(route_test(&logits, &bias, 385).is_err());
+}
