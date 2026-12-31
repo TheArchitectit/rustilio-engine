@@ -22,7 +22,8 @@ whole model is placed across tiers.
   truncated at attach: a previous process's entries are not a valid cache.
   Before a write would push the physical file past the ceiling, live entries
   are compacted into a fresh file, so the declared budget bounds both logical
-  occupancy and file length.
+  occupancy and file length. Compaction writes the replacement beside the old
+  file, so the filesystem needs temporary headroom up to twice the ceiling.
 - Fail-closed behavior: a demotion that would exceed the ceiling, or a write
   error, reinserts the range in RAM and returns the error. The read fails; the
   bytes do not disappear. Promotion makes room before consuming the SSD entry,
@@ -48,10 +49,12 @@ whole model is placed across tiers.
   The pre-existing cache and plan tests moved there unchanged.
 - `src/residency/ssd.rs` adds a fault-injection test proving an SSD write
   failure leaves the range resident and fails the read.
-- `tests/tiered_prepare.rs` is tracked live-lane row LQ-022. On the laptop
-  with the pinned Qwen3.8 2B Q6_K artifact, preparation reads are counted,
-  the small RAM budget demotes to SSD, and the final hidden rows with the
-  tier on and off are exactly equal.
+- `tests/tiered_prepare.rs` is tracked live-lane row LQ-022. The test uses
+  `live_lane::acquire`, which verifies the artifact's size and SHA-256 before
+  the path is used. On the laptop with the pinned Qwen3.8 2B Q6_K artifact,
+  preparation reads are counted, the small RAM budget demotes to SSD, and the
+  final hidden rows with the tier on and off are exactly equal. Result: 1
+  passed in 5.66 s.
 - The default suite remains CPU-only and needs no model or device.
 
 ## Laptop observations (measured)

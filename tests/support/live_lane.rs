@@ -19,6 +19,8 @@
 //! it when the row moves to an invocation. A grant is not evidence that the
 //! cell ran.
 
+#![allow(dead_code)] // Shared by test binaries that use only part of the policy.
+
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::fmt;

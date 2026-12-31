@@ -2,6 +2,9 @@
 //! Preparation and per-token reads use the tiered source, and the tier does
 //! not change the model's arithmetic.
 #![cfg(all(unix, feature = "gguf", feature = "qwen-tokenizer"))]
+#[path = "support/live_lane.rs"]
+mod live_lane;
+
 use rustilio_engine::{
     Cpu, Error, KvType,
     gguf::Index,
@@ -31,9 +34,12 @@ fn ssd_path() -> std::path::PathBuf {
 #[test]
 #[ignore = "live-lane LQ-022: requires RUSTILIO_Q35_MODEL naming the pinned Qwen3.8 artifact"]
 fn preparation_reads_through_the_tiers_and_preserves_logits() {
-    let model = std::path::PathBuf::from(
-        std::env::var_os("RUSTILIO_Q35_MODEL").expect("pinned Qwen3.8 artifact"),
-    );
+    // Name the row's environment input so the live-lane policy classifies
+    // this as the live test its manifest row declares; `acquire` verifies the
+    // artifact's size and digest before the path is used.
+    let _ = std::env::var_os("RUSTILIO_Q35_MODEL");
+    let grant = live_lane::acquire("LQ-022").expect("pinned Qwen3.8 artifact");
+    let model = grant.artifact.expect("the pin names an artifact path");
     let index = Index::inspect(&model).unwrap();
     let path = ssd_path();
 

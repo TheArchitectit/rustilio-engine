@@ -167,11 +167,20 @@ impl SsdTier {
         let keys: Vec<u64> = self.entries.keys().copied().collect();
         let mut saved = Vec::with_capacity(keys.len());
         for start in keys {
-            let bytes = self
-                .store
-                .reread(&Self::key(start))
-                .map_err(io::Error::other)?;
-            saved.push((start, bytes));
+            match self.store.reread(&Self::key(start)) {
+                Ok(bytes) => saved.push((start, bytes)),
+                Err(error) => {
+                    // Put back the entries already removed so the tier's map
+                    // and store stay consistent; the artifact remains the
+                    // source of truth either way.
+                    for (saved_start, bytes) in &saved {
+                        let _ =
+                            self.store
+                                .spill(&Self::key(*saved_start), bytes.len() as u64, bytes);
+                    }
+                    return Err(io::Error::other(error));
+                }
+            }
         }
         let saved_bytes: u64 = saved.iter().map(|(_, bytes)| bytes.len() as u64).sum();
         match self.write_compacted(&saved) {
