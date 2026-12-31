@@ -57,4 +57,4 @@ The four checked rows below reproduce only the independent approvals at
 
 ## P0.8 — Licence and use decision records (row product-evidence-21)
 
-- [ ] 13.1 Correct every Bienenelfe licence statement to Apache 2.0 with the publisher's research-only request, and record the owner decision that use under the licence terms is allowed.
+- [ ] 13.1 Correct every Bienenelfe licence statement to Apache 2.0 with the publisher's research-only request, and record that this project is research and makes no production or shipping claim.

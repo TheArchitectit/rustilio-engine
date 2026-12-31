@@ -256,4 +256,4 @@ claimable and reviewable on this scope alone.
 
 - **Owned requirements:** product-evidence-21
 - **Owned tasks:** 13.1
-- **Acceptance rows:** product-evidence-21 is proven by PT-0038's reviewed evidence: the licence file and model card are quoted, and the owner decision is recorded.
+- **Acceptance rows:** product-evidence-21 is proven by PT-0038's reviewed evidence: the licence file and model card are quoted, and the project's research use is recorded.
