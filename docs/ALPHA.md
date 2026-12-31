@@ -33,8 +33,8 @@ references and indexed in [`inkling2-native-index.md`](inkling2-native-index.md)
 Two short samples keep it concrete: the raw prompt `!` yields IDs
 `[31274, 151056]`, which decode to `pip install`, and input IDs `[0, 10]` yield
 `[16]`. These scalar samples are not generation. The separate SmolLM2 and
-Qwen3.6 paths do controlled short generation on pinned CPU ranges; neither
-loads a full pack.
+Qwen3.6 paths did controlled short generation on pinned CPU ranges at
+`461c9ca`; neither loads a full pack.
 
 The other evidence is bounded in similar ways:
 

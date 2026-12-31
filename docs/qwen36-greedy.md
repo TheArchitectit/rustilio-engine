@@ -1,4 +1,4 @@
-# Raw Qwen3.6 greedy CPU continuation
+# Raw Qwen3.6 greedy test-phase continuation
 
 This cut connects the pinned Qwen3.6-35B-A3B GGUF base stack and its packed untied output head to the same Rust `Runtime::generate_prepared` request loop used by the other prepared models. It exposes `qwen36_generate::FileBackedQwen36` under `qwen-tokenizer`. This is a library path, not a CLI or server launch path.
 

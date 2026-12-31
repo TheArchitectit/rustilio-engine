@@ -45,7 +45,7 @@ A planner that gets those budgets right is what we are building toward, so peopl
 ## What we have achieved so far
 
 <p align="center">
-  <img src="docs/assets/journey.svg" alt="Where RUSTILIO stands. Done: a Rust engine, chat served through CUDA on one small model, a first RAM cache tier. Now: making GPU output match the CPU reference, which does not pass yet. Next: GPU, RAM and SSD placement and a measured Qwen4 release." width="100%">
+  <img src="docs/assets/journey.svg" alt="Where RUSTILIO stands. Done: a Rust engine, chat served through CUDA on one small model, a first RAM cache tier. Now: making the GPU path match the independent GGUF oracle, which does not pass yet. Next: GPU, RAM and SSD placement and a measured Qwen4 release." width="100%">
 </p>
 
 From the first commit on December 22 to December 29, 2026:
@@ -63,7 +63,7 @@ From the first commit on December 22 to December 29, 2026:
 
 | Order | Goal | What done looks like |
 | --- | --- | --- |
-| **1. Get it right** | Make Qwen3.8 on the GPU match the CPU reference | Every compared position inside the declared tolerance, then qualification |
+| **1. Get it right** | Make Qwen3.8 on the GPU match the independent GGUF oracle | Every compared position inside the declared tolerance, then qualification |
 | **2. Finish what is claimed** | Calibration parity, loopback budgets and control routes, batched prefill, a served MiniCPM5 graph | Each accepted by independent review |
 | **3. Use the whole machine** | GPU, RAM and SSD placement in the serving path | A planner that budgets all three and refuses a load that will not fit |
 | **4. Run the big one** | Qwen4-35B-A3B | A measured release on hardware people own |
@@ -91,11 +91,11 @@ RUSTILIO is **alpha**. It is an engine under construction, not yet a general mod
 | Capability | Where it stands |
 | --- | --- |
 | **CUDA chat serving** | Qwen3.8 2B Q6_K served through `/v1/chat/completions` on a single-GPU test guest, weights device-resident, Q6_K x Q8_K matrix-vector products on the card with a split-K schedule. Wall clock is now measured ([record](docs/qa/2026-12-29-packed-kernel-window.md)): a 32-token answer on a tiny prompt takes 3.4 s (was 45.8 s) and a 2048-word prompt 116.3 s (was 243 s). The context setting goes up to 32,768 tokens; the longest measured prompt is 2048 words. Quantization, output parity and qualification on the product cell are still ahead. |
-| **Model-level correctness** | **Not passing yet.** In the last recorded comparison, the Qwen3.8 graph runtime failed all 36 compared positions against the independent CPU reference. The top token matched at every position, but logit differences (worst per case 0.59 to 0.77) were outside the declared tolerance ([record](openspec/changes/product-core/evidence/p12b/00-summary.md)). The suspected cause, activation quantization, is not yet measured. |
+| **Model-level correctness** | **Not passing yet.** In the last recorded comparison, the Qwen3.8 graph runtime failed all 36 compared positions against the independent CPU oracle. That is a test-phase control; the device run against the oracle is the validation, and it is NOT_RUN. The top token matched at every position, but logit differences (worst per case 0.59 to 0.77) were outside the declared tolerance ([record](openspec/changes/product-core/evidence/p12b/00-summary.md)). The suspected cause, activation quantization, is not yet measured. |
 | **CUDA kernels** | Test fixtures match the CPU reference, including on a 4 GiB RTX 3050 Ti laptop GPU ([record](docs/qa/2026-12-27-ga107m-early-cell.md)). The Q6_K x Q8_K kernel runs in the serving path with a coalesced packed layout, and Q4_0 attention is decoded inside the dot. One deeper rewrite of attention lost more parallelism than it saved and was reverted on the measurement. |
 | **Local chat APIs** | OpenAI-style and Anthropic-style loopback endpoints for pinned Qwen3.6 ranges, exercised with official SDKs on the CPU test path ([SDK gate](docs/qwen36-local-sdk.md), [Messages](docs/qwen36-local-anthropic.md)). The server also lists its bound model at `GET /v1/models`, records one outcome per request and handles one request at a time. An authenticated non-loopback mode exists in the library, but no command turns it on yet. |
 | **Text generation** | One-shot and streamed generation from a file-backed model pack on the CPU test path. |
-| **Model checks** | SmolLM2 135M matched token by token against an independent FP32 reference. Selected Inkling-2-Mini cases match [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38). One MiniCPM5-15B-A2.5B layer's routed-expert transform matches an independent reference on CPU ([record](openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md)); it does not generate text. |
+| **Model checks** | SmolLM2 135M matched token by token against an independent FP32 reference. Selected Inkling-2-Mini cases match [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38). One MiniCPM5-15B-A2.5B layer's routed-expert transform matches the independent oracle on the CPU reference backend; the device run against the same oracle is NOT_RUN ([record](openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md)); it does not generate text. |
 | **GPU / RAM / SSD placement** | First tier exists: a bounded RAM read cache in front of the file-backed Qwen3.8 weights, with the placement plan printed before the backend is allocated, cumulative hit/miss/bytes-read counters after each request and a declared (not yet enforced) reject threshold. Tiering, row-gather, occupancy and spill code has accepted slices, but the serving path uses only the RAM cache; there is no SSD tier in it. |
 
 2026-12-30: the batched-prefill parity contract (`product-accelerator-18`) ran on
@@ -344,7 +344,7 @@ RUSTILIO is not affiliated with or endorsed by these projects. More in [scope an
 
 ## What the reference check covers
 
-The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU code. The claim is about output tokens: the native CPU path picks the same ones on the pinned SQ10 Inkling-2-Mini cases it has exercised.
+The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU code. The claim is a test-phase control only: the native CPU path picks the same output tokens on the pinned SQ10 Inkling-2-Mini cases it has exercised. It is not a device result; every device row stays NOT_RUN.
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 

@@ -1,6 +1,6 @@
-# Run the first real CPU checkpoint
+# Run the SmolLM2 135M test-phase control
 
-This is a raw-text completion bring-up, not a chat or Strata-family adapter. Use the CPU and the pinned 135M-parameter checkpoint. The source bundle contains no model weights and no Strata code. The [model card at the exact revision](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/raw/12fd25f77366fa6b3b4b768ec3050bf629380bac/README.md) declares Apache-2.0; [revision metadata](https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-135M-Instruct/revision/12fd25f77366fa6b3b4b768ec3050bf629380bac?blobs=true) identifies the Safetensors bytes. The adapter accepts just that revision. Its three runtime files are configuration, tokenizer, and one Safetensors file; the independent oracle also needs tokenizer metadata.
+This is a raw-text completion bring-up, not a chat or Strata-family adapter. Use the pinned 135M-parameter checkpoint on the CPU reference backend as a test-phase control. The adapter is validated by running its layer on the device against the independent oracle; that row is NOT_RUN. The source bundle contains no model weights and no Strata code. The [model card at the exact revision](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/raw/12fd25f77366fa6b3b4b768ec3050bf629380bac/README.md) declares Apache-2.0; [revision metadata](https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-135M-Instruct/revision/12fd25f77366fa6b3b4b768ec3050bf629380bac?blobs=true) identifies the Safetensors bytes. The adapter accepts just that revision. Its three runtime files are configuration, tokenizer, and one Safetensors file; the independent oracle also needs tokenizer metadata.
 
 ## Acquire the checkpoint and complete text
 
@@ -21,7 +21,7 @@ The acquire command reads only pinned public files, checks length and SHA-256, a
 
 ## Independent check
 
-The separate oracle gate uses Python 3.10, CPU PyTorch `2.8.0+cpu` and Transformers `4.57.6`. In a fresh virtual environment, install CPU PyTorch from its official index and Transformers from PyPI; if your host cannot install those versions, report the gate as not run rather than reusing golden results. Do this on a development host, not by changing the GPU test host.
+The oracle for this checkpoint is the stdlib-only reference that reads the checkpoint files and does the math; the device run is compared against it. The Transformers cross-check below is a once-per-change control, not the validation, and uses Python 3.10, CPU PyTorch `2.8.0+cpu` and Transformers `4.57.6`. In a fresh virtual environment, install CPU PyTorch from its official index and Transformers from PyPI; if your host cannot install those versions, report the gate as not run rather than reusing golden results. Do this on a development host, not by changing the GPU test host.
 
 ```sh
 python3 -m venv "$HOME/.venvs/rustilio-oracle"

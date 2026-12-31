@@ -83,7 +83,7 @@ preflight_bin_test -- --ignored` with `RUSTILIO_NVRTC_FIXTURE` set.
 
 | Cell | Lane | Measurement | Status |
 | --- | --- | --- | --- |
-| A16 | stock | Real-model prefill/decode parity vs CPU reference (declared tolerance in the parity ledger) | NOT_RUN — needs an owned model artifact under a qualification envelope |
+| A16 | stock | Real-model prefill/decode on the device against the independent GGUF oracle; largest absolute and relative difference recorded | NOT_RUN — needs an owned model artifact under a qualification envelope |
 | A16 | stock | Host↔device transfer bytes, counts, achieved bandwidth, run-to-run variance | NOT_RUN — same |
 | A16 | nvdriver | Every measurement above | NOT_RUN — no pre-provisioned nvdriver cell yet (the named resume goal) |
 

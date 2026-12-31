@@ -1,4 +1,4 @@
-# Qwen3.6 four-block CPU prefix
+# Qwen3.6 four-block CPU control
 
 This is the first four complete blocks of the exact Strata v0.2.38 Qwen3.6 GGUF in [the original range proof](qwen36-gguf.md), starting from real embedding rows. Blocks 0, 1 and 2 use recurrence. Block 3 uses full causal attention. Each block has both RMS norms and residuals, the actual mixer and routed/shared MoE. All reuse the same prepared backend and expert projection code. Source ordering is described in [the first-block proof](qwen36-block.md).
 

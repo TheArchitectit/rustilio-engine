@@ -159,7 +159,7 @@ says so, not a single chain:
   follow those, and P2 follows P1.2 and P3.2a.
 - **P5.1a** needs only all P0 and D-LI-05 (approved host, window, safety). It
   needs no P1–P4 work, so no CPU work is gated on hardware.
-- **P5.1b** needs P5.1a PASS, P1.1 identity, the P1.2 CPU reference for that
+- **P5.1b** needs P5.1a PASS, P1.1 identity, the P1.2 independent oracle for that
   graph, P3.2a admission, and P4.1 plus the calibration backend.
 - **P5.2** needs P5.1b PASS, P4 and P1.2.
 - **P6.1** needs a same-cell P5.2 GPU qualification: a P5.2 PASS recorded in the
@@ -190,7 +190,7 @@ Requirement id: p5-nv-01, p5-nv-02, p5-nv-04, p5-nv-05 (registered 2026-12-27).
 The second graph is split between two gates under O-REV-1 (owner ruling
 2026-12-25): P5.2 owns device-path second-graph qualification and P6.2a owns a
 separate release-envelope second-graph qualification on the GPU product path
-against the independent CPU oracle. Each records its own evidence, neither
+against the independent oracle. Each records its own evidence, neither
 cross-credits the other, and with no device claim the P5.2 row stays `NOT_RUN`.
 Product inference is GPU-only on open GGUF; the CPU side is test-phase
 infrastructure only (fixtures, prototypes and the oracle), never a CPU product
@@ -206,7 +206,7 @@ Each step's detail is in the prose below the table; keep the table cells short.
 | G1 Platform review | G0 | current-upstream compatibility review ([review](review-2026/g1-platform-review.md)) | review only; no transfer claim |
 | G2 Stock Pascal baseline | G0, D-4, approved host | shipped `check-cuda` on the stock driver | exit 0, exact parity line |
 | G3 nvdriver same cell | G1 PASS, G2 PASS, separate contract approval, approved host | `check-cuda` in an isolated guest | parity line, clean unload |
-| G4 CPU oracle and packed design | P0, P1.1, P3.1a, P3.2a, P4.1; no hardware | real-model CPU oracle plus packed-operator design | exact tokens/stop, design reviewed |
+| G4 Oracle and packed design | P0, P1.1, P3.1a, P3.2a, P4.1; no hardware | stdlib-only oracle over the real Qwen3.8 file plus packed-operator design | oracle replays exact tokens/stop; design reviewed |
 | G5 Driver A/B performance | G3 PASS, G4, approved host, preconditions | matched measurement harness | full metric set, honest tie |
 | G6 P5.2 MoE then Qwen4 | P5.1b PASS, P4, P1.2 | tier placement and admission | budget, logged rungs, exact stop |
 
@@ -223,7 +223,7 @@ two ladders are not step-for-step equivalents. The whole mapping:
 | G1 Platform review | none — paper review has no lane gate |
 | G2 Stock Pascal baseline | `LANE-G0`, `LANE-G1`, `LANE-G2`, `LANE-G3`, `LANE-G4`, `LANE-G6`, `LANE-G7` on the stock arm of the same cell (the P5.1a/b control shape) |
 | G3 nvdriver same cell | `LANE-G0`–`LANE-G7` inside the disposable VFIO guest, plus G3's own contract approval, clean unload and no-transfer rules |
-| G4 CPU oracle and packed design | none — off-device |
+| G4 Oracle and packed design | none — off-device |
 | G5 Driver A/B performance | none — the lane ladder is acceptance, not A/B |
 | G6 P5.2 MoE then Qwen4 | none |
 
@@ -272,16 +272,18 @@ the window. A documented boundary is FAIL, never green. It does not lift
 D-LI-07; that HOLD changes only by a separate owner decision, and it does not
 transfer to Ada.
 
-**G4 — off-device CPU oracle and packed-operator design (parallel).** This step
+**G4 — off-device oracle and packed-operator design (parallel).** This step
 is off-device and needs no hardware, hardware approval or device window; missing
-hardware cannot block it. It produces the independent CPU oracle for Qwen3.8 2B Q6_K
-(`qwen35` hybrid) read from the file's real tensor inventory — no assumed tensor
-types and no assumed `nextn` head — through the session command path, one layer,
-prefill and multi-step decode. It also produces the reviewed design
+hardware cannot block it. It produces the independent, stdlib-only oracle for Qwen3.8 2B Q6_K
+(`qwen35` hybrid), read from the file's real tensor inventory — no assumed tensor
+types and no assumed `nextn` head — for one layer, prefill and multi-step
+decode. The oracle stands apart from the engine: the adapter is proven by
+running its layer on the device against it at P5.1b. It also produces the reviewed design
 for packed operators over an explicit device buffer with resident state, replacing
-`PreparedMatvec`'s host `Vec` per operator for the session path. Pass: the CPU
-oracle emits exact deterministic token IDs and stops; a natural EOS is a
-separate real-model case, not inferred from the deterministic stop. The packed
+`PreparedMatvec`'s host `Vec` per operator for the session path. Pass: the oracle, run alone on the real
+file, emits exact deterministic token IDs and stops, and the adapter layer
+matches it on the device; a natural EOS is a separate real-model case, not
+inferred from the deterministic stop. The packed
 design specifies the explicit device buffer, resident state and transaction
 rollback. No device dispatch happens in G4.
 
@@ -315,8 +317,8 @@ Before any paired driver run, on that physical GPU, all four must hold:
 1. the separate alternate-driver model contract for that cell is approved;
 2. the same-cell stock fixture PASSes;
 3. the same-cell alternate fixture PASSes;
-4. the real Qwen3.8 2B Q6_K calibration path matches its CPU reference on both
-   arms.
+4. the real Qwen3.8 2B Q6_K calibration layer matches the independent oracle on
+   both arms.
 
 Only then is the driver the single changed variable. Report actual generated
 tokens, not requested limits; record clock and power uncertainty as part of the

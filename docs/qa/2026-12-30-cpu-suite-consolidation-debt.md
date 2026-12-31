@@ -24,7 +24,7 @@ at the PT-0025 rebased tip]
 
 ## The ruling on the oracle
 
-The CPU path is the product's ground truth and never a serving mode
+The CPU path is a test-phase instrument and never a serving mode
 (`CLAUDE.md`, Default work). Every GPU correctness claim this project has
 made — the exact cross-path parity `max_abs=0.000e0`, the deterministic
 two-stage reduction — was established by comparing the device against the

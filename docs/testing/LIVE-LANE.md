@@ -13,6 +13,18 @@ its layer runs on the device and is compared against an independent oracle
 that reads the raw GGUF. A CPU control row proves the reference path once;
 it is not run in the loop and it never stands in for a device result.
 
+**CPU-reference rows are controls, not validation.** A row whose cell is
+`cpu-reference-q35` (`LQ-001` to `LQ-008`, `LQ-011` to `LQ-015`, `LQ-017`,
+`LQ-019` to `LQ-021`) runs the adapter's layer on the CPU reference backend
+against the independent oracle on the same pinned artifact. That is the
+test-phase instrument, run once at the end of a change to confirm the decode,
+routing and arithmetic did not drift. It validates no model and no device
+path. A `cpu-reference-q35` result never cross-credits a `cuda-device-q35` row
+(D-REV-3): the device row is where the adapter is proven, and only a device
+row can move on a device result. `LQ-017` is a timing row on that control and
+supports no speed claim. Every row stays `HOLD` until its own activation
+threshold is met.
+
 ## Contract
 
 A test belongs to the live lane when it:

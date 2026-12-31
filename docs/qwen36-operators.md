@@ -1,6 +1,6 @@
 # Qwen3.6 stateful text mixer proof
 
-Drop 06 extended [the Qwen3.6 GGUF proof](qwen36-gguf.md) on the exact same Strata v0.2.38 catalog pack. It added CPU-reference Gated DeltaNet recurrence (block 0) and gated causal attention (block 3). Both take an externally supplied normalized hidden vector; neither computes a full decoder layer. Matrix tiles use the existing prepared backend interface. Each request owns its own recurrent state or FP32 KV cache.
+Drop 06 extended [the Qwen3.6 GGUF proof](qwen36-gguf.md) on the exact same Strata v0.2.38 catalog pack. It added Gated DeltaNet recurrence (block 0) and gated causal attention (block 3), proven on the CPU reference backend as a test-phase control. Both take an externally supplied normalized hidden vector; neither computes a full decoder layer. Matrix tiles use the existing prepared backend interface. Each request owns its own recurrent state or FP32 KV cache.
 
 | Independently compared | Values | Largest absolute error |
 | --- | ---: | ---: |
