@@ -14,6 +14,9 @@ compile_error!(
 );
 #[cfg(unix)]
 pub mod artifact;
+/// The `bienenelfe1` layout pin (research-only model; never ships).
+#[cfg(feature = "gguf")]
+pub mod bienenelfe;
 pub mod dense_text;
 pub mod driver;
 pub mod ffn_shard;
