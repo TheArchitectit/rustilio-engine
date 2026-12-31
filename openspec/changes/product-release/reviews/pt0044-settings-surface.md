@@ -194,3 +194,9 @@ chat bodies get would remove it.
 2. M2 — correct the traceability cell.
 
 L1–L6 are worth taking in the same pass; none of them blocks landing.
+## Landing addendum
+
+The claim was re-registered before the first push under handle
+`bb8b8edfab71`; the branch is `work/2026-12-31-pt-0044-bb8b8edfab71`. The
+final reviewed code is `5f45090fc19913ea8514a786d090d5c7c0351937`; the
+original review above is retained as the record of the first pass.

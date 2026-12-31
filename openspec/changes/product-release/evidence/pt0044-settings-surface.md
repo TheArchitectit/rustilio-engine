@@ -65,6 +65,16 @@ the listener itself may be reachable.
 - `openspec validate product-release --strict`: valid.
 - `python3 -B scripts/partition-scopes.py`: 44 partitions, 177 task rows,
   78 bindings, 10 dispositions.
+- The wrapped cargo/fixture gate (`scripts/rebuild.py` around fmt, both test
+  suites, Clippy, release build, the three CPU fixtures, installer tests and
+  the partition check) passed at nvdriver
+  `a3a935fe02adc915f3dbc089731d9421a6c482b0`, Rust 1.101.0 [measured].
+- The AIGGP suite ran at the same identity: 23 OK, 7 FAIL, 2 NOT_RUN, with
+  `openspec validate --all --strict` 64/64 [measured]. The red rows are the
+  documented baseline debt plus the pre-existing `openspec/INDEX.md` drift;
+  `completion-audit` now counts 285 requirements because this partition adds
+  one. No new gate row is introduced [inspected: per-gate logs and
+  `docs/qa/2026-12-30-aiggp-gates-debt.md`].
 - `tests/local_chat_api_settings_ui.rs` proves: HTML/CSS routes and security
   headers; effective-value and per-setting provenance JSON; a valid PUT and
   POST write the file and are accepted by `Settings::load`; an invalid
