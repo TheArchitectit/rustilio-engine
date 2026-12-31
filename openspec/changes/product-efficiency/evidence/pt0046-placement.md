@@ -249,3 +249,39 @@ The row formats are unchanged by the merge: the plan row stays
 `placement-set: device_tensors=N device_bytes=N streamed_tensors=N
 streamed_bytes=N` beside the tier plan, and the request row is main's
 `residency-request: scope=request ... window_bytes=N read_ahead_bytes=N`.
+
+## Second merge and the release-gate fix (2026-12-31)
+
+[measured] The branch was merged again with `origin/main` at
+`7590d56a9e2b0963be9039fbc0f9bc4294b3fead` (PT-0048's cache attribution,
+PT-0047's tiered cache and the `v0.1.0-alpha.78` record) as the handoff rule
+requires; the merge commit is `600b4a0`. `README.md` was the only textual
+conflict and keeps both lanes' dated status lines beside main's alpha.78 block.
+`src/local_chat_api/qwen35.rs` auto-merged with this branch's plan/prepare
+placement region and main's `report_residency` intact, `served.rs` takes main's
+`report_request_cache(now, before, req)` and `CacheStats::request_line`, and
+`.guardrails/scope.json` keeps every pre-existing override including
+`tests/gguf.rs` 2600, `src/packed_decoder.rs` 700 and `src/packed_operators.rs`
+1150. This is a merge of the mandated flow, not a placement behaviour change.
+
+[measured] The re-review of this branch then exposed a gate defect rather than a
+placement defect. `scripts/check-release.py`'s `audit_releases` accepted a tag
+only when its commit appeared in `git rev-list --first-parent HEAD`, yet the
+handoff rule mandates merging `origin/main` into a work branch before landing
+and `finish-work.sh` fast-forwards `main` to that branch tip: the main-side tag
+(`v0.1.0-alpha.77` at `4ff41bac5dffb76a60fb6282a24813643a45d8b0`) becomes a
+merge's second parent, so the gate raised "alpha tag ... is not on the
+first-parent line after the base" and no future commit could clear it without
+moving a tag or rewriting history, both forbidden. Root cause: the gate encoded
+a rule stricter than the release contract, which is a reviewed point on the
+main line's ancestry. Fix at `5409fb3`: a tag is valid when its commit is an
+ancestor of `HEAD`, its window is measured where it arrives on the line, and the
+ordering check is the topological one (each tag's commit a strict descendant of
+the previous tag's commit). Numbering contiguity, duplicate refusal, README
+block validation and the Changed-text comparison are unchanged.
+[measured] With the strict rule restored,
+`ReleaseGateTopologyTests.test_merge_brought_release_is_accepted` fails with the
+reported message and passes with the fix; `tests/test_release.py` runs 41 tests
+OK and the prevention gate runs its rows with matching named tests.
+[inspected] The resolved registry row is `FAIL-RELEASE-MERGED-TAG`, appended
+after the fix had a commit SHA and carried by its own commit.
