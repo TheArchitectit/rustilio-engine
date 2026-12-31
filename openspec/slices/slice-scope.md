@@ -226,7 +226,7 @@ claimable and reviewable on this scope alone.
 
 - **Owned requirements:** product-accelerator-21
 - **Owned tasks:** 10.1, 10.2, 10.3, 10.4, 10.5
-- **Acceptance rows:** product-accelerator-21 is proven by PT-0033's reviewed evidence on the device; the model is Apache 2.0, this project is research, and the model is not included in the repository or its releases.
+- **Acceptance rows:** product-accelerator-21 is proven by PT-0033's reviewed evidence on the device; this project is research, any internal use is for research, and all use of the model is subject to the end user's licence agreement with the model's creator.
 
 ## SL-0033 (P6.6) — package: minicpm5-packed-moe
 

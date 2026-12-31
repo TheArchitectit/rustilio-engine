@@ -45,7 +45,7 @@ Engine first, then models. This is the order in the [phased model record](../ope
 
 ## Tiny MoE candidates
 
-A small model with many experts exercises routing and expert streaming without a huge download. Two are [on file](MODEL-CANDIDATES.md). Bienenelfe-Mini is Apache 2.0; the publisher asks for research-only use, and this project is research. MiniCPM5 has gone further: the pinned file is bound and one layer's routed-expert transform [matches an independent reference on CPU](../openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md). It does not generate text yet; a served graph is claimed (PT-0024) and not accepted.
+A small model with many experts exercises routing and expert streaming without a huge download. Two are [on file](MODEL-CANDIDATES.md). Bienenelfe-Mini is Apache 2.0; this project is research, any internal use is for research, and all use of the model is subject to the end user's licence agreement with the model's creator. MiniCPM5 has gone further: the pinned file is bound and one layer's routed-expert transform [matches an independent reference on CPU](../openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md). It does not generate text yet; a served graph is claimed (PT-0024) and not accepted.
 
 | | **Bienenelfe-Mini** (top pick) | **MiniCPM5-15B-A2.5B** (alternate) |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ A small model with many experts exercises routing and expert streaming without a
 | Context (publisher figure) | 262K | 524K |
 | GGUF sizes | 5.37 to 10.8 GB | 9.12 to 30 GB |
 | Why it is interesting | 50 layers, all MoE: a hard routing test that is cheap to compute | A published 862 MB drafter for early speculative decoding |
-| License | Apache 2.0; the model card asks for research-only use and adds no licence condition | Apache 2.0 |
+| License | Apache 2.0; all use is subject to the end user's licence agreement with the model's creator | Apache 2.0 |
 | Sources | [model card](https://huggingface.co/Aleph-Alpha/Bienenelfe-Mini), [GGUF](https://huggingface.co/Aleph-Alpha/Bienenelfe-Mini-GGUF) | [model card](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B), [GGUF](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF), [drafter](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-DSpark-GGUF) |
 
 Bienenelfe-Mini is not authorized as a next model; adding one is an owner decision. Before trusting a MiniCPM5 conversion as a reference, check it: [Atomic Chat reports](https://huggingface.co/AtomicChat/MiniCPM5-15B-A2.5B) that its own BF16 GGUF matched the native checkpoint at 387 of 589 positions.

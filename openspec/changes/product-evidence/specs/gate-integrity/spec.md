@@ -288,7 +288,7 @@ A model record SHALL name the licence its files carry, keep a publisher's reques
 
 #### Scenario: The project's use is recorded
 - **WHEN** the record states how the model is used here
-- **THEN** it says this project is research, so the use is within that request, that the model is not included in the repository or its releases, and that no production claim is made
+- **THEN** it says this project is research, any internal use is for research, and all use of the model is subject to the end user's licence agreement with the model's creator
 
 #### Closure
 

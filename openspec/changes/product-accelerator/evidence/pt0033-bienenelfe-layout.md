@@ -4,9 +4,10 @@ Recorded 2027-01-01 on the GPU host that holds the file. This record
 supports requirement `product-accelerator-21`. It carries one CPU-path
 measurement and one device measurement, each labelled below. Host names,
 account names and personal paths are withheld. The model is Apache 2.0. The
-publisher asks for research-only use and adds no licence condition; this
-project is research, and the model is not included in this repository or its
-releases.
+publisher asks for research-only use and adds no licence condition. This
+project is research, any internal use is for research, and all use of the
+model is subject to the end user's licence agreement with the model's creator.
+The model is not included in this repository or its releases.
 
 ## Pinned artifact identity
 

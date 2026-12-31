@@ -136,10 +136,10 @@ without a separate owner decision. The shortlist's own caveat is adopted as
 written — either candidate inserts a second graph ahead of where this roadmap
 puts one, which is P6.2a after the one-model P6.1. Two constraints travel with
 the candidates and are binding if either is ever picked: Bienenelfe-Mini is
-Apache 2.0 with a research-only request from the publisher, which this
-research project meets and which keeps the model out of this repository and
-its releases, and the publisher's MiniCPM5 GGUF conversions need their own
-identity and parity check
+Apache 2.0, this project is research and any internal use is for research,
+and all use of the model is subject to the end user's licence agreement with
+the model's creator; the publisher's MiniCPM5 GGUF conversions need their
+own identity and parity check
 (a third party, Atomic Chat, reports its own BF16 GGUF matched the native
 checkpoint at 387/589 sampled positions; the publisher's files were not measured).
 No slice, task, requirement text, gate or work authorization is created by this

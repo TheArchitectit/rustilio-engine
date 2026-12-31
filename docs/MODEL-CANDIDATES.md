@@ -29,7 +29,7 @@ task, and does not authorize a download, a run or a release.
 
 | Candidate | Publisher | Total / active | Routing | Context | Publisher GGUF sizes | License |
 | --- | --- | --- | --- | --- | --- | --- |
-| Bienenelfe-Mini | Aleph Alpha | 11.9B / 0.65B | 6 of 384 experts + 1 shared, 50 all-MoE layers | 262K | IQ3_XXS 5.37 GB, IQ4_XS 6.57 GB, Q4_K_M about 8 GB, Q6_K 10.8 GB | Apache 2.0; the model card asks for research-only use and adds no licence condition |
+| Bienenelfe-Mini | Aleph Alpha | 11.9B / 0.65B | 6 of 384 experts + 1 shared, 50 all-MoE layers | 262K | IQ3_XXS 5.37 GB, IQ4_XS 6.57 GB, Q4_K_M about 8 GB, Q6_K 10.8 GB | Apache 2.0; all use is subject to the end user's licence agreement with the model's creator |
 | MiniCPM5-15B-A2.5B | OpenBMB | 15B / 2.5B | 16 of 160 experts + 1 shared | 524K | Q4_K_M 9.12 GB, Q8_0 16 GB, BF16 30 GB | Apache 2.0 per the model card; any GGUF conversion needs its own identity and parity check (see the note below) |
 
 ### Bienenelfe-Mini (Aleph Alpha)
@@ -44,7 +44,9 @@ quant is not free.
 **The licence and the request are different facts.** The quantisations are
 Apache 2.0, and the model card says the publisher imposes no condition beyond
 that licence; it separately asks for research-only use. This project is
-research, and the model is not included in this repository or its releases.
+research, any internal use is for research, and all use of the model is
+subject to the end user's licence agreement with the model's creator. The
+model is not included in this repository or its releases.
 
 ### MiniCPM5-15B-A2.5B (OpenBMB)
 
@@ -156,7 +158,7 @@ first — Qwen3.8 2B (M-13, serving), then MiniCPM5-15B-A2.5B (2.5B active,
 Q4_K_M 9.12 GB; routed experts verified on CPU under PT-0022), then
 Inkling-2-Mini. Qwen4-35B-A3B keeps the Phase 2 daily-primary jump: that
 order is goal-driven (the product target), not size-driven. Bienenelfe-Mini
-is used for research under Apache 2.0 and is not redistributed here. MiniCPM5's remaining gate before a
+is used for research under the end user's licence agreement with the model's creator and is not redistributed here. MiniCPM5's remaining gate before a
 served graph is the publisher-GGUF identity and parity check; the named
 vehicle is the P6.2a second-graph release envelope (PT-0020), which the
 registry sequences after the P6.1 release candidate.
