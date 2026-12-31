@@ -500,3 +500,220 @@ decision: 171 over with no override.
 
 No code, test or record was modified by this review; this section is left
 uncommitted beside the round-1 note.
+
+# Final re-review at `9db98db2998b5b5c1668dd63decdad481cbacde1`
+
+Third round, and the round the branch lands on. Reviewed SHA
+`9db98db2998b5b5c1668dd63decdad481cbacde1` ("Merge origin/main into the PT-0046
+branch"), whose first parent is `85f5bb6` (the actual merge of `origin/main`
+`4ff41ba`), whose first parent is `287f9fc` ("Split the placement tests and
+refuse a row-changing tied head"), whose first parent is `211d288` — the SHA
+round 2 rejected. Branch `work/2026-12-31-pt-0046-206618e2c465`; diff base
+`2fa2f2f` (`origin/main` before the merge), plus the merged `4ff41ba`. Same
+independent reviewer as rounds 1–2; no writer context. Requirement
+`product-efficiency-15`, tasks 10.1–10.4.
+
+## Verdict: PASS
+
+All three round-2 findings are closed by measurement at this SHA, nothing in
+rounds 1–2 regressed, and the merge with `origin/main` (`v0.1.0-alpha.77` /
+PT-0048) took main's side unchanged where the two lanes overlap. The size gate
+reports **0 over hard limit**, the tied-head refusal fires with the named
+message and its test fails when the refusal is disabled, and the four gates
+reproduce the evidence's per-command counts exactly.
+
+Labels: **[inspected]** quoted source at this SHA · **[measured]** a command and
+its output, run in this checkout or in a throwaway copy outside it ·
+**[arithmetic]** computed from quoted figures. No device, CUDA, model, driver or
+qualification run was performed by this review, and no nvdriver claim is made:
+this partition and this round touch no driver code.
+
+## Gates at this SHA [measured]
+
+Run in a target directory outside the worktree (`/var/tmp/wt-pt0046-review3-target`,
+outputs under `/var/tmp/pt0046-review3-tmp`) because `/mnt/data` is near full:
+
+```
+$ cargo fmt --all -- --check                                          exit 0
+$ cargo test --locked                        375 passed, 0 failed, 1 ignored   (110 test binaries)
+$ cargo test --locked --all-features         644 passed, 0 failed, 138 ignored (110 test binaries)
+$ cargo clippy --locked --all-targets --all-features -- -D warnings   exit 0
+```
+
+Both counts match the merge note's recorded `375` / `644` exactly. Per-command,
+the placement suites run under `--all-features` only, as the evidence says:
+`tests/placement_streaming.rs` 3, `tests/placement_streaming_guards.rs` 5,
+`tests/placement_plan_bytes.rs` 5 — 13 passed, 0 failed. `--all-features` rose
+634 → 644 from `211d288`: three added placement cases (the split's tied-head
+case and PT-0048's `tests/cache_attribution.rs` on the merged side).
+
+## S1 — closed: no touched file is over a hard limit
+
+**[measured]** `python3 -B .devgate/scripts/regression_check.py --all` in this
+checkout: exit 0, summary `0 over hard limit (blocks commit)`, and **zero**
+lines matching `OVER HARD LIMIT`. The suite still prints exactly the two
+pre-existing ERRORs — `crates/` and `docs/` `NOT IN SIZE-GATE SCOPE` — which are
+overlay declarations, not file counts; this branch adds no file under either
+root **[measured]**, and the overlay is untouched.
+
+| file | base `2fa2f2f` | round 2 `211d288` | this SHA | limit now |
+| --- | --- | --- | --- | --- |
+| `tests/placement_streaming.rs` | — | 723 | **198** | 500 |
+| `tests/placement_streaming_guards.rs` | — | — | **233** | 500 |
+| `tests/support/placement_fixture.rs` | — | — | **388** | 500 (soft 300) |
+| `src/packed_operators.rs` | 1031 | 1105 | **1105** | 1150 (override) |
+| `src/packed_decoder.rs` | 621 | 671 | **671** | 700 (override) |
+
+**The split kept every test and assertion [measured].** Comparing each test body
+at `211d288` with its body in the two new files, all seven names are present with
+identical assertion counts — `the_smallest_retainable…` 9, `streamed_rows_equal…`
+3, `a_streamed_tensor_that_would_change_rows…` 2, `a_backend_that_retains_nothing…`
+5, `streamed_reads_are_counted…` 8, `a_device_budget_admits_the_widest…` 10,
+`a_budget_overrun_and_an_unplaced_tensor…` 4 — plus the one new tied-head case.
+Fifteen fixture helpers moved to `tests/support/placement_fixture.rs` with
+identical bodies; the single structural difference is `head_index` delegating to
+the new `head_index_at` with the same `logical = (len + 2) << 20` derivation.
+Nothing was dropped to make a count fit.
+
+**The two overrides read truthfully and only raise the two source caps.** I
+measured the additions against the base: `src/packed_operators.rs` +122/−48 =
+**+74** net ("about 70 lines" in the reason), `src/packed_decoder.rs` +67/−17 =
+**+50** net ("about 50 lines", from a 621-line base — both figures check), and
+the diff really removes the per-suffix `q8_activations` selector, adds
+`ProjectionStorage::Placed`, the named refusal and `retainable_weights` /
+`device_placement`. Each entry names its follow-up split. The `.guardrails/scope.json`
+diff at this SHA touches **only** those two keys: `tests/gguf.rs` stays 2500 and
+the file itself is unchanged on this branch (`git diff 2fa2f2f HEAD -- tests/gguf.rs`
+empty; the gate prints it as the pre-existing `2522 vs 2500` warning, not touched
+by this diff), and `origin/main` did not touch the file between the base and the
+merge **[measured]**. One honest note, not a finding: `1105 < 1150` and
+`671 < 700` leave 45 and 29 lines of recorded headroom, which is the same shape
+as the neighbours in the file (915 vs 950, 636 vs 650); the debt is named, not
+hidden, and the file is no longer "105 over its limit".
+
+## S2 — closed: the tied head refuses the same way, and the test can fail
+
+**[inspected]** `src/qwen35_head.rs:72-102`: `bind_placed` matches the head's tier,
+retains on `Gpu`, and on `Ram`/`Ssd` refuses when the span is Q6_K, the backend
+*keeps* packed Q6_K and the backend *cannot* stream it — the same conjunction the
+mixer projections use, one operator over. The error names `token_embd.weight`
+and the row change:
+
+> `token_embd.weight is placed on the ssd tier but the backend keeps packed Q6_K and cannot stream it through the retained arm's Q6_K x Q8_K kernel, so streaming it would change its rows`
+
+The refusal precedes any read of the matrix: the `retain` path is the only arm
+that touches the source, and a `Ram`/`Ssd` head never enters it. `bind_resident`
+routes through the same function, so the derivation and the refusal cannot
+diverge.
+
+**[measured]** `a_streamed_tied_head_that_would_change_rows_is_refused_by_name`
+passes: a header-only index names the whole 417,177,600 B matrix without building
+it, the retain-but-no-stream backend is refused with the message above (the test
+asserts both `token_embd.weight` and `rows`), and the same host-tier placement
+binds on a backend that streams the packed rows. The test cannot pass vacuously —
+its success arm is `Err`, and `Ok` panics with "a row-changing streamed tied head
+was accepted".
+
+**[measured] mutation check, reproduced.** In a throwaway clone of this SHA
+outside the worktree the refusal condition was disabled (`if false && …` in
+`bind_placed`) and the suite re-run:
+
+```
+$ cargo test --locked --all-features --test placement_streaming_guards
+a_streamed_tied_head_that_would_change_rows_is_refused_by_name ... FAILED
+a row-changing streamed tied head was accepted        (tests/placement_streaming_guards.rs:91)
+test result: FAILED. 4 passed; 1 failed; 0 ignored
+```
+
+The other four guard cases stayed green, so the mutation is local to the refusal.
+The clone and its target directory were deleted; this worktree was never
+modified. The evidence's parallel claim for the same test is therefore accurate.
+
+## S3 — closed: the timing sentence says what the code does
+
+**[inspected]** `evidence/pt0046-placement.md`, "Streaming arithmetic": "the
+placement refuse[s] the tensor by name at prepare time, **before the first weight
+byte of that tensor**, instead of substituting an F32 decode. Earlier projections
+of the same layer may already have read their own bytes; the guarantee is per
+tensor, not per run", and for the head "before it reads a byte of the matrix".
+Both match the code paths quoted above. The two surviving "before the first
+weight byte" phrases elsewhere (`residency/plan.rs:53`,
+`local_chat_api/qwen35.rs:263`) are about the *plan* being printed before any
+weight byte, which is a different and correct statement.
+
+## The merge with `origin/main` regressed nothing
+
+`85f5bb6`/`9db98db` merged `4ff41ba` (PT-0048, `v0.1.0-alpha.77`); `9db98db`
+itself adds only a 38-line evidence merge note **[measured]**.
+
+- **PT-0048's side is byte-identical to main** **[measured]**: `src/residency/stats.rs`,
+  `src/local_chat_api/served.rs`, `src/residency/cache.rs`,
+  `tests/cache_attribution.rs` and the PT-0048 evidence record all diff empty
+  against `4ff41ba`. `CacheStats::request_line` and `read_ahead_bytes` are intact
+  and the request row still ends `window_bytes=… read_ahead_bytes=…`.
+- **One cache row per request** **[measured]**: `report_request_cache` is defined
+  once (`served.rs:211`) with one production call site (`qwen35.rs:128`); the
+  only other mention is the helper's own unit test. `request_line` is called
+  only from the helper's gate, so a request prints the cumulative row, the
+  request row and the served row once each.
+- **Placement's plan wiring survives** **[measured]**: `qwen35.rs:283-286` still
+  feeds `placement.gpu_bytes(&index)` into `TierPlan::with_device` and prints
+  `placement.line(&index)`; `streamed_reads_are_counted_and_the_plan_reports_the_admitted_set`
+  passes at this SHA.
+- **Records** **[measured]**: main's `## Latest alpha: v0.1.0-alpha.77` block is
+  untouched (the branch's README diff is a single +15-line insertion at the
+  placement status position), and both lanes keep their dated status lines
+  (`README.md:127` the request cache delta, `README.md:194` the placement line).
+- **Checksums** **[measured]**: `python3 -B .devgate/scripts/gen-checksums.py verify`
+  → `VERIFY OK — 124 checksums match`.
+
+One structural observation, not a finding: `scripts/check-release.py` fails at
+this HEAD with "alpha tag v0.1.0-alpha.77 is not on the first-parent line after
+the base". It fails identically at `211d288`, `85f5bb6` and `9db98db`
+**[measured]**, because the tag exists on `origin/main` while a work branch's
+first parent is its own line; it is a property of any `work/` branch carrying a
+newer main-side tag, and the landing step restores first-parent lineage. It is
+not caused by the merge and changes no claim above.
+
+## What changed since `211d288`
+
+1. **Split, no renames.** The 723-line placement test became `tests/placement_streaming.rs`
+   (198, exactness and tier attribution) and `tests/placement_streaming_guards.rs`
+   (233, refusal, non-retaining backend, budget) over a shared 388-line fixture.
+   Every old name, body and assertion count survives (§S1).
+2. **Caps reconciled, not waived.** `packed_operators.rs` 1000 → 1150 and a new
+   `packed_decoder.rs` 700, each with a measured growth figure and the named
+   follow-up split; no other entry moved.
+3. **Tied-head refusal** added in `PreparedLmHead::bind_placed` with the named
+   message and a test that fails when it is disabled (§S2).
+4. **Timing wording** narrowed to the tensor and the head (§S3).
+5. **Main merged** at `85f5bb6`, no textual conflicts, main's PT-0048 side taken
+   unchanged (§above).
+
+## What still stands from earlier rounds, re-checked
+
+- **F1** closed and still proven: the tier never selects the arithmetic for a
+  Q6_K weight; the bit-identical-row test streams exactly `ssm_alpha`/`ssm_beta`
+  and passes **[measured]**.
+- **F4** closed: a non-retaining backend derives a zero budget and places the
+  retainable set on RAM; the CPU reference prepares and steps it.
+- **F5** closed: resident bytes are compared against the streamed table
+  (`/1000`), which a promoted table would breach.
+- **Placement arithmetic and plan bytes** unchanged: widest first with the name
+  tie-break, fail-closed `tier_required`, `gpu_bytes` restated into the plan.
+- **Records.** The three NOT_RUN rows still name a blocker and an owner, the
+  tied-head row comparison stays honestly NOT_RUN, the SSD placement arm stays
+  unexercised by a placement test and the record says so, the spec closure row
+  stays `PARTIAL` / `NOT_RUN until PT-0046's evidence is reviewed` (correct
+  until the auditor ticks it), tasks 10.1–10.4 are still unticked, no `unsafe`
+  in a changed file, and no hostname, username, serial or private path appears.
+
+## Required before PASS at the next round
+
+None. This section is the PASS and leaves the branch landable as reviewed at
+`9db98db2998b5b5c1668dd63decdad481cbacde1`; the open items above are recorded
+follow-ups (the named module splits, the tied-head row comparison, the device
+budget measurement) with owners, not blockers.
+
+No code, test or record was modified by this review; this section is left
+uncommitted beside the round-1 and round-2 notes.
