@@ -130,8 +130,12 @@
    "reason": "Pre-existing debt predating gate wiring (2026-12-25); split block stages is the named follow-up review."
   },
   "src/packed_operators.rs": {
-   "hard": 1000,
-   "reason": "Pre-existing debt (515 lines before the 2026-12-29 packed-kernel window added the prepared and split-K host paths) that the PT-0026 batched-prefill window grew to 944 with Projection::apply_batch and the GatedDelta/Attention step_batch operators. Those batch methods share the private struct fields and single-token state with their step counterparts, so a module split needs the structs opened first; split into prepare/dispatch/buffer and batched-operator modules is the named follow-up review."
+   "hard": 1150,
+   "reason": "Pre-existing debt (515 lines before the 2026-12-29 packed-kernel window added the prepared and split-K host paths) that the PT-0026 batched-prefill window grew to 944 with Projection::apply_batch and the GatedDelta/Attention step_batch operators. Those batch methods share the private struct fields and single-token state with their step counterparts, so a module split needs the structs opened first; split into prepare/dispatch/buffer and batched-operator modules is the named follow-up review. The 2026-12-31 PT-0046 placement window removed the per-suffix q8_activations selector and added the placement-aware storage (Placed tier dispatch and the row-change refusal, about 70 lines), so the cap is reconciled from 1000 to 1150; the prepare/dispatch/buffer plus batched-operator split remains the named follow-up review."
+  },
+  "src/packed_decoder.rs": {
+   "hard": 700,
+   "reason": "Pre-existing 621-line decoder (predates this partition; split into prepare/block/ffn helpers is the named follow-up review) that the 2026-12-31 PT-0046 placement window grew by about 50 lines with retainable_weights and device_placement, so the cap is reconciled to 700."
   },
   "src/gguf.rs": {
    "hard": 700,

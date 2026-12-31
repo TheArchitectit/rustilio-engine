@@ -38,7 +38,9 @@ device budget on hardware.
   is refused instead of having a precision or layout substituted for it.
 - The tied head consults the same set: `PreparedLmHead::bind_placed` retains the
   vocabulary matrix only where the set places `token_embd.weight`, and otherwise
-  leaves it to the existing streaming logits path. `bind_resident` derives the
+  leaves it to the existing streaming logits path. A backend that keeps the
+  packed rows but cannot stream them under the retained arm's kernel is refused
+  at bind time, by name, before the head is read. `bind_resident` derives the
   same placement the decoder derives.
 - The prepare chain threads one set: `FileBackedQwen35::prepare_with_placement`
   → `PreparedBaseDecoder::prepare_file_backed_placed` / `bind_placed`. The
@@ -57,14 +59,22 @@ Reported per command, because the placement tests are `#![cfg(feature =
 
 - `cargo test --locked`: 368 passed, 0 failed, 1 ignored (the live-lane row);
   0 of the placement tests run here.
-- `cargo test --locked --all-features`: 634 passed, 0 failed, 138 ignored (live
-  lane, device and artifact rows); this is the command that runs
-  `tests/placement_streaming.rs` (7 tests) and `tests/placement_plan_bytes.rs`
-  (5 tests).
+- `cargo test --locked --all-features`: 635 passed, 0 failed, 138 ignored (live
+  lane, device and artifact rows); this is the command that runs the placement
+  cases: `tests/placement_streaming.rs` (3), `tests/placement_streaming_guards.rs`
+  (5) and `tests/placement_plan_bytes.rs` (5).
 - `cargo clippy --locked --all-targets --all-features -- -D warnings`: PASS.
 - `cargo fmt --all -- --check`: PASS.
+- Source gate, run start and handoff on this session's clone:
+  `PASS nvdriver master 1586a2c6bad886c44170853f32df12f25a873ed8 advanced from 84777060e7cf974a6365f93f3c98ab5d0ee76c0c`
+  (exit 0). Upstream advanced once during this fix (the `gp104_pmu_init`
+  validation commit), so the clone was refreshed, the new identity recorded and
+  the handoff verified against it; no finding in this record reads the nvdriver
+  tree.
 
-`tests/placement_streaming.rs` (7 tests, `--all-features`):
+`tests/placement_streaming.rs` (3 tests) and
+`tests/placement_streaming_guards.rs` (5 tests), both `--all-features`, over the
+fixture shared at `tests/support/placement_fixture.rs`:
 
 - `the_smallest_retainable_tensors_stream_with_bit_identical_rows`: the fixture
   stores `ssm_alpha`/`ssm_beta` as Q6_K, as the shipped graph requires, and the
@@ -75,23 +85,34 @@ Reported per command, because the placement tests are `#![cfg(feature =
 - `streamed_rows_equal_the_all_device_path_exactly`: the same synthetic layer
   with the widest matrix streamed; the streamed row equals the all-device row
   for four positions over non-zero state.
-- `a_streamed_tensor_that_would_change_rows_is_refused_by_name`: a backend that
-  keeps packed Q6_K but has no streaming Q6_K x Q8_K kernel serves the
-  all-device set, and the same backend refuses a set that streams a Q6_K tensor,
-  naming the tensor and the row change. This is the safety net: a streamed path
-  that cannot match the retained path is refused, never silently different.
-- `a_backend_that_retains_nothing_places_every_tensor_on_the_host_tier`: the
-  derivation for a non-retaining backend places every retainable tensor on RAM
-  (`device_tensors=0`, `streamed_bytes` equal to the whole retainable set) and
-  the CPU reference backend prepares and steps the model under it, so the lane
-  streams the file instead of failing every projection as "not placed by the
-  declared set".
 - `streamed_reads_are_counted_and_the_plan_reports_the_admitted_set`: the
   streamed run reads at least one extra pass of the streamed matrix
   (10,321,920 B) from the tiered source than the all-device run, the reads miss
   the RAM tier, the resident figure stays at most a thousandth of the streamed
   table while more than a full pass of it was served, and the plan and set lines
   report the admitted set (`device_tensors=4`, the admitted byte sum).
+- `a_streamed_tensor_that_would_change_rows_is_refused_by_name`: a backend that
+  keeps packed Q6_K but has no streaming Q6_K x Q8_K kernel serves the
+  all-device set, and the same backend refuses a set that streams a Q6_K tensor,
+  naming the tensor and the row change. This is the safety net for the mixer
+  projections: a streamed path that cannot match the retained path is refused,
+  never silently different.
+- `a_streamed_tied_head_that_would_change_rows_is_refused_by_name`: the same net
+  one operator over. `PreparedLmHead::bind_placed` consults the set for
+  `token_embd.weight`, and the same retain-but-no-stream backend that serves the
+  device placement is refused when the set places the head on `Ssd`, naming
+  `token_embd.weight` and the row change; a backend that streams the packed rows
+  under the retained kernel binds the same host-tier placement. The index is
+  header-only, so the case names the 417,177,600 B matrix without building it.
+  [measured] with the new refusal disabled (`if false && …`) the case fails, so
+  it observes the condition it guards; the mutant was reverted and the case
+  re-passed.
+- `a_backend_that_retains_nothing_places_every_tensor_on_the_host_tier`: the
+  derivation for a non-retaining backend places every retainable tensor on RAM
+  (`device_tensors=0`, `streamed_bytes` equal to the whole retainable set) and
+  the CPU reference backend prepares and steps the model under it, so the lane
+  streams the file instead of failing every projection as "not placed by the
+  declared set".
 - `a_device_budget_admits_the_widest_tensors_and_streams_the_rest`: a budget
   holding only the widest tensor admits exactly it; a budget below every tensor
   streams all of them; the unbudgeted fill admits the whole retainable list; an
@@ -123,7 +144,13 @@ are asserted outside the set. The segment refusal cases are unchanged.
   arms [measured: the two new row-parity tests above, `--all-features`].
 - A backend that keeps packed Q6_K but cannot stream it under that kernel makes
   the placement refuse the tensor by name at prepare time, before the first
-  weight byte, instead of substituting an F32 decode.
+  weight byte of that tensor, instead of substituting an F32 decode. Earlier
+  projections of the same layer may already have read their own bytes; the
+  guarantee is per tensor, not per run [measured: the refusal cases above].
+- The tied head carries the same net at bind time: `PreparedLmHead::bind_placed`
+  refuses a `token_embd.weight` placed on a streamed tier by such a backend,
+  naming the tensor and the row change, before it reads a byte of the matrix
+  [measured: `a_streamed_tied_head_that_would_change_rows_is_refused_by_name`].
 
 ## Review outcome
 
@@ -135,14 +162,38 @@ safety-net refusal is named and tested, the non-retaining placement is all-RAM,
 and the vacuous promotion assertion is replaced by a resident-bytes-versus-table
 comparison.
 
+The re-review at `211d288` closed those findings and recorded a blocking size
+gate plus two smaller items. The follow-up commit closes them:
+
+- **Size gate [measured].** The 723-line `tests/placement_streaming.rs` is split
+  by the cases it already separated: `tests/placement_streaming.rs` (198 lines,
+  exactness and tier attribution) and `tests/placement_streaming_guards.rs` (233
+  lines, refusal, non-retaining backend and budget), sharing the fixture in
+  `tests/support/placement_fixture.rs` (388 lines, over the 300-line soft limit
+  as a support module and well under the 500 hard limit). Every test name and
+  assertion is kept. The two source files carry debt older than this partition,
+  so each keeps a reasoned override in `.guardrails/scope.json`:
+  `src/packed_decoder.rs` hard 700 (pre-existing 621-line decoder, cap
+  reconciled for the ~50 lines this window added) and `src/packed_operators.rs`
+  hard 1150 (existing entry, reconciled from 1000 for the ~70 lines this window
+  added); both name the follow-up split. `python3 -B
+  .devgate/scripts/regression_check.py --all` reports `0 over hard limit` and no
+  over-hard ERROR for either source file or either test file; the two ERROR lines
+  the suite still prints are the pre-existing `crates/` and `docs/` scope gaps.
+- **Tied-head refusal.** The row-change refusal now covers
+  `token_embd.weight` as well as the mixer projections, tested above.
+- **Timing wording.** The refusal is before the first weight byte of the refused
+  tensor, not of the run.
+
 ## Negative and remaining results
 
 - The tied head's rows are not compared under the two placements in this
   record: the vocabulary matrix is 417,177,600 B and no synthetic artifact of
-  that size is built in a unit test. Only its placement decision is covered.
-  The all-device head comparison needs the pinned artifact. NOT_RUN; blocker:
-  an artifact-sized fixture or the laptop's pinned Qwen3.8 2B pack; owner: the
-  partition that closes the remaining placement parity.
+  that size is built in a unit test. Its placement decision and its row-change
+  refusal are covered; only the row comparison is not. The all-device head
+  comparison needs the pinned artifact. NOT_RUN; blocker: an artifact-sized
+  fixture or the laptop's pinned Qwen3.8 2B pack; owner: the partition that
+  closes the remaining placement parity.
 - A bounded device budget has not been measured on the device: the CUDA cell
   would have to serve under `RUSTILIO_DEVICE_WEIGHTS_BYTES` and report VRAM.
   NOT_RUN; blocker: the device window and a CUDA build on the approved machine;

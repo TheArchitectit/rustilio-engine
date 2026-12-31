@@ -64,8 +64,11 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
 
     /// Prepare the tied head once through its packed device copy when the
     /// declared placement puts it on the device; otherwise the head streams its
-    /// row tiles through the source beside every other streamed tensor. The
-    /// caller authenticates that the index and source are the same artifact.
+    /// row tiles through the source beside every other streamed tensor. A
+    /// backend that keeps the packed rows but cannot stream them under the
+    /// retained arm's kernel is refused by name, because its streamed copy would
+    /// change the head's rows. The caller authenticates that the index and
+    /// source are the same artifact.
     pub fn bind_placed(
         index: &'index Index,
         backend: &'backend dyn Backend,
@@ -79,7 +82,23 @@ impl<'index, 'backend> PreparedLmHead<'index, 'backend> {
             .map_err(|error| Error::Backend(error.to_string()))?
         {
             Tier::Gpu => head.retain(backend, source)?,
-            Tier::Ram | Tier::Ssd => {}
+            // The streamed head runs the same Q6_K x Q8_K kernel the retained
+            // copy runs whenever the backend has it, so the tier never selects
+            // the arithmetic. A backend that keeps the packed rows but cannot
+            // stream them would decode this matrix to F32 instead, which would
+            // change its rows against the device placement, so such a head is
+            // refused by name at bind time rather than streamed differently.
+            tier @ (Tier::Ram | Tier::Ssd) => {
+                if head.span.kind() == crate::gguf::Kind::Q6K
+                    && backend.prepares_packed_q6k()
+                    && !backend.supports_q6k_q8k()
+                {
+                    return Err(Error::Backend(format!(
+                        "{TIED_HEAD} is placed on the {} tier but the backend keeps packed Q6_K and cannot stream it through the retained arm's Q6_K x Q8_K kernel, so streaming it would change its rows",
+                        tier.label(),
+                    )));
+                }
+            }
         }
         Ok(head)
     }

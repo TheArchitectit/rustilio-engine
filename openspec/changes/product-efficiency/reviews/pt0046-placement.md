@@ -253,3 +253,250 @@ fixing — report the count per command, as the evidence does elsewhere.
 
 No code, test or record was modified by this review; this note is left
 uncommitted.
+
+# Re-review at `211d288e66a735e085e2404d406644770ea33a86`
+
+Second round. Reviewed SHA `211d288e66a735e085e2404d406644770ea33a86` ("Stream
+Q6_K tensors through the retained arm's kernel"), first-parent of the reviewed
+round `0e204306dba6e4e7b1dc55705e8c4ebe903abf60`. Branch
+`work/2026-12-31-pt-0046-206618e2c465`. Same independent reviewer as round 1;
+no writer context. Requirement `product-efficiency-15`, tasks 10.1–10.4.
+
+## Verdict: FAIL
+
+**F1 is genuinely closed**, and so are F2–F6: every finding of round 1 now
+holds a measurement that would fail if the defect returned. The blocking item
+is new to this round's own measurement scope and is a **gate**, not the kernel:
+
+- **S1 — blocking — the per-file size gate reports three touched files over
+  their hard limits**, one of them this partition's own new test at
+  `723 / 500`. Round 1 under-measured this (it compared the test file against
+  the framework's 600-line *test* limit; this repository's `tests/*.rs` files
+  are sized against the 500-line source limit — `[measured]` below). The
+  defect is a split, not a redesign; no kernel, plan or record claim changes.
+
+Nothing in F1–F6 regressed. Rejecting on size is the same class of round-1
+item the PT-0012 window was rejected for ("six source files over the 500-line
+hard limit").
+
+Labels: **[inspected]** quoted source at this SHA · **[measured]** a command and
+its output, run in this checkout · **[arithmetic]** computed from quoted
+figures. No device, CUDA, model, driver or qualification run was performed.
+
+## Source gate at this review
+
+Run start, and again at handoff after upstream advanced during the work:
+
+```
+PASS nvdriver master a602c3e260f0472496f3d21a109fd19ff0c106e3 up to date
+PASS nvdriver master 84777060e7cf974a6365f93f3c98ab5d0ee76c0c advanced from a602c3e260f0472496f3d21a109fd19ff0c106e3
+```
+
+The `--expect a602c3e…` verify failed on drift (upstream moved to `8477706`), so
+the clone was refreshed and the new identity recorded before this note was
+written. The reviewed commit is unchanged at `211d288`; no finding below reads
+the nvdriver tree.
+
+## Gates at this SHA [measured]
+
+```
+$ cargo fmt --all -- --check                                          exit 0
+$ cargo test --locked                                                 368 passed, 0 failed, 1 ignored
+$ cargo test --locked --all-features                                  634 passed, 0 failed, 138 ignored
+$ cargo clippy --locked --all-targets --all-features -- -D warnings   exit 0
+```
+
+The evidence's per-command counts reproduce exactly: the placement tests run
+only under `--all-features` (`tests/placement_streaming.rs` 7,
+`tests/placement_plan_bytes.rs` 5), so F6 is closed. Registering the placement
+tests moved the all-features total 631 → 634, which is the three added cases.
+
+## F1 — closed, and the test that closes it can fail
+
+**[inspected]** the per-suffix selector is gone: `Projection` has no
+`q8_activations` field (`packed_operators.rs:123-132`), the string
+`q8_activations` no longer appears in `src/`, and both streamed entry points
+gate on the weight kind and the backend's kernel only —
+`packed_q6k = span.kind() == Q6K && backend.supports_q6k_q8k()`
+(`packed_operators.rs:275-276` in `apply`, `365-366` in `apply_batch`). The
+retained arm is unchanged: `Tier::Gpu` reads packed rows and calls
+`prepare_packed` (`166-198`), and `ProjectionWeights::Packed` reduces that
+handle (`262-266`). For one Q6_K tile both arms now reach
+`Backend::matvec_q6k_q8k`, and no suffix, label or flag remains that could
+select different arithmetic for the same weight kind on a different tier. The
+F32 decode branch is reachable only for a non-Q6_K span or a backend with no
+Q6_K x Q8_K kernel, and the second case is the one S2 below refuses.
+
+**[measured]** the new exactness test streams exactly the pair under review and
+compares bit for bit:
+
+- fixture dtypes: `ssm_alpha`/`ssm_beta` are built by `q6k(...)`
+  (`tests/placement_streaming.rs:211-213`), the same constructor as the three
+  matrices, and `[measured]` the test asserts both spans are `26 880 B`, equal
+  to the smallest retainable figure over the whole candidate list;
+- arms differ only in those two tensors' tier: `full_set()` places all five
+  Q6_K tensors on `Gpu`, `smallest_streamed_set()` moves exactly
+  `ssm_alpha`/`ssm_beta` to `Ram` (`tests/placement_streaming.rs:341-370`), and
+  the test asserts `device_tensors = 3` against `5` [`measured`];
+- four positions over non-zero state: the row comparison runs `0..4`, and
+  `assert!(all_device.state().iter().any(|value| *value != 0.0))` guards the
+  comparison against zeros [`measured`];
+- `$ cargo test --all-features --test placement_streaming` → 7 passed, 0
+  failed.
+
+**Mutation check that the test can fail** [`measured`]. Because a parity test
+that cannot observe the defect is exactly what F1/F2 charged, the round-1
+behaviour was reintroduced in a throwaway copy of this SHA outside the
+worktree (not in it): the shared predicate became
+`… && self.rows != 16` in both `apply` and `apply_batch`, which puts the two
+the two 16-row recurrent projections back on the F32 decode while every other tile
+keeps the kernel. The new test failed at once:
+
+```
+the_smallest_retainable_tensors_stream_with_bit_identical_rows ... FAILED
+assertion `left == right` failed: position 0: streaming ssm_alpha/ssm_beta changed the row
+  left: [-30.743092, …]   right: [-30.752508, …]
+```
+
+The mutant tree and its target directory were deleted; this worktree was never
+modified. So F1 is closed by a test with a demonstrated failure mode, not by
+inspection alone.
+
+## Refusal safety net — fires for the real condition, silent on the tied head
+
+**[inspected]** `packed_operators.rs:207-218` refuses a Q6_K span on
+`Ram`/`Ssd` when the backend both keeps packed Q6_K and cannot stream it, naming
+the tensor, its tier and the row change. `[measured]`
+`a_streamed_tensor_that_would_change_rows_is_refused_by_name` passes: the same
+backend serves the all-device set and refuses the set that streams one Q6_K
+tensor, and the message contains the tensor name and `rows`.
+
+**[inspected]** it cannot fire on any shipped configuration: `Cuda` answers
+`prepares_packed_q6k() = retains_packed_q6k()` and `supports_q6k_q8k() = true`
+unconditionally (`crates/rustilio-cuda/src/cuda.rs:689-697`), `Cpu` inherits
+`false` for the first (`crates/rustilio-base/src/lib.rs:111`), and the fixture
+backend answers `true` for the second
+(`crates/rustilio-fixtures/src/lib.rs:46`). The conjunction therefore needs a
+backend that retains but cannot stream, which none is.
+
+**S2 — major, not blocking — the net covers `Projection` only.** The tied head
+has the same shape of gate and no refusal:
+`PreparedLmHead::bind_placed` falls through to the streaming logits path for
+`Ram`/`Ssd` (`src/qwen35_head.rs:78-82`), and that path decodes to F32 when
+`supports_q6k_q8k()` is false (`qwen35_head.rs:180-192`) while `retain` uses the
+prepared Q6_K handle (`111-137`). A retain-but-no-stream backend with a budget
+below the 417 MB head would stream the head through different arithmetic with
+no refusal — the same defect F1 charged, one operator over. It is unreachable
+on every shipped backend (as above), and the record honestly keeps head parity
+NOT_RUN, so this is a coverage gap and an overstated sentence, not a silent
+product defect: the evidence says "a streamed path that cannot match the
+retained path is refused, never silently different"
+(`evidence/pt0046-placement.md`, "Streaming arithmetic"), which is true of the
+mixer projections and not yet of the head. Either extend the refusal to the head
+or narrow that sentence.
+
+## F2–F6, closed
+
+- **F2** closed: the fixture stores the pair Q6_K as the shipped graph requires
+  (`tests/placement_streaming.rs:211-213`), and the parity comparison runs on the
+  tensors whose parity was in question, with the other three held on the device
+  (§F1 above). The old test is kept and still passes; its scope is no longer the
+  only parity evidence.
+- **F3** closed: the README now states the mechanism before the result and names
+  the pair — "A streamed tensor runs the same kernel a retained copy runs, so the
+  tier never selects the arithmetic … including the recurrent
+  `ssm_alpha`/`ssm_beta` pair" (`README.md:187-193`). One wording nit, not a
+  finding: "for every tensor" reaches `attn_gate`/`ssm_out`, which no test
+  streams; the mechanism covers them, the measurement does not name them.
+- **F4** closed: `device_placement(index, false, …)` now derives a zero device
+  budget and places the whole retainable set on `Ram`
+  (`packed_decoder.rs:391-400`), so the CPU lane prepares and streams instead of
+  failing every projection as unplaced. `[measured]`
+  `a_backend_that_retains_nothing_places_every_tensor_on_the_host_tier` passes,
+  including a real `Cpu` prepare and step, and
+  `tests/placement_plan_bytes.rs:181-189` asserts the same derivation on the
+  pinned table.
+- **F5** closed: `tiered.used_bytes <= streamed_matrix / 1000` (10 321 B against
+  a 10 321 920 B table) replaces the vacuous budget comparison
+  (`tests/placement_streaming.rs:582-587`). It can fail — the resident window is
+  4 MiB (`RangeCache::new(4096, 1024)`), so a promoted table would breach it —
+  and the surrounding attribution (`streamed_bytes >= device_bytes +
+  streamed_matrix`, `misses > 0`) still holds [`measured`]. The SSD arm is still
+  not exercised by a placement test, and the record still says so.
+- **F6** closed: counts reported per command, and they reproduce (§Gates).
+
+## S1 — blocking — three touched files over the size gate
+
+**[measured]** `python3 -B .devgate/scripts/regression_check.py --all` over this
+checkout, FILE-SIZE CHECK section:
+
+```
+ERROR  src/packed_operators.rs      (1105 lines, limit 1000)  OVER HARD LIMIT
+ERROR  tests/placement_streaming.rs ( 723 lines, limit  500)  OVER HARD LIMIT
+ERROR  src/packed_decoder.rs        ( 671 lines, limit  500)  OVER HARD LIMIT
+```
+
+Line counts per SHA, same command shape [`measured`]:
+
+| file | base `2fa2f2f` | round 1 `0e20430` | this SHA | hard limit |
+| --- | --- | --- | --- | --- |
+| `tests/placement_streaming.rs` | — | 555 | **723** | 500 |
+| `src/packed_operators.rs` | 1031 | 1087 | **1105** | 1000 (reasoned override) |
+| `src/packed_decoder.rs` | 621 | 665 | **671** | 500 |
+
+Two notes for the record, both mine: the 500 figure for a `tests/*.rs` file is
+what the framework reports (`regression_sizes._classify_file` judges this path
+at the source hard limit), and round 1's "inside the tests < 600 gate" sentence
+was wrong — the file was already 55 lines over at `0e20430`. The two source
+files carry debt older than this partition (both were over at the base commit);
+this partition's own addition is the new test file, and the fix commit grew it
+by 168 further lines. The framework's suite still prints an overall
+`gate-report: regression OK`, so the suite's aggregate is inconsistent with its
+own per-file ERROR lines; the per-file line is the one that names the breach,
+and a touched file over its hard limit is the documented blocking class.
+
+Required: split `tests/placement_streaming.rs` along the cases it already
+separates (parity / counters-and-plan / budget-and-refusals), which returns it
+under 500; and either split or extend the reasoned `packed_operators` override
+(the file is 105 over it) or record a new reason with the named follow-up — a
+size exception is a record, not a silent pass. `packed_decoder.rs` needs its own
+decision: 171 over with no override.
+
+## S3 — minor
+
+- The evidence and the commit message say the refusal happens "before the first
+  weight byte" (`evidence/pt0046-placement.md`, "Streaming arithmetic"). It
+  happens when the offending projection is prepared — before that tensor's
+  bytes, after earlier projections have read theirs. Say which.
+- Round 1's F7 is partly addressed: `GatedDeltaSession::step` now documents its
+  missing source (`packed_operators.rs:614-617`). `check_device_budget` still
+  has only test callers, still API-contract-only, still worth stating.
+
+## What still passes at this SHA
+
+- **Placement arithmetic.** Widest first with the name tie-break, prefix
+  property, fail-closed `tier_required` on a name the set does not hold —
+  unchanged and re-passing (`a_device_budget_admits_the_widest…`,
+  `a_budget_overrun_and_an_unplaced_tensor_are_refused_by_name`) [`measured`].
+- **Plan bytes.** `local_chat_api/qwen35.rs:270-288` still restates
+  `placement.gpu_bytes(&index)` into `TierPlan::with_device`, so a bounded
+  budget cannot promise device bytes the backend does not keep; the zero-budget
+  derivation prints `device_tensors=0` honestly.
+- **No `unsafe`** in any changed file [`measured`]; spec comments present on
+  `src/residency/placement.rs:1` and both test files; `residency/mod.rs` binding
+  unchanged; no model fact moved into the cross-model module.
+- **Records.** Tasks 10.1–10.4 are still unticked (the auditor owns the ticks),
+  the three NOT_RUN rows still carry a blocker and an owner, the spec closure row
+  still reads `PARTIAL` / `NOT_RUN until PT-0046's evidence is reviewed`, and no
+  hostname, username, serial or private path appears in the new text.
+
+## Required before PASS at the next round
+
+1. S1: bring the three touched files under their limits (split the new test
+   file; split or re-reason `packed_operators.rs`; decide `packed_decoder.rs`).
+2. S2: extend the row-change refusal to the tied head, or narrow the evidence
+   sentence to the projections it covers.
+3. S3: make the refusal timing sentence exact.
+
+No code, test or record was modified by this review; this section is left
+uncommitted beside the round-1 note.
