@@ -356,11 +356,12 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.70
+## Latest alpha: v0.1.0-alpha.71
 
-Changed: The Bienenelfe records now state the licence and the use correctly. The model's quantisations carry Apache 2.0; the publisher imposes no condition beyond that licence and separately asks for research-only use. This project is research, so the use is within that request, and the model is not included in this repository or its releases. The correction replaces earlier wording that called the model research-only and said it must never ship, which was stronger than the licence and wrong about this project's use. The same record is in the adapter module, the layout evidence, the model candidate and goal notes, the sprint plan, the slice scope and the requirement. No device, speed, fit or quality claim is made.
+Changed: The Bienenelfe record now states Apache 2.0 and the end-user licence terms, and the engine installs as a versioned binary with a managed user service that refuses missing settings and uses the JSON context/KV configuration. On the laptop test cell the service ran the KV/context matrix: Q4_0 led decode and the longer prefill rows, sustained decode was about 26 tokens/s, prefill was 35–45 tokens/s, and a larger prefill chunk was measured and reverted. The window's checks ran at the recorded nvdriver identity: 969 Rust tests and 27 installer/tracker tests passed; the AIGGP suite stayed at its standing 24 OK, 7 FAIL, 1 NOT_RUN baseline, with the pre-existing secret-scan finding in product-loopback and no new red result. No device qualification or product speed claim is made.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.70`; the same check at the commit before this record refused with `cadence overrun: count=9 since v0.1.0-alpha.69 reached limit=5; create v0.1.0-alpha.70 now, without rewriting history`.
+Verify: `python3 -B scripts/check-release.py --candidate v0.1.0-alpha.71` passes before the tag, and `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.71`; `openspec validate --all --strict` passes 64 of 64 and the installer, tracker and gate-wiring suites pass 27 tests with 119 subtests.
+
 ## Release history
 
 Only the latest release record stays in this README. Older records live in the `README.md` at each immutable alpha tag; browse them on the [tags list](https://github.com/TheArchitectit/rustilio-engine/tags).
