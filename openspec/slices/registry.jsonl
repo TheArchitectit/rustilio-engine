@@ -39,3 +39,4 @@
 {"alias": "P1.3", "change": "product-core", "dep_notes": {"SL-0006": "checked artifact view and stable identity from P1.1"}, "depends_on": ["SL-0006"], "id": "SL-0039", "integration": "main"}
 {"alias": "P0.9", "change": "product-evidence", "dep_notes": {}, "depends_on": [], "id": "SL-0040", "integration": "main"}
 {"alias": "P0.10", "change": "product-evidence", "dep_notes": {}, "depends_on": [], "id": "SL-0041", "integration": "main"}
+{"alias": "P5.2e", "change": "product-accelerator", "dep_notes": {}, "depends_on": [], "id": "SL-0042", "integration": "main"}

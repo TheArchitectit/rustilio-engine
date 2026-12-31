@@ -60,3 +60,9 @@ Rows TK-0124..TK-0128 are the P5.2b batched-prefill rows, the second `## P5.2b` 
 - [ ] 10.3 Route each token to six of 384 experts plus the shared expert with the unnormalized router.
 - [ ] 10.4 Add the sliding window with periodic full attention and separate cache segments.
 - [ ] 10.5 Run the pinned layout on the device and record parity against the CPU reference; no speed claim.
+
+## P5.2e — Laptop performance loop (row product-accelerator-22)
+
+- [ ] 16.1 Profile the served path with counters on the laptop cell and record separate prefill and decode baselines with bottleneck evidence.
+- [ ] 16.2 Apply one measured optimization at a time, keeping only changes that improve the same-cell measurement with the correctness suites passing.
+- [ ] 16.3 Record the final before/after numbers and remaining gaps; no qualification or competitor claim.

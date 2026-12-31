@@ -281,3 +281,9 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-evidence-23
 - **Owned tasks:** 15.1, 15.2
 - **Acceptance rows:** product-evidence-23 is proven by PT-0042's reviewed evidence: dependent partitions are claimable in either order, an unknown dependency is reported without blocking, and an explicit blocker still holds.
+
+## SL-0042 (P5.2e) — package: product-accelerator
+
+- **Owned requirements:** product-accelerator-22
+- **Owned tasks:** 16.1, 16.2, 16.3
+- **Acceptance rows:** product-accelerator-22 is proven by PT-0043's reviewed evidence: a measured baseline, one or more kept optimizations with same-cell before/after numbers and passing correctness suites, and recorded negative results.

@@ -243,3 +243,25 @@ The layout has mixed quantization types in one layer, 384 routed experts with 6 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-accelerator-21 | PARTIAL | registered follow-up; lands through PT-0033 | NOT_RUN until PT-0033's evidence is reviewed |
+
+### Requirement: Served inference performance improves on the measured laptop cell
+<!-- id: product-accelerator-22 -->
+The served engine SHALL be optimized against measured prefill and decode on the declared laptop cell. Each change SHALL be kept only when the same-cell measurement improves beyond run variance and the correctness suites pass. The work SHALL record the baseline, bottleneck evidence, each change and its before/after numbers, and SHALL NOT claim product qualification or a comparison against another engine.
+
+#### Scenario: The baseline is measured
+- **WHEN** the served path is profiled on the laptop cell
+- **THEN** prefill and decode are reported separately with counters and the bottleneck evidence is recorded
+
+#### Scenario: An optimization is kept
+- **WHEN** a change improves the same-cell measurement beyond run variance
+- **THEN** the correctness suites pass and the before/after numbers are recorded
+
+#### Scenario: An optimization is reverted
+- **WHEN** a change does not improve the measurement or regresses a correctness suite
+- **THEN** the change is reverted and the negative result is recorded
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-22 | PARTIAL | registered follow-up; lands through PT-0043 | NOT_RUN until PT-0043's evidence is reviewed |
