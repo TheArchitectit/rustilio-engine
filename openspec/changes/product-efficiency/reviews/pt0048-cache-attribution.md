@@ -154,3 +154,35 @@ No device, NVMe, model-quality or qualification claim in the evidence or the
 README line [inspected]. Both NOT_RUN rows carry a blocker and a named owner; the
 OPEN row carries both. No hostname, username, personal path or topology appears
 in either file. The README paragraph labels the result "unit evidence only".
+
+## Final-SHA confirmation: verdict PASS at `03524ae`
+
+The diff `41f9480..03524ae` is exactly the F1/F2/F4/F5 fixups plus this review
+note, and nothing regressed. `CacheStats::request_line` appends the four SSD
+physical counters (`ssd_spilled_bytes`, `ssd_reread_bytes`, `ssd_spill_events`,
+`ssd_reread_events`) in the cumulative row's order, ahead of the trailer, and no
+existing key moved or was renamed; the exact-string test at
+`tests/cache_attribution.rs:178` pins the whole new row, and the helper's own
+tests assert only a prefix and a suffix, so no consumer parses a key list that
+moved. The gate refactor is behavior-preserving:
+`served_recording()` now delegates to the pure `recording_enabled(Option<&OsStr>)`
+with the same `== "1"` test, and `report_request_cache` prints through
+`request_cache_row(stats, req, served_recording())`, which yields the same string
+under the same switch and `None` otherwise, with the once-per-process
+environment read still behind `OnceLock`; the new test drives both positions
+through the predicate without mutating the environment and lives in the
+`local-chat-api`-gated module, so it counts in `--all-features` only. All four
+module headers now carry `product-efficiency-17`, and the evidence names
+`41f9480…` and labels the fixups comment, format and test only [inspected]. No
+historical record was rewritten in the delta: `docs/`, `README.md`,
+`tests/residency_cache.rs` and `Cargo.toml`/`Cargo.lock` are byte-identical to
+`41f9480` [measured]. Gates re-run at this SHA: `cargo fmt --all -- --check`
+exit 0; `cargo test --locked` 375 passed / 0 failed / 1 ignored, unchanged;
+`cargo test --locked --all-features` 635 passed / 0 failed / 138 ignored, the one
+added test; `cargo clippy --locked --all-targets --all-features -- -D warnings`
+clean [measured]. F3 and the I-observations stand as recorded and are still
+non-blocking. One landing item, not a code defect: `scripts/check-release.py` at
+this SHA now reads `FAIL: cadence overrun: count=5 since v0.1.0-alpha.76 reached
+limit=5`, so the push that lands this branch must carry `v0.1.0-alpha.77` with
+its README release record in the same commit, per the O-REV-5 cadence [measured].
+The PASS stands for the exact SHA `03524aebf8c7dbb855fc0d425c95d4a7d6c9768a`.
