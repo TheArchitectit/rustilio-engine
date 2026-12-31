@@ -54,10 +54,8 @@ impl TierPlan {
     ///
     /// The reject threshold is restated here because the device set is one of
     /// its three terms: a plan that declared 1.44 GiB of device weights beside a
-    /// RAM-only threshold would refuse at [`Route::admit`] the very placement it
-    /// just printed.
-    ///
-    /// [`Route::admit`]: route::RouteRun::admit
+    /// RAM-only threshold would refuse at `RouteRun::admit` the very placement
+    /// it just printed.
     pub fn with_device(self, weights_bytes: u64, scratch_bytes: u64) -> Self {
         Self {
             gpu_bytes: Some(weights_bytes),

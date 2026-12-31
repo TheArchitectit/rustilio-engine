@@ -55,6 +55,10 @@ whole model is placed across tiers.
   preparation reads are counted, the small RAM budget demotes to SSD, and the
   final hidden rows with the tier on and off are exactly equal. Result: 1
   passed in 5.66 s.
+- The wrapped cargo/fixture gate (`scripts/rebuild.py` around fmt, both test
+  suites, Clippy, release build, the three CPU fixtures, installer tests and
+  the partition check) passed at nvdriver
+  `226500de74d71e7e3085bc46fce90f87ea554241`, Rust 1.101.0 [measured].
 - The default suite remains CPU-only and needs no model or device.
 
 ## Laptop observations (measured)
