@@ -48,7 +48,7 @@
 | PT-0044 | SL-0043 | The loopback settings surface is complete, validated and persistent | accepted | integration-62 |  | 2026-12-31T17:42:13Z |  |
 | PT-0045 | SL-0044 | RAM and SSD tiers serve the resident path with measured locality | accepted | integration-62 |  | 2026-12-31T18:30:02Z |  |
 | PT-0046 | SL-0045 | Per-tensor placement feeds the RAM and SSD tiers | claimed | integration-62 |  | 2026-12-31T18:35:34Z |  |
-| PT-0047 | SL-0046 | Every served model reads through the tiered cache | proposed |  |  |  |  |
+| PT-0047 | SL-0046 | Every served model reads through the tiered cache | claimed | integration-62 |  | 2026-12-31T18:35:37Z |  |
 | PT-0048 | SL-0047 | Cache attribution and read-ahead stay measured and bounded | proposed |  |  |  |  |
 
 ## Active agent work sessions
