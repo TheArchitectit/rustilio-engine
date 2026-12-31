@@ -1,4 +1,4 @@
-// spec: minicpm5-packed-moe-03
+// spec: minicpm5-packed-moe-03, product-efficiency-17
 //! CPU loopback chat over the identity-gated MiniCPM5 graph. There is no
 //! device path in this partition; the stock-device reproduction is the lead's.
 use super::{
@@ -75,11 +75,15 @@ impl MiniCpm5Answer<'_, '_, '_> {
     }
 
     /// This request's RAM-tier delta, its own `scope=request` cache row and the
-    /// unchanged cumulative row beside it, from the graph's shared counters. The
-    /// backend sees no request id, so the row it prints carries `-` and the
-    /// listener's PROFILE row keeps the join key.
+    /// unchanged cumulative row beside it, from the graph's shared counters.
+    /// `request_id()` is the id the listener admitted for this request, so the
+    /// row joins its served row instead of printing the unknown.
     fn facts(&self, before: &CacheStats) -> super::served::ServedFacts {
-        super::served::request_facts(&self.model.residency_stats(), before, "-")
+        super::served::request_facts(
+            &self.model.residency_stats(),
+            before,
+            &super::served::request_id(),
+        )
     }
 }
 

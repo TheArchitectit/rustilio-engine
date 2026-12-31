@@ -27,7 +27,7 @@ use crate::local_chat_api::lifecycle::Timeline;
 use crate::metrics::{self, Counters};
 use crate::residency::CacheStats;
 use crate::{PrefillArm, SessionFacts, Stop};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -133,8 +133,9 @@ pub fn report_request_cache(now: &CacheStats, before: &CacheStats, req: &str) {
 
 /// The helper's whole gate: both rows exist exactly when recording is on, and
 /// the pair is ordered request-then-cumulative so a log consumer reads the delta
-/// beside the totals.
-fn request_cache_rows(
+/// beside the totals. Public so the pair is testable without touching the
+/// process environment the gate reads.
+pub fn request_cache_rows(
     now: &CacheStats,
     before: &CacheStats,
     req: &str,
@@ -143,10 +144,44 @@ fn request_cache_rows(
     recording.then(|| (now.since(before).request_line(req), now.line()))
 }
 
+thread_local! {
+    /// The id of the request this thread is serving. Entered by the listener
+    /// with the id it admitted, around the backend call that prints the cache
+    /// rows, and restored on drop. A backend driven without a request (a unit
+    /// test, a direct call) reads `-`, the format's unknown.
+    static REQUEST: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// Enter request `req` for the rest of this scope: every cache row printed
+/// inside carries `req` as its join key, the same id the request's served row
+/// prints. Dropping the guard restores the outer id, so a nested or later call
+/// never inherits this request's key.
+pub fn scope(req: &str) -> Scope {
+    let previous = REQUEST.with(|cell| cell.borrow_mut().replace(req.to_string()));
+    Scope(previous)
+}
+
+/// The guard `scope` returns; its own value is the id it restored over.
+pub struct Scope(Option<String>);
+
+impl Drop for Scope {
+    fn drop(&mut self) {
+        let previous = self.0.take();
+        REQUEST.with(|cell| *cell.borrow_mut() = previous);
+    }
+}
+
+/// The join key this request's rows carry: the id the listener admitted, or `-`
+/// when the backend was driven without one. Never a claimed key a consumer
+/// cannot join on.
+pub fn request_id() -> String {
+    REQUEST.with(|cell| cell.borrow().clone().unwrap_or_else(|| "-".to_string()))
+}
+
 /// A backend's one call per request: print this request's two cache rows and
-/// return the facts the served row carries. A `ChatBackend` does not see the
-/// request id, so it passes `-` (the format's unknown, never a claimed key) and
-/// the listener re-emits the joinable PROFILE row with the real id.
+/// return the facts the served row carries. `req` is the request's join key
+/// (`request_id()` in every served adapter), so the rows pair with the served
+/// row instead of printing the unknown.
 pub fn request_facts(now: &CacheStats, before: &CacheStats, req: &str) -> ServedFacts {
     report_request_cache(now, before, req);
     cache_facts(&now.since(before))

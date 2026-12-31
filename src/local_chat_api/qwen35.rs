@@ -118,10 +118,15 @@ where
     F: Fn() -> crate::Result<R>,
     R: Read + Seek + 'static,
 {
-    // The Qwen3.8 backend does not observe the request id: `req` is the served
-    // row's join key and is printed there. The single-slot inference loop runs
-    // one request at a time, so these rows and their PROFILE row are adjacent.
-    served::report_request_cache(&model.residency_stats(), &before.cache, "-");
+    // `request_id()` is the id the listener admitted for this request: the same
+    // key the served row prints, so the pair joins that row instead of the
+    // unknown. The single-slot inference loop runs one request at a time, so
+    // these rows and their PROFILE row are adjacent.
+    served::report_request_cache(
+        &model.residency_stats(),
+        &before.cache,
+        &served::request_id(),
+    );
 }
 
 impl<F, R> Qwen35Answer<'_, '_, '_, F>

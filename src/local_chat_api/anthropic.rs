@@ -311,6 +311,9 @@ pub(super) fn serve(
         }
     };
     let id = format!("msg_{stamp}");
+    // This request's own rows carry this id: entering the scope before the
+    // backend runs makes its cache pair join the served row printed below.
+    let _request = super::served::scope(&id);
     if dialog.stream {
         let prompt_tokens = match backend.count_prompt(&typed) {
             Ok(tokens) => tokens,
