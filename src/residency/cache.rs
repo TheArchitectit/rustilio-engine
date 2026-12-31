@@ -1,4 +1,4 @@
-// spec: product-efficiency-14
+// spec: product-efficiency-14, product-efficiency-17
 //! The bounded RAM range cache and its SSD read-through/demotion policy.
 use super::ssd::SsdTier;
 use super::stats::CacheStats;
@@ -156,6 +156,12 @@ impl RangeCache {
         (start - key + (end - start) <= covered).then_some(*key)
     }
 
+    /// The bytes one miss fills: the declared window, never past the budget and
+    /// never widened to the request. A read wider than this is served uncached.
+    fn fill_len(&self) -> usize {
+        self.window.min(self.budget)
+    }
+
     /// Serve `len` bytes at `start`; a miss fills up to the window from `fill`.
     pub(super) fn read_through<S: Read + Seek>(
         &mut self,
@@ -181,15 +187,17 @@ impl RangeCache {
         self.stats.misses += 1;
         self.stats.miss_bytes += len as u64;
 
-        // A request larger than the budget bypasses the cache entirely.
-        if len > self.budget {
+        // A read wider than one bounded fill bypasses the cache entirely: it is
+        // never widened into a larger fill, so no single request can pull a
+        // whole table in.
+        if len > self.fill_len() {
             inner.seek(SeekFrom::Start(start))?;
             inner.read_exact(buf)?;
             self.stats.bytes_read += len as u64;
             return Ok(len);
         }
 
-        let fill = len.max(self.window).min(self.budget);
+        let fill = self.fill_len();
         if let Some((entry_start, entry_len)) = self.ssd_covering(start, len) {
             // Make room before consuming the SSD entry. If eviction fails, the
             // entry is still in the tier and the read fails without losing it.
@@ -230,6 +238,10 @@ impl RangeCache {
         }
         data.truncate(filled);
         self.stats.bytes_read += filled as u64;
+        // The fill is the declared window capped by the budget and the read is
+        // never wider than it, so the tail is the measured read-ahead. A
+        // truncated tail (short source) credits nothing.
+        self.stats.read_ahead_bytes += filled.saturating_sub(len) as u64;
         if filled < len {
             return Err(io::Error::new(
                 io::ErrorKind::UnexpectedEof,

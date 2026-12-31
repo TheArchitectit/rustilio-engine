@@ -1,4 +1,4 @@
-// spec: product-accelerator-18
+// spec: product-accelerator-18, product-efficiency-17
 //! The served-path row and the join key (design §4, §5).
 //!
 //! One line per admitted request, on the server's stdout, in the design's fixed
@@ -25,6 +25,7 @@
 
 use crate::local_chat_api::lifecycle::Timeline;
 use crate::metrics::{self, Counters};
+use crate::residency::CacheStats;
 use crate::{PrefillArm, SessionFacts, Stop};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -180,7 +181,13 @@ fn stop_name(stop: Option<Stop>) -> &'static str {
 /// Whether this run prints served rows: `RUSTILIO_PROFILE=1`, read once.
 pub fn served_recording() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var_os("RUSTILIO_PROFILE").is_some_and(|v| v == "1"))
+    *ENABLED.get_or_init(|| recording_enabled(std::env::var_os("RUSTILIO_PROFILE").as_deref()))
+}
+
+/// The switch itself, separated from the once-per-process environment read so a
+/// test can drive both positions without leaving environment state behind.
+fn recording_enabled(profile: Option<&std::ffi::OsStr>) -> bool {
+    profile.is_some_and(|v| v == "1")
 }
 
 /// Print the row for one admitted request. A refused or failed request that
@@ -192,10 +199,31 @@ pub fn emit(request: &ServedRequest<'_>) {
     }
 }
 
+/// Print one request's own RAM/SSD tier delta, the second machine-readable row
+/// (product-efficiency-17). `stats` is `CacheStats::since(before)` for that
+/// request, so every figure is the request's own and never the process total.
+/// The row is gated by the same switch as the served row and by nothing else: a
+/// fully warm request prints a row of hits and a zero read-ahead, not silence.
+///
+/// Cross-model seam: the adapters that keep no cache of their own still call
+/// this, so `req` is the PROFILE row's join key and an adapter that cannot see
+/// the request id passes `-`.
+pub fn report_request_cache(stats: &CacheStats, req: &str) {
+    if let Some(row) = request_cache_row(stats, req, served_recording()) {
+        println!("{row}");
+    }
+}
+
+/// The helper's whole gate: the row exists exactly when recording is on.
+fn request_cache_row(stats: &CacheStats, req: &str, recording: bool) -> Option<String> {
+    recording.then(|| stats.request_line(req))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::local_chat_api::lifecycle::Lifecycle;
+    use std::ffi::OsStr;
 
     fn timeline() -> Timeline {
         let mut life = Lifecycle::new();
@@ -303,5 +331,77 @@ mod tests {
         assert!(line.contains("prepare_ms=-"), "{line}");
         assert!(line.contains("queue_ms=-"), "{line}");
         assert!(line.contains("first_token_ms=-"), "{line}");
+    }
+
+    /// The cross-model seam: every adapter reports its own tier delta through
+    /// one helper, and the row it prints is the delta's own, never a total.
+    #[test]
+    fn the_request_cache_row_is_the_deltas_own() {
+        let delta = CacheStats {
+            hits: 2,
+            misses: 1,
+            hit_bytes: 2048,
+            miss_bytes: 512,
+            bytes_read: 4096,
+            fills: 1,
+            window_bytes: 4096,
+            read_ahead_bytes: 3584,
+            ..CacheStats::default()
+        };
+        // Recording is off in a test process, so the helper is silent and must
+        // not panic; the row it prints is pinned through the formatter.
+        report_request_cache(&delta, "-");
+        let row = delta.request_line("chatcmpl-cache");
+        assert!(
+            row.starts_with("residency-request: scope=request req=chatcmpl-cache hits=2"),
+            "{row}"
+        );
+        assert!(
+            row.ends_with(" window_bytes=4096 read_ahead_bytes=3584"),
+            "{row}"
+        );
+        assert!(!row.contains("residency: scope=cumulative"), "{row}");
+    }
+
+    /// The printing gate is real, not decorative: the helper has a row exactly
+    /// when recording is on and none when it is off, and the switch parses only
+    /// the one documented value. The environment is read once per process, so
+    /// both positions are driven through the predicate rather than by mutating
+    /// the environment under other tests.
+    #[test]
+    fn the_request_cache_row_prints_only_when_recording_is_on() {
+        let delta = CacheStats {
+            hits: 2,
+            window_bytes: 4096,
+            read_ahead_bytes: 3584,
+            ..CacheStats::default()
+        };
+        let on = request_cache_row(&delta, "chatcmpl-gated", true);
+        assert_eq!(
+            on.as_deref()
+                .map(|row| row
+                    .starts_with("residency-request: scope=request req=chatcmpl-gated hits=2")),
+            Some(true),
+            "{on:?}"
+        );
+        assert_eq!(
+            request_cache_row(&delta, "chatcmpl-gated", false),
+            None,
+            "the row is suppressed when recording is off"
+        );
+        assert!(recording_enabled(Some(OsStr::new("1"))));
+        for off in [
+            None,
+            Some(OsStr::new("")),
+            Some(OsStr::new("0")),
+            Some(OsStr::new("true")),
+        ] {
+            assert!(!recording_enabled(off), "{off:?} is not recording");
+        }
+        // The live gate is the predicate, read from this process's environment.
+        assert_eq!(
+            served_recording(),
+            recording_enabled(std::env::var_os("RUSTILIO_PROFILE").as_deref())
+        );
     }
 }

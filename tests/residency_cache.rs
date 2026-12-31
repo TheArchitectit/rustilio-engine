@@ -178,7 +178,7 @@ fn the_reported_window_never_exceeds_the_budget() {
 }
 
 #[test]
-fn a_request_exactly_the_budget_flushes_the_cache_and_fills() {
+fn a_request_wider_than_the_window_bypasses_and_leaves_the_fill_alone() {
     let cache = Rc::new(RefCell::new(RangeCache::new(4096, 1024)));
     let mut reader = CachedReader::new(source(64 * 1024), cache.clone()).unwrap();
     let mut first = [0u8; 1024];
@@ -187,9 +187,14 @@ fn a_request_exactly_the_budget_flushes_the_cache_and_fills() {
     let mut second = vec![0u8; 4096];
     reader.read_exact(&mut second).unwrap();
     let stats = reader.stats();
-    assert_eq!(stats.used_bytes, 4096);
-    assert_eq!(stats.evictions, 1);
-    assert_eq!(stats.fills, 2);
+    // A read wider than the declared window is served uncached and is never
+    // silently widened into a 4 KiB fill: the 1 KiB range stays resident, no
+    // eviction is paid for the wider read and its tail pays no read-ahead.
+    assert_eq!(stats.used_bytes, 1024);
+    assert_eq!(stats.evictions, 0);
+    assert_eq!(stats.fills, 1);
+    assert_eq!(stats.bytes_read, 1024 + 4096);
+    assert_eq!(stats.read_ahead_bytes, 0);
 }
 
 fn ssd_path(name: &str) -> std::path::PathBuf {
@@ -348,9 +353,10 @@ fn the_line_reports_every_counter() {
         ssd_reread_bytes: 21,
         ssd_spill_events: 22,
         ssd_reread_events: 23,
+        read_ahead_bytes: 24,
     };
     assert_eq!(
         stats.line(),
-        "residency: scope=cumulative hits=4 misses=5 hit_bytes=6 miss_bytes=7 bytes_read=10 fills=8 evictions=9 used_bytes=3 budget_bytes=1 window_bytes=2 ssd_hits=11 ssd_hit_bytes=12 demoted_ranges=13 demoted_bytes=14 promoted_ranges=15 promoted_bytes=16 ssd_used_bytes=17 discarded_ranges=18 discarded_bytes=19 ssd_spilled_bytes=20 ssd_reread_bytes=21 ssd_spill_events=22 ssd_reread_events=23"
+        "residency: scope=cumulative hits=4 misses=5 hit_bytes=6 miss_bytes=7 bytes_read=10 fills=8 evictions=9 used_bytes=3 budget_bytes=1 window_bytes=2 ssd_hits=11 ssd_hit_bytes=12 demoted_ranges=13 demoted_bytes=14 promoted_ranges=15 promoted_bytes=16 ssd_used_bytes=17 discarded_ranges=18 discarded_bytes=19 ssd_spilled_bytes=20 ssd_reread_bytes=21 ssd_spill_events=22 ssd_reread_events=23 read_ahead_bytes=24"
     );
 }
