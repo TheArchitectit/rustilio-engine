@@ -360,7 +360,7 @@ It does not cover the full 10.47 GB pack, long context, sampling, other models o
 
 Changed: The Bienenelfe record now states Apache 2.0 and the end-user licence terms, and the engine installs as a versioned binary with a managed user service that refuses missing settings and uses the JSON context/KV configuration. On the laptop test cell the service ran the KV/context matrix: Q4_0 led decode and the longer prefill rows, sustained decode was about 26 tokens/s, prefill was 35–45 tokens/s, and a larger prefill chunk was measured and reverted. The window's checks ran at the recorded nvdriver identity: 969 Rust tests and 27 installer/tracker tests passed; the AIGGP suite stayed at its standing 24 OK, 7 FAIL, 1 NOT_RUN baseline, with the pre-existing secret-scan finding in product-loopback and no new red result. No device qualification or product speed claim is made.
 
-Verify: `python3 -B scripts/check-release.py --candidate v0.1.0-alpha.71` passes before the tag, and `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.71`; `openspec validate --all --strict` passes 64 of 64 and the installer, tracker and gate-wiring suites pass 27 tests with 119 subtests.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.71`; the pre-tag candidate check refused at the cadence limit (`count=5`), which the standing release policy closes by tagging this reviewed record. `openspec validate --all --strict` passes 64 of 64 and the installer, tracker and gate-wiring suites pass 27 tests with 119 subtests.
 
 ## Release history
 
