@@ -34,7 +34,7 @@
 | PT-0030 | SL-0029 | Repeated-L6 capture runner | accepted | integration-62 |  | 2026-12-31T00:37:45Z |  |
 | PT-0031 | SL-0030 | Tier plan enforcement | accepted | integration-62 |  | 2026-12-31T00:47:58Z |  |
 | PT-0032 | SL-0031 | Served prefill is measurable with counters and a reference arm | accepted | integration-62 |  | 2026-12-31T01:03:24Z |  |
-| PT-0033 | SL-0032 | A second graph runs the all-expert Bienenelfe layout on the device | in_review | integration-62 |  | 2026-12-31T05:21:14Z |  |
+| PT-0033 | SL-0032 | A second graph runs the all-expert Bienenelfe layout on the device | claimed | integration-62 |  | 2026-12-31T05:25:23Z |  |
 | PT-0034 | SL-0033 | A MiniCPM5 layer is read at the quantization type its tensors store | accepted | integration-62 |  | 2026-12-31T03:34:56Z |  |
 | PT-0035 | SL-0034 | Work is pushed before any check runs | accepted | integration-62 |  | 2026-12-31T04:04:50Z |  |
 
