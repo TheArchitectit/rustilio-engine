@@ -1,4 +1,4 @@
-# GPU acceptance battery — executed at four lane tips
+# GPU acceptance battery — executed at five lane revisions
 
 **Date:** 2026-12-31
 **Run class:** supervised fixture-parity device-lane check
