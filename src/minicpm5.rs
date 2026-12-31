@@ -93,16 +93,27 @@ impl<'a> PackedMoe<'a> {
         // in blocks across its layers: no single type describes the file. Read
         // each layer's type from its own tensor and refuse any other type by
         // name, before any tensor byte is read.
-        let either = |suffix: &str, shape: &[u64]| match index.tensors.get(&format!("blk.{layer}.{suffix}")) {
-            Some(t) if t.shape() == shape && (t.kind() == Kind::Q4K || t.kind() == Kind::Q6K) => Ok(t),
+        let either = |suffix: &str, shape: &[u64]| match index
+            .tensors
+            .get(&format!("blk.{layer}.{suffix}"))
+        {
+            Some(t) if t.shape() == shape && (t.kind() == Kind::Q4K || t.kind() == Kind::Q6K) => {
+                Ok(t)
+            }
             Some(t) => Err(bad(format_args!(
                 "invalid or missing blk.{layer}.{suffix}: {:?} {shape:?}, pinned Q4K or Q6K",
                 t.kind()
             ))),
             None => Err(bad(format_args!("invalid or missing blk.{layer}.{suffix}"))),
         };
-        let down = either("ffn_down_exps.weight", &[u64::from(inner), u64::from(hidden), u64::from(experts)])?;
-        let shared_down = either("ffn_down_shexp.weight", &[u64::from(inner), u64::from(hidden)])?;
+        let down = either(
+            "ffn_down_exps.weight",
+            &[u64::from(inner), u64::from(hidden), u64::from(experts)],
+        )?;
+        let shared_down = either(
+            "ffn_down_shexp.weight",
+            &[u64::from(inner), u64::from(hidden)],
+        )?;
         let (h, f, e) = (u64::from(hidden), u64::from(inner), u64::from(experts));
         Ok(Self {
             hidden,
