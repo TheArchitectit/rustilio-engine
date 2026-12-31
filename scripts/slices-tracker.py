@@ -11,11 +11,12 @@ Every cell is derived fresh from live inputs, never hand-edited:
   * openspec/slices/slice-scope.md       slice -> package + owned task ids
   * openspec/changes/<package>/tasks.md  task checkboxes
 
-It prints the tracking table plus the parallel view. "Claimable now" is exactly
+It prints the tracking table plus the route view. "Claimable now" is exactly
 the slice_ledger tool's `next` semantics: a slice is ready when its ledger state
-is `proposed`, every `depends_on` is `accepted`, and no `blocked_on` entry is
-open. Nothing is invented: when the board ref is absent the state falls back to
-the registry entry's declared `baseline.state` and the header says so.
+is `proposed` and no `blocked_on` entry is open. `depends_on` is route metadata,
+not a claim gate. Nothing is invented: when the board ref is absent the state
+falls back to the registry entry's declared `baseline.state` and the header
+says so.
 
 Read-only. No network beyond the configured git object store. Redirect stdout to
 openspec/slices/tracking.md.
@@ -225,8 +226,8 @@ def render(reg, order, states, req_map, scope, totals, source_note):
     lines.append("Columns: *requirements* is `bound/total` — bound = requirement ids")
     lines.append("this slice owns in `requirement-map.md`; total = requirement ids in its")
     lines.append("change package. *tasks* is `ticked/open` over the slice's owned task rows.")
-    lines.append("*blockers* are true dependency edges not yet accepted plus any open")
-    lines.append("decision (`blocked_on`).")
+    lines.append("*blockers* are explicit `blocked_on` holds; `depends_on` is route")
+    lines.append("metadata only and does not gate a claim.")
     lines.append("")
     lines.append("| Slice | Alias | State | Holder | Requirements | Tasks | Blockers | NEXT |")
     lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")

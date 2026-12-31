@@ -6,74 +6,87 @@ requirement map and the task boxes; regenerate instead of editing.
 
 **Rebuild note.** 2026-12-27: the registry dependency edges were re-derived to true consumed-artifact edges at the owner's direction. SL-0009 (P3.1a), SL-0011 (P3.2a) and SL-0015 (P5.1a) no longer carry the blanket all-P0 edge; see `dep_notes` in `registry.jsonl` and the plan revision note in the umbrella `sprint-plan.md`. GPU-only release readiness (SL-0018) also requires the measured P5.2 device path (SL-0017); CPU fixtures cannot satisfy this dependency.
 
-**Claim state source.** live claim ref `refs/claims/ledger:BOARD.md` (fetched explicitly); missing rows fall back to the registry baseline state, and a missing ref is the declared baseline, not a live claim.
+**Claim state source.** live ledger `refs/claims/ledger:BOARD.md`; missing rows fall back to the registry baseline state.
 
 Columns: *requirements* is `bound/total` — bound = requirement ids
 this slice owns in `requirement-map.md`; total = requirement ids in its
 change package. *tasks* is `ticked/open` over the slice's owned task rows.
-*blockers* are true dependency edges not yet accepted plus any open
-decision (`blocked_on`).
+*blockers* are explicit `blocked_on` holds; `depends_on` is route
+metadata only and does not gate a claim.
 
 | Slice | Alias | State | Holder | Requirements | Tasks | Blockers | NEXT |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SL-0001 | P0.1a | accepted | — | 3/15 | 2/0 | — | accepted — no action; evidence stands |
-| SL-0002 | P0.1b | accepted | claude-day-2026-12-27 | 3/15 | 0/2 | — | accepted — no action; evidence stands |
-| SL-0003 | P0.2a | accepted | — | 6/15 | 2/0 | — | accepted — no action; evidence stands |
-| SL-0004 | P0.2b | accepted | writer-p02b-2026-12-27 | 3/15 | 0/3 | — | accepted — no action; evidence stands |
-| SL-0005 | P1.1 | accepted | writer-p11-2026-12-28 | 4/8 | 0/7 | — | accepted — no action; evidence stands |
-| SL-0006 | P1.2 | proposed | — | 4/8 | 0/6 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
-| SL-0007 | P2.1 | proposed | — | 4/8 | 0/12 | SL-0006 | waiting on SL-0006 |
-| SL-0008 | P2.2 | proposed | — | 4/8 | 0/11 | SL-0006, SL-0007 | waiting on SL-0006, SL-0007 |
-| SL-0009 | P3.1a | accepted | writer-p31a-2026-12-27 | 5/13 | 0/4 | — | accepted — no action; evidence stands |
-| SL-0010 | P3.1b | proposed | — | 3/13 | 0/3 | SL-0006 | waiting on SL-0006 |
-| SL-0011 | P3.2a | accepted | writer-p32a-2026-12-27 | 3/13 | 0/6 | — | accepted — no action; evidence stands |
-| SL-0012 | P3.2b | proposed | — | 2/13 | 0/2 | SL-0006, SL-0013 | waiting on SL-0006, SL-0013 |
-| SL-0013 | P4.1 | proposed | — | 3/12 | 0/10 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
-| SL-0014 | P4.2 | proposed | — | 9/12 | 0/14 | SL-0006, SL-0013 | waiting on SL-0006, SL-0013 |
-| SL-0015 | P5.1a | proposed | — | 8/17 | 0/5 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
-| SL-0016 | P5.1b | proposed | — | 5/17 | 0/6 | SL-0015, SL-0006, SL-0013 | waiting on SL-0015, SL-0006, SL-0013 |
-| SL-0017 | P5.2 | proposed | — | 4/17 | 0/9 | SL-0016, SL-0006, SL-0013, SL-0014 | waiting on SL-0016, SL-0006, SL-0013, SL-0014 |
-| SL-0018 | P6.1 | proposed | — | 4/7 | 0/8 | SL-0006, SL-0007, SL-0008, SL-0010, SL-0012, SL-0013, SL-0014, SL-0017 | waiting on SL-0006, SL-0007, SL-0008, SL-0010, SL-0012, SL-0013, SL-0014, SL-0017 |
-| SL-0019 | P6.2a | proposed | — | 2/7 | 0/4 | SL-0018 | waiting on SL-0018 |
-| SL-0020 | P6.2b | proposed | — | 1/7 | 0/5 | SL-0019 | waiting on SL-0019 |
+| SL-0001 | P0.1a | accepted | — | 3/23 | 2/0 | — | accepted — no action; evidence stands |
+| SL-0002 | P0.1b | accepted | — | 3/23 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0003 | P0.2a | accepted | — | 6/23 | 2/0 | — | accepted — no action; evidence stands |
+| SL-0004 | P0.2b | accepted | — | 3/23 | 0/3 | — | accepted — no action; evidence stands |
+| SL-0005 | P1.1 | accepted | — | 4/9 | 7/0 | — | accepted — no action; evidence stands |
+| SL-0006 | P1.2 | accepted | — | 4/9 | 3/3 | — | accepted — no action; evidence stands |
+| SL-0007 | P2.1 | accepted | — | 4/8 | 0/12 | — | accepted — no action; evidence stands |
+| SL-0008 | P2.2 | accepted | — | 4/8 | 0/18 | — | accepted — no action; evidence stands |
+| SL-0009 | P3.1a | accepted | — | 5/13 | 0/4 | — | accepted — no action; evidence stands |
+| SL-0010 | P3.1b | accepted | — | 3/13 | 0/3 | — | accepted — no action; evidence stands |
+| SL-0011 | P3.2a | accepted | — | 3/13 | 0/6 | — | accepted — no action; evidence stands |
+| SL-0012 | P3.2b | accepted | — | 2/13 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0013 | P4.1 | accepted | — | 3/13 | 0/10 | — | accepted — no action; evidence stands |
+| SL-0014 | P4.2 | accepted | — | 9/13 | 0/14 | — | accepted — no action; evidence stands |
+| SL-0015 | P5.1a | accepted | — | 8/21 | 0/5 | — | accepted — no action; evidence stands |
+| SL-0016 | P5.1b | accepted | — | 5/21 | 0/6 | — | accepted — no action; evidence stands |
+| SL-0017 | P5.2 | proposed | — | 4/21 | 0/9 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
+| SL-0018 | P6.1 | proposed | — | 4/8 | 0/8 | SL-0017 | waiting on SL-0017 |
+| SL-0019 | P6.2a | proposed | — | 2/8 | 0/4 | SL-0018 | waiting on SL-0018 |
+| SL-0020 | P6.2b | proposed | — | 1/8 | 0/5 | SL-0019 | waiting on SL-0019 |
+| SL-0021 | P6.3 | accepted | — | 2/4 | 0/0 (5 unmapped) | — | accepted — no action; evidence stands |
+| SL-0022 | P6.4 | accepted | — | 1/3 | 0/0 (5 unmapped) | — | accepted — no action; evidence stands |
+| SL-0023 | P6.5 | accepted | — | 1/4 | 0/0 (5 unmapped) | — | accepted — no action; evidence stands |
+| SL-0024 | P6.6 | accepted | — | 2/3 | 0/0 (6 unmapped) | — | accepted — no action; evidence stands |
+| SL-0025 | P5.2b | accepted | — | 1/21 | 0/3 (2 unmapped) | — | accepted — no action; evidence stands |
+| SL-0026 | P5.2c | accepted | — | 1/21 | 0/3 | — | accepted — no action; evidence stands |
+| SL-0027 | P0.3c | accepted | — | 1/1 | 0/3 | — | accepted — no action; evidence stands |
+| SL-0028 | P0.4a | accepted | — | 1/23 | 0/3 | — | accepted — no action; evidence stands |
+| SL-0029 | P0.4b | accepted | — | 1/23 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0030 | P4.3 | accepted | — | 1/13 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0031 | P5.2d | accepted | — | 1/21 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0032 | P5.3 | accepted | — | 1/21 | 0/5 | — | accepted — no action; evidence stands |
+| SL-0033 | P6.6 | accepted | — | 1/4 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0034 | P0.5 | accepted | — | 1/23 | 0/3 | — | accepted — no action; evidence stands |
+| SL-0035 | P0.6 | accepted | — | 1/23 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0036 | P0.7 | accepted | — | 1/23 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0037 | P0.8 | accepted | — | 1/23 | 0/1 | — | accepted — no action; evidence stands |
+| SL-0038 | P6.2e | accepted | — | 1/8 | 0/3 | — | accepted — no action; evidence stands |
+| SL-0039 | P1.3 | accepted | — | 1/9 | 0/5 | — | accepted — no action; evidence stands |
+| SL-0040 | P0.9 | accepted | — | 1/23 | 0/2 | — | accepted — no action; evidence stands |
+| SL-0041 | P0.10 | proposed | — | 1/23 | 0/2 | — | parent ready — check `python3 -B scripts/collaboration.py next` for PT availability |
 
 ## Parallel view — parent dependencies clear
 
-4 parent slice(s) have no unmet parent dependencies: **SL-0006(P1.2), SL-0013(P4.1), SL-0015(P5.1a), SL-0016(P5.1b)**.
+2 parent slice(s) have no unmet parent dependencies: **SL-0017(P5.2), SL-0041(P0.10)**.
 
 This snapshot does not include partition claims. Consult the live ledger before checkout:
 
-- **SL-0006(P1.2)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
-- **SL-0013(P4.1)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
+- **SL-0017(P5.2)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
+- **SL-0041(P0.10)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
 
 ## Blocked and on what
 
-- **SL-0007(P2.1)** waits on SL-0006(P1.2) — immutable prepared graph and request-owned state (P1.2); carries P1.1 artifact identity transitively
-- **SL-0008(P2.2)** waits on SL-0006(P1.2) — graph state and session contract (P1.2); SL-0007(P2.1) — pack-scoped text/tool contract and limits manifest (P2.1)
-- **SL-0010(P3.1b)** waits on SL-0006(P1.2) — real graph state the cells are measured on (P1.2)
-- **SL-0012(P3.2b)** waits on SL-0006(P1.2) — graph state and session contract (P1.2); SL-0013(P4.1) — a P4.1 allocation and packed-operator ranges (carries P1.1 stable identity transitively)
-- **SL-0014(P4.2)** waits on SL-0006(P1.2) — graph state and admission contract (P1.2); SL-0013(P4.1) — audited packed-operator allocation and ranges (P4.1)
-- **SL-0015(P5.1a)** — parent ready — check `python3 -B scripts/collaboration.py next` for PT availability
-- **SL-0016(P5.1b)** waits on SL-0015(P5.1a) — current same-cell P5.1a PASS (no NOT_RUN shortcut); SL-0006(P1.2) — P1.2 CPU reference tokens/logits for the calibration graph; SL-0013(P4.1) — P4.1 packed operators and the calibration backend
-- **SL-0017(P5.2)** waits on SL-0016(P5.1b) — P5.1b device-parity PASS; SL-0006(P1.2) — P1.2 CPU parity reference; SL-0013(P4.1) — P4.1 packed operators; SL-0014(P4.2) — P4.2 residency plan
-- **SL-0018(P6.1)** waits on SL-0006(P1.2) — P1.2 graph state and CPU oracle; SL-0007(P2.1) — P2.1 text contract; SL-0008(P2.2) — P2.2 request lifecycle; SL-0010(P3.1b) — P3.1b measured cells; SL-0012(P3.2b) — P3.2b counters; SL-0013(P4.1) — P4.1 packed operators; SL-0014(P4.2) — P4.2 residency policy; SL-0017(P5.2) — P5.2 measured accelerated inference and the same-cell primary qualification; mandatory before P6.1 because product inference is GPU-only on open GGUF (D-LI-06 resolved for the GPU requirement); carries SL-0016 and SL-0015 transitively
+- **SL-0018(P6.1)** waits on SL-0017(P5.2) — P5.2 measured accelerated inference and the same-cell primary qualification; mandatory before P6.1 because product inference is GPU-only on open GGUF (D-LI-06 resolved for the GPU requirement); carries SL-0016 and SL-0015 transitively
 - **SL-0019(P6.2a)** waits on SL-0018(P6.1) — P6.1 release candidate and measured core evidence
 - **SL-0020(P6.2b)** waits on SL-0019(P6.2a) — P6.2a second-graph release-envelope qualification
 
 ## Dependency lane projection (registry-only, not a claim state)
 
-If every earlier dependency were accepted, the batches below could be
-claimed in parallel. It is derived from `depends_on` alone, so it shows the
-available width even while a live claim holds a slice; an item marked
-*also gated* still needs its open decision first.
+Route order from `depends_on`. This is not a claim gate: every proposed
+partition is claimable unless it has an explicit `blocked_on` hold, so the
+batches below show route order only; an item marked *also gated* still needs
+its open decision first.
 
-- **Batch 0** — SL-0001(P0.1a)
-- **Batch 1** — SL-0002(P0.1b), SL-0003(P0.2a)
-- **Batch 2** — SL-0004(P0.2b), SL-0009(P3.1a), SL-0011(P3.2a), SL-0015(P5.1a)
+- **Batch 0** — SL-0001(P0.1a), SL-0021(P6.3), SL-0022(P6.4), SL-0027(P0.3c), SL-0028(P0.4a), SL-0029(P0.4b), SL-0030(P4.3), SL-0031(P5.2d), SL-0034(P0.5), SL-0038(P6.2e), SL-0040(P0.9), SL-0041(P0.10)
+- **Batch 1** — SL-0002(P0.1b), SL-0003(P0.2a), SL-0035(P0.6)
+- **Batch 2** — SL-0004(P0.2b), SL-0009(P3.1a), SL-0011(P3.2a), SL-0015(P5.1a), SL-0036(P0.7), SL-0037(P0.8)
 - **Batch 3** — SL-0005(P1.1)
 - **Batch 4** — SL-0006(P1.2), SL-0013(P4.1)
-- **Batch 5** — SL-0007(P2.1), SL-0010(P3.1b), SL-0012(P3.2b), SL-0014(P4.2), SL-0016(P5.1b)
-- **Batch 6** — SL-0008(P2.2), SL-0017(P5.2)
-- **Batch 7** — SL-0018(P6.1)
+- **Batch 5** — SL-0007(P2.1), SL-0010(P3.1b), SL-0012(P3.2b), SL-0014(P4.2), SL-0016(P5.1b), SL-0023(P6.5), SL-0025(P5.2b), SL-0039(P1.3)
+- **Batch 6** — SL-0008(P2.2), SL-0017(P5.2), SL-0026(P5.2c), SL-0032(P5.3), SL-0033(P6.6)
+- **Batch 7** — SL-0018(P6.1), SL-0024(P6.6)
 - **Batch 8** — SL-0019(P6.2a)
 - **Batch 9** — SL-0020(P6.2b)
