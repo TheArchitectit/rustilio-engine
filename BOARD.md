@@ -46,6 +46,6 @@
 | SL-0042 | P5.2e | accepted |  |  |  |  |
 | SL-0043 | P6.2f | accepted |  |  |  |  |
 | SL-0044 | P4.4 | accepted |  |  |  |  |
-| SL-0045 | P4.5 | proposed |  |  |  |  |
+| SL-0045 | P4.5 | accepted |  |  |  |  |
 | SL-0046 | P4.6 | accepted |  |  |  |  |
 | SL-0047 | P4.7 | accepted |  |  |  |  |
