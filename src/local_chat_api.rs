@@ -1,4 +1,4 @@
-// spec: qwen36-local-chat-api-01, qwen36-local-chat-api-02, qwen36-local-chat-api-04, qwen36-local-chat-stream-01, qwen36-standard-sdk-interop-01
+// spec: qwen36-local-chat-api-01, qwen36-local-chat-api-02, qwen36-local-chat-api-04, qwen36-local-chat-stream-01, qwen36-standard-sdk-interop-01, product-efficiency-17
 //! Loopback-only, answer-only chat with a listener-local request budget.
 use crate::{
     Error, PreparedModel, Stop, Token,
@@ -27,7 +27,7 @@ mod models;
 #[cfg(feature = "cuda")]
 mod qwen35;
 mod serve;
-mod served;
+pub mod served;
 pub use lifecycle::{Lifecycle, Phase, Terminal};
 pub use minicpm5::{MINICPM5_MODEL_ID, MiniCpm5Answer, serve_verified_minicpm5};
 #[cfg(feature = "cuda")]
@@ -210,7 +210,11 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: output.generation.tokens.len(),
             stop: output.generation.stop,
-            facts: served::request_facts(&self.model.residency_stats(), &before, "-"),
+            facts: served::request_facts(
+                &self.model.residency_stats(),
+                &before,
+                &served::request_id(),
+            ),
         })
     }
 
@@ -237,7 +241,11 @@ where
             prompt_tokens: prompt.ids.len(),
             completion_tokens: generation.tokens.len(),
             stop: generation.stop,
-            facts: served::request_facts(&self.model.residency_stats(), &before, "-"),
+            facts: served::request_facts(
+                &self.model.residency_stats(),
+                &before,
+                &served::request_id(),
+            ),
         })
     }
 }
@@ -646,6 +654,9 @@ impl LoopbackChat {
         };
         let (stamp, clock) = self.identity();
         let id = format!("chatcmpl-{stamp}");
+        // One id per admitted request, taken before the backend runs: the two
+        // cache rows it prints and this request's served row all carry it.
+        let _request = served::scope(&id);
         let include_usage = input.stream_options.is_some_and(|o| o.include_usage);
         life.admitted();
         life.running();
