@@ -348,11 +348,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.65
+## Latest alpha: v0.1.0-alpha.66
 
-Changed: Register the Bienenelfe layout and the MiniCPM5 per-layer type partitions, and fix the MiniCPM5 adapter on the pinned publisher file. The adapter now reads each routed-expert down-projection at the quantization type its tensor declares (Q4_K or Q6_K) and refuses any other type by name before any tensor byte is read; the previous pin demanded Q6_K on every layer and refused the file at its first Q4_K layer. On the real file the full 28-layer graph now binds through every layer, generates a deterministic greedy stream and matches its reference on the CPU path. Strict validation stays at 64 passed, 0 failed. No device, speed, fit or quality claim is made; the Bienenelfe model is research-only and never ships.
+Changed: A check run now requires its work to be pushed first. scripts/check-pushed.py refuses to start a check sequence when the checkout has local changes, when a branch is ahead of its remote, or when the checked-out commit is on no remote branch; scripts/check-before-run.sh is the one command to run before any check sequence; scripts/check-local.sh and the gates workflow run the gate first. CONTRIBUTING.md states the work order: commit and push, record NOT_RUN for each pending check, run the checks on the pushed commit, then commit and push the measured result. A result measured on local-only work is not evidence. The gate is tested against a private bare remote for its four refusals and its pass. No device, speed, fit or quality claim is made.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.65`; the same check at the commit before this record refused with `cadence overrun: count=7 since v0.1.0-alpha.64 reached limit=5; create v0.1.0-alpha.65 now, without rewriting history`.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.66`; the same check at the commit before this record refused with `cadence overrun: count=5 since v0.1.0-alpha.65 reached limit=5; create v0.1.0-alpha.66 now, without rewriting history`.
 ## Release history
 
 Only the latest release record stays in this README. Older records live in the `README.md` at each immutable alpha tag; browse them on the [tags list](https://github.com/TheArchitectit/rustilio-engine/tags).
