@@ -13,7 +13,10 @@ authorizes device, model or driver work.
 
 ## Measured checks
 
-`tests/test_collaborative_slices_protocol.py` passes 25 tests, including:
+At `061823bf9298fdd417666ad9dc824b1fe0f2abdf`,
+`python3 -B -m pytest -p no:cacheprovider -q tests/test_collaborative_slices_protocol.py tests/test_slices_tracker.py tests/test_gate_wiring.py`
+passes 45 tests with 121 subtests. The protocol suite alone passes 25 tests,
+including:
 
 - a fresh claim cannot be released by another agent;
 - a lead override releases a fresh claim and records `override: true`, the
@@ -22,7 +25,10 @@ authorizes device, model or driver work.
   without an override.
 
 The same policy is applied to the AIGGP framework source, where these tools
-originated.
+originated: upstream PR
+[TheArchitectit/AIGGP-Agentic-Framework#82](https://github.com/TheArchitectit/AIGGP-Agentic-Framework/pull/82)
+carries the matching change and its protocol/setup suites pass 45 tests with
+2 subtests.
 
 ## The PT-0016 override
 
