@@ -16,7 +16,7 @@ Artefacts:
 | `t0028/drift.py` | the row-drift reader the W-5 delta below is measured with |
 
 `git apply --check` and `git apply` both exit 0 against a fresh copy of
-`9810278`, and the applied tree is byte-identical to the tree every check in §6
+`98102789aa6a020f0b871ad42c8e3c6f9e3625fa`, and the applied tree is byte-identical to the tree every check in §6
 ran on (`diff -r`, clean) **[measured]**. A final `git apply --check` at the
 landing head is still required, because the head will have moved (§5.2).
 
@@ -125,7 +125,7 @@ fn declared(value: Option<u64>) -> String {
 
 **The line this changes** — before, at the pinned artifact **[inspected:
 `docs/qa/2026-12-29-laptop-endpoint-generation.md:121`; format:
-`src/residency/mod.rs:145` at `9810278`]**:
+`src/residency/mod.rs:145` at `98102789aa6a020f0b871ad42c8e3c6f9e3625fa`]**:
 
 ```
 placement-plan: gpu_bytes=0 ram_cache_budget_bytes=3682886860 ssd_backing_bytes=0 artifact_bytes=1595361536 window_bytes=4194304 reject_threshold_bytes=3682886860
@@ -147,7 +147,7 @@ wrong to say it did not (§1.4). It is the sum of the three tier budgets
 
 ### 1.4 The two prerequisite fixes the residency record names
 
-`docs/research/residency-enforcement-status.md` (`b0a3403`) records the plan API
+`docs/research/residency-enforcement-status.md` (cited by the earlier record as `b0a3403`; that short reference does not resolve in this repository's history and the document is not at that path at this revision, so it is not resolvable provenance) records the plan API
 as declared-not-enforced and names two semantic defects to fix before any caller
 is added. Both land in the same stack as this patch, one commit each, each with
 its own test:
@@ -292,7 +292,7 @@ re-derive both numbers from a table built in the test (§4.1).
 
 ### 3.1 The behaviour the fix changes, quoted
 
-At `9810278`, `src/residency/route.rs:693-709` **[inspected]**:
+At `98102789aa6a020f0b871ad42c8e3c6f9e3625fa`, `src/residency/route.rs:693-709` **[inspected]**:
 
 ```rust
         for tier in [Tier::Gpu, Tier::Ram, Tier::Ssd] {
@@ -401,7 +401,7 @@ contain a dash. Neither state can regress into the other.
   1-byte GPU placement against budget 0.
 
 The shared `plan()` helper in that file carried `gpu_bytes: 0` **[inspected:
-`tests/residency_route.rs:28-37` at `9810278`]**, so **every** route test ran the
+`tests/residency_route.rs:28-37` at `98102789aa6a020f0b871ad42c8e3c6f9e3625fa`]**, so **every** route test ran the
 zero-GPU-budget arm. It now declares the pinned set; the two new tests are the
 first this file has ever run on a nonzero device budget.
 
@@ -439,7 +439,7 @@ lives, which is this repository's own split (`tests/residency_route.rs`,
 
 1. **A test asserting the plan is *known and nonzero* when the product path claims
    device residency.** One line — `assert!(plan.gpu_bytes.unwrap() > 0)` on the
-   path whose head is bound resident — fails on `9810278` by construction. The
+   path whose head is bound resident — fails on `98102789aa6a020f0b871ad42c8e3c6f9e3625fa` by construction. The
    test that existed asserted the opposite, which is why a green suite was
    compatible with a 1.44 GiB lie.
 2. **A route test with a nonzero GPU budget.** `admit`'s GPU arm was only ever
@@ -469,21 +469,21 @@ Both bound subject files change: `src/residency/mod.rs` and
 
 Measured with `t0028/drift.py` on the ledger as it stood at the cut, base and
 patched **[measured]**. Those two rows are the cut's own numbers and they are
-**superseded**: they were taken before the ledger was rebuilt at `5eb31e0`, and
+**superseded**: they were taken before the ledger was rebuilt at `5eb31e0940f0389bc56a98eac845ecd8a2fc951b`, and
 the base they compare against was already drifting, so neither absolute number is
 reachable at the landing head. Corrected below (§5.1.1).
 
 | state | drifted rows | proof failures | new rows |
 | --- | --- | --- | --- |
-| base `9810278` (cut; superseded) | **25** | 145 | — |
+| base `98102789aa6a020f0b871ad42c8e3c6f9e3625fa` (cut; superseded) | **25** | 145 | — |
 | base + this patch (cut; superseded) | **34** | 154 | +9 claimed, 18 measured |
 
 The nine rows named here are the part of the count that is still right:
 `src/residency/mod.rs` is one file with nine requirement markers on it, so editing
 it re-drifts **product-efficiency-04 through -12**. What the cut got wrong is the
 exclusion beside it: `product-core-06/07`, `drv-sel-*` and `nvrtc-sel-01..04`
-"were already drifted at base and add nothing" was true at `9810278` only; after
-`5eb31e0` rebuilt the ledger they were clean before the patch and the patch
+"were already drifted at base and add nothing" was true at `98102789aa6a020f0b871ad42c8e3c6f9e3625fa` only; after
+`5eb31e0940f0389bc56a98eac845ecd8a2fc951b` rebuilt the ledger they were clean before the patch and the patch
 re-drifts them, so they are new rows and the delta is **18, not 9**.
 
 #### 5.1.1 The measured delta, re-derived at the landing head
@@ -493,11 +493,11 @@ Re-derived per commit with the pinned proof gate (`--check`, same ledger, no
 
 | tree | hash-drift | proof failures | drift added here |
 | --- | ---: | ---: | ---: |
-| landing base `27f3548` | **3** | **118** | — |
+| landing base `27f354827527ca142745040ea62ea8688a3e2c60` | **3** | **118** | — |
 | after the W-3 dialect split | **15** | 130 | +12 |
 | after this patch | **32** | **146** | **+17** |
 
-The landing base differs from the review head (`391d8b96`, 0/115) by three rows
+The landing base differs from the review head (`391d8b9694e91c0714e122f722b7d91afe5421e9`, 0/115) by three rows
 that the PT-0027 landing re-drifted: `product-accelerator-18`,
 `product-core-06` and `product-core-07`. So of the review head's 18 new rows,
 `product-core-07` was already drifted at this base and 17 are new here:
@@ -527,7 +527,7 @@ single build.
 
 | step | where the next window stands |
 | --- | --- |
-| 1 | `0020` §0/§4: at `9810278` the alpha.56 window is already an overrun (`count=8 limit=5`); the next commit is the `v0.1.0-alpha.57` recovery commit (`0015b`), tagged in the same push |
+| 1 | `0020` §0/§4: at `98102789aa6a020f0b871ad42c8e3c6f9e3625fa` the alpha.56 window is already an overrun (`count=8 limit=5`); the next commit is the `v0.1.0-alpha.57` recovery commit (`0015b`), tagged in the same push |
 | 2 | `0003` §1 items 2-4: the `0008`+`0009` records, **W-6**, **W-3**; then the `v0.1.0-alpha.58` cut |
 | 3 | `0003` §1 item 6: **W-1**; then the `v0.1.0-alpha.59` cut |
 | 4 | `0003` §1 item 7: **W-4** (the `qwen38_*` rename — it *moves* `packed_decoder.rs` and edits `qwen35.rs`); then the `v0.1.0-alpha.60` cut |
@@ -558,11 +558,11 @@ implementation audit, the proof check and review.
 
 ## 6. Validation, in a scratch tree with its own `CARGO_TARGET_DIR`
 
-Tree: `t0028/patched`, a copy of `9810278` with the patch applied (`git apply`
+Tree: `t0028/patched`, a copy of `98102789aa6a020f0b871ad42c8e3c6f9e3625fa` with the patch applied (`git apply`
 exit 0 in `t0028/apply-base`; the applied tree is byte-identical to the validated
 one, `diff -r` clean). The engine checkout was never written.
 
-| check | command | base `9810278` | patched |
+| check | command | base `98102789aa6a020f0b871ad42c8e3c6f9e3625fa` | patched |
 | --- | --- | --- | --- |
 | fmt | `cargo fmt --all -- --check` | exit 0 | **exit 0** |
 | check | `cargo check --locked --all-targets --all-features` | exit 0 | **exit 0** |
