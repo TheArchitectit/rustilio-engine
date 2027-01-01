@@ -194,9 +194,31 @@ above are the only device-side work and they executed nothing.
 
   Both are carried as F-MW-07. Neither was made green here, and no tolerance,
   requirement or checksum was rewritten to turn a row green.
+- Run `53095480079` at tree `f425c897` (this record): **rc=1** at the suite's
+  `work-branches` step, which reports
+  `work/2027-01-01-topology-redaction 43694d9d…: landed in origin/main and still
+  open` — another session's branch, not this one; the step stops the job, so the
+  Rust gates did not re-execute in that run and the green Rust result above
+  stands at the last tree they ran on [measured].
 
 No local `cargo` command was run for this record: the CPU lane owns the Rust
 gate and this cell is loud.
+
+## nvdriver provenance for this record
+
+The gate was checked at session start, at every evidence write and at handoff,
+synchronously, against this session's own clean full clone [measured]:
+
+```text
+start     PASS nvdriver master 3f4ed98817dfbff3c514f16257db170eb688b54f up to date
+handoff   PASS nvdriver master 8a8631c8948a0fbb7c23dbbf2358f67bcdf248f1 advanced from 3f4ed98817dfbff3c514f16257db170eb688b54f
+verify    PASS nvdriver master 8a8631c8948a0fbb7c23dbbf2358f67bcdf248f1 matches expected 8a8631c8948a0fbb7c23dbbf2358f67bcdf248f1
+```
+
+The tip advanced while this session worked. This record derives no claim from
+nvdriver: it executes no driver work, installs, loads and resets nothing, and the
+cell's own identity line is not part of it. The identity is recorded because the
+gate requires it at the SHA it names, not because anything here depends on it.
 
 ## What this record does and does not establish
 
