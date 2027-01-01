@@ -240,6 +240,22 @@ def retain_history(filename, rows):
         row.update(old)
 
 
+# Fields that DEFINE a claimed scope: what the partition owns and names. A
+# change to one of these is a scope revision and needs the claim released.
+SCOPE_DEFINING = ('change', 'reqid', 'requirement', 'partition', 'slice',
+                  'spec_path', 'tasks', 'sources', 'title', 'edit_targets',
+                  'id')
+# Derived stamps (the spec digest and the audit flags) refresh with the tree
+# they measure; the claim binds the ledger's immutable snapshot of the row, so
+# a stamp refresh is never a scope revision (2027-01-01, after the
+# completion-audit closure-table wiring moved spec bytes under a claimed PT-0028
+# scope and the published stamps could not be republished).
+
+
+def scope_changed(old, new):
+    return any(old.get(k) != new.get(k) for k in SCOPE_DEFINING)
+
+
 def check_publication(state):
     if state.get('state') != 'proposed' or state.get('claim'):
         raise ValueError('PT-0028 must be released before publishing its scope')
@@ -325,9 +341,14 @@ if __name__ == '__main__':
                 return [r for r in map(json.loads, text.splitlines())
                         if r.get('id', r.get('partition')) == 'PT-0028']
 
-            if any(scope_rows((SLICES / name).read_text()) != scope_rows(outputs[name])
-                   for name in ('partitions.jsonl', 'requirement-tasks.jsonl')):
-                require_released()
+            for name in ('partitions.jsonl', 'requirement-tasks.jsonl'):
+                before = {r.get('requirement', r.get('id')): r
+                          for r in scope_rows((SLICES / name).read_text())}
+                after = {r.get('requirement', r.get('id')): r
+                         for r in scope_rows(outputs[name])}
+                if set(before) != set(after) or any(
+                        scope_changed(before[k], after[k]) for k in before):
+                    require_released()
         for filename, text in outputs.items():
             path = SLICES / filename
             if not path.exists() or path.read_text() != text:

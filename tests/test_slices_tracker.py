@@ -194,6 +194,22 @@ class PartitionScopes(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unknown task'):
             self.module['correction_targets'](dict(part, tasks=[]))
 
+    def test_stamp_refresh_is_not_a_scope_revision(self):
+        changed = self.module['scope_changed']
+        row = {'requirement': 'validator-conformance-corrections:validator-conformance-corrections-01',
+               'partition': 'PT-0028', 'tasks': ['TK-0132'],
+               'spec_sha256': 'a' * 64, 'binding': False}
+        # A derived-stamp refresh (spec digest, audit flags) is not a scope
+        # revision: the claim binds the ledger's immutable snapshot.
+        for field, value in (('spec_sha256', 'b' * 64), ('binding', True),
+                             ('binding_complete', True), ('resolved', 'x')):
+            self.assertFalse(changed(row, dict(row, **{field: value})), field)
+        # Ownership fields are the scope itself; any change there is a revision.
+        for field, value in (('tasks', []), ('requirement', 'other:req-01'),
+                             ('spec_path', 'other/spec.md'), ('sources', {}),
+                             ('title', 'different title')):
+            self.assertTrue(changed(row, dict(row, **{field: value})), field)
+
     def test_missing_input_never_becomes_a_new_digest(self):
         with patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess([], 128)):
             with self.assertRaises(self.module['MissingInput']):
