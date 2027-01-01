@@ -19,8 +19,8 @@ task, and does not authorize a download, a run or a release.
   publisher figures only.
 - **Licenses are binding.** Each row's license note is part of the entry. A
   restriction is not a footnote.
-- **Small models first, then cumulative support.** The active first path is the
-  staged Qwen3.8 2B Q6_K. New models are supported one at a time after the
+- **MiniCPM5 first for development.** The staged Qwen3.8 2B Q6_K remains the
+  serving baseline, not the next adapter. New models are supported one at a time after the
   engine works, each with its own graph, adapter and gate; the owned portfolio
   and this register together are the forward queue, not permission to start
   several graphs at once.

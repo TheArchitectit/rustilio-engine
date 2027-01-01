@@ -95,7 +95,7 @@ RUSTILIO is **alpha**. It is an engine under construction, not yet a general mod
 | **CUDA kernels** | Test fixtures match the CPU reference, including on a 4 GiB RTX 3050 Ti laptop GPU ([record](docs/qa/2026-12-27-ga107m-early-cell.md)). The Q6_K x Q8_K kernel runs in the serving path with a coalesced packed layout, and Q4_0 attention is decoded inside the dot. One deeper rewrite of attention lost more parallelism than it saved and was reverted on the measurement. |
 | **Local chat APIs** | OpenAI-style and Anthropic-style loopback endpoints for pinned Qwen3.6 ranges, exercised with official SDKs on the CPU test path ([SDK gate](docs/qwen36-local-sdk.md), [Messages](docs/qwen36-local-anthropic.md)). The server also lists its bound model at `GET /v1/models`, records one outcome per request and handles one request at a time. An authenticated non-loopback mode exists in the library, but no command turns it on yet. |
 | **Text generation** | One-shot and streamed generation from a file-backed model pack on the CPU test path. |
-| **Model checks** | SmolLM2 135M matched token by token against an independent FP32 reference. Selected Inkling-2-Mini cases match [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38). One MiniCPM5-15B-A2.5B layer's routed-expert transform matches the independent oracle on the CPU reference backend, and its full 28-block graph now emits a pinned 8-token greedy stream there, ungated against an independent graph ([record](openspec/changes/minicpm5-packed-moe/evidence/pt0024-cpu-graph-measured-2027-01-01.md)); the device run against the same oracle is NOT_RUN ([record](openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md)). |
+| **Model checks** | SmolLM2 135M matched token by token against an independent FP32 reference. Selected Inkling-2-Mini cases match [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38). One MiniCPM5-15B-A2.5B layer's routed-expert transform matches the independent oracle on the CPU reference backend, and its full 28-block graph now emits a pinned 8-token greedy stream there, ungated against an independent graph ([record](openspec/changes/minicpm5-packed-moe/evidence/pt0024-cpu-graph-measured-2027-01-01.md)); the same six cases have since run on one device cell, both weight paths inside their declared classes, on a display-active shared workstation that feeds no qualification ([record](openspec/changes/minicpm5-packed-moe/evidence/pt0050-device-kind.md)). |
 | **GPU / RAM / SSD placement** | First tier exists: a bounded RAM read cache in front of the file-backed Qwen3.8 weights, with the placement plan printed before the backend is allocated, cumulative hit/miss/bytes-read counters after each request and a declared (not yet enforced) reject threshold. Tiering, row-gather, occupancy and spill code has accepted slices, but the serving path uses only the RAM cache; there is no SSD tier in it. |
 
 2026-12-30: the batched-prefill parity contract (`product-accelerator-18`) ran on
@@ -278,6 +278,19 @@ in 1.5 s; the full 28-block graph then ran the pinned prompt
 device legs are NOT_RUN. Evidence:
 [record](openspec/changes/minicpm5-packed-moe/evidence/pt0024-cpu-graph-measured-2027-01-01.md)
 and the two records beside it. No speed, fit or quality claim.
+
+2027-01-01: the CUDA backend now declares its own kind. `impl Backend for Cuda`
+inherited the trait default `Host`, so every row that says where a projection ran
+called device work host work while the MiniCPM5 device test printed the row from
+a double that answered `Device` by construction. With the kind declared, the
+first real device numbers for MiniCPM5 were measured on one visible card of a
+display-active shared workstation, six cases across both weight paths: the
+decoded path's worst routed output is 2.32e-6 against 1e-3 atol with identical
+expert selection at every case, and the packed path's worst peak fraction is
+2.30e-2 against the declared 3.4e-2 class. Both operator rows read
+`projection=device`. The workstation is not the sanctioned cell: the row feeds no
+P5 qualification and makes no speed, fit or memory claim. Evidence:
+[record](openspec/changes/minicpm5-packed-moe/evidence/pt0050-device-kind.md).
 
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 

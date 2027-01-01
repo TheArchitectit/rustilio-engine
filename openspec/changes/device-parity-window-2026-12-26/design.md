@@ -1,5 +1,7 @@
 # Design: supervised device lane, ownership ruling, bench surface
 
+> Historical design. The guest executor below was superseded by [owner decision §13](../product-evidence/decisions.md) on 2026-12-29. The current device-qualification spec requires approved bare metal; no guest is a run target. Other safety conditions remain in force.
+
 ## Why the envelope needed amending
 
 `docs/GPU-PLAN.md:285-300` and the `device-qualification` spec required every device run to be VFIO-only inside an isolated disposable guest, with bare-metal device work forbidden, on the strength of a safety argument about unattended and power-cycling risk. That requirement is correct for what it guards — qualification gates, model workloads, anything unattended — but it was written without the owner's ruling and it treated an attended, owner-supervised fixture check as if it carried the same risk. The owner ruling of 2026-12-26 settles both halves: the architect directs hardware testing to start when engineering is ready, and the engineering lead (owner role) carries that sequencing. The envelope is therefore amended, not dropped.
