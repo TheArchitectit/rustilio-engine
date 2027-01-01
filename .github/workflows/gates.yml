@@ -36,7 +36,12 @@ permissions:
 # One suite run per ref; a new push supersedes an in-flight run on the same ref.
 concurrency:
   group: gates-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel only superseded PUSH runs. A workflow_dispatch must never be
+  # cancelled by the next push on the same ref: a dispatched gate run is the
+  # recorded verification of a settled SHA, and cancelling it leaves no verdict
+  # at all. Observed 2027-01-01: four runs on one ref cancelled within minutes,
+  # none of them reaching the gate table.
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   aiggp-gates:
