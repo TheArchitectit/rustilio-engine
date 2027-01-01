@@ -82,11 +82,13 @@ and a listener printed after it cannot disagree about the same run.
 
 ## 3. The two target adapters declare their backend
 
-Neither Qwen3.6 nor MiniCPM5 has a device backend: `serve_verified_model`
-prepares `FileBackedQwen36` over `prepare_file_backed_cpu`, and
-`src/local_chat_api/minicpm5.rs` binds `crate::Cpu`. Nothing said so, so a run
-on a host with a GPU present read as a device run. Both listeners now accept the
-same trailing device index as `serve-qwen35` and **refuse it by name**
+Neither Qwen3.6 nor the CPU arm of MiniCPM5 has a device backend:
+`serve_verified_model` prepares `FileBackedQwen36` over `prepare_file_backed_cpu`,
+and the CPU arm of `src/local_chat_api/minicpm5.rs` binds `crate::Cpu` (the CUDA
+arm is `serve_verified_minicpm5_device`, a separate entry point the CLI selects
+by the same trailing index). Nothing said so, so a run on a host with a GPU
+present read as a device run. Both CPU listeners now accept the same trailing
+device index as `serve-qwen35` and **refuse it by name**
 (`src/local_chat_api/device.rs`):
 
 ```text
@@ -97,10 +99,12 @@ MiniCPM5 declares backend=cpu and has no device backend; device 0 refused
 **Measured** by
 `a_requested_device_is_refused_naming_the_declared_backend` and
 `no_device_request_keeps_the_declared_listener`; the CLI wiring is
-**inspected** at this head. `src/local_chat_api/device.rs` is the only
-device-refusal path in the tree: the consolidation of this record with the
-model-workload record of the same date found one implementation, not two, and
-kept it, so the refusal is declared once and both listeners call it.
+**inspected** at this head. `src/local_chat_api/device.rs` is the only path that
+refuses a device index on a listener declaring no device backend: the
+consolidation of this record with the model-workload record of the same date
+found one implementation, not two, and kept it, so the refusal is declared once
+and both CPU listeners call it. An absent ordinal for a real device arm is a
+different refusal with a different owner (`minicpm5_device::absent_cell`).
 
 ## 4. Device numbers after the fix: NOT_RUN, with the blockers
 

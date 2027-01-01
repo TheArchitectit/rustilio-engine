@@ -6,6 +6,10 @@
 //! they pin is the contract a device row rests on — the index is accepted and
 //! parsed, a refused selection is named rather than served from the host, and a
 //! run with no index keeps the reference listener reachable.
+//!
+//! The listeners live behind `local-chat-api`; a default build answers every
+//! serve command with the feature refusal instead, which is a different test.
+#![cfg(feature = "local-chat-api")]
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -75,7 +79,7 @@ fn a_malformed_device_index_is_refused_by_name() {
 }
 
 /// A device index never produces a ready reference listener: the run either
-/// names the cell it could not bind or stops at the artifact gate, and on no
+/// names the arm it could not reach or stops at the artifact gate, and on no
 /// path does it announce readiness from the host.
 #[test]
 fn a_requested_device_never_becomes_a_ready_reference_listener() {
@@ -114,10 +118,14 @@ fn a_requested_device_never_becomes_a_ready_reference_listener() {
             "{command} announced readiness for a refused device run"
         );
         let stderr = text(&out.stderr);
-        assert!(
-            stderr.contains("device 0 refused") || stderr.contains("refused"),
-            "{command}: {stderr}"
-        );
+        if command == "serve-minicpm5" && cfg!(feature = "cuda") {
+            // This build carries a real MiniCPM5 device arm: the index selects
+            // it and the run stops at the identity gate, which is the arm
+            // working rather than a refusal.
+            assert!(stderr.contains("MiniCPM5 graph"), "{command}: {stderr}");
+        } else {
+            assert!(stderr.contains("device 0 refused"), "{command}: {stderr}");
+        }
     }
 }
 
