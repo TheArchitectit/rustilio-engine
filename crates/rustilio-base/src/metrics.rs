@@ -1,6 +1,6 @@
 //! Per-operator profiling counters and the snapshot/diff recorder.
 //!
-//! Design: `perf-plan/0001-profiling-baseline-design.md` §3–§4. Each counter
+//! Design: `perf-plan/0001-profiling-baseline-design.md` Sec. 3–Sec. 4. Each counter
 //! class has exactly one increment site, inside the backend
 //! (`src/cuda/metrics.rs`); this module carries the snapshot a backend answers,
 //! and the operator-level diff the call sites that own an operator name take

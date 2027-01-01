@@ -26,7 +26,7 @@ fn store() -> SpillStore<Cursor<Vec<u8>>> {
 }
 
 /// The pinned Qwen3.8 2B Q6_K device set and its widest call's peak scratch,
-/// derived in 0025c §2: the 24 base blocks' Q6_K projections plus the tied head.
+/// derived in 0025c Sec. 2: the 24 base blocks' Q6_K projections plus the tied head.
 const DEVICE_WEIGHTS_BYTES: u64 = 1_543_234_560;
 const DEVICE_SCRATCH_BYTES: u64 = 8_941_600;
 

@@ -15,7 +15,7 @@
 //! With the `cuda-counters` feature compiled in and `RUSTILIO_PROFILE=1` set, the
 //! harness also prints one `PROFILE` row per (path, length, cache state) and one
 //! `PROFILE_OP` row per operator, per the design
-//! (`perf-plan/0001-profiling-baseline-design.md` §4):
+//! (`perf-plan/0001-profiling-baseline-design.md` Sec. 4):
 //!
 //! ```text
 //! PROFILE backend=cpu path=batched prompt_tokens=2048 cache=fresh launches=0 …

@@ -181,7 +181,7 @@ fn a_down_projection_binds_at_either_stored_type_and_refuses_any_other() {
     assert!(err.to_string().contains("ffn_down_exps.weight"), "{err}");
 }
 
-/// minicpm5-packed-moe §1.3: the routed transform over the separate Q4_K
+/// minicpm5-packed-moe Sec. 1.3: the routed transform over the separate Q4_K
 /// gate/up and Q6_K down expert spans through the backend's packed kernels.
 ///
 /// The pack here is synthetic but its expert spans are real Q4_K and Q6_K

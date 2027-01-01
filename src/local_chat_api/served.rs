@@ -1,5 +1,5 @@
 // spec: product-accelerator-18, product-efficiency-17
-//! The served-path row and the join key (design §4, §5).
+//! The served-path row and the join key (design Sec. 4, Sec. 5).
 //!
 //! One line per admitted request, on the server's stdout, in the design's fixed
 //! key order. The client harness prints one `CLIENT` line carrying the same
@@ -214,7 +214,7 @@ impl ServedRequest<'_> {
     /// Printing is gated by `served_recording()`; formatting is not, so the
     /// contract is testable without touching the process environment.
     pub fn line(&self) -> String {
-        // Design §5: prefill done to first content frame.
+        // Design Sec. 5: prefill done to first content frame.
         let first_token_ms = self.first_content.and_then(|at| {
             let since_running = self.timeline.since_running(at)?;
             let prefill = self.facts.prefill_ms.unwrap_or(0) as f64;

@@ -174,7 +174,7 @@ where
         &self,
         arm: PrefillArm,
     ) -> Result<Qwen35GenerationSession<'_, 'index, 'backend, R>> {
-        // Opening the request's own source is preparation (design §3.4), so it
+        // Opening the request's own source is preparation (design Sec. 3.4), so it
         // is timed here and reported as `session_init_ms`, not left inside
         // prompt processing.
         let opened = std::time::Instant::now();

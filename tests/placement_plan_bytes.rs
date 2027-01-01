@@ -3,7 +3,7 @@
 //! alone. The table this file pins is the pinned Qwen3.8 2B Q6_K artifact's own
 //! class table (335 tensors, 1 595 361 536 tensor bytes), reproduced here so the
 //! count rule runs with no device, no CUDA library and no artifact on disk; the
-//! independent derivation of the figures is 0025c §2.
+//! independent derivation of the figures is 0025c Sec. 2.
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::gguf::Index;

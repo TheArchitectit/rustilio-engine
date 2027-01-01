@@ -85,7 +85,7 @@ stays the default; Q8_0 is the accuracy-conscious knob at about +28% on the
 ## Output
 
 The 32-token request at the earliest head returned
-`Hi there! 👋 How can I help you today?`, and the deep rows returned ordinary
+`Hi there! [U+1F44B] How can I help you today?`, and the deep rows returned ordinary
 prose. That is a liveness read by the window owner, not a scored comparison.
 
 ## What this does not show

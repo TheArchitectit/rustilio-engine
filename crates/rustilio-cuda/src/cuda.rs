@@ -119,7 +119,7 @@ pub struct Cuda {
     add_input: CudaFunction,
     description: String,
     tuning: ResolvedTuning,
-    /// Launch, synchronization, transfer and allocation counters (design §3.1).
+    /// Launch, synchronization, transfer and allocation counters (design Sec. 3.1).
     counters: CudaCounters,
 }
 
@@ -754,7 +754,7 @@ pub fn packed_call_scratch_bytes(rows: u32, cols: u32) -> u64 {
 }
 
 impl Backend for Cuda {
-    /// The device counters this backend keeps (design §3.1). With the counters
+    /// The device counters this backend keeps (design Sec. 3.1). With the counters
     /// compiled out the carrier answers the zero snapshot.
     fn counters(&self) -> crate::Counters {
         self.counters.snapshot()

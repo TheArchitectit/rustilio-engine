@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Served-path measurement driver for the packed Qwen3.8 2B artifact (TK-0127).
 
-Design: `perf-plan/0001-profiling-baseline-design.md` §2, §4, §5.
+Design: `perf-plan/0001-profiling-baseline-design.md` Sec. 2, Sec. 4, Sec. 5.
 This script runs; it claims nothing. Every row it prints is a raw observation
 for the lead to label, retain and review (TK-0128). Rows that fail are printed
 and retained too, and a `CLIENT` row with no matching `PROFILE` row is reported
@@ -38,7 +38,7 @@ The engine cache axis is honoured the only way the served surface allows it: a
 `fresh` point starts a new server process, so the request meets an empty
 `RangeCache`; a `warm` point repeats the same prompt on the same process, so it
 meets the rows the previous request filled. That is the engine tier. The OS
-page state is a separate axis (design §2) and is recorded as `unknown` unless
+page state is a separate axis (design Sec. 2) and is recorded as `unknown` unless
 the operator documents a drop; this script never claims one.
 
 Usage:

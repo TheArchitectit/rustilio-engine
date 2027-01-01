@@ -122,7 +122,7 @@ fn the_budget_is_the_share_of_ram_clamped_below_the_rss_ceiling() {
 fn the_plan_declares_each_tier_before_the_first_read() {
     let cache = RangeCache::new(1 << 20, 4096);
     // The numbers the pinned Qwen3.8 2B Q6_K table implies, derived in
-    // 0025c §2 from the artifact's own tensor directory: the 24 base
+    // 0025c Sec. 2 from the artifact's own tensor directory: the 24 base
     // blocks' Q6_K projections plus the tied head, and the head call's peak
     // scratch. A plan that printed nothing here would be under-reporting
     // the device by 1.44 GiB, so the figure is pinned, not just the shape.

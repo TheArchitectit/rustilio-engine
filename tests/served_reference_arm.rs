@@ -24,7 +24,7 @@
 //! What this file does **not** claim: it does not compare the served surface with
 //! the in-process surface. They differ by the verified-pack re-hash, the RAM
 //! tier, HTTP, the tokenizer and per-request allocation, and the campaign
-//! (`0022-report-strategy` §2.2) forbids joining them. The parity claim is (i)
+//! (`0022-report-strategy` Sec. 2.2) forbids joining them. The parity claim is (i)
 //! the arm calls the declared entry point, and (ii) `reference` and `batched` are
 //! already the measured pair. The served before/after timing pair is a path
 //! comparison in one cell, not a cross-surface numeric one.

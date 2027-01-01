@@ -3,7 +3,7 @@
 //!
 //! The counter feature is a compile-time switch, so this is the build that
 //! carries any timing statement when the instrumentation cost turns out not to
-//! be small (design §8.4). The call sites in `src/cuda.rs` and
+//! be small (design Sec. 8.4). The call sites in `src/cuda.rs` and
 //! `src/cuda/pipeline.rs` do not change between the two files: that is the
 //! point, so the off build cannot drift from the counted one.
 

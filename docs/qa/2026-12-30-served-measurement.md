@@ -8,10 +8,10 @@ work and none of them is claimed here.
 Corrections applied to this record at landing (both prose-only; no line of the
 patch changes):
 
-1. §3, the `build_rev` key — the variable is exported by the client harness, not
+1. Sec. 3, the `build_rev` key — the variable is exported by the client harness, not
    by `scripts/rebuild.py`; the corrected sentence is the one written out in the
    shelf correction record for this patch.
-2. §4, the pack-pin address — the pins sit at
+2. Sec. 4, the pack-pin address — the pins sit at
    `src/local_chat_api/qwen35.rs:211-212` at the landing tree, not at the
    `:142-143` the shelf draft quoted.
 
@@ -30,8 +30,8 @@ first.** `git apply --check ../0007-profiling-instrumentation.patch` then
 creates; the patch applies textually to base HEAD (the hunks do not overlap
 0007's) but **does not compile without 0007**. Apply order is not optional.
 
-Design implemented: `perf-plan/0001-profiling-baseline-design.md` §3.4, §4
-(served half), §5, §8.4, §10 items 3–5. The counter carriers, the device
+Design implemented: `perf-plan/0001-profiling-baseline-design.md` Sec. 3.4, Sec. 4
+(served half), Sec. 5, Sec. 8.4, Sec. 10 items 3–5. The counter carriers, the device
 wrappers and the in-process `PROFILE`/`PROFILE_OP` rows stay in 0007 and are
 untouched here.
 
@@ -39,7 +39,7 @@ untouched here.
 
 ## 1. The advance points the design names — verified to exist at HEAD
 
-Design §5 names the interval endpoints. Before writing a line of code I checked
+Design Sec. 5 names the interval endpoints. Before writing a line of code I checked
 each one against that base tree; all exist and are cited [measured] below. The patch
 adds a clock read at those points and changes no control flow decision.
 
@@ -48,7 +48,7 @@ adds a clock read at those points and changes no control flow decision.
 | `accept_ms` | `serve` after `server.recv()` → `read_body` return | `src/local_chat_api.rs:548` and `:563` | `life.received()` after `recv`, `life.body_read()` after the body match |
 | `prepare_ms` | `life.validated()` … `life.running()` | `src/local_chat_api.rs:594` … `:607` | marks inside `advance`; `Timeline::prepare()` |
 | `queue_ms` | the `try_admit` window | `src/local_chat_api.rs:595-598` (`admission.rs:587`) | `Timeline::queue()` = validated→admitted |
-| `prompt_ms` | prefill start → prefill return, plumbed | `src/lib.rs:503-507` `generate_with`, session built at `src/packed_generate.rs:214` | `Generation::prefill_ms`, minus the session share (§3) |
+| `prompt_ms` | prefill start → prefill return, plumbed | `src/lib.rs:503-507` `generate_with`, session built at `src/packed_generate.rs:214` | `Generation::prefill_ms`, minus the session share (Sec. 3) |
 | `first_token_ms` | `Sse::content` → `EventWriter::event` flush | `src/local_chat_api.rs:1194`, `:1199`, flush at `:1147` | one `Instant` stored before the flush returns |
 | `ttft_ms` (client) | client send → first `delta.content` | role frame `Sse::start` at `:1171`; envelope id `:1188` | client harness, not the server |
 | `total_ms` | `started.elapsed()` in `generate_with` | `src/lib.rs:526-532` | carried on `Generation::total_ms` as well as the stderr line |
@@ -68,16 +68,16 @@ body-read observation; the five phase marks are exactly as designed.
 
 | Piece | Where | Design |
 | --- | --- | --- |
-| `marks: [Option<Instant>; 6]`, `Timeline` (`accept/queue/prepare/run`, `since_running`) | `src/local_chat_api/lifecycle.rs` | §5 |
-| `SessionFacts { alloc_bytes, source_open_us, init_us }`, `ModelSession::session_facts()` (defaulted) | `src/lib.rs` | §3.4 |
-| `Generation::prefill_ms`, `Generation::total_ms`, `Generation::session` | `src/lib.rs` | §5 |
-| session allocation accounting: `BaseDecoderSession::alloc_bytes`, `DecoderBlockSession`, `GatedDeltaSession`, `AttentionSession` | `src/packed_decoder.rs`, `src/packed_operators.rs` | §3.4 |
-| source-open and `decoder.start` timing, `FileBackedQwen35::backend()` | `src/packed_generate.rs` | §3.4 |
-| `verified_bytes()` + one increment per served chunk read | `src/verified_pack.rs` | §3.4 |
-| the served `PROFILE` row and its key order | `src/local_chat_api/served.rs` (new) | §4, §5 |
-| first content frame on both streaming surfaces | `src/local_chat_api.rs`, `src/local_chat_api/anthropic.rs` | §5 |
-| per-request facts the model side owns (verify bytes, RAM delta, head share, counters) | `src/local_chat_api/qwen35.rs` | §3.3, §3.4 |
-| client harness: identity, matrix, calibration, `CLIENT` rows, join check | `scripts/measure-served-qwen35.py` (new) | §2, §4, §5 |
+| `marks: [Option<Instant>; 6]`, `Timeline` (`accept/queue/prepare/run`, `since_running`) | `src/local_chat_api/lifecycle.rs` | Sec. 5 |
+| `SessionFacts { alloc_bytes, source_open_us, init_us }`, `ModelSession::session_facts()` (defaulted) | `src/lib.rs` | Sec. 3.4 |
+| `Generation::prefill_ms`, `Generation::total_ms`, `Generation::session` | `src/lib.rs` | Sec. 5 |
+| session allocation accounting: `BaseDecoderSession::alloc_bytes`, `DecoderBlockSession`, `GatedDeltaSession`, `AttentionSession` | `src/packed_decoder.rs`, `src/packed_operators.rs` | Sec. 3.4 |
+| source-open and `decoder.start` timing, `FileBackedQwen35::backend()` | `src/packed_generate.rs` | Sec. 3.4 |
+| `verified_bytes()` + one increment per served chunk read | `src/verified_pack.rs` | Sec. 3.4 |
+| the served `PROFILE` row and its key order | `src/local_chat_api/served.rs` (new) | Sec. 4, Sec. 5 |
+| first content frame on both streaming surfaces | `src/local_chat_api.rs`, `src/local_chat_api/anthropic.rs` | Sec. 5 |
+| per-request facts the model side owns (verify bytes, RAM delta, head share, counters) | `src/local_chat_api/qwen35.rs` | Sec. 3.3, Sec. 3.4 |
+| client harness: identity, matrix, calibration, `CLIENT` rows, join check | `scripts/measure-served-qwen35.py` (new) | Sec. 2, Sec. 4, Sec. 5 |
 
 ### 2.1 `verify_bytes` — the SHA-256 the in-process harness cannot see
 
@@ -110,7 +110,7 @@ prompt_ms  = Generation::prefill_ms - session construction   # so neither claims
 ```
 
 `session_init_ms` and `prepare_ms` are separate keys, and `prompt_ms` excludes
-the session build. Design §3.4's requirement — the allocation sits in
+the session build. Design Sec. 3.4's requirement — the allocation sits in
 preparation, not in prompt processing — is met in the *accounting* and stated
 in the row, not achieved by moving the open earlier. That choice is deliberate:
 moving the session open ahead of `life.running()` would change when a request
@@ -150,12 +150,12 @@ PROFILE v=1 req=<chatcmpl-id> cell=<declared> lane=<declared> backend=cuda path=
   variable unset prints `-`.
 - the counter block is `metrics::Counters::line()` **verbatim**, the same
   function 0007's in-process row uses, so the two row kinds cannot disagree
-  about a counter name or order (§6, the seam).
+  about a counter name or order (Sec. 6, the seam).
 - `accept_ms` is measured (`Timeline::accept()`) but not a key: the design's
   served row does not carry it and this patch does not invent one. It is
   available for the record if the run wants it.
 - unknown is `-`. The `counter_build=off` run still prints the row — its
-  intervals are the ones that carry a timing statement (design §8.4) — with the
+  intervals are the ones that carry a timing statement (design Sec. 8.4) — with the
   counter block and `head_*` and `verify_bytes` as `-`.
 - `path=batched` is not a variable: the served surface prefills batched only
   (`Qwen35GenerationSession::prefill`, `src/packed_generate.rs:273`).
@@ -240,7 +240,7 @@ python3 -B scripts/check-nvdriver.py --verify-only --expect <run-start-sha>
 The in-process half of the same campaign is 0007's matrix
 (`RUSTILIO_PREFILL_SCALING=1 RUSTILIO_Q35_MODEL=… RUSTILIO_Q35_BACKEND=cuda
 cargo test --locked --features cuda,cuda-counters --test prefill_scaling --
---ignored`); the served rows are comparable to it only where §6.2's fields
+--ignored`); the served rows are comparable to it only where Sec. 6.2's fields
 agree, and are never averaged with it.
 
 ### 5.2 a CPU-only host — served rows are `NOT_RUN`, with the named blocker
@@ -263,7 +263,7 @@ a comparison.
 
 ### 5.3 Expected rows
 
-Declared before the first sample, never edited (design §1, §2):
+Declared before the first sample, never edited (design Sec. 1, Sec. 2):
 
 ```
 PROFILE_CELL v=1 cell=A16 lane=stock backend=cuda device=0
@@ -271,7 +271,7 @@ PROFILE_CELL artifact_sha256=0c9fc69c…8d4df artifact_bytes=1606323584 kv=Q4_0 
 PROFILE_RUN v=1 lengths=512,1024,2048 paths=batched cache_states=fresh,warm served=stream,json sample_floor=BLOCKED:architect-input repeat=3 page_drop=none page_state=unknown
 ```
 
-then per request one `PROFILE …` (§3) and one `CLIENT …` plus its
+then per request one `PROFILE …` (Sec. 3) and one `CLIENT …` plus its
 `SERVED_JOIN req=… profile=yes`, and `n=3` per (length, cache, shape) cell with
 the `smoke` label until `product-measurement-09` names a numeric floor.
 
@@ -288,7 +288,7 @@ Two patches, one row format, and a named seam so no print site has two owners:
   its counter block, so a change to a counter name, order or set lands once and
   both rows follow. If 0007 later adds a counter, 0018 needs no edit and the two
   rows cannot drift.
-- **`prefill_ms` moved halves on purpose.** 0007's §10 item 3 says it
+- **`prefill_ms` moved halves on purpose.** 0007's Sec. 10 item 3 says it
   deliberately did not add `Generation::prefill_ms`; 0018 adds it (with
   `total_ms` and the session facts) because it is only consumed by the served
   row. If W-1 also adds it, drop that hunk from 0018 and keep the rest.
@@ -296,7 +296,7 @@ Two patches, one row format, and a named seam so no print site has two owners:
   `req`, `cell`, `lane`, `build_rev`, `v=1`, the interval keys, `verify_bytes`,
   `head_*`, `shape`, `stop`, `generated_tokens`. 0007's row is unchanged by
   0018, so a reader diffing the two sees only the keys the served path adds —
-  exactly what design §4 asks for.
+  exactly what design Sec. 4 asks for.
 
 Order: 0007 first (0018 does not compile without `src/metrics.rs`), then 0018,
 then re-run the gates. Neither patch touches the other's byte range, so a
@@ -320,7 +320,7 @@ repository checkout was not written.
 | all-features suite output, before vs after | 6 added lines, no other line differs |
 | test inventory delta | +6 (4 `lifecycle` timeline tests, 2 `served` row-contract tests), 0 removed, 0 renamed |
 | `implementation_audit.py --report` | **byte-identical** to 0007-only |
-| `openspec_proof_gate.py --check` | 147/265 proven both sides; failures 154 → 157; checked 1141 → 1143 (§8) |
+| `openspec_proof_gate.py --check` | 147/265 proven both sides; failures 154 → 157; checked 1141 → 1143 (Sec. 8) |
 | `tests/citation_policy.rs` | 4 passed / 4 |
 | harness script syntax | `ast.parse` clean; not executed (no artifact, no device) |
 
@@ -381,11 +381,11 @@ list on the next `--build`. That is the only source-list change in the patch.
   printed by the harness at run time, not by the patch.
 - No device call, no driver action, no window opened.
 - No CPU serving mode: the served surface stays explicit-CUDA and a CPU-only
-  host's served rows stay `NOT_RUN` with the blocker named in §5.2.
+  host's served rows stay `NOT_RUN` with the blocker named in Sec. 5.2.
 - No change to the request state machine's decisions: only clock reads. The one
   observable addition is that `life.received()` and `life.body_read()` are now
   called; both are no-ops after the phase moved on, and both are refused rather
   than stamped when their precondition is missing.
-- No rates, no bandwidth, no occupancy (design §3.5), no page-drop method.
+- No rates, no bandwidth, no occupancy (design Sec. 3.5), no page-drop method.
 - No claim that the serial surface is throughput: `max_in_flight=1,
   max_queue=0`, so `queue_ms` is 0 by construction and is recorded, not omitted.

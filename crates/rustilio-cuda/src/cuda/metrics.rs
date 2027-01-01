@@ -1,4 +1,4 @@
-//! Device-side counter carrier for `Cuda` (design §3.1).
+//! Device-side counter carrier for `Cuda` (design Sec. 3.1).
 //!
 //! One increment site per counter class, all in the backend: the
 //! `clone_htod` uploads, the `memcpy_dtoh` downloads, the device allocations
