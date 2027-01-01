@@ -350,3 +350,783 @@ Authored-against: `80edb1068e04c44fc4a31f27a85fbd143f851ccb`
   provenance evidence as written; resolving it (and its diff) against the
   commit graph is the reader's next step, and is out of scope for this
   status manifest.
+
+## alternate-driver-support
+
+Authored-at: 2026-12-27
+Authored-against: `7b3cba620dd2e59bd791bbaf216154c6cd8f07f0`
+
+### Citations
+
+- `6c90caa1d2140725a9cfecef1ae25d03c288249f` — cited in `openspec/changes/alternate-driver-support/sprint-plan.md`.
+
+## cuda-loader-interposer-bound
+
+Authored-at: 2026-12-27
+Authored-against: `9c0f44bce94767e01c4d7cb42402221c99c41613`
+
+### Citations
+
+- `9d4428710bf331ca5786827c2b0e24ece7e019a0` — cited in `openspec/changes/cuda-loader-interposer-bound/tasks.md`.
+- `d9d1c95074581678daee1ed767a4c76878703553` — cited in `openspec/changes/cuda-loader-interposer-bound/tasks.md`.
+
+## device-parity-window-2026-12-26
+
+Authored-at: 2026-12-29
+Authored-against: `b645412b6d265f2ef5b03f9a73852d39c409aaaa`
+
+### Citations
+
+- `3b52a0066da5b6c45f198852ec7055612ab8e2b0` — cited in `openspec/changes/device-parity-window-2026-12-26/tasks.md`.
+
+## driver-offline-preflight
+
+Authored-at: 2026-12-27
+Authored-against: `a79a91b9d64c857392569d012effeef7c1309ccc`
+
+### Citations
+
+- `107c1110a4d2defad8a6c8e91f38e81ead25d367` — cited in `openspec/changes/driver-offline-preflight/design.md`.
+- `526f1d916d6c9eb6f981f4cbe8e168ec9f361e10` — cited in `openspec/changes/driver-offline-preflight/design.md`.
+- `a03e4123f42357c3dded2f2abe719704ac4284ce` — cited in `openspec/changes/driver-offline-preflight/design.md`.
+- `b8216611f909d5cee38f103ce96350937f191352` — cited in `openspec/changes/driver-offline-preflight/design.md`.
+- `e7edb3195ac005f44141638325e726735cdc3973` — cited in `openspec/changes/driver-offline-preflight/design.md`.
+
+## evidence-governance-addenda
+
+Authored-at: 2026-12-28
+Authored-against: `ffda9a10b0fd4e321bc11596668cc6031156a149`
+
+### Citations
+
+- `0feaba0753ccb52d0b001f899c73848c39e49f7a` — cited in `openspec/changes/evidence-governance-addenda/tasks.md`.
+- `188dfdea0f5a984d3d601fccac968eb017c4ef3e` — cited in `openspec/changes/evidence-governance-addenda/findings-ledger.md`.
+- `19e8f131d44d60d749304a298872ee39763a2b96` — cited in `openspec/changes/evidence-governance-addenda/tasks.md`.
+- `3301950d7c202b0018e9d3ca28ac91b421ceb270` — cited in `openspec/changes/evidence-governance-addenda/tasks.md`.
+- `36ebf8bc7cf4b7b66dea07dd5737239dea830369` — cited in `openspec/changes/evidence-governance-addenda/traceability.md`.
+- `526f1d916d6c9eb6f981f4cbe8e168ec9f361e10` — cited in `openspec/changes/evidence-governance-addenda/traceability.md`.
+- `6f0f06faf518668a6da25cc017de31c02ffcabfd` — cited in `openspec/changes/evidence-governance-addenda/tasks.md`.
+- `7894bef273ed07aa3077abba6cd4964d50e868ba` — cited in `openspec/changes/evidence-governance-addenda/tasks.md`.
+- `83edd9a2f5f139ac4c22f6a15d306fd7907cd5d8` — cited in `openspec/changes/evidence-governance-addenda/tasks.md`.
+- `cb2b67382a2cd804b01ef7042ce0ada6ff94a991` — cited in `openspec/changes/evidence-governance-addenda/tasks.md`.
+- `ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f` — cited in `openspec/changes/evidence-governance-addenda/tasks.md`.
+- `eede05f113235712688fa46277ad60c5e03406c9` — cited in `openspec/changes/evidence-governance-addenda/tasks.md`.
+
+## external-audit-wave3-corrections
+
+Authored-at: 2026-12-27
+Authored-against: `2673c6e8b8b5951c8be09c58c420af6b2d8771df`
+
+### Citations
+
+- `03948d93f411fcf42e9c5562b501d9343360560f` — cited in `openspec/changes/external-audit-wave3-corrections/tasks.md`.
+- `4a0b1b56b0403ec96582bc88dd96582afcee4ea9` — cited in `openspec/changes/external-audit-wave3-corrections/tasks.md`.
+- `b0ea8a6bf6d6fc1b77a102087db1ad1ab83dcee8` — cited in `openspec/changes/external-audit-wave3-corrections/tasks.md`.
+- `c8c7bc9d59ddc2d803cfdadebddc32e978d1a1d3` — cited in `openspec/changes/external-audit-wave3-corrections/tasks.md`.
+
+## external-audit-wave4-remediation
+
+Authored-at: 2026-12-27
+Authored-against: `2673c6e8b8b5951c8be09c58c420af6b2d8771df`
+
+### Citations
+
+- `46e1a493388d4b575e42c99e29f85b82e61024e5` — cited in `openspec/changes/external-audit-wave4-remediation/tasks.md`.
+- `489347b5649ef88b686f322e96fae8de2f4b3448` — cited in `openspec/changes/external-audit-wave4-remediation/tasks.md`.
+- `49e8740016b65bb93f36e2b62721f0b626a6209a` — cited in `openspec/changes/external-audit-wave4-remediation/tasks.md`.
+- `62e07140a21d228171d0da0161bc27d7b1a2ef6e` — cited in `openspec/changes/external-audit-wave4-remediation/tasks.md`.
+- `84e7e6a6025f806738a262efa94eddcc01252930` — cited in `openspec/changes/external-audit-wave4-remediation/tasks.md`.
+- `9423c4bc6a372b5aaaf5265a70184567881ba149` — cited in `openspec/changes/external-audit-wave4-remediation/tasks.md`.
+- `de5a05cc9d52fbd85519e543bbd17d80e3079e9e` — cited in `openspec/changes/external-audit-wave4-remediation/tasks.md`.
+- `ff9a91465541a9e1d0933733ecc6031994092987` — cited in `openspec/changes/external-audit-wave4-remediation/tasks.md`.
+
+## external-pr4-integration
+
+Authored-at: 2026-12-27
+Authored-against: `ee7834cc5fbd3ad77a28ded3d58215b0ab8af83d`
+
+### Citations
+
+- `3a4ffb906fa958e64e739e194651533f8f12c6ba` — cited in `openspec/changes/external-pr4-integration/tasks.md`.
+- `67ed423f2c26b777378d154ad8b7bb226262e85a` — cited in `openspec/changes/external-pr4-integration/traceability.md`.
+- `ea5d23dbb8a6df9e5ef4e4ad59b1d541fe1c494f` — cited in `openspec/changes/external-pr4-integration/design.md`.
+
+## inkling2-coda-continuation
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-coda-entry
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-coda-exit
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-coda-head-link
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-coda-q8
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-coda-tail-static
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-first-core-global
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-first-core-static
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-first-core-visit
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-first-pass-completion
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-first-swa
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-full-output-head
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-global-prelude
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-layer-zero
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-packed-moe
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-raw-tokenizer
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `4dc94d6a8687b66997fa958204cf8f863efd9fd2` — cited in `openspec/changes/inkling2-raw-tokenizer/tasks.md`.
+
+## inkling2-repeat-entry-controller
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-sampled-output-head
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-second-core-block-boundary
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-static-prelude
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-text-chat-prompt
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## inkling2-text-output-dialect
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## local-inference-2026
+
+Authored-at: 2026-12-31
+Authored-against: `b62a76ec206a7afc713e74d9f1567db9370f38e4`
+
+### Citations
+
+- `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` — cited in `openspec/changes/local-inference-2026/design.md`.
+- `258b785db9ba3a2cedd95996c3157655021e5675` — cited in `openspec/changes/local-inference-2026/design.md`.
+
+## nvrtc-generation-selection
+
+Authored-at: 2026-12-27
+Authored-against: `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb`
+
+### Citations
+
+- `f86e95c9b04300d167b2fdfd4a5ccad81643f8cb` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## nvrtc-pin-first-only
+
+Authored-at: 2026-12-27
+Authored-against: `ee7834cc5fbd3ad77a28ded3d58215b0ab8af83d`
+
+### Citations
+
+- `a0f6e38dc187a628fc0790cafc310e20a19fd653` — cited in `openspec/changes/nvrtc-pin-first-only/tasks.md`.
+
+## orev-ruling-bindings
+
+Authored-at: 2026-12-29
+Authored-against: `e44df625932e70bb4088b8daa591ada6da2e297c`
+
+### Citations
+
+- `9d4428710bf331ca5786827c2b0e24ece7e019a0` — cited in `openspec/changes/orev-ruling-bindings/tasks.md`.
+
+## product-accelerator
+
+Authored-at: 2027-01-01
+Authored-against: `b5e12158633b7a2eeac8b9dbbeb8ed949e59f451`
+
+### Citations
+
+- `06185681f08297c9431339afe6b57f507414651d` — cited in `openspec/changes/product-accelerator/reviews/pt0015-landing-review-2026-12-30.md`.
+- `0667117941f104c90ea13381ac2c367cf5859834` — cited in `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.
+- `098e1cf3be16a6a8bfa92e4479ba10e9a0f485d4` — cited in `openspec/changes/product-accelerator/reviews/pt0026-audit-2026-12-30.md`.
+- `0ddec77f85ad71d1625fb19cde4d71edecd5157e` — cited in `openspec/changes/product-accelerator/reviews/pt0015-landing-review-2026-12-30.md`.
+- `12d90e127f92a42074d329065313c3f938d64991` — cited in `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.
+- `15271acda15f12b61cf780ea0e39119f3fd2026b` — cited in `openspec/changes/product-accelerator/evidence/pt0043-laptop-performance.md`.
+- `1639fe5d74ee1c97d13a12795de62a85e6ee1351` — cited in `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.
+- `1e0d70bae13966232814dd75a7f9028fe97406eb` — cited in `openspec/changes/product-accelerator/reviews/pt0026-audit-2026-12-30.md`.
+- `25b3986706bf6e7157c7d25923a3b429feed20dc` — cited in `openspec/changes/product-accelerator/reviews/pt0015-landing-review-2026-12-30.md`.
+- `273976a65d25489ab7d5ad7cf7a529bad3543ebb` — cited in `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+- `391d8b9694e91c0714e122f722b7d91afe5421e9` — cited in `openspec/changes/product-accelerator/reviews/pt0027-landing-review-2026-12-30.md`.
+- `3eda2008f926e4781f96aa1355f8dd2142003e24` — cited in `openspec/changes/product-accelerator/reviews/pt0015-landing-review-2026-12-30.md`.
+- `40ce1cfc58c60dd10154e4eafcdcb88843323d7b` — cited in `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+- `43ee8f628c438963487344b544c81d6031273076` — cited in `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.
+- `46ba189f01f4c6b78dfb97083d98019da6e9090a` — cited in `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.
+- `4c7fef7a2b5f7bd5c673d713c014e8aefc449c45` — cited in `openspec/changes/product-accelerator/reviews/pt0043-laptop-performance.md`.
+- `4e69759e7ac0d0ce3e42fc323b1be76e3b9a1720` — cited in `openspec/changes/product-accelerator/reviews/pt0015-landing-review-2026-12-30.md`.
+- `4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25` — cited in `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+- `55b12ff67ec5b8fb634518a992909ec87323b155` — cited in `openspec/changes/product-accelerator/evidence/pt0043-laptop-performance.md`.
+- `587fd38e37670ed3078c2992dde865c6d3818321` — cited in `openspec/changes/product-accelerator/reviews/pt0015-calibration-parity.md`.
+- `5a7387b5864b3f6d6e5c669bbe16040cdc0062f5` — cited in `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.
+- `6ad26896bc0a2f897df2aa7bf62ee33d191e6ad1` — cited in `openspec/changes/product-accelerator/reviews/pt0015-calibration-parity.md`.
+- `6bbbc2069692524be5ea3b1d35224c8547cb56ef` — cited in `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.
+- `71e532f6de6423fbc4f3ee40e2912660c527935c` — cited in `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+- `758e7e4fdd455eb0d37d3e756a79c1e64bdfaa22` — cited in `openspec/changes/product-accelerator/evidence/pt0043-laptop-performance.md`.
+- `84ff196897101467c9f895f8e1ee893cd01cbea9` — cited in `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.
+- `86af5c6234d0f434c06105f54f1328cc19bcc726` — cited in `openspec/changes/product-accelerator/reviews/pt0015-calibration-parity.md`.
+- `9405477cff2c1740b309633036263694de77abe7` — cited in `openspec/changes/product-accelerator/reviews/pt0043-laptop-performance.md`.
+- `9c4f4457ca85a0550873638b896ff95414479056` — cited in `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+- `9f41fa0cabf3b073f63d50c8485593f33918f2bd` — cited in `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+- `a8a004dc145b1b9545cc5e44c2373edba1ec3530` — cited in `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+- `b0e962c84c0b0284544f023d95a6e3c18d19c3ca` — cited in `openspec/changes/product-accelerator/reviews/pt0027-landing-review-2026-12-30.md`.
+- `b1dd4fd1c754f598fa1cf23ec4c9c4bd2c1a3182` — cited in `openspec/changes/product-accelerator/reviews/pt0026-audit-2026-12-30.md`.
+- `b1dd4fd9b2588414f21cc95d929aefe3ac51b52b` — cited in `openspec/changes/product-accelerator/reviews/pt0026-audit-2026-12-30.md`.
+- `b1fed2bf3e1602f74669d72e9c8fae25a26f7ee6` — cited in `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+- `c0c88094a10b4f38c577908ebaf624531c52ac41` — cited in `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.
+- `c6d7457b5f8059b792aa78ddbbb9ee245226e087` — cited in `openspec/changes/product-accelerator/evidence/pt0015-calibration-backend-ruling.md`.
+- `d99817e7eebd4d46f2705e6b35bedeb45468ff42` — cited in `openspec/changes/product-accelerator/reviews/pt0027-landing-review-2026-12-30.md`.
+- `dd6e7226a1da5d105b0a1b6a5db3477abe6a272b` — cited in `openspec/changes/product-accelerator/reviews/pt0015-landing-review-2026-12-30.md`.
+- `e4bc71b472bbdd081301951c7a0dc2fd16002218` — cited in `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+- `ee8c31b189cf7ea1817ee9555f04842cd983f9d0` — cited in `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+- `f10ecb889ca83530715634c57080622dc43ec5f5` — cited in `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+- `f37d3ff200fa65c073d8d6481c63b0e5abce4d37` — cited in `openspec/changes/product-accelerator/reviews/pt0027-landing-review-2026-12-30.md`.
+- `f6df543b621b7a31013d6420ba0428858dcf9b0c` — cited in `openspec/changes/product-accelerator/evidence/pt0015-calibration-parity.md`.
+- `f9b5d7836f1a6804ab6fbe5145078a2d76a972d2` — cited in `openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md`.
+- `ff2b46eae4896b12ad9db721faaf2c67589a02b4` — cited in `openspec/changes/product-accelerator/reviews/pt0026-audit-2026-12-30.md`.
+
+## product-core
+
+Authored-at: 2026-12-31
+Authored-against: `54e2a6b098911a3e972544e4d331af0ad20060f2`
+
+### Citations
+
+- `082adceb03b4bda35da4e68cdef5a27cab600001` — cited in `openspec/changes/product-core/design.md`.
+- `0a8b5479bd590c6406e08591db713fd513c6fd33` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `1e4a53866c76518abd17ceff2ae38bd7bfd561ab` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `2d413be4a9a461299b9ba899f5dbf7bf182d4eff` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `3dfd110c859374e2f5bd9039beac39677266d065` — cited in `openspec/changes/product-core/reviews/p12a-graph-state.md`.
+- `4124b8d0b2fbb57e670b7146d96c7f849980568c` — cited in `openspec/changes/product-core/reviews/p12a-graph-state.md`.
+- `4145656e60428b1c4d5618234b37db40aa8308e5` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `48900947239f7d678ba451eb3dc543f445c977d3` — cited in `openspec/changes/product-core/reviews/p12a-graph-state.md`.
+- `4ac8276b9f9765aab8fc847a3f640d52540a6e5f` — cited in `openspec/changes/product-core/reviews/p12a-graph-state.md`.
+- `4e77a7c1110417bf410b61fed48ccbde8de92b28` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `72a0032e349ac52583bb01d1ab9911f3ff344733` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `79c1e2d1bb51b57a06695c0cf0f0f71374770a34` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `7b47a97ac237fea70bb392af60fa9238f1fcfc09` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `85e7f5887b4c55e39c4e83b0da8c8c98984709f1` — cited in `openspec/changes/product-core/addendum-oracle-pre-registration.md`.
+- `9e63759c766888cd085a831cada3134b0f10a9db` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `9f6cc0e73ca0cdc644b575bf473ed44b069e8a55` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `a6bdee1ee5d16a5cb1274481e6ba28ba5e91a8cf` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `a920b6704ca06c7d57db73390ad7d02db993fccd` — cited in `openspec/changes/product-core/reviews/p12a-graph-state.md`.
+- `aeed26eec49d06a6b6eb960138da5a7f6d3ff67f` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `cb014b42f2ee9fb077b4aafda7de45b55e64084d` — cited in `openspec/changes/product-core/reviews/p12a-graph-state.md`.
+- `d09993d2b210278c1a524fbe46482ca181110ec8` — cited in `openspec/changes/product-core/reviews/p12a-graph-state.md`.
+- `df51e174ce1bbe578c65eaf19ba6210b9b5215cf` — cited in `openspec/changes/product-core/reviews/p12a-graph-state.md`.
+- `e432713423fbb68581f95b0a5299f18206a29eaa` — cited in `openspec/changes/product-core/reviews/p12a-graph-state.md`.
+- `e5c5b4dc49f58bdcd14044d4663849f4bef5aaf8` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+- `e8e2621fdb2f960e6ab10ce5b3ded7f93ec80f2b` — cited in `openspec/changes/product-core/reviews/p12a-graph-state.md`.
+- `fe2de69ad03569cc6f40b387d99c232b82cd7e3d` — cited in `openspec/changes/product-core/evidence/p12/00-summary.md`.
+
+## product-evidence
+
+Authored-at: 2027-01-01
+Authored-against: `b5e12158633b7a2eeac8b9dbbeb8ed949e59f451`
+
+### Citations
+
+- `01fec3937d600843eeac9d997401e1a602bebbb0` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `047f9e73aa63243542187e4867df2643c512b519` — cited in `openspec/changes/product-evidence/evidence/gpu-model-workload-qwen36-minicpm5-2027-01-01.md`.
+- `056e4c3972e6bc1f957bb728f8ecd86b97433d0f` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `061823bf9298fdd417666ad9dc824b1fe0f2abdf` — cited in `openspec/changes/product-evidence/evidence/pt0041-claim-lease.md`.
+- `0a71ba5bac476d79a6733d6819b5b47e3079bfba` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `0dc093d4565f02f584d2a5a3b114cf9775c82026` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-aiggp-pin-bump.md`.
+- `12e32f28fbacbb24183dd31b300b5926a6bb4827` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-release-gate-note.md`.
+- `14a54d72362ff3c92d15acc19fd3054cf20bc3b6` — cited in `openspec/changes/product-evidence/ledger.md`.
+- `173c307b45bb6731679f9eb3595bfab60f0c3323` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `1820a6faa7e6a807beddfc1f2e8f2354fb57dbc2` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `1a75098ed0c6af9299feb51cb6a0d111be7d307b` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-gpu-model-workload.md`.
+- `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` — cited in `openspec/changes/product-evidence/design.md`.
+- `1c138bc84bfbcafa3a6ccc56f1bfb440c55cd2ee` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `237d04487aef89b40e1b564bda5843308ac71b48` — cited in `openspec/changes/product-evidence/ledger.md`.
+- `258b785db9ba3a2cedd95996c3157655021e5675` — cited in `openspec/changes/product-evidence/design.md`.
+- `2ba8066d52c5c607ceb4e8fbd61542c29fb3e7ce` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `2c3c4fa981306daa6a1056847a60bfa396f58c7a` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `2e688aa4de9fe7f7536c6e47de0f451cf96dd24c` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `2f48f3c70173b3ce40216c83735c348e43f1dfe4` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `2ffc8446403a1d22cc9d2a7122e740ae07e8c273` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `34e623215d1ba4f3ab2f5dbcb9932eeedc64e61d` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-tested-before-done.md`.
+- `37d35e86c7cc61e5f2b6fb68b9ecd8dab94c5fe6` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `380064577e75a9ab0e0bcba380d04423db3926f0` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-tested-before-done.md`.
+- `383927b4c12b3bc09a2cea0501d9c0d0f8c18031` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `3ae67e9a4f331576fbbf5fdec6e6428e5bb18381` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `3f4ed98817dfbff3c514f16257db170eb688b54f` — cited in `openspec/changes/product-evidence/evidence/gpu-model-workload-qwen36-minicpm5-2027-01-01.md`.
+- `40ce1cfc58c60dd10154e4eafcdcb88843323d7b` — cited in `openspec/changes/product-evidence/reviews/2027-01-01-engine-parity-class.md`.
+- `432a586d5b208803f62aa138130ba8081cad91f5` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-gpu-test-procedure.md`.
+- `4402c5433cb73d35ea24bac423b7fd91a114c02b` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `5a4be19dc062c9cf974b09ce052a1e357562ca4f` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `5b41032975d300049e0c28be687b1913fb1a192b` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-tested-before-done.md`.
+- `5c3b215497851910337d1c937de7355e2b429bbd` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-n1-merge.md`.
+- `5db874073a2941420ee914c04f69452476f28efa` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `64fb4681fa3ecdfc911a2b4589a127be35c0dccc` — cited in `openspec/changes/product-evidence/ledger.md`.
+- `6616fd9045cf7603915d11befe3c22e72a1ee14b` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-aiggp-pin-bump.md`.
+- `66a8fb413e8e63c9a30c0546dbbfaf4b5939da54` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-aiggp-pin-bump.md`.
+- `6943ac9a48dceba077823d8dfc6040709cb8ed11` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-gpu-model-workload.md`.
+- `6a4d3dce1e75845b4024730c7d6c78a9286c972a` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-tested-before-done.md`.
+- `6a8ef2c7143326d79bc1732b2d65b370d5ff9371` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `7ab17756ab288fa953ea05aff4205782226fc613` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-tested-before-done.md`.
+- `86154763c7588fc8627158781a79f824213c9688` — cited in `openspec/changes/product-evidence/reviews/pt0007-run-methods.md`.
+- `87b52e4873914743192588f0c2b6be2e1fe49a1e` — cited in `openspec/changes/product-evidence/gate-registry.md`.
+- `893366c398ef4d27f055ae472502f01564fbbc0e` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `8a8631c8948a0fbb7c23dbbf2358f67bcdf248f1` — cited in `openspec/changes/product-evidence/evidence/gpu-model-workload-qwen36-minicpm5-2027-01-01.md`.
+- `91eb3c22e7e3986030e2304a5d6c77d7672c3494` — cited in `openspec/changes/product-evidence/ledger.md`.
+- `9695fbbb145421e19e387b7c301afd9e16eaf416` — cited in `openspec/changes/product-evidence/portfolio-manifest.md`.
+- `9af7285f07c47c76d19f56409bd15683e6c9ef7b` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `9c4f4457ca85a0550873638b896ff95414479056` — cited in `openspec/changes/product-evidence/evidence/gpu-model-workload-2026-12-31.md`.
+- `a1362dd3b1d1441e18067e888fc29bdef2c2ba1a` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `a53319e50e30588fc5acf74b99de5cc8d4e6e7c6` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-release-gate-note.md`.
+- `a8a004dc145b1b9545cc5e44c2373edba1ec3530` — cited in `openspec/changes/product-evidence/reviews/2027-01-01-engine-parity-class.md`.
+- `a9763a64c90152da9cdc9ff13cb824048a2ba531` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `acb656a5cfb9e0459db976619b9b5e092071f926` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-aiggp-pin-bump.md`.
+- `b645412b6d265f2ef5b03f9a73852d39c409aaaa` — cited in `openspec/changes/product-evidence/reviews/pt0007-run-methods.md`.
+- `b72460b12c36db264eeaaed77cc3eaf6ed14df06` — cited in `openspec/changes/product-evidence/evidence/gpu-model-workload-2026-12-31.md`.
+- `b7814f0513c10d28292bb8d83ab0c7838a68f579` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-aiggp-pin-bump.md`.
+- `bffbb1e72854ea627b56b892aa039ffddd0503be` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-aiggp-pin-bump.md`.
+- `c0ec4d32a04dbb1fd17aa15e87de0c920cbd3945` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `c3e32637badc0ad08a476adfced32b7442cbeef1` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-reqid-join-landing.md`.
+- `c60d54507345ee33f3cfeec5b720d2f775ec5632` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `c689397cb7e4e889ec59af124fc8d7953b53b583` — cited in `openspec/changes/product-evidence/gate-contract.md`.
+- `c82c1361f1205b29e785e840039473653795b25f` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `ca0a9221f6031a716f1d80f171c4b19d9b5a68c0` — cited in `openspec/changes/product-evidence/reviews/2026-12-27-p02a.md`.
+- `cb52dec847c9c31223f041373d2fd3353806f42e` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-aiggp-pin-bump.md`.
+- `cc724c10e4e0adc12ff37d7d83e13321b5588c08` — cited in `openspec/changes/product-evidence/evidence/gpu-model-workload-2026-12-31.md`.
+- `cd8ac6948aebc2d19f3f584b4cf98a6cab258d7a` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `d05b9d6568613659ba3a583770bd31899fe95989` — cited in `openspec/changes/product-evidence/reviews/pt0038-licence-record.md`.
+- `d294ebbc8d5e252b604a51d05d60132492d8176d` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `e1562a8516456dc1329f7966993262fba92f6f27` — cited in `openspec/changes/product-evidence/reviews/p5-1a-ga107m-window.md`.
+- `e26e8ad74e547a85e3c723c7410cee2ffe87cedf` — cited in `openspec/changes/product-evidence/ledger.md`.
+- `e30e16dbe8249955b8d7c3ebec4eaca15b2474d5` — cited in `openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md`.
+- `e42255b5247782b2f0b6302b195e024da505f0a6` — cited in `openspec/changes/product-evidence/evidence/gpu-model-workload-2026-12-31.md`.
+- `e7dfbc514d392ec3141f02a96d2963761406f29e` — cited in `openspec/changes/product-evidence/evidence/gpu-model-workload-qwen36-minicpm5-2027-01-01.md`.
+- `ec620df4620ca15cfea8f9920ff71ac726590e28` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-tested-before-done.md`.
+- `ef99e8ec645046f6ed764c3ae829712014e2f67b` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `f390221ab376ebcab06a9778c6a1984918aea957` — cited in `openspec/changes/product-evidence/ledger.md`.
+- `fadc8872b0e10858efb96555345068954fee97d8` — cited in `openspec/changes/product-evidence/ledger-p01b.md`.
+- `fb963140708ac8dc9bc083e9b14a9b7c5c2fe55c` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-reqid-join-landing.md`.
+- `fd36a77cf9f29abaabf0ab43dbd0667110077e15` — cited in `openspec/changes/product-evidence/evidence/wc03/commands.md`.
+- `feeffac9c92e955169c36775e52de9871deed023` — cited in `openspec/changes/product-evidence/reviews/2026-12-31-release-gate-note.md`.
+
+## product-loopback
+
+Authored-at: 2026-12-30
+Authored-against: `ecca757ef41ad0a7c074dce7059f69e9401b6fd0`
+
+### Citations
+
+- `07bcfd13f41533590c51fa618d819c6c03320713` — cited in `openspec/changes/product-loopback/evidence/pt0005-lifecycle.md`.
+- `1a287b575298a9902ea8531b621efbcdeb4210a3` — cited in `openspec/changes/product-loopback/reviews/pt0006-bounded-admission.md`.
+- `1f2cf9b9534ddb9bfc7ef023948871e9100b0f8f` — cited in `openspec/changes/product-loopback/evidence/pt0005-lifecycle.md`.
+- `21cb51c706eadadbd5c94b5b8f0b4e609fd44f01` — cited in `openspec/changes/product-loopback/reviews/pt0006-bounded-admission.md`.
+- `4230728584cd9253c04f2f9fcf26112bef4ab47c` — cited in `openspec/changes/product-loopback/reviews/pt0006-bounded-admission.md`.
+- `555dd615d3de54cd6d7474a8ab78d96140f8ee45` — cited in `openspec/changes/product-loopback/reviews/p21a-text-contract.md`.
+- `780ef143b64c54ff88e6397dde359ce2bb3ccd2a` — cited in `openspec/changes/product-loopback/evidence/pt0005-lifecycle.md`.
+- `794778d825d3aa47ea0b0ca6f1168c23d7daa921` — cited in `openspec/changes/product-loopback/reviews/p21a-text-contract.md`.
+- `7bc40b0dea4c0d82aac2149ca28f0c111ac8a57f` — cited in `openspec/changes/product-loopback/reviews/pt0005-request-lifecycle.md`.
+- `8d711ee21244762ece7b56f03cb27d85637772f2` — cited in `openspec/changes/product-loopback/evidence/pt0005-lifecycle.md`.
+- `9d13363bcc07daefc8ea2b932cbef7217763dea8` — cited in `openspec/changes/product-loopback/reviews/pt0006-bounded-admission.md`.
+
+## product-measurement
+
+Authored-at: 2026-12-29
+Authored-against: `1f2a05cebff2cfd8464a082c38339cdadb07adca`
+
+### Citations
+
+- `188dfdea0f5a984d3d601fccac968eb017c4ef3e` — cited in `openspec/changes/product-measurement/proposal.md`.
+- `1ad0c7c40a7f8a2cb85ca0fe89291f098b9da4d5` — cited in `openspec/changes/product-measurement/contracts/measurement-contract.md`.
+- `1c138bc84bfbcafa3a6ccc56f1bfb440c55cd2ee` — cited in `openspec/changes/product-measurement/contracts/measurement-contract.md`.
+- `258b785db9ba3a2cedd95996c3157655021e5675` — cited in `openspec/changes/product-measurement/contracts/measurement-contract.md`.
+- `2ffc8446403a1d22cc9d2a7122e740ae07e8c273` — cited in `openspec/changes/product-measurement/contracts/measurement-contract.md`.
+- `6a450fa4660272d4853d28dcb5fd53c8265b945e` — cited in `openspec/changes/product-measurement/reviews/pt0008-occupancy-counters.md`.
+- `87b52e4873914743192588f0c2b6be2e1fe49a1e` — cited in `openspec/changes/product-measurement/contracts/measurement-contract.md`.
+- `fa6a7ef59f8267f82967a2d15ecfabdbd0ca2a3f` — cited in `openspec/changes/product-measurement/evidence/p32b-counters.md`.
+- `fadc8872b0e10858efb96555345068954fee97d8` — cited in `openspec/changes/product-measurement/contracts/measurement-contract.md`.
+
+## product-release
+
+Authored-at: 2026-12-31
+Authored-against: `b86aefc310daa0919b6e9700b4032d8a6f4deb1c`
+
+### Citations
+
+- `426298f2f28db3d6878cc12ee7d24159aa028687` — cited in `openspec/changes/product-release/reviews/pt0044-settings-surface.md`.
+- `5f45090fc19913ea8514a786d090d5c7c0351937` — cited in `openspec/changes/product-release/reviews/pt0044-settings-surface.md`.
+- `a3a935fe02adc915f3dbc089731d9421a6c482b0` — cited in `openspec/changes/product-release/evidence/pt0044-settings-surface.md`.
+
+## qwen36-anthropic-local-messages
+
+Authored-at: 2026-12-27
+Authored-against: `ab387e39541f9c8f96266cc1beab1e41e2f445bd`
+
+### Citations
+
+- `ab387e39541f9c8f96266cc1beab1e41e2f445bd` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## qwen36-attention-recurrence
+
+Authored-at: 2026-12-27
+Authored-against: `ab387e39541f9c8f96266cc1beab1e41e2f445bd`
+
+### Citations
+
+- `ab387e39541f9c8f96266cc1beab1e41e2f445bd` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## qwen36-chat-continuation
+
+Authored-at: 2026-12-27
+Authored-against: `ab387e39541f9c8f96266cc1beab1e41e2f445bd`
+
+### Citations
+
+- `ab387e39541f9c8f96266cc1beab1e41e2f445bd` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## qwen36-decoder-block
+
+Authored-at: 2026-12-27
+Authored-against: `ab387e39541f9c8f96266cc1beab1e41e2f445bd`
+
+### Citations
+
+- `ab387e39541f9c8f96266cc1beab1e41e2f445bd` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## qwen36-file-backed
+
+Authored-at: 2026-12-27
+Authored-against: `ab387e39541f9c8f96266cc1beab1e41e2f445bd`
+
+### Citations
+
+- `ab387e39541f9c8f96266cc1beab1e41e2f445bd` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## qwen36-four-block-stack
+
+Authored-at: 2026-12-27
+Authored-against: `ab387e39541f9c8f96266cc1beab1e41e2f445bd`
+
+### Citations
+
+- `ab387e39541f9c8f96266cc1beab1e41e2f445bd` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## qwen36-gguf-foundation
+
+Authored-at: 2026-12-27
+Authored-against: `17dc1e09ad5608e8f953c3859b3338082f7b74b0`
+
+### Citations
+
+- `17dc1e09ad5608e8f953c3859b3338082f7b74b0` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## qwen36-greedy-generation
+
+Authored-at: 2026-12-29
+Authored-against: `1639fe5d74ee1c97d13a12795de62a85e6ee1351`
+
+### Citations
+
+- `1639fe5d74ee1c97d13a12795de62a85e6ee1351` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## qwen36-local-chat-api
+
+Authored-at: 2026-12-30
+Authored-against: `ba0a3b4f7dc44b0baaa768589bd1c4ed890779dc`
+
+### Citations
+
+- `25ca7bc81d6ee2459aa010fcc92fee8f02d743e7` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0025-landing-review-2026-12-30.md`.
+- `2f63f7adc3a5901cf12d6bef80b3db8423ce89b4` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0025-landing-review-2026-12-30.md`.
+- `37ce4b5dac092007ab98aebe8d1a090ffab2c27e` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0025-landing-review-2026-12-30.md`.
+- `39780625f58adcbe0c505177cdf4f86060e7ff0d` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0023-models-route.md`.
+- `7bc40b0dea4c0d82aac2149ca28f0c111ac8a57f` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0023-scope-and-closure.md`.
+- `a61f7920c48e9014bfdca7889cc0a39bf066768f` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0025-landing-review-2026-12-30.md`.
+- `abba1fc9bd6a905b047891771c0cd03d4d8cd9c7` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0023-scope-and-closure.md`.
+- `ccbca642e4351b1f5650e41ad582517ac3f332b2` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0023-models-route.md`.
+- `dceb943ce30788e54f6165bd1009833921087f18` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0023-scope-and-closure.md`.
+- `dd6e7226a1da5d105b0a1b6a5db3477abe6a272b` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0025-landing-review-2026-12-30.md`.
+- `de0ddd10fecb2ba85bbb63c1a58d7c7d90ed2a9c` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0023-models-route.md`.
+- `e4544285f42d22647b17928dc7c43aaeeae64a31` — cited in `openspec/changes/qwen36-local-chat-api/reviews/pt0023-scope-and-closure.md`.
+- `ec04189a715585d254e563c1d21121483a71f19d` — cited in `openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md`.
+
+## qwen36-local-chat-stream
+
+Authored-at: 2026-12-27
+Authored-against: `ab387e39541f9c8f96266cc1beab1e41e2f445bd`
+
+### Citations
+
+- `5bc3e238d916f48a861bac2f8a1990a0e9b7e98d` — cited in `openspec/changes/qwen36-local-chat-stream/design.md`.
+
+## qwen36-packed-text-chat
+
+Authored-at: 2026-12-27
+Authored-against: `dbe99ff18b9dc6eb1d0f04606582abfd2c0d26cd`
+
+### Citations
+
+- `dbe99ff18b9dc6eb1d0f04606582abfd2c0d26cd` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## qwen36-standard-sdk-interop
+
+Authored-at: 2026-12-27
+Authored-against: `ab387e39541f9c8f96266cc1beab1e41e2f445bd`
+
+### Citations
+
+- `ab387e39541f9c8f96266cc1beab1e41e2f445bd` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## qwen36-streamed-base
+
+Authored-at: 2026-12-27
+Authored-against: `ab387e39541f9c8f96266cc1beab1e41e2f445bd`
+
+### Citations
+
+- `ab387e39541f9c8f96266cc1beab1e41e2f445bd` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## qwen36-vocabulary-head
+
+Authored-at: 2026-12-29
+Authored-against: `1639fe5d74ee1c97d13a12795de62a85e6ee1351`
+
+### Citations
+
+- `1639fe5d74ee1c97d13a12795de62a85e6ee1351` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## recover-cpu-verification
+
+Authored-at: 2026-12-27
+Authored-against: `5e4402e69ae893556db583a30aae78ccabdf918f`
+
+### Citations
+
+- `1ee096d8e685f5eacebc09af0e607bdf87cac447` — cited in `openspec/changes/recover-cpu-verification/proposal.md`.
+- `3614cc4b973120b9315d75fd5e964e48d39eb78e` — cited in `openspec/changes/recover-cpu-verification/proposal.md`.
+- `3d0d44fbf1f2759b8c5a9bc2e020f9549640d8b9` — cited in `openspec/changes/recover-cpu-verification/design.md`.
+- `5ae33acae0270b97c8da6d4e6f441541a709b685` — cited in `openspec/changes/recover-cpu-verification/proposal.md`.
+
+## recover-packed-dense
+
+Authored-at: 2026-12-27
+Authored-against: `5e4402e69ae893556db583a30aae78ccabdf918f`
+
+### Citations
+
+- `3614cc4b973120b9315d75fd5e964e48d39eb78e` — cited in `openspec/changes/recover-packed-dense/traceability.md`.
+- `5ae33acae0270b97c8da6d4e6f441541a709b685` — cited in `openspec/changes/recover-packed-dense/traceability.md`.
+
+## review-wave2-corrections
+
+Authored-at: 2026-12-27
+Authored-against: `ee7834cc5fbd3ad77a28ded3d58215b0ab8af83d`
+
+### Citations
+
+- `9d4428710bf331ca5786827c2b0e24ece7e019a0` — cited in `openspec/changes/review-wave2-corrections/tasks.md`.
+- `afeffd2f0b81c77c24d93b2de7105b54081b4149` — cited in `openspec/changes/review-wave2-corrections/tasks.md`.
+- `d76f2f77479113993140cb4c93981375aeb9893f` — cited in `openspec/changes/review-wave2-corrections/tasks.md`.
+
+## session-resident-activations
+
+Authored-at: 2026-12-27
+Authored-against: `dbe99ff18b9dc6eb1d0f04606582abfd2c0d26cd`
+
+### Citations
+
+- `dbe99ff18b9dc6eb1d0f04606582abfd2c0d26cd` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## smollm2-cpu
+
+Authored-at: 2026-12-27
+Authored-against: `5e4402e69ae893556db583a30aae78ccabdf918f`
+
+### Citations
+
+- `5e4402e69ae893556db583a30aae78ccabdf918f` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## strata-parity-baseline
+
+Authored-at: 2026-12-27
+Authored-against: `5e4402e69ae893556db583a30aae78ccabdf918f`
+
+### Citations
+
+- `5e4402e69ae893556db583a30aae78ccabdf918f` — the authoring commit; the package's records cite no further full SHA (state: recorded-no-citations).
+
+## test-evidence-discipline
+
+Authored-at: 2026-12-31
+Authored-against: `2c186b50ec61208ac01f440bb040bba86f4549b9`
+
+### Citations
+
+- `380064577e75a9ab0e0bcba380d04423db3926f0` — cited in `openspec/changes/test-evidence-discipline/findings.md`.
+- `a9763a64c90152da9cdc9ff13cb824048a2ba531` — cited in `openspec/changes/test-evidence-discipline/findings.md`.
+
+## validator-conformance-corrections
+
+Authored-at: 2026-12-30
+Authored-against: `41d664225724ed63aadaf26ea5164bbfc962880a`
+
+### Citations
+
+- `0ccc90ce7fafb5b1d9bf2bb9967484f007c451db` — cited in `openspec/changes/validator-conformance-corrections/reviews/pt0028-scope-migration-review-2026-12-30.md`.
+- `27f354827527ca142745040ea62ea8688a3e2c60` — cited in `openspec/changes/validator-conformance-corrections/design.md`.
+- `6130b2c5d47ae2ec200932a3e3dfee49c0d71793` — cited in `openspec/changes/validator-conformance-corrections/reviews/pt0028-landing-review-2026-12-30.md`.
+- `724e340ff250ee3de246257a91c3759500c062f3` — cited in `openspec/changes/validator-conformance-corrections/evidence/pt0028.md`.
+- `846d6cf7f246459a23b6b1bbddab86d26ac8ff13` — cited in `openspec/changes/validator-conformance-corrections/reviews/pt0028-landing-review-2026-12-30.md`.
