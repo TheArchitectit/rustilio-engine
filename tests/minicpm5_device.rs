@@ -450,16 +450,16 @@ fn a_device_request_prints_its_own_row_and_the_cumulative_row_beside_it() {
         // The byte totals the delta row subtracts: the same anchors the shared
         // formatter's own unit test uses, so the pair here is one interval and
         // not a synthetic ratio.
-        hit_bytes: 1 * 4096,
-        miss_bytes: 4 * 8192,
+        hit_bytes: 4096,
+        miss_bytes: 32_768,
         bytes_read: 32_768,
         ..CacheStats::default()
     };
     let now = CacheStats {
         hits: 3,
         misses: 6,
-        hit_bytes: 3 * 4096,
-        miss_bytes: 6 * 8192,
+        hit_bytes: 12_288,
+        miss_bytes: 49_152,
         bytes_read: 40_960,
         ..CacheStats::default()
     };
