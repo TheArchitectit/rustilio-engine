@@ -331,16 +331,18 @@ fn one_real_q6k_projection_on_the_device_is_the_cpu_operator() {
     // Every tile of the tensor, both backends: the shape the engine actually
     // reads in, over a whole real weight matrix rather than its first rows.
     let total = span.rows() as u32;
-    let step = (rustilio_engine::gguf::MAX_ROW_ELEMENTS / cols as usize).max(1);
+    let step = (rustilio_engine::gguf::MAX_ROW_ELEMENTS / cols as usize).max(1) as u32;
     let mut on_gpu = Vec::new();
     let mut on_cpu = Vec::new();
-    for start in (0..total).step_by(step) {
-        let count = (step as u32).min(total - start as u32);
+    let mut start = 0_u32;
+    while start < total {
+        let count = step.min(total - start);
         let tile = span
-            .read_packed_q6k_rows(&mut source, start as u64, count)
+            .read_packed_q6k_rows(&mut source, u64::from(start), count)
             .unwrap();
         on_gpu.extend(device.matvec_q6k_q8k(count, cols, &tile, &x).unwrap());
         on_cpu.extend(Cpu.matvec_q6k_q8k(count, cols, &tile, &x).unwrap());
+        start += count;
     }
     let worst = on_gpu
         .iter()
