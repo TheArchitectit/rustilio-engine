@@ -268,15 +268,23 @@ The served engine SHALL be optimized against measured prefill and decode on the 
 
 ### Requirement: A quantizing engine path is judged under a declared engine-parity class
 <!-- id: product-accelerator-23 -->
+<<<<<<< HEAD
 Where the engine quantizes activations or the key/value cache, parity SHALL be judged under a declared engine-parity class: the same greedy stream and argmax, and every value within the measured bound of the reference peak. The exact-F32 comparison SHALL stay its own stricter row and SHALL NOT be widened. Both rows SHALL use the same pinned reference, whose digests SHALL record the identity that produced them.
 
 #### Scenario: The bound is the measurement
 - **WHEN** the class bound is declared
 - **THEN** it is the measured maximum of the quantized class as a fraction of the reference peak and is not a rounder number
+=======
+Quantized paths SHALL be judged under a declared ENGINE-PARITY class: equal greedy token stream and argmax per compared position, each value inside the measured maximum bound of its reference peak, never rounded. Exact-F32 SHALL keep its stricter predeclared-pair row, never widened, replaced or removed. Both rows SHALL use one pinned reference. The anchor SHALL record toolchain and libm identity so a foreign host reports not run, not pass or model failure.
+>>>>>>> origin/main
 
 #### Scenario: The quantized path passes its class
 - **WHEN** the engine runs the pinned case with quantized activations and a quantized key/value cache
 - **THEN** the row passes only if the token stream and every compared argmax are equal and every value is inside the class bound of its reference peak
+
+#### Scenario: A rounder number is not the bound
+- **WHEN** a quantized class bound is declared for the pinned case before the run
+- **THEN** the bound is the measured maximum over the compared positions of that quantized class and a rounder number never substitutes for it
 
 #### Scenario: A moved token still fails
 - **WHEN** a change moves a token or an argmax while staying inside the class bound
@@ -287,8 +295,13 @@ Where the engine quantizes activations or the key/value cache, parity SHALL be j
 - **THEN** it is judged under the predeclared absolute and relative pair and the class bound is never applied to it
 
 #### Scenario: The anchor is not portable
+<<<<<<< HEAD
 - **WHEN** the oracle runs on a host whose recorded identity differs and its logit digest differs
 - **THEN** the anchor is reported not run with both identities, never a pass and never a model failure
+=======
+- **WHEN** the oracle runs on a host whose toolchain and libm identity differ from the one recorded beside the digest and its logit digest differs
+- **THEN** the digest anchor is reported not run with both identities, never a pass and never a model failure, and the class rows still run
+>>>>>>> origin/main
 
 #### Closure
 
