@@ -9,7 +9,7 @@
 //! derives the same case input, runs the same layer on the selected cell, and
 //! compares every named output. The CPU run is the test-phase control beside it,
 //! not the proof.
-use rustilio_engine::{Cpu, check_parity, gguf::Index, minicpm5::PackedMoe};
+use rustilio_engine::{Backend, Cpu, check_parity, gguf::Index, minicpm5::PackedMoe};
 use serde::Deserialize;
 use std::{
     collections::BTreeMap,
@@ -163,16 +163,16 @@ fn the_case_input_is_the_oracle_fixture() {
 /// chooses one by default.
 #[cfg(feature = "cuda")]
 #[test]
-#[ignore = "requires the pinned 9.1 GB MiniCPM5 pack, the independent oracle and a device cell"]
+#[ignore = "live-lane LQ-026 requires the pinned 9.1 GB MiniCPM5 pack, the independent oracle and a device cell"]
 fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
     use rustilio_engine::cuda::Cuda;
-    let dir = std::env::var_os("RUSTILIO_MINICPM5_PROOF").expect("proof dir");
-    let dir = Path::new(&dir);
+    let pack = std::env::var_os("RUSTILIO_MINICPM5_MODEL").expect("the pinned pack path");
+    let pack = Path::new(&pack);
+    let dir = pack.parent().expect("the pack has a directory");
     let cell: usize = std::env::var("RUSTILIO_MINICPM5_CELL")
         .expect("an explicit cell: this test never picks one")
         .parse()
         .expect("cell ordinal");
-    let pack = dir.join("range-backed.gguf");
     let oracle: Oracle =
         serde_json::from_reader(File::open(dir.join("oracle.json")).unwrap()).unwrap();
     let index = Index::inspect(&pack).unwrap();
@@ -187,6 +187,17 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
         );
     }
     let gpu = Cuda::new(cell).expect("the selected cell opens");
+    // The operator row, before any case runs: which steps this backend puts on
+    // the cell and which it leaves on the host, read off the backend itself.
+    let operators = rustilio_engine::minicpm5_device::operator_line(&gpu);
+    println!("{operators}");
+    let packed_q4k = if gpu.supports_q4k_q8k() {
+        "q4k_weights=device"
+    } else {
+        "q4k_weights=host_dequant"
+    };
+    assert!(operators.contains(packed_q4k), "{operators}");
+    assert!(operators.contains("routing=host"), "{operators}");
     let mut file = Covered {
         file: File::open(&pack).unwrap(),
         ranges: oracle.ranges.clone(),
@@ -229,11 +240,11 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
 /// The same transform on the CPU backend, for the end-of-change drift control.
 /// It is not the proof and does not stand in for the device run.
 #[test]
-#[ignore = "CPU drift control; needs the pinned pack and the oracle case file"]
+#[ignore = "live-lane LQ-025 CPU drift control; needs the pinned pack and the oracle case file"]
 fn real_minicpm5_layer_cases_match_the_oracle_on_the_cpu_control() {
-    let dir = std::env::var_os("RUSTILIO_MINICPM5_PROOF").expect("proof dir");
-    let dir = Path::new(&dir);
-    let pack = dir.join("range-backed.gguf");
+    let pack = std::env::var_os("RUSTILIO_MINICPM5_MODEL").expect("the pinned pack path");
+    let pack = Path::new(&pack);
+    let dir = pack.parent().expect("the pack has a directory");
     let oracle: Oracle =
         serde_json::from_reader(File::open(dir.join("oracle.json")).unwrap()).unwrap();
     let index = Index::inspect(&pack).unwrap();
@@ -241,6 +252,9 @@ fn real_minicpm5_layer_cases_match_the_oracle_on_the_cpu_control() {
         file: File::open(&pack).unwrap(),
         ranges: oracle.ranges.clone(),
     };
+    // The control prints its own row, so a reader can see the two runs differ in
+    // where the work happened and not only in the numbers.
+    println!("{}", rustilio_engine::minicpm5_device::operator_line(&Cpu));
     for case in &oracle.cases {
         let moe = PackedMoe::bind(&index, case.layer).unwrap();
         let got = moe.forward(&mut file, &Cpu, &case.input).unwrap();

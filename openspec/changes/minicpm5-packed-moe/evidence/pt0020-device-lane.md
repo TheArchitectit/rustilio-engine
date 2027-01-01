@@ -17,6 +17,7 @@ Every claim below is labelled: **[measured]** inspected in a real run,
 | Device serve path `serve-minicpm5 <pack> <tokenizer> [port] [context] [max-new] <cell>` | `src/main.rs`, `src/local_chat_api/minicpm5.rs` | [inspected] |
 | Per-request backend declaration in the served row (additive) | `src/local_chat_api/served.rs` | [inspected] |
 | Device-vs-oracle comparison | `tests/minicpm5_device.rs` | [inspected], **NOT_RUN** |
+| The opt-in run procedure | `scripts/check-minicpm5-device.sh` | [inspected] |
 
 ## The oracle
 
@@ -61,9 +62,15 @@ operators, not of a resident device graph.
 `tests/minicpm5_device.rs` derives the same case input from the same seed, binds
 each case's layer, runs `PackedMoe::forward` on the cell named by
 `RUSTILIO_MINICPM5_CELL`, and compares selection, logits, mixture weights and
-the full 2048-wide output. The gate bound is the F32 accumulation class
-(`atol=1e-3`, `rtol=1e-4`), and the run prints the *measured* worst error per
-case. **Measured agreement: NOT_RUN — no number is claimed.**
+the full 2048-wide output. The pack is named by `RUSTILIO_MINICPM5_MODEL`, the
+pin `minicpm5-q4km` in `tests/live-lane.json`, and the case file sits beside it.
+The gate bound is the F32 accumulation class (`atol=1e-3`, `rtol=1e-4`), and the
+run prints the *measured* worst error per case. **Measured agreement: NOT_RUN —
+no number is claimed.** `scripts/check-minicpm5-device.sh <cell>` is the
+tracked procedure: the oracle first, then the ignored device test.
+
+The lane's live rows are `LQ-026` (device, cell `cuda-device-minicpm5`, HOLD) and
+`LQ-025` (CPU drift control, cell `cpu-reference-minicpm5`, NOT_RUN).
 
 A separate ignored test runs the same cases on the CPU backend as the
 end-of-change drift control. It is not the proof and does not stand in for the

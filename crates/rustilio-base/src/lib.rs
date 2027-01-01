@@ -112,6 +112,14 @@ pub trait Backend {
         false
     }
 
+    /// Whether this backend can consume GGML Q4_K rows with Q8_K activations.
+    /// Defaulted to `false` because a backend that does not say so has no such
+    /// kernel: the host decode remains the Q4_K path, and the operator row a
+    /// lane prints reads this answer rather than assuming one.
+    fn supports_q4k_q8k(&self) -> bool {
+        false
+    }
+
     fn matvec_q6k_q8k(
         &self,
         rows: u32,

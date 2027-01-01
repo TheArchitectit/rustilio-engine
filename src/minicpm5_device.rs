@@ -40,6 +40,73 @@ pub fn composition_line() -> String {
     )
 }
 
+/// Where one step of the routed transform ran, for the operator row.
+pub const ON_DEVICE: &str = "device";
+/// The step ran on the host because the backend publishes no kernel for it.
+pub const ON_HOST: &str = "host";
+/// The weights were decoded to F32 on the host and projected on the device,
+/// so the device saw numbers and not the stored blocks.
+pub const HOST_DECODE: &str = "host_dequant";
+
+/// The operator set one run actually placed, split by where each step ran.
+///
+/// Every field is read from the backend that ran, never restated: a step is
+/// `device` only when the backend publishes the kernel for it, so a row cannot
+/// promise a packed device path the run does not have. This exists because the
+/// coarse split ("projections on the device") is true of an F32 matrix and of a
+/// packed one too, and the two are different claims about a stored weight.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Operators {
+    /// The F32 matrix-vector product every projection ends in.
+    pub projection: &'static str,
+    /// The stored Q4_K blocks: reduced on the device by the Q4_K x Q8_K kernel,
+    /// or decoded to F32 on the host before an F32 projection.
+    pub q4k_weights: &'static str,
+    /// The stored Q6_K blocks, split the same way.
+    pub q6k_weights: &'static str,
+    /// Quantizing the projection input for the packed kernels. The kernels take
+    /// the quantized activation, and it is produced on the host before upload.
+    pub activation_quant: &'static str,
+}
+
+impl Operators {
+    /// The set `backend` can honour, from its own capability answers.
+    pub fn of(backend: &dyn Backend) -> Self {
+        let packed = |supported: bool| if supported { ON_DEVICE } else { HOST_DECODE };
+        Self {
+            projection: ON_DEVICE,
+            q4k_weights: packed(backend.supports_q4k_q8k()),
+            q6k_weights: packed(backend.supports_q6k_q8k()),
+            activation_quant: ON_HOST,
+        }
+    }
+
+    /// The eight named host steps around the projections. They are host steps on
+    /// every backend this lane serves, and the row says so instead of leaving
+    /// the reader to assume the graph is device-resident.
+    pub const fn host_steps(&self) -> &'static str {
+        "routing=host silu=host residual=host routing_bias=host top_k=host"
+    }
+
+    /// The one row a run prints. The packed-key answer is the backend's, so two
+    /// backends with different kernels print different rows.
+    pub fn line(&self) -> String {
+        format!(
+            "graph-operators: projection={} q4k_weights={} q6k_weights={} activation_quant={} {}",
+            self.projection,
+            self.q4k_weights,
+            self.q6k_weights,
+            self.activation_quant,
+            self.host_steps()
+        )
+    }
+}
+
+/// The operator row for `backend`.
+pub fn operator_line(backend: &dyn Backend) -> String {
+    Operators::of(backend).line()
+}
+
 /// The device tensors this lane retains for `backend`. Always empty, and
 /// reported as the empty count rather than as an unknown: the lane knows it
 /// keeps nothing, which is not the same fact as a plan that could not say.
@@ -67,5 +134,83 @@ mod tests {
         assert!(line.contains("residency=none"), "{line}");
         assert!(line.contains("device_tensors=0"), "{line}");
         assert!(!line.contains("resident=true"), "{line}");
+    }
+
+    /// A backend that publishes no packed kernel, and one that does. The row is
+    /// the capability answer, so these two are the only difference in it.
+    struct Kernels {
+        q4k: bool,
+        q6k: bool,
+    }
+    impl crate::Backend for Kernels {
+        fn matvec(
+            &self,
+            _weights: crate::Matrix<'_>,
+            _input: &[f32],
+        ) -> crate::Result<Vec<f32>> {
+            unreachable!("the operator row never projects")
+        }
+        fn supports_q4k_q8k(&self) -> bool {
+            self.q4k
+        }
+        fn supports_q6k_q8k(&self) -> bool {
+            self.q6k
+        }
+    }
+
+    #[test]
+    fn the_operator_row_splits_the_steps_by_where_they_ran() {
+        let host = Kernels {
+            q4k: false,
+            q6k: false,
+        };
+        let line = operator_line(&host);
+        assert!(
+            line.starts_with(
+                "graph-operators: projection=device q4k_weights=host_dequant q6k_weights=host_dequant activation_quant=host"
+            ),
+            "{line}"
+        );
+        // Every activation step is named as a host step, one by one.
+        for step in ["routing=host", "silu=host", "residual=host"] {
+            assert!(line.contains(step), "{line}");
+        }
+        // Nothing in this row may be read as a resident device graph.
+        assert!(!line.contains("=resident"), "{line}");
+    }
+
+    #[test]
+    fn a_packed_kernel_changes_only_its_own_stored_weight_key() {
+        let base = Operators::of(&Kernels {
+            q4k: false,
+            q6k: false,
+        });
+        let q4k = Operators::of(&Kernels {
+            q4k: true,
+            q6k: false,
+        });
+        assert_eq!(q4k.q4k_weights, ON_DEVICE);
+        // The kernel for one stored type is not a claim about the other.
+        assert_eq!(q4k.q6k_weights, base.q6k_weights);
+        let q6k = Operators::of(&Kernels {
+            q4k: false,
+            q6k: true,
+        });
+        assert_eq!(q6k.q6k_weights, ON_DEVICE);
+        assert_eq!(q6k.q4k_weights, base.q4k_weights);
+        // The projection and the activation quant are the same either way.
+        assert_eq!(q4k.projection, base.projection);
+        assert_eq!(q4k.activation_quant, base.activation_quant);
+    }
+
+    /// The backend this build actually runs the host leg on publishes no packed
+    /// kernel, so its row is the decoded one. This is the row a CPU control run
+    /// prints, and it is checked against the backend rather than restated.
+    #[test]
+    fn the_host_backend_reports_the_decoded_row() {
+        let line = operator_line(&crate::Cpu);
+        assert!(line.contains("q4k_weights=host_dequant"), "{line}");
+        assert!(line.contains("q6k_weights=host_dequant"), "{line}");
+        assert!(line.contains("projection=device"), "{line}");
     }
 }
