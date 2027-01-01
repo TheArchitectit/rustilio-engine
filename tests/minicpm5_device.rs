@@ -9,7 +9,9 @@
 //! derives the same case input, runs the same layer on the selected cell, and
 //! compares every named output. The CPU run is the test-phase control beside it,
 //! not the proof.
-use rustilio_engine::{Backend, Cpu, check_parity, gguf::Index, minicpm5::PackedMoe};
+#[cfg(feature = "cuda")]
+use rustilio_engine::Backend;
+use rustilio_engine::{Cpu, check_parity, gguf::Index, minicpm5::PackedMoe};
 use serde::Deserialize;
 use std::{
     collections::BTreeMap,
@@ -151,7 +153,7 @@ fn the_case_input_is_the_oracle_fixture() {
     for (layer, position) in CASES {
         let head = fixture(layer, position, HIDDEN);
         assert!(
-            seen.insert(head[..4].to_vec()),
+            seen.insert(head[..4].iter().map(|v| v.to_bits()).collect::<Vec<_>>()),
             "{layer}/{position} repeats"
         );
     }
@@ -187,16 +189,24 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
         );
     }
     let gpu = Cuda::new(cell).expect("the selected cell opens");
-    // The operator row, before any case runs: which steps this backend puts on
-    // the cell and which it leaves on the host, read off the backend itself.
+    // The operator row, before any case runs: the stored weights report the path
+    // this transform takes, and the cell's packed kernels are reported beside it
+    // rather than read as that path.
     let operators = rustilio_engine::minicpm5_device::operator_line(&gpu);
     println!("{operators}");
-    let packed_q4k = if gpu.supports_q4k_q8k() {
-        "q4k_weights=device"
-    } else {
-        "q4k_weights=host_dequant"
-    };
-    assert!(operators.contains(packed_q4k), "{operators}");
+    assert!(operators.contains("projection=device"), "{operators}");
+    assert!(
+        operators.contains("q4k_weights=host_dequant"),
+        "{operators}"
+    );
+    assert!(
+        operators.contains("q6k_weights=host_dequant"),
+        "{operators}"
+    );
+    assert!(
+        operators.contains(&format!("packed_kernel_q4k={}", gpu.supports_q4k_q8k())),
+        "{operators}"
+    );
     assert!(operators.contains("routing=host"), "{operators}");
     let mut file = Covered {
         file: File::open(&pack).unwrap(),
@@ -254,7 +264,10 @@ fn real_minicpm5_layer_cases_match_the_oracle_on_the_cpu_control() {
     };
     // The control prints its own row, so a reader can see the two runs differ in
     // where the work happened and not only in the numbers.
-    println!("{}", rustilio_engine::minicpm5_device::operator_line(&Cpu));
+    println!(
+        "{}",
+        rustilio_engine::minicpm5_device::Operators::host_control(&Cpu).line()
+    );
     for case in &oracle.cases {
         let moe = PackedMoe::bind(&index, case.layer).unwrap();
         let got = moe.forward(&mut file, &Cpu, &case.input).unwrap();
