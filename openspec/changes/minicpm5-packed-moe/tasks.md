@@ -21,6 +21,6 @@
 
 ## 4. Served row on a declared device (row minicpm5-packed-moe-05)
 
-- [ ] 18.1 Select the backend the CLI declares, prepare the MiniCPM5 graph on it, and refuse a device declaration the prepared backend cannot honour instead of serving the host.
-- [ ] 18.2 Print the composition an executed run actually placed, from the prepared backend's own kind, beside the graph identity and the staging tier's declared state.
-- [ ] 18.3 Run the served row on a supervised cell against the independent oracle and record the two rows, the admitted id, the placement set and the tier state at the commit that ran.
+- [ ] 4.1 Select the backend the CLI declares, prepare the MiniCPM5 graph on it, and refuse a device declaration the prepared backend cannot honour instead of serving the host.
+- [ ] 4.2 Print the composition an executed run actually placed, from the prepared backend's own kind, beside the graph identity and the staging tier's declared state.
+- [ ] 4.3 Run the served row on a supervised cell against the independent oracle and record the two rows, the admitted id, the placement set and the tier state at the commit that ran.
