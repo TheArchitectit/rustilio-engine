@@ -1390,8 +1390,8 @@ where
     bind_chat(&index).map_err(setup)?;
     let cache = crate::residency::served_cache().map_err(setup)?;
     let ssd_backing_bytes = cache.borrow().ssd_budget();
-    let model = FileBackedQwen36::prepare_with_cache(&index, open, max_context, cache)
-        .map_err(setup)?;
+    let model =
+        FileBackedQwen36::prepare_with_cache(&index, open, max_context, cache).map_err(setup)?;
     let backend = QwenAnswer {
         model: &model,
         tokenizer: &tokenizer,
