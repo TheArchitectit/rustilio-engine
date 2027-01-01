@@ -95,7 +95,7 @@ RUSTILIO is **alpha**. It is an engine under construction, not yet a general mod
 | **CUDA kernels** | Test fixtures match the CPU reference, including on a 4 GiB RTX 3050 Ti laptop GPU ([record](docs/qa/2026-12-27-ga107m-early-cell.md)). The Q6_K x Q8_K kernel runs in the serving path with a coalesced packed layout, and Q4_0 attention is decoded inside the dot. One deeper rewrite of attention lost more parallelism than it saved and was reverted on the measurement. |
 | **Local chat APIs** | OpenAI-style and Anthropic-style loopback endpoints for pinned Qwen3.6 ranges, exercised with official SDKs on the CPU test path ([SDK gate](docs/qwen36-local-sdk.md), [Messages](docs/qwen36-local-anthropic.md)). The server also lists its bound model at `GET /v1/models`, records one outcome per request and handles one request at a time. An authenticated non-loopback mode exists in the library, but no command turns it on yet. |
 | **Text generation** | One-shot and streamed generation from a file-backed model pack on the CPU test path. |
-| **Model checks** | SmolLM2 135M matched token by token against an independent FP32 reference. Selected Inkling-2-Mini cases match [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38). One MiniCPM5-15B-A2.5B layer's routed-expert transform matches the independent oracle on the CPU reference backend; the device run against the same oracle is NOT_RUN ([record](openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md)); it does not generate text. |
+| **Model checks** | SmolLM2 135M matched token by token against an independent FP32 reference. Selected Inkling-2-Mini cases match [Strata v0.2.38](https://github.com/Niko1221/Strata/releases/tag/v0.2.38). One MiniCPM5-15B-A2.5B layer's routed-expert transform matches the independent oracle on the CPU reference backend, and its full 28-block graph now emits a pinned 8-token greedy stream there, ungated against an independent graph ([record](openspec/changes/minicpm5-packed-moe/evidence/pt0024-cpu-graph-measured-2027-01-01.md)); the device run against the same oracle is NOT_RUN ([record](openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md)). |
 | **GPU / RAM / SSD placement** | First tier exists: a bounded RAM read cache in front of the file-backed Qwen3.8 weights, with the placement plan printed before the backend is allocated, cumulative hit/miss/bytes-read counters after each request and a declared (not yet enforced) reject threshold. Tiering, row-gather, occupancy and spill code has accepted slices, but the serving path uses only the RAM cache; there is no SSD tier in it. |
 
 2026-12-30: the batched-prefill parity contract (`product-accelerator-18`) ran on
@@ -267,6 +267,17 @@ closed on one commit at both ends. Evidence: the fourth column of the same
 [record](openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md).
 
 2026-12-31: the guardrail tooling pin moved to AIGGP `main` at `6616fd9045cf7603915d11befe3c22e72a1ee14b` (framework 1.11.2 plus the collaborative-slices and runner changes) and the gate battery was re-measured at main `cd8ac6948aebc2d19f3f584b4cf98a6cab258d7a`: `23 OK, 7 FAIL, 2 NOT_RUN`, the same seven red rows as before the bump — no row turned green and none turned red. The one content change is `spec-index`, which now also enforces change-package provenance and reports 61 packages with no pinned `Authored-at`/citation section ([record](docs/qa/2026-12-31-aiggp-pin-bump.md)).
+
+2027-01-01: MiniCPM5-15B-A2.5B was bound and run from the pinned 9.1 GB
+publisher pack on the CPU reference path. The independent reader reproduced the
+recorded layer-1 selection, weights and output digest, and the engine's
+real-range transform matched it at 8.23e-7 absolute on a largest value of 7.23e-1
+in 1.5 s; the full 28-block graph then ran the pinned prompt
+`[0, 13, 902, 4242]` twice with an identical 8-token greedy stream and finite
+130,560-wide logits. The stream is ungated against an independent graph and the
+device legs are NOT_RUN. Evidence:
+[record](openspec/changes/minicpm5-packed-moe/evidence/pt0024-cpu-graph-measured-2027-01-01.md)
+and the two records beside it. No speed, fit or quality claim.
 
 The CPU path is for testing only: fixtures, prototypes and an independent reference. It is never a product mode or a fallback.
 
