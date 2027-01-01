@@ -1388,17 +1388,11 @@ where
         .read_to_end(&mut prefix)?;
     let index = Index::parse_prefix(&prefix, pack_size).map_err(setup)?;
     bind_chat(&index).map_err(setup)?;
-    let cache = crate::residency::served_cache().map_err(setup)?;
-    let ssd_backing_bytes = cache.borrow().ssd_budget();
-    let model =
-        FileBackedQwen36::prepare_with_cache(&index, open, max_context, cache).map_err(setup)?;
+    let model = FileBackedQwen36::prepare(&index, open, max_context).map_err(setup)?;
     let backend = QwenAnswer {
         model: &model,
         tokenizer: &tokenizer,
     };
-    // The declared staging tier, printed before readiness: 0 means this process
-    // declared no SSD pair, not that the tier tried and failed.
-    println!("Qwen3.6 SSD tier: backing_bytes={ssd_backing_bytes}");
     built.store(true, Ordering::Release);
     serve::inference_loop(server, &backend, requests);
     Ok(())
