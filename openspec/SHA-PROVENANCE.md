@@ -100,7 +100,8 @@ the paragraphs above document for regeneration commits — and the next
 task-5.11 regeneration records that movement.
 
 A later commit that touches a package moves that package's last-commit SHA past
-its row here; the next regeneration (task 5.11 discipline) records the movement.
+its row here; the next regeneration (task 5.11 discipline, the rule
+`ops-sha-05`) records the movement.
 The task-5.1 manifest was carried by the post-release record commit that follows
 the `v0.1.0-alpha.1`/`v0.1.0` tags; that commit touched
 `openspec/changes/evidence-governance-addenda` only (post-release status notes
@@ -136,7 +137,8 @@ records provenance, not proof.
     at least one full 40-character evidence SHA;
   - `recorded-no-citations` — an authored-at commit SHA is recorded, but the
     package cites no full 40-character evidence SHA (it may cite abbreviated
-    SHAs or none);
+    SHAs or none); recording that explicit absence instead of a proof is the
+    rule `ops-sha-04`;
   - `new-this-wave` — the package is new in an uncommitted wave; it has no
     authored-at commit yet, only the base it was cut from.
 

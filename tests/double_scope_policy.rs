@@ -207,7 +207,7 @@ fn doubles_inject_failures_only() {
     );
 }
 
-// spec: td-01
+// spec: td-01, td-05
 #[test]
 fn legacy_suites_route_success_through_real_models() {
     // The legacy inkling2/qwen36 suites used fabricated collaborators to

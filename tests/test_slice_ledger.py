@@ -242,6 +242,7 @@ class LedgerTest(unittest.TestCase):
         state = json.loads(self.part(self.a, "status", "PT-0001", "--json").stdout)
         self.assertEqual(state["state"], "accepted")
 
+    # spec: test-evidence-discipline-02
     def test_accept_without_named_tests_is_refused(self):
         p = self.accepted("bare.md")
         self.assertEqual(p.returncode, 1, p.stdout + p.stderr)

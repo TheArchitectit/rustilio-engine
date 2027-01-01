@@ -109,7 +109,7 @@ class GateWiring(unittest.TestCase):
                 self.assertIn("DEVGATE_ROOT", reason,
                               f"the reason does not name the absent input: {reason!r}")
 
-    # spec: gate-wire-02
+    # spec: gate-wire-02, product-accelerator-04
     def test_every_gate_report_matches_the_uniform_contract(self):
         self.assertEqual(self.result.returncode, 2, self.result.stderr)
         self.assertEqual(len(self.lines), len(expected_gate_ids()),

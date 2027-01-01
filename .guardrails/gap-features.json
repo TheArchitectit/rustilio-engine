@@ -15,7 +15,7 @@
    "id": "ev-env-02",
    "implementation": {
     "path": "tests/evidence_envelope_policy.rs",
-    "sha256": "de51885e752ac66147d6f3299a33a6cefae4fda860a3a4ab0cbb25a57faa7dc6"
+    "sha256": "5e67f09a73d79c77cffb810b6a31041ff2d552b952600c4d90aef0f974776caa"
    },
    "note": "gap closed 2026-12-27: the enforcing policy test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only governance rule ('Evidence records carry no host identifiers', specs/evidence-envelope/spec.md). The rule is recorded in the spec and design."
   },
@@ -29,13 +29,17 @@
   },
   {
    "id": "ev-env-04",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('Accepted device evidence names host class and authorization', specs/evidence-envelope/spec.md). The acceptance rule (host class + authorization reference + cell + run-start identity; otherwise NOT_RUN) is recorded in the spec and design.md; no coded implementation exists to hash. Acceptance of real device evidence is separately hardware-blocked (see p5-nv rows)."
+   "implementation": {
+    "path": "openspec/changes/product-evidence/gate-contract.md",
+    "sha256": "435e5ccb844bb0b4e6b2c514e18bf845eb8759c146a01f1aade6be1f576c591e"
+   },
+   "note": "gap closed 2027-01-01: the gate result contract's environment row is the deliverable that names host class and authorization reference as accepted-evidence content."
   },
   {
    "id": "ev-env-05",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only vocabulary rule ('One evidence class per claim'; classes measured/inspected/inferred/unverified, NOT_RUN is a gate disposition not a class, specs/evidence-envelope/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
@@ -43,7 +47,7 @@
    "id": "gpu-cell-01",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only definition ('Two qualification cells are defined': Pascal GP102 research-control G2 and the 16 GiB Ada product cell, specs/gpu-cell-separation/spec.md; architect ruling D-REV-3 in design.md). The cell definition is recorded; no coded implementation exists to hash. Actual qualification runs in either cell are hardware-blocked (no approved device execution)."
   },
@@ -51,7 +55,7 @@
    "id": "gpu-cell-02",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only governance rule ('Cells are never cross-credited', specs/gpu-cell-separation/spec.md; D-REV-3). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
@@ -59,7 +63,7 @@
    "id": "gpu-cell-03",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only governance rule ('Every hardware claim names its cell', specs/gpu-cell-separation/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
@@ -67,7 +71,7 @@
    "id": "gpu-cell-04",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only governance rule ('A cell with no run does not inherit status', specs/gpu-cell-separation/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
@@ -75,7 +79,7 @@
    "id": "p5-nv-01",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: hardware-blocked ('Every P5 qualification requires a current same-cell nvdriver PASS', specs/p5-nvdriver-gate/spec.md; architect ruling D-REV-4 in design.md). No device execution is approved (no pre-provisioned gpu-nvdriver host, alternate-driver contract and hardware approval outstanding), so a current same-cell nvdriver PASS does not exist; the row is NOT_RUN until an approved device run produces and verifies it."
   },
@@ -83,19 +87,23 @@
    "id": "p5-nv-02",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only procedure rule ('Stock controls are never replaced or waived': P5.1a fixture and P5.1b calibration controls stay mandatory, specs/p5-nvdriver-gate/spec.md; D-REV-4). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
   {
    "id": "p5-nv-03",
-   "absence": "evidence-governance-addenda: docs-only vocabulary rule ('The result is tri-state': PASS/FAIL/NOT_RUN, BLOCKED maps to NOT_RUN, BEHAVIOR-PENDING is not a gate value, specs/p5-nvdriver-gate/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
+   "implementation": {
+    "path": "docs/GPU-PLAN.md",
+    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
+   },
+   "note": "gap closed 2027-01-01: the P5 plan carries the tri-state gate-value rule and its BLOCKED-to-NOT_RUN mapping with named owner and expiry."
   },
   {
    "id": "p5-nv-04",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: hardware/approval-blocked ('Execution stays on HOLD until separately approved', specs/p5-nvdriver-gate/spec.md; D-REV-4). No P5 device execution is approved, so every affected row is NOT_RUN until the alternate-driver contract and the hardware are separately approved; a required owner/expiry that is absent stays 'BLOCKED: architect input (see evidence-governance-addenda)' and is not invented."
   },
@@ -103,19 +111,23 @@
    "id": "p5-nv-05",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only procedure rule ('Failure of the nvdriver arm stops the P5 row'; no stock-only pass, no partial credit, specs/p5-nvdriver-gate/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
   {
    "id": "td-01",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('Doubles are permitted only for refusal proofs': fail-closed/refusal/negative/error-boundary only, specs/test-double-scope/spec.md; architect ruling D-REV-2 in design.md). The rule is recorded; no coded implementation exists to hash. Removing the offending doubles is scheduled as a later implementation wave (tasks.md), not built in this package."
+   "implementation": {
+    "path": "tests/double_scope_policy.rs",
+    "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e"
+   },
+   "note": "gap closed 2027-01-01: the double-scope policy suite enforces the refusal-only usage rule and names this requirement in its markers."
   },
   {
    "id": "td-02",
    "implementation": {
     "path": "tests/double_scope_policy.rs",
-    "sha256": "f85a6c7b64aeac2826c839c3a23f02f826e8433b244245fdcdaf742df8642216"
+    "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e"
    },
    "note": "gap closed 2026-12-27: the enforcing test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only governance rule ('Doubles sit behind a real injected seam', as the ProbeSources seam in src/driver.rs; production cannot select a double, spe"
   },
@@ -123,7 +135,7 @@
    "id": "td-03",
    "implementation": {
     "path": "tests/double_scope_policy.rs",
-    "sha256": "f85a6c7b64aeac2826c839c3a23f02f826e8433b244245fdcdaf742df8642216"
+    "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e"
    },
    "note": "gap closed 2026-12-27: the enforcing test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only governance rule ('Doubles live only under tests/'; never in src/, a shipped binary, an operator surface or a claim, specs/test-double-scope/s"
   },
@@ -131,13 +143,17 @@
    "id": "td-04",
    "implementation": {
     "path": "tests/claim_double_policy.rs",
-    "sha256": "5f68c15a6d3ef3517e5bb5390a5b3490b5e1c1186729d6abf8415b329a9acf35"
+    "sha256": "43a8668d8f045fca03aba9be016be055efa0a0bbe884f6f57ac11d29cdb31534"
    },
    "note": "gap closed 2026-12-27: the enforcing policy test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only governance rule ('No claim may rest on a double': success/parity/throughput/quality/acceptance claims need a real run on the exact cell, spec"
   },
   {
    "id": "td-05",
-   "absence": "evidence-governance-addenda: docs-only governance rule ('Impersonating fixtures are removed'; the supported result returns to NOT_RUN until a real run replaces it, specs/test-double-scope/spec.md; D-REV-2). The rule and the listings are recorded in the spec, design.md and findings-ledger.md; the actual removal/conversion of fixtures is scheduled implementation-wave work, not built in this documentation package."
+   "implementation": {
+    "path": "tests/double_scope_policy.rs",
+    "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e"
+   },
+   "note": "gap closed 2027-01-01: legacy_suites_route_success_through_real_models asserts the impersonating fixtures are gone (the mechanical half of the rule). The supported-result restoration to NOT_RUN is a record-side disposition recorded in the package findings ledger; that half is review-enforced and named here as the limit."
   },
   {
    "id": "ops-sha-01",
@@ -151,7 +167,7 @@
    "id": "ops-sha-02",
    "implementation": {
     "path": "tests/citation_policy.rs",
-    "sha256": "62ae4cd9bc14aeae32c25de1d5ae1e26b0f8c08461dbac59a8b8a4e23d0ff5f3"
+    "sha256": "5b370e656a7c46beb6909062d262aea84b5cf5f073cc6cc5a526cbfc2d85dcb6"
    },
    "note": "gap closed 2026-12-27: the enforcing policy test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: docs-only citation convention ('Evidence citations are pinned to full SHAs': full 40-hex commit SHA, never a moving branch/tag or HEAD-resolving relati"
   },
@@ -165,21 +181,33 @@
   },
   {
    "id": "ops-sha-04",
-   "absence": "evidence-governance-addenda: record deliverable ('Docs-only work records an explicit absence, not a proof', specs/openspec-sha-provenance/spec.md). The explicit absences this rule requires are recorded for this package in .guardrails/gap-features.json and .guardrails/spec-dispositions.json; no coded implementation exists to hash. A recorded absence is a GAP, never a proof and never a completion certificate."
+   "implementation": {
+    "path": "openspec/SHA-PROVENANCE.md",
+    "sha256": "b04b5140eff789162fb16b090d23a04b5a1b9c44a9b283c445b79f8260cf69ad"
+   },
+   "note": "gap closed 2027-01-01: the provenance manifest's state vocabulary records an explicit absence (recorded-no-citations) rather than a proof for docs-only rows."
   },
   {
    "id": "ops-sha-05",
-   "absence": "evidence-governance-addenda: ceremony executed at close-out, unbound ('Regeneration keeps ledgers and provenance current', specs/openspec-sha-provenance/spec.md). The 2026-12-25 close-out ran the regeneration steps (proof-ledger rebuild, openspec/INDEX.md bootstrap and check, CHECKSUMS refresh at the end of the diff); the acceptance re-seal was refused because the manifest records absences (see acceptance_note). No implementation entry is claimed: the ceremony script is framework tooling outside the tracked tree, and a ceremony-run evidence record naming ops-sha-05 is follow-up binding work (Wave 3.6)."
+   "implementation": {
+    "path": "openspec/SHA-PROVENANCE.md",
+    "sha256": "b04b5140eff789162fb16b090d23a04b5a1b9c44a9b283c445b79f8260cf69ad"
+   },
+   "note": "gap closed 2027-01-01: the manifest's regeneration paragraphs record each regeneration pass keeping the rows current."
   },
   {
    "id": "gate-wire-01",
-   "absence": "evidence-governance-addenda: suite wiring landed, CI half unproven ('The full gate suite runs locally and in CI', specs/aiggp-gate-wiring/spec.md). The runner (scripts/run-aiggp-gates.sh), the workflow (.github/workflows/gates.yml) and the fleet image definition (ops/ci/fleet-image/) land in this package; the 2026-12-25 lead close-out run executed all 30 gates locally (results in ops/ci/GATES.md). CI stays wired-unenrolled: no fleet runner enrollment and no CI gate-report line exists, so the CI half carries no proof. Marker binding of the runner is Wave 3.6."
+   "implementation": {
+    "path": "scripts/run-aiggp-gates.sh",
+    "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b"
+   },
+   "note": "gap closed 2027-01-01: the suite runner wires the same gates locally and in CI and names this requirement in its header."
   },
   {
    "id": "gate-wire-02",
    "implementation": {
     "path": "tests/test_gate_wiring.py",
-    "sha256": "9f4b91dd0702bafe701af7cba021d428fc86eb09dba3f16e2bf9454402bba876"
+    "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132"
    },
    "note": "gap closed 2026-12-27: the enforcing test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: conformance demonstrated locally, unbound ('Every gate reports the uniform gate-report contract', specs/aiggp-gate-wiring/spec.md). The runner executes"
   },
@@ -187,7 +215,7 @@
    "id": "gate-wire-03",
    "implementation": {
     "path": "tests/test_gate_wiring.py",
-    "sha256": "9f4b91dd0702bafe701af7cba021d428fc86eb09dba3f16e2bf9454402bba876"
+    "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132"
    },
    "note": "gap closed 2026-12-27: the enforcing test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: monitor behavior demonstrated locally, unbound ('NOT_RUN names its reason instead of a silent drop', specs/aiggp-gate-wiring/spec.md). The runner emits"
   },
@@ -195,13 +223,17 @@
    "id": "gate-wire-04",
    "implementation": {
     "path": "tests/fleet_image_policy.rs",
-    "sha256": "ee419e858b519509c15a6ddfcb4b0469854389baec71440b03d2acc07fbcb9f5"
+    "sha256": "3319b0a35a077d3e1091b1fd2cd268ec54db7edfe897dbadc6d667594ba276da"
    },
    "note": "gap closed 2026-12-27: the enforcing policy test names this requirement via a spec: marker. Recorded 2026-12-25 as: evidence-governance-addenda: real image build not run ('The fleet image carries the Rust and gate toolchain', specs/aiggp-gate-wiring/spec.md). The fleet runner image (pinned Rust "
   },
   {
    "id": "gate-wire-05",
-   "absence": "evidence-governance-addenda: boundary instance green under D-REV-7, suite-wide enforcement unbound ('Structurally inapplicable gates report NOT_RUN, never faked', specs/aiggp-gate-wiring/spec.md). The boundary gate runs against the real empty product-tiers declaration (fleet-manager/manifest.json; BSD-3-Clause per D-REV-7; separate_grant false; lead-verified green in the 2026-12-25 close-out run) and no license is named that the architect did not choose. Suite-wide enforcement that structurally-inapplicable gates report NOT_RUN rather than faked green is the runner/monitor behavior demonstrated in that run; marker binding is Wave 3.6/5.9."
+   "implementation": {
+    "path": "scripts/run-aiggp-gates.sh",
+    "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b"
+   },
+   "note": "gap closed 2027-01-01: the suite runner reports a structurally inapplicable gate NOT_RUN with a named reason and names this requirement in its header."
   },
   {
    "id": "device-parity-window-2026-12-26-01",

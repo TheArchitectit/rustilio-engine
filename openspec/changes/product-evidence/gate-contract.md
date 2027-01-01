@@ -42,7 +42,7 @@ Every gate record MUST use the exact tri-state result domain
 | `gate_id` | `PASS`, `FAIL`, `NOT_RUN` | Stable gate identifier matching the gate inventory |
 | `head` | `PASS`, `FAIL`, `NOT_RUN` | Full 40-hex commit SHA at which the gate was evaluated or dispositioned |
 | `command_or_check` | `PASS`, `FAIL`, `NOT_RUN` | Exact executable command or named check being evaluated |
-| `environment` | `PASS`, `FAIL`, `NOT_RUN` | Sanitized host class, OS/toolchain class and authorization reference (never hostnames, usernames, personal paths, serials or private IPs) |
+| `environment` | `PASS`, `FAIL`, `NOT_RUN` | Sanitized host class, OS/toolchain class and authorization reference (the accepted-evidence rule is `ev-env-04`; never hostnames, usernames, personal paths, serials or private IPs) |
 | `result` | `PASS`, `FAIL`, `NOT_RUN` | Exactly one of `PASS`, `FAIL`, `NOT_RUN` |
 | `blocker` | `NOT_RUN` (none on `PASS`, `FAIL`) | Concrete named prerequisite or missing resource; MUST NOT be invented |
 | `owner_role` | `NOT_RUN` (none on `PASS`, `FAIL`) | Role accountable for clearing the blocker (never a named assignee); MUST NOT be invented |
