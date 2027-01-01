@@ -35,7 +35,7 @@ a merge candidate. P0.1 records the per-file disposition for every overlap.
   fixtures, prototypes and the independent same-artifact oracle. There is no
   CPU product backend, no CPU serving path and no CPU fallback; RAM and SSD
   staging (tiering across GPU memory, RAM and SSD) remains allowed. D-REV-4's
-  independent stock and same-cell nvdriver controls, the single-GPU VFIO-only
+  independent stock and same-cell nvdriver controls, the single-GPU bare-metal
   safety envelope and the hardware/driver HOLD (H1) are unchanged.
 
 ## Phase architecture

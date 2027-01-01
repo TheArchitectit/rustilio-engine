@@ -8,7 +8,7 @@ envelope-gated, release or qualification claim.
 
 **Work queue:** [`tasks.md`](tasks.md). A checked box means offline or in-code
 evidence at HEAD. All seven task boxes are unchecked at HEAD; the device run, the forced-driver negative and the QA record are the three rows that still need an in-envelope run;
-they stay open until an in-envelope (VFIO-only, approved-hardware) run exists.
+they stay open until an in-envelope (bare-metal, approved-hardware) run exists.
 
 **Spec:** [`specs/nvrtc-generation-selection/spec.md`](specs/nvrtc-generation-selection/spec.md).
 **Trace:** [`traceability.md`](traceability.md).
