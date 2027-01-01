@@ -259,5 +259,9 @@
    },
    "note": "document-side binding registered 2026-12-27: the RECORD-state requirement's closure cell names this document, which states the rule and names the requirement id (F8); the citation is not circular (F3). Added under the manifest's 2026-12-27 scope extension beyond the original six evidence-governance deltas."
   }
- ]
+ ],
+ "acceptance": {
+  "path": ".guardrails/gap-acceptance.claim.json",
+  "sha256": "sha256:e196ceb79b0eb01c5e2fee7d3037d6786b76cddf39a0e19b4df7288e9603c053"
+ }
 }

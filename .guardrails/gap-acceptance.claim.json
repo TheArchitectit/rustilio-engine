@@ -1,0 +1,234 @@
+{
+  "actor": "writer-agent",
+  "api_version": "devgate.verification.claim/v1",
+  "audit_commands": [
+    "python3 scripts/seal-gap-acceptance.py --root . --check",
+    "python3 scripts/openspec_proof_gate.py --root . --check",
+    "python3 scripts/openspec_proof_gate.py --root . --gaps",
+    "python3 scripts/evidence-validate.py <each bundle named by the ledger>"
+  ],
+  "bindings": [
+    {
+      "id": "ev-env-01",
+      "path": "tests/test_topology_hygiene.py",
+      "sha256": "e814d289163ec4215a5603a0ed7d21da2fb84990ca691a3a2a5bfcd63afeb8d7"
+    },
+    {
+      "id": "ev-env-02",
+      "path": "tests/evidence_envelope_policy.rs",
+      "sha256": "5e67f09a73d79c77cffb810b6a31041ff2d552b952600c4d90aef0f974776caa"
+    },
+    {
+      "id": "ev-env-03",
+      "path": "docs/ALPHA.md",
+      "sha256": "030b73889d7cffb55d3be34fc59cabb95d740faf942f39176ce5a5d9fc65f6f8"
+    },
+    {
+      "id": "ev-env-04",
+      "path": "openspec/changes/product-evidence/gate-contract.md",
+      "sha256": "2225ebc1b84fc5ecf30e75c7affd526be77283cf9c0fceb158f6493a5bedf1a6"
+    },
+    {
+      "id": "ev-env-05",
+      "path": "docs/GPU-PLAN.md",
+      "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    },
+    {
+      "id": "gpu-cell-01",
+      "path": "docs/GPU-PLAN.md",
+      "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    },
+    {
+      "id": "gpu-cell-02",
+      "path": "docs/GPU-PLAN.md",
+      "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    },
+    {
+      "id": "gpu-cell-03",
+      "path": "docs/GPU-PLAN.md",
+      "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    },
+    {
+      "id": "gpu-cell-04",
+      "path": "docs/GPU-PLAN.md",
+      "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    },
+    {
+      "id": "p5-nv-01",
+      "path": "docs/GPU-PLAN.md",
+      "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    },
+    {
+      "id": "p5-nv-02",
+      "path": "docs/GPU-PLAN.md",
+      "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    },
+    {
+      "id": "p5-nv-03",
+      "path": "openspec/changes/product-evidence/gate-contract.md",
+      "sha256": "2225ebc1b84fc5ecf30e75c7affd526be77283cf9c0fceb158f6493a5bedf1a6"
+    },
+    {
+      "id": "p5-nv-04",
+      "path": "docs/GPU-PLAN.md",
+      "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    },
+    {
+      "id": "p5-nv-05",
+      "path": "docs/GPU-PLAN.md",
+      "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
+    },
+    {
+      "id": "td-01",
+      "path": "tests/double_scope_policy.rs",
+      "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e"
+    },
+    {
+      "id": "td-02",
+      "path": "tests/double_scope_policy.rs",
+      "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e"
+    },
+    {
+      "id": "td-03",
+      "path": "tests/double_scope_policy.rs",
+      "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e"
+    },
+    {
+      "id": "td-04",
+      "path": "tests/claim_double_policy.rs",
+      "sha256": "43a8668d8f045fca03aba9be016be055efa0a0bbe884f6f57ac11d29cdb31534"
+    },
+    {
+      "id": "td-05",
+      "path": "tests/double_scope_policy.rs",
+      "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e"
+    },
+    {
+      "id": "ops-sha-01",
+      "path": "scripts/run-aiggp-gates.sh",
+      "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b"
+    },
+    {
+      "id": "ops-sha-02",
+      "path": "tests/citation_policy.rs",
+      "sha256": "5b370e656a7c46beb6909062d262aea84b5cf5f073cc6cc5a526cbfc2d85dcb6"
+    },
+    {
+      "id": "ops-sha-03",
+      "path": "scripts/run-aiggp-gates.sh",
+      "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b"
+    },
+    {
+      "id": "ops-sha-04",
+      "path": "openspec/SHA-PROVENANCE.md",
+      "sha256": "b04b5140eff789162fb16b090d23a04b5a1b9c44a9b283c445b79f8260cf69ad"
+    },
+    {
+      "id": "ops-sha-05",
+      "path": "openspec/SHA-PROVENANCE.md",
+      "sha256": "b04b5140eff789162fb16b090d23a04b5a1b9c44a9b283c445b79f8260cf69ad"
+    },
+    {
+      "id": "gate-wire-01",
+      "path": "scripts/run-aiggp-gates.sh",
+      "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b"
+    },
+    {
+      "id": "gate-wire-02",
+      "path": "tests/test_gate_wiring.py",
+      "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132"
+    },
+    {
+      "id": "gate-wire-03",
+      "path": "tests/test_gate_wiring.py",
+      "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132"
+    },
+    {
+      "id": "gate-wire-04",
+      "path": "tests/fleet_image_policy.rs",
+      "sha256": "3319b0a35a077d3e1091b1fd2cd268ec54db7edfe897dbadc6d667594ba276da"
+    },
+    {
+      "id": "gate-wire-05",
+      "path": "scripts/run-aiggp-gates.sh",
+      "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b"
+    },
+    {
+      "id": "device-parity-window-2026-12-26-01",
+      "path": "docs/BENCH.md",
+      "sha256": "89c88c547f7f8e39045d4d54b5e7a29d929aa35f2f113ac4c4678ddb7d095cdc"
+    },
+    {
+      "id": "inkling2-global-prelude-02",
+      "path": "docs/inkling2-global-prelude.md",
+      "sha256": "950ca1084e26500173cbee42cfc2b8842486a7b8ab37f93e7d036fd0d593b826"
+    },
+    {
+      "id": "qwen36-gguf-foundation-04",
+      "path": "openspec/changes/qwen36-gguf-foundation/tolerances.md",
+      "sha256": "7df0ec9d91e5fcfbf60299fefd824cd50b00226cb472ebc9058ce62809894421"
+    }
+  ],
+  "bound_digests": {
+    "entries": "sha256:ed9698a707586cbb84b2923fc0f18c9caeb0a39afafbb4958edce1653e3548e0"
+  },
+  "claim_id": "gap-manifest-acceptance",
+  "evidence_refs": [],
+  "independence_scope": "process-label",
+  "independent_verification": {
+    "observation": {
+      "entries": [
+        "ev-env-01",
+        "ev-env-02",
+        "ev-env-03",
+        "ev-env-04",
+        "ev-env-05",
+        "gpu-cell-01",
+        "gpu-cell-02",
+        "gpu-cell-03",
+        "gpu-cell-04",
+        "p5-nv-01",
+        "p5-nv-02",
+        "p5-nv-03",
+        "p5-nv-04",
+        "p5-nv-05",
+        "td-01",
+        "td-02",
+        "td-03",
+        "td-04",
+        "td-05",
+        "ops-sha-01",
+        "ops-sha-02",
+        "ops-sha-03",
+        "ops-sha-04",
+        "ops-sha-05",
+        "gate-wire-01",
+        "gate-wire-02",
+        "gate-wire-03",
+        "gate-wire-04",
+        "gate-wire-05",
+        "device-parity-window-2026-12-26-01",
+        "inkling2-global-prelude-02",
+        "qwen36-gguf-foundation-04"
+      ],
+      "observation": "the audit role re-resolved all 32 entry/entries: each artifact exists, its sha256 matches the entry, the artifact names the requirement id, and no citation is circular; sealed_by=rustilio-auditor \u2014 the claim verifies the bindings only, and independence is process-enforced (the independent audit re-runs the gates), not mechanic"
+    },
+    "ok": true,
+    "verifier": "audit_verifier"
+  },
+  "requirement": "each of the gap manifest's implementation entries cites an artifact that exists, whose sha256 matches the entry, which names the requirement id, with no circular citation",
+  "sealed_by": "rustilio-auditor",
+  "state": "VERIFIED",
+  "subject_digest": "sha256:ed9698a707586cbb84b2923fc0f18c9caeb0a39afafbb4958edce1653e3548e0",
+  "transitions": [
+    {
+      "reason": "created",
+      "to": "REQUESTED"
+    },
+    {
+      "reason": "independent check confirmed",
+      "to": "VERIFIED"
+    }
+  ],
+  "verifier_role": "rustilio-auditor"
+}
