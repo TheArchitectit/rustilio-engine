@@ -24,3 +24,7 @@ node_modules/
 
 # Workspace member build output
 crates/*/target/
+
+# Local infrastructure names (owner policy 2027-01-01): host identities live
+# only here and in the private denylist; tracked records use placeholders.
+infra-local.gpu-hosts
