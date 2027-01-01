@@ -78,10 +78,17 @@ TARGETS = [('product-loopback', 'request-lifecycle', 'product-loopback-08', 'TK-
            ('qwen36-local-chat-api', 'local-chat-api', 'qwen36-local-chat-api-02', 'TK-0133')]
 
 
+def local(body):
+    return re.sub(r'^\d+\.\d+ ', '', body)
+
+
 def task_bodies(folder, num, tasks):
     lines = re.findall(r'^- \[([ xX])\] (.+)$', (folder / 'tasks.md').read_text(), re.M)
-    # Older adapters published unnumbered rows. Match by stable leading
-    # words, not a line number that a new task could silently displace.
+    # Older adapters published unnumbered rows, and a change may spell its
+    # local task numbers by its own section headings (the pinned validator
+    # requires that) while the ledger keeps the slice-scope group prefix.
+    # Match by stable leading words, not a line number that a new task could
+    # silently displace.
     anchors = {
         21: ('Resolve the exact provider pin', 'Bind the full real descriptor', 'Implement the layer-one',
              'Match real pinned ranges', 'Verify cumulative clean-main'),
@@ -93,12 +100,20 @@ def task_bodies(folder, num, tasks):
              'Answer a second concurrent', 'Extend the loopback suite: a body', 'Record evidence rows and open gaps'),
         25: ('Profile the current serve-qwen35', 'Add a batched prefill', 'Prove parity on a pinned',
              'Wire serve-qwen35', 'Record evidence rows and open gaps; no decode'),
+        49: ('Select the backend the CLI declares', 'Print the composition an executed run',
+             'Run the served row on a supervised cell'),
     }
     result = {}
     for i, key in enumerate(tasks):
-        prefix = anchors[num][i] if num in anchors else key + ' '
-        hits = [(flag.lower() == 'x', body if num in anchors else body[len(prefix):])
-                for flag, body in lines if body.startswith(prefix)]
+        if num in anchors:
+            prefix = anchors[num][i]
+            # A change-local number is its own spelling, not the ledger key.
+            hits = [(flag.lower() == 'x', local(body))
+                    for flag, body in lines if local(body).startswith(prefix)]
+        else:
+            prefix = key + ' '
+            hits = [(flag.lower() == 'x', body[len(prefix):])
+                    for flag, body in lines if body.startswith(prefix)]
         if len(hits) != 1:
             raise ValueError(f'{folder.name}: expected one source for {key} ({prefix})')
         result[key] = hits[0]
