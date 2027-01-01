@@ -12,6 +12,7 @@ compile_error!(
 #[cfg(feature = "gguf")]
 pub mod bienenelfe;
 pub mod dense_text;
+pub mod expansion_registry;
 pub mod ffn_shard;
 #[cfg(unix)]
 pub mod graph_state;
