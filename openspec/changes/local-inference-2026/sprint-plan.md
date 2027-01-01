@@ -124,6 +124,8 @@ contract records it — consistent with the ratified H-DD-01 daily fit (8k) and
 the 32k stress tier. P2.1 and P2.2 are unblocked on this decision; their other
 dependencies (P1.2, SL-0011's acceptance) stand.
 
+**Development order (2027-01-01).** [MiniCPM5](../minicpm5-packed-moe/findings.md) is first for engineering, Qwen3.8 2B remains the baseline, and Inkling-2-Mini follows. The older records describe release sequencing and candidate history; no second-graph qualification is implied.
+
 **D-LI-02 candidate record (2026-12-28)** — Two further open-GGUF models are
 prepped as possible future graphs and are recorded against D-LI-02 so a later
 decision is made against written facts:
@@ -193,7 +195,7 @@ slice actually consumes.
   separate release-envelope rerun on the GPU product path against the
   independent CPU oracle, consuming no credit from the P5.2 second graph
   (O-REV-1). The stock and same-cell nvdriver controls (D-REV-4), the
-  single-GPU VFIO-only safety envelope and the hardware/driver HOLD (H1) are
+  single-GPU bare-metal safety envelope and the hardware/driver HOLD (H1) are
   preserved. In the registry, SL-0018 (P6.1) now also depends on SL-0017
   (P5.2), which carries SL-0016 and SL-0015 transitively. No task box was
   ticked and this note authorizes no execution.

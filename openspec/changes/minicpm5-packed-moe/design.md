@@ -1,5 +1,11 @@
 # Design
 
+The [current delivery scope](findings.md) separates layer parity, served behavior,
+placement and release qualification. The initial transform below is not a full
+graph proof. Down projections can be Q4_K or Q6_K, selected by tensor type.
+The served graph currently decodes projections on the host before device
+matvec; the packed routed-layer experiment does not make serving packed.
+
 The shared GGUF reader already decodes the kinds this pack uses (F32 router and
 norms, Q4_K gate/up experts, Q6_K down experts), so the new work is the binding
 and the transform, not a new block codec. The MiniCPM5 adapter checks the

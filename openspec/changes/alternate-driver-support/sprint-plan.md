@@ -1,5 +1,7 @@
 # Sprint plan — alternate-driver-support
 
+> **Executor superseded.** The guest and provisioning instructions below are historical, not a runbook. [Owner decision §13](../product-evidence/decisions.md) requires approved single-GPU bare metal only. The alternate driver remains on its independent HOLD. No run is authorized by this plan.
+
 **State:** active. Sprint 00 is wired (no live PASS recorded in this change's
 committed evidence); 01 is DONE on historical green evidence (`828b9cd`) with the
 current-head Rust gate `NOT_RUN` (toolchain/compiler risk); 02–06 are blocked on

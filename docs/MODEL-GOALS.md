@@ -39,16 +39,16 @@ A sparse mixture-of-experts model that mixes attention with recurrent state-spac
 Engine first, then models. This is the order in the [phased model record](../openspec/changes/product-evidence/decisions.md#9-owner-record-d-li-02-phased-model-order-2026-12-28) of December 28.
 
 1. **Phase 1, active: small models.** Qwen3.8 2B Q6_K is the serving baseline, 1.61 GB on disk, and it worked the operators, state, serving and qualification paths end to end.
-2. **Current model order (owner, 2027-01-01): MiniCPM5-15B-A2.5B first,** then the Qwen3.8 2B serving baseline, then Inkling-2-Mini. MiniCPM5 leads because its routed-expert layer already matches an independent reference on CPU and its active footprint is the smallest of the next candidates; the [register](MODEL-CANDIDATES.md#ordering-decision-2027-01-01) carries the dated record.
+2. **Current model order (owner, 2027-01-01): MiniCPM5-15B-A2.5B first,** then the Qwen3.8 2B serving baseline, then Inkling-2-Mini. MiniCPM5 leads because its routed-expert layer already matches an independent reference on CPU and its active footprint is the smallest of the next candidates; the [register](MODEL-CANDIDATES.md#ordering-decision-2027-01-01-supersedes-the-model-order-above) carries the dated record.
 3. **Then more models, one at a time,** each added as its support is built and qualified, on the same runtime and gates.
 4. **Phase 2: Qwen4-35B-A3B,** the first daily-primary candidate for the measured GPU release.
 5. **Later: a second graph,** Muse 1.5 30B or Inkling-2-Mini. Neither is selected or started beyond its place in the order above.
 
 ## Tiny MoE candidates
 
-A small model with many experts exercises routing and expert streaming without a huge download. Two are [on file](MODEL-CANDIDATES.md). Bienenelfe-Mini is Apache 2.0; this project is research, any internal use is for research, and all use of the model is subject to the end user's licence agreement with the model's creator. MiniCPM5 has gone further: the pinned file is bound and one layer's routed-expert transform [matches an independent reference on CPU](../openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md). It does not generate text yet; a served graph is claimed (PT-0024) and not accepted.
+A small model with many experts exercises routing and expert streaming without a huge download. Two are [on file](MODEL-CANDIDATES.md). Bienenelfe-Mini is Apache 2.0; this project is research, any internal use is for research, and all use of the model is subject to the end user's licence agreement with the model's creator. MiniCPM5 has gone further: the pinned file is bound and one layer's routed-expert transform [matches an independent reference on CPU](../openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md). The CPU test graph generates tokens. PT-0024 was accepted in the ledger, but that event does not prove independent full-graph parity or device serving. See the [current scope](../openspec/changes/minicpm5-packed-moe/findings.md).
 
-| | **Bienenelfe-Mini** (top pick) | **MiniCPM5-15B-A2.5B** (alternate) |
+| | **Bienenelfe-Mini** (research only) | **MiniCPM5-15B-A2.5B** (current priority) |
 | --- | --- | --- |
 | Publisher | Aleph Alpha | OpenBMB |
 | Total / active parameters | 11.9B / 0.65B | 15B / 2.5B |

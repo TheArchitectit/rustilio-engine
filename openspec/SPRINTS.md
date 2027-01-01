@@ -21,8 +21,12 @@ Product inference is GPU-only on open GGUF weights; CPU work is the test phase
 only (fixtures, prototypes, the independent oracle), with no CPU product
 backend, serving mode or fallback. RAM and SSD staging within a run is allowed.
 A same-cell P5.2 GPU qualification is mandatory before P6.1; the independent
-stock P5.1a/b controls, a current same-cell nvdriver PASS, VFIO-only safety and
+stock P5.1a/b controls, a current same-cell nvdriver PASS, bare-metal safety and
 the hardware and driver HOLD are preserved unchanged.
+
+**Current development priority:** [MiniCPM5 delivery scope](changes/minicpm5-packed-moe/findings.md).
+Qwen3.8 2B remains the serving baseline. This changes development priority,
+not release sequencing or device authorization.
 
 The existing GPU workflow was relocated to
 `ops/ci/nvdriver-lane/cuda-nvdriver.yml.disabled`. It is inert, not safe to
@@ -145,18 +149,17 @@ not done.
 
 ## Rules
 
-1. **One checkout per session**. [Claim one slice](COLLABORATION.md) from
+1. **One checkout per session**. [Claim one partition](COLLABORATION.md) from
    `origin/main`; integrate only to `main`. Keep the live event log separate.
    Each person or session owns its checkout, claim, writable Rustup and Cargo
    home, explicit `NVDRIVER_SOURCE` clean clone and target directory; never
    share them.
-2. **All device work is VFIO-only.** Stock baselines, experiments and lane runs
-   require an isolated disposable guest on approved dedicated hardware with
-   exactly one assigned GPU; bare-metal device work is forbidden. Before a
-   window, require a verified watchdog, switched PDU, restart alerts, and a named
-   owner with window and recovery authority. **No driver install, module load,
-   service restart or device reset** occurs outside that guest — never on a
-   development workstation, CI host or shared host.
+2. **Device runs are bare metal only.** Follow [owner decision §13](changes/product-evidence/decisions.md#13-owner-record-device-runs-execute-bare-metal-no-guest-is-a-run-target-2026-12-29).
+   Use the approved machine owning exactly one GPU, display on integrated
+   graphics, with the pre-provisioned driver and a tracked engine procedure.
+   Require the recorded window, watchdog, switched power, alerts, recovery
+   authority and passing stock fixture before a model step. No guest, driver
+   install, module load, service restart or reset is authorized here.
 3. **Fail closed.** An explicit CUDA request never falls back to CPU. Never
    weaken, retry or skip a gate to get green.
 4. **Evidence labels.** Every nontrivial claim is inspected / measured /
