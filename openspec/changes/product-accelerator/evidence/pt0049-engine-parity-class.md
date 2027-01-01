@@ -12,9 +12,9 @@ reference by this class and is validated against a quantized reference and a
 tolerance class appropriate to quantization. This engine is now validated the
 same way, and the exact-F32 comparison stays its own stricter row.
 **Cell label:** `pascal-cell-2` (selected by its own ordinal through
-`CUDA_VISIBLE_DEVICES=1`; the other cell of the host held 4089 MiB free, below
-the declared floor, so it was not touched). No host name, address, serial, UUID,
-path or topology appears here.
+`CUDA_VISIBLE_DEVICES=1`; the other cell of the host held 4125 MiB free at the
+review-closure run, below the declared floor, so it was not touched). No host
+name, address, serial, UUID, path or topology appears here.
 **Artifact:** model `qwen3.8-2b`, quant `Q6_K`, already held by the host; nothing
 downloaded, copied or staged.
 
@@ -26,18 +26,18 @@ no single run isolates.
 
 | Object | Value |
 | --- | --- |
-| Code | `work/2027-01-01-pt-0049-48cde3795edd`, cut from `273976a65d25489ab7d5ad7cf7a529bad3543ebb` (`origin/main`, the scope commit of this partition); the row outputs below were reproduced at the tip submitted for review |
+| Code | `work/2027-01-01-pt-0049-48cde3795edd`, cut from `273976a65d25489ab7d5ad7cf7a529bad3543ebb` (`origin/main`, the scope commit of this partition); the row outputs below were reproduced at the review-closure commit `9f41fa0cabf3b073f63d50c8485593f33918f2bd` |
 | Artifact | 1,606,323,584 bytes, whole-file SHA-256 `0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df` [measured] — the identity the pin carries |
 | Toolchain | `PASS rust stable 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25`, release profile, the wrapper's own target directory [measured] |
-| nvdriver source gate | first run `PASS nvdriver master b1fed2bf3e1602f74669d72e9c8fae25a26f7ee6 up to date` and `PASS rebuild verified nvdriver b1fed2bf3e1602f74669d72e9c8fae25a26f7ee6 rust 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25`; after the drift below, `PASS nvdriver master 40ce1cfc58c60dd10154e4eafcdcb88843323d7b matches expected 40ce1cfc58c60dd10154e4eafcdcb88843323d7b` and `PASS rebuild verified nvdriver 40ce1cfc58c60dd10154e4eafcdcb88843323d7b rust 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25`, with both rows re-run there [measured] |
+| nvdriver source gate | first run `PASS nvdriver master b1fed2bf3e1602f74669d72e9c8fae25a26f7ee6 up to date` and `PASS rebuild verified nvdriver b1fed2bf3e1602f74669d72e9c8fae25a26f7ee6 rust 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25`; after the drift below, `PASS nvdriver master 40ce1cfc58c60dd10154e4eafcdcb88843323d7b matches expected 40ce1cfc58c60dd10154e4eafcdcb88843323d7b` and `PASS rebuild verified nvdriver 40ce1cfc58c60dd10154e4eafcdcb88843323d7b rust 1.101.0 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25`, with both rows re-run there [measured]; at the review closure, strict `PASS nvdriver master 71e532f6de6423fbc4f3ee40e2912660c527935c matches expected 71e532f6de6423fbc4f3ee40e2912660c527935c` and class `PASS nvdriver master f10ecb889ca83530715634c57080622dc43ec5f5 matches expected f10ecb889ca83530715634c57080622dc43ec5f5`, each re-verified after its own run [measured] |
 | Wrapper | the whole row sequence ran inside `python3 -B scripts/rebuild.py -- …`, from this session's own full nvdriver clone |
 
 Both rows ran inside one supervised window: one device named by its ordinal,
 bare metal, engine process only, nothing installed, loaded, reset or stopped,
 and the cell's other services left running.
 
-**The source gate drifted during the work and the rows were repeated.** The
-handoff check found the upstream tip had advanced to
+**The source gate drifted during the work and the rows were re-executed each
+time.** The handoff check found the upstream tip had advanced to
 `40ce1cfc58c60dd10154e4eafcdcb88843323d7b` [measured], so the qualification at
 `b1fed2bf` was no longer current. The one commit between them touches
 `src/nvidia/kernel/gsp_bringup/vf_session.rs` alone — an alternate-driver VF
@@ -45,6 +45,19 @@ session helper, not the engine, not the packed path and not the cell's stock
 driver [inspected]. Both rows were then re-run under the wrapper at the new
 identity and returned the same numbers, to the digit, and the same anchor
 verdicts [measured]; the outputs quoted below are those runs.
+
+**The same thing happened again at the review closure, and is recorded rather
+than smoothed over.** The first re-run at `9f41fa0c` passed the strict row and
+was then **refused by the wrapper's own handoff check**: upstream had advanced to
+`71e532f6` mid-run, so that result is invalidated and is not cited here as a
+result at all. After refreshing, the strict row was executed at
+`71e532f6de6423fbc4f3ee40e2912660c527935c` (verified before and after in the same
+log, exit 0), and the class row, whose wrapper run start advanced the clone again
+to `f10ecb889ca83530715634c57080622dc43ec5f5`, at that identity (verified after,
+exit 0) [measured]. The two runs therefore name two identities, each proven at
+its own start and end; neither is quoted at the other's SHA. The numbers are the
+same to the digit at every one of the four identities the rows have now been run
+under.
 
 ## The class, and the bound derived from measurement
 
@@ -106,28 +119,42 @@ replaces, widens or removes the first.
 
 ## The rows, executed
 
-Command, both rows, one wrapper run each [measured]:
+Command, one wrapper run per row [measured]. `cargo test` takes one filter, so
+the two rows are two runs; naming both in one `cargo test` is an argument error
+and is not a row result:
 
 ```text
 CUDA_VISIBLE_DEVICES=1 RUSTILIO_CALIBRATION_MODEL=<artifact> \
   python3 -B scripts/rebuild.py -- cargo test --release --locked \
   --features cuda,gguf,qwen-tokenizer --test calibration_parity \
-  <the_exact_f32_path_reproduces_the_reference_within_the_strict_tolerance |
-   the_quantized_path_tracks_the_reference_within_the_engine_parity_class> \
+  the_exact_f32_path_reproduces_the_reference_within_the_strict_tolerance \
+  -- --ignored --nocapture
+
+CUDA_VISIBLE_DEVICES=1 RUSTILIO_CALIBRATION_MODEL=<artifact> \
+  python3 -B scripts/rebuild.py -- cargo test --release --locked \
+  --features cuda,gguf,qwen-tokenizer --test calibration_parity \
+  the_quantized_path_tracks_the_reference_within_the_engine_parity_class \
   -- --ignored --nocapture
 ```
 
 ### The engine-parity row — PASS
 
 ```text
+inference: prompt_tokens=28 generated_tokens=1 prefill_ms=881 total_ms=935
 CLASS case=S-1 kv=Q4_0 tokens=[57590] stop=eos eos=248046 fraction=3.400000e-2
 ANCHOR position=0 verdict=proven
 CLASS position=0 passes=true max_abs_diff=7.738166e-1 peak=2.286409e1 fraction=3.384419e-2 at=217385 ref_argmax=57590 actual_argmax=57590 not_finite=false
 ANCHOR position=1 verdict=proven
 CLASS position=1 passes=true max_abs_diff=8.763494e-1 peak=2.665804e1 fraction=3.287374e-2 at=175267 ref_argmax=248046 actual_argmax=248046 not_finite=false
 CLASS_ANCHOR positions=2 foreign=0
-test result: ok. 1 passed; 0 failed
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out
 ```
+
+The anchor lines the run printed above these rows read
+`ANCHOR libm=f4e6371535538fc2de571542e7c426ec61d5a216e9dde0b5fb502c45cc7db2fb
+toolchain=oracle x86_64-linux release` against the pin's own
+`pinned_libm=f4e6371…` — the same 32 bytes, which is why every position is
+`proven` here [measured].
 
 The two numbers are the row's own two numbers, to the digit, on a third
 measurement: 7.738166e-1 and 8.763494e-1 are what the ada cell and the earlier
@@ -143,7 +170,7 @@ STRICT position=0 passes=true max_abs_diff=9.336472e-4 peak=2.286409e1 fraction=
 ANCHOR position=1 verdict=proven
 STRICT position=1 passes=true max_abs_diff=1.339912e-3 peak=2.665804e1 fraction=5.026297e-5 at=14477 ref_argmax=248046 actual_argmax=248046 not_finite=false
 STRICT_ANCHOR positions=2 foreign=0
-test result: ok. 1 passed; 0 failed
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out
 ```
 
 Position 1 is 1.3x the absolute term of the pair and passes inside
