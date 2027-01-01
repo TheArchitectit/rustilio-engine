@@ -119,7 +119,10 @@ def evidence_entries(text, section=EVIDENCE_SECTION):
             continue
         if PLAIN_HEADING.match(line):
             break
-        token = line.lstrip("-*+ ").strip("`").split()[0].strip("`,") if line else ""
+        # A fence, a rule or a bare bullet names no test: keep it as an entry so
+        # the normal refusal names it, and never index an empty split.
+        words = line.lstrip("-*+ ").strip("`").split()
+        token = words[0].strip("`,") if words else line
         if token:
             entries.append(token)
     return entries
@@ -259,7 +262,10 @@ def evidence_findings(store):
             continue
         records = [state["note"]] + state["evidence"]
         for gpu in (False, True):
-            error = evidence_error(state["commit"], records, gpu=gpu)
+            try:
+                error = evidence_error(state["commit"], records, gpu=gpu)
+            except Exception as exc:  # an audit must report, never traceback
+                error = "evidence audit failed on %s: %s" % (state["note"], exc)
             if error:
                 findings.append("%s: %s (test-evidence-discipline-%s)"
                                 % (pt, error, "05" if gpu else "04"))

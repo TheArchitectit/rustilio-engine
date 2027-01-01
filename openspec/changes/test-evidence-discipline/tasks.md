@@ -35,6 +35,7 @@ absent; the independent post-commit audit owns every tick.
   `test_accept_refuses_a_dynamic_fixture_row_the_runner_lists_nowhere`,
   `test_accept_refuses_a_family_leaf_the_runner_does_not_list`,
   `test_accept_refuses_a_family_whose_list_cannot_be_parsed`,
+  `test_accept_refuses_a_malformed_section_line_without_a_traceback`,
   `test_accept_refuses_a_bare_substring_as_a_gpu_row`,
   `test_accept_takes_an_emitted_gpu_row_by_its_whole_name`,
   `EvidenceBoundary.test_adjacent_headings_terminate_the_section`.

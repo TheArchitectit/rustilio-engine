@@ -70,6 +70,10 @@ An acceptance SHALL name GPU-executed tests at the same commit, run on a GPU on 
 - **WHEN** an accepted change touches no GPU surface
 - **THEN** its `GPU tests executed:` entry names a battery result carrying the full 40-hex SHA of an ancestor of the accepted commit, and that ancestor resolves in the repository
 
+#### Scenario: a dynamic family row names a leaf the runner lists
+- **WHEN** a GPU entry names a row the runner builds from a loop variable, such as `fixtures.cuda.bigram`
+- **THEN** the leaf must appear in the `for <var> in …` list the runner iterates at that SHA, and a family whose list cannot be parsed is refused
+
 #### Scenario: a GPU result for an unrelated commit is refused
 - **WHEN** a GPU entry names a recorded result citing a commit that is not an ancestor of the accepted commit, or citing no full SHA at all
 - **THEN** the acceptance is refused, because the leg is evidence for a revision this commit descends from and no other

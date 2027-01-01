@@ -390,6 +390,26 @@ class LedgerTest(unittest.TestCase):
         state = json.loads(self.part(self.a, "status", "PT-0001", "--json").stdout)
         self.assertEqual(state["state"], "accepted")
 
+    def test_accept_refuses_a_malformed_section_line_without_a_traceback(self):
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        for label, body in (("fence", "```"), ("rule", "---"), ("bullet", "-")):
+            with self.subTest(label=label):
+                note = "malformed-%s.md" % label
+                (Path(self.a) / note).write_text(
+                    "PASS\n\nTests executed:\n%s\n" % body)
+                sh(self.a, "git", "add", note)
+                sh(self.a, "git", "commit", "-qm", "note " + label)
+                sh(self.a, "git", "push", "-q", "origin", "HEAD:main")
+                self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one",
+                                  "--evidence", note))
+                p = self.part(self.b, "accept", "PT-0001", "--agent", "rev", "--note", note)
+                self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+                self.assertIn("refused: PT-0001", p.stderr)
+                self.assertIn("is not a test file", p.stderr)
+                self.assertNotIn("Traceback", p.stderr)
+                self.ok(self.part(self.b, "reject", "PT-0001", "--agent", "rev",
+                                  "--reason", "malformed section line"))
+
     def test_accept_refuses_a_family_leaf_the_runner_does_not_list(self):
         self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
         for leaf in ("PASS", "the"):
@@ -559,6 +579,23 @@ class EvidenceBoundary(unittest.TestCase):
 
         store.meta, store.all_states, store.v2_events = meta, all_states, v2_events
         return store
+
+    def test_a_malformed_section_reports_a_finding_instead_of_crashing(self):
+        class Blob:
+            returncode = 0
+
+            def __init__(self, text):
+                self.stdout = text
+
+        blobs = {"0" * 40 + ":review.md": "Tests executed:\n---\n"}
+        real = self.gate.ledger.git
+        self.gate.ledger.git = lambda *a, **k: Blob(blobs.get(a[1], ""))
+        try:
+            found = self.gate.evidence_findings(self.store(self.gate.EVIDENCE_RULE_FROM))
+        finally:
+            self.gate.ledger.git = real
+        self.assertTrue(found)
+        self.assertIn("is not a test file", found[0])
 
     def test_entries_are_read_from_the_named_section(self):
         text = ("PASS\n\nTests executed:\n"

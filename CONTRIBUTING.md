@@ -58,9 +58,12 @@ GPU tests executed:
 
 Every `Tests executed:` entry is a test file (`tests/x.py`, `tests/x.rs`) or a
 `path::selector` whose selector text appears in that file at the accepted commit.
-Every `GPU tests executed:` entry is a row of the tracked GPU runner, or a
-recorded GPU battery result carrying the full SHA of an ancestor of the accepted
-commit (`git merge-base --is-ancestor <recorded> <accepted>`). The GPU leg is a
+Every `GPU tests executed:` entry is a row the tracked GPU runner emits at the
+accepted commit, or a recorded GPU battery result carrying the full SHA of an
+ancestor of the accepted commit (`git merge-base --is-ancestor <recorded>
+<accepted>`). A row built from a loop variable must name a leaf the runner lists
+in its own `for <var> in …` at that commit, and a family whose list cannot be
+parsed is refused. The GPU leg is a
 supervised run on a GPU on bare metal under the tracked GPU test procedure; a
 tooling change with no GPU surface satisfies it with the standing battery result
 at an ancestor of its commit.

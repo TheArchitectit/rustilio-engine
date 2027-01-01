@@ -693,3 +693,161 @@ this commit adds a new red gate name.
 Constrain the dynamic leaf to the list its `$var` iterates and pin it with a
 refusal test (R4). R3, the runner anchoring, the boundary, the findings and the
 gates are in order.
+
+---
+
+# Fifth pass — systematic enumeration of the accepting space
+
+- **Tip reviewed:** `7ab17756ab288fa953ea05aff4205782226fc613` (one commit on
+  `ec620df4620ca15cfea8f9920ff71ac726590e28`), clean working tree.
+- **Verdict: FAIL**, but not for soundness. The accepting space is closed: no
+  shape I could construct lets GPU-untested work through outside the two intended
+  forms. The blocker is a crash (R5) that makes the gate traceback instead of
+  refusing on ordinary record shapes — including this review note — so
+  requirement 05's "exits nonzero with a message naming the partition" does not
+  hold for them, and the parsed-list rule is still absent from the documents (R6).
+- Reviewer: independent. Worktree read only; the only write is this section.
+  Every row below is measured through `evidence_error` / `evidence_entries`, the
+  functions `accept` calls, against a real commit holding the real runner, plus
+  one end-to-end run through the accept CLI for R5.
+
+## R4 confirmed closed
+
+`fixtures.cuda.bigram` and `fixtures.cuda.residual` accept from the list
+`for fixture in bigram residual contextual`; `fixtures.cuda.PASS`,
+`fixtures.cuda.the`, `fixtures.cuda.unlisted` and `fixtures.cuda.qwen36` refuse;
+a family whose list cannot be parsed refuses rather than matching a word. The new
+mutation control is genuine: I replaced the list test with the old leaf word match
+in a copy myself and `PASS`/`the` then accept, so the refusal test measures that
+rule.
+
+## The complete enumeration
+
+### (a) Check-path leg
+
+| Shape | Measured |
+| --- | --- |
+| `tests/test_fixture.py` | ACCEPT |
+| `tests/test_fixture.py::Fixture.test_ok` | ACCEPT |
+| `tests/test_fixture.py::Fixture.test_absent` | REFUSE (no such name in the file) |
+| `tests/other.rs` | ACCEPT |
+| `tests/test_fixture.txt` | REFUSE (not a test file) |
+| `/tests/test_fixture.py` | REFUSE (rooted path) |
+| `../tests/test_fixture.py` | REFUSE (traversal) |
+| `tests/./test_fixture.py` | REFUSE (does not resolve via `git show`) |
+| `tests//test_fixture.py` | REFUSE (does not resolve) |
+| `tests/tëst.py` | REFUSE (not a test target) |
+| `tests/dir.py` — a tree, not a blob | ACCEPT (**minor, named below**) |
+| `tests/link.py` — a symlink, mode 120000 | ACCEPT (minor) |
+| selector whose leaf appears only in a comment (`::Fixture.pass`) | ACCEPT (documented leaf rule) |
+| selector with extra dots (`::test_ok.extra`) | ACCEPT (documented leaf rule) |
+
+### (b) GPU runner rows
+
+| Shape | Measured |
+| --- | --- |
+| `scripts/run-gpu-tests.sh::rows.request-id-join` | ACCEPT |
+| `::check-cuda` | ACCEPT |
+| `::live-lane.LQ-009` | ACCEPT |
+| `::rows.X` (case) | REFUSE (not emitted) |
+| `::"rows.request-id-join"` (quotes) | REFUSE (not GPU evidence) |
+| `::fixtures.cuda.bigram` (dynamic, listed) | ACCEPT |
+| `::fixtures.cuda.PASS` (dynamic, unlisted) | REFUSE |
+| `::fixtures.cuda` (family only) | REFUSE |
+| `scripts/run-gpu-tests.sh` (no row) | REFUSE (needs a row name) |
+| `::s` (one letter) | REFUSE (not a row name) |
+| `scripts/run-gpu-workload.sh::…` (absent) | REFUSE (absent at the commit) |
+| `scripts/check-qwen36.sh::x` (real, not a runner) | REFUSE (not GPU evidence) |
+| `SCRIPTS/run-gpu-tests.sh::…` | REFUSE (absent) |
+| `::rows.request-id-join.extra` | REFUSE (not emitted) |
+
+`row_emitted` cannot tell a real emission line from a `row …` line inside a
+here-doc, but the only runner it reads is the tracked one, so reaching that state
+requires landing the line in `scripts/run-gpu-tests.sh`, which is the same trust
+as landing the runner.
+
+### (c) Recorded results
+
+| Shape | Measured |
+| --- | --- |
+| `.md` with a full ancestor SHA and "battery" | ACCEPT |
+| `.json` with the same | ACCEPT |
+| `.txt` with the same | ACCEPT |
+| ancestor SHA, no "battery" word | REFUSE |
+| one ancestor and one non-ancestor SHA | REFUSE (every SHA is checked) |
+| a blob SHA | REFUSE (not a commit) |
+| a tree SHA | REFUSE (not a commit) |
+| upper-case SHA only | REFUSE (no full SHA) |
+| "battery" only inside a comment | ACCEPT (by design, named below) |
+| a test file as the result | REFUSE (not GPU evidence) |
+| this review note as the result | **CRASH (R5)** |
+
+### (d) Section parsing
+
+| Shape | Measured |
+| --- | --- |
+| adjacent plain-text headings, no blank line | ACCEPT both legs |
+| CRLF line endings | ACCEPT both legs |
+| heading with trailing spaces | ACCEPT both legs |
+| `**Tests executed:**` bold heading | ACCEPT both legs |
+| the section twice, first entry bad | REFUSE (the bad entry is read) |
+| a fenced example block above the real sections | **CRASH (R5)** |
+
+## R5 — BLOCKING — the gate tracebacks instead of refusing on ordinary records
+
+`evidence_entries` computes `line.lstrip("-*+ ").strip("`").split()[0]` for every
+non-heading line in a section. A line that is only a fence, a horizontal rule or
+a bullet — ```` ``` ````, `---`, `-`, `*` — strips to empty and the index raises:
+
+```text
+IndexError: list index out of range
+  File "scripts/slice_partitions.py", line 122, in evidence_entries
+```
+
+Measured end to end through the accept CLI: a record with a fenced example block
+above its real sections makes `accept` exit 1 with that traceback and no
+`refused:` line, so requirement 05's "message naming the partition and the
+missing section" is not met. It is fail-closed — no event is written — but the
+same crash reaches `check()`, whose `except` list holds `Refused, ValueError,
+KeyError` and not `IndexError`, so the claim-ledger gate would traceback rather
+than report a finding. This is not exotic: a Markdown rule `---` inside a section
+does it, and this review note is such a record, which is why the last row of
+table (c) crashed. One guard (`if token:` after the strip, or try the split) and
+one test — a record with a fenced block and a `---` above a valid pair of
+sections — closes it.
+
+## R6 — the parsed-list rule is in the code and the commit message only
+
+`design.md`, `CONTRIBUTING.md` and requirement 04's scenarios say a GPU entry is
+"a row of the tracked GPU runner"; none of them stated the dynamic rule the code
+now implements (a leaf drawn from the list the family's `$var` iterates, and a
+refusal when the list cannot be parsed). A contributor cannot learn from the
+documents that `fixtures.cuda.bigram` is citable or that a family with an
+unparseable list refuses. One sentence in each closes it; the wording otherwise
+matches the code for the static row and ancestor forms.
+
+## Named, not failed on
+
+- A tree named `tests/dir.py` and a symlink both satisfy the check-path leg. Both
+  are path-existence artefacts of the same rule that lets a whole test file stand
+  as its own evidence; neither is GPU evidence and neither defeats the GPU leg.
+- The result form needs only the word "battery" and full ancestor SHAs, so a
+  record saying "battery: not run" passes. That is the attestation limit the rule
+  accepts by design, named here so no reader takes it for proof of a run.
+
+## Gates at this tip
+
+| Gate | Line | Result |
+| --- | --- | --- |
+| `cargo test --locked` (exit read) | `EXIT=0` | PASS |
+| `python3 -B tests/test_slice_ledger.py` | `Ran 36 tests … OK` | PASS |
+| `openspec validate --all --strict` | `Totals: 65 passed, 0 failed (65 items)` | PASS |
+| `gen-checksums.py verify --repo .` | `VERIFY OK — 125 checksums match` | PASS |
+| `check-release.py` | `PASS count=4 limit=5 remaining=1 latest=v0.1.0-alpha.81 next=v0.1.0-alpha.82` | the window is a landing, not a defect |
+| family mutation control, re-run by me | `PASS`/`the` accept once the list rule is reverted | control real |
+
+## What turns this to PASS
+
+Close R5 with the guard and its test, and state the parsed-list rule in
+`design.md`, `CONTRIBUTING.md` and the requirement scenarios (R6). The accepting
+space itself is closed at this commit; nothing there needs another change.
