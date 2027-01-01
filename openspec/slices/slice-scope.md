@@ -317,3 +317,10 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-efficiency-17
 - **Owned tasks:** 12.1, 12.2, 12.3
 - **Acceptance rows:** product-efficiency-17 is proven by PT-0048's reviewed evidence: one request's RAM and SSD delta reconciles with the cumulative counters, and the read-ahead fill stays inside the declared window with no whole-table promotion; no device result is claimed.
+
+
+## SL-0048 (P5.2f) — package: product-accelerator
+
+- **Owned requirements:** product-accelerator-23
+- **Owned tasks:** 17.1, 17.2, 17.3
+- **Acceptance rows:** product-accelerator-23 is proven by PT-0049's reviewed evidence: the engine-parity class row and the strict exact-F32 row both pass on a supervised cell with the pinned artifact, and the anchor identities are recorded beside the digests; no qualification, speed or support claim is made.

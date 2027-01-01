@@ -45,3 +45,4 @@
 {"alias": "P4.5", "change": "product-efficiency", "dep_notes": {}, "depends_on": [], "id": "SL-0045", "integration": "main"}
 {"alias": "P4.6", "change": "product-efficiency", "dep_notes": {}, "depends_on": [], "id": "SL-0046", "integration": "main"}
 {"alias": "P4.7", "change": "product-efficiency", "dep_notes": {}, "depends_on": [], "id": "SL-0047", "integration": "main"}
+{"alias": "P5.2f", "change": "product-accelerator", "dep_notes": {}, "depends_on": [], "id": "SL-0048", "integration": "main"}

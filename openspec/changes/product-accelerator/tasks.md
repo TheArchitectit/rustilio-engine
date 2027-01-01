@@ -66,3 +66,10 @@ Rows TK-0124..TK-0128 are the P5.2b batched-prefill rows, the second `## P5.2b` 
 - [ ] 16.1 Profile the served path with counters on the laptop cell and record separate prefill and decode baselines with bottleneck evidence.
 - [ ] 16.2 Apply one measured optimization at a time, keeping only changes that improve the same-cell measurement with the correctness suites passing.
 - [ ] 16.3 Record the final before/after numbers and remaining gaps; no qualification or competitor claim.
+
+
+## P5.2f — Engine-parity class for the calibration rows (row product-accelerator-23)
+
+- [ ] 17.1 Split the calibration row: keep the exact-F32 comparison as its own stricter row under the predeclared pair and add the quantized-operator row under the measured engine-parity class bound with the equal-token and equal-argmax condition.
+- [ ] 17.2 Record the toolchain and libm identity that produced each oracle digest beside it, so a host that did not produce it reports the anchor as not run rather than a pass or a model failure.
+- [ ] 17.3 Run both rows on one supervised cell with the pinned artifact and record the numbers, the cell, the artifact and the anchor identities; close the model-workload finding only if both rows pass.

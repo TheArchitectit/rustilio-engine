@@ -143,3 +143,5 @@ edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.
 | product-efficiency-15 | residency-policy | SL-0045 | Per-tensor placement feeds the RAM and SSD tiers; carried by PT-0046 |
 | product-efficiency-16 | residency-policy | SL-0046 | Every served model reads through the tiered cache; carried by PT-0047 |
 | product-efficiency-17 | residency-policy | SL-0047 | Cache attribution and read-ahead stay measured and bounded; carried by PT-0048 |
+
+| product-accelerator-23 | accelerated-inference | SL-0048 | A quantizing engine path is judged under a declared engine-parity class; carried by PT-0049 |

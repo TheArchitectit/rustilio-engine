@@ -265,3 +265,29 @@ The served engine SHALL be optimized against measured prefill and decode on the 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | product-accelerator-22 | PARTIAL | registered follow-up; lands through PT-0043 | NOT_RUN until PT-0043's evidence is reviewed |
+
+### Requirement: A quantizing engine path is judged under a declared engine-parity class
+<!-- id: product-accelerator-23 -->
+Where the engine quantizes activations or the key/value cache, parity with the exact-F32 reference SHALL be judged under a declared ENGINE-PARITY class: the same greedy token stream, the same argmax at every compared position, and every value within the measured class bound of that position's reference peak. The class bound SHALL be the measured maximum of the quantized class and SHALL NOT be a rounder number. The exact-F32 comparison SHALL stay its own stricter row under the predeclared pair and SHALL NOT be widened, replaced by the class, or removed. Both rows SHALL compare against the same pinned reference. The oracle digest anchor SHALL record the toolchain and libm identity that produced it beside the digest, so a host that did not produce it reports the anchor as not run instead of a pass or a model failure.
+
+#### Scenario: The quantized path passes its class
+- **WHEN** the engine runs the pinned case with quantized activations and a quantized key/value cache
+- **THEN** the row passes only if the token stream and every compared argmax are equal and every value is inside the class bound of its reference peak
+
+#### Scenario: A moved token still fails
+- **WHEN** a change moves a token or an argmax while staying inside the class bound
+- **THEN** the class row fails and the moved position is named
+
+#### Scenario: The strict row is unchanged
+- **WHEN** the exact-F32 path is compared with the reference
+- **THEN** it is judged under the predeclared absolute and relative pair and the class bound is never applied to it
+
+#### Scenario: The anchor is not portable
+- **WHEN** the oracle runs on a host whose toolchain and libm identity differ from the recorded one and its logit digest differs
+- **THEN** the digest anchor is reported not run with both identities, never a pass and never a model failure, and the class rows still run
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-23 | PARTIAL | registered follow-up; lands through PT-0049 | NOT_RUN until PT-0049's evidence is reviewed |
