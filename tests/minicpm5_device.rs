@@ -92,60 +92,37 @@ fn the_case_input_is_the_oracle_fixture() {
             1,
             0,
             [
-                -2.368_536_2,
-                2.026_032_4,
-                -1.856_346_7,
-                -1.440_607_4,
-                -0.193_960_5,
+                0xc0179619u32,
+                0x4001aa84,
+                0xbfed9cc5,
+                0xbfb865d3,
+                0xbe469d94,
             ],
         ),
         (
             1,
             1,
-            [
-                -2.316_724_5,
-                1.527_546_3,
-                -1.368_567_9,
-                1.225_713_3,
-                1.969_050_3,
-            ],
+            [0xc0144537, 0x3fc386a3, 0xbfaf2d3c, 0x3f9ce42c, 0x3ffc09d7],
         ),
         (
             1,
             2,
-            [
-                -2.264_913_1,
-                0.990_841_9,
-                1.395_959_9,
-                1.854_341_4,
-                0.863_636_4,
-            ],
+            [0xc010f456, 0x3f7da7d0, 0x3fb2aed0, 0x3fed5b0f, 0x3f5d1747],
         ),
         (
             27,
             0,
-            [
-                1.615_072_7,
-                0.192_610_3,
-                -2.063_230_3,
-                1.834_403_2,
-                -1.950_659_9,
-            ],
+            [0x3fcebab4, 0x3e453ba0, 0xc0040bf7, 0x3feacdb9, 0xbff9af39],
         ),
         (
             27,
             2,
-            [
-                1.718_695_9,
-                -2.120_491_5,
-                1.834_947_9,
-                1.635_901_9,
-                -0.179_696_1,
-            ],
+            [0x3fdbfe3a, 0xc007b622, 0x3feadf93, 0x3fd1653c, 0xbe380241],
         ),
     ];
     for (layer, position, want) in pinned {
         let got = fixture(layer, position, want.len());
+        let got: Vec<u32> = got.iter().map(|v| v.to_bits()).collect();
         assert_eq!(got, want, "cell {layer}/{position}");
     }
     // A named grid, so the six cases are six inputs and not one repeated.
@@ -429,12 +406,16 @@ fn a_device_request_prints_its_own_row_and_the_cumulative_row_beside_it() {
     let before = CacheStats {
         hits: 1,
         misses: 4,
+        hit_bytes: 4096,
+        miss_bytes: 32_768,
         bytes_read: 32_768,
         ..CacheStats::default()
     };
     let now = CacheStats {
         hits: 3,
         misses: 6,
+        hit_bytes: 12_288,
+        miss_bytes: 49_152,
         bytes_read: 40_960,
         ..CacheStats::default()
     };
@@ -486,9 +467,17 @@ fn the_routed_transform_refuses_a_foreign_architecture_and_an_unsupported_set() 
     metadata.extend_from_slice(&8u32.to_le_bytes());
     metadata.extend_from_slice(&5u64.to_le_bytes());
     metadata.extend_from_slice(b"other");
-    b.extend_from_slice(&0u64.to_le_bytes());
+    b.extend_from_slice(&1u64.to_le_bytes());
     b.extend_from_slice(&1u64.to_le_bytes());
     b.extend_from_slice(&metadata);
+    // One declared tensor: an index with none is refused before the
+    // architecture is read, which would not exercise this refusal.
+    b.extend_from_slice(&4u64.to_le_bytes());
+    b.extend_from_slice(b"w.wt");
+    b.extend_from_slice(&1u32.to_le_bytes());
+    b.extend_from_slice(&1u64.to_le_bytes());
+    b.extend_from_slice(&0u32.to_le_bytes());
+    b.extend_from_slice(&0u64.to_le_bytes());
     let pad = b.len().div_ceil(32) * 32 - b.len();
     b.extend(std::iter::repeat_n(0, pad));
     let index = Index::parse_prefix(&b, b.len() as u64 + 32).expect("the header parses");
