@@ -166,7 +166,7 @@ fn the_scope_restores_the_id_it_replaced() {
 
 /// Every served adapter reports through the one shared reporter under the
 /// scoped id, so a request prints exactly two rows on all three lanes: the
-/// local chat path, the Qwen3.8 adapter and the MiniCPM5 adapter.
+/// Qwen3.6 adapter, the Qwen3.8 adapter and the MiniCPM5 adapter.
 #[test]
 fn all_three_adapters_report_the_admitted_id() {
     let adapters = [
@@ -175,7 +175,10 @@ fn all_three_adapters_report_the_admitted_id() {
             "minicpm5",
             include_str!("../src/local_chat_api/minicpm5.rs"),
         ),
-        ("local chat path", include_str!("../src/local_chat_api.rs")),
+        (
+            "qwen36",
+            include_str!("../src/local_chat_api/qwen36.rs"),
+        ),
     ];
     for (name, source) in adapters {
         let calls = source.matches("request_facts(").count()
