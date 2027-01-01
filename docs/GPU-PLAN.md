@@ -222,7 +222,7 @@ two ladders are not step-for-step equivalents. The whole mapping:
 | G0 Offline preflight | `LANE-G5` Negative, CPU-lane arm only; the other refusal proofs in G0 are not lane gates |
 | G1 Platform review | none — paper review has no lane gate |
 | G2 Stock Pascal baseline | `LANE-G0`, `LANE-G1`, `LANE-G2`, `LANE-G3`, `LANE-G4`, `LANE-G6`, `LANE-G7` on the stock arm of the same cell (the P5.1a/b control shape) |
-| G3 nvdriver same cell | `LANE-G0`–`LANE-G7` inside the disposable VFIO guest, plus G3's own contract approval, clean unload and no-transfer rules |
+| G3 nvdriver same cell | `LANE-G0`–`LANE-G7` on approved bare metal, plus G3's own contract approval, clean unload and no-transfer rules |
 | G4 Oracle and packed design | none — off-device |
 | G5 Driver A/B performance | none — the lane ladder is acceptance, not A/B |
 | G6 P5.2 MoE then Qwen4 | none |
@@ -264,7 +264,7 @@ the exact parity line.
 **G3 — nvdriver same cell (alternate-driver-support sprint 03, H1).** Depends on
 G1 PASS and G2 PASS, a separately approved alternate-driver contract (required
 but not currently approved), and the approved host. Test: nvdriver loaded in an
-isolated disposable VFIO guest on the same cell. Pass: parity line and exit 0,
+bare-metal run on the same cell. Pass: parity line and exit 0,
 clean unload, reproduces. Any error or hang — context 999, RM status,
 launch/sync error, a missing or inexact parity line — is a FAIL, not a boundary
 pass: stop, preserve the evidence, and refer to the recovery authority named for
@@ -334,11 +334,15 @@ Hardware rows stay `NOT_RUN` under separate approvals. Two run classes exist
 - **Qualification, model-workload and unattended runs** — every device run
   other than a supervised fixture-parity device-lane check, including every run
   feeding a P5 row or a model-parity, quality or performance claim — are
-  VFIO-only inside an isolated disposable guest on approved dedicated hardware,
-  with exactly one assigned GPU. Bare-metal qualification work is
-  forbidden; never use a desktop or shared system. Required before such a window
-  opens: verified watchdog, switched PDU, restart alerts, and a named owner with
-  window and recovery authority.
+  **bare metal on approved hardware, and bare metal only** (owner ruling
+  2027-01-01: "we only support bare metal in today"). The earlier VFIO-guest
+  requirement in this paragraph is withdrawn: container, VM and passthrough
+  guests are not run targets in either direction, which also matches
+  `CLAUDE.md`. A run is an engine process started from a tracked procedure, with
+  exactly one assigned GPU, and nothing else on the machine changed. Required
+  before such a window opens: verified watchdog, switched PDU, restart alerts,
+  and a named owner with window and recovery authority. Never use a desktop or
+  shared system whose live services would be displaced.
 - **Supervised fixture-parity device-lane checks** — attended, owner-supervised,
   single-GPU runs of the stock fixture gate on the pre-provisioned stock driver,
   with no model artifact and no performance claim — may run on the dev host
