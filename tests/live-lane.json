@@ -377,7 +377,7 @@
       "test": "the_real_backend_declares_the_device_kind"
     },
     {
-      "blocker": "device NOT_RUN: the pinned pack is absent and device qualification is on HOLD; no cell is opened",
+      "blocker": "device HOLD: the pinned pack is staged, but the row needs the sanctioned bare-metal cell; the runs recorded so far are on a display-active shared workstation and feed no P5 qualification",
       "budget": {
         "max_seconds": 1800,
         "max_tokens": 64
