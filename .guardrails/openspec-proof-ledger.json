@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2026-12-30T19:44:44Z",
+ "generated": "2027-01-01T15:41:46Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -12,7 +12,7 @@
     "sources": [
      {
       "path": "tests/calibration_parity.rs",
-      "sha256": "f480d382321860585fb05cb24c14bf48c49039740736e8ea72cbc713873641ef",
+      "sha256": "7dc13a6c644e3e8905e1d2d4e78d5e08443f264568c93b9cbe6b0954eb3f1ec2",
       "lines": [
        2
       ]
@@ -36,7 +36,7 @@
     "sources": [
      {
       "path": "tests/calibration_parity.rs",
-      "sha256": "f480d382321860585fb05cb24c14bf48c49039740736e8ea72cbc713873641ef",
+      "sha256": "7dc13a6c644e3e8905e1d2d4e78d5e08443f264568c93b9cbe6b0954eb3f1ec2",
       "lines": [
        2
       ]
@@ -59,31 +59,83 @@
     "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
     "sources": [
      {
-      "path": "src/packed_generate.rs",
-      "sha256": "1c87da5669c48c3dd7ef0c25fda7726f67992a05fd4be9988d6edacba64a2189",
+      "path": "src/local_chat_api/served.rs",
+      "sha256": "06206a14ade45f75a34656f50ccb9d55fe706f1d0e93e36333b3737465293af9",
       "lines": [
-       237
+       1
+      ]
+     },
+     {
+      "path": "src/packed_generate.rs",
+      "sha256": "3e33a026e1242cd1086970da8da93fbf85d4ee3fc39ea4d148a0ab1d312152c2",
+      "lines": [
+       355,
+       365
       ]
      },
      {
       "path": "src/qwen35_head.rs",
-      "sha256": "f99139739878733de67b1cd232613de8476b9ff6bbe465ea0c25dff752624cbd",
+      "sha256": "f214d9c9889839c47b3bed4b40760fd798084b02715be34d35a7cdc82464137b",
       "lines": [
-       66
+       79
       ]
      },
      {
       "path": "tests/prefill_batched_parity.rs",
-      "sha256": "58c5b8a3d699dae4f4f76541dad02735a0412a629d3a266d96c5441658261bae",
+      "sha256": "21791a595f4298b0f1e221f73ff15e77eb179ac1b44033b8d8553c7bff32d40f",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/prefill_scaling.rs",
-      "sha256": "c8ec2ea2561604f62bf347536c8e5bee38729b143679d3cc8bb0d46f9ef5de49",
+      "sha256": "d7311b1e466a1dc372fa015269cb0983451cea05c05eb61ea26549733433eea9",
       "lines": [
        1
+      ]
+     }
+    ]
+   },
+   "product-accelerator-19": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   },
+   "product-accelerator-20": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": [
+     {
+      "path": "tests/served_reference_arm.rs",
+      "sha256": "df06b25a98ba60d64e986c0b6f5cab19a9718c84381475ba5e266b35cf797855",
+      "lines": [
+       1
+      ]
+     }
+    ]
+   },
+   "product-accelerator-21": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": [
+     {
+      "path": "tests/bienenelfe_layout.rs",
+      "sha256": "f4304c0a444eaf3ed4d40e7aa1c5ff3a5dcd6e2f7046f036b8b46e993dd6667e",
+      "lines": [
+       1
+      ]
+     }
+    ]
+   },
+   "product-accelerator-22": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": []
+   },
+   "product-accelerator-23": {
+    "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
+    "sources": [
+     {
+      "path": "tests/calibration_parity.rs",
+      "sha256": "7dc13a6c644e3e8905e1d2d4e78d5e08443f264568c93b9cbe6b0954eb3f1ec2",
+      "lines": [
+       2
       ]
      }
     ]
@@ -103,7 +155,7 @@
     "sources": [
      {
       "path": ".github/workflows/gates.yml",
-      "sha256": "b982e209b14b60b7b8260e3cd61d21b2693b3406e871289251b3a427439565f2",
+      "sha256": "f35d16ab753a30f8fb169be2b3a343e68cc6ad03b682c8508b553146ef229a52",
       "lines": [
        1
       ]
@@ -222,10 +274,10 @@
     "sources": [
      {
       "path": "tests/test_release.py",
-      "sha256": "abf4023debbf4f3933ca7b1fa3e2f993c36e7151d4007ef467c0f6101ae0b4f4",
+      "sha256": "c83dafb4c97067376556732724b3726d68edc091fffbe980b5e1d5bcb9a108b6",
       "lines": [
-       273,
-       355
+       372,
+       454
       ]
      }
     ]
@@ -255,7 +307,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -267,7 +319,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -279,7 +331,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -291,7 +343,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -303,7 +355,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -315,7 +367,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -327,7 +379,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -339,7 +391,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -351,7 +403,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -363,7 +415,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -375,7 +427,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -387,7 +439,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -399,7 +451,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -411,7 +463,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -423,7 +475,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -435,7 +487,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -455,7 +507,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -467,7 +519,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "61be91a46398e1d1989a77c1f833c1795a659410c7cd957d10517470a6da9196",
+      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
       "lines": [
        2
       ]
@@ -481,7 +533,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/anthropic.rs",
-      "sha256": "584f75ccf67627c5493c35d5b533b80450a7c116d331dc745521b0b8ae3dca05",
+      "sha256": "9a8fbcd8d2492378a55490e87fb70c5b050e7fad51054544dc6191a6025ae0b5",
       "lines": [
        1
       ]
@@ -494,14 +546,14 @@
     "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
     "sources": [
      {
-      "path": "src/artifact/gguf.rs",
+      "path": "crates/rustilio-gguf/src/artifact/gguf.rs",
       "sha256": "750455c6d01cf456dfe0746454af85613a72f528ac59576b4453af6121e78ef8",
       "lines": [
        1
       ]
      },
      {
-      "path": "src/artifact/mod.rs",
+      "path": "crates/rustilio-gguf/src/artifact/mod.rs",
       "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
       "lines": [
        1
@@ -520,21 +572,21 @@
     "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
     "sources": [
      {
-      "path": "src/artifact/gguf.rs",
+      "path": "crates/rustilio-gguf/src/artifact/gguf.rs",
       "sha256": "750455c6d01cf456dfe0746454af85613a72f528ac59576b4453af6121e78ef8",
       "lines": [
        1
       ]
      },
      {
-      "path": "src/artifact/mod.rs",
+      "path": "crates/rustilio-gguf/src/artifact/mod.rs",
       "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
       "lines": [
        1
       ]
      },
      {
-      "path": "src/artifact/native.rs",
+      "path": "crates/rustilio-gguf/src/artifact/native.rs",
       "sha256": "719e46f667f4d6eb6d398c7f5f01e26e09fc8078a87900a89e498d4797269e48",
       "lines": [
        1
@@ -560,21 +612,21 @@
     "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
     "sources": [
      {
-      "path": "src/artifact/gguf.rs",
+      "path": "crates/rustilio-gguf/src/artifact/gguf.rs",
       "sha256": "750455c6d01cf456dfe0746454af85613a72f528ac59576b4453af6121e78ef8",
       "lines": [
        1
       ]
      },
      {
-      "path": "src/artifact/mod.rs",
+      "path": "crates/rustilio-gguf/src/artifact/mod.rs",
       "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
       "lines": [
        1
       ]
      },
      {
-      "path": "src/artifact/native.rs",
+      "path": "crates/rustilio-gguf/src/artifact/native.rs",
       "sha256": "719e46f667f4d6eb6d398c7f5f01e26e09fc8078a87900a89e498d4797269e48",
       "lines": [
        1
@@ -600,7 +652,7 @@
     "spec": "openspec/changes/product-core/specs/artifact-lifecycle/spec.md",
     "sources": [
      {
-      "path": "src/artifact/mod.rs",
+      "path": "crates/rustilio-gguf/src/artifact/mod.rs",
       "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
       "lines": [
        1
@@ -669,6 +721,13 @@
     "spec": "openspec/changes/cuda-loader-interposer-bound/specs/cuda-driver-selection/spec.md",
     "sources": [
      {
+      "path": "crates/rustilio-cuda/src/cuda_soname.rs",
+      "sha256": "3c6dc1b0f468b3f2e6e8d9889cff005cc6298bdff65b8be5e8196ae2110c4c71",
+      "lines": [
+       1
+      ]
+     },
+     {
       "path": "src/cuda_soname.rs",
       "sha256": "3c6dc1b0f468b3f2e6e8d9889cff005cc6298bdff65b8be5e8196ae2110c4c71",
       "lines": [
@@ -680,6 +739,13 @@
    "cuda-loader-interposer-bound-02": {
     "spec": "openspec/changes/cuda-loader-interposer-bound/specs/cuda-driver-selection/spec.md",
     "sources": [
+     {
+      "path": "crates/rustilio-cuda/src/cuda_soname.rs",
+      "sha256": "3c6dc1b0f468b3f2e6e8d9889cff005cc6298bdff65b8be5e8196ae2110c4c71",
+      "lines": [
+       1
+      ]
+     },
      {
       "path": "src/cuda_soname.rs",
       "sha256": "3c6dc1b0f468b3f2e6e8d9889cff005cc6298bdff65b8be5e8196ae2110c4c71",
@@ -693,8 +759,29 @@
     "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
     "sources": [
      {
+      "path": "crates/rustilio-cuda/src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
+      "lines": [
+       2
+      ]
+     },
+     {
+      "path": "crates/rustilio-cuda/src/driver.rs",
+      "sha256": "a6d092c9d110bd80091dd649b3e559b0005f61e45a0decebd3688f7f1df9a354",
+      "lines": [
+       10
+      ]
+     },
+     {
+      "path": "crates/rustilio-cuda/src/driver/probe.rs",
+      "sha256": "8be8241b02290e66a9ef9a4740da7aa54135689e7e00f4830bb60e0edbb50ea5",
+      "lines": [
+       5
+      ]
+     },
+     {
       "path": "src/cuda.rs",
-      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
       "lines": [
        2
       ]
@@ -705,13 +792,6 @@
       "lines": [
        10
       ]
-     },
-     {
-      "path": "src/driver/probe.rs",
-      "sha256": "8be8241b02290e66a9ef9a4740da7aa54135689e7e00f4830bb60e0edbb50ea5",
-      "lines": [
-       5
-      ]
      }
     ]
    },
@@ -719,8 +799,22 @@
     "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
     "sources": [
      {
+      "path": "crates/rustilio-cuda/src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
+      "lines": [
+       2
+      ]
+     },
+     {
+      "path": "crates/rustilio-cuda/src/driver.rs",
+      "sha256": "a6d092c9d110bd80091dd649b3e559b0005f61e45a0decebd3688f7f1df9a354",
+      "lines": [
+       10
+      ]
+     },
+     {
       "path": "src/cuda.rs",
-      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
       "lines": [
        2
       ]
@@ -739,9 +833,9 @@
     "sources": [
      {
       "path": "src/main.rs",
-      "sha256": "4c19fb4164b3d06a45d0bf4c5635b700ccb4579e87b755e88d4ee98f05577fc7",
+      "sha256": "be1bccda78bbb4e7fbab6853d7811ebacfa891be2dcf4bffdbff7235ff0117c4",
       "lines": [
-       180
+       193
       ]
      },
      {
@@ -757,17 +851,24 @@
     "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
     "sources": [
      {
-      "path": "src/driver.rs",
+      "path": "crates/rustilio-cuda/src/driver.rs",
       "sha256": "a6d092c9d110bd80091dd649b3e559b0005f61e45a0decebd3688f7f1df9a354",
       "lines": [
        10
       ]
      },
      {
-      "path": "src/driver/probe.rs",
+      "path": "crates/rustilio-cuda/src/driver/probe.rs",
       "sha256": "8be8241b02290e66a9ef9a4740da7aa54135689e7e00f4830bb60e0edbb50ea5",
       "lines": [
        5
+      ]
+     },
+     {
+      "path": "src/driver.rs",
+      "sha256": "a6d092c9d110bd80091dd649b3e559b0005f61e45a0decebd3688f7f1df9a354",
+      "lines": [
+       10
       ]
      }
     ]
@@ -776,8 +877,15 @@
     "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
     "sources": [
      {
+      "path": "crates/rustilio-cuda/src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
+      "lines": [
+       2
+      ]
+     },
+     {
       "path": "src/cuda.rs",
-      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
       "lines": [
        2
       ]
@@ -788,8 +896,29 @@
     "spec": "openspec/changes/alternate-driver-support/specs/cuda-driver-selection/spec.md",
     "sources": [
      {
+      "path": "crates/rustilio-cuda/src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
+      "lines": [
+       2
+      ]
+     },
+     {
+      "path": "crates/rustilio-cuda/src/driver.rs",
+      "sha256": "a6d092c9d110bd80091dd649b3e559b0005f61e45a0decebd3688f7f1df9a354",
+      "lines": [
+       10
+      ]
+     },
+     {
+      "path": "crates/rustilio-cuda/src/driver/probe.rs",
+      "sha256": "8be8241b02290e66a9ef9a4740da7aa54135689e7e00f4830bb60e0edbb50ea5",
+      "lines": [
+       5
+      ]
+     },
+     {
       "path": "src/cuda.rs",
-      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
       "lines": [
        2
       ]
@@ -800,19 +929,30 @@
       "lines": [
        10
       ]
-     },
-     {
-      "path": "src/driver/probe.rs",
-      "sha256": "8be8241b02290e66a9ef9a4740da7aa54135689e7e00f4830bb60e0edbb50ea5",
-      "lines": [
-       5
-      ]
      }
     ]
    },
    "drv-sel-07": {
     "spec": "openspec/changes/cuda-loader-interposer-bound/specs/cuda-driver-selection/spec.md",
     "sources": [
+     {
+      "path": "crates/rustilio-cuda/src/cuda_soname.rs",
+      "sha256": "3c6dc1b0f468b3f2e6e8d9889cff005cc6298bdff65b8be5e8196ae2110c4c71",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "crates/rustilio-cuda/src/cuda_soname_tests.rs",
+      "sha256": "d5e30ee4f0a6086659c7bc4a78a03a0d5c292a2c72d6215c1fa4e9234cbf4ac3",
+      "lines": [
+       74,
+       131,
+       162,
+       197,
+       253
+      ]
+     },
      {
       "path": "src/cuda_soname.rs",
       "sha256": "3c6dc1b0f468b3f2e6e8d9889cff005cc6298bdff65b8be5e8196ae2110c4c71",
@@ -871,7 +1011,22 @@
   "device-qualification": {
    "device-parity-window-2026-12-26-01": {
     "spec": "openspec/changes/device-parity-window-2026-12-26/specs/device-qualification/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/run-gpu-tests.sh",
+      "sha256": "9ca0e47f56979b1819fe2b6acd92a6464a0e176ac65ade0ce607b34f62473722",
+      "lines": [
+       2
+      ]
+     },
+     {
+      "path": "scripts/run-gpu-workload.sh",
+      "sha256": "3026415317cc1329921e4bf90d3ac65e6c2bbad6fbc56667b401a6ad2dc53208",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-accelerator-05": {
     "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
@@ -879,7 +1034,43 @@
    },
    "product-accelerator-06": {
     "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/run-gpu-tests.sh",
+      "sha256": "9ca0e47f56979b1819fe2b6acd92a6464a0e176ac65ade0ce607b34f62473722",
+      "lines": [
+       2
+      ]
+     },
+     {
+      "path": "scripts/run-gpu-workload.sh",
+      "sha256": "3026415317cc1329921e4bf90d3ac65e6c2bbad6fbc56667b401a6ad2dc53208",
+      "lines": [
+       2
+      ]
+     },
+     {
+      "path": "src/local_chat_api/device.rs",
+      "sha256": "10281d127fbd783de20b185306b3f65134912493e17bb343f7ef1790646dcd2d",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/local_chat_api/qwen36.rs",
+      "sha256": "fbe5a16a3de4e5fc7156ab1944919bc85ca203e6eaa65c783a6894d310755936",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/device_selection.rs",
+      "sha256": "d27c3581046f013589d0e801562a5b2a4f8762d8b8c41dfec5042753c3979690",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-accelerator-07": {
     "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
@@ -911,7 +1102,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
@@ -930,7 +1121,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
@@ -950,7 +1141,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
@@ -978,7 +1169,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
@@ -1013,7 +1204,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
@@ -1039,7 +1230,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        14
@@ -1076,7 +1267,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
@@ -1102,7 +1293,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
@@ -1121,7 +1312,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
@@ -1141,7 +1332,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
@@ -1176,7 +1367,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
@@ -1195,7 +1386,7 @@
     "spec": "openspec/changes/driver-offline-preflight/specs/driver-offline-preflight/spec.md",
     "sources": [
      {
-      "path": "src/driver/preflight.rs",
+      "path": "crates/rustilio-cuda/src/driver/preflight.rs",
       "sha256": "9a44a49f89a32eae67e8cf22e99e24bf997a0726ba38812b9b3b939beb51b388",
       "lines": [
        15
@@ -1297,6 +1488,38 @@
    "product-evidence-15": {
     "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
     "sources": []
+   },
+   "product-evidence-16": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-17": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-18": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-19": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-20": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-21": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-22": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
+   },
+   "product-evidence-23": {
+    "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
+    "sources": []
    }
   },
   "gpu-cell-separation": {
@@ -1337,7 +1560,7 @@
      },
      {
       "path": "tests/graph_oracle_qwen35.rs",
-      "sha256": "f1ea9034b31ae0ba12f6c61d48862a8e20382bd9ec8644c3ae1763ebc9840d94",
+      "sha256": "06b2459daf43ec3d34c2fc551385bf71e431fa05964b1e5b59ddbd4638a91c2b",
       "lines": [
        1
       ]
@@ -1351,7 +1574,7 @@
      },
      {
       "path": "tests/graph_state_qwen35.rs",
-      "sha256": "93836733d46b6e8f8bed9ac540e809f94989d1d7fa85f6bb37a613ef80c262f9",
+      "sha256": "92ecc17e90bc3aeba6a91bddd65aa4f2c7dfac94bebd52dbb1c5aa5de2fed235",
       "lines": [
        1
       ]
@@ -1391,28 +1614,28 @@
      },
      {
       "path": "src/packed_decoder.rs",
-      "sha256": "f282993bb92e3335c64c3922b5a997710085895f14b042068feb5ea4691da022",
+      "sha256": "ed73ba4b94a7fa56553eb7569cb16cdb9f56bad9b33974ec36527304f87a6b38",
       "lines": [
        1
       ]
      },
      {
       "path": "src/packed_generate.rs",
-      "sha256": "1c87da5669c48c3dd7ef0c25fda7726f67992a05fd4be9988d6edacba64a2189",
+      "sha256": "3e33a026e1242cd1086970da8da93fbf85d4ee3fc39ea4d148a0ab1d312152c2",
       "lines": [
        1
       ]
      },
      {
       "path": "src/packed_operators.rs",
-      "sha256": "1c001948d425f419f3f54f478835fde797bc523d13b76648ca5e8edb3efaf6b6",
+      "sha256": "74ce1c38a5126c6e0d9513910b5d4959de4bf034c2aa0d4d71865b802a53f462",
       "lines": [
        1
       ]
      },
      {
       "path": "src/qwen35_head.rs",
-      "sha256": "f99139739878733de67b1cd232613de8476b9ff6bbe465ea0c25dff752624cbd",
+      "sha256": "f214d9c9889839c47b3bed4b40760fd798084b02715be34d35a7cdc82464137b",
       "lines": [
        1
       ]
@@ -1438,7 +1661,7 @@
     "sources": [
      {
       "path": "src/graph_state/capability.rs",
-      "sha256": "6b0ca4452d1842fcb24e9d72f68ba51c1b1e239aea88ada30ae5b141550cc2a5",
+      "sha256": "7f4980c06e4840f004637ab5a123022edba79bcbbab7a9f2e1d9cde756b04b93",
       "lines": [
        1
       ]
@@ -1452,21 +1675,21 @@
      },
      {
       "path": "src/packed_decoder.rs",
-      "sha256": "f282993bb92e3335c64c3922b5a997710085895f14b042068feb5ea4691da022",
+      "sha256": "ed73ba4b94a7fa56553eb7569cb16cdb9f56bad9b33974ec36527304f87a6b38",
       "lines": [
        1
       ]
      },
      {
       "path": "src/packed_operators.rs",
-      "sha256": "1c001948d425f419f3f54f478835fde797bc523d13b76648ca5e8edb3efaf6b6",
+      "sha256": "74ce1c38a5126c6e0d9513910b5d4959de4bf034c2aa0d4d71865b802a53f462",
       "lines": [
        1
       ]
      },
      {
       "path": "src/qwen35_head.rs",
-      "sha256": "f99139739878733de67b1cd232613de8476b9ff6bbe465ea0c25dff752624cbd",
+      "sha256": "f214d9c9889839c47b3bed4b40760fd798084b02715be34d35a7cdc82464137b",
       "lines": [
        1
       ]
@@ -1492,21 +1715,21 @@
     "sources": [
      {
       "path": "src/packed_generate.rs",
-      "sha256": "1c87da5669c48c3dd7ef0c25fda7726f67992a05fd4be9988d6edacba64a2189",
+      "sha256": "3e33a026e1242cd1086970da8da93fbf85d4ee3fc39ea4d148a0ab1d312152c2",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/graph_oracle_contract.rs",
-      "sha256": "74a51e79d07d7723c47cfdd25ab55f4024178c28819db7c718f5710d23a018de",
+      "sha256": "57787feb69cf5765f5a59b00024891cb91d03b5b7a3a777522ae0093041232f0",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/oracle_qwen35.rs",
-      "sha256": "aba764faf5a05daa80f3820b22a57299be45a4f57cade39dd058486b2861c2f1",
+      "sha256": "f05654c02779f69eb0df94100f56e8c35ae8bd568b5a41f93fa59e448e4ba952",
       "lines": [
        1
       ]
@@ -1519,6 +1742,10 @@
       ]
      }
     ]
+   },
+   "product-core-09": {
+    "spec": "openspec/changes/product-core/specs/graph-state/spec.md",
+    "sources": []
    }
   },
   "inkling2-coda-continuation": {
@@ -1750,8 +1977,15 @@
     "spec": "openspec/changes/inkling2-packed-moe/specs/inkling2-packed-moe/spec.md",
     "sources": [
      {
+      "path": "crates/rustilio-gguf/src/gguf.rs",
+      "sha256": "494121712b98964dd157ab133e0d27a3048fd29c158c64347c822a2fb217fe79",
+      "lines": [
+       1
+      ]
+     },
+     {
       "path": "src/gguf.rs",
-      "sha256": "a285608055e80af64e859d8c0a750232cbd7b3472f0acdb1ffffae108903ecd8",
+      "sha256": "494121712b98964dd157ab133e0d27a3048fd29c158c64347c822a2fb217fe79",
       "lines": [
        1
       ]
@@ -1776,8 +2010,15 @@
     "spec": "openspec/changes/inkling2-raw-tokenizer/specs/inkling2-raw-tokenizer/spec.md",
     "sources": [
      {
+      "path": "crates/rustilio-gguf/src/inkling2_tokenizer.rs",
+      "sha256": "b55f4ead6904159cf5cf7dbb2e0d4a7a47a9eb4e3796972a3c64a37b60af6e0d",
+      "lines": [
+       1
+      ]
+     },
+     {
       "path": "src/inkling2_tokenizer.rs",
-      "sha256": "6f450bffb62be09e4fc5717173f540eb1fb8e3ae920e4ec09b0578d066a87518",
+      "sha256": "b55f4ead6904159cf5cf7dbb2e0d4a7a47a9eb4e3796972a3c64a37b60af6e0d",
       "lines": [
        1
       ]
@@ -1788,8 +2029,15 @@
     "spec": "openspec/changes/inkling2-raw-tokenizer/specs/inkling2-raw-tokenizer/spec.md",
     "sources": [
      {
+      "path": "crates/rustilio-gguf/src/inkling2_tokenizer.rs",
+      "sha256": "b55f4ead6904159cf5cf7dbb2e0d4a7a47a9eb4e3796972a3c64a37b60af6e0d",
+      "lines": [
+       1
+      ]
+     },
+     {
       "path": "src/inkling2_tokenizer.rs",
-      "sha256": "6f450bffb62be09e4fc5717173f540eb1fb8e3ae920e4ec09b0578d066a87518",
+      "sha256": "b55f4ead6904159cf5cf7dbb2e0d4a7a47a9eb4e3796972a3c64a37b60af6e0d",
       "lines": [
        1
       ]
@@ -1800,8 +2048,15 @@
     "spec": "openspec/changes/inkling2-raw-tokenizer/specs/inkling2-raw-tokenizer/spec.md",
     "sources": [
      {
+      "path": "crates/rustilio-gguf/src/inkling2_tokenizer.rs",
+      "sha256": "b55f4ead6904159cf5cf7dbb2e0d4a7a47a9eb4e3796972a3c64a37b60af6e0d",
+      "lines": [
+       1
+      ]
+     },
+     {
       "path": "src/inkling2_tokenizer.rs",
-      "sha256": "6f450bffb62be09e4fc5717173f540eb1fb8e3ae920e4ec09b0578d066a87518",
+      "sha256": "b55f4ead6904159cf5cf7dbb2e0d4a7a47a9eb4e3796972a3c64a37b60af6e0d",
       "lines": [
        1
       ]
@@ -1947,9 +2202,9 @@
     "sources": [
      {
       "path": "tests/local_chat_api.rs",
-      "sha256": "d23fb6ec5a96c585db51ef9d9a703ffb1bac9ccb0144ccef3f36226bd392b87f",
+      "sha256": "b482a5fce0152202b44075daf5059f9ca74e3b1db34c42a72f7d6f0859e91608",
       "lines": [
-       61
+       63
       ]
      }
     ]
@@ -1959,7 +2214,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "e3f07079095e38ca8a39c7fed1a3af5a7a082983d118759e5f23d35a300921a6",
+      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
       "lines": [
        1
       ]
@@ -1971,7 +2226,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "e3f07079095e38ca8a39c7fed1a3af5a7a082983d118759e5f23d35a300921a6",
+      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
       "lines": [
        1
       ]
@@ -1987,7 +2242,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "e3f07079095e38ca8a39c7fed1a3af5a7a082983d118759e5f23d35a300921a6",
+      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
       "lines": [
        1
       ]
@@ -1995,6 +2250,13 @@
      {
       "path": "src/local_chat_api/models.rs",
       "sha256": "90e8e1045de24e6462cb4e926418e5bf24683b8925ad022a202411547daea01f",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/local_chat_api/qwen36.rs",
+      "sha256": "fbe5a16a3de4e5fc7156ab1944919bc85ca203e6eaa65c783a6894d310755936",
       "lines": [
        1
       ]
@@ -2020,7 +2282,7 @@
      },
      {
       "path": "src/local_chat_api/serve.rs",
-      "sha256": "ee127c2f944af7405c3a04cbdcd5e2390c7e385445f486136636673330854ceb",
+      "sha256": "a9e03b266abd5fe1ef39fda5463ef89827e5e0555ca3d094f1db5428c3afebb2",
       "lines": [
        1
       ]
@@ -2032,7 +2294,7 @@
     "sources": [
      {
       "path": "src/local_chat_api/serve.rs",
-      "sha256": "ee127c2f944af7405c3a04cbdcd5e2390c7e385445f486136636673330854ceb",
+      "sha256": "a9e03b266abd5fe1ef39fda5463ef89827e5e0555ca3d094f1db5428c3afebb2",
       "lines": [
        1
       ]
@@ -2046,7 +2308,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "e3f07079095e38ca8a39c7fed1a3af5a7a082983d118759e5f23d35a300921a6",
+      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
       "lines": [
        1
       ]
@@ -2098,7 +2360,7 @@
     "sources": [
      {
       "path": "src/minicpm5.rs",
-      "sha256": "44dafd70752f0cfa2a735f132d47e18351b0ac4fc0e01eb87de4d2cfcddd79ec",
+      "sha256": "26fdf3f9939038f22478f8a74fe9280344cf026fd1761c03aba1ce2bdf472eed",
       "lines": [
        1
       ]
@@ -2109,8 +2371,22 @@
     "spec": "openspec/changes/minicpm5-packed-moe/specs/minicpm5-packed-moe/spec.md",
     "sources": [
      {
+      "path": "scripts/check-minicpm5-device.sh",
+      "sha256": "4ea1ef2eb4caa65a234e24e888e74a3c054da9b6e453d687e713d75035a2b865",
+      "lines": [
+       2
+      ]
+     },
+     {
+      "path": "src/local_chat_api/device.rs",
+      "sha256": "10281d127fbd783de20b185306b3f65134912493e17bb343f7ef1790646dcd2d",
+      "lines": [
+       1
+      ]
+     },
+     {
       "path": "src/local_chat_api/minicpm5.rs",
-      "sha256": "4ffaee048f36b4898de9744e0b0345bd624d8fc6f74a38ac7d3e82892762de68",
+      "sha256": "6e9a839e6723ebb63b7b2ca800a63242d751c4bcb15484bfea07282603b2b5e0",
       "lines": [
        1
       ]
@@ -2123,13 +2399,42 @@
       ]
      },
      {
+      "path": "src/minicpm5_device.rs",
+      "sha256": "e2fdccfd1c50fa718986a5f6a4188bbac98d205c094994e73b6e0efafc741cc8",
+      "lines": [
+       1
+      ]
+     },
+     {
       "path": "src/minicpm5_graph.rs",
-      "sha256": "f30208d62f2bc94c78c126bddbc6322ad42162b41450021e12fd5b5bb4b61fad",
+      "sha256": "db0d912a9d4296a44aef1c3b48ac674434a55a8c6aef84ca931eef8cc478c82c",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/minicpm5_identity.rs",
+      "sha256": "c9e955d1df4d7d799da5cef8535f48e10da2b50c01a6157760ce98061f08ff13",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/device_selection.rs",
+      "sha256": "d27c3581046f013589d0e801562a5b2a4f8762d8b8c41dfec5042753c3979690",
       "lines": [
        1
       ]
      }
     ]
+   },
+   "minicpm5-packed-moe-04": {
+    "spec": "openspec/changes/minicpm5-packed-moe/specs/minicpm5-packed-moe/spec.md",
+    "sources": []
+   },
+   "minicpm5-packed-moe-05": {
+    "spec": "openspec/changes/minicpm5-packed-moe/specs/minicpm5-packed-moe/spec.md",
+    "sources": []
    }
   },
   "nvdriver-ci-lane": {
@@ -2208,7 +2513,7 @@
     "sources": [
      {
       "path": "scripts/check-local.sh",
-      "sha256": "318d0bff695aeafbc8967f1362fa30bfcbe01e2f6cd9c264c0016119d4ea3fb7",
+      "sha256": "804deed104c236c8b397a74726ca4b6b46c25eb544a615fba4f7cd478273aa0a",
       "lines": [
        2
       ]
@@ -2255,24 +2560,31 @@
     "spec": "openspec/changes/nvrtc-pin-first-only/specs/nvrtc-generation-selection/spec.md",
     "sources": [
      {
-      "path": "src/cuda.rs",
-      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
+      "path": "crates/rustilio-cuda/src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
       "lines": [
-       157
+       190
       ]
      },
      {
-      "path": "src/nvrtc_compat/mod.rs",
+      "path": "crates/rustilio-cuda/src/nvrtc_compat/mod.rs",
       "sha256": "cf0d917e5c521d593ea347f9cb040772c426e62c3c38c9c75063026b6419f747",
       "lines": [
        23
       ]
      },
      {
-      "path": "src/nvrtc_compat/pin_policy_tests.rs",
+      "path": "crates/rustilio-cuda/src/nvrtc_compat/pin_policy_tests.rs",
       "sha256": "7a19f5b0bc7121dd2ec124eaad8f819aa5882b21a1e273ce6f26108b7252fb5a",
       "lines": [
        68
+      ]
+     },
+     {
+      "path": "src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
+      "lines": [
+       190
       ]
      }
     ]
@@ -2281,31 +2593,38 @@
     "spec": "openspec/changes/nvrtc-pin-first-only/specs/nvrtc-generation-selection/spec.md",
     "sources": [
      {
-      "path": "src/cuda.rs",
-      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
+      "path": "crates/rustilio-cuda/src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
       "lines": [
-       157
+       190
       ]
      },
      {
-      "path": "src/nvrtc_compat/discovery.rs",
+      "path": "crates/rustilio-cuda/src/nvrtc_compat/discovery.rs",
       "sha256": "78826928fbccdcb9bb0ba5518813e20882453e6375a2b3dd731f330c766a5043",
       "lines": [
        6
       ]
      },
      {
-      "path": "src/nvrtc_compat/mod.rs",
+      "path": "crates/rustilio-cuda/src/nvrtc_compat/mod.rs",
       "sha256": "cf0d917e5c521d593ea347f9cb040772c426e62c3c38c9c75063026b6419f747",
       "lines": [
        23
       ]
      },
      {
-      "path": "src/nvrtc_compat/pin_policy_tests.rs",
+      "path": "crates/rustilio-cuda/src/nvrtc_compat/pin_policy_tests.rs",
       "sha256": "7a19f5b0bc7121dd2ec124eaad8f819aa5882b21a1e273ce6f26108b7252fb5a",
       "lines": [
        12
+      ]
+     },
+     {
+      "path": "src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
+      "lines": [
+       190
       ]
      }
     ]
@@ -2314,18 +2633,26 @@
     "spec": "openspec/changes/nvrtc-generation-selection/specs/nvrtc-generation-selection/spec.md",
     "sources": [
      {
-      "path": "src/cuda.rs",
-      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
+      "path": "crates/rustilio-cuda/src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
       "lines": [
-       34,
-       157
+       44,
+       190
       ]
      },
      {
-      "path": "src/cuda/tests.rs",
-      "sha256": "004b3c36437d93cb40cca668ec365b70570342ef52ab0c1f9fb45b5906d0e28b",
+      "path": "crates/rustilio-cuda/src/cuda/tests.rs",
+      "sha256": "767a639b81b44c941e8519ba0dd177fcc77514a1d51488fdb0d1737860ad0720",
       "lines": [
        59
+      ]
+     },
+     {
+      "path": "src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
+      "lines": [
+       44,
+       190
       ]
      }
     ]
@@ -2334,26 +2661,33 @@
     "spec": "openspec/changes/nvrtc-generation-selection/specs/nvrtc-generation-selection/spec.md",
     "sources": [
      {
-      "path": "src/cuda.rs",
-      "sha256": "f5867bb5e8c64d79402ad678679126bac8c630968b40ca33c600780c461b59a8",
+      "path": "crates/rustilio-cuda/src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
       "lines": [
-       157
+       190
       ]
      },
      {
-      "path": "src/nvrtc_compat/discovery.rs",
+      "path": "crates/rustilio-cuda/src/nvrtc_compat/discovery.rs",
       "sha256": "78826928fbccdcb9bb0ba5518813e20882453e6375a2b3dd731f330c766a5043",
       "lines": [
        6
       ]
      },
      {
-      "path": "src/nvrtc_compat/mod.rs",
+      "path": "crates/rustilio-cuda/src/nvrtc_compat/mod.rs",
       "sha256": "cf0d917e5c521d593ea347f9cb040772c426e62c3c38c9c75063026b6419f747",
       "lines": [
        23,
        456,
        478
+      ]
+     },
+     {
+      "path": "src/cuda.rs",
+      "sha256": "73977e3eb20811b97b0a146d5d6f0185d11da8b50d3ea2f6326875fb4df4db05",
+      "lines": [
+       190
       ]
      }
     ]
@@ -2416,7 +2750,7 @@
     "spec": "openspec/changes/product-efficiency/specs/packed-operators/spec.md",
     "sources": [
      {
-      "path": "src/artifact/gguf/packed.rs",
+      "path": "crates/rustilio-gguf/src/artifact/gguf/packed.rs",
       "sha256": "4e242730e60f33b07def71259ce2f04fcb56306b3892ea719c1e061ae8e7b068",
       "lines": [
        1
@@ -2490,7 +2824,7 @@
     "sources": [
      {
       "path": "src/chat_template.rs",
-      "sha256": "052022ae34cf157909e75b339f595086eeda5710307ab921cdc777b3a706e6e4",
+      "sha256": "a031c965073bb8cc7b55ff04f06362a6acd2b1aabbaea57253d380062f5cd5d3",
       "lines": [
        1
       ]
@@ -2502,7 +2836,7 @@
     "sources": [
      {
       "path": "src/lib.rs",
-      "sha256": "9c5878dbdc02f4afeb2db667bb53f75ac8cb798e8ba9c8852f3be96d1e34211c",
+      "sha256": "89fd47ea47a682955a11562883f026b726eba9ebb9b9f159868bbc674f5f215f",
       "lines": [
        1
       ]
@@ -2516,7 +2850,7 @@
     "sources": [
      {
       "path": "src/qwen36_generate.rs",
-      "sha256": "ff9d9355fa23554096609ab2f938826eb40ae1ad8c27983365e26992c81de04b",
+      "sha256": "2edcbb6c3c52285ccf331ada6cb34aefbb1934d4b1efc4fb99fc6d75f59e46b4",
       "lines": [
        1
       ]
@@ -2530,7 +2864,7 @@
     "sources": [
      {
       "path": "src/qwen36_generate.rs",
-      "sha256": "ff9d9355fa23554096609ab2f938826eb40ae1ad8c27983365e26992c81de04b",
+      "sha256": "2edcbb6c3c52285ccf331ada6cb34aefbb1934d4b1efc4fb99fc6d75f59e46b4",
       "lines": [
        1
       ]
@@ -2543,8 +2877,15 @@
     "spec": "openspec/changes/qwen36-gguf-foundation/specs/qwen36-gguf-probe/spec.md",
     "sources": [
      {
+      "path": "crates/rustilio-gguf/src/gguf.rs",
+      "sha256": "494121712b98964dd157ab133e0d27a3048fd29c158c64347c822a2fb217fe79",
+      "lines": [
+       1
+      ]
+     },
+     {
       "path": "src/gguf.rs",
-      "sha256": "a285608055e80af64e859d8c0a750232cbd7b3472f0acdb1ffffae108903ecd8",
+      "sha256": "494121712b98964dd157ab133e0d27a3048fd29c158c64347c822a2fb217fe79",
       "lines": [
        1
       ]
@@ -2712,6 +3053,29 @@
    "product-release-07": {
     "spec": "openspec/changes/product-release/specs/release-readiness/spec.md",
     "sources": []
+   },
+   "product-release-08": {
+    "spec": "openspec/changes/product-release/specs/release-readiness/spec.md",
+    "sources": []
+   },
+   "product-release-09": {
+    "spec": "openspec/changes/product-release/specs/release-readiness/spec.md",
+    "sources": [
+     {
+      "path": "src/local_chat_api/settings_ui.rs",
+      "sha256": "1b61bbb778a94e232412a43250f8e96acf3e2fd12bee40486c0f4a474d2ad12e",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/local_chat_api_settings_ui.rs",
+      "sha256": "5cddc5c8388e4e8f169677eee32679af7e89485973c5dd3e035060036c52294e",
+      "lines": [
+       58
+      ]
+     }
+    ]
    }
   },
   "request-lifecycle": {
@@ -2720,28 +3084,28 @@
     "sources": [
      {
       "path": "src/local_chat_api/lifecycle.rs",
-      "sha256": "ee0ceac1dfbe22c5fee9c4dbab68b95353b78f010207aac442533216e352ef1d",
+      "sha256": "0d441dab6af0b656e893ed3de0d6b4045fef81750ca328f15a16daf2681a7157",
       "lines": [
        1
       ]
      },
      {
       "path": "src/local_chat_api/qwen35.rs",
-      "sha256": "f62feee3d9e1fcc9492a4cc20cc3c1582a4038bd59e0dad0eb481dd5c904d27b",
+      "sha256": "6cb990bfca4da038e6a920dcc1bfe98c6636feb77b182194f2968346d10fab0e",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/request_lifecycle.rs",
-      "sha256": "daec37d88813a555fb2ef9281c8a1e5ea3e6ea28d0a8dfff9b1bfcd7f527b3ea",
+      "sha256": "c4943906347773a05a1df1a6d478b3dc3c5f339b7465d209472418ab7ad6feb0",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/support/qwen35_chat_budget.rs",
-      "sha256": "78c6c4c514808e3b41befe4d6ab000bd24757fdfcc0d20f3c6058ce925255f62",
+      "sha256": "6ca01f20c2d9e03f7fe441652578b55b74fcd14f88f733ca4efa8edd1d279bf8",
       "lines": [
        1
       ]
@@ -2767,7 +3131,7 @@
      },
      {
       "path": "tests/support/qwen35_chat_budget.rs",
-      "sha256": "78c6c4c514808e3b41befe4d6ab000bd24757fdfcc0d20f3c6058ce925255f62",
+      "sha256": "6ca01f20c2d9e03f7fe441652578b55b74fcd14f88f733ca4efa8edd1d279bf8",
       "lines": [
        1
       ]
@@ -2791,14 +3155,14 @@
     "sources": [
      {
       "path": "src/local_chat_api/exposure.rs",
-      "sha256": "6ade58754f95c8f22754e131581ffcbf2339cad62f925acf790c12a5a8fe50be",
+      "sha256": "39dbbf2eb00e6ae059ab23abb2de155ae6eaadf38b3b52c0930bc766d6177f1f",
       "lines": [
        1
       ]
      },
      {
       "path": "src/local_chat_api/exposure_scope.rs",
-      "sha256": "84d8c4778882b5e54cd7c6e4792115a93215e4965bf1e7394fa1d4bb586067a5",
+      "sha256": "155d134dfd72813016b1162dc0c286c498cf9fb9487d33b758542ced5e3e5f63",
       "lines": [
        1
       ]
@@ -2812,7 +3176,7 @@
     "sources": [
      {
       "path": "src/residency/mod.rs",
-      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
+      "sha256": "086b008e0eb5422974c9a79706dd43929af0aef39fee1a8be6f6ccd7096fa5ee",
       "lines": [
        1
       ]
@@ -2820,6 +3184,13 @@
      {
       "path": "src/residency/reader.rs",
       "sha256": "c245c5a1e13dff4d493c48ad3ae234b6a8e99018b9ad2bb5ca4c45b3d4ccb873",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/placement_plan_bytes.rs",
+      "sha256": "0c17175faab8489509602be373061d23469ea89741c4bbd68ca7df196a789c06",
       "lines": [
        1
       ]
@@ -2831,7 +3202,7 @@
     "sources": [
      {
       "path": "src/residency/mod.rs",
-      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
+      "sha256": "086b008e0eb5422974c9a79706dd43929af0aef39fee1a8be6f6ccd7096fa5ee",
       "lines": [
        1
       ]
@@ -2850,7 +3221,7 @@
     "sources": [
      {
       "path": "src/residency/route.rs",
-      "sha256": "5d152184ff0e84b3b308f6144ad010dd607e7d4043ea54b659199536d02a47eb",
+      "sha256": "42d6f82006615a58624b5bc67a07af513076b2625010aed66b3a653f36cb3b95",
       "lines": [
        1
       ]
@@ -2864,7 +3235,7 @@
      },
      {
       "path": "tests/residency_route.rs",
-      "sha256": "1b161c223b2b62c1e8fea4c82d203eb0a4e8d55aae294dc1d29a450f207aa340",
+      "sha256": "4fed587e6334d76b2e74e9d0f0ba459552681a24129e756a1f11c7a91c35efc8",
       "lines": [
        1
       ]
@@ -2890,7 +3261,7 @@
      },
      {
       "path": "src/residency/mod.rs",
-      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
+      "sha256": "086b008e0eb5422974c9a79706dd43929af0aef39fee1a8be6f6ccd7096fa5ee",
       "lines": [
        1
       ]
@@ -2904,7 +3275,7 @@
      },
      {
       "path": "tests/residency_gather.rs",
-      "sha256": "48160b522830a3b709617927f3d5b140fb9feda493242fdfe1fe5b8df550fa90",
+      "sha256": "96f52d53cf8c7754b784972f8300c35db8e74f875866ae5181280dabb4320cc2",
       "lines": [
        1
       ]
@@ -2937,7 +3308,7 @@
      },
      {
       "path": "src/residency/mod.rs",
-      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
+      "sha256": "086b008e0eb5422974c9a79706dd43929af0aef39fee1a8be6f6ccd7096fa5ee",
       "lines": [
        1
       ]
@@ -2951,7 +3322,7 @@
      },
      {
       "path": "tests/residency_gather.rs",
-      "sha256": "48160b522830a3b709617927f3d5b140fb9feda493242fdfe1fe5b8df550fa90",
+      "sha256": "96f52d53cf8c7754b784972f8300c35db8e74f875866ae5181280dabb4320cc2",
       "lines": [
        1
       ]
@@ -2984,14 +3355,14 @@
      },
      {
       "path": "src/residency/mod.rs",
-      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
+      "sha256": "086b008e0eb5422974c9a79706dd43929af0aef39fee1a8be6f6ccd7096fa5ee",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/residency_gather.rs",
-      "sha256": "48160b522830a3b709617927f3d5b140fb9feda493242fdfe1fe5b8df550fa90",
+      "sha256": "96f52d53cf8c7754b784972f8300c35db8e74f875866ae5181280dabb4320cc2",
       "lines": [
        1
       ]
@@ -3017,14 +3388,14 @@
      },
      {
       "path": "src/residency/mod.rs",
-      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
+      "sha256": "086b008e0eb5422974c9a79706dd43929af0aef39fee1a8be6f6ccd7096fa5ee",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/residency_gather.rs",
-      "sha256": "48160b522830a3b709617927f3d5b140fb9feda493242fdfe1fe5b8df550fa90",
+      "sha256": "96f52d53cf8c7754b784972f8300c35db8e74f875866ae5181280dabb4320cc2",
       "lines": [
        1
       ]
@@ -3050,14 +3421,14 @@
      },
      {
       "path": "src/residency/mod.rs",
-      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
+      "sha256": "086b008e0eb5422974c9a79706dd43929af0aef39fee1a8be6f6ccd7096fa5ee",
       "lines": [
        1
       ]
      },
      {
       "path": "tests/residency_gather.rs",
-      "sha256": "48160b522830a3b709617927f3d5b140fb9feda493242fdfe1fe5b8df550fa90",
+      "sha256": "96f52d53cf8c7754b784972f8300c35db8e74f875866ae5181280dabb4320cc2",
       "lines": [
        1
       ]
@@ -3069,7 +3440,7 @@
     "sources": [
      {
       "path": "src/residency/mod.rs",
-      "sha256": "7079fbaafd6d962d2ffe76913c909ad5cab72b261aae9a3fd287318bcaedd14f",
+      "sha256": "086b008e0eb5422974c9a79706dd43929af0aef39fee1a8be6f6ccd7096fa5ee",
       "lines": [
        1
       ]
@@ -3089,6 +3460,240 @@
       ]
      }
     ]
+   },
+   "product-efficiency-13": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": []
+   },
+   "product-efficiency-14": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": [
+     {
+      "path": "src/residency/cache.rs",
+      "sha256": "addf0dfd2914219e84d5271dec185f8987b2e656df7558dab320a826ae227c17",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/residency/mod.rs",
+      "sha256": "086b008e0eb5422974c9a79706dd43929af0aef39fee1a8be6f6ccd7096fa5ee",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/residency/plan.rs",
+      "sha256": "4ea0c1bffe2bd8cf35a5ccc50e839c910778d6ac9c4efc4f80a2731a46e6845d",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/residency/ssd.rs",
+      "sha256": "1e1d0b1abd86ec22d77fd28cc2d9f1dbcbcd7ec4a6248247194dd34892f9aa55",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/residency/stats.rs",
+      "sha256": "75043fe023d64433b8220c53bb9a5e6b11dcbb0b61f820c888b1ce8a6dae66e9",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/tiered_prepare.rs",
+      "sha256": "28a23949024dad431a8a0a7d19b16906091288eaa46a7057e7fadb4dc20b91f3",
+      "lines": [
+       1
+      ]
+     }
+    ]
+   },
+   "product-efficiency-15": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": [
+     {
+      "path": "src/qwen35_head.rs",
+      "sha256": "f214d9c9889839c47b3bed4b40760fd798084b02715be34d35a7cdc82464137b",
+      "lines": [
+       79
+      ]
+     },
+     {
+      "path": "src/residency/mod.rs",
+      "sha256": "086b008e0eb5422974c9a79706dd43929af0aef39fee1a8be6f6ccd7096fa5ee",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/residency/placement.rs",
+      "sha256": "4182ede7bd822445c8be2acbcdcbeae0d0bf28a88360a06b4f801f3b46e059f6",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/placement_streaming.rs",
+      "sha256": "27ca789c38f570cdf6d781e96e9e93d3cbb7d146c1049aa108f5e404733c5ec6",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/placement_streaming_guards.rs",
+      "sha256": "aac6d44a954e3be1c47e7402f40a5680c1064187472acfe6ee06f54c355c2764",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/support/placement_fixture.rs",
+      "sha256": "65c5bba3497a6dc086554499132244bc1f97957199a850bb6a8572270fa84d28",
+      "lines": [
+       1
+      ]
+     }
+    ]
+   },
+   "product-efficiency-16": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": [
+     {
+      "path": "src/local_chat_api/device.rs",
+      "sha256": "10281d127fbd783de20b185306b3f65134912493e17bb343f7ef1790646dcd2d",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/local_chat_api/qwen36.rs",
+      "sha256": "fbe5a16a3de4e5fc7156ab1944919bc85ca203e6eaa65c783a6894d310755936",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/minicpm5_graph.rs",
+      "sha256": "db0d912a9d4296a44aef1c3b48ac674434a55a8c6aef84ca931eef8cc478c82c",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/qwen36_generate.rs",
+      "sha256": "2edcbb6c3c52285ccf331ada6cb34aefbb1934d4b1efc4fb99fc6d75f59e46b4",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/device_selection.rs",
+      "sha256": "d27c3581046f013589d0e801562a5b2a4f8762d8b8c41dfec5042753c3979690",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/qwen36_tiered_reads.rs",
+      "sha256": "121cdfe49250e512247215dc69786578a46ce8dbf903dc895eac708caf730435",
+      "lines": [
+       1
+      ]
+     }
+    ]
+   },
+   "product-efficiency-17": {
+    "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
+    "sources": [
+     {
+      "path": "src/local_chat_api.rs",
+      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/local_chat_api/minicpm5.rs",
+      "sha256": "6e9a839e6723ebb63b7b2ca800a63242d751c4bcb15484bfea07282603b2b5e0",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/local_chat_api/qwen35.rs",
+      "sha256": "6cb990bfca4da038e6a920dcc1bfe98c6636feb77b182194f2968346d10fab0e",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/local_chat_api/qwen36.rs",
+      "sha256": "fbe5a16a3de4e5fc7156ab1944919bc85ca203e6eaa65c783a6894d310755936",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/local_chat_api/served.rs",
+      "sha256": "06206a14ade45f75a34656f50ccb9d55fe706f1d0e93e36333b3737465293af9",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/residency/cache.rs",
+      "sha256": "addf0dfd2914219e84d5271dec185f8987b2e656df7558dab320a826ae227c17",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/residency/stats.rs",
+      "sha256": "75043fe023d64433b8220c53bb9a5e6b11dcbb0b61f820c888b1ce8a6dae66e9",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/cache_attribution.rs",
+      "sha256": "a1282f8e2b902eddf171ee77210f94870edba59a36a685bae5c13299ef5ac78a",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/reqid_join.rs",
+      "sha256": "9741ae0c76a30dea251694710a19c733cac7d8a70d2b6d58ba437f22c915ae33",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/residency_cache.rs",
+      "sha256": "add101364792ce2040ce2f7292a15980d5a2d0ebbeccecae40638149c0ae4c90",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/residency_gather.rs",
+      "sha256": "96f52d53cf8c7754b784972f8300c35db8e74f875866ae5181280dabb4320cc2",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "tests/served_cache_env.rs",
+      "sha256": "fe49c6095be204bd02e9fd5053a8dc85abe8b98ffbaf3533b9ec75b6e78f700b",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "resident-fp32-pipeline": {
@@ -3096,8 +3701,15 @@
     "spec": "openspec/changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md",
     "sources": [
      {
+      "path": "crates/rustilio-base/src/pipeline.rs",
+      "sha256": "bc8157e220cf3a83d7aac4d3c81a65ef7f92c3fd52a7d8c788111350297d71b1",
+      "lines": [
+       1
+      ]
+     },
+     {
       "path": "src/pipeline.rs",
-      "sha256": "6fb6e904260476532bedaf7f74a466eec2f038ae44588c947f3cfb2ddc9b3987",
+      "sha256": "bc8157e220cf3a83d7aac4d3c81a65ef7f92c3fd52a7d8c788111350297d71b1",
       "lines": [
        1
       ]
@@ -3108,8 +3720,8 @@
     "spec": "openspec/changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md",
     "sources": [
      {
-      "path": "src/cuda/pipeline.rs",
-      "sha256": "cc93cd982cf5b908fb102c51e24ac6ef0da9d5293c7b0cf3187f7825be2277a2",
+      "path": "crates/rustilio-cuda/src/cuda/pipeline.rs",
+      "sha256": "090dbee15c70f8731d1992bb95fcfbf832f1d2a6aaeedcb2e535a3692fd5d8f6",
       "lines": [
        18
       ]
@@ -3119,6 +3731,13 @@
    "session-resident-activations-03": {
     "spec": "openspec/changes/session-resident-activations/specs/resident-fp32-pipeline/spec.md",
     "sources": [
+     {
+      "path": "crates/rustilio-fixtures/src/fixtures.rs",
+      "sha256": "3a9d521c2abcdefd7a7ebcd4815077cc2d120d58070fc11a15a1657fa17e6ee1",
+      "lines": [
+       1
+      ]
+     },
      {
       "path": "src/fixtures.rs",
       "sha256": "3a9d521c2abcdefd7a7ebcd4815077cc2d120d58070fc11a15a1657fa17e6ee1",
@@ -3227,7 +3846,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "e3f07079095e38ca8a39c7fed1a3af5a7a082983d118759e5f23d35a300921a6",
+      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
       "lines": [
        1
       ]
@@ -3294,13 +3913,59 @@
     "sources": []
    }
   },
+  "test-evidence": {
+   "test-evidence-discipline-01": {
+    "spec": "openspec/changes/test-evidence-discipline/specs/test-evidence/spec.md",
+    "sources": [
+     {
+      "path": "scripts/slice_partitions.py",
+      "sha256": "110a80fe7fad4813d0c9e360272ed369dcad717e7ff7c22c7da408632fbed87d",
+      "lines": [
+       67
+      ]
+     }
+    ]
+   },
+   "test-evidence-discipline-02": {
+    "spec": "openspec/changes/test-evidence-discipline/specs/test-evidence/spec.md",
+    "sources": []
+   },
+   "test-evidence-discipline-03": {
+    "spec": "openspec/changes/test-evidence-discipline/specs/test-evidence/spec.md",
+    "sources": []
+   },
+   "test-evidence-discipline-04": {
+    "spec": "openspec/changes/test-evidence-discipline/specs/test-evidence/spec.md",
+    "sources": [
+     {
+      "path": "scripts/slice_partitions.py",
+      "sha256": "110a80fe7fad4813d0c9e360272ed369dcad717e7ff7c22c7da408632fbed87d",
+      "lines": [
+       67
+      ]
+     }
+    ]
+   },
+   "test-evidence-discipline-05": {
+    "spec": "openspec/changes/test-evidence-discipline/specs/test-evidence/spec.md",
+    "sources": [
+     {
+      "path": "scripts/slice_partitions.py",
+      "sha256": "110a80fe7fad4813d0c9e360272ed369dcad717e7ff7c22c7da408632fbed87d",
+      "lines": [
+       67
+      ]
+     }
+    ]
+   }
+  },
   "text-contract": {
    "product-loopback-04": {
     "spec": "openspec/changes/product-loopback/specs/text-contract/spec.md",
     "sources": [
      {
       "path": "src/local_chat_api/qwen35.rs",
-      "sha256": "f62feee3d9e1fcc9492a4cc20cc3c1582a4038bd59e0dad0eb481dd5c904d27b",
+      "sha256": "6cb990bfca4da038e6a920dcc1bfe98c6636feb77b182194f2968346d10fab0e",
       "lines": [
        1
       ]
@@ -3334,11 +3999,17 @@
     "spec": "openspec/changes/product-loopback/specs/text-contract/spec.md",
     "sources": []
    }
+  },
+  "validator-conformance": {
+   "validator-conformance-corrections-01": {
+    "spec": "openspec/changes/validator-conformance-corrections/specs/validator-conformance/spec.md",
+    "sources": []
+   }
   }
  },
  "summary": {
-  "total": 265,
-  "proven": 152,
-  "unproven": 113
+  "total": 294,
+  "proven": 165,
+  "unproven": 129
  }
 }
