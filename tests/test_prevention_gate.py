@@ -92,6 +92,13 @@ class Repo:
         self.registry.write_text(
             "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
 
+    def write_scrub_map(self, pairs):
+        directory = self.dir / "openspec" / "slices"
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "scrub-map-fixture.json").write_text(
+            json.dumps({"schema": "devgate.scrub-map/v1", "pairs": pairs}),
+            encoding="utf-8")
+
     def commit(self, message="change"):
         _git(self.dir, "add", "-A")
         _git(self.dir, "commit", "-q", "-m", message)
@@ -201,6 +208,39 @@ class PreventionGateNegativeTests(unittest.TestCase):
         row["fix_commit"] = "1" * 40
         self.repo.write([row])
         self.repo.commit("unknown fix commit")
+        code, lines = self.repo.gate([PassingCase])
+        self.assertEqual(1, code, "\n".join(lines))
+        self.assertIn("not an ancestor of HEAD", "\n".join(lines))
+
+    def test_displaced_fix_commit_resolves_through_the_successor_map(self):
+        # History-reconciliation provision (2027-01-01): a row that names a
+        # pre-rewrite commit resolves through the recorded successor map.
+        row = self.repo.row("PassingCase.test_ok")
+        row["fix_commit"] = "1" * 40
+        self.repo.write([row])
+        self.repo.write_scrub_map({"1" * 40: self.repo.base})
+        self.repo.commit("displaced fix commit with a recorded successor")
+        code, lines = self.repo.gate([PassingCase])
+        self.assertEqual(0, code, "\n".join(lines))
+
+    def test_unmapped_displaced_fix_commit_still_fails(self):
+        # Negative control: an unmapped commit is never reconciled.
+        row = self.repo.row("PassingCase.test_ok")
+        row["fix_commit"] = "1" * 40
+        self.repo.write([row])
+        self.repo.write_scrub_map({"2" * 40: self.repo.base})
+        self.repo.commit("displaced fix commit with no recorded successor")
+        code, lines = self.repo.gate([PassingCase])
+        self.assertEqual(1, code, "\n".join(lines))
+        self.assertIn("not an ancestor of HEAD", "\n".join(lines))
+
+    def test_recorded_successor_that_did_not_land_still_fails(self):
+        # Negative control: the successor must itself be an ancestor of HEAD.
+        row = self.repo.row("PassingCase.test_ok")
+        row["fix_commit"] = "1" * 40
+        self.repo.write([row])
+        self.repo.write_scrub_map({"1" * 40: "2" * 40})
+        self.repo.commit("successor recorded but never landed")
         code, lines = self.repo.gate([PassingCase])
         self.assertEqual(1, code, "\n".join(lines))
         self.assertIn("not an ancestor of HEAD", "\n".join(lines))

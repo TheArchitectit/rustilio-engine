@@ -216,6 +216,31 @@ def _git(root, *args):
 def _blob(root, rev: str, path: str):
     result = _git(root, "show", f"{rev}:{path}")
     return result.stdout if result.returncode == 0 else None
+_SCRUB_MAPS = {}
+
+
+def _scrub_successor(root, commit):
+    """The recorded successor of a commit moved by an ordered history rewrite
+    (openspec/slices/scrub-map-*.json), mirroring scripts/slice_ledger.py.
+    None when no map records one: an unmapped commit is never reconciled, and
+    an ordinary lost commit still fails the gate."""
+    global _SCRUB_MAPS
+    key = os.path.realpath(str(root))
+    if key not in _SCRUB_MAPS:
+        pairs = {}
+        directory = os.path.join(str(root), "openspec", "slices")
+        for name in sorted(os.listdir(directory)) if os.path.isdir(directory) else []:
+            if not (name.startswith("scrub-map-") and name.endswith(".json")):
+                continue
+            try:
+                with open(os.path.join(directory, name), encoding="utf-8") as handle:
+                    pairs.update(json.load(handle).get("pairs", {}))
+            except (OSError, ValueError):
+                continue
+        _SCRUB_MAPS[key] = pairs
+    return _SCRUB_MAPS[key].get(commit)
+
+
 def resolved_commit_errors(root, rows) -> list[str]:
     """A resolved row's fix_commit must be a real ancestor of HEAD."""
     errors = []
@@ -229,8 +254,19 @@ def resolved_commit_errors(root, rows) -> list[str]:
         if not SHA_RE.match(commit.strip()):
             errors.append(f"{where}: fix_commit is not a commit SHA")
             continue
-        if _git(root, "merge-base", "--is-ancestor", commit.strip(), "HEAD").returncode != 0:
-            errors.append(f"{where}: fix_commit {commit[:12]} is not an ancestor of HEAD")
+        if _git(root, "merge-base", "--is-ancestor", commit.strip(), "HEAD").returncode == 0:
+            continue
+        # History-reconciliation provision (2027-01-01): an ordered history
+        # rewrite moves every commit off the integration line. A row that names
+        # a pre-rewrite commit resolves through the recorded successor map; the
+        # successor must itself be a real ancestor of HEAD. A commit with no
+        # recorded successor, or whose successor did not land, still fails,
+        # unchanged.
+        successor = _scrub_successor(root, commit.strip())
+        if successor and SHA_RE.match(successor) and \
+                _git(root, "merge-base", "--is-ancestor", successor, "HEAD").returncode == 0:
+            continue
+        errors.append(f"{where}: fix_commit {commit[:12]} is not an ancestor of HEAD")
     return errors
 def registry_history_errors(root, base: str) -> list[str]:
     """Earlier registry bytes must be an exact prefix of every later commit."""
