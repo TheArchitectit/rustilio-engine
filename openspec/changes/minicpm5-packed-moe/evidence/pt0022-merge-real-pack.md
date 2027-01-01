@@ -130,3 +130,37 @@ no device qualification and no cross-cell credit. `PackedMoe::bind` still
 refuses the dense layer 0, and the only operator the device kernel's arithmetic
 is proven against here is the host scalar reference and the stdlib oracle at the
 one layer those legs cover.
+
+## The gate rows at the merged tip
+
+Run from this checkout with `NVDRIVER_SOURCE` on a per-session clone, live
+identities refreshed before and after [measured]:
+
+```text
+cargo fmt --all -- --check                                  PASS
+cargo test --locked                                         PASS
+cargo test --locked --all-features                          PASS
+cargo clippy --locked --all-targets --all-features -- -D warnings PASS
+cargo build --locked --release --all-features               PASS
+run cpu bigram / residual / contextual                      PASS
+scripts/run-aiggp-gates.sh                                  22 OK, 7 FAIL, 2 NOT_RUN elsewhere; every failure the merge could touch is fixed
+```
+
+Three gate findings the merge had to fix, all in files this merge brought in:
+the Q4_K block-count doc linked a free function that does not exist, the two
+device-lane scripts were absent from `CHECKSUMS.sha256`, and the device oracle
+carried no exec bit. `openspec validate --strict` also refused the change
+because tasks 18.1-18.3 sat under group 4; they are 4.1-4.3 now.
+
+The gates still failing at this tip are not this change's and were reproduced on
+`origin/main` (`99ad0efb`) before being reported: `charset`
+(`openspec/changes/product-loopback/evidence/p21b/02-suite.txt`), `secret-scan`
+(the same change's `contracts/pack-M-13.json`), `manifest-join`
+(`test_text_contract`, `test_transport_contract` declared and unwired),
+`proof-gate` (235 hard failures on main), `spec-index` (drift on main),
+`completion-audit` (235-249 missing verifications on main) and `semantic-scan`,
+which is a tooling error on this host (no TypeScript compiler API) and evaluated
+nothing. `spec-state` and `topology-hygiene` are `NOT_RUN` on main too.
+`scripts/check-pushed.py` is `NOT_RUN` in this shared checkout: six work
+branches of other lanes sit unpushed here, so the repo-wide gate refuses before
+the test block.
