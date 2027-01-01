@@ -373,6 +373,7 @@
       "file": "src/cuda/tests.rs",
       "id": "LQ-027",
       "opt_in": true,
+      "pin": null,
       "test": "the_real_backend_declares_the_device_kind"
     },
     {
