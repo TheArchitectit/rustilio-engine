@@ -492,11 +492,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.82
+## Latest alpha: v0.1.0-alpha.83
 
-Changed: Makes tested-before-done a hard acceptance rule enforced fail-closed: `accept` refuses unless the record names executed tests and GPU-executed evidence at the accepted commit, the GPU leg being a row the tracked runner emits (dynamic leaves only from its own loop list) or a battery result carrying a full ancestor SHA, with six review passes closing every accepting path and no bypass switch.
+Changed: Registers the engine-parity class partition, shortens the product-accelerator-23 requirement under the strict 500-character validator limit with its normative content moved into scenarios, regenerates the checksum manifest the partition-scopes edit left behind, and redacts a personal path from the PT-0048 review note so the topology gate reads clean.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.82`; `cargo test --locked` and `--all-features` pass with zero failures, `python3 -B tests/test_slice_ledger.py` passes 38 tests, the protocol and workflow suites pass, and the six review passes with their accept/refuse enumeration are in `openspec/changes/product-evidence/reviews/2026-12-31-tested-before-done.md`. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.83`; the CI gate run at this tip reports `25 OK, 6 FAIL, 1 NOT_RUN` with topology-hygiene OK and the six remaining rows the documented baseline, reported as measured rather than green. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
 
 ## Release history
 
