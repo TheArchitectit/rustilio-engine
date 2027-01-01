@@ -200,6 +200,13 @@ above are the only device-side work and they executed nothing.
   open` — another session's branch, not this one; the step stops the job, so the
   Rust gates did not re-execute in that run and the green Rust result above
   stands at the last tree they ran on [measured].
+- Run `53095989834` at tree `41c7972b` (the tree this section is written at):
+  `work-branches OK — 7 checked; 2 open with a live claim, none landed or stale`,
+  so the whole sequence ran [measured]. The Rust gates are green again
+  (`the_served_cache_attaches_the_declared_ssd_tier ... ok` in both suites) and
+  the suite step is **rc=1** at the same `totals: 22 OK, 9 FAIL, 1 NOT_RUN`,
+  with the same seven documented baseline rows and the same two base drift rows
+  of the table above.
 
 No local `cargo` command was run for this record: the CPU lane owns the Rust
 gate and this cell is loud.
