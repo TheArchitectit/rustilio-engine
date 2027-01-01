@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2027-01-01T08:22:27Z
+# DevGate release checksums — generated 2027-01-01T15:35:42Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 131f9c4094d369a8cbf99fe4e16bdbf3a849db0b9db156a1c913573119155f03  scripts/bienenelfe-layer-oracle.py
@@ -88,7 +88,7 @@ e2f4e2584bca3e942447c6b09c66aae288f41d89207fa8caf6fe09b5ab606299  scripts/inklin
 57d6de96edb224994af8fc5d4e89da76a40696ef2c375e729ea86042a86e19de  scripts/inkling2-text-output-oracle.py
 58e23a0fc9ed0bb5d123b8197828ffa31814af3ef45a6447e5e3773b33121faa  scripts/inkling2-tokenizer-oracle.py
 818fe92ab8eee07317780f16a40111ad136197459a417fcedb182820c6436792  scripts/install-engine.sh
-27b5a8e527b8d69ee04aedb4101e902b9b67ff38e809268f672aad1da4a51b05  scripts/measure-served-qwen35.py
+f6f6f83adc67945792ecb0e1b91e61d7b41df1eefb7d990a1541de3c6ab388f0  scripts/measure-served-qwen35.py
 4327779c627f629dd77db86d0f091140f39b38c6fd9ae702c0ef46b52cad370d  scripts/minicpm5-device-oracle.py
 083d413efb6e4d27d995cd0386c515e7a834292bfcb816714399ddd841da4c0d  scripts/minicpm5-layer-oracle.py
 9f9231cd4c08f9256a1b101a9ad1085fd63432c6384e7f5de10e9b0087561f30  scripts/nvdriver/evidence-lib.sh
