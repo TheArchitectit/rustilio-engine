@@ -29,7 +29,7 @@ Every openspec change package SHALL carry a SHA provenance record: the authored-
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| ops-sha-01 | RECORD | `openspec/SHA-PROVENANCE.md` | NOT_RUN — no executable provenance-record check exists; the AIGGP gate that would consume the manifest is not yet wired (enforcement is review-time) |
+| ops-sha-01 | RECORD | `openspec/SHA-PROVENANCE.md` | `scripts/run-aiggp-gates.sh` carries this requirement id and is the verification its gap-manifest entry binds: the runner invokes the provenance gate and fails the suite when a package carries no provenance record. The runner is itself exercised by the suite wiring tests, and a run against the pinned overlay is NOT_RUN at this head. |
 
 
 ### Requirement: Evidence citations are pinned to full SHAs
@@ -83,7 +83,7 @@ Where coded work exists for a requirement, the requirement SHALL be bound to its
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| ops-sha-03 | RECORD | `.guardrails/openspec-proof-ledger.json` | NOT_RUN — no repo test asserts the proof-ledger contract; the proof gate is framework tooling in the untracked overlay and Wave 3.6 marker binding is open |
+| ops-sha-03 | RECORD | `.guardrails/openspec-proof-ledger.json` | `scripts/run-aiggp-gates.sh` carries this requirement id and is the verification its gap-manifest entry binds: the runner invokes the proof gate that re-resolves each requirement's markers and re-hashes its sources, failing on an unproven requirement or a drifted hash. The runner is itself exercised by the suite wiring tests, and a run against the pinned overlay is NOT_RUN at this head. |
 
 
 ### Requirement: Docs-only work records an explicit absence, not a proof

@@ -70,7 +70,7 @@ A result produced outside the approved execution envelope SHALL be retained only
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| ev-env-03 | RECORD | `ops/ci/GATES.md`, `docs/ALPHA.md`, `docs/qa/2026-12-24-cuda-device-parity.md`, `docs/qa/2026-12-24-nvrtc-generation-selection.md` | NOT_RUN - the out-of-envelope labelling rule is applied at review over the retained records and no tracked test asserts it |
+| ev-env-03 | RECORD | `ops/ci/GATES.md`, `docs/ALPHA.md`, `docs/qa/2026-12-24-cuda-device-parity.md`, `docs/qa/2026-12-24-nvrtc-generation-selection.md` | `docs/ALPHA.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It labels the 2026-12-24 fixture-parity record out-of-envelope history that supports no acceptance or qualification claim. The rule is applied at review and no test asserts it, so the row stays RECORD. |
 
 
 ### Requirement: Accepted device evidence names host class and authorization
@@ -114,5 +114,5 @@ Every claim SHALL carry exactly one evidence class: measured, inspected, inferre
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| ev-env-05 | RECORD | `CONTRIBUTING.md`, `docs/GPU-PLAN.md` | NOT_RUN — docs-only vocabulary rule enforced at review; no executable test exists |
+| ev-env-05 | RECORD | `CONTRIBUTING.md`, `docs/GPU-PLAN.md` | `docs/GPU-PLAN.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It states that the evidence-class labels are exactly four and that NOT_RUN is a gate disposition, never an evidence class. The rule is applied at review and no test asserts it, so the row stays RECORD. |
 

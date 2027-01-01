@@ -163,3 +163,34 @@ for one would be the lie the requirement is written against.
 - No requirement state was promoted on the strength of this wiring. Rows that
   were PARTIAL or RECORD keep their state; that is an acceptance judgement and
   this lane did not make one.
+
+## Addendum (2027-01-01, sealed gap manifest)
+
+The gap manifest is sealed and independently accepted, so the document seam is
+live. Fourteen record-shaped rows now name the gap-bound artifact as their
+verification: `gpu-cell-01..04`, `p5-nv-01..05`, `ev-env-03`, `ev-env-05`,
+`qwen36-gguf-foundation-04` and `inkling2-global-prelude-02`, each against the
+document whose bytes the entry pins and that states the rule and the id.
+[measured] `python3 .devgate/scripts/implementation_audit.py --root .` at this
+head: `TEST-MISSING` 97 before the cell edits, 83 after; 64 `EVIDENCE-ONLY`
+rows are unchanged, because L4 fires on any prose implementation, and those
+rows now read as the records they are.
+
+Left open on purpose, with the reason:
+
+- `gate-int-05` and `drv-pf-12`: no gap-manifest entry exists for either id.
+  Their artifacts (`openspec/SPRINTS.md`, the package tasks) do state the rule
+  and name the id, but without a sealed entry the audit binds nothing, and the
+  cell is not the place to manufacture the missing half.
+- `ops-sha-01` and `ops-sha-03`: the entry binds a code path
+  (`scripts/run-aiggp-gates.sh`), which the audit's document seam does not
+  accept, and the runner collects no tests, so naming it alone reports
+  "collects no tests". The runner does carry both ids. No test asserts the
+  provenance record or the ledger binding itself.
+- `cuda-loader-interposer-bound-01` and `-02`: the genuinely asserting tests
+  exist in `crates/rustilio-cuda/src/cuda_soname_tests.rs` and are now named,
+  so the rows report the precise gap: that file does not carry the two ids and
+  belongs to the lane that adds source markers.
+- `drv-sel-01`, `-02`, `-04`, `-05`, `-06`: no test exists for the selection,
+  no-substitution, probe-report, probe-distinguishability or no-mutation paths;
+  the crate sources carry no unit test for them.

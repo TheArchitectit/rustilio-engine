@@ -38,5 +38,5 @@ A strict end-to-end key-convolution comparison that lands outside the unchanged 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-global-prelude-02 | RECORD | `docs/inkling2-global-prelude.md`, `src/inkling2/layer_zero.rs` | NOT_RUN - the deviation is reported in `docs/inkling2-global-prelude.md` as its own unadjusted clause; the strict end-to-end replay that would confirm it is the ignored real-range test `tests/inkling2_prelude.rs` `actual_inkling2_complete_prelude_matches_global_dynamic_reference_and_retries`, which needs external provider artifacts and does not assert the raw key-convolution deviation itself, so no test is named as verification |
+| inkling2-global-prelude-02 | RECORD | `docs/inkling2-global-prelude.md`, `src/inkling2/layer_zero.rs` | `docs/inkling2-global-prelude.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. Its unadjusted intermediate evidence clause reports the two raw key-convolution elements outside the unchanged criterion, with the BF16 history attribution and the isolated bound that passes, and records that the raw mismatch is not claimed to pass. The row stays RECORD. |
 

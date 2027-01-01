@@ -21,7 +21,7 @@ The hardware programme SHALL use two cells with separate gates: a Pascal GP102 r
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gpu-cell-01 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | NOT_RUN — needs an approved device run on a named cell (device execution not approved; hardware HOLD; GPU-08 cell question open with the architect) |
+| gpu-cell-01 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | `docs/GPU-PLAN.md` is the deliverable and the verification: the plan defines the two qualification cells, names this requirement id and the gap-manifest entry binds that document. It states that two cells carry the work and are never mixed, and that every claim names its cell. No device run exists and the row stays RECORD. |
 
 
 ### Requirement: Cells are never cross-credited
@@ -43,7 +43,7 @@ A result in one cell SHALL NOT be cited, transferred or accepted as evidence for
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gpu-cell-02 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | NOT_RUN — no approved device result exists to evaluate cross-credit (device execution not approved; hardware HOLD) |
+| gpu-cell-02 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | `docs/GPU-PLAN.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It states that a result observed in one cell is never credited to the other. No device run exists and the row stays RECORD. |
 
 
 ### Requirement: Every hardware claim names its cell
@@ -60,7 +60,7 @@ Any hardware statement — supported, verified, parity or performance — SHALL 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gpu-cell-03 | RECORD | `docs/GPU-PLAN.md`, `docs/review-2026/g1-platform-review.md` | NOT_RUN — prose rule with no executable surface; no approved device claim exists to evaluate (device execution not approved; hardware HOLD) |
+| gpu-cell-03 | RECORD | `docs/GPU-PLAN.md`, `docs/review-2026/g1-platform-review.md` | `docs/GPU-PLAN.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It states that every claim names the cell it came from and that lead-target status is priority, not execution approval. No hardware claim is made and the row stays RECORD. |
 
 
 ### Requirement: A cell with no run does not inherit status
@@ -77,5 +77,5 @@ A cell with no run SHALL be `NOT_RUN` for that cell regardless of the other cell
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gpu-cell-04 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | NOT_RUN — both cells have no run (device execution not approved; hardware HOLD) |
+| gpu-cell-04 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | `docs/GPU-PLAN.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It states that a cell must earn every claim on hardware the same way the stock driver does and that execution stays HOLD/BLOCKED, so no cell inherits status. Both cells have no run and the row stays RECORD. |
 

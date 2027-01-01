@@ -26,7 +26,7 @@ Every P5 qualification SHALL require a current nvdriver `PASS` recorded on the s
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| p5-nv-01 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | NOT_RUN — prose rule (the deliverable includes a same-cell nvdriver `PASS` that does not exist yet): needs an approved same-cell nvdriver device run (no pre-provisioned gpu-nvdriver host; alternate-driver contract and hardware unapproved; hardware HOLD) |
+| p5-nv-01 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | `docs/GPU-PLAN.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It states that every P5 qualification additionally requires a current same-cell nvdriver PASS, in addition to and never replaced by the stock controls. No qualification has run and the row stays RECORD. |
 
 
 ### Requirement: Stock controls are never replaced or waived
@@ -43,7 +43,7 @@ The stock P5.1a fixture control and the P5.1b calibration control SHALL remain m
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| p5-nv-02 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | NOT_RUN — prose rule with no executable surface; no approved P5 device run exists (device execution not approved; hardware HOLD) |
+| p5-nv-02 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | `docs/GPU-PLAN.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It states that the stock P5.1a/b controls remain mandatory, are never replaced by an alternate result and are never waived. No qualification has run and the row stays RECORD. |
 
 
 ### Requirement: The result is tri-state
@@ -65,7 +65,7 @@ A P5 or nvdriver-arm result SHALL be `PASS`, `FAIL` or `NOT_RUN`. `BLOCKED` SHAL
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| p5-nv-03 | RECORD | `openspec/changes/product-accelerator/specs/accelerated-inference/spec.md`, `openspec/changes/product-accelerator/specs/device-qualification/spec.md` | NOT_RUN — prose rule with no executable surface; no P5 or nvdriver-arm result exists (device execution not approved; hardware HOLD) |
+| p5-nv-03 | RECORD | `openspec/changes/product-accelerator/specs/accelerated-inference/spec.md`, `openspec/changes/product-accelerator/specs/device-qualification/spec.md` | `openspec/changes/product-evidence/gate-contract.md` is the deliverable and the verification: Sec. 1 states the exact tri-state result domain PASS, FAIL and NOT_RUN, excludes BEHAVIOR-PENDING and every non-gate label from it, and names this requirement id; the gap-manifest entry binds that document. No qualification has run and the row stays RECORD. |
 
 
 ### Requirement: Execution stays on HOLD until separately approved
@@ -82,7 +82,7 @@ No P5 device execution SHALL occur until the alternate-driver contract and the h
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| p5-nv-04 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | NOT_RUN — prose HOLD rule with no executable surface: alternate-driver contract and hardware approval absent (D-REV-4 hardware HOLD; owner/expiry BLOCKED: architect input (see evidence-governance-addenda)) |
+| p5-nv-04 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | `docs/GPU-PLAN.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It states that the alternate path stays execution-blocked until its contract and hardware are separately approved, and that the plan grants no approval. The row stays RECORD. |
 
 
 ### Requirement: Failure of the nvdriver arm stops the P5 row
@@ -99,5 +99,5 @@ A `FAIL` or `NOT_RUN` of the nvdriver arm SHALL stop the P5 row. The row SHALL N
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| p5-nv-05 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | NOT_RUN — prose rule with no executable surface; no nvdriver arm run exists to fail (device execution not approved; hardware HOLD) |
+| p5-nv-05 | RECORD | `openspec/changes/product-accelerator/specs/device-qualification/spec.md`, `docs/GPU-PLAN.md` | `docs/GPU-PLAN.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It states that a P5 qualification cannot complete while the nvdriver arm is blocked, so a failed or absent nvdriver arm stops the P5 row. No qualification has run and the row stays RECORD. |
 

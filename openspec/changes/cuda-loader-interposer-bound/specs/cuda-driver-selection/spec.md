@@ -41,7 +41,7 @@ Every other name -- any other final component, a versioned or suffixed spelling,
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| cuda-loader-interposer-bound-01 | PARTIAL | `src/cuda_soname.rs` | NOT_RUN - the verification that exercises this behavior is the always-run alias suite in the cuda crate (cuda_soname_tests.rs, kept beside the interposer); the requirement id is not cited there and that file is owned by the lane that adds source markers, so this row is an open item rather than a claimed binding |
+| cuda-loader-interposer-bound-01 | PARTIAL | `src/cuda_soname.rs` | `crates/rustilio-cuda/src/cuda_soname_tests.rs` - crates/rustilio-cuda/src/cuda_soname_tests.rs is the verification: `interposer_forwards_the_alias_first_then_the_original_name` and `interposer_forwards_unchanged_when_the_alias_exceeds_the_stack_bound` load the real interposer and assert every other loader name forwards unchanged. Open item: that file does not carry this requirement id and it is owned by the lane that adds source markers, so the binding is uncited rather than claimed. |
 
 ### Requirement: A failed alias open retries the original name and interposes no other symbol
 <!-- id: cuda-loader-interposer-bound-02 -->
@@ -57,4 +57,4 @@ If the alias open fails, the original name SHALL be retried unchanged, and no ot
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| cuda-loader-interposer-bound-02 | PARTIAL | `src/cuda_soname.rs` | NOT_RUN - the verification that exercises this behavior is the always-run alias suite in the cuda crate (cuda_soname_tests.rs, kept beside the interposer); the requirement id is not cited there and that file is owned by the lane that adds source markers, so this row is an open item rather than a claimed binding |
+| cuda-loader-interposer-bound-02 | PARTIAL | `src/cuda_soname.rs` | `crates/rustilio-cuda/src/cuda_soname_tests.rs` - crates/rustilio-cuda/src/cuda_soname_tests.rs is the verification: `interposer_forwards_the_alias_first_then_the_original_name` asserts a failed alias open retries the original name and that no other symbol is interposed. Open item: that file does not carry this requirement id and it is owned by the lane that adds source markers, so the binding is uncited rather than claimed. |

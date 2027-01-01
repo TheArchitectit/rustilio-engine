@@ -74,4 +74,4 @@ Every numerical match against an oracle in the Qwen3.6 packages SHALL cite the t
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-gguf-foundation-04 | RECORD | `openspec/changes/qwen36-gguf-foundation/tolerances.md` | NOT_RUN - the tolerance table revision 2026-12-25a carries no approved value, so every numeric gate in this package stays BLOCKED (architect input) and no test is its verification; the record is review-enforced |
+| qwen36-gguf-foundation-04 | RECORD | `openspec/changes/qwen36-gguf-foundation/tolerances.md` | `openspec/changes/qwen36-gguf-foundation/tolerances.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It requires every numerical match to cite the table by path and revision and records an unapproved gate as NOT_RUN with BLOCKED: architect input. Revision 2026-12-25a carries no approved value, so every numeric gate in the package stays BLOCKED and the row stays RECORD. |
