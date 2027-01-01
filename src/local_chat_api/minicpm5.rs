@@ -100,13 +100,9 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
         let prompt = self.prompt(messages)?;
         let before = self.model.residency_stats();
         let end = self.tokenizer.turn_end_id().map_err(|_| Failure::Backend)?;
-        let generation = Runtime::generate_prepared_with_stops(
-            self.model,
-            &prompt.ids,
-            max_new,
-            &[end],
-        )
-        .map_err(|_| Failure::Backend)?;
+        let generation =
+            Runtime::generate_prepared_with_stops(self.model, &prompt.ids, max_new, &[end])
+                .map_err(|_| Failure::Backend)?;
         let text = self.text(&generation.tokens)?;
         Ok(Answer {
             text,

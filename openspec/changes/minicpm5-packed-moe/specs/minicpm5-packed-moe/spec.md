@@ -102,4 +102,4 @@ The MiniCPM5 listener SHALL print, in every served row, the backend it declared 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| minicpm5-packed-moe-05 | NOT_RUN | registered partition; lands through PT-0050 | NOT_RUN until PT-0050's named tests are executed on both legs |
+| minicpm5-packed-moe-05 | PASS | `src/local_chat_api/served.rs`, `src/local_chat_api/minicpm5.rs` | Both legs executed on the approved cell at 2027-01-01: `tests/minicpm5_device.rs` (LQ-026, 6/6 cases on both declared paths) and `crates/rustilio-cuda/src/cuda/tests.rs` (LQ-027, the real backend declares the device kind), and a real served request answered 200 with its row naming backend, operators and tier (`pt0050-device-kind.md`, `pt0050-device-cell-2027-01-01.md`) |

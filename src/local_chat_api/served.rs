@@ -186,6 +186,7 @@ pub fn scope(req: &str) -> Scope {
 pub struct Scope(Option<String>);
 
 impl Drop for Scope {
+    // spec: minicpm5-packed-moe-05
     fn drop(&mut self) {
         let previous = self.0.take();
         REQUEST.with(|cell| *cell.borrow_mut() = previous);
