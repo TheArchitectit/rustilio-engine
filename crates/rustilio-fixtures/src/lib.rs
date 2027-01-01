@@ -57,4 +57,23 @@ impl Backend for Cpu {
     ) -> Result<Vec<f32>> {
         gguf::matvec_q6k_q8k(rows, cols, packed, input)
     }
+
+    /// The host leg's Q4_K reference. It is the same scalar contract the device
+    /// kernel keeps, so a device run is compared with this backend and not with
+    /// the dequantizing path.
+    #[cfg(feature = "gguf")]
+    fn supports_q4k_q8k(&self) -> bool {
+        true
+    }
+
+    #[cfg(feature = "gguf")]
+    fn matvec_q4k_q8k(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        gguf::matvec_q4k_q8k(rows, cols, packed, input)
+    }
 }

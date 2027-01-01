@@ -111,6 +111,76 @@ extern "C" __global__ void matvec_q6k_q8k(
     *slot = total;
 }
 
+// Q4_K weights resident in device memory dotted with Q8_K activations, the
+// llama.cpp super-block layout (256 values: d, dmin, 12 scale/min bytes,
+// 128 quant bytes). One thread owns one (slice, row) partial, in the same
+// arithmetic as the host reference `ggml_vec_dot_q4_K_q8_K`:
+// `d*dy*(sc*sum(q*qy) - m*sum(qy))` per 32-value sub-block with integer sums,
+// so the row is compared with the same operator the host leg keeps.
+static __device__ void q4k_scale_min(
+    const unsigned char *scales, unsigned long long rpb, int j, int *sc, int *m) {
+    if (j < 4) {
+        *sc = scales[(unsigned long long)j * rpb] & 63;
+        *m = scales[(unsigned long long)(j + 4) * rpb] & 63;
+    } else {
+        *sc = (scales[(unsigned long long)(j + 4) * rpb] & 0x0f) |
+              ((scales[(unsigned long long)(j - 4) * rpb] >> 6) << 4);
+        *m = (scales[(unsigned long long)(j + 4) * rpb] >> 4) |
+             ((scales[(unsigned long long)j * rpb] >> 6) << 4);
+    }
+}
+
+extern "C" __global__ void matvec_q4k_q8k(
+    float *partials, const unsigned char *weights, const signed char *input_q8,
+    const float *input_scales, unsigned int rows, unsigned int cols,
+    unsigned int chunks) {
+    const unsigned int row = blockIdx.x * blockDim.x + threadIdx.x;
+    if (row >= rows) return;
+    const unsigned int blocks = cols >> 8;
+    const unsigned int first = blockIdx.y * blocks / chunks;
+    const unsigned int last = (blockIdx.y + 1) * blocks / chunks;
+    float *slot = partials + (unsigned long long)blockIdx.y * rows + row;
+    if (first >= last) {
+        *slot = 0.0f;
+        return;
+    }
+    const unsigned long long rows_per_byte = rows;
+    float total = 0.0f;
+    for (unsigned int b = first; b < last; ++b) {
+        const unsigned char *block = weights + ((unsigned long long)b * 144) * rows_per_byte + row;
+        const unsigned short raw_d =
+            (unsigned short)(block[0] | (block[1 * rows_per_byte] << 8));
+        const unsigned short raw_min =
+            (unsigned short)(block[2 * rows_per_byte] | (block[3 * rows_per_byte] << 8));
+        const float d = half_to_float(raw_d);
+        const float dmin = half_to_float(raw_min);
+        const float dy = input_scales[b];
+        const unsigned char *scales = block + 4 * rows_per_byte;
+        float sum = 0.0f;
+#pragma unroll
+        for (int g = 0; g < 4; ++g) {
+            int sumi_lo = 0, sumy_lo = 0, sumi_hi = 0, sumy_hi = 0;
+#pragma unroll
+            for (int l = 0; l < 32; ++l) {
+                const int code = block[((unsigned long long)(16 + g * 32 + l)) * rows_per_byte];
+                const int lo = input_q8[b * 256 + g * 64 + l];
+                const int hi = input_q8[b * 256 + g * 64 + 32 + l];
+                sumi_lo += (code & 0x0f) * lo;
+                sumy_lo += lo;
+                sumi_hi += (code >> 4) * hi;
+                sumy_hi += hi;
+            }
+            int sc = 0, m = 0;
+            q4k_scale_min(scales, rows_per_byte, 2 * g, &sc, &m);
+            sum += d * dy * (float)(sc * sumi_lo) - dmin * dy * (float)(m * sumy_lo);
+            q4k_scale_min(scales, rows_per_byte, 2 * g + 1, &sc, &m);
+            sum += d * dy * (float)(sc * sumi_hi) - dmin * dy * (float)(m * sumy_hi);
+        }
+        total += sum;
+    }
+    *slot = total;
+}
+
 // Batched FP32 matrix-vector product: one launch applies the same row-major
 // weights to `batch` input vectors. One thread owns one (batch, row) output.
 extern "C" __global__ void matvec_f32_batch(

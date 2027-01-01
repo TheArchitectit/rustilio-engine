@@ -120,6 +120,21 @@ pub trait Backend {
         false
     }
 
+    /// The Q4_K twin of `matvec_q6k_q8k`: the same shape of call over 144-byte
+    /// super-blocks. A backend without the kernel keeps the host decode.
+    fn matvec_q4k_q8k(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        let _ = (rows, cols, packed, input);
+        Err(Error::Backend(
+            "backend has no Q4_K x Q8_K projection".into(),
+        ))
+    }
+
     fn matvec_q6k_q8k(
         &self,
         rows: u32,

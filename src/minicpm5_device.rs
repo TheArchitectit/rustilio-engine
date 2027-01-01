@@ -48,14 +48,35 @@ pub const ON_HOST: &str = "host";
 /// so the device saw numbers and not the stored blocks.
 pub const HOST_DECODE: &str = "host_dequant";
 
+/// Which weight path the caller asked the transform to take. The two are
+/// different operators with different accuracy classes: `Decoded` dequantizes
+/// each stored block on the host and projects F32 on the backend, `Packed`
+/// hands the stored blocks to the backend's kernel. A row states the path it
+/// took, so neither can be read as the other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WeightPath {
+    /// Dequantize on the host, project F32 on the backend.
+    Decoded,
+    /// Reduce the stored blocks on the backend that publishes the kernel.
+    Packed,
+}
+
+impl WeightPath {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Decoded => "decoded",
+            Self::Packed => "packed",
+        }
+    }
+}
+
 /// The operator set one run actually placed, split by where each step ran.
 ///
-/// Every field is read from the backend that ran, never restated: a step names
-/// the backend's own execution locale only when the backend publishes the
-/// kernel for it, so a row cannot promise a packed device path the run does not
-/// have, and a host row cannot read as a device one. This exists because the
-/// coarse split ("projections on the device") is true of an F32 matrix and of a
-/// packed one too, and the two are different claims about a stored weight.
+/// Every field is read from the backend that ran and the path the caller asked
+/// for, never restated: a step names the backend's own execution locale only
+/// when the run takes the packed path and the backend publishes the kernel, so
+/// a row cannot promise a packed device path it did not take, and a host row
+/// cannot read as a device one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Operators {
     /// Where the matrix-vector product every projection ends in ran.
@@ -71,12 +92,15 @@ pub struct Operators {
 }
 
 impl Operators {
-    /// The set `backend` can honour, from its own capability answers and its own
-    /// declared locale.
+    /// The set `backend` honours on `path`, from its own capability answers and
+    /// its own declared locale.
     #[cfg(unix)]
-    pub fn of(backend: &dyn Backend) -> Self {
+    pub fn of(backend: &dyn Backend, path: WeightPath) -> Self {
         let locale = backend.kind().label();
-        let packed = |supported: bool| if supported { locale } else { HOST_DECODE };
+        let packed = |supported: bool| match (path, supported) {
+            (WeightPath::Packed, true) => locale,
+            _ => HOST_DECODE,
+        };
         Self {
             projection: locale,
             q4k_weights: packed(backend.supports_q4k_q8k()),
@@ -85,18 +109,18 @@ impl Operators {
         }
     }
 
-    /// The eight named host steps around the projections. They are host steps on
+    /// The named host steps around the projections. They are host steps on
     /// every backend this lane serves, and the row says so instead of leaving
     /// the reader to assume the graph is device-resident.
     pub const fn host_steps(&self) -> &'static str {
         "routing=host silu=host residual=host routing_bias=host top_k=host"
     }
 
-    /// The one row a run prints. The packed-key answer is the backend's, so two
-    /// backends with different kernels print different rows.
-    pub fn line(&self) -> String {
+    /// The one row a run prints.
+    pub fn line(&self, path: WeightPath) -> String {
         format!(
-            "graph-operators: projection={} q4k_weights={} q6k_weights={} activation_quant={} {}",
+            "graph-operators: path={} projection={} q4k_weights={} q6k_weights={} activation_quant={} {}",
+            path.label(),
             self.projection,
             self.q4k_weights,
             self.q6k_weights,
@@ -106,10 +130,10 @@ impl Operators {
     }
 }
 
-/// The operator row for `backend`.
+/// The operator row for `backend` on `path`.
 #[cfg(unix)]
-pub fn operator_line(backend: &dyn Backend) -> String {
-    Operators::of(backend).line()
+pub fn operator_line(backend: &dyn Backend, path: WeightPath) -> String {
+    Operators::of(backend, path).line(path)
 }
 
 /// The device tensors this lane retains for `backend`. Always empty, and
@@ -151,11 +175,7 @@ mod tests {
     }
     #[cfg(unix)]
     impl crate::Backend for Kernels {
-        fn matvec(
-            &self,
-            _weights: crate::Matrix<'_>,
-            _input: &[f32],
-        ) -> crate::Result<Vec<f32>> {
+        fn matvec(&self, _weights: crate::Matrix<'_>, _input: &[f32]) -> crate::Result<Vec<f32>> {
             unreachable!("the operator row never projects")
         }
         fn supports_q4k_q8k(&self) -> bool {
@@ -179,10 +199,10 @@ mod tests {
     fn the_operator_row_splits_the_steps_by_where_they_ran() {
         use crate::BackendKind;
         let host = kernels(BackendKind::Host, false, false);
-        let line = operator_line(&host);
+        let line = operator_line(&host, WeightPath::Packed);
         assert!(
             line.starts_with(
-                "graph-operators: projection=host q4k_weights=host_dequant q6k_weights=host_dequant activation_quant=host"
+                "graph-operators: path=packed projection=host q4k_weights=host_dequant q6k_weights=host_dequant activation_quant=host"
             ),
             "{line}"
         );
@@ -196,10 +216,26 @@ mod tests {
         // A native device path with both packed kernels names itself in both
         // stored-weight keys, and still leaves the activations on the host.
         let device = kernels(BackendKind::Device, true, true);
-        let line = operator_line(&device);
+        let line = operator_line(&device, WeightPath::Packed);
         assert!(
             line.starts_with(
-                "graph-operators: projection=device q4k_weights=device q6k_weights=device activation_quant=host"
+                "graph-operators: path=packed projection=device q4k_weights=device q6k_weights=device activation_quant=host"
+            ),
+            "{line}"
+        );
+    }
+
+    /// The decoded path decodes, whatever the backend can do: asking for the
+    /// stored blocks is what earns the packed key, not owning a kernel for them.
+    #[cfg(unix)]
+    #[test]
+    fn the_decoded_path_never_reports_a_packed_key() {
+        use crate::BackendKind;
+        let device = kernels(BackendKind::Device, true, true);
+        let line = operator_line(&device, WeightPath::Decoded);
+        assert!(
+            line.starts_with(
+                "graph-operators: path=decoded projection=device q4k_weights=host_dequant q6k_weights=host_dequant"
             ),
             "{line}"
         );
@@ -209,13 +245,22 @@ mod tests {
     #[test]
     fn a_packed_kernel_changes_only_its_own_stored_weight_key() {
         use crate::BackendKind;
-        let base = Operators::of(&kernels(BackendKind::Device, false, false));
+        let base = Operators::of(
+            &kernels(BackendKind::Device, false, false),
+            WeightPath::Packed,
+        );
         let locale = BackendKind::Device.label();
-        let q4k = Operators::of(&kernels(BackendKind::Device, true, false));
+        let q4k = Operators::of(
+            &kernels(BackendKind::Device, true, false),
+            WeightPath::Packed,
+        );
         assert_eq!(q4k.q4k_weights, locale);
         // The kernel for one stored type is not a claim about the other.
         assert_eq!(q4k.q6k_weights, base.q6k_weights);
-        let q6k = Operators::of(&kernels(BackendKind::Device, false, true));
+        let q6k = Operators::of(
+            &kernels(BackendKind::Device, false, true),
+            WeightPath::Packed,
+        );
         assert_eq!(q6k.q6k_weights, locale);
         assert_eq!(q6k.q4k_weights, base.q4k_weights);
         // The projection and the activation quant are the same either way.
@@ -223,15 +268,14 @@ mod tests {
         assert_eq!(q4k.activation_quant, base.activation_quant);
     }
 
-    /// The host leg's backend publishes the scalar Q6_K reference and, at this
-    /// revision, no Q4_K kernel, so its row says exactly that — in its own
-    /// locale, never in the device one. Checked against the backend rather than
-    /// restated.
+    /// The host leg's backend publishes the scalar Q4_K and Q6_K references, so
+    /// on the packed path its row names its own locale for both — never the
+    /// device one. Checked against the backend rather than restated.
     #[cfg(unix)]
     #[test]
     fn the_host_backend_reports_its_own_kernel_set_and_locale() {
         use crate::BackendKind;
-        let line = operator_line(&crate::Cpu);
+        let line = operator_line(&crate::Cpu, WeightPath::Packed);
         let locale = crate::Cpu.kind().label();
         assert_eq!(locale, BackendKind::Cpu.label());
         assert!(line.contains(&format!("projection={locale}")), "{line}");

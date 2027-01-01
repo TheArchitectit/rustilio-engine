@@ -143,10 +143,34 @@ impl TensorSpan {
         first: u64,
         count: u32,
     ) -> Result<Vec<u8>> {
-        if self.kind != Kind::Q6K || !self.shape[0].is_multiple_of(256) {
-            return Err(problem(
-                "packed Q6_K projection requires whole 256-value blocks",
-            ));
+        self.read_packed(source, first, count, Kind::Q6K, "Q6_K")
+    }
+
+    /// Read checked Q4_K blocks without dequantizing them, the input the Q4_K x
+    /// Q8_K projection takes on the backend that publishes it.
+    pub fn read_packed_q4k_rows(
+        &self,
+        source: &mut (impl Read + Seek + ?Sized),
+        first: u64,
+        count: u32,
+    ) -> Result<Vec<u8>> {
+        self.read_packed(source, first, count, Kind::Q4K, "Q4_K")
+    }
+
+    /// The shared body: one stored type only, whole 256-value blocks only, and
+    /// the bytes exactly as the file holds them.
+    fn read_packed(
+        &self,
+        source: &mut (impl Read + Seek + ?Sized),
+        first: u64,
+        count: u32,
+        kind: Kind,
+        name: &str,
+    ) -> Result<Vec<u8>> {
+        if self.kind != kind || !self.shape[0].is_multiple_of(256) {
+            return Err(problem(format_args!(
+                "packed {name} projection requires whole 256-value blocks"
+            )));
         }
         if count == 0 || first >= self.rows || u64::from(count) > self.rows - first {
             return Err(problem("requested rows do not fit tensor"));
@@ -233,9 +257,109 @@ impl TensorSpan {
 
 const QK_K: usize = 256;
 const Q6K_BLOCK_BYTES: usize = 210;
+/// GGML `block_q4_K`: `d`, `dmin`, 12 packed scale/min bytes, 128 quant bytes.
+const Q4K_BLOCK_BYTES: usize = 144;
 
-/// Scalar GGML `ggml_vec_dot_q6_K_q8_K_generic`, including its eight FP32
-/// accumulation lanes. The AVX2 reference may differ only in FP32 reduction.
+/// The Q4_K twin of [`read_packed_q6k_rows`]: whole super-blocks, blocks
+/// retained, nothing dequantized.
+pub fn packed_q4k_blocks(rows: u32, cols: u32, packed_len: usize) -> Result<usize> {
+    if cols == 0
+        || !(cols as usize).is_multiple_of(QK_K)
+        || !packed_len.is_multiple_of(Q4K_BLOCK_BYTES)
+        || packed_len != rows as usize * (cols as usize / QK_K) * Q4K_BLOCK_BYTES
+    {
+        return Err(problem(
+            "Q4_K projection requires whole 256-value blocks and a packed length that matches the declared shape",
+        ));
+    }
+    Ok(cols as usize / QK_K)
+}
+
+/// The eight six-bit scales and mins of one Q4_K super-block, from the twelve
+/// packed bytes. Same rule as `quant_codecs::q4_k_scale_min`, restated here
+/// because the scalar reference and its kernel index it per 32-value group.
+fn q4k_scale_min(scales: &[u8], j: usize) -> (u8, u8) {
+    if j < 4 {
+        (scales[j] & 63, scales[j + 4] & 63)
+    } else {
+        (
+            (scales[j + 4] & 0x0f) | ((scales[j - 4] >> 6) << 4),
+            (scales[j + 4] >> 4) | ((scales[j] >> 6) << 4),
+        )
+    }
+}
+
+/// Scalar GGML `ggml_vec_dot_q4_K_q8_K`: `x = d*sc*q - dmin*m` against
+/// `y = dy*qy`, evaluated as `d*dy*(sc*sum(q*qy) - m*sum(qy))` per 32-value
+/// sub-block with integer partial sums. The kernel in `cuda/matvec.cu`
+/// reproduces this arithmetic term for term, so a device run is compared with
+/// the same operator and not with the dequantizing one.
+pub fn matvec_q4k_q8k(rows: u32, cols: u32, packed: &[u8], input: &[f32]) -> Result<Vec<f32>> {
+    let blocks = packed_q4k_blocks(rows, cols, packed.len())?;
+    if rows == 0 || input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
+        return Err(problem("Q4_K projection requires finite declared inputs"));
+    }
+    let activations: Vec<_> = input
+        .as_chunks::<QK_K>()
+        .0
+        .iter()
+        .map(|chunk| quantize_q8k(chunk))
+        .collect();
+    let output: Vec<f32> = packed
+        .chunks_exact(blocks * Q4K_BLOCK_BYTES)
+        .map(|row| {
+            let mut total = 0.0f32;
+            for (block, activation) in row
+                .as_chunks::<Q4K_BLOCK_BYTES>()
+                .0
+                .iter()
+                .zip(&activations)
+            {
+                total += dot_q4k_q8k(block, activation);
+            }
+            total
+        })
+        .collect();
+    if output.len() != rows as usize || output.iter().any(|x| !x.is_finite()) {
+        return Err(Error::InvalidLogits);
+    }
+    Ok(output)
+}
+
+/// One Q4_K super-block against one Q8_K activation block, in the order the
+/// kernel accumulates: integer partials per 32-value sub-block, then one f32
+/// term per sub-block. `x = d*sc*q - dmin*m` scales the quant and the min with
+/// different stored factors, so both products stay inside the term rather than
+/// being folded into one.
+fn dot_q4k_q8k(block: &[u8], activation: &(f32, [i8; QK_K])) -> f32 {
+    let d = f16_to_f32(u16::from_le_bytes([block[0], block[1]]));
+    let dmin = f16_to_f32(u16::from_le_bytes([block[2], block[3]]));
+    let dy = activation.0;
+    let scales = &block[4..16];
+    let quant = &block[16..144];
+    let mut total = 0.0f32;
+    for group in 0..QK_K / 64 {
+        let codes = &quant[32 * group..32 * group + 32];
+        let base = group * 64;
+        let mut low = (0i32, 0i32);
+        let mut high = (0i32, 0i32);
+        for (l, &code) in codes.iter().enumerate() {
+            let y = &activation.1[base + l..];
+            low.0 += i32::from(code & 0x0f) * i32::from(y[0]);
+            low.1 += i32::from(y[0]);
+            high.0 += i32::from(code >> 4) * i32::from(y[32]);
+            high.1 += i32::from(y[32]);
+        }
+        for (partials, sub) in [(low, 2 * group), (high, 2 * group + 1)] {
+            let (sc, m) = q4k_scale_min(scales, sub);
+            let scaled = i32::from(sc) * partials.0;
+            let minimum = i32::from(m) * partials.1;
+            total += d * dy * scaled as f32 - dmin * dy * minimum as f32;
+        }
+    }
+    total
+}
+
 /// The whole-block count both the packed surface and its kernels require.
 pub fn packed_blocks(rows: u32, cols: u32, packed_len: usize) -> Result<usize> {
     if cols == 0

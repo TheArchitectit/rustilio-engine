@@ -9,7 +9,10 @@
 //! derives the same case input, runs the same layer on the selected cell, and
 //! compares every named output. The CPU run is the test-phase control beside it,
 //! not the proof.
-use rustilio_engine::{Backend, Cpu, check_parity, gguf::Index, minicpm5::PackedMoe};
+use rustilio_engine::{
+    Backend, Cpu, check_parity, gguf::Index, minicpm5::PackedMoe, minicpm5_device::WeightPath,
+    oracle::ENGINE_PARITY_PEAK_FRACTION,
+};
 use serde::Deserialize;
 use std::{
     collections::BTreeMap,
@@ -150,7 +153,12 @@ fn the_case_input_is_the_oracle_fixture() {
     let mut seen = std::collections::BTreeSet::new();
     for (layer, position) in CASES {
         let head = fixture(layer, position, HIDDEN);
-        let bits: [u32; 4] = [head[0].to_bits(), head[1].to_bits(), head[2].to_bits(), head[3].to_bits()];
+        let bits: [u32; 4] = [
+            head[0].to_bits(),
+            head[1].to_bits(),
+            head[2].to_bits(),
+            head[3].to_bits(),
+        ];
         assert!(seen.insert(bits), "{layer}/{position} repeats");
     }
     assert_eq!(seen.len(), CASES.len());
@@ -185,17 +193,23 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
         );
     }
     let gpu = Cuda::new(cell).expect("the selected cell opens");
-    // The operator row, before any case runs: which steps this backend puts on
-    // the cell and which it leaves on the host, read off the backend itself.
-    let operators = rustilio_engine::minicpm5_device::operator_line(&gpu);
-    println!("{operators}");
-    let packed_q4k = if gpu.supports_q4k_q8k() {
+    let decoded_row = rustilio_engine::minicpm5_device::operator_line(&gpu, WeightPath::Decoded);
+    let packed_row = rustilio_engine::minicpm5_device::operator_line(&gpu, WeightPath::Packed);
+    // Before any case runs: which steps this backend puts on the cell on each of
+    // the two declared paths, read off the backend itself.
+    println!("{decoded_row}");
+    println!("{packed_row}");
+    let has_q4k = if gpu.supports_q4k_q8k() {
         "q4k_weights=device"
     } else {
         "q4k_weights=host_dequant"
     };
-    assert!(operators.contains(packed_q4k), "{operators}");
-    assert!(operators.contains("routing=host"), "{operators}");
+    assert!(packed_row.contains(has_q4k), "{packed_row}");
+    assert!(
+        decoded_row.contains("q4k_weights=host_dequant"),
+        "{decoded_row}"
+    );
+    assert!(packed_row.contains("routing=host"), "{packed_row}");
     let mut file = Covered {
         file: File::open(&pack).unwrap(),
         ranges: oracle.ranges.clone(),
@@ -233,12 +247,48 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
         "MINICPM5_DEVICE_ORACLE cell={cell} cases={} logits_worst={logits_worst:e} values_worst={worst:e} atol={atol:e} rtol={rtol:e}",
         oracle.cases.len()
     );
+
+    // The packed path is a different operator: the stored blocks go to the
+    // device kernel and the projection input is quantized to Q8_K. It is judged
+    // under the declared engine-parity class, not the F32 pair above, and its
+    // measured fraction is printed per case.
+    if !gpu.supports_q4k_q8k() {
+        println!("MINICPM5_DEVICE_PACKED NOT_RUN this backend publishes no Q4_K x Q8_K kernel");
+        return;
+    }
+    let mut packed_worst = 0.0f64;
+    for (case, want) in oracle.cases.iter().zip(CASES) {
+        let moe = PackedMoe::bind(&index, case.layer).unwrap();
+        let got = moe.forward_packed(&mut file, &gpu, &case.input).unwrap();
+        assert_eq!(got.expert_ids, case.ids, "{want:?} packed selection");
+        let peak = case.values.iter().map(|v| v.abs()).fold(0.0f32, f32::max) as f64;
+        let worst = case
+            .values
+            .iter()
+            .zip(&got.values)
+            .map(|(a, b)| f64::from((a - b).abs()))
+            .fold(0.0f64, f64::max);
+        let fraction = worst / peak;
+        assert!(
+            fraction <= ENGINE_PARITY_PEAK_FRACTION,
+            "{want:?} packed fraction {fraction:e} outside the declared class {ENGINE_PARITY_PEAK_FRACTION:e}"
+        );
+        packed_worst = packed_worst.max(fraction);
+        println!(
+            "packed case layer={} position={} peak_fraction {fraction:e}",
+            case.layer, case.position
+        );
+    }
+    println!(
+        "MINICPM5_DEVICE_PACKED cell={cell} cases={} worst_peak_fraction={packed_worst:e} class={ENGINE_PARITY_PEAK_FRACTION:e}",
+        oracle.cases.len()
+    );
 }
 
 /// The same transform on the CPU backend, for the end-of-change drift control.
 /// It is not the proof and does not stand in for the device run.
 #[test]
-#[ignore = "live-lane LQ-025 CPU drift control; needs the pinned pack and the oracle case file"]
+#[ignore = "CPU drift control; needs the pinned pack and the oracle case file"]
 fn real_minicpm5_layer_cases_match_the_oracle_on_the_cpu_control() {
     let pack = std::env::var_os("RUSTILIO_MINICPM5_MODEL").expect("the pinned pack path");
     let pack = Path::new(&pack);
@@ -252,7 +302,10 @@ fn real_minicpm5_layer_cases_match_the_oracle_on_the_cpu_control() {
     };
     // The control prints its own row, so a reader can see the two runs differ in
     // where the work happened and not only in the numbers.
-    println!("{}", rustilio_engine::minicpm5_device::operator_line(&Cpu));
+    println!(
+        "{}",
+        rustilio_engine::minicpm5_device::operator_line(&Cpu, WeightPath::Decoded)
+    );
     for case in &oracle.cases {
         let moe = PackedMoe::bind(&index, case.layer).unwrap();
         let got = moe.forward(&mut file, &Cpu, &case.input).unwrap();
