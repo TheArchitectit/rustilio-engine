@@ -90,55 +90,55 @@ fn the_case_input_is_the_oracle_fixture() {
             1,
             0,
             [
-                -2.368_536_2,
-                2.026_032_4,
-                -1.856_346_7,
-                -1.440_607_4,
-                -0.193_960_5,
+                -2.368_536_23,
+                2.026_032_45,
+                -1.856_346_73,
+                -1.440_607_43,
+                -0.193_960_488,
             ],
         ),
         (
             1,
             1,
             [
-                -2.316_724_5,
-                1.527_546_3,
-                -1.368_567_9,
-                1.225_713_3,
-                1.969_050_3,
+                -2.316_724_54,
+                1.527_546_29,
+                -1.368_567_94,
+                1.225_713_25,
+                1.969_050_29,
             ],
         ),
         (
             1,
             2,
             [
-                -2.264_913_1,
-                0.990_841_9,
-                1.395_959_9,
-                1.854_341_4,
-                0.863_636_4,
+                -2.264_913_08,
+                0.990_841_866,
+                1.395_959_85,
+                1.854_341_39,
+                0.863_636_434,
             ],
         ),
         (
             27,
             0,
             [
-                1.615_072_7,
-                0.192_610_3,
-                -2.063_230_3,
-                1.834_403_2,
-                -1.950_659_9,
+                1.615_072_73,
+                0.192_610_264,
+                -2.063_230_28,
+                1.834_403_16,
+                -1.950_659_87,
             ],
         ),
         (
             27,
             2,
             [
-                1.718_695_9,
+                1.718_695_88,
                 -2.120_491_5,
-                1.834_947_9,
-                1.635_901_9,
-                -0.179_696_1,
+                1.834_947_94,
+                1.635_901_93,
+                -0.179_696_098,
             ],
         ),
     ];
@@ -150,10 +150,8 @@ fn the_case_input_is_the_oracle_fixture() {
     let mut seen = std::collections::BTreeSet::new();
     for (layer, position) in CASES {
         let head = fixture(layer, position, HIDDEN);
-        assert!(
-            seen.insert(head[..4].to_vec()),
-            "{layer}/{position} repeats"
-        );
+        let bits: [u32; 4] = [head[0].to_bits(), head[1].to_bits(), head[2].to_bits(), head[3].to_bits()];
+        assert!(seen.insert(bits), "{layer}/{position} repeats");
     }
     assert_eq!(seen.len(), CASES.len());
 }
@@ -465,6 +463,8 @@ fn the_routed_transform_refuses_a_foreign_architecture_and_an_unsupported_set() 
     };
     assert!(error.contains("dense block"), "{error}");
     // A header that is not the architecture at all is refused before any span.
+    // The index requires at least one declared tensor, so this carries one: the
+    // refusal under test is the architecture, not an empty tensor table.
     let mut b = b"GGUF\x03\0\0\0".to_vec();
     let mut metadata: Vec<u8> = Vec::new();
     let k = "general.architecture";
@@ -473,12 +473,19 @@ fn the_routed_transform_refuses_a_foreign_architecture_and_an_unsupported_set() 
     metadata.extend_from_slice(&8u32.to_le_bytes());
     metadata.extend_from_slice(&5u64.to_le_bytes());
     metadata.extend_from_slice(b"other");
-    b.extend_from_slice(&0u64.to_le_bytes());
+    b.extend_from_slice(&1u64.to_le_bytes());
     b.extend_from_slice(&1u64.to_le_bytes());
     b.extend_from_slice(&metadata);
+    let name = "other.weight";
+    b.extend_from_slice(&(name.len() as u64).to_le_bytes());
+    b.extend_from_slice(name.as_bytes());
+    b.extend_from_slice(&1u32.to_le_bytes());
+    b.extend_from_slice(&32u64.to_le_bytes());
+    b.extend_from_slice(&0u32.to_le_bytes());
+    b.extend_from_slice(&0u64.to_le_bytes());
     let pad = b.len().div_ceil(32) * 32 - b.len();
     b.extend(std::iter::repeat_n(0, pad));
-    let index = Index::parse_prefix(&b, b.len() as u64 + 32).expect("the header parses");
+    let index = Index::parse_prefix(&b, b.len() as u64 + 128 + 32).expect("the header parses");
     let error = match PackedMoe::bind(&index, 1) {
         Err(error) => error.to_string(),
         Ok(_) => panic!("a foreign architecture must not bind"),
