@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2027-01-01T20:15:40Z
+# DevGate release checksums — generated 2027-01-01T20:17:14Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 131f9c4094d369a8cbf99fe4e16bdbf3a849db0b9db156a1c913573119155f03  scripts/bienenelfe-layer-oracle.py
