@@ -140,6 +140,40 @@ pub trait Backend {
             .collect()
     }
 
+    /// Whether this backend can consume GGML Q4_K rows with Q8_K activations.
+    /// Unsupported backends retain their explicit FP32 projection path.
+    fn supports_q4k_q8k(&self) -> bool {
+        false
+    }
+
+    fn matvec_q4k_q8k(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        let _ = (rows, cols, packed, input);
+        Err(Error::Backend(
+            "backend has no Q4_K x Q8_K projection".into(),
+        ))
+    }
+
+    /// Batched Q4_K x Q8_K projection; same one-upload contract as
+    /// `matvec_batch` for backends that transfer weights.
+    fn matvec_q4k_q8k_batch(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        inputs: &[&[f32]],
+    ) -> Result<Vec<Vec<f32>>> {
+        inputs
+            .iter()
+            .map(|x| self.matvec_q4k_q8k(rows, cols, packed, x))
+            .collect()
+    }
+
     /// Whether this backend scales an input element-wise by a stored `F32`
     /// vector, the form a norm weight takes. A backend without it is refused
     /// when the graph is prepared.

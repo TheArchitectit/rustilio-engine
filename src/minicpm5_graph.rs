@@ -9,7 +9,7 @@
 use crate::{
     Backend, Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
     gguf::{Index, Metadata, TensorSpan},
-    minicpm5::{PackedMoe, project},
+    minicpm5::{Arithmetic, PackedMoe, project},
     residency::{CacheStats, CachedReader, RangeCache},
 };
 use std::cell::RefCell;
@@ -59,7 +59,15 @@ impl Linear<'_, '_> {
     }
 
     fn apply(&self, source: &mut (impl Read + Seek), input: &[f32]) -> Result<Vec<f32>> {
-        project(self.span, source, 0, self.rows, self.backend, input)
+        project(
+            self.span,
+            source,
+            0,
+            self.rows,
+            self.backend,
+            input,
+            Arithmetic::F32,
+        )
     }
 }
 
@@ -322,6 +330,7 @@ impl Session<'_, '_, '_> {
             VOCAB,
             model_backend(model),
             &terminal,
+            Arithmetic::F32,
         )
     }
 }
