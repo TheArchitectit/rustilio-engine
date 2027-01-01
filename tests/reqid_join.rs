@@ -175,10 +175,7 @@ fn all_three_adapters_report_the_admitted_id() {
             "minicpm5",
             include_str!("../src/local_chat_api/minicpm5.rs"),
         ),
-        (
-            "qwen36",
-            include_str!("../src/local_chat_api/qwen36.rs"),
-        ),
+        ("qwen36", include_str!("../src/local_chat_api/qwen36.rs")),
     ];
     for (name, source) in adapters {
         let calls = source.matches("request_facts(").count()
