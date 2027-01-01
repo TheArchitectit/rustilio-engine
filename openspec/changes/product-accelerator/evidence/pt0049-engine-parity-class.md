@@ -48,25 +48,49 @@ verdicts [measured]; the outputs quoted below are those runs.
 
 ## The class, and the bound derived from measurement
 
-`inspected`, from the LQ-018 diagnosis
-(`openspec/changes/product-accelerator/evidence/pt0016-lq018-divergence.md`) and
-landed as `ENGINE_PARITY_PEAK_FRACTION` in
-`crates/rustilio-fixtures/src/oracle/contract.rs`.
+**Provenance of the bound, and why it is quoted here rather than linked only.**
+The eight values come from the LQ-018 diagnosis,
+`openspec/changes/product-accelerator/evidence/pt0016-lq018-divergence.md`,
+which lives on the still-unmerged PT-0016 branch
+`work/2027-01-01-pt-0016-68da95e42067` — tip
+`ee8c31b189cf7ea1817ee9555f04842cd983f9d0`, the record defined by
+`e4bc71b472bbdd081301951c7a0dc2fd16002218` (`Diagnose LQ-018: the difference is
+the Q8_K activations and the Q4_0 key cache`) — and is **not** on `main`
+[measured, `git ls-remote` and `git log` on this tree]. The branch may never
+land, so the table it is the derivation of is reproduced below in full, with the
+measured `max_abs` beside every fraction and the two reference peaks the
+fractions are taken over. A reader of `main` resolves the bound from this record
+alone and needs no branch; the branch citation is provenance for the measurement,
+not a dependency of it. The same citation is in the constant's doc-comment
+(`crates/rustilio-fixtures/src/oracle/contract.rs`).
 
-Every reference-versus-engine value of the quantized class, as a fraction of the
-compared position's reference peak, from that record:
+Reference peaks of the same two vectors, measured: **22.86409** at position 0
+and **26.65804** at position 1 [measured, `pt0016` record]. Every
+reference-versus-engine value of this class, as `max_abs` and as that fraction:
 
 | Cache | Activation | Position 0 | Position 1 |
 | --- | --- | --- | --- |
-| F16 | Q8_K, host operator | 2.4e-2 | 1.7e-2 |
-| F16 | Q8_K, the cell | 2.5e-2 | 1.8e-2 |
-| Q4_0 | Q8_K, host operator | 3.3e-2 | 3.0e-2 |
-| Q4_0 | Q8_K, the cell (this row) | 3.4e-2 | 3.3e-2 |
+| F16 | Q8_K, host operator | 5.434620e-1 = 2.376933e-2 | 4.506283e-1 = 1.690406e-2 |
+| F16 | Q8_K, the cell | 5.736827e-1 = 2.509109e-2 | 4.903617e-1 = 1.839454e-2 |
+| Q4_0 | Q8_K, host operator | 7.480631e-1 = 3.271782e-2 | 8.038821e-1 = 3.015533e-2 |
+| Q4_0 | Q8_K, the cell (this row) | 7.738166e-1 = **3.384419e-2** | 8.763494e-1 = 3.287374e-2 |
 
 The class bound is the largest of those eight, `3.4e-2`: 7.738166e-1 over a
-reference peak of 22.864 is 3.384419e-2, and the declaration rounds it up at the
-third significant figure. Nothing was added on top of the measurement and no
-rounder number was chosen.
+reference peak of 22.86409 is 3.384419e-2, and the declaration rounds it up at
+the third significant figure. Nothing was added on top of the measurement and no
+rounder number was chosen. Headroom to the bound is 0.46%.
+
+**Do not cite this bound as parity *with* strata, or with any other engine.**
+The ruling that created the row said this engine has to be validated the way
+other engines are; it did not import another engine's number. `3.4e-2` is this
+engine's own measured anti-regression tripwire on this one artifact — the
+largest distance this engine's own quantized path was measured to sit from this
+engine's own exact-F32 reference — and it is not a shared tolerance, an industry
+number or a measurement of strata's or of any other inference engine's
+behaviour. A citation that reads "within the strata class" or "matches strata"
+is wrong and must not be made. Because the headroom is 0.46%, a reading near the
+bound after any kernel change is a re-derivation event: re-measure and re-derive,
+never retry a near-bound failure until it passes.
 
 **The pass condition, in full.** A position passes when every value of both
 vectors is finite, the largest logit is the same token in both, and
@@ -131,6 +155,20 @@ F32 decode arm; the cache is F16 and the reference keeps its cache in F32, so
 this is the setting that adds no quantization the reference does not have
 [inspected, `tests/calibration_parity.rs`].
 
+**The strict row's device arm moved, and must not be misquoted.** Before this
+change the strict row ran on `Cuda`; it now runs the engine's own block
+arithmetic on the host with `ExactF32` activations and an F16 cache, the Q6_K x
+Q8_K kernel declined by name, and **the device did not run the strict pair in
+this tree** — the device appears in the engine-parity row only. The shape is
+logically forced by the owner ruling (a device row that quantizes activations
+and the cache cannot also be an exact-F32 row) and it is disclosed here and in
+the test's doc-comment, so it is an honest arm change and not a silent deletion.
+Two phrases are therefore not true of this tree and must not be used: "the
+device passed the strict pair", and any reading of the strict row's two numbers
+as device output. They are host arithmetic. What the row still proves is
+unimpaired and worth stating exactly: the engine's own non-quantizing chain
+reproduces the pinned reference under the predeclared pair.
+
 **What this establishes.** The engine reproduces the reference under the strict
 pair when it does not quantize, and inside the declared class when it does — the
 same two facts every engine that quantizes reports, on one real cell, with one
@@ -188,16 +226,54 @@ not a cell.
 
 ## Findings
 
-| Id | State after this partition | Basis |
-| --- | --- | --- |
-| F-MW-01 | **CLOSED** | the row it names is re-declared by the owner ruling and its two rows both passed on `pascal-cell-2` against the same pinned artifact and the same digests: tokens `[57590]`, stop `eos`, argmax equal at both positions, engine-parity fractions 3.384419e-2 and 3.287374e-2 inside the 3.4e-2 class, strict row 9.336472e-4 and 1.339912e-3 under WC-03. The ada-cell leg stays `NOT_RUN` and is F-PT-0016-02's row, not a second failure of this one |
-| F-PT-0016-02 | **OPEN** | the fix is implemented and executed on one cell; it is resolvable only by the same oracle on the second cell, which is `NOT_RUN` |
+Both findings are defined here in full, so a reader of `main` resolves either
+one from this record alone.
 
-F-MW-01 is closed in
+| Id | State | Row | Measured | Owner | Resolution criteria |
+| --- | --- | --- | --- | --- | --- |
+| F-MW-01 | **CLOSED** by this partition | `live-lane.LQ-018` — the device does not reproduce the pinned calibration reference | the row it names is re-declared by the owner ruling and its two rows both passed on `pascal-cell-2` against the same pinned artifact and the same digests: tokens `[57590]`, stop `eos`, argmax equal at both positions, engine-parity class fractions 3.384419e-2 and 3.287374e-2 inside the 3.4e-2 measured bound, strict row 9.336472e-4 and 1.339912e-3 under WC-03 [measured, outputs above] | PT-0015 calibration parity (the partition that owns the LQ-018 row); device work by the lane holding the cell | **met**: the owner ruling re-declared the row into the engine-parity class row and the unchanged exact-F32 row, and both reported `ok` on a real cell against the same pinned artifact, the same declared conditions and the same pinned digests, from a tracked procedure whose own summary is this record. The digest disagreement on the ada cell is a property of that host's oracle and is carried by F-PT-0016-02, not by this finding |
+| F-PT-0016-02 | **OPEN** | the digest anchor is not portable off the host that produced it: the same oracle reports different logits on the second cell | the pin file `Q35PIN2` declares the toolchain and a 32-byte libm fingerprint beside the digests; on `pascal-cell-2` the running fingerprint is `f4e6371535538fc2de571542e7c426ec61d5a216e9dde0b5fb502c45cc7db2fb` and both rows read `proven` at both compared positions, and the same fingerprint appears in a debug build of the same tree, so the fingerprint tracks the libm and not the profile [measured]. On the ada cell at `9c4f4457ca85a0550873638b896ff95414479056` the oracle digests differed from the pin at position 0 (`4e75385a…` vs pinned `8dccc98b…`) and position 1 (`62466d22…` vs pinned `5d490939…`), so the running fingerprint there is not this pin's and `judge_anchor` would report `foreign` with both identities printed, not a regression [measured, that cell; the verdict is inferred from the fingerprint rule] | PT-0016 (the partition that owns the anchor's portability); device work by the lane holding the ada cell | the same oracle at one stated revision runs on the second cell from its own window and settles it one of two ways: **either** the position is `proven` there, that is the digests match the pin at every compared position with the same fingerprint and both rows report `ok` on that cell; **or** `foreign` is printed with the pinned and running fingerprints, in which case the row may not be cited as cross-cell evidence until the digests are re-derived on that host and the pin is regenerated from a log carrying that host's own fingerprint. Either way the verdict is executed on the cell and reported; neither the pin nor the strict pair moves to make it pass on the wrong host |
+
+F-MW-01 is recorded in
 `openspec/changes/product-evidence/evidence/gpu-model-workload-2026-12-31.md`
-with a pointer to this record; nothing was retried into green, no tolerance of
+with a pointer to this record; the ada-cell digest leg that used to sit in that
+finding's resolution criteria is F-PT-0016-02's row, where it is stated above, and
+not a second failure of F-MW-01. Nothing was retried into green, no tolerance of
 the strict row moved, no digest was regenerated and the anchor of the cell that
 did not produce the pin is not called a model failure.
+
+## Review closure
+
+The independent review of this partition passed at
+`a8a004dc145b1b9545cc5e44c2373edba1ec3530` and is recorded at
+`openspec/changes/product-evidence/reviews/2027-01-01-engine-parity-class.md`.
+It raised four findings that block landing; each is closed here, at the tip that
+carries this paragraph:
+
+- **F1 (MAJOR, fail-open guard).** `anchor_at` mapped an empty pin slot to
+  `Unpinned`, whose `fails()` is false, so a compared position the pin does not
+  cover passed the anchor unchecked in both rows. The base failed that case and
+  this tree now fails it again: `anchor_failure` returns a failure for
+  `Unpinned` with the base's own text ("the pin holds no digest, so the position
+  was not compared"), and both rows reach it through the one `anchor_at`. The
+  test `an_empty_pin_slot_fails_the_anchor` drives the real `anchor_at` over a
+  constructed pin whose slots are empty and requires a failure, not a pass.
+- **F2 (the bound's derivation was unreachable from `main`).** The eight values
+  are now reproduced in full in this record with `max_abs` beside every
+  fraction, and the source is cited by branch and commit in both this record and
+  the constant's doc-comment.
+- **F3 (`F-PT-0016-02` had no defining record).** It is defined in full in the
+  findings table above — id, state, measured evidence, owner, resolution
+  criteria — so this record, on `main`, resolves it.
+- **F4 (`F-MW-01` contradicted itself).** Its resolution-criteria cell in
+  `openspec/changes/product-evidence/evidence/gpu-model-workload-2026-12-31.md`
+  now states what resolved it, and the ada-cell condition sits with
+  `F-PT-0016-02` where it belongs.
+
+Two disclosures the review required are in place: the strict row's arm is stated
+as host `ExactF32`/F16 with the device not running the strict pair in this tree,
+and the bound is stated as this engine's own anti-regression tripwire that is
+never to be cited as parity with strata.
 
 ## What this partition does not do
 

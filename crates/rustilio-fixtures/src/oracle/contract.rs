@@ -30,12 +30,26 @@ pub const WC03_TOLERANCE: LogitTolerance = LogitTolerance {
 /// this regard") and recorded in
 /// `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
 /// It is not a rounder number: it is the largest of the eight measured
-/// quantized reference-versus-engine values in
-/// `openspec/changes/product-accelerator/evidence/pt0016-lq018-divergence.md`,
-/// 7.738166e-1 over a reference peak of 22.864 (3.384e-2), rounded up at the
-/// third significant figure to 3.4e-2. The next measured value is 3.3e-2 at
-/// the same position of the same class, so the bound admits the measurement
-/// and nothing more.
+/// quantized reference-versus-engine values, 7.738166e-1 over a reference peak
+/// of 22.864 (3.384419e-2), rounded up at the third significant figure to
+/// 3.4e-2. The next measured value is 3.3e-2 at the same position of the same
+/// class, so the bound admits the measurement and nothing more.
+///
+/// **This bound is this engine's own anti-regression tripwire and is never to be
+/// cited as parity *with* strata** — not a shared tolerance, not an industry
+/// number and not another engine's measurement. What it says is that this
+/// engine's own quantized path stays where this engine's own measurement found
+/// it. Headroom is 0.46%, so a near-bound reading after a kernel change is a
+/// re-derivation event and never a flake to retry.
+///
+/// The eight values were measured by the LQ-018 diagnosis, whose source table
+/// lives on the unmerged PT-0016 branch and not on `main`:
+/// `openspec/changes/product-accelerator/evidence/pt0016-lq018-divergence.md` at
+/// `work/2027-01-01-pt-0016-68da95e42067`, tip
+/// `ee8c31b189cf7ea1817ee9555f04842cd983f9d0`, defined by
+/// `e4bc71b472bbdd081301951c7a0dc2fd16002218`. The record that lands with this
+/// constant carries the same table and the branch citation, so the derivation
+/// is reachable from `main` without that branch ever landing.
 pub const ENGINE_PARITY_PEAK_FRACTION: f64 = 3.4e-2;
 
 /// One pinned input with the stream the external CPU reference produced.

@@ -178,9 +178,35 @@ fn print_anchor(pins: &Pins) {
     );
 }
 
-/// The anchor verdict at one position, and the failure text when it is a
-/// regression. A foreign host is reported and not failed: the digests are not
-/// comparable there and the tolerance rows are what the run can still judge.
+/// The failure one anchor verdict raises at a compared position, if any.
+///
+/// A regression fails. So does an empty pin slot: both rows require the pin to
+/// hold a digest at every compared position, so a slot that holds none is an
+/// unchecked comparison and never a pass. A foreign host is reported and not
+/// failed: the digests are not comparable there and the tolerance rows are what
+/// the run can still judge.
+fn anchor_failure(
+    verdict: AnchorVerdict,
+    position: usize,
+    digest: &[u8; 32],
+    pinned_libm: &[u8; 32],
+) -> Option<String> {
+    match verdict {
+        AnchorVerdict::Regression => Some(format!(
+            "position {position}: the oracle digest {} moved on the pinned libm fingerprint {}, \
+             so the reference is not the pinned one",
+            hex(digest),
+            hex(pinned_libm)
+        )),
+        AnchorVerdict::Unpinned => Some(format!(
+            "position {position}: the pin holds no digest, so the position was not compared"
+        )),
+        AnchorVerdict::Proven | AnchorVerdict::Foreign => None,
+    }
+}
+
+/// The anchor verdict at one position, and the failure text it raises. A
+/// foreign host is reported and not failed (see [`anchor_failure`]).
 fn anchor_at(
     pins: &Pins,
     position: usize,
@@ -203,13 +229,8 @@ fn anchor_at(
         verdict.as_str(),
         running.toolchain
     );
-    if verdict.fails() {
-        failures.push(format!(
-            "position {position}: the oracle digest {} moved on the pinned libm fingerprint {}, \
-             so the reference is not the pinned one",
-            hex(&digest),
-            hex(&pins.anchor.libm)
-        ));
+    if let Some(failure) = anchor_failure(verdict, position, &digest, &pins.anchor.libm) {
+        failures.push(failure);
     }
     verdict
 }
@@ -613,7 +634,57 @@ fn the_quantized_path_tracks_the_reference_within_the_engine_parity_class() {
 
 #[cfg(test)]
 mod tests {
-    use rustilio_engine::oracle::{compare_logits, compare_logits_to_peak};
+    use rustilio_engine::oracle::profile::AnchorVerdict;
+    use rustilio_engine::oracle::{
+        EMPTY_DIGEST, PinnedCase, Pins, WC03_TOLERANCE, compare_logits, compare_logits_to_peak,
+        profile,
+    };
+
+    use super::{CALIBRATION_CASE, anchor_at};
+
+    /// An empty pin slot fails the row that reaches it, in both rows. Both rows
+    /// call `anchor_at` and both require the pin to hold a digest at every
+    /// compared position, so a slot holding none is an unchecked comparison and
+    /// never a pass: no regression is needed for this to be a failure.
+    #[test]
+    fn an_empty_pin_slot_fails_the_anchor() {
+        let pins = Pins {
+            corpus_freeze: [0_u8; 32],
+            artifact_len: 0,
+            artifact_sha256: [0_u8; 32],
+            eos: 4,
+            tolerance: WC03_TOLERANCE,
+            anchor: profile::running_profile(),
+            cases: vec![PinnedCase {
+                id: CALIBRATION_CASE.to_owned(),
+                prompt: vec![1, 2],
+                expected: vec![3],
+                stop_token: 4,
+                stop_reason: "eos".to_owned(),
+                logit_digests: vec![EMPTY_DIGEST, EMPTY_DIGEST],
+            }],
+        };
+        for position in 0..2 {
+            let mut failures = Vec::new();
+            let verdict = anchor_at(&pins, position, [0xab; 32], &mut failures);
+            assert_eq!(verdict, AnchorVerdict::Unpinned);
+            assert_eq!(
+                failures.len(),
+                1,
+                "position {position}: an empty pin slot must fail, not pass"
+            );
+            assert!(
+                failures[0].contains("the pin holds no digest, so the position was not compared"),
+                "{}",
+                failures[0]
+            );
+            assert!(
+                failures[0].contains(&format!("position {position}")),
+                "{}",
+                failures[0]
+            );
+        }
+    }
 
     /// The class arithmetic, at its own edge: the bound is a fraction of the
     /// reference peak and nothing else.
