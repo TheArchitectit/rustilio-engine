@@ -119,3 +119,22 @@ While one inference request is in flight, the loopback adapter SHALL still answe
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | qwen36-local-chat-api-06 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0025; the worker-thread serving, the inference mutex and the retryable overload land through that partition |
+
+
+### Requirement: Split qwen36-local-chat-api-02 without changing its owner
+<!-- id: qwen36-local-chat-api-07 -->
+The Qwen36 API correction SHALL preserve qwen36-local-chat-api-02 ownership and move dated correction detail into its existing scenarios without changing the id or weakening the request contract.
+
+#### Scenario: Original requirement remains owned by its package
+- **WHEN** the long requirement is corrected for the pinned validator
+- **THEN** its existing id and owning change remain unchanged
+
+#### Scenario: Details are moved into scenarios
+- **WHEN** examples, scope lists or dated correction detail exceed the validator limit
+- **THEN** that detail is represented in scenarios and the requirement text remains within the pinned limit
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| qwen36-local-chat-api-07 | PARTIAL | openspec/changes/qwen36-local-chat-api/specs/local-chat-api/spec.md and qwen36-local-chat-api/tasks.md | pinned openspec validate; independent package-scope review |

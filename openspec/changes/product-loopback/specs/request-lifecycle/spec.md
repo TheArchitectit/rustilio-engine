@@ -90,3 +90,22 @@ The HTTP server SHALL bind the loopback address by default and SHALL serve a non
 | --- | --- | --- | --- |
 | product-loopback-08 | PARTIAL | `src/local_chat_api/exposure.rs`, `src/local_chat_api/exposure_scope.rs`, `src/local_chat_api.rs` (`read_body` authorizes before routing) | `tests/local_chat_api_exposure.rs` (loopback default stays local; an exposed scope needs credential, `Host` allowlist and in-scope client; each scope admits one and denies one client; unresolvable scope refused, never widened; IPv6 CIDR rules admit only their prefix; bad allowlist entry refused; the credential value is never recorded; `unauthorized` 401 and `forbidden` 403 landed in `limits-manifest.v1.json`). PARTIAL: the exposure is proven only by direct `authorize()` unit tests; no production caller builds or binds an exposure other than the hardcoded `Exposure::loopback()` — `exposure::from_env()` and `bind_exposed()` have no caller under `src/`, so an operator cannot select `allowlist`/`lan`/`tailnet`/`any` or trigger the refuse-to-start paths from the binary. Production binding of the exposed scopes is NOT_RUN and is a separate reviewed slice; the single-use guest port forward (TK-0100) is also NOT_RUN. |
 
+
+
+### Requirement: Split product-loopback-08 without changing its owner
+<!-- id: product-loopback-09 -->
+The loopback correction SHALL preserve product-loopback-08 ownership and move its scope/refusal detail into its existing scenarios without changing the id or weakening its security behavior.
+
+#### Scenario: Original requirement remains owned by its package
+- **WHEN** the long requirement is corrected for the pinned validator
+- **THEN** its existing id and owning change remain unchanged
+
+#### Scenario: Details are moved into scenarios
+- **WHEN** examples, scope lists or dated correction detail exceed the validator limit
+- **THEN** that detail is represented in scenarios and the requirement text remains within the pinned limit
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-loopback-09 | PARTIAL | openspec/changes/product-loopback/specs/request-lifecycle/spec.md and product-loopback/tasks.md | pinned openspec validate; independent package-scope review |

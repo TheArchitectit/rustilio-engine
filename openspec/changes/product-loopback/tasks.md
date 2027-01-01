@@ -30,3 +30,13 @@
 - [ ] 2.2c.5 Add a single-use guest host port forward for external client testing and prove it is torn down with the run.
 - [ ] 2.2c.6 Resolve each scope to its addresses and admit only in-scope clients; refuse an unresolvable scope instead of widening.
 - [ ] 2.2c.7 Prove per-scope admission and refusal with one allowed and one denied client per scope.
+
+
+## P0 correction follow-up — product-loopback-09
+
+- [ ] 2.3 Split product-loopback-08 by moving its scope list and refusal class into existing scenarios; preserve the original id, SHALL behavior, and owner.
+
+
+## Requirement split follow-up — product-loopback-09
+
+- [ ] 5.1 Split product-loopback-08 by moving scope and refusal detail into scenarios; preserve its existing owner, id and SHALL behavior.

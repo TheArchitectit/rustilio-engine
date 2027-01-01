@@ -573,3 +573,8 @@ Independent post-commit audit of the PR #4 landing wave — merge `19e8f131d44d6
 **Ticks (owned by this audit).** Ticked `external-pr4-integration/tasks.md` rows: merge for credit (both rows), re-lay (all four rows: cuda_soname restore, local_chat restore, 5.11 ceremony, fmt-debt class), and the two fix-the-rest rows (claims relabel, adjudication correction). Left unticked: the SHA-PROVENANCE/registration row — its substance is completed in this very commit but the landing audit found the registration defective, so its tick is the next audit's adjudication of the regenerated manifest; the two follow-up rows (Q5_0 fixture hardening, `assert!` fmt class) stay open with named blockers.
 
 **Residuals recorded, not corrected.** DONE cells and the 29/62 proven count remain static bindings, not executed-test results (rustfmt and the pytest module are still absent from this toolchain, so `cargo fmt --check` and the three TEST-NOT-RUN rows stay NOT_RUN; builds themselves resumed 2026-12-26 — one transient rustc SIGSEGV in the linker on `tests/inkling2_static` cleared on rebuild). `tests/gguf.rs` sits at 2497/2500. `check-release`'s note-match red persists until the alpha.10 cut that follows this record. Refuted findings: none.
+
+
+## Wave 5 citation remediation — ops-sha-02
+
+- [ ] 5.14 Correct the five landed review records named by the citation-policy gate: expand abbreviated SHAs and map pre-rebase citations to replayed full SHAs with errata; keep the citation-policy tests green.

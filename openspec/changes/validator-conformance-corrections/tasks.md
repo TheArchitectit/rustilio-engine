@@ -108,6 +108,13 @@ absences.
 
 ## P0.3c — requirement statements inside the pinned validator limit (rows TK-0132..TK-0134)
 
-- [ ] 2.3 Move the scope list and the refusal class of product-loopback-08 into its existing scenarios; one id, one behaviour per statement.
-- [ ] 2.4 Move both dated corrections of qwen36-local-chat-api-02 into scenarios; one id, requirement text at or under the pinned limit.
-- [ ] 2.5 Record the pinned openspec 1.14.3 validate result at the landed head and the two rows it cleared.
+- [ ] 2.3 [product-loopback] Split product-loopback-08 by moving scope and refusal details into its existing scenarios; preserve its id and behavior.
+- [ ] 2.4 [qwen36-local-chat-api] Split qwen36-local-chat-api-02 by moving both dated corrections into its scenarios; preserve its id and behavior.
+- [ ] 2.5 [validator-conformance-corrections] Record the pinned openspec 1.14.3 validate result at the landed head and the two requirement rows cleared.
+
+
+## Sprint plan — follow-up correction slice
+
+| Sprint | Work | Exit |
+| --- | --- | --- |
+| 1 | Tasks 2.3–2.5 | Package-aligned corrections preserve the target ids and behavior; strict OpenSpec validation passes; citation-policy tests pass; independent review confirms the partition metadata matches the package and target list. |

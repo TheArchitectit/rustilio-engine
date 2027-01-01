@@ -15,3 +15,13 @@
 - [ ] Answer a second concurrent inference request with the documented retryable overload class instead of an unanswered connection; prove the next request succeeds after the overload.
 - [ ] Extend the loopback suite: a body above the old cap is accepted, the context bound is enforced, /v1/models answers during an in-flight generation, and the overload is retryable.
 - [ ] Record evidence rows and open gaps for the context-bounded budgets and the responsive control plane.
+
+
+## P0 correction follow-up — qwen36-local-chat-api-07
+
+- [ ] 4.1 Split qwen36-local-chat-api-02 by moving both dated corrections into existing scenarios; preserve the original id, SHALL behavior, and owner.
+
+
+## Requirement split follow-up — qwen36-local-chat-api-07
+
+- [ ] 5.1 Split qwen36-local-chat-api-02 by moving dated corrections into scenarios; preserve its existing owner, id and SHALL behavior.
