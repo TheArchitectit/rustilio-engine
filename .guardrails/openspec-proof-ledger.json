@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2027-01-01T20:12:02Z",
+ "generated": "2027-01-01T21:03:02Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -336,14 +336,14 @@
     "sources": [
      {
       "path": "tests/test_prevention.py",
-      "sha256": "3de75020fe04b1edfd8dc6be2a8c91c1af49ecbfc3a2459d34d8263965aad872",
+      "sha256": "9434f0d7497e5189d6011c91b66103cf915f5057c914fb39dc107505cd77fb23",
       "lines": [
        2
       ]
      },
      {
       "path": "tests/test_prevention_gate.py",
-      "sha256": "a5e32f4f5827d858b33dc741c159163f934f267c5075593cda9f44ca8dbf681c",
+      "sha256": "c76e04c1c900a16d6435df97a431cf080bc2d9b4301743ca8fe2ce719c1862a6",
       "lines": [
        2
       ]
@@ -374,7 +374,7 @@
     "sources": [
      {
       "path": "tests/test_prevention.py",
-      "sha256": "3de75020fe04b1edfd8dc6be2a8c91c1af49ecbfc3a2459d34d8263965aad872",
+      "sha256": "9434f0d7497e5189d6011c91b66103cf915f5057c914fb39dc107505cd77fb23",
       "lines": [
        2
       ]
@@ -386,7 +386,7 @@
     "sources": [
      {
       "path": "tests/test_prevention.py",
-      "sha256": "3de75020fe04b1edfd8dc6be2a8c91c1af49ecbfc3a2459d34d8263965aad872",
+      "sha256": "9434f0d7497e5189d6011c91b66103cf915f5057c914fb39dc107505cd77fb23",
       "lines": [
        2
       ]
@@ -710,14 +710,14 @@
      },
      {
       "path": "tests/test_prevention.py",
-      "sha256": "3de75020fe04b1edfd8dc6be2a8c91c1af49ecbfc3a2459d34d8263965aad872",
+      "sha256": "9434f0d7497e5189d6011c91b66103cf915f5057c914fb39dc107505cd77fb23",
       "lines": [
        2
       ]
      },
      {
       "path": "tests/test_prevention_gate.py",
-      "sha256": "a5e32f4f5827d858b33dc741c159163f934f267c5075593cda9f44ca8dbf681c",
+      "sha256": "c76e04c1c900a16d6435df97a431cf080bc2d9b4301743ca8fe2ce719c1862a6",
       "lines": [
        2
       ]
@@ -729,7 +729,7 @@
     "sources": [
      {
       "path": "tests/test_prevention.py",
-      "sha256": "3de75020fe04b1edfd8dc6be2a8c91c1af49ecbfc3a2459d34d8263965aad872",
+      "sha256": "9434f0d7497e5189d6011c91b66103cf915f5057c914fb39dc107505cd77fb23",
       "lines": [
        2
       ]

@@ -124,6 +124,17 @@ requires the HEAD note block to match the tagged one, and history is never
 rewritten; this dated line is the correction, demanded by the independent
 post-landing audit of the release commit (2026-12-30).
 
+2027-01-01 (correction to the `v0.1.0-alpha.86` release note): its Verify line
+reads "68 unproven requirements" for the proof-gate backlog. That number
+matches nothing measured at the tagged commit: the gate reports 54 unproven
+proof failures and the rebuilt ledger records 67 unproven requirements
+(independent post-landing audit, `openspec_proof_gate.py --check` and `--build`
+at `56950a30`). The number was carried from an earlier window measurement. The
+same audit found the released proof ledger stale (five hash-drift rows over the
+two prevention test files, the rebuild not having travelled with their last
+edit); this commit lands the rebuilt ledger, and drift is zero again at this
+head. The note text is frozen at its tag; this dated line is the correction.
+
 2026-12-31: the served path now reports each request's own RAM/SSD cache
 delta. A miss fills the declared window and the tail is counted as
 `read_ahead_bytes`; a read wider than the window is served uncached instead of

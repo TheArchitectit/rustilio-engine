@@ -233,9 +233,13 @@ the post-commit independent audit of `6f0f06f`.
   Ticked by the post-commit independent audit (2026-12-25). measured: that
   version-truth line at `67ed423`, both directions (VERSION to newest tag, and
   every bare `vX.Y.Z` tag documented in `CHANGELOG.md`).
-- [ ] 5.8 Secret scan stays a named blocker until the pinned gitleaks release is
+- [x] 5.8 Secret scan stays a named blocker until the pinned gitleaks release is
   installed on `PATH`; the scan is not skipped, it is `NOT_RUN` with the tool
-  named (`gate-wire-04`; PRG-03).
+  named (`gate-wire-04`; PRG-03). Ticked by the post-commit independent audit
+  (2027-01-01). measured: gitleaks 8.30.1 (the pinned release named in
+  `ops/ci/GATES.md`) resolves on `PATH`, and CI run `53197282466` at the
+  released head `56950a30` reports `gate-report: secret-scan OK — 1315
+  checked`, so the row is green and not a skip.
 - [ ] 5.9 Add the `.github/workflows/` target and record the completion-audit
   verification rows: named tests, evidence-only implementations, and `NOT_RUN`
   verifications for the requirements that have no executable proof yet
