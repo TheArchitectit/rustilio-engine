@@ -19,6 +19,8 @@ mod meta;
 #[cfg(unix)]
 mod ops;
 #[cfg(unix)]
+pub mod profile;
+#[cfg(unix)]
 mod q6k;
 #[cfg(unix)]
 mod qwen35_model;
@@ -26,8 +28,9 @@ mod qwen35_model;
 mod qwen35_step;
 
 pub use contract::{
-    EMPTY_DIGEST, LogitReport, LogitTolerance, PinnedCase, Pins, WC03_TOLERANCE, compare_logits,
-    corpus_freeze_hash,
+    AnchorProfile, EMPTY_DIGEST, ENGINE_PARITY_PEAK_FRACTION, LogitReport, LogitTolerance,
+    PinnedCase, Pins, WC03_TOLERANCE, compare_logits, compare_logits_to_peak, corpus_freeze_hash,
+    peak,
 };
 #[cfg(unix)]
 pub use inventory::{Inventory, Pattern};

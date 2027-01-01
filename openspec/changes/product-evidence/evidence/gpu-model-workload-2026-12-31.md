@@ -31,7 +31,7 @@ row and no cross-cell credit.
 
 | Id | State | Row | Measured | Owner | Resolution criteria |
 | --- | --- | --- | --- | --- | --- |
-| F-MW-01 | **OPEN** | `live-lane.LQ-018` — the device does not reproduce the pinned calibration reference | cell `ada-cell-0` (sm_89), artifact model `qwen3.8-2b` quant `Q6_K`, code `9c4f4457ca85a0550873638b896ff95414479056`, runner `e42255b5247782b2f0b6302b195e024da505f0a6`: the CPU oracle digest differs from the pin at position 0 (`4e75385a…` vs pinned `8dccc98b…`) and position 1 (`62466d22…` vs pinned `5d490939…`); device-vs-oracle `max_abs 7.738166e-1` and `8.763494e-1` against declared `atol 1e-3 rtol 1e-3`, argmax equal at both positions (57590, 248046) | PT-0015 calibration parity (the same partition that owns the LQ-018 row); device work by the lane holding the ada cell | LQ-018 reports `ok` on the ada cell against the same pinned artifact and the same declared tolerance, with the oracle digests matching the pin at every compared position; the row is re-run from a tracked procedure and its own summary is the evidence |
+| F-MW-01 | **CLOSED** (see below) | `live-lane.LQ-018` — the device does not reproduce the pinned calibration reference | cell `ada-cell-0` (sm_89), artifact model `qwen3.8-2b` quant `Q6_K`, code `9c4f4457ca85a0550873638b896ff95414479056`, runner `e42255b5247782b2f0b6302b195e024da505f0a6`: the CPU oracle digest differs from the pin at position 0 (`4e75385a…` vs pinned `8dccc98b…`) and position 1 (`62466d22…` vs pinned `5d490939…`); device-vs-oracle `max_abs 7.738166e-1` and `8.763494e-1` against declared `atol 1e-3 rtol 1e-3`, argmax equal at both positions (57590, 248046) | PT-0015 calibration parity (the same partition that owns the LQ-018 row); device work by the lane holding the ada cell | LQ-018 reports `ok` on the ada cell against the same pinned artifact and the same declared tolerance, with the oracle digests matching the pin at every compared position; the row is re-run from a tracked procedure and its own summary is the evidence |
 
 F-MW-01 is the model-workload acceptance leg **not green**: any work waiting on
 "the device reproduces the reference for Qwen3.8 2B" stays blocked while this
@@ -42,6 +42,18 @@ from record `openspec/changes/product-core/evidence/p12b/00-summary.md` — and
 this device row is the same defect measured on the cell, not a new one and not a
 smaller one. Nothing was retried into green, no tolerance moved, and `src/` was
 not changed for it.
+
+**Closed by PT-0049.** The owner ruled on this row that the engine must be
+validated the way every engine that quantizes activations and the key/value
+cache is validated, so the row is now two: the engine-parity class row it never
+had, and the exact-F32 row under the predeclared strict pair, unchanged. Both
+passed on `pascal-cell-2` against this artifact and these digests — tokens
+`[57590]`, stop `eos`, argmax equal at both positions, class fractions 3.384419e-2
+and 3.287374e-2 inside the 3.4e-2 measured bound, strict row 9.336472e-4 and
+1.339912e-3 under WC-03. The record is
+`openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+The digest disagreement on the ada cell is not a model failure of this row and is
+carried by F-PT-0016-02, which stays open until the same oracle runs there.
 
 Rows that did pass in the same run, so this verdict is not the whole record:
 `workload.headroom`, `workload.artifact-identity`, `workload.tokenizer`,

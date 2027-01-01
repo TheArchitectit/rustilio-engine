@@ -53,8 +53,15 @@ RAW = EVIDENCE / "evidence" / "wc03" / "raw"
 RUN_RECORD = EVIDENCE / "evidence" / "wc03" / "reference-run.json"
 OUT = ROOT / "tests" / "fixtures" / "graph_oracle" / "q35_pins.bin"
 
-MAGIC = b"Q35PIN1\0"
+MAGIC = b"Q35PIN2\0"
 TOLERANCE = (1e-3, 1e-3)             # WC-03 pair, declared in p12b/00-declarations.md
+# The identity the digests below were produced on, recorded beside them
+# (F-PT-0016-02). --fill refuses a log whose fingerprint differs, so a pin is
+# never silently regenerated on another host. The declaration is edited on
+# purpose, with its evidence, when the digests are refilled somewhere else.
+ANCHOR_TOOLCHAIN = ("rustc 1.101.0 (4fe83d837 2026-12-22) x86_64-unknown-linux-gnu "
+                    "release, system libm, oracle x86_64-linux release")
+ANCHOR_LIBM = "f4e6371535538fc2de571542e7c426ec61d5a216e9dde0b5fb502c45cc7db2fb"
 S6_IDS = ["S-1", "S-2", "S-3", "S-4", "S-5", "S-6"]
 REFERENCE_IDS = S6_IDS + ["T-20"]
 LC_RUNS = ["LC-4096-r0", "LC-4096-r1", "LC-4096-r2"]
@@ -64,6 +71,9 @@ KNOWN_IDS = REFERENCE_IDS + [LC_ID]
 # read and not used.
 DIGEST_LINE = re.compile(r"case=(\S+) position=(\d+) sha256=([0-9a-f]{64}) argmax=(\d+)"
                          r" pin=(empty|match|DIFFERS)")
+# The anchor line of an oracle run log: the libm fingerprint the run computed
+# and the toolchain string it printed beside it.
+ANCHOR_LINE = re.compile(r"ANCHOR libm=([0-9a-f]{64})(?: toolchain=(.*))?")
 
 
 class PinError(Exception):
@@ -180,6 +190,15 @@ def held_cases(argv):
     return argv[:at] + argv[at + 2:], frozenset(names)
 
 
+def parse_anchor(log):
+    """The libm fingerprint an oracle run log printed, or None if it printed none."""
+    for line in log.splitlines():
+        found = ANCHOR_LINE.fullmatch(line.strip())
+        if found:
+            return found.group(1)
+    return None
+
+
 def build(digests=None, hold=frozenset()):
     """The pin file bytes, with `digests` (see `parse_digests`) in the slots.
 
@@ -261,6 +280,9 @@ def build(digests=None, hold=frozenset()):
     blob += struct.pack("<Q", artifact["len"])
     blob += bytes.fromhex(artifact["whole_file_sha256"])
     blob += struct.pack("<Idd", eos, *TOLERANCE)
+    toolchain = ANCHOR_TOOLCHAIN.encode("utf-8")
+    blob += struct.pack("<I", len(toolchain)) + toolchain
+    blob += bytes.fromhex(ANCHOR_LIBM)
     blob += struct.pack("<I", len(corpus_cases))
     for case in corpus_cases:
         name = case["id"].encode("ascii")
@@ -286,7 +308,10 @@ def build(digests=None, hold=frozenset()):
 def digest_slots(blob, cases):
     """Where the pin file keeps its digest slots: [(offset, length)]."""
     count = struct.Struct("<I")
-    at = 104
+    at = 8 + 32 + 8 + 32 + 4 + 8 + 8
+    at += 4 + count.unpack_from(blob, at)[0]              # the anchor toolchain
+    at += 32                                             # the libm fingerprint
+    at += 4                                              # the case count
     slots = []
     for case in cases:
         at += 4 + count.unpack_from(blob, at)[0]             # the case id
@@ -331,6 +356,16 @@ def main(argv):
         return 2
     log = read_text(argv[log_at]) if len(argv) > log_at else None
     digests = parse_digests(log) if log is not None else None
+    if log is not None:
+        found = parse_anchor(log)
+        need(found is not None,
+             "the log prints no ANCHOR libm= line, so the identity that produced its "
+             "digests is not recorded and the pin is not refilled")
+        need(found == ANCHOR_LIBM,
+             "the log was produced on libm fingerprint " + found + ", which is not the "
+             "declared " + ANCHOR_LIBM + "; edit the declaration with its evidence "
+             "instead of refilling")
+
 
     empty, cases, _eos, size = build()
     if argv[:1] == ["--fill"]:

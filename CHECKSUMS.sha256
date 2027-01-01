@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2027-01-01T01:03:27Z
+# DevGate release checksums — generated 2027-01-01T02:30:39Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 131f9c4094d369a8cbf99fe4e16bdbf3a849db0b9db156a1c913573119155f03  scripts/bienenelfe-layer-oracle.py
@@ -63,7 +63,7 @@ dbfc1a5086a84baef465ad4ff1c3a258ee21dc79b4265333946b233c03b21871  scripts/collab
 53359d09677153f153e56e22b7c9b62dd9bf5e86d387871aea769f94c4ea789b  scripts/fetch-smollm2.py
 9f20c586705b7ef1b396daef0f70b14f5c7c7abc54066d63e8ccc82dcb2efe89  scripts/finish-work.sh
 8e82772745ab4c4d6b597612a6ea27d7a86eac18afd920c2a2506d9f0e311130  scripts/gate-rust-warnings.py
-f85c0d1ba761674689e1cdae687dd12b2694240fb70b6f983e08009c55d05218  scripts/gen-graph-oracle-pins.py
+a3d425ebe4c14b23182464e18bd11e507b958dfd3437bf699a9c24751a80104e  scripts/gen-graph-oracle-pins.py
 d41c120c910c0f887f16d7c67a39263a516e123ecb14ce807d52c30076bca07e  scripts/inkling2-coda-head-oracle.py
 0ba6c08d3c800737195c7067d61ad9b97834e73ed058a4e44d23eeef7fc13c66  scripts/inkling2-coda-tail-static-oracle.py
 cb9c88a0e769ad3981fa4f8e65429295aba5f34057c9ab16536ab6ca91fcea58  scripts/inkling2-coda18-oracle.py
@@ -92,7 +92,7 @@ e2f4e2584bca3e942447c6b09c66aae288f41d89207fa8caf6fe09b5ab606299  scripts/inklin
 9f9231cd4c08f9256a1b101a9ad1085fd63432c6384e7f5de10e9b0087561f30  scripts/nvdriver/evidence-lib.sh
 1611582603df0c61b4e449ec8b4ca66df19f22ff3de86e2d6ba1185523764305  scripts/nvdriver/sprint02-baseline.sh
 9e6a47a3ebfc851f4c2ac54bbe85b2aa5b8ba879b87100b6a3c03daa7729cfec  scripts/nvdriver/sprint03-evidence.sh
-6a21e82a23c63d3109236c884391cbac97bf1f91a77da4cc875557d1119d534e  scripts/partition-scopes.py
+c1400d148c7d630aab2a18c6d8f553a265ca28a03d510e2735eabab412654f67  scripts/partition-scopes.py
 a8349bdc1d96c390e91565de543474d4f158e5782394a5d74831b343f15f65d9  scripts/poc-ffn-bank-ceiling.py
 94be196d9634a733743957897eaf10b7264590fc4dc8d06615d7bb6972ef765b  scripts/qwen36-answer-oracle.py
 fe8158633e91351a5a050c13c0a4108b3f2f3396c4b79e42d080c62ac80e437f  scripts/qwen36-base-oracle.py
@@ -111,7 +111,7 @@ b4a8d5022c51fbc9b976e745c878a16f12817b7a67ae8ddb5f7a8abfb2cfe8f9  scripts/releas
 601727e2a98ea3aed153d44ab9a9d000a400ab53c4799c30725d39172dde6ab5  scripts/retire-work.sh
 ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e  scripts/run-aiggp-gates.sh
 9ca0e47f56979b1819fe2b6acd92a6464a0e176ac65ade0ce607b34f62473722  scripts/run-gpu-tests.sh
-2c5d18cb780706bc3d80db4f12e30656bcc8fdb71a6b4b4573a88e417576455d  scripts/run-gpu-workload.sh
+3026415317cc1329921e4bf90d3ac65e6c2bbad6fbc56667b401a6ad2dc53208  scripts/run-gpu-workload.sh
 c192519215ab6ada6a4badf2301a3163be0bf90c05786ebb9f0bf3ed81b0f429  scripts/rustilio-engine-status.sh
 502aacec0128c07fce3f0ee2bd82ab9ef5192e58bb63256f8f607cf084149142  scripts/slice_bridge.py
 533fbb4b756e6e355fc66f2ecccf1e08ba7ff39f8dfd6f19dbad896ae5439a7b  scripts/slice_ledger.py

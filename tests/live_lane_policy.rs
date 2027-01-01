@@ -1,8 +1,9 @@
 //! Always-run enforcement for the direct-inference live lane.
 //!
 //! The default suite must never need a model, a CUDA library or a device. A
-//! test that reads `RUSTILIO_Q35_MODEL` or `RUSTILIO_Q35_BACKEND`, or that
-//! constructs a CUDA backend, is a live-lane test: it must be `#[ignore]`d
+//! test that reads `RUSTILIO_Q35_MODEL`, `RUSTILIO_Q35_BACKEND` or
+//! `RUSTILIO_CALIBRATION_MODEL`, or that constructs a CUDA backend, is a
+//! live-lane test: it must be `#[ignore]`d
 //! with a `live-lane LQ-nnn` marker and have exactly one row in
 //! `tests/live-lane.json`. This file fails when that join is broken in either
 //! direction, and when a default gate (a workflow, `check-local.sh` or the
@@ -27,7 +28,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Environment variables that name a live artifact or select a live backend.
-const ENV_TRIGGERS: &[&str] = &["RUSTILIO_Q35_MODEL", "RUSTILIO_Q35_BACKEND"];
+const ENV_TRIGGERS: &[&str] = &[
+    "RUSTILIO_Q35_MODEL",
+    "RUSTILIO_Q35_BACKEND",
+    "RUSTILIO_CALIBRATION_MODEL",
+];
 
 /// Device construction. `Cuda::new(` does not match `Cuda::new_with_trace(`.
 const CUDA_TRIGGERS: &[&str] = &["Cuda::new("];

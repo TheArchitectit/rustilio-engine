@@ -140,7 +140,7 @@ the battery executes, and an executor who substitutes `cargo run … --` for
    `NOT_RUN` while no pinned model artifact is staged.
 
 5. **The rows this class cannot run**, recorded every time with their blocker:
-   live-lane LQ-016 and LQ-018 (both need the pinned Qwen3.8 Q6_K artifact), the
+   live-lane LQ-016, LQ-018, LQ-023 and LQ-024 (all four need the pinned Qwen3.8 Q6_K artifact), the
    served device request, and every model-workload row. Those rows are the second
    class below, and they execute there.
 
@@ -148,10 +148,12 @@ the battery executes, and an executor who substitutes `cargo run … --` for
 
 The second class this procedure defines, and the one the battery names but
 cannot execute. It runs the rows that need a real artifact on the device:
-live-lane LQ-016 (the batched-prefill repeatability control), LQ-018 (the packed
-calibration path against the CPU reference), and `served.device-request` — a real
-request through the engine's loopback chat surface on the device, with the
-residency rows that request prints.
+live-lane LQ-016 (the batched-prefill repeatability control), LQ-018 (the
+packed calibration path judged under the engine-parity class), LQ-023 (the
+engine's exact-F32 path judged under the strict pair), LQ-024 (the pinned CPU
+reference itself, which fills the digests), and
+`served.device-request` — a real request through the engine's loopback chat
+surface on the device, with the residency rows that request prints.
 
 | Property | This class |
 | --- | --- |
@@ -171,7 +173,7 @@ default 6144). Two outcomes, both recorded:
 
 - At or above the floor: the class proceeds, and the headroom row states the free
   figure and that nothing on the host was stopped or reconfigured.
-- Below the floor: the class runs nothing. LQ-016, LQ-018 and the served request
+- Below the floor: the class runs nothing. LQ-016, LQ-018, LQ-023 and the served request
   are `NOT_RUN` with the blocker "the serving stack holds the device", the run
   exits 0 with no executed row, and the operator's decision — never a script's —
   is what would make room.
@@ -186,11 +188,11 @@ the engine process it started itself.
   store holds no artifact of the engine's model is `NOT_RUN` with "no artifact of
   the engine's model on this host"; it is never downloaded and never borrowed from
   another machine.
-- LQ-018 compares against one declared identity (model `qwen3.8-2b`, quant
-  `Q6_K`, its byte length and its whole-file digest, as
-  `tests/calibration_parity.rs` declares them). A file that is not that artifact
-  fails the row by name; a different open GGUF may run LQ-016, and the evidence
-  then records its own model name and quant.
+- LQ-018 and LQ-023 compare against one declared identity (model `qwen3.8-2b`,
+  quant `Q6_K`, its byte length and its whole-file digest, as
+  `tests/calibration_parity.rs` declares them) and the same pinned digests. A
+  file that is not that artifact fails the row by name; a different open GGUF
+  may run LQ-016, and the evidence then records its own model name and quant.
 - The served request needs a tokenizer for the artifact's token vocabulary. The
   row is `NOT_RUN` when the host holds none, never loaded from a download.
 
@@ -204,15 +206,38 @@ the engine process it started itself.
      -- --ignored --nocapture
    ```
 
-2. **LQ-018, device calibration parity.**
+2. **LQ-018, device calibration parity under the engine-parity class.**
 
    ```sh
    RUSTILIO_CALIBRATION_MODEL=<artifact> cargo test --locked \
      --features cuda,gguf,qwen-tokenizer --test calibration_parity \
-     the_device_reproduces_the_reference_within_the_declared_tolerance -- --ignored
+     the_quantized_path_tracks_the_reference_within_the_engine_parity_class -- --ignored
    ```
 
-3. **The served device request.** The engine serves the artifact on a loopback
+   Pass: the greedy stream, the stop and the EOS equal the pin's, the argmax is
+   equal at every compared position, and every value is inside the declared
+   class bound of that position's reference peak
+   (`ENGINE_PARITY_PEAK_FRACTION` in the oracle contract, derived from the
+   measured divergence recorded in
+   `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`).
+   This row exists because the engine quantizes activations and the key/value
+   cache; it is judged the way every engine that does is judged.
+
+3. **LQ-023, exact-F32 parity under the strict pair.**
+
+   ```sh
+   RUSTILIO_CALIBRATION_MODEL=<artifact> cargo test --locked \
+     --features gguf,qwen-tokenizer --test calibration_parity \
+     the_exact_f32_path_reproduces_the_reference_within_the_strict_tolerance -- --ignored
+   ```
+
+   Pass: the same stream and stop, and every value inside the predeclared
+   `atol 1e-3`, `rtol 1e-3`. The arm declines the Q6_K x Q8_K kernel by name and
+   keeps an F16 cache, so it adds no quantization the reference does not have.
+   This row is never widened and the class is never applied to it: a lane may
+   report the class row green and this row red, and that is a finding.
+
+4. **The served device request.** The engine serves the artifact on a loopback
    port with `RUSTILIO_PROFILE=1`; two requests are sent and answered, then the
    process is stopped. Pass requires, per request: exactly two residency rows —
    the request's own under `scope=request` and the cumulative row beside it — the
@@ -303,6 +328,13 @@ GPU tests executed:
   workload.rows.head-resident    PASS
 ```
 
+Both calibration rows are of this class and a record names both:
+
+```text
+  live-lane.LQ-018               PASS | FAIL | NOT_RUN <blocker>   engine-parity class
+  live-lane.LQ-023               PASS | FAIL | NOT_RUN <blocker>   strict exact-F32 pair
+```
+
 The rows one request printed follow the block, with the request id redacted to
 its shape; `scripts/run-gpu-workload.sh --summary-out PATH` writes the summary.
 
@@ -314,6 +346,17 @@ never dropped from the summary and never counted as a pass. A refusal (exit 2) i
 recorded the same way. A single failure stops the acceptance chain: the run is
 reported FAIL, the failed row is named, and no later row is re-run until it passes
 (this battery runs the other rows so the failure set is whole; it does not retry).
+
+## The oracle anchor
+
+A pinned logit digest is comparable only on a host whose toolchain and libm
+produced it: the oracle's values are built from `exp`, `ln_1p`, `sqrt`, `powf`,
+`sin` and `cos`. The pin file therefore records the declared toolchain and a
+libm fingerprint beside the digests, and a row prints `ANCHOR … verdict=` per
+compared position. `proven` is the anchor; `REGRESSION` fails the row; `foreign`
+means the host did not produce the digests, so the anchor is not run here and the
+tolerance rows judge what remains. A foreign anchor is never a pass and never a
+model failure.
 
 ## What these classes do not establish
 

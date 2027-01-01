@@ -241,7 +241,7 @@ fn a_wrong_magic_a_truncation_and_a_wrong_count_are_refused() {
     wrong[7] = b'2';
     assert!(Pins::load(&wrong).is_err());
     let mut other = good.clone();
-    other[..8].copy_from_slice(b"Q35PIN2\0");
+    other[..8].copy_from_slice(b"Q35PIN3\0");
     assert!(Pins::load(&other).is_err());
 
     for cut in 0..good.len() {
@@ -249,13 +249,17 @@ fn a_wrong_magic_a_truncation_and_a_wrong_count_are_refused() {
         assert!(failure.contains("truncated"), "cut {cut}: {failure}");
     }
 
+    // The case count sits after the anchor profile, whose text varies in
+    // length: the toolchain length is the first field of the profile.
+    let toolchain_len = u32::from_le_bytes(good[100..104].try_into().expect("a length")) as usize;
+    let count_at = 104 + toolchain_len + 32;
     // One case fewer in the header: the last case is left over.
     let mut fewer = good.clone();
-    fewer[100..104].copy_from_slice(&7_u32.to_le_bytes());
+    fewer[count_at..count_at + 4].copy_from_slice(&7_u32.to_le_bytes());
     assert!(Pins::load(&fewer).unwrap_err().contains("trailing"));
     // One case more: the bytes run out inside it.
     let mut more = good.clone();
-    more[100..104].copy_from_slice(&9_u32.to_le_bytes());
+    more[count_at..count_at + 4].copy_from_slice(&9_u32.to_le_bytes());
     assert!(Pins::load(&more).unwrap_err().contains("truncated"));
 
     let mut longer = good.clone();
@@ -265,7 +269,7 @@ fn a_wrong_magic_a_truncation_and_a_wrong_count_are_refused() {
     // A compared position count that is not one more than the expected ids.
     // The first case compares two positions; its count follows its stop reason.
     let first = &pins().cases[0];
-    let mut at = 104;
+    let mut at = count_at + 4;
     at += 4 + first.id.len();
     at += 4 + 4 * first.prompt.len();
     at += 4 + 4 * first.expected.len();
@@ -357,6 +361,7 @@ fn the_report_names_the_position_and_the_largest_logits() {
             reference_argmax: 1,
             actual_argmax: 1,
             not_finite: false,
+            reference_peak: 5.0,
         }
     );
 }

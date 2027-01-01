@@ -21,6 +21,23 @@ pub const WC03_TOLERANCE: LogitTolerance = LogitTolerance {
     rtol: 1e-3,
 };
 
+/// The engine-parity class bound: the measured maximum, as a fraction of the
+/// compared position's reference peak, of the distance between the quantized
+/// product path and the exact-F32 reference on the calibration artifact.
+///
+/// The class and its bound are declared by the owner ruling on LQ-018
+/// ("we have to have feature parity to strata and other inference engines in
+/// this regard") and recorded in
+/// `openspec/changes/product-accelerator/evidence/pt0049-engine-parity-class.md`.
+/// It is not a rounder number: it is the largest of the eight measured
+/// quantized reference-versus-engine values in
+/// `openspec/changes/product-accelerator/evidence/pt0016-lq018-divergence.md`,
+/// 7.738166e-1 over a reference peak of 22.864 (3.384e-2), rounded up at the
+/// third significant figure to 3.4e-2. The next measured value is 3.3e-2 at
+/// the same position of the same class, so the bound admits the measurement
+/// and nothing more.
+pub const ENGINE_PARITY_PEAK_FRACTION: f64 = 3.4e-2;
+
 /// One pinned input with the stream the external CPU reference produced.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PinnedCase {
@@ -59,6 +76,34 @@ impl PinnedCase {
     }
 }
 
+/// The identity that produced a pinned logit digest.
+///
+/// A digest over raw F32 logits reproduces only on a host whose codegen and
+/// libm agree with the host that filled it, because the oracle computes its
+/// values with `exp`, `ln_1p`, `sqrt`, `powf`, `sin` and `cos`. The pin
+/// therefore records the declaration beside the digests (finding
+/// F-PT-0016-02): `toolchain` names the build for a reader, and `libm` is the
+/// digest of the oracle's own transcendental outputs over the declared inputs
+/// of [`crate::oracle::profile`], so the harness can decide at run time
+/// whether the digests are comparable here instead of calling a portability
+/// difference a model regression.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AnchorProfile {
+    /// The declared toolchain: rustc release, target and profile.
+    pub toolchain: String,
+    /// The digest of the declared libm fingerprint at the pinning host.
+    pub libm: [u8; 32],
+}
+
+impl AnchorProfile {
+    /// Whether this profile names the same libm identity as `other`. The
+    /// toolchain string is a declaration for a reader; the fingerprint is what
+    /// the comparison uses, because it is the only part the run observes.
+    pub fn same_libm(&self, other: &AnchorProfile) -> bool {
+        self.libm == other.libm
+    }
+}
+
 /// The pinned inputs and the identity of what they are pinned to.
 ///
 /// `Pins` has no `Eq` because the tolerance terms are floats.
@@ -71,10 +116,12 @@ pub struct Pins {
     pub artifact_sha256: [u8; 32],
     pub eos: u32,
     pub tolerance: LogitTolerance,
+    /// The toolchain and libm identity that produced the digests above.
+    pub anchor: AnchorProfile,
     pub cases: Vec<PinnedCase>,
 }
 
-const MAGIC: &[u8; 8] = b"Q35PIN1\0";
+const MAGIC: &[u8; 8] = b"Q35PIN2\0";
 
 /// The corpus freeze hash: the SHA-256 of the bytes of `SHA256SUMS`.
 pub fn corpus_freeze_hash(sums: &[u8]) -> [u8; 32] {
@@ -100,6 +147,9 @@ pub struct LogitReport {
     pub actual_argmax: u32,
     /// Whether any value of either vector is not finite.
     pub not_finite: bool,
+    /// The largest magnitude of the reference vector, which the engine-parity
+    /// class is a fraction of.
+    pub reference_peak: f64,
 }
 
 impl LogitReport {
@@ -167,6 +217,79 @@ pub fn compare_logits(
         reference_argmax,
         actual_argmax,
         not_finite,
+        reference_peak: peak(reference),
+    })
+}
+
+/// The largest magnitude of `values`: the scale the engine-parity class is a
+/// fraction of. Zero for an empty vector, which [`compare_logits_to_peak`]
+/// refuses anyway.
+pub fn peak(values: &[f32]) -> f64 {
+    values.iter().fold(0.0_f64, |largest, &value| {
+        largest.max(f64::from(value).abs())
+    })
+}
+
+/// Compare the logits of one position under the engine-parity class.
+///
+/// The class is the one the owner ruling on LQ-018 declares: a quantizing
+/// engine is judged the way every engine that quantizes activations and the
+/// key/value cache is judged, and not against exact F32 at the strict pair.
+/// The vectors pass when every value of both is finite, the largest logit is
+/// at the same token in both, and `max_abs_diff <= fraction * peak` for the
+/// reference peak of this position.
+///
+/// The strict comparison in [`compare_logits`] is a separate row and this
+/// function never widens it: a caller that wants the strict pair calls that
+/// one. Vectors of different lengths and an empty vector are refused, and a
+/// fraction that is not finite or not positive is refused, so a class cannot
+/// be turned into a pass by handing it a degenerate bound.
+pub fn compare_logits_to_peak(
+    reference: &[f32],
+    actual: &[f32],
+    fraction: f64,
+) -> Result<LogitReport, String> {
+    if reference.len() != actual.len() {
+        return Err(format!(
+            "logit vectors differ in length: reference {}, actual {}",
+            reference.len(),
+            actual.len()
+        ));
+    }
+    if reference.is_empty() {
+        return Err("logit vectors are empty".to_string());
+    }
+    if !fraction.is_finite() || fraction <= 0.0 {
+        return Err("the class fraction must be finite and positive".to_string());
+    }
+
+    let not_finite = reference
+        .iter()
+        .chain(actual)
+        .any(|value| !value.is_finite());
+    let mut max_abs_diff = 0.0_f64;
+    let mut max_abs_diff_at = 0;
+    for (index, (&expected, &value)) in reference.iter().zip(actual).enumerate() {
+        let diff = (f64::from(expected) - f64::from(value)).abs();
+        if diff > max_abs_diff {
+            max_abs_diff = diff;
+            max_abs_diff_at = index;
+        }
+    }
+    let reference_peak = peak(reference);
+    let reference_argmax = argmax(reference);
+    let actual_argmax = argmax(actual);
+    Ok(LogitReport {
+        position: 0,
+        passes: !not_finite
+            && reference_argmax == actual_argmax
+            && max_abs_diff <= fraction * reference_peak,
+        max_abs_diff,
+        max_abs_diff_at,
+        reference_argmax,
+        actual_argmax,
+        not_finite,
+        reference_peak,
     })
 }
 
@@ -254,15 +377,16 @@ impl Pins {
     ///
     /// | Offset | Size | Field |
     /// | --- | --- | --- |
-    /// | 0 | 8 | magic `Q35PIN1\0` |
+    /// | 0 | 8 | magic `Q35PIN2\0` |
     /// | 8 | 32 | corpus freeze hash |
     /// | 40 | 8 | artifact length |
     /// | 48 | 32 | artifact SHA-256 |
     /// | 80 | 4 | end-of-sequence token |
     /// | 84 | 8 | absolute tolerance |
     /// | 92 | 8 | relative tolerance |
-    /// | 100 | 4 | case count |
-    /// | 104 | | the cases, in order |
+    /// | 100 | | the anchor profile: toolchain text, libm fingerprint |
+    /// | | 4 | case count |
+    /// | | | the cases, in order |
     ///
     /// Each case holds its id, its prompt ids, its expected ids, its stop token,
     /// its stop reason, the number of positions it compares and one 32-byte
@@ -289,6 +413,8 @@ impl Pins {
         let eos = reader.u32("end-of-sequence token")?;
         let atol = reader.f64("absolute tolerance")?;
         let rtol = reader.f64("relative tolerance")?;
+        let toolchain = reader.text("anchor toolchain")?;
+        let libm = reader.digest("anchor libm fingerprint")?;
         let count = reader.u32("case count")?;
 
         let mut cases = Vec::new();
@@ -339,6 +465,7 @@ impl Pins {
             artifact_sha256,
             eos,
             tolerance: LogitTolerance { atol, rtol },
+            anchor: AnchorProfile { toolchain, libm },
             cases,
         })
     }

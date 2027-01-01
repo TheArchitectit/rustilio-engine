@@ -85,6 +85,7 @@ if [[ -z "$GGUF" || ! -f "$GGUF" ]]; then
   row workload.artifact-identity artifact NOT_RUN "this host holds no open GGUF of the engine's model, so no artifact row can execute; nothing is downloaded for a test"
   row live-lane.LQ-016 workload NOT_RUN "no artifact of the engine's model on this host"
   row live-lane.LQ-018 workload NOT_RUN "no artifact of the engine's model on this host"
+  row live-lane.LQ-023 workload NOT_RUN "no artifact of the engine's model on this host"
   row workload.served.device-request served NOT_RUN "no artifact of the engine's model on this host"
   printf 'GPU tests executed:\n'
   for entry in "${ROWS[@]}"; do
@@ -151,7 +152,9 @@ if [[ "$HEADROOM" == yes ]]; then
   run_workload_test live-lane.LQ-016 RUSTILIO_Q35_MODEL prefill_batched_parity \
     device_prefill_is_repeatable_within_each_path lq016 || true
   run_workload_test live-lane.LQ-018 RUSTILIO_CALIBRATION_MODEL calibration_parity \
-    the_device_reproduces_the_reference_within_the_declared_tolerance lq018 || true
+    the_quantized_path_tracks_the_reference_within_the_engine_parity_class lq018 || true
+  run_workload_test live-lane.LQ-023 RUSTILIO_CALIBRATION_MODEL calibration_parity \
+    the_exact_f32_path_reproduces_the_reference_within_the_strict_tolerance lq019 || true
 fi
 
 # --- one real served request through the engine on the device ------------
@@ -229,6 +232,7 @@ fi
 if [[ "$HEADROOM" != yes ]]; then
   row live-lane.LQ-016 workload NOT_RUN "the serving stack holds the device; no artifact run starts while it needs the memory"
   row live-lane.LQ-018 workload NOT_RUN "the serving stack holds the device; no artifact run starts while it needs the memory"
+  row live-lane.LQ-023 workload NOT_RUN "the serving stack holds the device; no artifact run starts while it needs the memory"
   row workload.served.device-request served NOT_RUN "the serving stack holds the device; no engine process is started beside it"
 fi
 

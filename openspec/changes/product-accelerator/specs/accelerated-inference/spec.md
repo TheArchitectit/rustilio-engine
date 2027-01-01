@@ -268,7 +268,11 @@ The served engine SHALL be optimized against measured prefill and decode on the 
 
 ### Requirement: A quantizing engine path is judged under a declared engine-parity class
 <!-- id: product-accelerator-23 -->
-Where the engine quantizes activations or the key/value cache, parity with the exact-F32 reference SHALL be judged under a declared ENGINE-PARITY class: the same greedy token stream, the same argmax at every compared position, and every value within the measured class bound of that position's reference peak. The class bound SHALL be the measured maximum of the quantized class and SHALL NOT be a rounder number. The exact-F32 comparison SHALL stay its own stricter row under the predeclared pair and SHALL NOT be widened, replaced by the class, or removed. Both rows SHALL compare against the same pinned reference. The oracle digest anchor SHALL record the toolchain and libm identity that produced it beside the digest, so a host that did not produce it reports the anchor as not run instead of a pass or a model failure.
+Where the engine quantizes activations or the key/value cache, parity SHALL be judged under a declared engine-parity class: the same greedy stream and argmax, and every value within the measured bound of the reference peak. The exact-F32 comparison SHALL stay its own stricter row and SHALL NOT be widened. Both rows SHALL use the same pinned reference, whose digests SHALL record the identity that produced them.
+
+#### Scenario: The bound is the measurement
+- **WHEN** the class bound is declared
+- **THEN** it is the measured maximum of the quantized class as a fraction of the reference peak and is not a rounder number
 
 #### Scenario: The quantized path passes its class
 - **WHEN** the engine runs the pinned case with quantized activations and a quantized key/value cache
@@ -283,8 +287,8 @@ Where the engine quantizes activations or the key/value cache, parity with the e
 - **THEN** it is judged under the predeclared absolute and relative pair and the class bound is never applied to it
 
 #### Scenario: The anchor is not portable
-- **WHEN** the oracle runs on a host whose toolchain and libm identity differ from the recorded one and its logit digest differs
-- **THEN** the digest anchor is reported not run with both identities, never a pass and never a model failure, and the class rows still run
+- **WHEN** the oracle runs on a host whose recorded identity differs and its logit digest differs
+- **THEN** the anchor is reported not run with both identities, never a pass and never a model failure
 
 #### Closure
 

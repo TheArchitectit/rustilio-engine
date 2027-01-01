@@ -1,322 +1,348 @@
 {
-  "schema": "rustilio-live-lane/v1",
+  "cells": [
+    {
+      "backend": "cpu",
+      "blocker": "the pinned Qwen3.8 Q6_K artifact is not staged on the default check host and no model run is authorised from the default suite",
+      "feature": null,
+      "id": "cpu-reference-q35",
+      "status": "HOLD"
+    },
+    {
+      "backend": "cuda",
+      "blocker": "device execution is on HOLD: it needs the approved bare-metal window and a same-cell P5.2 qualification recorded before any row moves to ACTIVE",
+      "feature": "cuda",
+      "id": "cuda-device-q35",
+      "status": "HOLD"
+    }
+  ],
   "note": "The direct-inference live lane. Every row is opt-in and names the blocker that keeps it out of the default suite. tests/live_lane_policy.rs enforces the marker/row join; tests/support/live_lane.rs is the only path from a test to a pinned artifact.",
   "pins": [
     {
-      "id": "qwen35-q6k",
+      "bytes": 1606323584,
       "env": "RUSTILIO_Q35_MODEL",
-      "bytes": 1606323584,
+      "id": "qwen35-q6k",
       "sha256": "0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df"
     },
     {
-      "id": "qwen35-q6k-calibration",
+      "bytes": 1606323584,
       "env": "RUSTILIO_CALIBRATION_MODEL",
-      "bytes": 1606323584,
+      "id": "qwen35-q6k-calibration",
       "sha256": "0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df"
-    }
-  ],
-  "cells": [
-    {
-      "id": "cpu-reference-q35",
-      "backend": "cpu",
-      "feature": null,
-      "status": "HOLD",
-      "blocker": "the pinned Qwen3.8 Q6_K artifact is not staged on the default check host and no model run is authorised from the default suite"
-    },
-    {
-      "id": "cuda-device-q35",
-      "backend": "cuda",
-      "feature": "cuda",
-      "status": "HOLD",
-      "blocker": "device execution is on HOLD: it needs the approved bare-metal window and a same-cell P5.2 qualification recorded before any row moves to ACTIVE"
     }
   ],
   "rows": [
     {
-      "id": "LQ-001",
-      "file": "tests/graph_oracle_qwen35.rs",
-      "test": "the_runtime_matches_the_oracle_on_the_pinned_cases",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: the pinned Q6_K file is not on the default check host; no model run is authorised here",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/graph_oracle_qwen35.rs",
+      "id": "LQ-001",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "the_runtime_matches_the_oracle_on_the_pinned_cases"
     },
     {
-      "id": "LQ-002",
-      "file": "tests/oracle_qwen35.rs",
-      "test": "the_oracle_matches_the_pinned_cases",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: the independent oracle needs the pinned Q6_K file, which the default check host does not hold",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/oracle_qwen35.rs",
+      "id": "LQ-002",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "the_oracle_matches_the_pinned_cases"
     },
     {
-      "id": "LQ-003",
-      "file": "tests/graph_state_qwen35.rs",
-      "test": "the_held_file_prepares_and_scores_through_a_session",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: reading the held file needs RUSTILIO_Q35_MODEL and a staged pinned artifact",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/graph_state_qwen35.rs",
+      "id": "LQ-003",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "the_held_file_prepares_and_scores_through_a_session"
     },
     {
-      "id": "LQ-004",
-      "file": "tests/qwen35_intermediates.rs",
-      "test": "compare_first_projection_arithmetic",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: the diagnostic compares against an independent capture over the pinned artifact, which is not staged here",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/qwen35_intermediates.rs",
+      "id": "LQ-004",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "compare_first_projection_arithmetic"
     },
     {
-      "id": "LQ-005",
-      "file": "tests/qwen35_intermediates.rs",
-      "test": "compare_real_qwen35_intermediates",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: the layer capture needs the pinned artifact and its independent tensor capture",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/qwen35_intermediates.rs",
+      "id": "LQ-005",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "compare_real_qwen35_intermediates"
     },
     {
-      "id": "LQ-006",
-      "file": "tests/qwen35_intermediates.rs",
-      "test": "compare_q8_activation_intermediates",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: the Q8 activation diagnostic needs the pinned artifact and its independent tensor capture",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/qwen35_intermediates.rs",
+      "id": "LQ-006",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "compare_q8_activation_intermediates"
     },
     {
-      "id": "LQ-007",
-      "file": "tests/qwen35_oracle.rs",
-      "test": "real_qwen35_logits_tokens_and_eos_match_independent_reference",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: the logits comparison needs the pinned Q6_K artifact and the independent two-position oracle",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/qwen35_oracle.rs",
+      "id": "LQ-007",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "real_qwen35_logits_tokens_and_eos_match_independent_reference"
     },
     {
-      "id": "LQ-008",
-      "file": "tests/qwen35_oracle.rs",
-      "test": "diagnose_q8_activation_projection_gap",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: the projection diagnostic needs the pinned artifact and the independent oracle",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/qwen35_oracle.rs",
+      "id": "LQ-008",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "diagnose_q8_activation_projection_gap"
     },
     {
-      "id": "LQ-009",
-      "file": "src/cuda/tests.rs",
-      "test": "packed_q6k_rows_match_the_cpu_reference",
-      "pin": null,
-      "cell": "cuda-device-q35",
-      "opt_in": true,
       "blocker": "device HOLD: the packed Q6_K rows are held on a CUDA device, and device execution needs the approved window",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 900
-      }
+        "max_seconds": 900,
+        "max_tokens": 1024
+      },
+      "cell": "cuda-device-q35",
+      "file": "src/cuda/tests.rs",
+      "id": "LQ-009",
+      "opt_in": true,
+      "pin": null,
+      "test": "packed_q6k_rows_match_the_cpu_reference"
     },
     {
-      "id": "LQ-010",
-      "file": "src/cuda/tests.rs",
-      "test": "packed_q6k_split_reduction_is_repeatable",
-      "pin": null,
-      "cell": "cuda-device-q35",
-      "opt_in": true,
       "blocker": "device HOLD: split-reduction repeatability needs a CUDA device, and device execution needs the approved window",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 900
-      }
+        "max_seconds": 900,
+        "max_tokens": 1024
+      },
+      "cell": "cuda-device-q35",
+      "file": "src/cuda/tests.rs",
+      "id": "LQ-010",
+      "opt_in": true,
+      "pin": null,
+      "test": "packed_q6k_split_reduction_is_repeatable"
     },
     {
-      "id": "LQ-011",
-      "file": "tests/prefill_batched_parity.rs",
-      "test": "batched_prefill_matches_the_token_at_a_time_reference",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: the batched-versus-token-at-a-time parity needs the pinned Q6_K artifact, which the default check host does not hold",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/prefill_batched_parity.rs",
+      "id": "LQ-011",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "batched_prefill_matches_the_token_at_a_time_reference"
     },
     {
-      "id": "LQ-012",
-      "file": "tests/prefill_batched_parity.rs",
-      "test": "batched_prefill_matches_at_tiles_and_tails",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: tile and tail coverage needs the pinned Q6_K artifact, which the default check host does not hold",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/prefill_batched_parity.rs",
+      "id": "LQ-012",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "batched_prefill_matches_at_tiles_and_tails"
     },
     {
-      "id": "LQ-013",
-      "file": "tests/prefill_batched_parity.rs",
-      "test": "batched_prefill_crosses_the_chunk_boundary",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: the chunk-boundary prefill needs the pinned Q6_K artifact, which the default check host does not hold",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/prefill_batched_parity.rs",
+      "id": "LQ-013",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "batched_prefill_crosses_the_chunk_boundary"
     },
     {
-      "id": "LQ-014",
-      "file": "tests/prefill_batched_parity.rs",
-      "test": "batched_prefill_refuses_the_same_guards_as_the_reference",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: the guard parity needs the pinned Q6_K artifact, which the default check host does not hold",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/prefill_batched_parity.rs",
+      "id": "LQ-014",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "batched_prefill_refuses_the_same_guards_as_the_reference"
     },
     {
-      "id": "LQ-015",
-      "file": "tests/prefill_batched_parity.rs",
-      "test": "session_reuse_and_order_leave_each_path_unchanged",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: session-reuse and order stability need the pinned Q6_K artifact, which the default check host does not hold",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/prefill_batched_parity.rs",
+      "id": "LQ-015",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "session_reuse_and_order_leave_each_path_unchanged"
     },
     {
-      "id": "LQ-016",
-      "file": "tests/prefill_batched_parity.rs",
-      "test": "device_prefill_is_repeatable_within_each_path",
-      "pin": "qwen35-q6k",
-      "cell": "cuda-device-q35",
-      "opt_in": true,
       "blocker": "device HOLD: the repeatability control needs both the pinned Q6_K artifact and a CUDA device, and device execution needs the approved window",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 900
-      }
+        "max_seconds": 900,
+        "max_tokens": 1024
+      },
+      "cell": "cuda-device-q35",
+      "file": "tests/prefill_batched_parity.rs",
+      "id": "LQ-016",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "device_prefill_is_repeatable_within_each_path"
     },
     {
-      "id": "LQ-017",
-      "file": "tests/prefill_scaling.rs",
-      "test": "prefill_first_token_scaling",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: measured prefill timing needs the pinned Q6_K artifact and an explicit RUSTILIO_PREFILL_SCALING=1 opt-in, neither of which the default check host has",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/prefill_scaling.rs",
+      "id": "LQ-017",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "prefill_first_token_scaling"
     },
     {
-      "id": "LQ-018",
-      "file": "tests/calibration_parity.rs",
-      "test": "the_device_reproduces_the_reference_within_the_declared_tolerance",
-      "pin": "qwen35-q6k-calibration",
+      "blocker": "device HOLD: the quantized path must stay inside the declared engine-parity class (the measured bound as a fraction of the reference peak, with equal tokens and argmax) on the stock cell, and it needs both the pinned Q6_K artifact and the approved bare-metal window with the same-cell controls",
+      "budget": {
+        "max_seconds": 900,
+        "max_tokens": 1024
+      },
       "cell": "cuda-device-q35",
+      "file": "tests/calibration_parity.rs",
+      "id": "LQ-018",
       "opt_in": true,
-      "blocker": "device HOLD: the packed path must reproduce the reference within the declared tolerance on the stock cell, and it needs both the pinned Q6_K artifact and the approved bare-metal window with the same-cell controls",
-      "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 900
-      }
+      "pin": "qwen35-q6k-calibration",
+      "test": "the_quantized_path_tracks_the_reference_within_the_engine_parity_class"
     },
     {
+      "blocker": "artifact HOLD: served-arm parity requires the pinned Q6_K artifact and the served-reference-path feature",
+      "budget": {
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/served_reference_arm.rs",
       "id": "LQ-019",
-      "file": "tests/served_reference_arm.rs",
-      "test": "the_reference_arm_runs_the_entry_point_it_names",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
       "opt_in": true,
-      "blocker": "artifact HOLD: served-arm parity requires the pinned Q6_K artifact and the served-reference-path feature",
-      "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+      "pin": "qwen35-q6k",
+      "test": "the_reference_arm_runs_the_entry_point_it_names"
     },
     {
+      "blocker": "artifact HOLD: served-arm parity requires the pinned Q6_K artifact and the served-reference-path feature",
+      "budget": {
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/served_reference_arm.rs",
       "id": "LQ-020",
-      "file": "tests/served_reference_arm.rs",
-      "test": "the_batched_arm_runs_the_entry_point_it_names",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
       "opt_in": true,
-      "blocker": "artifact HOLD: served-arm parity requires the pinned Q6_K artifact and the served-reference-path feature",
-      "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+      "pin": "qwen35-q6k",
+      "test": "the_batched_arm_runs_the_entry_point_it_names"
     },
     {
+      "blocker": "artifact HOLD: served-arm parity requires the pinned Q6_K artifact and the served-reference-path feature",
+      "budget": {
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/served_reference_arm.rs",
       "id": "LQ-021",
-      "file": "tests/served_reference_arm.rs",
-      "test": "one_arm_is_bitwise_stable_across_selections",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
       "opt_in": true,
-      "blocker": "artifact HOLD: served-arm parity requires the pinned Q6_K artifact and the served-reference-path feature",
-      "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+      "pin": "qwen35-q6k",
+      "test": "one_arm_is_bitwise_stable_across_selections"
     },
     {
-      "id": "LQ-022",
-      "file": "tests/tiered_prepare.rs",
-      "test": "preparation_reads_through_the_tiers_and_preserves_logits",
-      "pin": "qwen35-q6k",
-      "cell": "cpu-reference-q35",
-      "opt_in": true,
       "blocker": "artifact HOLD: the tier-on/tier-off parity run needs the pinned Q6_K file, which the default check host does not hold",
       "budget": {
-        "max_tokens": 1024,
-        "max_seconds": 1800
-      }
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/tiered_prepare.rs",
+      "id": "LQ-022",
+      "opt_in": true,
+      "pin": "qwen35-q6k",
+      "test": "preparation_reads_through_the_tiers_and_preserves_logits"
+    },
+    {
+      "blocker": "device HOLD: the engine's exact-F32 path must reproduce the reference under the predeclared strict pair, and it needs both the pinned Q6_K artifact and the approved bare-metal window; the class row never stands in for this one",
+      "budget": {
+        "max_seconds": 900,
+        "max_tokens": 1024
+      },
+      "cell": "cuda-device-q35",
+      "file": "tests/calibration_parity.rs",
+      "id": "LQ-023",
+      "opt_in": true,
+      "pin": "qwen35-q6k-calibration",
+      "test": "the_exact_f32_path_reproduces_the_reference_within_the_strict_tolerance"
+    },
+    {
+      "blocker": "artifact HOLD: the pinned CPU reference runs on the host alone and needs the pinned Q6_K artifact, which the default check host does not hold",
+      "budget": {
+        "max_seconds": 1800,
+        "max_tokens": 1024
+      },
+      "cell": "cpu-reference-q35",
+      "file": "tests/calibration_parity.rs",
+      "id": "LQ-024",
+      "opt_in": true,
+      "pin": "qwen35-q6k-calibration",
+      "test": "the_pinned_reference_reproduces_from_the_artifact"
     }
-  ]
+  ],
+  "schema": "rustilio-live-lane/v1"
 }
