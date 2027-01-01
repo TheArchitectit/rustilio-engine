@@ -303,7 +303,7 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
 /// The same transform on the CPU backend, for the end-of-change drift control.
 /// It is not the proof and does not stand in for the device run.
 #[test]
-#[ignore = "CPU drift control; needs the pinned pack and the oracle case file"]
+#[ignore = "live-lane LQ-025 CPU drift control; needs the pinned pack and the oracle case file"]
 fn real_minicpm5_layer_cases_match_the_oracle_on_the_cpu_control() {
     let pack = std::env::var_os("RUSTILIO_MINICPM5_MODEL").expect("the pinned pack path");
     let pack = Path::new(&pack);

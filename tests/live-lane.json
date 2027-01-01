@@ -364,6 +364,19 @@
       "test": "the_pinned_reference_reproduces_from_the_artifact"
     },
     {
+      "blocker": "artifact NOT_RUN: the final drift control requires the pinned MiniCPM5 pack and oracle cases",
+      "budget": {
+        "max_seconds": 1800,
+        "max_tokens": 64
+      },
+      "cell": "cpu-reference-minicpm5",
+      "file": "tests/minicpm5_device.rs",
+      "id": "LQ-025",
+      "opt_in": true,
+      "pin": "minicpm5-q4km",
+      "test": "real_minicpm5_layer_cases_match_the_oracle_on_the_cpu_control"
+    },
+    {
       "blocker": "device HOLD: the kind a backend reports is readable only from a real cell, and a cell needs the approved bare-metal window",
       "budget": {
         "max_seconds": 300,
