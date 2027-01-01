@@ -19,7 +19,7 @@
 | PT-0015 | SL-0016 | P5.1b Calibration parity and fit | accepted | claude-lead |  | 2026-12-30T20:08:11Z |  |
 | PT-0016 | SL-0017 | P5.2 Backend selection, parity and transfer | in_review | lq018-parity |  | 2027-01-01T01:10:18Z |  |
 | PT-0017 | SL-0017 | P5.2 Split plan and rollback | proposed |  |  |  |  |
-| PT-0018 | SL-0018 | P6.1 Release candidate assembly | proposed |  |  |  |  |
+| PT-0018 | SL-0018 | P6.1 Release candidate assembly | claimed | wizzense-pt0018-20270101 |  | 2027-01-01T13:19:17Z |  |
 | PT-0019 | SL-0018 | P6.1 Daily-use acceptance | proposed |  |  |  |  |
 | PT-0020 | SL-0019 | P6.2a Second graph release envelope | in_review | minicpm5-device-lane1 | MiniCPM5 device adapter against the independent oracle | 2027-01-01T10:22:23Z |  |
 | PT-0021 | SL-0020 | P6.2b Independent expansion tracks | claimed | wizzense-pt0021-20270101 |  | 2027-01-01T13:19:13Z |  |
