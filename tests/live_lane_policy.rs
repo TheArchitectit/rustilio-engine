@@ -32,6 +32,9 @@ const ENV_TRIGGERS: &[&str] = &[
     "RUSTILIO_Q35_MODEL",
     "RUSTILIO_Q35_BACKEND",
     "RUSTILIO_CALIBRATION_MODEL",
+    // The pinned MiniCPM5 pack is a held artifact: a test that reads it can only
+    // pass where that artifact is staged, so it is a live test like the others.
+    "RUSTILIO_MINICPM5_MODEL",
 ];
 
 /// Device construction. `Cuda::new(` does not match `Cuda::new_with_trace(`.
