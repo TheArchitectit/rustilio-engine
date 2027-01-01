@@ -51,7 +51,7 @@
 | PT-0047 | SL-0046 | Every served model reads through the tiered cache | accepted | integration-62 |  | 2026-12-31T19:44:54Z |  |
 | PT-0048 | SL-0047 | Cache attribution and read-ahead stay measured and bounded | accepted | integration-62 |  | 2026-12-31T19:20:00Z |  |
 | PT-0049 | SL-0048 | A quantizing engine path is judged under a declared engine-parity class | in_review | calib-parity |  | 2027-01-01T02:43:45Z |  |
-| PT-0050 | SL-0049 | A MiniCPM5 served row names the backend it ran and the operators it placed | claimed | direct-fix |  | 2027-01-01T16:28:59Z |  |
+| PT-0050 | SL-0049 | A MiniCPM5 served row names the backend it ran and the operators it placed | in_review | direct-fix |  | 2027-01-01T16:29:03Z |  |
 
 ## Active agent work sessions
 
