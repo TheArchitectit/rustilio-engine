@@ -19,7 +19,7 @@ figures.
 
 Run in this worktree; `CARGO_HOME` and `TMPDIR` as prescribed. One deviation:
 `CARGO_TARGET_DIR` was `/var/tmp/wt-pt0048-review-target` instead of
-`…/wt-pt0048-review-target`, because `/mnt/data` was at 100% with 1.6 GiB free
+`…/wt-pt0048-review-target`, because `[operator-volume]` was at 100% with 1.6 GiB free
 when the review started (the first attempt into the worktree filled the volume
 and its `target/` was removed). The build is otherwise the prescribed one.
 

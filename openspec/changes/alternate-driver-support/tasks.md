@@ -232,7 +232,7 @@ bare metal, a CI host without the specifically assigned GPU, or a development or
 shared host.
 
 - [ ] 4.1 Review and apply `infra-info/ops/ci/nvdriver-lane/infra-info.patch` (the local drop copy; the external `infra-info` checkout is the primary store) on a branch in `infra-info`; run its hermetic suite.
-- [ ] 4.2 Stage the stock 580 userspace and NVRTC 12.8 into `userspace/` and `nvrtc/`; build `localhost/devgate-runner-nvdriver:local`; record the image digest.
+- [ ] 4.2 Stage the stock 580 userspace and NVRTC 12.8 into `userspace/` and `nvrtc/`; build `localhost/<lane-image>:local`; record the image digest.
 - [ ] 4.3 Load the image in the approved VFIO guest; install the runner there with `DEVGATE_RUNNER_HOST_PREFIX=<host>` and label `gpu-nvdriver` only.
 - [ ] 4.4 Verify the guest contract: `/dev/nvidia{ctl,0,-uvm}`, both `initstate` files `live`, `nvidia_rs` loaded, no stock modules, no podman socket.
 - [ ] 4.5 Only after the separately reviewed workflow enablement and required approvals, trigger `cuda-nvdriver` manually in the VFIO lane; require the preflight to pass and the gate to run.

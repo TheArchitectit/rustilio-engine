@@ -57,8 +57,8 @@ any shared host, and do not use the current development host to build.
 
    ```sh
    cd /path/to/rustilio-engine
-   podman build -t localhost/devgate-runner-nvdriver:local ops/ci/nvdriver-lane
-   podman inspect --format '{{.Id}}' localhost/devgate-runner-nvdriver:local
+   podman build -t localhost/<lane-image>:local ops/ci/nvdriver-lane
+   podman inspect --format '{{.Id}}' localhost/<lane-image>:local
    ```
 
    The build fails closed if a required library is missing or a stub
@@ -67,7 +67,7 @@ any shared host, and do not use the current development host to build.
 3. Load the image in the approved disposable VFIO guest:
 
    ```sh
-   podman save localhost/devgate-runner-nvdriver:local | ssh root@<vfio-guest> podman load
+   podman save localhost/<lane-image>:local | ssh root@<vfio-guest> podman load
    ```
 
 4. Install the runner. The wrapper and unit are the fleet's; the GPU lane adds a

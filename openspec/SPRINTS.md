@@ -150,12 +150,16 @@ not done.
    Each person or session owns its checkout, claim, writable Rustup and Cargo
    home, explicit `NVDRIVER_SOURCE` clean clone and target directory; never
    share them.
-2. **All device work is VFIO-only.** Stock baselines, experiments and lane runs
-   require an isolated disposable guest on approved dedicated hardware with
-   exactly one assigned GPU; bare-metal device work is forbidden. Before a
-   window, require a verified watchdog, switched PDU, restart alerts, and a named
-   owner with window and recovery authority. **No driver install, module load,
-   service restart or device reset** occurs outside that guest — never on a
+2. **Device work is bare metal on the approved machine that owns exactly one
+   GPU.** Stock baselines, experiments and lane runs execute on the approved
+   device host named by the GPU-host policy ([`GPU-HOSTS.md`](../docs/GPU-HOSTS.md)):
+   the run is an engine process started from a tracked procedure and nothing
+   else on the machine changes. **No container, VM or passthrough guest is a
+   run target** (an earlier VFIO-only draft is retired; the guest path is
+   future work only and is not built toward). Before a window, require a
+   verified watchdog, switched PDU, restart alerts, and a named owner with
+   window and recovery authority. **No driver install, module load, service
+   restart or device reset** occurs outside that approved window — never on a
    development workstation, CI host or shared host.
 3. **Fail closed.** An explicit CUDA request never falls back to CPU. Never
    weaken, retry or skip a gate to get green.

@@ -5,7 +5,7 @@
 
 ## The failure
 
-The fleet lane `rustilio-ci-1` died in `cargo test` with
+The fleet lane `[lane-1]` died in `cargo test` with
 `collect2: fatal error: ld terminated with signal 7 [Bus error]`, the
 lld-mmap-a-full-filesystem signature. Earlier the same class had been blamed
 on the ext4 root reservation and fixed with `tune2fs -m 1` (227 GB usable).
@@ -82,7 +82,7 @@ registration no longer exists.
 repos/TheArchitectit/rustilio-engine/actions/runners/22` removed that stale
 registration. Only the healthy lane now carries the repo's
 `<lane label>` label, and the next dispatched battery went to it
-(run id 52816319309 on runner `rustilio-ci-2`, started 18:46:17Z). Re-registering
+(run id 52816319309 on runner `[lane-2]`, started 18:46:17Z). Re-registering
 the lane on <diskless host> is a separate operator action (`<lane reconfigure script>`
 reconfigure with a fresh token, per the <diskless host> runner-restart runbook entry `d3a02f3490aeb87a413bf1986f9f75784f871827`); this record does not claim
 that the lane was re-registered or that its Bus error cause was finally

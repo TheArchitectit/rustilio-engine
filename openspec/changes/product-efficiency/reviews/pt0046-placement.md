@@ -531,7 +531,7 @@ this partition and this round touch no driver code.
 ## Gates at this SHA [measured]
 
 Run in a target directory outside the worktree (`/var/tmp/wt-pt0046-review3-target`,
-outputs under `/var/tmp/pt0046-review3-tmp`) because `/mnt/data` is near full:
+outputs under `[review-scratch]`) because `[operator-volume]` is near full:
 
 ```
 $ cargo fmt --all -- --check                                          exit 0
