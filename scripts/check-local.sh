@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: drv-lane-08
+# spec: drv-lane-08, alpha-release-discipline-05
 # Deterministic local gate; this does not report hardware acceptance.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."

@@ -1,3 +1,4 @@
+// spec: recover-packed-dense-01
 use super::*;
 
 /// The text→token side of the adapter. A loader implements this over a real

@@ -1,3 +1,4 @@
+// spec: qwen36-packed-text-chat-01
 //! The Qwen family chat dialect shared by the Qwen3.6 and Qwen3.8 2B adapters.
 //!
 //! Family module (naming rule: code shared by more than one model of one

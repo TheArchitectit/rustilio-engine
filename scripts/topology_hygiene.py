@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# spec: product-evidence-02
 """topology_hygiene.py -- keep infrastructure names out of committed content.
 
 A secret scanner does not know that a runner name, a host label, an overlay

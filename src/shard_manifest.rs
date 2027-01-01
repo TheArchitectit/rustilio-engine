@@ -1,3 +1,4 @@
+// spec: recover-packed-dense-06
 //! Closed shard manifest and fail-closed loader validation for the dense FFN.
 //!
 //! Queue item 35. [`crate::ffn_shard`] splits the intermediate axis into shards

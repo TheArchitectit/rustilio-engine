@@ -1,4 +1,4 @@
-// spec: qwen36-packed-text-chat-03
+// spec: qwen36-packed-text-chat-03, product-core-09
 //! Shared greedy token runtime and a small FP32 backend contract.
 
 pub mod async_ring;

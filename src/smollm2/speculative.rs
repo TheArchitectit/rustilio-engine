@@ -1,3 +1,4 @@
+// spec: recover-cpu-verification-01, recover-cpu-verification-02
 //! Greedy speculative decoding over the pinned SmolLM2 CPU session.
 //!
 //! The verifier never changes the result: it proposes draft tokens from an

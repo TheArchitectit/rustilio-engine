@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# spec: drv-lane-08
+# spec: drv-lane-08, product-accelerator-17
 """Wrap a whole rebuild in the live nvdriver and live stable Rust identities.
 
 Interface:

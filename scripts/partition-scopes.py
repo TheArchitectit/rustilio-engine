@@ -5,6 +5,7 @@ Each group names its parent number, title, task count, and requirement suffix
 mapped to one-based task positions in that group. Keep order stable: identifiers
 are ledger keys. Existing parent edges and blockers remain in registry.jsonl.
 """
+# spec: validator-conformance-corrections-01
 import argparse
 import hashlib
 import json

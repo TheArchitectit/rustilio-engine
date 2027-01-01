@@ -1,4 +1,4 @@
-// spec: product-measurement-04, product-measurement-13
+// spec: product-measurement-04, product-measurement-13, product-measurement-11
 //! Physical occupancy accounting, backing-file hardlink dedupe, and tier counters (P3.2b).
 //!
 //! Separates physical resident occupancy from logical referenced bytes, deduplicates

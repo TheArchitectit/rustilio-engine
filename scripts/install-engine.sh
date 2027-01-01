@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# spec: product-release-08
 # Install the engine into a versioned prefix and manage its user service.
 #
 #   scripts/install-engine.sh [--prefix DIR] [--version NAME] [--no-service]

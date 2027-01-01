@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""spec: evidence-order-01
-
-Refuse a check run on work that exists only locally.
+# spec: product-evidence-18
+"""Refuse a check run on work that exists only locally.
 
 A check run (tests, gates, a build, a device or model run) is only
 evidence for a commit that already exists somewhere other than this

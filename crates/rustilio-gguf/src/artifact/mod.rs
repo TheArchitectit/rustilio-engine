@@ -1,4 +1,4 @@
-// spec: product-core-02, product-core-03, product-core-04, product-core-05
+// spec: product-core-02, product-core-03, product-core-04, product-core-05, product-evidence-04, product-evidence-09
 //! Checked artifact lifecycle (P1.1).
 //!
 //! One owned file or shard set becomes a `CheckedArtifact`: an identity tuple

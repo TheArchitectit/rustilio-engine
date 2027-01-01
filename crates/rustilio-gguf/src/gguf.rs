@@ -1,4 +1,4 @@
-// spec: inkling2-packed-moe-01, qwen36-gguf-foundation-01
+// spec: inkling2-packed-moe-01, qwen36-gguf-foundation-01, minicpm5-packed-moe-01, recover-packed-dense-03, recover-packed-dense-04
 //! Bounded little-endian GGUF v3 indexing and a small checked GGML row reader.
 use crate::{
     Backend, Error, Matrix, PreparedMatvec, Result,

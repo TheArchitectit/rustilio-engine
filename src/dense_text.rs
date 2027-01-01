@@ -1,3 +1,4 @@
+// spec: recover-packed-dense-08
 //! Dense text adapter scaffold: pinned config, tokenizer boundary, head boundary.
 //!
 //! Queue item 36. The two dense targets (`docs/history/dense-targets.md`) are
