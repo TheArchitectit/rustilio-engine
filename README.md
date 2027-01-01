@@ -241,6 +241,23 @@ third column of the same
 [record](openspec/changes/product-evidence/evidence/gpu-battery-2026-12-31.md).
 This adds no new claim.
 
+2026-12-31: the model-workload run class executed for the first time on both
+GPU hosts. On the two-cell machine the fixture battery passes on one named cell
+(`sm_61`) and the model rows stay `NOT_RUN` — that host's store holds no artifact
+of the engine's model — while on the approved one-GPU machine (`sm_89`) the
+fixture battery passes, the pinned Qwen3.8 2B Q6_K artifact matches its declared
+identity (1,606,323,584 bytes, whole-file digest), the device prefill
+repeatability row passes, and the device calibration parity row FAILS: the oracle
+digest on that host is not the pinned one and the device differs from the
+reference by 7.7e-1 at position 0 against a 1e-3 tolerance, with both argmaxes
+equal. The served device request answered two real requests with the residency
+pair joined to the admitted id. No service on either host was stopped,
+throttled or reconfigured; free memory was 15,902 MiB before the class ran.
+Evidence:
+[record](openspec/changes/product-evidence/evidence/gpu-model-workload-2026-12-31.md).
+No qualification, performance, fit or support claim is made, and the FAIL is not
+softened.
+
 2026-12-31: the battery ran a third time at the pin-bump merge tip
 `5db8740`, after `origin/main` moved the AIGGP gate-tooling pin and cut
 `v0.1.0-alpha.81`. Every row repeats for the fourth consecutive revision: the

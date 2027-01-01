@@ -1,9 +1,11 @@
-# GPU test procedure — the acceptance battery
+# GPU test procedure — the acceptance battery and the model-workload rows
 
-**Status:** current procedure, 2026-12-31. It defines one run class and the
-battery that executes it. It authorizes no driver install, no module load or
-unload, no reset, reboot or power cycle, no container or guest, no download and
-no model run; it grants no P5 row, no qualification and no performance claim.
+**Status:** current procedure, 2026-12-31. It defines two run classes and the
+scripts that execute them: the fixture battery (`scripts/run-gpu-tests.sh`) and
+the model-workload rows (`scripts/run-gpu-workload.sh`). It authorizes no driver
+install, no module load or unload, no reset, reboot or power cycle, no container
+or guest, no download and no service change; it grants no P5 row, no
+qualification and no performance claim.
 
 Requirement id: device-parity-window-2026-12-26-01, product-accelerator-06.
 
@@ -22,8 +24,8 @@ into it:
 | Class | Why it is not here |
 | --- | --- |
 | Qualification runs (any P5 row) | Need a recorded safety approval, an approved host and window, and a VFIO guest; a result here never feeds a P5 row |
-| Model-workload runs | Need a pinned open GGUF artifact and are a separate class; the battery downloads nothing |
-| Unattended runs | This procedure is attended only |
+| Model-workload runs | Need an open GGUF artifact and are their own class, defined below; neither script downloads anything |
+| Unattended runs | These two classes are attended only |
 
 A FAIL, a NOT_RUN or a refusal is never converted into a green row, and a
 fixture-parity PASS is never cited as parity, quality, performance or support
@@ -139,7 +141,99 @@ the battery executes, and an executor who substitutes `cargo run … --` for
 
 5. **The rows this class cannot run**, recorded every time with their blocker:
    live-lane LQ-016 and LQ-018 (both need the pinned Qwen3.8 Q6_K artifact), the
-   served device request, and every model-workload row.
+   served device request, and every model-workload row. Those rows are the second
+   class below, and they execute there.
+
+## The model-workload run class
+
+The second class this procedure defines, and the one the battery names but
+cannot execute. It runs the rows that need a real artifact on the device:
+live-lane LQ-016 (the batched-prefill repeatability control), LQ-018 (the packed
+calibration path against the CPU reference), and `served.device-request` — a real
+request through the engine's loopback chat surface on the device, with the
+residency rows that request prints.
+
+| Property | This class |
+| --- | --- |
+| Hardware | Bare metal, the approved machine that owns exactly one GPU, one device via `CUDA_VISIBLE_DEVICES`, engine process only |
+| Artifact | An open GGUF the host **already holds**; nothing is downloaded, copied or staged for a run |
+| Artifact provenance | The evidence records the model name and the quant type; no path, no store layout, no host identity |
+| Supervision | Attended, started from this tracked procedure; nothing else on the host is changed |
+| Live services | Never stopped, throttled, reconfigured or displaced for a run |
+| Output | The same `GPU tests executed:` rows, and the rows one request printed, with the request id redacted to its shape |
+
+### Live-service safety before a run
+
+A machine that owns exactly one GPU usually serves something with it. Before any
+row starts, `scripts/run-gpu-workload.sh` reads the free memory on the selected
+device and compares it with a declared floor (`GPU_WORKLOAD_MIN_FREE_MIB`,
+default 6144). Two outcomes, both recorded:
+
+- At or above the floor: the class proceeds, and the headroom row states the free
+  figure and that nothing on the host was stopped or reconfigured.
+- Below the floor: the class runs nothing. LQ-016, LQ-018 and the served request
+  are `NOT_RUN` with the blocker "the serving stack holds the device", the run
+  exits 0 with no executed row, and the operator's decision — never a script's —
+  is what would make room.
+
+The engine never binds a port a live service owns: the served row uses a private
+loopback port, refuses the row when that port is already bound, and stops only
+the engine process it started itself.
+
+### Artifact provenance
+
+- The artifact must already be on the host. A model-workload row on a host whose
+  store holds no artifact of the engine's model is `NOT_RUN` with "no artifact of
+  the engine's model on this host"; it is never downloaded and never borrowed from
+  another machine.
+- LQ-018 compares against one declared identity (model `qwen3.8-2b`, quant
+  `Q6_K`, its byte length and its whole-file digest, as
+  `tests/calibration_parity.rs` declares them). A file that is not that artifact
+  fails the row by name; a different open GGUF may run LQ-016, and the evidence
+  then records its own model name and quant.
+- The served request needs a tokenizer for the artifact's token vocabulary. The
+  row is `NOT_RUN` when the host holds none, never loaded from a download.
+
+### Rows
+
+1. **LQ-016, device prefill repeatability.**
+
+   ```sh
+   RUSTILIO_Q35_MODEL=<artifact> cargo test --locked --features cuda,gguf,qwen-tokenizer \
+     --test prefill_batched_parity device_prefill_is_repeatable_within_each_path \
+     -- --ignored --nocapture
+   ```
+
+2. **LQ-018, device calibration parity.**
+
+   ```sh
+   RUSTILIO_CALIBRATION_MODEL=<artifact> cargo test --locked \
+     --features cuda,gguf,qwen-tokenizer --test calibration_parity \
+     the_device_reproduces_the_reference_within_the_declared_tolerance -- --ignored
+   ```
+
+3. **The served device request.** The engine serves the artifact on a loopback
+   port with `RUSTILIO_PROFILE=1`; two requests are sent and answered, then the
+   process is stopped. Pass requires, per request: exactly two residency rows —
+   the request's own under `scope=request` and the cumulative row beside it — the
+   request row joining the admitted id (`chatcmpl-…` or `msg_…`) and never the
+   placeholder `-`, and a served row carrying whether the tied head was
+   device-resident.
+
+The headroom, artifact-identity, tokenizer, per-request-pair and head-resident
+rows are the parts of this class a `PASS` line may cite; a row that could not
+execute keeps its state and its blocker like every other row here.
+
+### A shared machine runs one named cell
+
+Where the engine's host has more than one GPU and those GPUs are shared with
+unrelated services (an image-generation service on one cell, a speech service on
+another, or a live serving stack on the only GPU), the model-workload class runs
+pinned to **one named cell** selected by its own ordinal, and it never displaces
+them: below the free-memory floor the row is `NOT_RUN` with that blocker, and a
+host that holds no artifact of the engine's model records `NOT_RUN` with the
+artifact as the blocker. The cell label in the evidence is the only identity the
+rows carry.
 
 ## Running it
 
@@ -157,6 +251,19 @@ The script builds once, runs the four executed rows and prints a JSON summary
 (`schema rustilio-gpu-battery/v1`) followed by the evidence block. Exit 0 means
 every executed row passed and every remaining row names its blocker; 1 means an
 executed row failed; 2 is a refusal.
+
+The model-workload class runs the same way from its own script, on the host that
+holds the artifact and with its own loopback port:
+
+```sh
+GPU_WORKLOAD_CELL=<public cell label> CUDA_VISIBLE_DEVICES=0 \
+RUSTILIO_WORKLOAD_GGUF=<artifact> RUSTILIO_WORKLOAD_TOKENIZER=<tokenizer> \
+GPU_WORKLOAD_MODEL=<model name> GPU_WORKLOAD_QUANT=<quant> \
+  python3 -B scripts/rebuild.py -- bash scripts/run-gpu-workload.sh
+```
+
+Its summary schema is `rustilio-gpu-workload/v1`; the artifact path never reaches
+the summary, the rows or the evidence.
 
 ## Evidence format
 
@@ -181,6 +288,24 @@ the only device label; nothing here is a performance, quality or support claim.
 The battery's own machine-readable summary is the authority for the row set:
 `scripts/run-gpu-tests.sh --summary-out PATH` writes it.
 
+A model-workload record is accepted in the same shape, from the row set its own
+summary carries:
+
+```markdown
+GPU tests executed:
+  workload.headroom              PASS | NOT_RUN <blocker>
+  workload.artifact-identity     PASS   model=<name> quant=<quant>
+  workload.tokenizer             PASS
+  live-lane.LQ-016               PASS | FAIL | NOT_RUN <blocker>
+  live-lane.LQ-018               PASS | FAIL | NOT_RUN <blocker>
+  workload.served.device-request PASS | FAIL | NOT_RUN <blocker>
+  workload.rows.pair             PASS   two rows per request
+  workload.rows.head-resident    PASS
+```
+
+The rows one request printed follow the block, with the request id redacted to
+its shape; `scripts/run-gpu-workload.sh --summary-out PATH` writes the summary.
+
 ## NOT_RUN discipline
 
 A row that could not execute keeps its name, its state `NOT_RUN` and a real
@@ -190,9 +315,11 @@ recorded the same way. A single failure stops the acceptance chain: the run is
 reported FAIL, the failed row is named, and no later row is re-run until it passes
 (this battery runs the other rows so the failure set is whole; it does not retry).
 
-## What this battery does not establish
+## What these classes do not establish
 
-No real-weight GPU run, no token, quality, throughput or memory claim, no
-sustained-run or stability claim, no other driver, no qualification cell, no
-cross-cell or cross-lane credit (D-REV-3). The CPU side here is the oracle; it is
-not a product backend, serving mode or fallback.
+No token, quality, throughput or memory claim, no sustained-run or stability
+claim, no other driver, no qualification cell, no cross-cell or cross-lane credit
+(D-REV-3). The model-workload rows prove that a named open artifact runs on one
+cell and that one request's rows join; they are correctness and repeatability
+rows, and the timing a served row carries is recorded, never claimed. The CPU
+side here is the oracle; it is not a product backend, serving mode or fallback.
