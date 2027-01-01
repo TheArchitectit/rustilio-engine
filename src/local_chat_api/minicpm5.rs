@@ -10,10 +10,8 @@ use crate::{
     gguf::Index,
     minicpm5_chat::{ChatOptions, MiniCpm5Chat, MiniCpm5Tokenizer},
     minicpm5_graph::{Identity, PreparedMiniCpm5, cached_source, verify_identity},
-    residency::{CacheStats, RangeCache},
+    residency::CacheStats,
 };
-use std::cell::RefCell;
-use std::rc::Rc;
 
 pub const MINICPM5_MODEL_ID: &str = "minicpm5-15b-a2.5b-q4_k_m";
 
@@ -166,7 +164,8 @@ pub fn serve_verified_minicpm5(
     let index = Index::inspect(pack)?;
     let chat = MiniCpm5Chat::bind(&index)?;
     let backend = crate::Cpu;
-    let cache = Rc::new(RefCell::new(RangeCache::from_env()));
+    let cache = crate::residency::served_cache()?;
+    let ssd_backing_bytes = cache.borrow().ssd_budget();
     let mut source = cached_source(pack, &cache)?;
     let model = PreparedMiniCpm5::prepare_with_cache(
         &index,
@@ -190,6 +189,9 @@ pub fn serve_verified_minicpm5(
         "MiniCPM5 identity: {} bytes, sha256 {}",
         identity.bytes, identity.sha256
     );
+    // The declared staging tier, printed where the identity is: 0 means this
+    // process declared no SSD pair, not that the tier tried and failed.
+    println!("MiniCPM5 SSD tier: backing_bytes={ssd_backing_bytes}");
     loop {
         server.serve_one(&answer).map_err(input)?;
     }

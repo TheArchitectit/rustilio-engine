@@ -29,6 +29,9 @@ pub use plan::{SegmentPlacement, TierBudgetError, TierPlan};
 pub use reader::CachedReader;
 pub use stats::CacheStats;
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 /// D-LI-12: the RAM share of the tiered cache, in whole percent of host RAM.
 pub const RAM_SHARE_PERCENT: u64 = 90;
 /// H-DD-01: host RSS ceiling for the engine process.
@@ -40,6 +43,50 @@ pub const DEFAULT_WINDOW_BYTES: usize = 4 << 20;
 
 const ENV_BUDGET: &str = "RUSTILIO_CACHE_RAM_BYTES";
 const ENV_WINDOW: &str = "RUSTILIO_CACHE_WINDOW_BYTES";
+/// The SSD tier's path key. The settings surface reads the same pair, so the
+/// name is declared once here and imported there rather than repeated.
+pub const ENV_SSD_PATH: &str = "RUSTILIO_CHAT_SSD_PATH";
+/// The SSD tier's byte ceiling; the pair is all-or-nothing.
+pub const ENV_SSD_BYTES: &str = "RUSTILIO_CHAT_SSD_BYTES";
+
+/// The SSD tier a process declares, from the pair the settings surface also
+/// validates: a non-empty path and a positive byte ceiling. Half a pair, an
+/// empty path, a ceiling that is not a byte count and a zero ceiling all
+/// declare no tier — a bounded file only ever comes from a bound that was
+/// stated, never from a guess.
+pub fn declared_ssd_tier(path: Option<String>, bytes: Option<String>) -> Option<(String, u64)> {
+    let path = path.filter(|path| !path.is_empty())?;
+    let ceiling = bytes?.trim().parse::<u64>().ok().filter(|n| *n > 0)?;
+    Some((path, ceiling))
+}
+
+/// The RAM cache one served adapter reads through, with the SSD tier attached
+/// when this process declares one. Declaring the pair is the only way the
+/// staging tier exists, and every served adapter builds its cache here, so a
+/// served model reaches the tier the run declared instead of a RAM-only cache
+/// while `ssd_backing_bytes` stays zero (PT-0047).
+pub fn served_cache() -> crate::Result<Rc<RefCell<RangeCache>>> {
+    served_cache_with(declared_ssd_tier(
+        std::env::var(ENV_SSD_PATH).ok(),
+        std::env::var(ENV_SSD_BYTES).ok(),
+    ))
+}
+
+/// The same construction from an already-resolved pair, so the wiring is
+/// testable without touching the process environment.
+pub fn served_cache_with(tier: Option<(String, u64)>) -> crate::Result<Rc<RefCell<RangeCache>>> {
+    let cache = Rc::new(RefCell::new(RangeCache::from_env()));
+    if let Some((path, ceiling)) = tier {
+        // A declared tier this process cannot open is refused rather than
+        // silently served from RAM: the operator declared staging, so a listener
+        // that cannot provide it must not report a run that never had it.
+        cache
+            .borrow_mut()
+            .attach_ssd(std::path::Path::new(&path), ceiling)
+            .map_err(|error| crate::Error::Backend(format!("SSD tier: {error}")))?;
+    }
+    Ok(cache)
+}
 
 /// Host RAM from `/proc/meminfo`, or `None` where the file is not readable.
 fn host_ram_bytes() -> Option<u64> {

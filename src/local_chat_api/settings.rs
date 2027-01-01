@@ -134,11 +134,11 @@ impl Settings {
         if tuning.chunks > 32 {
             return Err(String::from("q6k_chunks must be 0 to 32"));
         }
-        let ssd_path = std::env::var("RUSTILIO_CHAT_SSD_PATH")
+        let ssd_path = std::env::var(crate::residency::ENV_SSD_PATH)
             .ok()
             .or(file.ssd_path)
             .filter(|path| !path.is_empty());
-        let ssd_bytes = match std::env::var("RUSTILIO_CHAT_SSD_BYTES") {
+        let ssd_bytes = match std::env::var(crate::residency::ENV_SSD_BYTES) {
             Ok(raw) => raw
                 .trim()
                 .parse::<u64>()

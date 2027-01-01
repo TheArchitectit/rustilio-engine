@@ -1,5 +1,8 @@
 //! RAM/SSD tier behavior: hits, misses, demotion, promotion and fail-closed.
-use rustilio_engine::residency::{CacheStats, CachedReader, RangeCache, TierPlan, budget_for_ram};
+use rustilio_engine::residency::{
+    CacheStats, CachedReader, ENV_SSD_BYTES, ENV_SSD_PATH, RangeCache, TierPlan, budget_for_ram,
+    declared_ssd_tier, served_cache_with,
+};
 use std::cell::RefCell;
 use std::io::{Cursor, Read, Seek, SeekFrom};
 use std::rc::Rc;
@@ -359,4 +362,49 @@ fn the_line_reports_every_counter() {
         stats.line(),
         "residency: scope=cumulative hits=4 misses=5 hit_bytes=6 miss_bytes=7 bytes_read=10 fills=8 evictions=9 used_bytes=3 budget_bytes=1 window_bytes=2 ssd_hits=11 ssd_hit_bytes=12 demoted_ranges=13 demoted_bytes=14 promoted_ranges=15 promoted_bytes=16 ssd_used_bytes=17 discarded_ranges=18 discarded_bytes=19 ssd_spilled_bytes=20 ssd_reread_bytes=21 ssd_spill_events=22 ssd_reread_events=23 read_ahead_bytes=24"
     );
+}
+
+/// Every served adapter — Qwen3.6, Qwen3.8 and MiniCPM5 — builds its cache
+/// through `served_cache`, so the SSD pair a process declares is the tier every
+/// served model reads through, and the `ssd_backing_bytes=0` row belongs to a
+/// run that declared no pair. A half-stated, zero or non-numeric ceiling
+/// declares no tier rather than an unbounded file.
+#[test]
+fn the_served_cache_attaches_the_declared_ssd_tier() {
+    assert_eq!(
+        served_cache_with(None)
+            .expect("the RAM-only cache builds")
+            .borrow()
+            .ssd_budget(),
+        0
+    );
+
+    let dir = tempfile::tempdir().expect("a temporary directory");
+    let tier = served_cache_with(Some((dir.path().join("tier.bin").display().to_string(), 4 << 20)))
+        .expect("the declared tier attaches");
+    assert_eq!(tier.borrow().ssd_budget(), 4 << 20);
+    // The plan restates the attached tier, so the device row and the plan agree.
+    assert_eq!(
+        TierPlan::for_run(1 << 30, &tier.borrow()).ssd_backing_bytes,
+        4 << 20
+    );
+
+    for (path, bytes) in [
+        (Some(String::new()), Some(String::from("1048576"))),
+        (Some(String::from("/tmp/tier.bin")), None),
+        (None, Some(String::from("1048576"))),
+        (Some(String::from("/tmp/tier.bin")), Some(String::from("0"))),
+        (Some(String::from("/tmp/tier.bin")), Some(String::from("4M"))),
+    ] {
+        assert_eq!(
+            declared_ssd_tier(path.clone(), bytes.clone()),
+            None,
+            "{path:?} {bytes:?} declares no tier"
+        );
+    }
+    // One name for the pair: the settings surface and the served cache read the
+    // same keys, so a declared budget can never reach the plan and miss the
+    // adapter that serves the request.
+    assert_eq!(ENV_SSD_PATH, "RUSTILIO_CHAT_SSD_PATH");
+    assert_eq!(ENV_SSD_BYTES, "RUSTILIO_CHAT_SSD_BYTES");
 }
