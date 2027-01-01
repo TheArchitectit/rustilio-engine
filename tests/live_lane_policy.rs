@@ -32,6 +32,7 @@ const ENV_TRIGGERS: &[&str] = &[
     "RUSTILIO_Q35_MODEL",
     "RUSTILIO_Q35_BACKEND",
     "RUSTILIO_CALIBRATION_MODEL",
+    "RUSTILIO_MINICPM5_MODEL",
 ];
 
 /// Device construction. `Cuda::new(` does not match `Cuda::new_with_trace(`.

@@ -165,7 +165,7 @@ impl super::served::ServedFacts {
 /// Serve only the pinned MiniCPM5 publisher pack on the CUDA backend through the
 /// loopback server. Identity is verified before the graph binds.
 ///
-/// The lane declares its composition before the backend exists: the placement
+/// The lane checks the prepared backend before reporting its composition. The placement
 /// set places every weight tensor on the RAM tier, so the device keeps nothing,
 /// and the graph-composition line says the projections run on the device while
 /// the activations stay on the host. A requested cell that is absent stops the
@@ -206,7 +206,6 @@ pub fn serve_verified_minicpm5_device(
             .line(&index)
             .map_err(|error| Error::Backend(error.to_string()))?
     );
-    println!("{}", crate::minicpm5_device::composition_line());
     let backing = cache.borrow().ssd_budget();
     println!(
         "residency-tier: state={} backing_bytes={backing}",
@@ -216,6 +215,13 @@ pub fn serve_verified_minicpm5_device(
         Cuda::new(device).map_err(|error| crate::minicpm5_device::absent_cell(device, &error))?;
     let model =
         PreparedMiniCpm5::prepare_with_cache(&index, pack, &mut source, &gpu, max_context, cache)?;
+    let projections = model.projection_backend();
+    if projections.kind() != crate::BackendKind::Device {
+        return Err(Error::Backend("MiniCPM5 requires device projections".into()));
+    }
+    println!("{}", crate::minicpm5_device::composition_line());
+    use crate::minicpm5_device::{WeightPath, operator_line};
+    println!("{}", operator_line(projections, WeightPath::Decoded));
     let answer = MiniCpm5Answer {
         model: &model,
         tokenizer: &tokenizer,

@@ -134,6 +134,35 @@ fn the_case_input_is_the_oracle_fixture() {
     assert_eq!(seen.len(), CASES.len());
 }
 
+fn packed_fraction(reference: &[f32], actual: &[f32]) -> Option<f64> {
+    if reference.len() != actual.len() || !reference.iter().chain(actual).all(|v| v.is_finite()) {
+        return None;
+    }
+    let peak = reference.iter().map(|v| v.abs()).fold(0.0f32, f32::max);
+    if peak <= 0.0 {
+        return None;
+    }
+    let worst = reference
+        .iter()
+        .zip(actual)
+        .map(|(&a, &b)| (f64::from(a) - f64::from(b)).abs())
+        .fold(0.0f64, f64::max);
+    Some(worst / f64::from(peak))
+}
+
+#[test]
+fn packed_comparison_requires_complete_finite_signal() {
+    assert_eq!(packed_fraction(&[2.0, -4.0], &[1.0, -4.0]), Some(0.25));
+    assert_eq!(packed_fraction(&[], &[]), None);
+    assert_eq!(packed_fraction(&[0.0], &[0.0]), None);
+    assert_eq!(packed_fraction(&[1.0, 2.0], &[1.0]), None);
+    assert_eq!(packed_fraction(&[1.0], &[1.0, 2.0]), None);
+    for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        assert_eq!(packed_fraction(&[1.0, bad], &[1.0, 2.0]), None);
+        assert_eq!(packed_fraction(&[1.0, 2.0], &[1.0, bad]), None);
+    }
+}
+
 /// The proof. Requires the pinned 9.1 GB publisher pack and the oracle's case
 /// file; the cell comes from `RUSTILIO_MINICPM5_CELL` and this test never
 /// chooses one by default.
@@ -185,12 +214,9 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
         assert!(row.contains("projection=device"), "{row}");
         assert!(!row.contains("projection=host"), "{row}");
     }
-    let has_q4k = if gpu.supports_q4k_q8k() {
-        "q4k_weights=device"
-    } else {
-        "q4k_weights=host_dequant"
-    };
-    assert!(packed_row.contains(has_q4k), "{packed_row}");
+    for kind in ["q4k_weights=device", "q6k_weights=device"] {
+        assert!(packed_row.contains(kind), "{packed_row}");
+    }
     assert!(
         decoded_row.contains("q4k_weights=host_dequant"),
         "{decoded_row}"
@@ -248,23 +274,16 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
     // device kernel and the projection input is quantized to Q8_K. It is judged
     // under the declared engine-parity class, not the F32 pair above, and its
     // measured fraction is printed per case.
-    if !gpu.supports_q4k_q8k() {
-        println!("MINICPM5_DEVICE_PACKED NOT_RUN this backend publishes no Q4_K x Q8_K kernel");
-        return;
-    }
+    assert!(gpu.supports_q4k_q8k(), "missing Q4_K x Q8_K device kernel");
+    assert!(gpu.supports_q6k_q8k(), "missing Q6_K x Q8_K device kernel");
     let mut packed_worst = 0.0f64;
     for (case, want) in oracle.cases.iter().zip(CASES) {
         let moe = PackedMoe::bind(&index, case.layer).unwrap();
         let got = moe.forward_packed(&mut file, &gpu, &case.input).unwrap();
         assert_eq!(got.expert_ids, case.ids, "{want:?} packed selection");
-        let peak = case.values.iter().map(|v| v.abs()).fold(0.0f32, f32::max) as f64;
-        let worst = case
-            .values
-            .iter()
-            .zip(&got.values)
-            .map(|(a, b)| f64::from((a - b).abs()))
-            .fold(0.0f64, f64::max);
-        let fraction = worst / peak;
+        assert_eq!(case.values.len(), HIDDEN, "{want:?} oracle output width");
+        let fraction = packed_fraction(&case.values, &got.values)
+            .expect("packed comparison requires complete finite vectors with nonzero signal");
         assert!(
             fraction <= ENGINE_PARITY_PEAK_FRACTION,
             "{want:?} packed fraction {fraction:e} outside the declared class {ENGINE_PARITY_PEAK_FRACTION:e}"

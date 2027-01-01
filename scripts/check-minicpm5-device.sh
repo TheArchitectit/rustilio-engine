@@ -22,19 +22,11 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 pack=${RUSTILIO_MINICPM5_MODEL:?set RUSTILIO_MINICPM5_MODEL to the pinned 9.1 GB pack}
 cell=$1
 visible=${CUDA_VISIBLE_DEVICES-}
-case $visible in
-  '' | *[!0123456789,]*) ;; # unset or a list: the driver decides, nothing to pin
-  *)
-    if [[ -z ${visible//[,]/} || $visible != *,* ]]; then
-      [[ $cell == 0 ]] || {
-        printf 'refused: one visible card means cell 0; got cell %s with CUDA_VISIBLE_DEVICES=%s\n' \
-          "$cell" "$visible" >&2
-        exit 2
-      }
-    fi
-    ;;
-esac
-printf 'run: cell %s, CUDA_VISIBLE_DEVICES=%s\n' "$cell" "${visible:-<unset>}"
+if [[ ! $visible =~ ^[0-9]+$ || $cell != 0 ]]; then
+  printf 'refused: select exactly one numeric CUDA_VISIBLE_DEVICES ordinal and pass visible cell 0\n' >&2
+  exit 2
+fi
+printf 'run: visible cell 0\n'
 
 "${PYTHON:-python3}" scripts/minicpm5-device-oracle.py "$pack" "$(dirname -- "$pack")/oracle.json"
 

@@ -52,8 +52,9 @@ evidence for a model.
   one visible card the only legal cell is therefore `0`, whatever that card's
   slot on the board is: `CUDA_VISIBLE_DEVICES=1` pairs with cell `0`, and a run
   that passes `1` fails with an ordinal refusal that names the wrong cause.
-  `scripts/check-minicpm5-device.sh` refuses that pair rather than let it look
-  like a device fault. [measured: a MiniCPM5 device row on 2027-01-01 selected
+  `scripts/check-minicpm5-device.sh` requires exactly one numeric visibility
+  ordinal and cell `0`. It refuses an unset value, lists and other selectors
+  before running the oracle. [measured: a MiniCPM5 device row on 2027-01-01 selected
   the single visible card of the host this way]
 
 ### Readiness record before a run
