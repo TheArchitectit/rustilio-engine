@@ -237,6 +237,50 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(self.part(self.a, "claim", "PT-0001", "--agent", "one").returncode, 12)
         self.assertEqual(self.part(self.a, "check").returncode, 1)
 
+    def test_scrub_displaced_accept_resolves_through_the_recorded_map(self):
+        # History-reconciliation provision (2027-01-01): an ordered history
+        # rewrite moves every accepted commit off the integration line. A row
+        # that names the pre-rewrite commit resolves through the recorded
+        # successor map to its content-equivalent successor, which must land
+        # and carry the reviewer note.
+        (Path(self.a) / "review-scrub.md").write_text("review of the accepted work\n")
+        sh(self.a, "git", "add", "review-scrub.md")
+        sh(self.a, "git", "commit", "-qm", "the accepted work and its review note")
+        new = sh(self.a, "git", "rev-parse", "HEAD").stdout.strip()
+        tree = sh(self.a, "git", "rev-parse", new + "^{tree}").stdout.strip()
+        old = sh(self.a, "git", "commit-tree", tree, "-m", "pre-rewrite twin").stdout.strip()
+        row = {"id": "SL-0098", "alias": "Scrubbed", "change": "pkg-a", "depends_on": [],
+               "integration": "main",
+               "baseline": {"state": "accepted", "commit": old, "note": "review-scrub.md"}}
+        reg = Path(self.a) / "openspec/slices/registry.jsonl"
+        reg.write_text(reg.read_text() + json.dumps(row) + "\n")
+        (Path(self.a) / "openspec/slices/scrub-map-test.json").write_text(
+            json.dumps({"schema": "slices.scrub-map/v1", "pairs": {old: new}}))
+        sh(self.a, "git", "add", "openspec/slices")
+        sh(self.a, "git", "commit", "-qm", "record the successor map")
+        sh(self.a, "git", "push", "-q", "origin", "main")
+        self.ok(self.ledger(self.a, "check"))
+
+    def test_scrub_displaced_accept_without_a_recorded_successor_still_fails(self):
+        # The negative control: the provision reconciles only what a recorded
+        # map entry reconciles. A displaced commit with no successor is still
+        # an accepted commit that is not on the integration line.
+        (Path(self.a) / "review-scrub2.md").write_text("review of other work\n")
+        sh(self.a, "git", "add", "review-scrub2.md")
+        sh(self.a, "git", "commit", "-qm", "other accepted work")
+        new = sh(self.a, "git", "rev-parse", "HEAD").stdout.strip()
+        tree = sh(self.a, "git", "rev-parse", new + "^{tree}").stdout.strip()
+        old = sh(self.a, "git", "commit-tree", tree, "-m", "unmapped twin").stdout.strip()
+        row = {"id": "SL-0099", "alias": "Unmapped", "change": "pkg-a", "depends_on": [],
+               "integration": "main",
+               "baseline": {"state": "accepted", "commit": old, "note": "review-scrub2.md"}}
+        reg = Path(self.a) / "openspec/slices/registry.jsonl"
+        reg.write_text(reg.read_text() + json.dumps(row) + "\n")
+        sh(self.a, "git", "add", "openspec/slices")
+        sh(self.a, "git", "commit", "-qm", "an unmapped displaced row")
+        sh(self.a, "git", "push", "-q", "origin", "main")
+        self.assertEqual(self.ledger(self.a, "check").returncode, 1)
+
     def test_accept_takes_a_record_that_names_both_legs(self):
         self.ok(self.accepted("note.md"))
         state = json.loads(self.part(self.a, "status", "PT-0001", "--json").stdout)

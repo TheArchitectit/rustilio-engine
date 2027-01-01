@@ -157,6 +157,30 @@ class Ledger:
         raise Refused(12, "push refused: " + p.stderr.strip()[:300])
 
 
+SCRUB_MAPS = None
+
+
+def scrub_successor(commit):
+    """The recorded successor of a commit moved by an ordered history rewrite
+    (openspec/slices/scrub-map-*.json). None when no map records one: an
+    unmapped commit is never reconciled, and an ordinary lost commit still
+    fails the gate."""
+    global SCRUB_MAPS
+    if SCRUB_MAPS is None:
+        SCRUB_MAPS = {}
+        top = git("rev-parse", "--show-toplevel").stdout.strip()
+        d = os.path.join(top, "openspec", "slices")
+        for name in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            if not (name.startswith("scrub-map-") and name.endswith(".json")):
+                continue
+            try:
+                with open(os.path.join(d, name), encoding="utf-8") as f:
+                    SCRUB_MAPS.update(json.load(f).get("pairs", {}))
+            except (OSError, ValueError):
+                continue
+    return SCRUB_MAPS.get(commit)
+
+
 def baseline(r):
     b = r.get("baseline") or {}
     return {"state": b.get("state", "proposed"), "holder": None, "claim": None, "job": None,
@@ -393,9 +417,22 @@ def check(led):
         for k, st in states.items():
             if st["state"] == "accepted":
                 where = "%s/%s" % (led.remote, reg[k].get("integration", led.default))
-                if not st["commit"] or git("merge-base", "--is-ancestor", st["commit"], where, ok=False).returncode:
+                commit = st["commit"]
+                landed = bool(commit) and not git("merge-base", "--is-ancestor", commit, where, ok=False).returncode
+                if commit and not landed:
+                    # History-reconciliation provision (2027-01-01): an ordered
+                    # history rewrite moves every commit off the integration
+                    # line. A row that names a pre-rewrite commit resolves
+                    # through the recorded successor map; the successor must
+                    # itself land and carry the reviewer note. A commit with no
+                    # recorded successor still fails, unchanged.
+                    successor = scrub_successor(commit)
+                    if successor:
+                        commit = successor
+                        landed = not git("merge-base", "--is-ancestor", commit, where, ok=False).returncode
+                if not landed:
                     findings.append("%s: accepted commit not on %s" % (k, where))
-                elif not st["note"] or git("cat-file", "-e", "%s:%s" % (st["commit"], st["note"]), ok=False).returncode:
+                elif not st["note"] or git("cat-file", "-e", "%s:%s" % (commit, st["note"]), ok=False).returncode:
                     findings.append("%s: reviewer note missing at accepted commit" % k)
         for f in findings:
             print("[claim-ledger] " + f, file=sys.stderr)
