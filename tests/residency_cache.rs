@@ -380,8 +380,11 @@ fn the_served_cache_attaches_the_declared_ssd_tier() {
     );
 
     let dir = tempfile::tempdir().expect("a temporary directory");
-    let tier = served_cache_with(Some((dir.path().join("tier.bin").display().to_string(), 4 << 20)))
-        .expect("the declared tier attaches");
+    let tier = served_cache_with(Some((
+        dir.path().join("tier.bin").display().to_string(),
+        4 << 20,
+    )))
+    .expect("the declared tier attaches");
     assert_eq!(tier.borrow().ssd_budget(), 4 << 20);
     // The plan restates the attached tier, so the device row and the plan agree.
     assert_eq!(
@@ -394,7 +397,10 @@ fn the_served_cache_attaches_the_declared_ssd_tier() {
         (Some(String::from("/tmp/tier.bin")), None),
         (None, Some(String::from("1048576"))),
         (Some(String::from("/tmp/tier.bin")), Some(String::from("0"))),
-        (Some(String::from("/tmp/tier.bin")), Some(String::from("4M"))),
+        (
+            Some(String::from("/tmp/tier.bin")),
+            Some(String::from("4M")),
+        ),
     ] {
         assert_eq!(
             declared_ssd_tier(path.clone(), bytes.clone()),
