@@ -27,9 +27,11 @@ fn text(bytes: &[u8]) -> String {
 /// Both served commands advertise the ordinal they now accept.
 #[test]
 fn the_usage_names_the_device_index_of_both_reference_models() {
-    let out = cli(&[]);
-    assert!(!out.status.success());
-    let usage = text(&out.stderr);
+    // `--help` is the documented way to print the usage block; it exits zero and
+    // writes to stdout, so the text is read from there.
+    let out = cli(&["--help"]);
+    assert!(out.status.success());
+    let usage = text(&out.stdout);
     for line in [
         "serve-qwen36 <complete-gguf> <tokenizer.json> [port] [context] [device-index]",
         "serve-minicpm5 <publisher-gguf> <tokenizer.json> [port] [context] [max-new] [device-index]",
