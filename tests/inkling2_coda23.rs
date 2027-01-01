@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-coda-exit-01
+//   inkling2-coda-exit-01 - the final global q8 coda visit matches the independent mixes
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

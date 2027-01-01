@@ -26,4 +26,4 @@ The CPU path SHALL derive complete finite logits from the indexed output matrix 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-vocabulary-head-01 | PARTIAL | `src/qwen36_head.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-vocabulary-head-01 | PARTIAL | `src/qwen36_head.rs` | `tests/gguf.rs` `real_qwen36_language_head_matches_independent_vocabulary` - opt-in real-range case, NOT_RUN in CI |

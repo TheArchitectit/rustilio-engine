@@ -1,3 +1,8 @@
+# completion audit wiring (2027-01-01): requirements this file proves.
+# spec: product-loopback-06, product-loopback-07
+#   product-loopback-06 - Differential JSON and SSE semantics
+#   product-loopback-07 - Declared API and client limits
+
 """P2.1b transport oracle: canonical events, JSON/SSE normalization and limits.
 
 Standard library only. Shares no code with the engine. Every contract field is

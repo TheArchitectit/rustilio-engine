@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: product-core-07
+//   product-core-07 - Explicit operator capability matching
+
 // spec: product-core-01
 //! The `qwen35` family through `prepare` and a session, on synthetic files.
 //!

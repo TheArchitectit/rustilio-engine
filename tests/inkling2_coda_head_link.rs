@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-coda-head-link-01
+//   inkling2-coda-head-link-01 - six coda visits plus the full head commit only after success
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-layer-zero-01, inkling2-layer-zero-02
+//   inkling2-layer-zero-01 - the physical layer zero matches at five positions
+//   inkling2-layer-zero-02 - the layer state transaction commits atomically and a denied late range leaves no state
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{Cpu, check_parity, gguf::Index, inkling2::layer_zero::LayerZero};

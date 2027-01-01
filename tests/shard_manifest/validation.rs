@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-06
+//   recover-packed-dense-06 - A shard set is closed or refused
+
 use super::*;
 
 #[test]

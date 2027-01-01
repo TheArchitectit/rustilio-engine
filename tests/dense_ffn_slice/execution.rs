@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-07
+//   recover-packed-dense-07 - Dense FFN replay separates exact and order-dependent halves
+
 use super::*;
 
 #[test]

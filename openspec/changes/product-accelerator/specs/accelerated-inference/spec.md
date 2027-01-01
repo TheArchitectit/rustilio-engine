@@ -54,7 +54,7 @@ An accelerator SHALL be described as supporting a model only after that model's 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-10 | RECORD | `tests/calibration_parity.rs` | NOT_RUN - the calibration parity harness contains the device half that, when run, drives the P4.1 packed path (`FileBackedQwen35`) against the P1.2 CPU reference on the pinned Qwen3.8 2B Q6_K artifact under the tolerance predeclared in `openspec/changes/product-accelerator/evidence/pt0015-calibration-parity.md`; no stock-device run exists because no current same-cell P5.1a PASS does (blocker and owner named in that note), so no exact deterministic token stream, stop or EOS is claimed. |
+| product-accelerator-10 | RECORD | `tests/calibration_parity.rs` (the calibration harness) | `tests/calibration_parity.rs` `the_exact_f32_path_reproduces_the_reference_within_the_strict_tolerance`, `the_quantized_path_tracks_the_reference_within_the_engine_parity_class` and `the_pinned_reference_reproduces_from_the_artifact` - the device leg is NOT_RUN because no same-cell device run exists |
 
 ### Requirement: Device parity is judged within a predeclared tolerance
 <!-- id: product-accelerator-02 -->
@@ -65,6 +65,12 @@ A CPU-versus-device comparison SHALL match the CPU reference's token streams, st
 - **WHEN** no approved tolerance exists for a CPU-versus-device comparison
 - **THEN** the parity row is NOT_RUN with `BLOCKED: architect input (see evidence-governance-addenda)` and no tolerance is invented
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-02 | PARTIAL | `tests/calibration_parity.rs` (the calibration harness), `openspec/changes/product-accelerator/design.md` | `tests/calibration_parity.rs` `the_class_bound_is_a_fraction_of_the_reference_peak`, `a_pair_exactly_at_the_bound_passes_and_one_step_past_it_fails`, `a_moved_argmax_fails_the_class` and `a_degenerate_class_never_passes` (the bound is predeclared and the comparison fails past it); the device half is NOT_RUN because no same-cell device run exists |
+
 ### Requirement: File-header metadata is not proof of completeness
 <!-- id: product-accelerator-03 -->
 
@@ -74,6 +80,12 @@ File-header metadata SHALL NOT count as proof of completeness, fit, pairing or u
 - **WHEN** the only evidence is header metadata, a partial-file read or a fixture-only run
 - **THEN** the model path is NOT_RUN with a blocker, owner and expiry and is not described as accelerated
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-03 | PARTIAL | `src/artifact/mod.rs`, `src/artifact/gguf.rs` | `tests/artifact_lifecycle.rs` `a_complete_set_records_whole_file_evidence_only_when_every_shard_is_digested`, `candidate_labelling_reads_a_bounded_prefix_without_a_digest` and `a_label_no_tensor_matches_is_reported_as_misleading` (a bounded-prefix read or a header label is never completeness evidence) |
+
 ### Requirement: Device-parity gate results use the tri-state vocabulary
 <!-- id: product-accelerator-04 -->
 
@@ -82,6 +94,12 @@ The gate result SHALL be PASS, FAIL or NOT_RUN only; BLOCKED is workflow status 
 #### Scenario: Missing tolerance — parity is not run
 - **WHEN** no approved tolerance exists for a CPU-versus-device comparison
 - **THEN** the parity row is NOT_RUN with `BLOCKED: architect input (see evidence-governance-addenda)` and no tolerance is invented
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-04 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` `test_every_gate_report_matches_the_uniform_contract` (every gate line is OK, FAIL or NOT_RUN with its count); the package's own device rows are NOT_RUN |
 
 ### Requirement: Accelerator data transfer is measured for each cell
 <!-- id: product-accelerator-11 -->
@@ -212,7 +230,7 @@ The engine SHALL expose opt-in profiling counters for device calls and bytes, an
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-20 | PARTIAL | registered follow-up; lands through PT-0032 | NOT_RUN until PT-0032's evidence is reviewed |
+| product-accelerator-20 | PARTIAL | `src/local_chat_api/served.rs`, `src/packed_generate.rs`, `src/qwen35_head.rs` | `tests/served_reference_arm.rs` `the_reference_arm_runs_the_entry_point_it_names`, `the_batched_arm_runs_the_entry_point_it_names` and `one_arm_is_bitwise_stable_across_selections`, plus `tests/prefill_scaling.rs` `the_profile_row_keeps_its_keys_and_is_absent_when_counters_are_off` |
 
 ### Requirement: A second graph runs the all-expert Bienenelfe layout on the device
 <!-- id: product-accelerator-21 -->
@@ -242,7 +260,7 @@ The layout has mixed quantization types in one layer, 384 routed experts with 6 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-21 | PARTIAL | registered follow-up; lands through PT-0033 | NOT_RUN until PT-0033's evidence is reviewed |
+| product-accelerator-21 | PARTIAL | `src/bienenelfe.rs` | `tests/bienenelfe_layout.rs` `the_pinned_layout_is_recognized`, `a_different_layout_is_refused_before_any_tensor_is_read`, `every_layer_tensor_is_pinned_including_the_shared_expert_down`, `routing_follows_the_reference_rule` and `the_sliding_window_keeps_only_its_window` on the CPU oracle; the device leg is NOT_RUN |
 
 ### Requirement: Served inference performance improves on the measured laptop cell
 <!-- id: product-accelerator-22 -->
@@ -307,4 +325,4 @@ Quantized paths SHALL be judged under a declared ENGINE-PARITY class: equal gree
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-23 | PARTIAL | registered follow-up; lands through PT-0049 | NOT_RUN until PT-0049's evidence is reviewed |
+| product-accelerator-23 | PARTIAL | `scripts/wc03-calibration-corpus.py`, `tests/calibration_parity.rs` | `tests/calibration_parity.rs` `the_quantized_path_tracks_the_reference_within_the_engine_parity_class` (the engine-parity class is declared and checked); no quantizing-engine device run exists, so the engine leg is NOT_RUN |

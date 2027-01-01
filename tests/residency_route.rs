@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: product-efficiency-13
+//   product-efficiency-13 - Tier plan enforcement
+
 // spec: product-efficiency-06
 //! Integration tests for PT-0013 route execution: cancellation at segment
 //! boundaries with allocation release, spill and re-read byte accounting,

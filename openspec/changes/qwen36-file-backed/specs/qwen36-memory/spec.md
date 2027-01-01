@@ -20,4 +20,4 @@ The engine SHALL derive encoded sizes from its validated Qwen3.6 index and provi
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-file-backed-01 | PARTIAL | `src/qwen36_block.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-file-backed-01 | PARTIAL | `src/qwen36_block.rs`, `src/qwen36_memory.rs` | `tests/gguf.rs` `real_qwen36_four_block_stack_file_backed_matches_independent_oracle` (the file-backed stack runs over indexed categories) - opt-in real-range case, NOT_RUN in CI |

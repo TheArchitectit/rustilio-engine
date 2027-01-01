@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-08, recover-packed-dense-01
+//   recover-packed-dense-08 - Text, head and ring boundaries fail closed
+//   recover-packed-dense-01 - The head binds only an exact [vocab, hidden] projection
+
 use super::*;
 
 #[test]

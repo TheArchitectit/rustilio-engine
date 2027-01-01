@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-coda-q8-01
+//   inkling2-coda-q8-01 - the first checked q8 coda layer matches the controlled reference
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

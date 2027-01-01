@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-first-pass-completion-01
+//   inkling2-first-pass-completion-01 - the final global visit of the first core pass rolls back eighteen layers
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

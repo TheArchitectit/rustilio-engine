@@ -17,4 +17,4 @@ The loopback-only model server SHALL serve a bounded Anthropic Messages text sub
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-anthropic-local-messages-01 | PARTIAL | `src/local_chat_api/anthropic.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-anthropic-local-messages-01 | PARTIAL | `src/local_chat_api/anthropic.rs` | `tests/local_chat_api.rs` `anthropic_text_json_and_pure_count_use_the_same_typed_input`, `anthropic_rejects_unsupported_input_with_its_error_envelope`, `anthropic_named_sse_is_live_and_never_finishes_after_an_error`, `anthropic_detected_tcp_reset_cannot_complete` and `official_anthropic_sdk_reads_messages_count_and_failures` - opt-in real-range cases, NOT_RUN in CI |

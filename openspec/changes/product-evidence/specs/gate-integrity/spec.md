@@ -22,7 +22,7 @@ A gate record SHALL use a tri-state result and contain a gate id, head, command 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-evidence-10 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-evidence-10 | RECORD | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` `test_every_gate_report_matches_the_uniform_contract` (one PASS, FAIL or NOT_RUN line per gate with the checked count and the subject and standard digests) |
 
 ### Requirement: A NOT_RUN row is blocked or placeholder and never a pass
 <!-- id: product-evidence-05 -->
@@ -37,6 +37,12 @@ Where a required owner role or expiry is not yet supplied, the `NOT_RUN` row SHA
 - **WHEN** a blocked check has no assigned owner role or expiry
 - **THEN** use the architect-input placeholder and leave the gate NOT_RUN
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-05 | PARTIAL | `scripts/run-aiggp-gates.sh`, `scripts/check-gate-coverage.py` | `tests/test_gate_wiring.py` `test_absent_framework_reports_every_gate_with_a_named_reason` and `tests/test_check_gate_coverage.py` `test_a_gate_that_cannot_run_needs_a_blocker_and_an_owner`, `test_the_same_gate_with_a_blocker_and_an_owner_passes` (a gate that cannot run is NOT_RUN with blocker and owner, never a pass) |
+
 ### Requirement: A PASS records the evidence its gate type produces
 <!-- id: product-evidence-06 -->
 
@@ -50,6 +56,12 @@ Where a required owner role or expiry is not yet supplied, the `NOT_RUN` row SHA
 - **WHEN** a reviewer attests that a runtime command passed without captured output
 - **THEN** reject the PASS rather than substitute review for execution
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-06 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` `test_every_gate_report_matches_the_uniform_contract` (every PASS line carries the checked count and the subject and standard digests); the gate-type-specific evidence rule (runtime output versus a review attestation) is review-enforced and no test asserts it |
+
 ### Requirement: A FAIL retains its evidence and a written diagnosis
 <!-- id: product-evidence-07 -->
 
@@ -62,6 +74,12 @@ Where a required owner role or expiry is not yet supplied, the `NOT_RUN` row SHA
 #### Scenario: Runtime failure diagnosed
 - **WHEN** a runtime check returns an error
 - **THEN** preserve the original output and diagnosis even if later work succeeds
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-evidence-07 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` `test_every_gate_report_matches_the_uniform_contract` (a FAIL line keeps its named surfaces and counts beside the failure); a written diagnosis is review-enforced and no test asserts it |
 
 ### Requirement: Gate evidence is reproducible at the handed-off head and never weakened
 <!-- id: product-evidence-11 -->
@@ -137,7 +155,7 @@ No gate result SHALL rest on a test double for a success, parity, throughput, qu
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-evidence-14 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-evidence-14 | RECORD | `tests/claim_double_policy.rs`, `tests/double_scope_policy.rs` | `tests/claim_double_policy.rs` `no_closure_or_evidence_row_rests_a_claim_on_a_double` and `tests/double_scope_policy.rs` `legacy_suites_route_success_through_real_models` |
 
 ### Requirement: The definition of done counts tracked gate inputs only
 <!-- id: product-evidence-15 -->
@@ -156,7 +174,7 @@ The definition of done SHALL count gate inputs held in the tracked tree. A `.dev
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-evidence-15 | RECORD | `openspec/changes/product-evidence/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-evidence-15 | RECORD | `scripts/check-gate-coverage.py`, `scripts/run-aiggp-gates.sh` | `tests/test_check_gate_coverage.py` `test_a_gate_without_an_entry_is_refused`, `test_an_entry_for_a_gate_the_runner_cannot_select_is_refused` and `test_a_repeated_id_is_refused` (the coverage table counts exactly the tracked gate inputs) |
 
 ### Requirement: Live-lane test governance
 <!-- id: product-evidence-16 -->
@@ -178,7 +196,7 @@ A test that can only pass with a held artifact or a device SHALL be a live-lane 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-evidence-16 | PARTIAL | registered follow-up; lands through PT-0029 | NOT_RUN until PT-0029's evidence is reviewed |
+| product-evidence-16 | PARTIAL | `tests/live_lane_policy.rs`, `tests/support/live_lane.rs`, `tests/live-lane.json` | `tests/live_lane_policy.rs` `every_live_test_is_marked_and_has_exactly_one_row`, `default_gates_never_select_an_ignored_test_or_name_a_model`, `the_detector_separates_live_tests_from_fixture_work`, `a_missing_environment_is_refused`, `a_mismatched_artifact_identity_is_refused`, `an_unknown_row_pin_or_cell_is_refused`, `a_row_that_is_not_opt_in_is_refused` and `an_invalid_budget_or_manifest_is_refused` (the live-lane policy landed; every row stays opt-in and HOLD, so no live row is qualified) |
 
 ### Requirement: Repeated-L6 capture runner
 <!-- id: product-evidence-17 -->
@@ -227,7 +245,7 @@ The work order is: commit and push, record NOT_RUN for each pending check, run t
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-evidence-18 | PARTIAL | registered follow-up; lands through PT-0035 | NOT_RUN until PT-0035's evidence is reviewed |
+| product-evidence-18 | PARTIAL | `scripts/check-pushed.py`, `scripts/check-before-run.sh` | `tests/test_check_pushed.py` `test_an_unpushed_commit_is_refused`, `test_a_local_change_is_refused`, `test_an_untracked_file_is_refused`, `test_a_branch_ahead_of_its_remote_is_refused` and `test_a_clean_pushed_checkout_with_an_upstream_passes` |
 
 ### Requirement: Every gate is accounted for and every dependency rule has a stated reason
 <!-- id: product-evidence-19 -->
@@ -250,7 +268,7 @@ The repository SHALL also carry dependency rules that deny copyleft licences, kn
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-evidence-19 | PARTIAL | registered follow-up; lands through PT-0036 | NOT_RUN until PT-0036's evidence is reviewed |
+| product-evidence-19 | PARTIAL | `scripts/check-gate-coverage.py` | `tests/test_check_gate_coverage.py` `test_a_matching_table_passes`, `test_a_gate_that_cannot_run_needs_a_blocker_and_an_owner`, `test_an_entry_missing_a_required_field_is_refused` and `test_the_command_reports_not_run_when_an_input_is_missing` |
 
 ### Requirement: Pinned dependencies with known advisories are upgraded and the rest stay visible
 <!-- id: product-evidence-20 -->
@@ -316,7 +334,7 @@ A partition claim SHALL be a lease, not ownership. A claim with no activity for 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-evidence-22 | PARTIAL | registered follow-up; lands through PT-0041 | NOT_RUN until PT-0041's evidence is reviewed |
+| product-evidence-22 | PARTIAL | `scripts/collaboration.py`, `scripts/collaboration_claim.sh` | `tests/test_collaborative_slices_protocol.py` `test_a_claim_is_stale_after_24_hours`, `test_lead_override_releases_a_fresh_claim_and_records_it` and `test_another_agent_cannot_release_a_fresh_claim` |
 
 ### Requirement: Claim eligibility does not depend on other work
 <!-- id: product-evidence-23 -->
@@ -338,4 +356,4 @@ Claim eligibility SHALL NOT depend on another partition or slice being accepted.
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-evidence-23 | PARTIAL | registered follow-up; lands through PT-0042 | NOT_RUN until PT-0042's evidence is reviewed |
+| product-evidence-23 | PARTIAL | `scripts/collaboration.py`, `scripts/slice_partitions.py` | `tests/test_collaborative_slices_protocol.py` `test_dependent_partitions_are_claimable_in_either_order`, `test_distinct_partitions_claim_concurrently` and `test_unknown_dependency_is_reported_not_a_traceback` |

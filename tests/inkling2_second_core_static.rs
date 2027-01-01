@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-second-core-block-boundary-01
+//   inkling2-second-core-block-boundary-01 - the second static core checks the new boundary bank and rolls back atomically
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

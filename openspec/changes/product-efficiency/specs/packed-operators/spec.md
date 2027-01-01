@@ -19,7 +19,7 @@ The engine SHALL address every packed tensor through an immutable descriptor dec
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-01 | RECORD | `src/artifact/gguf/packed.rs`; `tests/packed_descriptors.rs` | Synthetic single-file evidence: [PT-0009](../../evidence/p41a.md) and [independent review](../../reviews/p41a-packed-descriptors.md). Real-pack execution and laptop results remain NOT_RUN; this row is not independent acceptance or a device qualification. |
+| product-efficiency-01 | RECORD | `src/artifact/gguf/packed.rs`, `tests/packed_descriptors.rs` | `tests/packed_descriptors.rs` `bad_ranges_and_partial_rows_fail_without_reading_payload`, `require_measured_pin_and_recheck_held_file_before_io`, `stable_complete_set_owns_its_layout_across_requests_and_two_loads` and `independent_index_agrees_on_each_physical_range_and_type`; the real-pack and laptop results are NOT_RUN |
 
 ### Requirement: Each packed operator matches its declared quantization
 <!-- id: product-efficiency-02 -->
@@ -38,7 +38,7 @@ An operator SHALL decode only the quant family and block layout its capability d
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-02 | RECORD | `src/artifact/gguf/packed.rs`; `tests/packed_operators.rs` | Synthetic CPU evidence: [PT-0010](../../evidence/p41b.md). Exact independent GGML bits cover three pinned Q6_K rows and mixed F32/Q6_K dispatch; Q4_K is rejected. Real-model, laptop and device execution remain NOT_RUN; this row is not independent acceptance. |
+| product-efficiency-02 | RECORD | `src/artifact/gguf/packed.rs`, `tests/packed_operators.rs` | `tests/packed_operators.rs` `q6k_rows_match_independent_ggml_output_bits_exactly` and `mixed_f32_and_q6k_calls_keep_dispatch_and_caller_storage_independent`; Q4_K rows are refused by design and the real-model run is NOT_RUN |
 
 ### Requirement: Operator scratch is bounded and declared
 <!-- id: product-efficiency-03 -->
@@ -57,4 +57,4 @@ Every packed operator SHALL declare its maximum scratch bytes for a given shape,
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-03 | RECORD | `src/artifact/gguf/packed.rs`; `tests/packed_operators.rs` | Synthetic CPU evidence: [PT-0010](../../evidence/p41b.md). F32/Q6_K declare 0/64-byte scratch; tier, buffer and shape failures occur before weight reads. No allocator profiling, real model, laptop or device result is claimed; this row is not independent acceptance. |
+| product-efficiency-03 | RECORD | `src/artifact/gguf/packed.rs`, `tests/packed_operators.rs` | `tests/packed_operators.rs` `capability_table_is_per_family_and_declares_fixed_scratch` and `unsupported_family_and_every_bad_budget_or_shape_fail_before_weight_reads` |

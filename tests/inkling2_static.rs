@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-static-prelude-01, inkling2-static-prelude-02
+//   inkling2-static-prelude-01 - five true static layers match the independent causal stack
+//   inkling2-static-prelude-02 - every staged position and layer retries atomically
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{Cpu, check_parity, gguf::Index, inkling2::layer_zero::StaticPrelude};

@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-08
+//   recover-packed-dense-08 - Text, head and ring boundaries fail closed
+
 //! Queue item 36 — dense text adapter scaffold: config, tokenizer, head boundary.
 //!
 //! The item gate is "no weights; exact tokenizer/head contract". The tests below

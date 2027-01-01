@@ -24,4 +24,4 @@ The supported packed Qwen3.6 plain-text chat path SHALL feed the runtime's own s
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-chat-continuation-01 | PARTIAL | `src/qwen36_generate.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-chat-continuation-01 | PARTIAL | `src/qwen36_generate.rs`, `src/chat_template.rs` | `tests/gguf.rs` `real_chat_feedback_shared_loop`, `real_chat_feedback_full_logits` and `real_chat_prefix_uses_shared_generation` - opt-in real-range cases, NOT_RUN in CI |

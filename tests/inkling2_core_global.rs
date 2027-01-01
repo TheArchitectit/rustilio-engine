@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-first-core-global-01
+//   inkling2-first-core-global-01 - the first core global visit checks three queries and rolls back twelve layers
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

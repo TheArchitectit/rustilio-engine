@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-04, recover-packed-dense-05
+//   recover-packed-dense-04 - A replay row must match the declared tensor length
+//   recover-packed-dense-05 - IQ and K-quant replay preserves tables and scales
+
 //! Queue item 33a — IQ2_XS scalar decoder against independent GGML values.
 //!
 //! The three blocks below and every expected `f32` bit pattern were produced by

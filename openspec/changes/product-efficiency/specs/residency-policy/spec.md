@@ -25,7 +25,7 @@ The engine SHALL emit an explicit placement plan assigning each tensor or segmen
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-04 | PARTIAL | `src/residency/mod.rs` (`TierPlan`), wired in `src/local_chat_api/qwen35.rs` | The plan is emitted from the header index before allocation and reports GPU bytes, the RAM budget, the SSD backing, the artifact bytes, the window and the declared reject threshold; it is not the per-tensor or per-segment assignment and the threshold is not enforced. Unit tests exist; the evidence record `evidence/p42a-ram-tier.md` lists the NOT_RUN rows and `reviews/pt0011-tier-plan.md` adjudicates them. |
+| product-efficiency-04 | PARTIAL | `src/residency/mod.rs` (`TierPlan`), `src/residency/plan.rs`, `src/residency/reader.rs` | `tests/placement_plan_bytes.rs` `the_pinned_table_implies_the_declared_device_set_without_a_budget`, `a_device_budget_admits_the_widest_tensors_it_holds_and_streams_the_rest`, `the_device_set_is_the_shared_predicate_not_the_tensor_table` and `the_segments_are_the_artifacts_own_bounds_or_the_set_is_refused` (the plan is emitted before allocation with declared bytes) |
 
 ### Requirement: Route locality is traceable to counters
 <!-- id: product-efficiency-05 -->
@@ -44,7 +44,7 @@ The engine SHALL record per route and memory segment the hit and miss counts and
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-05 | PARTIAL | `src/residency/mod.rs` (`CacheStats`), wired in `src/local_chat_api/qwen35.rs` | The server reports process-cumulative hits, misses, hit and miss bytes, physical bytes read and occupancy after each request, with the read-ahead window declared in the plan. Attribution is not per route or per segment; that row stays NOT_RUN in the evidence record. |
+| product-efficiency-05 | PARTIAL | `src/residency/mod.rs` (`CacheStats`), `src/residency/stats.rs`, `src/residency/reader.rs` | `tests/residency_cache.rs` `the_line_reports_every_counter`, `second_pass_reports_hits_and_the_first_reports_misses`, `the_plan_declares_each_tier_before_the_first_read` and `tests/cache_attribution.rs` `the_request_row_reports_the_delta_in_a_stable_key_order` |
 
 ### Requirement: Cancellation and spill are visible and reversible
 <!-- id: product-efficiency-06 -->
@@ -162,7 +162,7 @@ The report SHALL give IO amplification as physical bytes read divided by distinc
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-11 | PARTIAL | `src/residency/gather_types.rs` (`GatherTrace::io_amplification`) | Computes `physical_bytes_read / distinct_useful_bytes` over cold and warm runs, preserving zero/unavailable denominators as `None` (`tests/residency_gather.rs`, `evidence/pt0012-row-gathers.md`); real SSD cell stays NOT_RUN. |
+| product-efficiency-11 | PARTIAL | `src/residency/gather_types.rs` (`GatherTrace::io_amplification`), `src/residency/gather.rs` | `tests/residency_gather.rs` `cold_then_warm_amplification_and_unavailable_ratios` computes physical bytes divided by distinct useful bytes over cold and warm runs and keeps an unavailable denominator as None |
 
 ### Requirement: Expert banks and row tables use separate placement and coalescing policies
 <!-- id: product-efficiency-12 -->
@@ -203,7 +203,7 @@ A tier plan SHALL report device bytes as known or unknown, never as a pinned zer
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-13 | PARTIAL | registered follow-up; lands through PT-0031 | NOT_RUN until PT-0031's evidence is reviewed |
+| product-efficiency-13 | PARTIAL | `src/residency/route.rs`, `src/residency/plan.rs` | `tests/residency_route.rs` `overrun_without_declared_policy_rejects_naming_the_tier`, `post_admission_overrun_spills_and_counts_transfer_bytes`, `overrun_past_spill_ceiling_rejects_with_spill_unavailable`, `spill_tier_equal_to_home_tier_rejects_instead_of_spilling` and `a_device_placement_over_the_declared_set_is_refused_naming_the_tier` |
 
 ### Requirement: RAM and SSD tiers serve the resident path with measured locality
 <!-- id: product-efficiency-14 -->
@@ -229,7 +229,7 @@ The engine SHALL maintain a bounded RAM tier in front of an optional file-backed
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-14 | PARTIAL | registered follow-up; lands through PT-0045 | NOT_RUN until PT-0045's evidence is reviewed |
+| product-efficiency-14 | PARTIAL | `src/residency/cache.rs`, `src/residency/plan.rs`, `src/residency/ssd.rs`, `src/residency/stats.rs` | `tests/tiered_prepare.rs` `preparation_reads_through_the_tiers_and_preserves_logits` and `tests/residency_cache.rs` `an_evicted_range_demotes_to_ssd_and_promotes_with_identical_bytes`, `a_full_ssd_tier_keeps_the_range_resident_and_fails_closed`, `the_spill_file_stays_within_its_ceiling_and_counters_reconcile` |
 
 ### Requirement: Per-tensor placement feeds the RAM and SSD tiers
 <!-- id: product-efficiency-15 -->
@@ -251,7 +251,7 @@ The loader SHALL place each tensor by a declared per-tensor placement set derive
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-15 | PARTIAL | registered follow-up; lands through PT-0046: the loader reads a declared `PlacementSet` filled from a device budget (widest first), streams every other tensor through the tiered source, and the plan restates `gpu_bytes` of the admitted set | NOT_RUN until PT-0046's evidence is reviewed |
+| product-efficiency-15 | PARTIAL | `src/residency/placement.rs`, `src/qwen35_head.rs` | `tests/placement_streaming.rs` `the_smallest_retainable_tensors_stream_with_bit_identical_rows`, `streamed_rows_equal_the_all_device_path_exactly`, `streamed_reads_are_counted_and_the_plan_reports_the_admitted_set` and `tests/placement_streaming_guards.rs` `a_budget_overrun_and_an_unplaced_tensor_are_refused_by_name` |
 
 ### Requirement: Every served model reads through the tiered cache
 <!-- id: product-efficiency-16 -->
@@ -269,7 +269,7 @@ Every served model SHALL read artifact bytes through the shared tiered cache, an
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-16 | PARTIAL | registered follow-up; lands through PT-0047 | NOT_RUN until PT-0047's evidence is reviewed |
+| product-efficiency-16 | PARTIAL | `src/local_chat_api/device.rs`, `src/local_chat_api/qwen36.rs`, `src/minicpm5_graph.rs`, `src/qwen36_generate.rs` | `tests/qwen36_tiered_reads.rs` `every_adapter_source_reads_one_shared_counter_set`, `the_adapter_seam_feeds_the_ssd_tier_and_reports_its_counters`, `the_minicpm5_session_seam_reads_through_the_same_cache` and `tests/device_selection.rs` `a_run_without_a_device_index_reaches_the_artifact_gate` |
 
 ### Requirement: Cache attribution and read-ahead stay measured and bounded
 <!-- id: product-efficiency-17 -->
@@ -287,4 +287,4 @@ Each request SHALL report its own RAM/SSD cache delta, and the read-ahead window
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-efficiency-17 | PARTIAL | registered follow-up; lands through PT-0048 | NOT_RUN until PT-0048's evidence is reviewed |
+| product-efficiency-17 | PARTIAL | `src/residency/cache.rs`, `src/residency/stats.rs`, `src/local_chat_api/served.rs` | `tests/cache_attribution.rs` `the_request_row_reports_the_delta_in_a_stable_key_order`, `repeated_reads_inside_a_window_never_inflate_bytes_read`, `a_read_wider_than_the_window_is_served_uncached_not_widened`; `tests/residency_cache.rs` `the_reported_window_never_exceeds_the_budget`; `tests/served_cache_env.rs` `the_served_cache_reads_the_declared_pair_from_the_process_environment`; `tests/reqid_join.rs` `the_pair_carries_the_delta_and_the_declared_counter_set` |

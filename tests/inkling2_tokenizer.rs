@@ -1,3 +1,9 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-raw-tokenizer-01, inkling2-raw-tokenizer-02, inkling2-raw-tokenizer-03
+//   inkling2-raw-tokenizer-01 - the pinned tokenizer artifact is required before parsing and matches strata
+//   inkling2-raw-tokenizer-02 - explicit raw control tokens parse as tokens
+//   inkling2-raw-tokenizer-03 - valid token bytes round-trip through the checked text decode
+
 #![cfg(feature = "inkling2-tokenizer")]
 
 use rustilio_engine::inkling2_tokenizer::Inkling2Tokenizer;

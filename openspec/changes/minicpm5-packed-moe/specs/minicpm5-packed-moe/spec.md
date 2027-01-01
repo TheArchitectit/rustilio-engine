@@ -34,7 +34,7 @@ The MiniCPM5 adapter SHALL require validated architecture, metadata, tensor kind
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| minicpm5-packed-moe-02 | PASS | `src/minicpm5.rs` | The same real-range test reproduces the reference selection, weights and output (max error 8.23e-7, tolerances 1e-3 atol / 1e-4 rtol) and refuses an unavailable payload; unit tests cover the bias selection, the tie order and the silu form; evidence `evidence/pt0022-real-ranges.md` |
+| minicpm5-packed-moe-02 | PASS | `src/minicpm5.rs` | `tests/minicpm5.rs` `real_minicpm5_descriptors_and_layer_one_packed_moe_match_oracle` and `the_routed_transform_reduces_real_q4k_gate_up_and_q6k_down_spans_when_packed` reproduce the reference selection, weights and output and refuse an unavailable payload; evidence `evidence/pt0022-real-ranges.md`. The real-range test is #[ignore] (needs the pinned pack), so it is NOT_RUN in CI |
 
 ### Requirement: Served MiniCPM5 graph bring-up
 <!-- id: minicpm5-packed-moe-03 -->
@@ -52,7 +52,7 @@ The MiniCPM5 adapter SHALL serve the pinned publisher GGUF as a bound graph whos
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| minicpm5-packed-moe-03 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0024; the identity-gated served graph, its CPU parity and the stock-device reproduction land through that partition |
+| minicpm5-packed-moe-03 | NOT_RUN | `src/minicpm5_graph.rs`, `src/minicpm5_identity.rs`, `src/local_chat_api/minicpm5.rs` | `tests/minicpm5_graph.rs` `real_minicpm5_graph_greedy_is_deterministic_and_matches_reference` and `measured_identity_refuses_a_non_pinned_file`, plus `tests/device_selection.rs` for the served selection; both real-range cases are #[ignore] and the stock-device reproduction is NOT_RUN |
 
 ### Requirement: A MiniCPM5 layer is read at the quantization type its tensors store
 <!-- id: minicpm5-packed-moe-04 -->
@@ -76,7 +76,7 @@ The pinned file stores the two types in blocks across its 28 layers; no single t
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| minicpm5-packed-moe-04 | PARTIAL | registered follow-up; lands through PT-0034 | NOT_RUN until PT-0034's evidence is reviewed |
+| minicpm5-packed-moe-04 | PARTIAL | `src/minicpm5.rs` | `tests/minicpm5.rs` `a_down_projection_binds_at_either_stored_type_and_refuses_any_other` and `the_routed_transform_reduces_real_q4k_gate_up_and_q6k_down_spans_when_packed` |
 
 ### Requirement: A MiniCPM5 served row names the backend it ran and the operators it placed
 <!-- id: minicpm5-packed-moe-05 -->

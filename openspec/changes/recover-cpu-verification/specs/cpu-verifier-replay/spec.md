@@ -21,7 +21,7 @@ The replay path SHALL emit only tokens confirmed by the verifier argmax, SHALL k
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| recover-cpu-verification-01 | RECORD | `openspec/changes/recover-cpu-verification/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| recover-cpu-verification-01 | RECORD | `src/smollm2/speculative.rs` | `tests/smollm2_speculative.rs` `speculative_decoding_is_output_equivalent_to_greedy_and_the_oracle` (longest confirmed prefix kept, the rejected suffix rolled back, the emitted tokens equal greedy, the forced-wrong draft still yields baseline) - #[ignore], needs the pinned checkpoint and the generated oracle, so NOT_RUN in CI |
 
 ### Requirement: Transactional and per-request-isolated state
 <!-- id: recover-cpu-verification-02 -->
@@ -39,7 +39,7 @@ A failed block SHALL publish no partial output, SHALL leave the session failed r
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| recover-cpu-verification-02 | RECORD | `openspec/changes/recover-cpu-verification/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| recover-cpu-verification-02 | RECORD | `src/smollm2/speculative.rs`, `src/smollm2/batch.rs` | `tests/smollm2_speculative.rs` `speculative_decoding_is_output_equivalent_to_greedy_and_the_oracle` (a rejected suffix rolls back before the accepted token is appended) and `tests/smollm2_batching.rs` `batched_decode_matches_sequential_ids_on_the_pinned_checkpoint`, `batched_stop_priority_matches_the_shared_runtime` - #[ignore], needs the pinned checkpoint |
 
 ### Requirement: Independent exactness gates
 <!-- id: recover-cpu-verification-03 -->
@@ -54,7 +54,7 @@ The gate SHALL compare token IDs, decoded text and stop reason with an independe
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| recover-cpu-verification-03 | RECORD | `openspec/changes/recover-cpu-verification/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| recover-cpu-verification-03 | RECORD | `src/smollm2/speculative.rs` | `tests/smollm2_speculative.rs` `speculative_decoding_is_output_equivalent_to_greedy_and_the_oracle` compares ids, decoded text and stop against the independent oracle and covers the forced-wrong, out-of-vocabulary and confirmed-plan controls - #[ignore], needs the pinned checkpoint |
 
 ### Requirement: Coverage is evidenced by an exact named test execution
 <!-- id: recover-cpu-verification-04 -->
@@ -69,7 +69,7 @@ Coverage SHALL be evidenced by an exact named test execution with its case or as
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| recover-cpu-verification-04 | RECORD | `openspec/changes/recover-cpu-verification/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| recover-cpu-verification-04 | RECORD | `scripts/slice_partitions.py` (`evidence_findings`) | `tests/test_slice_ledger.py` `test_accept_refuses_a_selector_absent_from_its_file` and `test_accept_refuses_a_test_absent_from_the_tree` (a presence in the tree is not evidence: the named execution must resolve) |
 
 ### Requirement: Evidence separated from observation
 <!-- id: recover-cpu-verification-05 -->

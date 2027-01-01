@@ -1,3 +1,8 @@
+# completion audit wiring (2027-01-01): requirements this file proves.
+# spec: product-evidence-22, product-evidence-23
+#   product-evidence-22 - a claim is a 24-hour lease and the lead override is recorded
+#   product-evidence-23 - dependent partitions are claimable in either order
+
 """Two-clone tests for partition claims against disposable local Git remotes.
 
 No test touches the live protected ledger. Fixtures include genuine legacy

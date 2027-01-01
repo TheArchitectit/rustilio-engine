@@ -1,3 +1,10 @@
+# completion audit wiring (2027-01-01): requirements this file proves.
+# spec: gate-wire-06, recover-cpu-verification-04, test-evidence-discipline-01, test-evidence-discipline-04
+#   gate-wire-06 - Work branches are dated and closed
+#   recover-cpu-verification-04 - Coverage is evidenced by an exact named test execution
+#   test-evidence-discipline-01 - Accepted behavior names the tests executed at the accepted commit
+#   test-evidence-discipline-04 - GPU-executed evidence is the second mandatory leg
+
 """Two-clone tests for the claim ledger on refs/claims/ledger.
 
 A partition (PT-nnnn) is the only claimable unit. Claim state is a git ref that

@@ -1,3 +1,9 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-text-chat-prompt-01, inkling2-text-chat-prompt-02, inkling2-text-chat-prompt-03
+//   inkling2-text-chat-prompt-01 - named effort and text history render to the pinned bytes and ids
+//   inkling2-text-chat-prompt-02 - the named effort and generation boundary render exactly
+//   inkling2-text-chat-prompt-03 - literal segments stay separate from structural controls
+
 #![cfg(all(feature = "gguf", feature = "inkling2-tokenizer"))]
 
 use rustilio_engine::{

@@ -18,7 +18,7 @@ The shared GGUF reader SHALL accept NVFP4 tag 40 with 64-value 36-byte blocks wh
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-packed-moe-01 | PARTIAL | `src/gguf.rs`, `src/inkling2.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; every task box is checked but no promotion review record exists; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-packed-moe-01 | PARTIAL | `src/gguf.rs`, `src/inkling2.rs` | `tests/inkling2.rs` `real_inkling2_descriptors_and_layer_zero_packed_moe_match_oracle` and `nvfp4_descriptors_require_whole_blocks_and_stay_in_the_object` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 
 
 ### Requirement: Checked Inkling routed expert transform
@@ -37,5 +37,5 @@ The Inkling operator SHALL require validated metadata, tensor shapes, physical k
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-packed-moe-02 | PARTIAL | `src/inkling2.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the routed-expert half is asserted only in the ignored real-range test; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-packed-moe-02 | PARTIAL | `src/inkling2.rs` | `tests/inkling2.rs` `real_inkling2_descriptors_and_layer_zero_packed_moe_match_oracle` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

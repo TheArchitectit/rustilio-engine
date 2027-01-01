@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: product-efficiency-05, product-efficiency-14
+//   product-efficiency-05 - Route locality is traceable to counters
+//   product-efficiency-14 - RAM and SSD tiers serve the resident path with measured locality
+
 // spec: product-efficiency-17
 //! RAM/SSD tier behavior: hits, misses, demotion, promotion and fail-closed.
 use rustilio_engine::residency::{

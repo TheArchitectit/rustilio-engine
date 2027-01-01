@@ -26,4 +26,4 @@ The CPU Qwen3.6 adapter SHALL implement the existing prepared model/session inte
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-greedy-generation-01 | PARTIAL | `src/qwen36_generate.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-greedy-generation-01 | PARTIAL | `src/lib.rs` (`Runtime` greedy loop), `src/qwen36_generate.rs` | `tests/gguf.rs` `real_qwen36_raw_greedy_uses_shared_loop`, `real_qwen36_raw_greedy_stops_at_context` and `real_qwen36_raw_greedy_rolls_back` - opt-in real-range cases, NOT_RUN in CI |

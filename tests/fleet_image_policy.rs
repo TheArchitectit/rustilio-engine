@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: gate-wire-04
+//   gate-wire-04 - the fleet image contracts fail closed on every row
+
 // spec: gate-wire-04
 //! Policy test for `gate-wire-04`: the fleet runner image carries the full
 //! per-run Rust toolchain (no permanent version pin) and the gate toolchain.

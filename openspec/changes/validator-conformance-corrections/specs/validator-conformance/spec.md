@@ -20,4 +20,4 @@ A validator correction SHALL identify each target by package, requirement ID and
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| validator-conformance-corrections-01 | PARTIAL | `scripts/partition-scopes.py` | `openspec validate --all --strict` and independent review of both targets |
+| validator-conformance-corrections-01 | PARTIAL | `scripts/partition-scopes.py` | `tests/test_slices_tracker.py` `test_scope_outputs_reproduce_the_published_files`, `test_missing_input_never_becomes_a_new_digest` and `test_regeneration_refuses_missing_or_renumbered_identities`; `openspec validate --all --strict` and the independent review of both targets are the wider gate and are not run here |

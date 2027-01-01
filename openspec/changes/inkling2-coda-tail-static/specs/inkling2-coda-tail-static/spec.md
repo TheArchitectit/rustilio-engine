@@ -21,5 +21,5 @@ The static tail operator SHALL run physical layers 21 and 22 in order with unsca
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-coda-tail-static-01 | PARTIAL | `src/inkling2/coda_entry.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review and exact isolated/cumulative gates open (task 1.3); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-coda-tail-static-01 | PARTIAL | `src/inkling2/coda_entry.rs` | `tests/inkling2_coda_tail_static.rs` `atomically_runs_the_last_two_static_q8_coda_visits` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

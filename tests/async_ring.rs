@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-08, recover-packed-dense-02
+//   recover-packed-dense-08 - Text, head and ring boundaries fail closed
+//   recover-packed-dense-02 - The async ring bounds occupancy and emits in source order
+
 //! Async-ring ordering, backpressure and slot reuse. Every case is synthetic:
 //! no device, no driver, no file, no thread, no timing claim.
 

@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-coda-tail-static-01
+//   inkling2-coda-tail-static-01 - the last two static q8 coda visits run atomically
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

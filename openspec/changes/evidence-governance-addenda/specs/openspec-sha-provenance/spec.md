@@ -56,7 +56,7 @@ A citation of committed work SHALL use a full 40-hex commit SHA. A moving refere
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| ops-sha-02 | RECORD | `openspec/SHA-PROVENANCE.md` | `tests/citation_policy.rs` (`provenance_manifest_pin_columns_are_full_sha`: every manifest Last-commit and cited-evidence value is a full 40-hex SHA and the summary counts agree; `provenance_and_device_records_cite_no_abbreviated_sha`: every commit-shaped backticked token in the provenance record and the QA device records is a full 40-hex SHA; `no_abbreviated_sha_is_offered_as_a_pin`: an explicit pin predicate across the package/QA markdown and the manifest names a full SHA, with a detector self-test). Does NOT cover: free-form historical references in package prose outside the two named surfaces; a relative link that resolves to HEAD; or resolution of a cited SHA against the commit graph — those stay review-enforced. The 2026-12-24 device record's source revision is now described, not pasted, because its abbreviated object is not present in this checkout |
+| ops-sha-02 | RECORD | `openspec/SHA-PROVENANCE.md`, `tests/citation_policy.rs` | `tests/citation_policy.rs` `provenance_manifest_pin_columns_are_full_sha`, `provenance_and_device_records_cite_no_abbreviated_sha`, `detector_rejects_an_abbreviated_pin_and_accepts_a_full_one` and `no_abbreviated_sha_is_offered_as_a_pin` |
 
 
 ### Requirement: The proof ledger binds requirement to source sha256

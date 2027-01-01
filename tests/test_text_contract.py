@@ -1,3 +1,7 @@
+# completion audit wiring (2027-01-01): requirements this file proves.
+# spec: product-loopback-07
+#   product-loopback-07 - Declared API and client limits
+
 # spec: product-loopback-04, product-loopback-05
 """Pack-scoped text contract and the independent render/token/stop oracle.
 

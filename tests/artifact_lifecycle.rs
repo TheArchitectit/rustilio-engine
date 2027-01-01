@@ -1,4 +1,5 @@
 // spec: product-core-02, product-core-03, product-core-04, product-core-05
+// spec: product-accelerator-03 (a bounded-prefix label is never completeness evidence)
 //! P1.1 artifact lifecycle fixtures and evidence.
 
 #![cfg(unix)]

@@ -1,3 +1,26 @@
+# completion audit wiring (2027-01-01): requirements this file proves.
+# spec: alpha-release-discipline-06, alpha-release-discipline-07, alpha-release-discipline-08, alpha-release-discipline-09, alpha-release-discipline-10, alpha-release-discipline-11, alpha-release-discipline-12, alpha-release-discipline-13, alpha-release-discipline-14, alpha-release-discipline-15, alpha-release-discipline-16, alpha-release-discipline-17, alpha-release-discipline-18, alpha-release-discipline-19, alpha-release-discipline-20, alpha-release-discipline-02, alpha-release-discipline-22, alpha-release-discipline-23, alpha-release-discipline-24, alpha-release-discipline-25
+#   alpha-release-discipline-06 - dirty tree, shallow clone and missing base are refused
+#   alpha-release-discipline-07 - candidate mode reports without writing release state
+#   alpha-release-discipline-08 - only nonempty first-parent changes are counted, merges once
+#   alpha-release-discipline-09 - an empty window is not a release
+#   alpha-release-discipline-10 - the cadence limit fails closed at the threshold
+#   alpha-release-discipline-11 - every window is evaluated and there is no CLI override
+#   alpha-release-discipline-12 - a closed over-limit window is recorded, never rewritten
+#   alpha-release-discipline-13 - contiguous first-parent tags, merge-brought tags in order
+#   alpha-release-discipline-14 - the tag set comes from git, gaps and off-line tags are refused
+#   alpha-release-discipline-15 - an alpha label never moves the crate version
+#   alpha-release-discipline-16 - the HEAD release block matches the latest tag
+#   alpha-release-discipline-17 - each release carries its own summary on its tagged commit
+#   alpha-release-discipline-18 - placeholder, cosmetic and recycled summaries are refused
+#   alpha-release-discipline-19 - no release heading before the first tag
+#   alpha-release-discipline-20 - candidate mode validates the committed HEAD and writes nothing
+#   alpha-release-discipline-02 - the release gate runs the prevention test and blocks on failure
+#   alpha-release-discipline-22 - the moved lane draft stays inert
+#   alpha-release-discipline-23 - the gate refuses a cross-repo script and adds no release
+#   alpha-release-discipline-24 - no tag, release or write and no external enforcement claim
+#   alpha-release-discipline-25 - README release history is latest-only at every cut
+
 #!/usr/bin/env python3
 """Black-box tests for scripts/check-release.py on temporary Git repositories."""
 

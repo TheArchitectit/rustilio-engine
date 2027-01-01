@@ -19,5 +19,5 @@ The bounded CPU proof SHALL execute physical layer 17 with separate four-entry Q
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-first-pass-completion-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; fresh provider evidence and the full local suite/archive import stay open (tasks 3-4); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-first-pass-completion-01 | PARTIAL | `src/inkling2/layer_zero.rs` | `tests/inkling2_final_core_global.rs` `actual_final_first_pass_global_visit_checks_four_entry_queries_and_rolls_back_eighteen_layers` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

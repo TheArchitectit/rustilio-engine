@@ -31,6 +31,12 @@ No behavior SHALL be claimed, accepted or released without named tests executed 
 - **WHEN** a record names `path::selector` whose selector text is not in that file at the accepted commit
 - **THEN** the acceptance is refused rather than treating the file name alone as evidence
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| test-evidence-discipline-01 | PARTIAL | `scripts/slice_partitions.py` (`evidence_findings`, accept rows) | `tests/test_slice_ledger.py` `test_accept_takes_a_record_that_names_both_legs`, `test_accept_without_named_tests_is_refused` and `test_accept_refuses_a_test_absent_from_the_tree` |
+
 ### Requirement: Behavior that was not executed stays unclaimed and tracked
 <!-- id: test-evidence-discipline-02 -->
 
@@ -47,6 +53,12 @@ Behavior that was not executed SHALL be unclaimable and SHALL be recorded as an 
 #### Scenario: a resolved row states what was measured
 - **WHEN** an owner closes a finding
 - **THEN** the row names the executed test, the leg it ran on and the revision that closed it, and no earlier row is edited
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| test-evidence-discipline-02 | PARTIAL | `scripts/slice_partitions.py` (`evidence_findings`), `scripts/slice_ledger.py` | `tests/test_slice_ledger.py` `test_accept_without_named_tests_is_refused` and `test_no_registry_is_not_run` prove the refusal and the NOT_RUN path; the `[measured]`/`[unverified]` label rule itself is review-time and no test asserts it |
 
 ### Requirement: The rule authorizes supervised GPU tests and nothing more
 <!-- id: test-evidence-discipline-03 -->
@@ -82,6 +94,12 @@ An acceptance SHALL name GPU-executed tests at the same commit, run on a GPU on 
 - **WHEN** the tracked GPU test procedure runs the battery on the platform with this change applied
 - **THEN** its result at that commit is the leg, and no device state is changed to obtain it
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| test-evidence-discipline-04 | PARTIAL | `scripts/slice_partitions.py` (`evidence_findings`) | `tests/test_slice_ledger.py` `test_accept_without_gpu_tests_is_refused`, `test_accept_refuses_a_cpu_test_file_as_the_gpu_leg`, `test_accept_takes_a_gpu_result_for_an_ancestor_commit`, `test_accept_refuses_a_gpu_result_for_a_non_ancestor_commit` and `test_accept_refuses_a_dynamic_fixture_row_the_runner_lists_nowhere` |
+
 ### Requirement: Acceptance fails closed on the named tests
 <!-- id: test-evidence-discipline-05 -->
 
@@ -109,3 +127,9 @@ The partition gate SHALL refuse a new acceptance whose record misses a leg or na
 
 Rows in this change's [traceability](../traceability.md) carry the state, the
 implementation path and the named executed test for each requirement.
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| test-evidence-discipline-05 | PARTIAL | `scripts/slice_partitions.py` (`evidence_findings`) | `tests/test_slice_ledger.py` `test_accept_refuses_a_selector_absent_from_its_file`, `test_accept_refuses_a_gpu_row_the_runner_does_not_emit`, `test_accept_refuses_a_bare_substring_as_a_gpu_row` and `test_there_is_no_bypass_switch` |
