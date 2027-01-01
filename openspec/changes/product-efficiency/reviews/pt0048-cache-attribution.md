@@ -3,7 +3,7 @@
 Reviewed SHA: `41f9480c8c2e54fb2dcdb1d1fd1f1cc95d015566` ("Report one request's
 cache delta and bound the read-ahead fill"), diff base `2fa2f2f6efa382ed448f27ffe9a5024a5aae7898`
 ("Register the cache partitions"). Branch `work/2026-12-31-pt-0048-22dbf09a5787`,
-worktree `/mnt/data/[user-01]/tmp/opencode/wt-pt0048`. Reviewer: independent; the
+worktree `wt-pt0048` in the session scratch root. Reviewer: independent; the
 reviewer did not write this work and changed no file.
 
 **Verdict: PASS.** No blocking defect. The requirement's two scenarios are met
