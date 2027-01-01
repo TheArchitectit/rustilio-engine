@@ -275,6 +275,20 @@ def registry_history_errors(root, base: str) -> list[str]:
         return ["repository is shallow: registry history is incomplete"]
     if _git(root, "cat-file", "-e", f"{base}^{{commit}}").returncode != 0:
         return [f"base {base[:9]} is absent: registry history cannot be audited"]
+    # History-reconciliation provision (2027-01-01): an ordered history rewrite
+    # moves the recorded base off the integration line. The base then resolves
+    # through the recorded successor map (openspec/slices/scrub-map-*.json) -
+    # the same provision the fix_commit rows use - and the successor must itself
+    # be an ancestor of HEAD. A displaced base with no recorded successor is an
+    # honest failure, never a walk over discontinuous blobs.
+    if _git(root, "merge-base", "--is-ancestor", base, "HEAD").returncode != 0:
+        successor = _scrub_successor(root, base)
+        if successor and SHA_RE.match(successor) and \
+                _git(root, "merge-base", "--is-ancestor", successor, "HEAD").returncode == 0:
+            base = successor
+        else:
+            return [f"base {base[:9]} is not an ancestor of HEAD and no "
+                    "recorded successor resolves it"]
     rev = _git(root, "rev-list", "--first-parent", "--reverse", f"{base}..HEAD")
     if rev.returncode != 0:
         return ["git rev-list failed: registry history cannot be audited"]
