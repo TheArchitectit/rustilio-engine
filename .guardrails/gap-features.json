@@ -31,7 +31,7 @@
    "id": "ev-env-04",
    "implementation": {
     "path": "openspec/changes/product-evidence/gate-contract.md",
-    "sha256": "435e5ccb844bb0b4e6b2c514e18bf845eb8759c146a01f1aade6be1f576c591e"
+    "sha256": "2225ebc1b84fc5ecf30e75c7affd526be77283cf9c0fceb158f6493a5bedf1a6"
    },
    "note": "gap closed 2027-01-01: the gate result contract's environment row is the deliverable that names host class and authorization reference as accepted-evidence content."
   },
@@ -39,7 +39,7 @@
    "id": "ev-env-05",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
+    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only vocabulary rule ('One evidence class per claim'; classes measured/inspected/inferred/unverified, NOT_RUN is a gate disposition not a class, specs/evidence-envelope/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
@@ -47,7 +47,7 @@
    "id": "gpu-cell-01",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
+    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only definition ('Two qualification cells are defined': Pascal GP102 research-control G2 and the 16 GiB Ada product cell, specs/gpu-cell-separation/spec.md; architect ruling D-REV-3 in design.md). The cell definition is recorded; no coded implementation exists to hash. Actual qualification runs in either cell are hardware-blocked (no approved device execution)."
   },
@@ -55,7 +55,7 @@
    "id": "gpu-cell-02",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
+    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only governance rule ('Cells are never cross-credited', specs/gpu-cell-separation/spec.md; D-REV-3). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
@@ -63,7 +63,7 @@
    "id": "gpu-cell-03",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
+    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only governance rule ('Every hardware claim names its cell', specs/gpu-cell-separation/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
@@ -71,7 +71,7 @@
    "id": "gpu-cell-04",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
+    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only governance rule ('A cell with no run does not inherit status', specs/gpu-cell-separation/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
@@ -79,7 +79,7 @@
    "id": "p5-nv-01",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
+    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: hardware-blocked ('Every P5 qualification requires a current same-cell nvdriver PASS', specs/p5-nvdriver-gate/spec.md; architect ruling D-REV-4 in design.md). No device execution is approved (no pre-provisioned gpu-nvdriver host, alternate-driver contract and hardware approval outstanding), so a current same-cell nvdriver PASS does not exist; the row is NOT_RUN until an approved device run produces and verifies it."
   },
@@ -87,23 +87,23 @@
    "id": "p5-nv-02",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
+    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only procedure rule ('Stock controls are never replaced or waived': P5.1a fixture and P5.1b calibration controls stay mandatory, specs/p5-nvdriver-gate/spec.md; D-REV-4). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },
   {
    "id": "p5-nv-03",
    "implementation": {
-    "path": "docs/GPU-PLAN.md",
-    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
+    "path": "openspec/changes/product-evidence/gate-contract.md",
+    "sha256": "2225ebc1b84fc5ecf30e75c7affd526be77283cf9c0fceb158f6493a5bedf1a6"
    },
-   "note": "gap closed 2027-01-01: the P5 plan carries the tri-state gate-value rule and its BLOCKED-to-NOT_RUN mapping with named owner and expiry."
+   "note": "gap closed 2027-01-01, re-bound after the independent audit refusal: the gate result contract Sec. 1 states the rule the requirement names - the exact tri-state result domain (which excludes BEHAVIOR-PENDING and every other value), the BLOCKED-to-NOT_RUN mapping with named blocker, owner_role and expiry, the no-fourth-state clause and the no-partial-credit rollup. The earlier binding named docs/GPU-PLAN.md, which registers the rule without stating it and whose blocker paragraph explicitly asserts no owner or expiry; that binding and its note were refused and are corrected here."
   },
   {
    "id": "p5-nv-04",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
+    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: hardware/approval-blocked ('Execution stays on HOLD until separately approved', specs/p5-nvdriver-gate/spec.md; D-REV-4). No P5 device execution is approved, so every affected row is NOT_RUN until the alternate-driver contract and the hardware are separately approved; a required owner/expiry that is absent stays 'BLOCKED: architect input (see evidence-governance-addenda)' and is not invented."
   },
@@ -111,7 +111,7 @@
    "id": "p5-nv-05",
    "implementation": {
     "path": "docs/GPU-PLAN.md",
-    "sha256": "20dd613c087eaca1b2532c168219e3ae3659b96262a176a1965192487fae933b"
+    "sha256": "f2101890ca0703dc8f6766c0de7d7172edd078b0348cd4c84eea75aac9b3e825"
    },
    "note": "gap closed 2026-12-27 as a document-side binding: the implementing document docs/GPU-PLAN.md states this rule and names the requirement id (F8); the citation is not circular (F3). Recorded 2026-12-25 as an explicit absence: evidence-governance-addenda: docs-only procedure rule ('Failure of the nvdriver arm stops the P5 row'; no stock-only pass, no partial credit, specs/p5-nvdriver-gate/spec.md). The rule is recorded in the spec and design.md; no coded implementation exists to hash."
   },

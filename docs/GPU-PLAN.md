@@ -24,8 +24,7 @@ no claim about a loaded module.
 
 Evidence-class labels in this plan are exactly four — measured, inspected,
 inferred and unverified. `NOT_RUN` is a gate disposition, never an evidence class
-(O-REV-4, owner ruling 2026-12-25); the tri-state gate-value rule and its
-BLOCKED-to-`NOT_RUN` mapping are `p5-nv-03`. Tracked text here is sanitized: host
+(O-REV-4, owner ruling 2026-12-25). Tracked text here is sanitized: host
 identity, addresses, machine topology, serials and absolute paths stay in the
 external infra-info checkout or a gitignored local `infra-info/` drop, never in
 this tree (D-REV-1, 2026-12-25).

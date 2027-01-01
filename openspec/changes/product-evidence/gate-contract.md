@@ -17,7 +17,8 @@ classification case; no gate execution is claimed here.
 ## 1. Tri-state gate record schema
 
 Every gate record MUST use the exact tri-state result domain
-`{PASS, FAIL, NOT_RUN}`.
+`{PASS, FAIL, NOT_RUN}` (the gate-value rule is `p5-nv-03`; the exact domain
+excludes `BEHAVIOR-PENDING` and every other value).
 
 - **`BLOCKED` is not a gate value:** `BLOCKED` is a workflow status only. A
   gate whose workflow status is blocked MUST be recorded with

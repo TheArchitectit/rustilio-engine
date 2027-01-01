@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2027-01-01T15:48:12Z",
+ "generated": "2027-01-01T15:55:58Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -33,7 +33,15 @@
    },
    "product-accelerator-04": {
     "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/test_gate_wiring.py",
+      "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132",
+      "lines": [
+       112
+      ]
+     }
+    ]
    },
    "product-accelerator-09": {
     "spec": "openspec/changes/product-accelerator/specs/accelerated-inference/spec.md",
@@ -191,7 +199,7 @@
      },
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "b20ee5ff70db822914c406f04bad300342692c1277d95d0f921cea984fdd3f1c",
+      "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132",
       "lines": [
        2,
        12,
@@ -220,7 +228,7 @@
      },
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "b20ee5ff70db822914c406f04bad300342692c1277d95d0f921cea984fdd3f1c",
+      "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132",
       "lines": [
        2,
        12,
@@ -248,7 +256,7 @@
      },
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "b20ee5ff70db822914c406f04bad300342692c1277d95d0f921cea984fdd3f1c",
+      "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132",
       "lines": [
        2,
        12,
@@ -294,7 +302,7 @@
      },
      {
       "path": "tests/test_slice_ledger.py",
-      "sha256": "7ffd4938c6ff3adb4efb571ba05dc6b0569f6b024df902e57bde9f6074a09cb5",
+      "sha256": "ac1607aff3a1151263b22736118cd0ff10c81e76db8e2ad1c514b274f67eaca5",
       "lines": [
        2
       ]
@@ -397,7 +405,7 @@
      },
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "b20ee5ff70db822914c406f04bad300342692c1277d95d0f921cea984fdd3f1c",
+      "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132",
       "lines": [
        2,
        191
@@ -1054,7 +1062,7 @@
     "sources": [
      {
       "path": "tests/test_slice_ledger.py",
-      "sha256": "7ffd4938c6ff3adb4efb571ba05dc6b0569f6b024df902e57bde9f6074a09cb5",
+      "sha256": "ac1607aff3a1151263b22736118cd0ff10c81e76db8e2ad1c514b274f67eaca5",
       "lines": [
        2
       ]
@@ -2109,7 +2117,7 @@
      },
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "b20ee5ff70db822914c406f04bad300342692c1277d95d0f921cea984fdd3f1c",
+      "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132",
       "lines": [
        2
       ]
@@ -2121,7 +2129,7 @@
     "sources": [
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "b20ee5ff70db822914c406f04bad300342692c1277d95d0f921cea984fdd3f1c",
+      "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132",
       "lines": [
        2
       ]
@@ -2133,7 +2141,7 @@
     "sources": [
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "b20ee5ff70db822914c406f04bad300342692c1277d95d0f921cea984fdd3f1c",
+      "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132",
       "lines": [
        2
       ]
@@ -2145,7 +2153,7 @@
     "sources": [
      {
       "path": "tests/test_gate_wiring.py",
-      "sha256": "b20ee5ff70db822914c406f04bad300342692c1277d95d0f921cea984fdd3f1c",
+      "sha256": "84723370859615d1f56ba307ccfb7355cbeffffd56e13860bb4ac3e980417132",
       "lines": [
        2
       ]
@@ -2176,7 +2184,7 @@
      },
      {
       "path": "tests/double_scope_policy.rs",
-      "sha256": "9c07bab8ebeb1e94e56beb4fdf14ec3b5fde4fb8728f5fc49d6415dc5748389b",
+      "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e",
       "lines": [
        2
       ]
@@ -5245,7 +5253,7 @@
     "sources": [
      {
       "path": "tests/double_scope_policy.rs",
-      "sha256": "9c07bab8ebeb1e94e56beb4fdf14ec3b5fde4fb8728f5fc49d6415dc5748389b",
+      "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e",
       "lines": [
        2,
        8,
@@ -5260,7 +5268,7 @@
     "sources": [
      {
       "path": "tests/double_scope_policy.rs",
-      "sha256": "9c07bab8ebeb1e94e56beb4fdf14ec3b5fde4fb8728f5fc49d6415dc5748389b",
+      "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e",
       "lines": [
        2,
        8,
@@ -5275,7 +5283,7 @@
     "sources": [
      {
       "path": "tests/double_scope_policy.rs",
-      "sha256": "9c07bab8ebeb1e94e56beb4fdf14ec3b5fde4fb8728f5fc49d6415dc5748389b",
+      "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e",
       "lines": [
        2,
        8,
@@ -5299,7 +5307,15 @@
    },
    "td-05": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/test-double-scope/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/double_scope_policy.rs",
+      "sha256": "2a011a28b97ceff019e929069b649b34d6c1a54d1af098b6f92499c69bde871e",
+      "lines": [
+       210
+      ]
+     }
+    ]
    }
   },
   "test-evidence": {
@@ -5315,7 +5331,7 @@
      },
      {
       "path": "tests/test_slice_ledger.py",
-      "sha256": "7ffd4938c6ff3adb4efb571ba05dc6b0569f6b024df902e57bde9f6074a09cb5",
+      "sha256": "ac1607aff3a1151263b22736118cd0ff10c81e76db8e2ad1c514b274f67eaca5",
       "lines": [
        2
       ]
@@ -5324,7 +5340,15 @@
    },
    "test-evidence-discipline-02": {
     "spec": "openspec/changes/test-evidence-discipline/specs/test-evidence/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/test_slice_ledger.py",
+      "sha256": "ac1607aff3a1151263b22736118cd0ff10c81e76db8e2ad1c514b274f67eaca5",
+      "lines": [
+       245
+      ]
+     }
+    ]
    },
    "test-evidence-discipline-03": {
     "spec": "openspec/changes/test-evidence-discipline/specs/test-evidence/spec.md",
@@ -5342,7 +5366,7 @@
      },
      {
       "path": "tests/test_slice_ledger.py",
-      "sha256": "7ffd4938c6ff3adb4efb571ba05dc6b0569f6b024df902e57bde9f6074a09cb5",
+      "sha256": "ac1607aff3a1151263b22736118cd0ff10c81e76db8e2ad1c514b274f67eaca5",
       "lines": [
        2
       ]
@@ -5450,7 +5474,7 @@
  },
  "summary": {
   "total": 294,
-  "proven": 222,
-  "unproven": 72
+  "proven": 225,
+  "unproven": 69
  }
 }
