@@ -247,6 +247,27 @@ changed.
    fix was needed and none was made; the false red is not carried into this
    record.
 
+## Gates at this tip
+
+Run from a full clone of the canonical remote at `b72460b12c36db264eeaaed77cc3eaf6ed14df06`
+(so the tag set is the published one), one wrapped rebuild each, a dedicated
+nvdriver clone and a fresh target and temp directory [measured]:
+
+- `scripts/check-release.py` at `b72460b`: `PASS count=4 limit=5 remaining=1
+  latest=v0.1.0-alpha.81`. The commit that adds this record is the fifth change
+  in the window, so the gate at the branch tip requires the release to be cut
+  now, without rewriting history: the landing commit is the `v0.1.0-alpha.82`
+  record and tag, and this branch does not cut it.
+- `bash scripts/check-local.sh` (wrapped): **rc=1**, and the only red rows are
+  the suite's seven documented baseline rows (`semantic-scan`, `secret-scan`,
+  `charset`, `manifest-join`, `proof-gate`, `spec-index`, `completion-audit`);
+  the release gate, formatting, 224 test results, Clippy, release build and the
+  three integer fixtures all pass.
+- `bash scripts/run-aiggp-gates.sh` (wrapped, `DEVGATE_ROOT` inside the
+  checkout): **rc=1**, `totals: 23 OK, 7 FAIL, 2 NOT_RUN` — the same documented
+  baseline for the same seven red gates and two `NOT_RUN` rows. Measured, not
+  green.
+
 ## What this record does and does not establish
 
 Establishes: the fixture battery passes on both cells at the recorded revisions;
