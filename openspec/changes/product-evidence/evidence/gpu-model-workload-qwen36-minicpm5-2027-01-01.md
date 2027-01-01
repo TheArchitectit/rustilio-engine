@@ -296,7 +296,7 @@ above are the only device-side work and they executed nothing.
   remains true of the tip until a run reports, and the rows added by the second
   record and by this correction are unexecuted, not green.
 - **Lane state at `1ac0beed` — `NOT_RUN`.** The correction was dispatched twice
-  (`53101089300`, `53101526531`), and both `rustilio-ci-2` and `rustilio-ci-3`
+  (`53101089300`, `53101526531`), and both `[lane-2]` and `[lane-3]`
   report `offline` on every check, so each run sat `queued` with no runner
   assigned and was then `cancelled` by the next dispatch for the same ref
   (concurrency); a third dispatch at this SHA came from another session

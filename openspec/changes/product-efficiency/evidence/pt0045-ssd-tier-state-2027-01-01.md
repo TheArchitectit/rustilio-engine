@@ -184,7 +184,7 @@ on this branch claims to have closed.
 
 ### 6.1 The CPU gate did not run, and this branch is therefore unverified
 
-`gh api .../actions/runners` reports both `rustilio-ci-2` and `rustilio-ci-3`
+`gh api .../actions/runners` reports both `[lane-2]` and `[lane-3]`
 `offline` for the whole of this window, so the `gates.yml` run for this branch's
 tip stayed queued and never executed. Bring a runner back, re-run
 `gh workflow run gates.yml --ref work/2027-01-01-ssd-tier-models` and replace this
