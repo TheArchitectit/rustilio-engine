@@ -154,7 +154,7 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
         .expect("cell ordinal");
     let oracle: Oracle =
         serde_json::from_reader(File::open(dir.join("oracle.json")).unwrap()).unwrap();
-    let index = Index::inspect(&pack).unwrap();
+    let index = Index::inspect(pack).unwrap();
     assert_eq!(index.architecture(), Some("minicpm5_moe"));
     assert_eq!(index.data_offset, oracle.data_offset);
     for (name, (shape, kind, offset, nbytes)) in &oracle.tensors {
@@ -186,7 +186,7 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
     );
     assert!(operators.contains("routing=host"), "{operators}");
     let mut file = Covered {
-        file: File::open(&pack).unwrap(),
+        file: File::open(pack).unwrap(),
         ranges: oracle.ranges.clone(),
     };
     assert_eq!(oracle.cases.len(), CASES.len());
@@ -234,9 +234,9 @@ fn real_minicpm5_layer_cases_match_the_oracle_on_the_cpu_control() {
     let dir = pack.parent().expect("the pack has a directory");
     let oracle: Oracle =
         serde_json::from_reader(File::open(dir.join("oracle.json")).unwrap()).unwrap();
-    let index = Index::inspect(&pack).unwrap();
+    let index = Index::inspect(pack).unwrap();
     let mut file = Covered {
-        file: File::open(&pack).unwrap(),
+        file: File::open(pack).unwrap(),
         ranges: oracle.ranges.clone(),
     };
     // The control prints its own row, so a reader can see the two runs differ in
