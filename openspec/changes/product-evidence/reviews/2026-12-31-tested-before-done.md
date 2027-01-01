@@ -460,6 +460,18 @@ an absent row is refused. That code is not at the reviewed commit, so the verdic
 below stays pinned to the commit; when it lands with its own tests it resolves R1.
 R2 is unchanged in the working copy, so the default suite is still red there.
 
+## Tree movement after this measurement
+
+The working copy moved again while this pass was written: an uncommitted
+`family_list` now parses the `for <var> in …` list the family's `$var` names and
+requires the leaf to be in it, refusing when the list is unparseable. Measured as
+it stands: `fixtures.cuda.bigram` and `fixtures.cuda.residual` accept,
+`fixtures.cuda.PASS`, `fixtures.cuda.the` and `fixtures.cuda.qwen36` refuse, and a
+runner whose list cannot be parsed refuses rather than falling back to a word
+match. That closes R4, but it is not at the reviewed commit, so the verdict stays
+pinned to the commit; when it lands with its own refusal test the last open path
+closes.
+
 ## What turns this to PASS
 
 Anchor the row selector to a row the runner emits and pin it with its negative
@@ -585,3 +597,99 @@ sources, and the previous pass measured all four green at the parent commit.
 
 Bind the recorded-result form to an ancestor SHA with a positive test (R3). The
 runner form, the boundary, the findings and the reconciliation are in order.
+
+---
+
+# Fourth pass
+
+- **Tip reviewed:** `ec620df4620ca15cfea8f9920ff71ac726590e28` (one commit on
+  `5b41032975d300049e0c28be687b1913fb1a192b`), clean working tree.
+- **Verdict: FAIL still**, on one narrow accepting path inside the new dynamic
+  row family (R4). R3 is closed and livable, and every gate I measured is green.
+- Reviewer: independent. Worktree read only; the only write is this section, left
+  uncommitted. No tag, ledger or box touched.
+
+## R3 confirmed closed, and livable in both directions
+
+Measured at this tip in a throwaway repository with the real runner copied in,
+calling `evidence_error` exactly as `accept` does:
+
+```text
+ancestor full sha + "battery"      ACCEPTED
+ancestor + a later accept commit   ACCEPTED
+ancestor, no "battery" word        refused: … reports no battery result
+no full sha (short sha only)       refused: … carries no full commit SHA
+40-hex that is not a commit        refused: … is not a commit in this repository
+one ancestor + one non-ancestor    refused: … is not an ancestor of the accepted commit
+```
+
+Every cited SHA is checked, not just the first, and the positive case that could
+not exist before now exists as a test:
+`test_accept_takes_a_gpu_result_for_an_ancestor_commit`. The ancestor mutation
+control is genuine — I reverted the `merge-base --is-ancestor` line in a copy
+myself and a non-ancestor result was then accepted. Requirement 04's paragraph and
+both of its result scenarios, `CONTRIBUTING.md`, `design.md` and F4 all state the
+ancestor rule, and each matches the code: full 40-hex, the battery named, every
+SHA real and an ancestor of or equal to the accepted commit.
+
+## R4 — BLOCKING — the dynamic family accepts a leaf that is not a row the runner emits
+
+`row_emitted` gained a family rule: when the runner emits `<family>.$<var>`, any
+selector `<family>.<leaf>` resolves if `leaf` appears as a whole word *anywhere*
+in the runner's text. That is not the runner's list. Measured on the real
+`scripts/run-gpu-tests.sh` at this tip:
+
+```text
+fixtures.cuda.bigram   ACCEPTED   (real: the loop runs bigram residual contextual)
+fixtures.cuda.PASS     ACCEPTED   (not a fixture; the word occurs in the script)
+fixtures.cuda.the      ACCEPTED   (not a fixture; the word occurs in the script)
+fixtures.cuda.qwen36   refused    (not in this runner)
+```
+
+The real family loop is `for fixture in bigram residual contextual`. The
+implementation never reads that list: `PASS`, `the`, `bash`, `fail`, `row`,
+`gpu-0`, `cargo` and `revision` all resolve because they are words in the script
+somewhere. So a record can name `fixtures.cuda.PASS` as its GPU row — a row the
+battery never emits — and the partition is accepted with the GPU leg satisfied.
+That is the one path this pass asked about, and it is open. The fix is small:
+constrain the leaf to the list the family's `$var` iterates (harvest the
+`for <var> in …` / array literal the family names), and add
+`test_accept_refuses_a_dynamic_family_leaf_the_loop_does_not_list` with
+`fixtures.cuda.PASS`. The single mutation control covers the ancestor rule and
+the row anchoring but not this family rule; the family rule needs its own.
+
+## The residual I am not failing on, named for the record
+
+The result form asks the named `.md`/`.json`/`.txt` to contain the word
+"battery" and full ancestor SHAs, and nothing more. Any tracked note that does
+would serve — this review note itself contains both, so a partition accepted at
+this tip could cite it as its GPU result. That is the attestation limit the rule
+accepts by design (the pass states the word is meant to be satisfiable); it is
+worth one sentence in the design so nobody reads it as proof of a run. A stricter
+form would restrict the record path to an evidence directory, but I am not
+treating it as a defect against the stated contract.
+
+## Gates at this tip
+
+| Gate | Line | Result |
+| --- | --- | --- |
+| `cargo test --locked` (exit read) | `EXIT=0`, 111 targets ok, 0 FAILED | PASS |
+| `python3 -B tests/test_slice_ledger.py` | `Ran 33 tests … OK` | PASS |
+| `openspec validate --all --strict` | `Totals: 65 passed, 0 failed (65 items)` | PASS |
+| `gen-checksums.py verify --repo .` | `gen-checksums: VERIFY OK — 125 checksums match` | PASS |
+| ancestor mutation control, re-run by me | non-ancestor accepted | control real |
+| AIGGP suite, `DEVGATE_ROOT="$PWD/.devgate" bash scripts/run-aiggp-gates.sh` | `EXIT=1`, `totals: 23 OK, 7 FAIL, 2 NOT_RUN` | red on the documented baseline, not green |
+
+The battery's seven red rows are the documented set at the same totals the QA
+note records: completion-audit, semantic-scan, secret-scan, charset,
+manifest-join, proof-gate and spec-index, with topology-hygiene and spec-state
+NOT_RUN. The lane reports that rc and those totals rather than a pass, which is
+the right reading of a suite that returns 1 while any FAIL row stands. The
+proof-gate and audit row counts move with the tree, as they always do; nothing in
+this commit adds a new red gate name.
+
+## What turns this to PASS
+
+Constrain the dynamic leaf to the list its `$var` iterates and pin it with a
+refusal test (R4). R3, the runner anchoring, the boundary, the findings and the
+gates are in order.

@@ -110,6 +110,9 @@ class LedgerTest(unittest.TestCase):
             "for fixture in bigram residual contextual; do\n"
             "  row \"fixtures.cuda.$fixture\" fixtures PASS \"matches the CPU oracle\"\n"
             "done\n")
+        (t / "a/scripts/run-gpu-workload.sh").write_text(
+            "#!/usr/bin/env bash\nrow() { printf '%s\\n' \"$1|$2\"; }\n"
+            "row \"cells.$cell\" cells PASS \"a workload cell ran\"\n")
         sh(self.a, "git", "add", ".")
         sh(self.a, "git", "commit", "-qm", "registry")
         sh(self.a, "git", "push", "-q", "origin", "main")
@@ -386,6 +389,54 @@ class LedgerTest(unittest.TestCase):
         self.ok(self.accepted(note))
         state = json.loads(self.part(self.a, "status", "PT-0001", "--json").stdout)
         self.assertEqual(state["state"], "accepted")
+
+    def test_accept_refuses_a_family_leaf_the_runner_does_not_list(self):
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        for leaf in ("PASS", "the"):
+            with self.subTest(leaf=leaf):
+                note = "leaf-%s.md" % leaf
+                (Path(self.a) / note).write_text(
+                    "PASS\n\nTests executed:\n- tests/test_fixture.py\n"
+                    "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::fixtures.cuda.%s\n" % leaf)
+                sh(self.a, "git", "add", note)
+                sh(self.a, "git", "commit", "-qm", "note leaf " + leaf)
+                sh(self.a, "git", "push", "-q", "origin", "HEAD:main")
+                self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one",
+                                  "--evidence", note))
+                p = self.part(self.b, "accept", "PT-0001", "--agent", "rev", "--note", note)
+                self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+                self.assertIn("fixtures.cuda.%s" % leaf, p.stderr)
+                self.ok(self.part(self.b, "reject", "PT-0001", "--agent", "rev",
+                                  "--reason", "leaf not in the runner list"))
+
+    def test_accept_refuses_a_family_whose_list_cannot_be_parsed(self):
+        note = "cells.md"
+        (Path(self.a) / note).write_text(
+            "PASS\n\nTests executed:\n- tests/test_fixture.py\n"
+            "\nGPU tests executed:\n- scripts/run-gpu-workload.sh::cells.alpha\n")
+        sh(self.a, "git", "add", note)
+        sh(self.a, "git", "commit", "-qm", "note cell")
+        sh(self.a, "git", "push", "-q", "origin", "HEAD:main")
+        p = self.accepted(note)
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("cells.alpha", p.stderr)
+
+    def test_restoring_word_matching_reddens_the_family_refusals(self):
+        script = self.mutated(
+            ("    leaves = family_list(text, family)\n    return leaves is not None and leaf in leaves",
+             "    return re.search(r\"(?<![\\w.-])%s(?![\\w.-])\" % re.escape(leaf), text) is not None"))
+        note = "leaf-PASS.md"
+        (Path(self.a) / note).write_text(
+            "PASS\n\nTests executed:\n- tests/test_fixture.py\n"
+            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::fixtures.cuda.PASS\n")
+        sh(self.a, "git", "add", note)
+        sh(self.a, "git", "commit", "-qm", "note leaf PASS")
+        sh(self.a, "git", "push", "-q", "origin", "HEAD:main")
+        self.ok(self.part(self.a, "claim", "PT-0001", "--agent", "one"))
+        self.ok(self.part(self.a, "submit", "PT-0001", "--agent", "one", "--evidence", note))
+        p = sh(self.a, sys.executable, script, "accept", "PT-0001",
+               "--agent", "rev", "--note", note)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
 
     def test_accept_refuses_a_dynamic_fixture_row_the_runner_lists_nowhere(self):
         note = "fixture-unlisted.md"

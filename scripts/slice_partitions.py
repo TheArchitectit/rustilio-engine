@@ -125,20 +125,32 @@ def evidence_entries(text, section=EVIDENCE_SECTION):
     return entries
 
 
+def family_list(text, family):
+    """The leaves the runner iterates for a dynamic `<family>.$<var>` row, or None."""
+    emission = re.search(r'(?m)^[ \t]*(?:row|fail)[ \t]+["\']?%s\.\$(?P<var>[A-Za-z_][A-Za-z0-9_]*)'
+                         % re.escape(family), text)
+    if not emission:
+        return None
+    listed = re.search(r"(?m)^\s*for\s+%s\s+in\s+([^;\n]+)" % re.escape(emission.group("var")), text)
+    if not listed:
+        return None
+    items = [item.strip("\"'`") for item in listed.group(1).split()]
+    return [item for item in items if item] or None
+
+
 def row_emitted(text, selector):
     """True when the runner emits that row name, statically or from its list."""
     if re.search(r'(?m)^[ \t]*(?:row|fail)[ \t]+["\']?%s(?=["\'\s]|$)'
                  % re.escape(selector), text):
         return True
     # A family the runner builds from a loop variable (`row fixtures.cuda.$fixture`)
-    # is citable when the family is emitted and the name appears in the runner's
-    # own list, so the selector is derived from the text and never invented.
+    # is citable only for a leaf drawn from the list that supplies the variable. An
+    # unparseable list refuses rather than falling back to a word match.
     family, _, leaf = selector.rpartition(".")
     if not family:
         return False
-    if not re.search(r'(?m)^[ \t]*(?:row|fail)[ \t]+["\']?%s\.\$' % re.escape(family), text):
-        return False
-    return re.search(r"(?<![\w.-])%s(?![\w.-])" % re.escape(leaf), text) is not None
+    leaves = family_list(text, family)
+    return leaves is not None and leaf in leaves
 
 
 def gpu_entry_error(commit, path, target, selector, source):
