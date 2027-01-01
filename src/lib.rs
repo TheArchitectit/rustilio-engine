@@ -65,6 +65,8 @@ pub mod qwen_chat;
 pub mod qwen_tokenizer;
 #[cfg(feature = "gguf")]
 pub mod qwen_vocab;
+#[cfg(unix)]
+pub mod release_assembly;
 pub mod residency;
 pub mod shard_manifest;
 #[cfg(feature = "smollm2")]
