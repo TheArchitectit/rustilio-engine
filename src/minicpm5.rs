@@ -1,4 +1,4 @@
-// spec: minicpm5-packed-moe-02
+// spec: minicpm5-packed-moe-02, minicpm5-packed-moe-04
 //! Checked MiniCPM5-15B-A2.5B routed MLP transform from packed external GGUF weights.
 //!
 //! The caller supplies one finite hidden vector. This is not a full layer,

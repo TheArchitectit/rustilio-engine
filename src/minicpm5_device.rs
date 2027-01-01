@@ -1,4 +1,4 @@
-// spec: minicpm5-packed-moe-03
+// spec: minicpm5-packed-moe-03, minicpm5-packed-moe-05
 //! The MiniCPM5 device lane: what a device run says about itself.
 //!
 //! The graph is backend-generic, so this lane is a selection and a disclosure,

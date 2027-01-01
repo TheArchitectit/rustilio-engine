@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2027-01-01T15:41:46Z",
+ "generated": "2027-01-01T15:45:00Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -169,7 +169,7 @@
      },
      {
       "path": "scripts/run-aiggp-gates.sh",
-      "sha256": "ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e",
+      "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b",
       "lines": [
        2
       ]
@@ -197,7 +197,7 @@
      },
      {
       "path": "scripts/run-aiggp-gates.sh",
-      "sha256": "ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e",
+      "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b",
       "lines": [
        2
       ]
@@ -224,7 +224,7 @@
      },
      {
       "path": "scripts/run-aiggp-gates.sh",
-      "sha256": "ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e",
+      "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b",
       "lines": [
        2
       ]
@@ -256,7 +256,7 @@
     "sources": [
      {
       "path": "scripts/run-aiggp-gates.sh",
-      "sha256": "ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e",
+      "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b",
       "lines": [
        2
       ]
@@ -265,7 +265,15 @@
    },
    "gate-wire-06": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/aiggp-gate-wiring/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-work-branches.py",
+      "sha256": "4f6815215a77bf5233c0b726d8c709209a83d690a1c0641d76868c3da86980fd",
+      "lines": [
+       21
+      ]
+     }
+    ]
    }
   },
   "alpha-releases": {
@@ -288,7 +296,15 @@
    },
    "alpha-release-discipline-02": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-release.py",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-03": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
@@ -300,14 +316,22 @@
    },
    "alpha-release-discipline-05": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-local.sh",
+      "sha256": "5f16e0ed7767559ef5579dee40ec793bca6846ad795b47ea4dcbf44c51391587",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "alpha-release-discipline-06": {
     "spec": "openspec/changes/alpha-release-discipline/specs/alpha-releases/spec.md",
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -319,7 +343,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -331,7 +355,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -343,7 +367,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -355,7 +379,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -367,7 +391,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -379,7 +403,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -391,7 +415,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -403,7 +427,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -415,7 +439,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -427,7 +451,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -439,7 +463,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -451,7 +475,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -463,7 +487,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -475,7 +499,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -487,7 +511,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -507,7 +531,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -519,7 +543,7 @@
     "sources": [
      {
       "path": "scripts/check-release.py",
-      "sha256": "e62e0b0a02493add356eeb7d04289032febaed2b6b55d16e43f07c12d5b1c4b5",
+      "sha256": "1142323b8f694fffb0765e8a4c8a8b62850b42101b0e79c501bab6291fab3149",
       "lines": [
        2
       ]
@@ -554,7 +578,7 @@
      },
      {
       "path": "crates/rustilio-gguf/src/artifact/mod.rs",
-      "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
+      "sha256": "c96b251accba397ca379ec0d2764ac510fcf785542d0177fdff38538371ce5e0",
       "lines": [
        1
       ]
@@ -580,7 +604,7 @@
      },
      {
       "path": "crates/rustilio-gguf/src/artifact/mod.rs",
-      "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
+      "sha256": "c96b251accba397ca379ec0d2764ac510fcf785542d0177fdff38538371ce5e0",
       "lines": [
        1
       ]
@@ -620,7 +644,7 @@
      },
      {
       "path": "crates/rustilio-gguf/src/artifact/mod.rs",
-      "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
+      "sha256": "c96b251accba397ca379ec0d2764ac510fcf785542d0177fdff38538371ce5e0",
       "lines": [
        1
       ]
@@ -653,7 +677,7 @@
     "sources": [
      {
       "path": "crates/rustilio-gguf/src/artifact/mod.rs",
-      "sha256": "f5a05d33af361325389d0f161a9a0201d0a51ffd5bc79869b462d52b298946f8",
+      "sha256": "c96b251accba397ca379ec0d2764ac510fcf785542d0177fdff38538371ce5e0",
       "lines": [
        1
       ]
@@ -675,7 +699,15 @@
    },
    "product-evidence-02": {
     "spec": "openspec/changes/product-evidence/specs/baseline-ledger/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/topology_hygiene.py",
+      "sha256": "fae1b00f8348a2b3c7eba81e0cceeb05b4615428ed0acd8e76b09fb0a527d6c0",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-evidence-03": {
     "spec": "openspec/changes/product-evidence/specs/baseline-ledger/spec.md",
@@ -683,7 +715,15 @@
    },
    "product-evidence-04": {
     "spec": "openspec/changes/product-evidence/specs/baseline-ledger/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "crates/rustilio-gguf/src/artifact/mod.rs",
+      "sha256": "c96b251accba397ca379ec0d2764ac510fcf785542d0177fdff38538371ce5e0",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-evidence-08": {
     "spec": "openspec/changes/product-evidence/specs/baseline-ledger/spec.md",
@@ -691,21 +731,53 @@
    },
    "product-evidence-09": {
     "spec": "openspec/changes/product-evidence/specs/baseline-ledger/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "crates/rustilio-gguf/src/artifact/mod.rs",
+      "sha256": "c96b251accba397ca379ec0d2764ac510fcf785542d0177fdff38538371ce5e0",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "cpu-verifier-replay": {
    "recover-cpu-verification-01": {
     "spec": "openspec/changes/recover-cpu-verification/specs/cpu-verifier-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/smollm2/speculative.rs",
+      "sha256": "281b01a74a290d948326c6225454a9c3a46d1facec0c6270a727988331509b6e",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "recover-cpu-verification-02": {
     "spec": "openspec/changes/recover-cpu-verification/specs/cpu-verifier-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/smollm2/speculative.rs",
+      "sha256": "281b01a74a290d948326c6225454a9c3a46d1facec0c6270a727988331509b6e",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "recover-cpu-verification-03": {
     "spec": "openspec/changes/recover-cpu-verification/specs/cpu-verifier-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-smollm2-speculative.sh",
+      "sha256": "dc270f4e098c6d3d82585f419eb4623cdafbed2252d30cc43dad945ac4f0201e",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "recover-cpu-verification-04": {
     "spec": "openspec/changes/recover-cpu-verification/specs/cpu-verifier-replay/spec.md",
@@ -713,7 +785,22 @@
    },
    "recover-cpu-verification-05": {
     "spec": "openspec/changes/recover-cpu-verification/specs/cpu-verifier-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-smollm2-speculative.sh",
+      "sha256": "dc270f4e098c6d3d82585f419eb4623cdafbed2252d30cc43dad945ac4f0201e",
+      "lines": [
+       2
+      ]
+     },
+     {
+      "path": "src/bank_ceiling.rs",
+      "sha256": "2eb20341ee5852c84442d1e13a7661cd9eded9ed239ee6021de3e2c687ced873",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "cuda-driver-selection": {
@@ -977,35 +1064,120 @@
   "dense-slice-replay": {
    "recover-packed-dense-01": {
     "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/dense_text/adapter.rs",
+      "sha256": "07f935c4cfef2c987ad7ca2be0b927446fa4179427c434042f9e4071e25a5d23",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "recover-packed-dense-02": {
     "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/async_ring.rs",
+      "sha256": "0004f6a07d0281a4738461dee702c35075b19ded04bb58b7c01d6641e5c70b10",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "recover-packed-dense-03": {
     "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "crates/rustilio-gguf/src/gguf.rs",
+      "sha256": "a3f204a2696d0cdc8707599c55da2dcaec7b5319fdefeebacc37b8040e49fcf7",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/gguf.rs",
+      "sha256": "a3f204a2696d0cdc8707599c55da2dcaec7b5319fdefeebacc37b8040e49fcf7",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "recover-packed-dense-04": {
     "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "crates/rustilio-gguf/src/gguf.rs",
+      "sha256": "a3f204a2696d0cdc8707599c55da2dcaec7b5319fdefeebacc37b8040e49fcf7",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/gguf.rs",
+      "sha256": "a3f204a2696d0cdc8707599c55da2dcaec7b5319fdefeebacc37b8040e49fcf7",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "recover-packed-dense-05": {
     "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "crates/rustilio-gguf/src/quant_codecs.rs",
+      "sha256": "7266bc543f849ba5c30314edbdbc2bedbe0aee48c3606dd125685fd8e97490ba",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/quant_codecs.rs",
+      "sha256": "7266bc543f849ba5c30314edbdbc2bedbe0aee48c3606dd125685fd8e97490ba",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "recover-packed-dense-06": {
     "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/shard_manifest.rs",
+      "sha256": "c63ee0a38f74c049223c9d6d2bf44d28b3cd3e8a37f92510da3325e1ef4cd2a3",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "recover-packed-dense-07": {
     "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/ffn_shard.rs",
+      "sha256": "6cc9bfb38a5d4e4b0acb78a91bd2e0a4dad659583374a73a0c1141cf14f19d3a",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "recover-packed-dense-08": {
     "spec": "openspec/changes/recover-packed-dense/specs/dense-slice-replay/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/dense_text.rs",
+      "sha256": "39d31312934ab7bd270745abb50af7f57644f1777f754925e75fff13cd183475",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "device-qualification": {
@@ -1014,14 +1186,14 @@
     "sources": [
      {
       "path": "scripts/run-gpu-tests.sh",
-      "sha256": "9ca0e47f56979b1819fe2b6acd92a6464a0e176ac65ade0ce607b34f62473722",
+      "sha256": "f09066519333869a5dd8abfb09faf97f5e99677e686f1c21bd73549b544074d5",
       "lines": [
        2
       ]
      },
      {
       "path": "scripts/run-gpu-workload.sh",
-      "sha256": "3026415317cc1329921e4bf90d3ac65e6c2bbad6fbc56667b401a6ad2dc53208",
+      "sha256": "a8a689cf944ca15c0d5847179e6f6bb540b1cd7bb824b1eb75f26a6cdb509955",
       "lines": [
        2
       ]
@@ -1030,21 +1202,29 @@
    },
    "product-accelerator-05": {
     "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/run-gpu-tests.sh",
+      "sha256": "f09066519333869a5dd8abfb09faf97f5e99677e686f1c21bd73549b544074d5",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-accelerator-06": {
     "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
     "sources": [
      {
       "path": "scripts/run-gpu-tests.sh",
-      "sha256": "9ca0e47f56979b1819fe2b6acd92a6464a0e176ac65ade0ce607b34f62473722",
+      "sha256": "f09066519333869a5dd8abfb09faf97f5e99677e686f1c21bd73549b544074d5",
       "lines": [
        2
       ]
      },
      {
       "path": "scripts/run-gpu-workload.sh",
-      "sha256": "3026415317cc1329921e4bf90d3ac65e6c2bbad6fbc56667b401a6ad2dc53208",
+      "sha256": "a8a689cf944ca15c0d5847179e6f6bb540b1cd7bb824b1eb75f26a6cdb509955",
       "lines": [
        2
       ]
@@ -1086,15 +1266,39 @@
    },
    "product-accelerator-15": {
     "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/run-gpu-tests.sh",
+      "sha256": "f09066519333869a5dd8abfb09faf97f5e99677e686f1c21bd73549b544074d5",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-accelerator-16": {
     "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-nvdriver.py",
+      "sha256": "56d8d61a07f52f411ad8d09bcc0b12b950799d6415156279ef80cdfaffdb11ee",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-accelerator-17": {
     "spec": "openspec/changes/product-accelerator/specs/device-qualification/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/rebuild.py",
+      "sha256": "12ce52ef98daa1d31f5fa950cf72b55618f75655b96684ead9a14503f9cfabf6",
+      "lines": [
+       2
+      ]
+     }
+    ]
    }
   },
   "driver-offline-preflight": {
@@ -1491,19 +1695,51 @@
    },
    "product-evidence-16": {
     "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/run-gpu-workload.sh",
+      "sha256": "a8a689cf944ca15c0d5847179e6f6bb540b1cd7bb824b1eb75f26a6cdb509955",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-evidence-17": {
     "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-inkling2-first-repeat.sh",
+      "sha256": "ee8b82f14bbc9ab4fb5980c37b95e6f5ad366af2625733be7943f9d2ea02b007",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-evidence-18": {
     "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-pushed.py",
+      "sha256": "499e7b38af49c88b56ca801f1434aa7d7857aebe5f602aa8b6cf458a3762e574",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-evidence-19": {
     "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/check-gate-coverage.py",
+      "sha256": "5220eea7c17422eee65acb9a34fa1e7da93324a8067ba78a94cdb9dda1b778e5",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-evidence-20": {
     "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
@@ -1515,11 +1751,27 @@
    },
    "product-evidence-22": {
     "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/slice_ledger.py",
+      "sha256": "ef5a475a0fe37e58eacf02cf8a430a22813099f1afbe150dd765d0fb753cb9fd",
+      "lines": [
+       21
+      ]
+     }
+    ]
    },
    "product-evidence-23": {
     "spec": "openspec/changes/product-evidence/specs/gate-integrity/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/slice_partition_store.py",
+      "sha256": "bdeb51be673e67743ca91e6567ba4d9d9d962f34484d8aee487953bf221379cf",
+      "lines": [
+       2
+      ]
+     }
+    ]
    }
   },
   "gpu-cell-separation": {
@@ -1745,7 +1997,15 @@
    },
    "product-core-09": {
     "spec": "openspec/changes/product-core/specs/graph-state/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/lib.rs",
+      "sha256": "1344f7a97ba949abe2c8e1cf125a9bb8f9a0cd120ddcab55a7612e6f0b7e963b",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "inkling2-coda-continuation": {
@@ -1978,14 +2238,14 @@
     "sources": [
      {
       "path": "crates/rustilio-gguf/src/gguf.rs",
-      "sha256": "494121712b98964dd157ab133e0d27a3048fd29c158c64347c822a2fb217fe79",
+      "sha256": "a3f204a2696d0cdc8707599c55da2dcaec7b5319fdefeebacc37b8040e49fcf7",
       "lines": [
        1
       ]
      },
      {
       "path": "src/gguf.rs",
-      "sha256": "494121712b98964dd157ab133e0d27a3048fd29c158c64347c822a2fb217fe79",
+      "sha256": "a3f204a2696d0cdc8707599c55da2dcaec7b5319fdefeebacc37b8040e49fcf7",
       "lines": [
        1
       ]
@@ -2214,7 +2474,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
+      "sha256": "566aa062bde067eba78aed0d7cc7fe281d8f83f6721e4781f592b180a30a6742",
       "lines": [
        1
       ]
@@ -2226,7 +2486,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
+      "sha256": "566aa062bde067eba78aed0d7cc7fe281d8f83f6721e4781f592b180a30a6742",
       "lines": [
        1
       ]
@@ -2242,7 +2502,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
+      "sha256": "566aa062bde067eba78aed0d7cc7fe281d8f83f6721e4781f592b180a30a6742",
       "lines": [
        1
       ]
@@ -2308,7 +2568,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
+      "sha256": "566aa062bde067eba78aed0d7cc7fe281d8f83f6721e4781f592b180a30a6742",
       "lines": [
        1
       ]
@@ -2353,14 +2613,29 @@
   "minicpm5-packed-moe": {
    "minicpm5-packed-moe-01": {
     "spec": "openspec/changes/minicpm5-packed-moe/specs/minicpm5-packed-moe/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "crates/rustilio-gguf/src/gguf.rs",
+      "sha256": "a3f204a2696d0cdc8707599c55da2dcaec7b5319fdefeebacc37b8040e49fcf7",
+      "lines": [
+       1
+      ]
+     },
+     {
+      "path": "src/gguf.rs",
+      "sha256": "a3f204a2696d0cdc8707599c55da2dcaec7b5319fdefeebacc37b8040e49fcf7",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "minicpm5-packed-moe-02": {
     "spec": "openspec/changes/minicpm5-packed-moe/specs/minicpm5-packed-moe/spec.md",
     "sources": [
      {
       "path": "src/minicpm5.rs",
-      "sha256": "26fdf3f9939038f22478f8a74fe9280344cf026fd1761c03aba1ce2bdf472eed",
+      "sha256": "9023b79c9095bf8e05fe13c0e4a85abf8a5659f0cb0451b248c3337e999ed8ea",
       "lines": [
        1
       ]
@@ -2400,7 +2675,7 @@
      },
      {
       "path": "src/minicpm5_device.rs",
-      "sha256": "e2fdccfd1c50fa718986a5f6a4188bbac98d205c094994e73b6e0efafc741cc8",
+      "sha256": "4c33cb64e3adaf8fc7e06419a00c4c2ad588e20e8b80cea1b996cd4819bf3f8f",
       "lines": [
        1
       ]
@@ -2430,11 +2705,27 @@
    },
    "minicpm5-packed-moe-04": {
     "spec": "openspec/changes/minicpm5-packed-moe/specs/minicpm5-packed-moe/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/minicpm5.rs",
+      "sha256": "9023b79c9095bf8e05fe13c0e4a85abf8a5659f0cb0451b248c3337e999ed8ea",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "minicpm5-packed-moe-05": {
     "spec": "openspec/changes/minicpm5-packed-moe/specs/minicpm5-packed-moe/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/minicpm5_device.rs",
+      "sha256": "4c33cb64e3adaf8fc7e06419a00c4c2ad588e20e8b80cea1b996cd4819bf3f8f",
+      "lines": [
+       1
+      ]
+     }
+    ]
    }
   },
   "nvdriver-ci-lane": {
@@ -2513,14 +2804,14 @@
     "sources": [
      {
       "path": "scripts/check-local.sh",
-      "sha256": "804deed104c236c8b397a74726ca4b6b46c25eb544a615fba4f7cd478273aa0a",
+      "sha256": "5f16e0ed7767559ef5579dee40ec793bca6846ad795b47ea4dcbf44c51391587",
       "lines": [
        2
       ]
      },
      {
       "path": "scripts/rebuild.py",
-      "sha256": "288eb81647938dd8374c4fd70ec9a365d4a8b9c8cad880d6f55cf89c06b0eb1c",
+      "sha256": "12ce52ef98daa1d31f5fa950cf72b55618f75655b96684ead9a14503f9cfabf6",
       "lines": [
        2
       ]
@@ -2696,7 +2987,15 @@
   "openspec-sha-provenance": {
    "ops-sha-01": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/run-aiggp-gates.sh",
+      "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "ops-sha-02": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
@@ -2712,7 +3011,15 @@
    },
    "ops-sha-03": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/run-aiggp-gates.sh",
+      "sha256": "1126caa2430c1082ec3afc99df745fcc83d6386bdc458bad21a28398a1dac57b",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "ops-sha-04": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/openspec-sha-provenance/spec.md",
@@ -2817,7 +3124,15 @@
   "qwen36-chat": {
    "qwen36-packed-text-chat-01": {
     "spec": "openspec/changes/qwen36-packed-text-chat/specs/qwen36-chat/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/qwen_chat.rs",
+      "sha256": "10638d88fd6e5ee4a74f4628906e3f03713640480adb3e888ccaa218ffc9e93e",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "qwen36-packed-text-chat-02": {
     "spec": "openspec/changes/qwen36-packed-text-chat/specs/qwen36-chat/spec.md",
@@ -2836,7 +3151,7 @@
     "sources": [
      {
       "path": "src/lib.rs",
-      "sha256": "89fd47ea47a682955a11562883f026b726eba9ebb9b9f159868bbc674f5f215f",
+      "sha256": "1344f7a97ba949abe2c8e1cf125a9bb8f9a0cd120ddcab55a7612e6f0b7e963b",
       "lines": [
        1
       ]
@@ -2878,14 +3193,14 @@
     "sources": [
      {
       "path": "crates/rustilio-gguf/src/gguf.rs",
-      "sha256": "494121712b98964dd157ab133e0d27a3048fd29c158c64347c822a2fb217fe79",
+      "sha256": "a3f204a2696d0cdc8707599c55da2dcaec7b5319fdefeebacc37b8040e49fcf7",
       "lines": [
        1
       ]
      },
      {
       "path": "src/gguf.rs",
-      "sha256": "494121712b98964dd157ab133e0d27a3048fd29c158c64347c822a2fb217fe79",
+      "sha256": "a3f204a2696d0cdc8707599c55da2dcaec7b5319fdefeebacc37b8040e49fcf7",
       "lines": [
        1
       ]
@@ -3056,7 +3371,15 @@
    },
    "product-release-08": {
     "spec": "openspec/changes/product-release/specs/release-readiness/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/install-engine.sh",
+      "sha256": "6375eeb501a784b43d51fe9d4d8f5d7be0e0512101a229034d14df8cb2287bee",
+      "lines": [
+       2
+      ]
+     }
+    ]
    },
    "product-release-09": {
     "spec": "openspec/changes/product-release/specs/release-readiness/spec.md",
@@ -3463,7 +3786,15 @@
    },
    "product-efficiency-13": {
     "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/residency/plan.rs",
+      "sha256": "8cc1e9a60af65c7b61c18fc78784b2788dda692901361db790067aa3cf585957",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-efficiency-14": {
     "spec": "openspec/changes/product-efficiency/specs/residency-policy/spec.md",
@@ -3484,7 +3815,7 @@
      },
      {
       "path": "src/residency/plan.rs",
-      "sha256": "4ea0c1bffe2bd8cf35a5ccc50e839c910778d6ac9c4efc4f80a2731a46e6845d",
+      "sha256": "8cc1e9a60af65c7b61c18fc78784b2788dda692901361db790067aa3cf585957",
       "lines": [
        1
       ]
@@ -3611,7 +3942,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
+      "sha256": "566aa062bde067eba78aed0d7cc7fe281d8f83f6721e4781f592b180a30a6742",
       "lines": [
        1
       ]
@@ -3751,14 +4082,22 @@
   "resource-accounting": {
    "product-measurement-03": {
     "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/graph_state/admission.rs",
+      "sha256": "7992a0179ddad6c64fd3f3146eae7260880b60ce58623ad910a2274e76495ab6",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-measurement-04": {
     "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
     "sources": [
      {
       "path": "src/graph_state/occupancy.rs",
-      "sha256": "603dff4d302be765bb5b0516979e335d9ad09d26a23e2c6734d7c94179e9068c",
+      "sha256": "27c15d1d046f041eb614aac23b20d5476584a6313cbdee9227c43bc2d8f941eb",
       "lines": [
        1
       ]
@@ -3781,7 +4120,15 @@
    },
    "product-measurement-11": {
     "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/graph_state/occupancy.rs",
+      "sha256": "27c15d1d046f041eb614aac23b20d5476584a6313cbdee9227c43bc2d8f941eb",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-measurement-12": {
     "spec": "openspec/changes/product-measurement/specs/resource-accounting/spec.md",
@@ -3792,7 +4139,7 @@
     "sources": [
      {
       "path": "src/graph_state/occupancy.rs",
-      "sha256": "603dff4d302be765bb5b0516979e335d9ad09d26a23e2c6734d7c94179e9068c",
+      "sha256": "27c15d1d046f041eb614aac23b20d5476584a6313cbdee9227c43bc2d8f941eb",
       "lines": [
        1
       ]
@@ -3846,7 +4193,7 @@
     "sources": [
      {
       "path": "src/local_chat_api.rs",
-      "sha256": "4d48854691745182cd15639e143722183fa3b140e444d679caaff9acac3505ba",
+      "sha256": "566aa062bde067eba78aed0d7cc7fe281d8f83f6721e4781f592b180a30a6742",
       "lines": [
        1
       ]
@@ -3993,7 +4340,15 @@
    },
    "product-loopback-06": {
     "spec": "openspec/changes/product-loopback/specs/text-contract/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "src/local_chat_api.rs",
+      "sha256": "566aa062bde067eba78aed0d7cc7fe281d8f83f6721e4781f592b180a30a6742",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "product-loopback-07": {
     "spec": "openspec/changes/product-loopback/specs/text-contract/spec.md",
@@ -4003,13 +4358,21 @@
   "validator-conformance": {
    "validator-conformance-corrections-01": {
     "spec": "openspec/changes/validator-conformance-corrections/specs/validator-conformance/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "scripts/partition-scopes.py",
+      "sha256": "f4effff952f002d5cf079d519493900e64ed9874858be758e136e0140ddd1503",
+      "lines": [
+       8
+      ]
+     }
+    ]
    }
   }
  },
  "summary": {
   "total": 294,
-  "proven": 165,
-  "unproven": 129
+  "proven": 206,
+  "unproven": 88
  }
 }

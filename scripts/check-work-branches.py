@@ -18,6 +18,7 @@ Exit: 0 OK, 1 findings, 3 NOT_RUN (origin unreachable). Findings name the
 branch and its tip, never a secret.
 Usage: check-work-branches.py [--repo DIR] [--stale-days N]
 """
+# spec: gate-wire-06
 from __future__ import annotations
 
 import argparse

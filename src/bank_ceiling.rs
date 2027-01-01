@@ -1,3 +1,4 @@
+// spec: recover-cpu-verification-05
 //! Per-bank ceiling harness for the dense FFN intermediate activation.
 //!
 //! A packed dense FFN decodes a bank of `bank` intermediate values (both dense

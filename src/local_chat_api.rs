@@ -1,4 +1,4 @@
-// spec: qwen36-local-chat-api-01, qwen36-local-chat-api-02, qwen36-local-chat-api-04, qwen36-local-chat-stream-01, qwen36-standard-sdk-interop-01, product-efficiency-17
+// spec: qwen36-local-chat-api-01, qwen36-local-chat-api-02, qwen36-local-chat-api-04, qwen36-local-chat-stream-01, qwen36-standard-sdk-interop-01, product-efficiency-17, product-loopback-06
 //! Loopback-only, answer-only chat with a listener-local request budget.
 use crate::{
     Error, Stop,

@@ -1,3 +1,4 @@
+// spec: product-measurement-03
 //! Admission against the P3.2a resource contract.
 //!
 //! The terms and the fail-before-allocation rule are the ones written in

@@ -1,3 +1,4 @@
+// spec: recover-packed-dense-07
 //! Dense FFN row-shard operator for the SwiGLU trunk both dense targets use.
 //!
 //! Queue item 34. A dense FFN is `down(silu(gate(x)) * up(x))` with

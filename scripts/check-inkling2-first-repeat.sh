@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# spec: product-evidence-17
 # Exact SQ10 first repeated physical L6 against independently acquired captures.
 # The capture tree is external: this script never downloads model bytes.
 #

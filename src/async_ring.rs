@@ -1,3 +1,4 @@
+// spec: recover-packed-dense-02
 //! Async-ring scheduler skeleton over an in-memory chunk source.
 //!
 //! A packed dense engine streams chunks through a small ring of staging slots:

@@ -1,3 +1,4 @@
+// spec: recover-packed-dense-05
 //! Scalar prototypes for the GGML codecs the dense target packs use.
 //!
 //! Reference is the pinned GGML in `llama.cpp` (`b10488-11-g1deefcca3`):

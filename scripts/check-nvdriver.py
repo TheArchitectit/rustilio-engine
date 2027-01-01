@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# spec: product-accelerator-16
 """Refresh and validate the canonical nvdriver checkout against live upstream.
 
 nvdriver is young, so this tool never freezes a commit. Every run discovers the

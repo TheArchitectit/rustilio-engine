@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: device-parity-window-2026-12-26-01, product-accelerator-06
+# spec: device-parity-window-2026-12-26-01, product-accelerator-06, product-evidence-16
 # run-gpu-workload.sh - the model-workload device rows: the live-lane tests that
 # need an open GGUF artifact on the device, and one real served request through
 # the engine on the device. It is a separate class from the fixture battery

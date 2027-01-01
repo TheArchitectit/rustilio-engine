@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: device-parity-window-2026-12-26-01, product-accelerator-06
+# spec: device-parity-window-2026-12-26-01, product-accelerator-06, product-accelerator-05, product-accelerator-15
 # run-gpu-tests.sh - the acceptance GPU battery: a supervised, bare-metal,
 # single-GPU fixture-parity device-lane check on the pre-provisioned vendor
 # driver, the device-gated cargo tests this checkout can execute, and the

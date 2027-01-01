@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""spec: product-evidence-19
+# spec: product-evidence-19
+"""product-evidence-19
 
 Refuse a mismatch between the gate coverage table and the gate list.
 
