@@ -50,6 +50,7 @@
 | PT-0046 | SL-0045 | Per-tensor placement feeds the RAM and SSD tiers | accepted | integration-62 |  | 2026-12-31T20:15:36Z |  |
 | PT-0047 | SL-0046 | Every served model reads through the tiered cache | accepted | integration-62 |  | 2026-12-31T19:44:54Z |  |
 | PT-0048 | SL-0047 | Cache attribution and read-ahead stay measured and bounded | accepted | integration-62 |  | 2026-12-31T19:20:00Z |  |
+| PT-0049 | SL-0048 | A quantizing engine path is judged under a declared engine-parity class | claimed | calib-parity |  | 2027-01-01T02:10:00Z |  |
 
 ## Active agent work sessions
 

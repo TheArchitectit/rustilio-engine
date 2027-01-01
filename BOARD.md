@@ -49,3 +49,4 @@
 | SL-0045 | P4.5 | accepted |  |  |  |  |
 | SL-0046 | P4.6 | accepted |  |  |  |  |
 | SL-0047 | P4.7 | accepted |  |  |  |  |
+| SL-0048 | P5.2f | proposed |  |  |  |  |
