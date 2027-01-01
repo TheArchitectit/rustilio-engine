@@ -260,8 +260,8 @@ const Q6K_BLOCK_BYTES: usize = 210;
 /// GGML `block_q4_K`: `d`, `dmin`, 12 packed scale/min bytes, 128 quant bytes.
 const Q4K_BLOCK_BYTES: usize = 144;
 
-/// The Q4_K twin of [`read_packed_q6k_rows`]: whole super-blocks, blocks
-/// retained, nothing dequantized.
+/// The Q4_K twin of [`TensorSpan::read_packed_q6k_rows`]: whole super-blocks,
+/// blocks retained, nothing dequantized.
 pub fn packed_q4k_blocks(rows: u32, cols: u32, packed_len: usize) -> Result<usize> {
     if cols == 0
         || !(cols as usize).is_multiple_of(QK_K)

@@ -105,13 +105,19 @@ device run.
 
 ## Why the device row is NOT_RUN
 
-1. **The pinned pack is absent.** The identity pin requires exactly
-   9,115,883,936 bytes with SHA-256
-   `658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523`. The
-   only MiniCPM5 file on this host is a 2,791,874,560-byte GGUF probe, static
-   across a recheck, outside the repository, and refused by `verify_identity`
-   before any graph binds. [measured: byte count and stat time; the SHA-256 was
-   not computed because the byte count already refuses]
+1. **The pinned pack was absent when this row was first written.** The identity
+   pin requires exactly 9,115,883,936 bytes with SHA-256
+   `658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523`. At that
+   time the only MiniCPM5 file on this host was a 2,791,874,560-byte GGUF probe,
+   static across a recheck, outside the repository, and refused by
+   `verify_identity` before any graph binds. [measured then: byte count and stat
+   time; the SHA-256 was not computed because the byte count already refused]
+   **Corrected 2027-01-01** [measured]: the pin is now present at
+   `/mnt/data/[user-01]/tmp/opencode/models/minicpm5-15b-a2.5b/MiniCPM5-15B-A2.5B-Q4_K_M.gguf`
+   at 9,115,883,936 bytes with the exact pinned digest, and the engine's own
+   `Identity::measure` accepted it in the graph run recorded in
+   `pt0022-merge-real-pack.md`. This half of the blocker is closed; the cell half
+   below is not.
 2. **The cell is sanctioned and this session cannot reach it.** The owner ruling
    of 2027-01-01 names bare metal on the approved one-GPU Ada node as the device
    lane and withdraws the guest requirement; that node is not reachable from this
