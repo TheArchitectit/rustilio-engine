@@ -15,7 +15,7 @@ mod metrics;
 use crate::nvrtc_compat;
 use crate::pipeline::{Layer, Pipeline, PreparedPipeline, check_width};
 use crate::tuning::{CudaTuning, ResolvedTuning};
-use crate::{Backend, Error, Matrix, PreparedMatvec, Result};
+use crate::{Backend, BackendKind, Error, Matrix, PreparedMatvec, Result};
 use cudarc::{
     driver::{CudaContext, CudaFunction, CudaSlice, CudaStream, LaunchConfig, PushKernelArg},
     nvrtc::Ptx,
