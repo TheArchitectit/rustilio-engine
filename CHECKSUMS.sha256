@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2027-01-01T10:38:23Z
+# DevGate release checksums — generated 2027-01-01T18:50:13Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 131f9c4094d369a8cbf99fe4e16bdbf3a849db0b9db156a1c913573119155f03  scripts/bienenelfe-layer-oracle.py
@@ -116,7 +116,7 @@ ffdb1370104a04fd67fad67a4173234b6258908ed2d085bd1130abb6f5e33b4e  scripts/run-ai
 3026415317cc1329921e4bf90d3ac65e6c2bbad6fbc56667b401a6ad2dc53208  scripts/run-gpu-workload.sh
 c192519215ab6ada6a4badf2301a3163be0bf90c05786ebb9f0bf3ed81b0f429  scripts/rustilio-engine-status.sh
 502aacec0128c07fce3f0ee2bd82ab9ef5192e58bb63256f8f607cf084149142  scripts/slice_bridge.py
-533fbb4b756e6e355fc66f2ecccf1e08ba7ff39f8dfd6f19dbad896ae5439a7b  scripts/slice_ledger.py
+60f7b72ffee666b0d7b0ec359a8de9ddd2a64a1808f3131d763981369b499c1e  scripts/slice_ledger.py
 5823b2851c1e48cf5ba86414858fe48d6c2179990bcf04b9c2223d5778929504  scripts/slice_partition_replay.py
 d9ebe0bda1c01d1972e9cbb6b594d18b2d739936f8a2469b133b3582a6a46bf9  scripts/slice_partition_store.py
 110a80fe7fad4813d0c9e360272ed369dcad717e7ff7c22c7da408632fbed87d  scripts/slice_partitions.py
