@@ -22,7 +22,7 @@
 | PT-0018 | SL-0018 | P6.1 Release candidate assembly | claimed | wizzense-pt0018-20270101 |  | 2027-01-01T13:19:17Z |  |
 | PT-0019 | SL-0018 | P6.1 Daily-use acceptance | proposed |  |  |  |  |
 | PT-0020 | SL-0019 | P6.2a Second graph release envelope | in_review | minicpm5-device-lane1 | MiniCPM5 device adapter against the independent oracle | 2027-01-01T10:22:23Z |  |
-| PT-0021 | SL-0020 | P6.2b Independent expansion tracks | claimed | wizzense-pt0021-20270101 |  | 2027-01-01T13:19:13Z |  |
+| PT-0021 | SL-0020 | P6.2b Independent expansion tracks | in_review | wizzense-pt0021-20270101 |  | 2027-01-01T13:45:58Z |  |
 | PT-0022 | SL-0021 | Bind MiniCPM5-15B-A2.5B and verify its routed experts on CPU | accepted | claude-lead |  | 2026-12-29T18:53:48Z |  |
 | PT-0023 | SL-0022 | List the bound model on the loopback server | accepted | claude-lead |  | 2026-12-29T21:09:01Z |  |
 | PT-0024 | SL-0023 | Serve MiniCPM5-15B-A2.5B: identity-gated small-MoE graph bring-up | accepted | claude-lead |  | 2026-12-30T19:16:36Z |  |
