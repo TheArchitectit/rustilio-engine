@@ -57,7 +57,10 @@
 - **GPU entry:** a row of a tracked GPU runner (`scripts/run-gpu-tests.sh` or
   `scripts/run-gpu-workload.sh` with `::row-name`, where the name matches the
   runner's own row shape and the runner has a `row <name>` or `fail <name>` line
-  for it at the accepted commit) or a recorded result (`path` ending `.md`,
+  for it at the accepted commit; a name built from a loop variable is accepted
+  only when the leaf appears in the `for <var> in …` list the runner iterates at
+  that commit, and a family whose list cannot be parsed is refused) or a
+  recorded result (`path` ending `.md`,
   `.json` or `.txt`) that names the battery it reports and carries full 40-hex
   SHAs, each an ancestor of (or equal to) the accepted commit. Any other
   path, including a test file, is refused as not GPU evidence.

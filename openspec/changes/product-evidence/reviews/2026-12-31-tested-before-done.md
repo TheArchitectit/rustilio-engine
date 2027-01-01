@@ -851,3 +851,76 @@ matches the code for the static row and ancestor forms.
 Close R5 with the guard and its test, and state the parsed-list rule in
 `design.md`, `CONTRIBUTING.md` and the requirement scenarios (R6). The accepting
 space itself is closed at this commit; nothing there needs another change.
+
+
+---
+
+# Sixth pass — R5 and R6 delta
+
+- **Tip reviewed:** `34e623215d1ba4f3ab2f5dbcb9932eeedc64e61d`, clean working tree.
+- **Verdict: FAIL**, on one sentence in `design.md`. R5 is closed and survived
+  every adversarial shape I could build. R6 is two of its three statements.
+- Scoped to the delta only; the accepting space was confirmed closed in the fifth
+  pass and nothing in these commits touches it.
+
+## R5 confirmed closed, adversarially
+
+The guard is at `scripts/slice_partitions.py:124` and the audit wrapper at `:267`.
+Every shape below was run end to end through the accept CLI; the last column is
+what a reviewer sees.
+
+| Record shape | rc | Traceback | Message |
+| --- | --- | --- | --- |
+| fenced block over the section | 1 | no | `refused: PT-0001 is unclaimable: …names '```', which is not a test file` |
+| horizontal rule `---` | 1 | no | `…names '---', which is not a test file` |
+| bare bullet `-` | 1 | no | `…names '-', which is not a test file` |
+| empty section | 1 | no | `…no executed tests are named` |
+| whitespace-only section | 1 | no | `…no executed tests are named` |
+| backticks and quote runs only | 1 | no | `…names '````', which is not a test file` |
+| 9,000-character entry | 1 | no | `…names tests/aaa…` |
+| an embedded control character | 1 | no | `…names 'tests/test\x07fixture.py'` |
+| CRLF with a fence | 1 | no | `…names '```'` |
+| section closed by the next heading | 1 | no | `…no executed tests are named` |
+| 10,000 entries, all valid | 0 | no | accepted |
+
+`evidence_findings` reports and never raises: with `evidence_error` replaced by a
+stub that raises, it returned two findings —
+`PT-0001: evidence audit failed on review.md: injected audit failure` — instead of
+propagating. The live registry still replays clean:
+`gate-report: claim-ledger OK — 47 parents; 48 partitions; 0 finding(s)`.
+
+## R6 — two of three; `design.md` still contradicts the code for a family row
+
+Requirement 04 gained the scenario *a dynamic family row names a leaf the runner
+lists*, and `CONTRIBUTING.md` states the loop-list rule and the refuse-on-unparsed
+rule. `design.md` was not touched in `809b6e7` and its GPU-entry bullet still says:
+
+> a row of a tracked GPU runner (… where the name matches the runner's own row
+> shape and the runner has a `row <name>` or `fail <name>` line for it at the
+> accepted commit)
+
+A dynamic family leaf has no such line — the runner has `row "fixtures.cuda.$fixture"`
+— and the code accepts `fixtures.cuda.bigram`. The implementation note therefore
+says "refused" where the gate accepts, which is the doc-narrower-than-code drift
+this pass asked to close. One sentence matching the other two documents closes it:
+*"or a leaf the runner lists in the `for <var> in …` the family's `$var` names; a
+family whose list cannot be parsed is refused"*.
+
+## Gates and cadence at this tip
+
+| Gate | Line | Result |
+| --- | --- | --- |
+| `cargo test --locked` (exit read) | `EXIT=0` | PASS |
+| `python3 -B tests/test_slice_ledger.py` | `Ran 38 tests … OK` | PASS |
+| `openspec validate --all --strict` | `Totals: 65 passed, 0 failed (65 items)` | PASS |
+| `gen-checksums.py verify --repo .` | `VERIFY OK — 125 checksums match` | PASS |
+| `check-release.py` | `FAIL: cadence overrun: count=7 since v0.1.0-alpha.81 reached limit=5; create v0.1.0-alpha.82 now, without rewriting history` | the landing condition, not a defect |
+
+The cadence row is the expected one: the window is over its limit and this branch
+is the `v0.1.0-alpha.82` release record, so the gate is telling the lead to cut
+the tag, not reporting a fault in the change.
+
+## What turns this to PASS
+
+Add the family-row sentence to the `GPU entry` bullet in `design.md`. R5 needs
+nothing further, and no accepting path remains.
