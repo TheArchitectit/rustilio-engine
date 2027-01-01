@@ -475,11 +475,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.81
+## Latest alpha: v0.1.0-alpha.82
 
-Changed: Bumps the AIGGP gate-tooling pin to current upstream and re-baselines the suite (the same seven documented red rows, with change-package provenance now measured), fixes the release gate merge-arrival ordering with tests and an appended registry row, and corrects the pin-bump record derivations plus a personal-path redaction in a landed review note.
+Changed: Makes tested-before-done a hard acceptance rule enforced fail-closed: `accept` refuses unless the record names executed tests and GPU-executed evidence at the accepted commit, the GPU leg being a row the tracked runner emits (dynamic leaves only from its own loop list) or a battery result carrying a full ancestor SHA, with six review passes closing every accepting path and no bypass switch.
 
-Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.81`; `cargo test --locked` passes 375 tests, `python3 -B tests/test_release.py` passes 49 tests, `python3 -B tests/test_prevention.py` reports 10 rows and 10 named tests; the re-baseline table is in `docs/qa/2026-12-31-aiggp-pin-bump.md` and the independent reviews are in `openspec/changes/product-evidence/reviews/`. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
+Verify: `python3 -B scripts/check-release.py` passes at the tagged commit with `count=0 limit=5 remaining=5 latest=v0.1.0-alpha.82`; `cargo test --locked` and `--all-features` pass with zero failures, `python3 -B tests/test_slice_ledger.py` passes 38 tests, the protocol and workflow suites pass, and the six review passes with their accept/refuse enumeration are in `openspec/changes/product-evidence/reviews/2026-12-31-tested-before-done.md`. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
 
 ## Release history
 
