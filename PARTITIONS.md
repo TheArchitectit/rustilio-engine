@@ -20,7 +20,7 @@
 | PT-0016 | SL-0017 | P5.2 Backend selection, parity and transfer | in_review | lq018-parity |  | 2027-01-01T01:10:18Z |  |
 | PT-0017 | SL-0017 | P5.2 Split plan and rollback | in_review | wizzense-pt0017-20270101 |  | 2027-01-01T13:47:43Z |  |
 | PT-0018 | SL-0018 | P6.1 Release candidate assembly | in_review | wizzense-pt0018-20270101 |  | 2027-01-01T13:48:52Z |  |
-| PT-0019 | SL-0018 | P6.1 Daily-use acceptance | proposed |  |  |  |  |
+| PT-0019 | SL-0018 | P6.1 Daily-use acceptance | claimed | wizzense-pt0019-20270101 |  | 2027-01-01T13:50:04Z |  |
 | PT-0020 | SL-0019 | P6.2a Second graph release envelope | in_review | minicpm5-device-lane1 | MiniCPM5 device adapter against the independent oracle | 2027-01-01T10:22:23Z |  |
 | PT-0021 | SL-0020 | P6.2b Independent expansion tracks | in_review | wizzense-pt0021-20270101 |  | 2027-01-01T13:45:58Z |  |
 | PT-0022 | SL-0021 | Bind MiniCPM5-15B-A2.5B and verify its routed experts on CPU | accepted | claude-lead |  | 2026-12-29T18:53:48Z |  |
