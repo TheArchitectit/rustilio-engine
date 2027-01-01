@@ -30,7 +30,7 @@ Labels below: **measured** (a command ran here, output quoted), **inspected**
 
 The nvdriver source gate is not applicable to this task: the diff touches no
 nvdriver, alternate-driver, device or qualification surface
-**inspected** (`git diff --name-only dd6e7226 HEAD`, quoted in §4).
+**inspected** (`git diff --name-only dd6e7226 HEAD`, quoted in Sec. 4).
 `scripts/check-nvdriver.py` is **NOT_RUN**: this session has no dedicated
 full clone and `NVDRIVER_SOURCE` is unset, and the change has no nvdriver path
 to check. No device, module, image or runner action was taken.
@@ -113,9 +113,9 @@ SafeText 1, StreamAnswer 2, StreamFailure 2, Token 1, contains_marker 1,
 longest_marker 1, marker_prefix_hold 1, open_verified_pack 1`); `PreparedModel`
 is used through the trait method `self.model.spec()` (`src/lib.rs:353`), which
 is why it is neither dead nor flagged. No name is missing and none is unused —
-independently confirmed by the forced clippy run in §2.
+independently confirmed by the forced clippy run in Sec. 2.
 
-**Verdict §1: PASS.** Nothing from either side was lost; the worker structure is
+**Verdict Sec. 1: PASS.** Nothing from either side was lost; the worker structure is
 intact and reachable; the rename is complete and applied at every use.
 
 ## 2. Gates, re-run fresh at this SHA
@@ -191,7 +191,7 @@ Dispositions:
   the gates here must not install or update a toolchain). Recorded as a
   deviation, not a waiver of any cargo gate shipped above.
 
-**Verdict §2: PASS** for every Rust and python gate; cadence overrun is the
+**Verdict Sec. 2: PASS** for every Rust and python gate; cadence overrun is the
 expected O-REV-5 disposition and not this partition's blocker; the AIGGP suite is
 honest NOT_RUN.
 
@@ -202,7 +202,7 @@ honest NOT_RUN.
 | 0 stale `Qwen36Tokenizer` in both files | `grep -c` = none in `src/local_chat_api.rs` and `src/local_chat_api/qwen35.rs`; the only surviving occurrences tree-wide are this review record and a historical addendum on `main` | TRUE |
 | `input.rs:16` reads `self.authorize_request(req)?;` | `src/local_chat_api/input.rs:16` is exactly that | TRUE |
 | `tests/support/loopback.rs:35` `#[allow(dead_code)]` on `roundtrip` | the attribute is on line 35, above `pub fn roundtrip` at 37 | TRUE |
-| clippy `-D warnings` clean | forced re-check, exit 0 (§2) | TRUE |
+| clippy `-D warnings` clean | forced re-check, exit 0 (Sec. 2) | TRUE |
 | `cargo test --locked`: 90 suites, 335 passed, 0 failed | measured 90 / 335 / 0 (1 ignored) | TRUE |
 | `cargo test --locked --all-features`: 90 suites, 554 passed, 0 failed | measured 90 / 554 / 0 (131 ignored) on the second full run | TRUE |
 | every manifest source pin re-derived from the line carrying its rule | 27 pins printed and compared: bind 519 `Ipv4Addr::LOCALHOST`, host 728, origin 729, request_framing input.rs:47 `Transfer-Encoding`, method input.rs:25 `Method::Post`, streaming_version input.rs:165 `HTTP/1.1`, body_bytes 40 `MAX_TOKEN_BYTES = 256`, output_tokens 43 `DEFAULT_CONTEXT = 1024`, context_positions qwen36_generate.rs:45 `1..=1024`, messages input.rs:152 `> 128`, message_text_bytes chat_template.rs:16 `MAX_TEXT_BYTES = 256 * 1024`, routes/anthropic rows 21/22/23/128/155, and all 27 status-class rows — each line carries its rule | TRUE |
@@ -215,7 +215,7 @@ One claim is **time-scoped** rather than false: the merge message's
 run at the same tree failed one test in a binary this diff does not touch — see
 F1.
 
-**Verdict §3: PASS.**
+**Verdict Sec. 3: PASS.**
 
 ## 4. Scope against SL-0024
 
@@ -236,7 +236,7 @@ item — a record about the test battery, not about budgets — and it changes n
 test, floor or gate. The change spec's closure rows for 05/06 are still
 `NOT_RUN` and were not ticked here; the independent post-commit audit owns that.
 
-**Verdict §4: PASS.**
+**Verdict Sec. 4: PASS.**
 
 ## 5. Privacy sweep vs the topology/infra classes
 
@@ -258,7 +258,7 @@ identifiers, GPU model names, machine topology):
 - No added path is ignored by git (`git check-ignore` over all 24: no hits), so
   no private path entered the tree.
 
-**Verdict §5: PASS** on the class sweep; the configured gate stays NOT_RUN with
+**Verdict Sec. 5: PASS** on the class sweep; the configured gate stays NOT_RUN with
 the reason above.
 
 ## 6. Findings
@@ -289,18 +289,18 @@ the reason above.
 
 ## 7. Disposition
 
-- §1 rebase resolution: **PASS** — nothing lost from either side, readiness
+- Sec. 1 rebase resolution: **PASS** — nothing lost from either side, readiness
   intact and reachable on both the CPU and CUDA paths, imports exact, rename
   complete.
-- §2 gates: clippy, fmt, both cargo suites, the 39-test pin suite, citation
+- Sec. 2 gates: clippy, fmt, both cargo suites, the 39-test pin suite, citation
   policy, openspec-sync: **PASS measured**; `check-release.py` is the expected
   cadence overrun only; the change-dir product-plan `UNKNOWN_CHANGE` is by
   design; the AIGGP suite and the nvdriver gate are **NOT_RUN** with named
   reasons.
-- §3 PROC-11: every measured claim reproduced at this SHA; the one time-scoped
+- Sec. 3 PROC-11: every measured claim reproduced at this SHA; the one time-scoped
   claim is F1.
-- §4 scope: **PASS**, 24/24 paths inside SL-0024's two requirements.
-- §5 privacy: **PASS** on the class sweep; configured gate NOT_RUN.
+- Sec. 4 scope: **PASS**, 24/24 paths inside SL-0024's two requirements.
+- Sec. 5 privacy: **PASS** on the class sweep; configured gate NOT_RUN.
 
 No blocking item. F2 and F4 are follow-ups, F1/F3 are observations.
 

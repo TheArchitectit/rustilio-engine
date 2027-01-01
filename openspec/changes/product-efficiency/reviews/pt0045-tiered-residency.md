@@ -3,11 +3,11 @@
 Re-reviewed SHA: `f07e0e1b487ca5b7dc385723c06f0bbcc70c9909` ("Bound the SSD tier
 and reconcile its counters"), diff base `origin/main` =
 `b86aefc310daa0919b6e9700b4032d8a6f4deb1c`. First review: `6aba331` (below,
-§"Prior findings"). Reviewer: independent (did not write this work). Branch
+Sec. "Prior findings"). Reviewer: independent (did not write this work). Branch
 `work/2026-12-31-pt-0045-0c3cc8cccd5c`.
 
 **Final SHA: `80d94e437fc8dd4d457a001fde4d49da969187f2` — verdict PASS stands.**
-See §"Final-SHA confirmation" at the end. F1–F5 (blocking/major) and F6–F8
+See Sec. "Final-SHA confirmation" at the end. F1–F5 (blocking/major) and F6–F8
 (medium) are closed at `f07e0e1`, three of the five compaction findings (N1
 partly, N2, N3) are closed or documented at `efec0fd`, and N4–N5 are naming
 observations. Nothing found at any SHA loses or mis-serves a byte.

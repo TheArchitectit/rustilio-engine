@@ -400,7 +400,7 @@ or narrow that sentence.
 - **F2** closed: the fixture stores the pair Q6_K as the shipped graph requires
   (`tests/placement_streaming.rs:211-213`), and the parity comparison runs on the
   tensors whose parity was in question, with the other three held on the device
-  (§F1 above). The old test is kept and still passes; its scope is no longer the
+  (Sec. F1 above). The old test is kept and still passes; its scope is no longer the
   only parity evidence.
 - **F3** closed: the README now states the mechanism before the result and names
   the pair — "A streamed tensor runs the same kernel a retained copy runs, so the
@@ -423,7 +423,7 @@ or narrow that sentence.
   and the surrounding attribution (`streamed_bytes >= device_bytes +
   streamed_matrix`, `misses > 0`) still holds [`measured`]. The SSD arm is still
   not exercised by a placement test, and the record still says so.
-- **F6** closed: counts reported per command, and they reproduce (§Gates).
+- **F6** closed: counts reported per command, and they reproduce (Sec. Gates).
 
 ## S1 — blocking — three touched files over the size gate
 
@@ -680,15 +680,15 @@ not caused by the merge and changes no claim above.
 1. **Split, no renames.** The 723-line placement test became `tests/placement_streaming.rs`
    (198, exactness and tier attribution) and `tests/placement_streaming_guards.rs`
    (233, refusal, non-retaining backend, budget) over a shared 388-line fixture.
-   Every old name, body and assertion count survives (§S1).
+   Every old name, body and assertion count survives (Sec. S1).
 2. **Caps reconciled, not waived.** `packed_operators.rs` 1000 → 1150 and a new
    `packed_decoder.rs` 700, each with a measured growth figure and the named
    follow-up split; no other entry moved.
 3. **Tied-head refusal** added in `PreparedLmHead::bind_placed` with the named
-   message and a test that fails when it is disabled (§S2).
-4. **Timing wording** narrowed to the tensor and the head (§S3).
+   message and a test that fails when it is disabled (Sec. S2).
+4. **Timing wording** narrowed to the tensor and the head (Sec. S3).
 5. **Main merged** at `85f5bb6`, no textual conflicts, main's PT-0048 side taken
-   unchanged (§above).
+   unchanged (Sec. above).
 
 ## What still stands from earlier rounds, re-checked
 

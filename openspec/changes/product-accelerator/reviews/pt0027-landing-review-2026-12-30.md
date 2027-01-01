@@ -90,7 +90,7 @@ files):
 - **No duplicate requirement row.** `openspec/slices/requirement-map.md` carries 19
   distinct `product-accelerator-*` rows, ids unique, `-19` once.
 - **No unknown task ref.** All three of `TK-0129..TK-0131` exist in
-  `task-map.jsonl` and in `tasks.md` §5 (`5.1`/`5.2`/`5.3`), and every task ref of
+  `task-map.jsonl` and in `tasks.md` Sec. 5 (`5.1`/`5.2`/`5.3`), and every task ref of
   every `requirement-tasks.jsonl` row resolves.
 - **No dependency cycle.** `registry.jsonl` `SL-0026` (alias `P5.2c`) depends on
   `SL-0025` with a named `dep_notes` entry; no slice depends on `SL-0026`;

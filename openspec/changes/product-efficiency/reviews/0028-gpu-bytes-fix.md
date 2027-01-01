@@ -2,7 +2,7 @@
 
 Status: **APPLIED ON A WORK BRANCH, AWAITING INDEPENDENT REVIEW.** Nothing is
 tagged, authorized or pushed from here; no device, driver, model or release step
-ran, and the proof ledger is not rebuilt. §5.1.1 corrects this record's own
+ran, and the proof ledger is not rebuilt. Sec. 5.1.1 corrects this record's own
 drift count to the measured figure. Labels: **[inspected]** (quoted source),
 **[measured]** (command beside it), **[arithmetic]** (computed from quoted
 constants), **[declared]** (this record's own decision).
@@ -16,12 +16,12 @@ Artefacts:
 | `t0028/drift.py` | the row-drift reader the W-5 delta below is measured with |
 
 `git apply --check` and `git apply` both exit 0 against a fresh copy of
-`98102789aa6a020f0b871ad42c8e3c6f9e3625fa`, and the applied tree is byte-identical to the tree every check in §6
+`98102789aa6a020f0b871ad42c8e3c6f9e3625fa`, and the applied tree is byte-identical to the tree every check in Sec. 6
 ran on (`diff -r`, clean) **[measured]**. A final `git apply --check` at the
-landing head is still required, because the head will have moved (§5.2).
+landing head is still required, because the head will have moved (Sec. 5.2).
 
 Answers `0025c-gpu-bytes-defect.md` point by point. Where the code disagreed with
-its recommendation the disagreement is argued in place (§1.1, §4.4).
+its recommendation the disagreement is argued in place (Sec. 1.1, Sec. 4.4).
 
 ---
 
@@ -33,7 +33,7 @@ its recommendation the disagreement is argued in place (§1.1, §4.4).
 | branch | `work/2026-12-30-perf-resume` | `git branch --show-current` |
 | worktree | clean | `git status --porcelain` (empty) |
 | patch applies | `git apply --check` exit 0 | in a fresh copy of the tree at that sha |
-| proof gate | `hash-drift (25)`, `145 proof failure(s)` (superseded, §5.1.1) | `openspec_proof_gate.py --root . --check` |
+| proof gate | `hash-drift (25)`, `145 proof failure(s)` (superseded, Sec. 5.1.1) | `openspec_proof_gate.py --root . --check` |
 | implementation audit | `IMPL-MISSING 1, TEST-MISSING 220, UNCITED-BINDING 4, SCENARIO-UNBOUND 6, EVIDENCE-ONLY 99` | `implementation_audit.py --root .` |
 | the pinned artifact's table | 335 tensors, 1 595 361 536 tensor bytes | `q35-tensor-classes.py models/Qwen3.8-2B-Q6_K.gguf` |
 
@@ -47,7 +47,7 @@ its recommendation the disagreement is argued in place (§1.1, §4.4).
 code supports the same distinction with one difference, and the difference is the
 defect's own shape: `for_run` is the constructor for a caller that *cannot* see the
 device set, and the product call site derives the set from an index it has. Two
-device figures are declared, not one (weights and the peak scratch, §2.2), so the
+device figures are declared, not one (weights and the peak scratch, Sec. 2.2), so the
 patched form is
 
 ```rust
@@ -76,7 +76,7 @@ Three reasons, all from the code rather than from preference:
    negative case (`gpu_bytes=-`) a fact the code can be in rather than a shape a
    test fakes.
 3. **Two figures, two names.** Weights and the widest call's peak scratch are
-   different quantities with different rules (§2.2), and `0025c` already says so;
+   different quantities with different rules (Sec. 2.2), and `0025c` already says so;
    folding them into one argument would invite summing them at the call site and
    then printing a number neither field documents.
 
@@ -142,7 +142,7 @@ records the old format honestly, and this record is where the change of format i
 accounted for.
 
 `reject_threshold_bytes` **does** move, and the first version of this record was
-wrong to say it did not (§1.4). It is the sum of the three tier budgets
+wrong to say it did not (Sec. 1.4). It is the sum of the three tier budgets
 `Route::admit` admits against, and the device set is one of them.
 
 ### 1.4 The two prerequisite fixes the residency record names
@@ -200,7 +200,7 @@ The one assumption the predicate makes, stated rather than hidden: **every Q6_K
 tensor of a base block is one of those projections.** Measured true for the pinned
 artifact — its base-block Q6_K classes are exactly `ffn_{gate,up,down}`,
 `attn_qkv`, `attn_gate`, `ssm_out`, `attn_{q,k,v,output}`, `ssm_{alpha,beta}`, and
-nothing else (§2.3) — so the count is exact here and would over-count only on an
+nothing else (Sec. 2.3) — so the count is exact here and would over-count only on an
 artifact that put Q6_K on a host-read tensor.
 
 The new function, `src/packed_decoder.rs` **[inspected: the patch]**:
@@ -284,7 +284,7 @@ Resident weights `[arithmetic, from the class table]`:
 
 Reproduce with `python3 next-window/q35-tensor-classes.py models/Qwen3.8-2B-Q6_K.gguf`
 (header and tensor directory only) and the two rules above; the patch's own tests
-re-derive both numbers from a table built in the test (§4.1).
+re-derive both numbers from a table built in the test (Sec. 4.1).
 
 ---
 
@@ -370,7 +370,7 @@ that way, and the first draft's 338-tensor table is what failed before the asser
 was trusted.
 
 `0025c`'s caveat stands and is accepted: a literal pinned against the
-implementation is weak *unless* the derivation is independent. It is — §2.3 above
+implementation is weak *unless* the derivation is independent. It is — Sec. 2.3 above
 comes from the artifact's own tensor directory, and this test reproduces it from a
 table built in the test, so the two cannot drift apart silently.
 
@@ -471,7 +471,7 @@ Measured with `t0028/drift.py` on the ledger as it stood at the cut, base and
 patched **[measured]**. Those two rows are the cut's own numbers and they are
 **superseded**: they were taken before the ledger was rebuilt at `5eb31e0940f0389bc56a98eac845ecd8a2fc951b`, and
 the base they compare against was already drifting, so neither absolute number is
-reachable at the landing head. Corrected below (§5.1.1).
+reachable at the landing head. Corrected below (Sec. 5.1.1).
 
 | state | drifted rows | proof failures | new rows |
 | --- | --- | --- | --- |
@@ -527,11 +527,11 @@ single build.
 
 | step | where the next window stands |
 | --- | --- |
-| 1 | `0020` §0/§4: at `98102789aa6a020f0b871ad42c8e3c6f9e3625fa` the alpha.56 window is already an overrun (`count=8 limit=5`); the next commit is the `v0.1.0-alpha.57` recovery commit (`0015b`), tagged in the same push |
-| 2 | `0003` §1 items 2-4: the `0008`+`0009` records, **W-6**, **W-3**; then the `v0.1.0-alpha.58` cut |
-| 3 | `0003` §1 item 6: **W-1**; then the `v0.1.0-alpha.59` cut |
-| 4 | `0003` §1 item 7: **W-4** (the `qwen38_*` rename — it *moves* `packed_decoder.rs` and edits `qwen35.rs`); then the `v0.1.0-alpha.60` cut |
-| **5** | **this fix — first counted commit of the window W-5 opens** (was `0003` §1 item 9's "1st of new window"; W-5 moves to the 2nd) |
+| 1 | `0020` Sec. 0/Sec. 4: at `98102789aa6a020f0b871ad42c8e3c6f9e3625fa` the alpha.56 window is already an overrun (`count=8 limit=5`); the next commit is the `v0.1.0-alpha.57` recovery commit (`0015b`), tagged in the same push |
+| 2 | `0003` Sec. 1 items 2-4: the `0008`+`0009` records, **W-6**, **W-3**; then the `v0.1.0-alpha.58` cut |
+| 3 | `0003` Sec. 1 item 6: **W-1**; then the `v0.1.0-alpha.59` cut |
+| 4 | `0003` Sec. 1 item 7: **W-4** (the `qwen38_*` rename — it *moves* `packed_decoder.rs` and edits `qwen35.rs`); then the `v0.1.0-alpha.60` cut |
+| **5** | **this fix — first counted commit of the window W-5 opens** (was `0003` Sec. 1 item 9's "1st of new window"; W-5 moves to the 2nd) |
 | 6 | **W-5**: the census at the reviewed sha, the review record, exactly one `--build`, the ledger diff read back, then the `v0.1.0-alpha.61` cut |
 
 Three constraints on that slot, all measured rather than assumed:
@@ -544,7 +544,7 @@ Three constraints on that slot, all measured rather than assumed:
   `src/residency/route.rs`, `src/cuda.rs` or `tests/residency_route.rs` before
   this lands** forces a re-cut (`git apply --check` is the test), re-format,
   re-lint, re-test and re-review.
-- **Before W-5's `--build`, never after** (§5.1).
+- **Before W-5's `--build`, never after** (Sec. 5.1).
 - **Its own commit, its own review.** It is not candidate 1B: the sprint's
   rollback clause reverts the candidate and keeps the gate
   (`openspec/changes/product-accelerator/sprints/02-accelerated-inference.md:46-47`),
@@ -571,7 +571,7 @@ one, `diff -r` clean). The engine checkout was never written.
 | default-feature suite | `cargo test --locked` | green | **green** (the new integration file is `#![cfg(feature = "gguf")]`, so it is empty without the feature, as the crate's other gguf tests are) |
 | implementation audit | `implementation_audit.py --root .` | 330 findings | **the same 330 findings**; discovered tests 568 → 571 |
 | citation policy | inside the suite, `tests/citation_policy.rs` | 4/4 | **4/4** (`detector_rejects…`, `provenance_manifest…`, `provenance_and_device…`, `no_abbreviated_sha…`) |
-| proof gate | `openspec_proof_gate.py --root . --check` | `hash-drift (25)`, 145 failures (cut; superseded) | `hash-drift (34)`, 154 failures at the cut; **32 / 146 measured at the landing head, +17** (§5.1.1) |
+| proof gate | `openspec_proof_gate.py --root . --check` | `hash-drift (25)`, 145 failures (cut; superseded) | `hash-drift (34)`, 154 failures at the cut; **32 / 146 measured at the landing head, +17** (Sec. 5.1.1) |
 
 The audit's finding set is identical — no finding added, none removed; only its
 named-test counter moved by the three new tests, which is what a fix that adds
@@ -588,15 +588,15 @@ does not seal anything.
 - **No speed, fit or envelope claim.** `1 552 176 160 B` is the artifact's
   implied footprint against H-DD-01's 15.0 GiB yardstick; it is not a fit result
   and not a peak-RSS reading.
-- **The predicate's one assumption** (§2.1) is measured for the pinned artifact
+- **The predicate's one assumption** (Sec. 2.1) is measured for the pinned artifact
   and would need a second look on any other.
 - **`docs/qa/2026-12-29-laptop-endpoint-generation.md:121` is not edited**; it is a
   historical measurement of the old format.
 - **The proof ledger is not touched.** Seventeen rows drift at the landing head
   (32 total, from a base of 3) until W-5's reviewed `--build`, by design; the
-  cut's own 25 → 34 / +9 count is superseded by §5.1.1.
+  cut's own 25 → 34 / +9 count is superseded by Sec. 5.1.1.
 - **The patch is not final against a moved head.** Any commit in the six files
-  above before it lands means a re-cut and a fresh review (§5.2).
+  above before it lands means a re-cut and a fresh review (Sec. 5.2).
 - **No driver or device gate applies or was run**: this partition touches no
   nvdriver file and no device path, so the mandatory nvdriver source gate is
   outside its scope and the hardware HOLD is untouched. Nothing here is a module,

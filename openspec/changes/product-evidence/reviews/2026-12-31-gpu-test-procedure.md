@@ -109,7 +109,7 @@ I confirmed `git merge-base --is-ancestor 173c307 432a586` fails, so the join
 branch is not in the merged tip, and the runner's own detection agrees.
 
 The **row-format scope** is stated plainly and in the two places that matter:
-procedure §4 ("This row is a **row-format** check in the CUDA build: it
+procedure Sec. 4 ("This row is a **row-format** check in the CUDA build: it
 dispatches no device work, and a served request on the device stays `NOT_RUN`")
 and the evidence note's *Scope of this row* paragraph. No device-dispatch claim
 is made for `rows.residency-format` or `rows.request-id-join` anywhere, and the
@@ -164,7 +164,7 @@ docs commit `432a586` carry `Slice: SL-0015`.
 No blocking finding.
 
 1. **Low — the procedure's fixture invocations are not literally the runner's.**
-   §*The battery* gives `cargo run --locked --features cuda -- run cuda <fixture>`
+   Sec. *The battery* gives `cargo run --locked --features cuda -- run cuda <fixture>`
    and `check-cuda 0`, while the runner executes the once-built binary as
    `$BIN run cuda <fixture>` and `$BIN check-cuda 0` (same arguments, same CUDA
    feature, so the rows are the ones the acceptance finding names). The difference

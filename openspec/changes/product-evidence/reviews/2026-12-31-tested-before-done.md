@@ -736,7 +736,7 @@ rule.
 | `../tests/test_fixture.py` | REFUSE (traversal) |
 | `tests/./test_fixture.py` | REFUSE (does not resolve via `git show`) |
 | `tests//test_fixture.py` | REFUSE (does not resolve) |
-| `tests/tëst.py` | REFUSE (not a test target) |
+| `tests/t<U+00EB>st.py` | REFUSE (not a test target) |
 | `tests/dir.py` — a tree, not a blob | ACCEPT (**minor, named below**) |
 | `tests/link.py` — a symlink, mode 120000 | ACCEPT (minor) |
 | selector whose leaf appears only in a comment (`::Fixture.pass`) | ACCEPT (documented leaf rule) |

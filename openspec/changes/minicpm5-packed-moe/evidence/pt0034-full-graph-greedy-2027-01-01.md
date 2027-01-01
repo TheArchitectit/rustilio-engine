@@ -1,11 +1,11 @@
-# PT-0034 §3.2 full-graph greedy run on the pinned file (2027-01-01)
+# PT-0034 Sec. 3.2 full-graph greedy run on the pinned file (2027-01-01)
 
-This record supports task §3.2 of `openspec/changes/minicpm5-packed-moe/tasks.md`
+This record supports task Sec. 3.2 of `openspec/changes/minicpm5-packed-moe/tasks.md`
 and requirement `minicpm5-packed-moe:minicpm5-packed-moe-04`: bind the pinned
 publisher file as a full graph through every layer, run the pinned greedy input,
 record the result, and make no speed claim. It is the same executed run recorded
-under §2.2 in `evidence/pt0024-cpu-graph-measured-2027-01-01.md`; the per-layer
-stored-type question §3.1 is unchanged and was re-run green in the §1.3 work.
+under Sec. 2.2 in `evidence/pt0024-cpu-graph-measured-2027-01-01.md`; the per-layer
+stored-type question Sec. 3.1 is unchanged and was re-run green in the Sec. 1.3 work.
 
 ## Bind ([measured])
 
@@ -49,10 +49,10 @@ at `0cfcf564455602ba071f9c49648b155b83cac304`.
 ## GPU tests executed
 
 - NOT_RUN. The full-graph greedy run executed on the CPU reference backend only.
-  The same graph on the stock device is §2.4, open with the lead as owner; no
+  The same graph on the stock device is Sec. 2.4, open with the lead as owner; no
   device claim is made from this record.
 
 ## What this does not do
 
-It does not gate the stream against an independent implementation (§2.3, open),
-it does not serve the graph (§2.4, open), and it does not report a speed.
+It does not gate the stream against an independent implementation (Sec. 2.3, open),
+it does not serve the graph (Sec. 2.4, open), and it does not report a speed.

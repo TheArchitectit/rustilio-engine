@@ -1,9 +1,9 @@
-# PT-0024 §2.2 measured on the host that carries the pack (2027-01-01)
+# PT-0024 Sec. 2.2 measured on the host that carries the pack (2027-01-01)
 
-This record supports tasks §2.2, §2.3 and §2.4 of
+This record supports tasks Sec. 2.2, Sec. 2.3 and Sec. 2.4 of
 `openspec/changes/minicpm5-packed-moe/tasks.md` and requirement
-`minicpm5-packed-moe:minicpm5-packed-moe-03`. §2.2 is executed here on the CPU
-backend against the pinned publisher file. §2.3 and §2.4 stay `NOT_RUN`, each for
+`minicpm5-packed-moe:minicpm5-packed-moe-03`. Sec. 2.2 is executed here on the CPU
+backend against the pinned publisher file. Sec. 2.3 and Sec. 2.4 stay `NOT_RUN`, each for
 a reason measured or inspected below, never for "the pack is missing".
 
 ## Artifact and graph ([measured])
@@ -36,9 +36,9 @@ value finite (asserted in the test). The run reported `prefill_tokens=4`,
 none is a throughput statement — the build was `--release` only so the run would
 finish inside the window.
 
-## §2.3 — NOT_RUN, and why
+## Sec. 2.3 — NOT_RUN, and why
 
-§2.3 requires the token stream, stops and teacher-forced logits to be gated
+Sec. 2.3 requires the token stream, stops and teacher-forced logits to be gated
 against an *independent* MiniCPM5 reference within the tolerance declared before
 the run (`evidence/pt0024-served-graph.md`: token equality, `atol 1e-2`,
 `rtol 1e-3`). No such reference exists on this host, and this is inspected, not
@@ -60,7 +60,7 @@ reference produced by an implementation this tree did not author, for the pinned
 prompt, compared with the tolerances above. The measured stream above is the
 value that reference has to meet, so the comparison needs no engine re-run.
 
-## §2.4 — NOT_RUN, and why
+## Sec. 2.4 — NOT_RUN, and why
 
 The CPU graph is prepared here; the device leg is not. It needs the stock Ada
 cell in the supervised model-workload window (`docs/GPU-TEST-PROCEDURE.md`), and
@@ -100,7 +100,7 @@ PASS rebuild verified nvdriver a6fa379708d2fb0b9a3ea2496ba92b6c8230bd38 rust 1.1
 ## GPU tests executed
 
 - NOT_RUN. No device was selected, prepared or run from this record. Owner: lead,
-  supervised model-workload window; blocker and resolution criteria are in §2.4
+  supervised model-workload window; blocker and resolution criteria are in Sec. 2.4
   above.
 
 ## What this does not do

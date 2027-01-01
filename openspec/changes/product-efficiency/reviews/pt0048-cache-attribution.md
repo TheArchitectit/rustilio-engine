@@ -68,7 +68,7 @@ Checked and correct, in detail:
   additive only [inspected].
 - The changed `tests/residency_cache.rs` case is legitimate and is recorded as a
   deliberate contract change in both the commit message and
-  `evidence/pt0048-cache-attribution.md` §Design (task 12.2). The new bound is
+  `evidence/pt0048-cache-attribution.md` Sec. Design (task 12.2). The new bound is
   the requirement's own wording ("refused rather than silently widened"); the
   replacement asserts strictly more (no eviction, no retention, no read-ahead).
 - `read_ahead_bytes` is credited only in the artifact fill path
@@ -90,7 +90,7 @@ alternate-driver track).
 
 **F2 — the request row is described as covering "the subtractable counters", but
 four of them are absent. [required fix, low]**
-`CacheStats::request_line`'s doc (`stats.rs:112-119`) and evidence §Design both
+`CacheStats::request_line`'s doc (`stats.rs:112-119`) and evidence Sec. Design both
 say the row runs over the subtractable counters; the row actually omits
 `ssd_spilled_bytes`, `ssd_reread_bytes`, `ssd_spill_events` and
 `ssd_reread_events`, four real `sub()` counters, without naming them among the

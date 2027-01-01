@@ -1,14 +1,14 @@
 # Gate-coherence finding — two gates read the local task number
 
 - **Raised:** 2027-01-01, after `41a0a18f` renumbered the served-row tasks
-  (`openspec/changes/minicpm5-packed-moe/tasks.md` §4) from `18.1–18.3` to
+  (`openspec/changes/minicpm5-packed-moe/tasks.md` Sec. 4) from `18.1–18.3` to
   `4.1–4.3`.
 - **State:** decided; one side authoritatively owns the fact (below).
 - **Not a review verdict:** this record is a finding, not an approval.
 
 ## The fact both gates read
 
-`tasks.md` §4 is section 4 of the change, so the pinned validator wants `4.x`.
+`tasks.md` Sec. 4 is section 4 of the change, so the pinned validator wants `4.x`.
 The slices tracker (`scripts/partition-scopes.py` fed by
 `openspec/slices/slice-scope.md`) keeps the group prefix `18.x` for the same
 three tasks in SL-0049 — `18.1`, `18.2`, `18.3` are ledger keys there. One
@@ -49,7 +49,7 @@ byte-identical: TK-0198..TK-0200, tasks `18.1–18.3`, section `P5.2g`, text and
 digests unchanged.
 
 The accepted cost, stated plainly: for group 49 the tracker no longer reads the
-local number at all, so a future renumbering of `tasks.md` §4 is invisible to
+local number at all, so a future renumbering of `tasks.md` Sec. 4 is invisible to
 the tracker. It is not invisible overall — the pinned validator still rejects a
 number that disagrees with its section heading, which is exactly how `41a0a18f`
 was caught. The tracker keeps catching moved *identities* (added, dropped or

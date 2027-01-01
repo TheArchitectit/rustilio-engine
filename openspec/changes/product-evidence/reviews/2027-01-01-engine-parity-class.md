@@ -65,7 +65,7 @@ wrapped in `scripts/rebuild.py`, probe removed afterwards):
   `max_abs_diff = 1e-7` of peak 1.0 fails on the argmax condition alone. The
   token stream is asserted separately and exactly, so a moved token fails even
   where a bound would admit it.
-- **NaN and ±Inf** in either vector fail (`not_finite`), all four placements.
+- **NaN and +/-Inf** in either vector fail (`not_finite`), all four placements.
 - **empty vectors** are refused, not passed; **length mismatch** refused.
 - **zero peak** — identical all-zero vectors pass (correctly, they are equal)
   while a `1e-9` change at zero peak fails; the bound cannot be bought by a
@@ -168,7 +168,7 @@ carries the string outside this evidence; the PT-0016 record opens the anchor
 finding without a number. Either land the defining record first or give the id a
 home, so the OPEN state points at something.
 
-**F4 — MINOR — `F-MW-01`'s Resolution-criteria cell was not updated** (see §5).
+**F4 — MINOR — `F-MW-01`'s Resolution-criteria cell was not updated** (see Sec. 5).
 
 **F5 — INFO — the class is exercised on 2 positions of 1 case.** `T-20` and
 `LC-4096` carry no filled digest slots, so 2 of 98 slots carry the class. This

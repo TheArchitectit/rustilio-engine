@@ -1,6 +1,6 @@
-# Packed arithmetic class over the separate expert spans (minicpm5-packed-moe §1.3)
+# Packed arithmetic class over the separate expert spans (minicpm5-packed-moe Sec. 1.3)
 
-Recorded 2027-01-01 on the authoring host. This record supports task §1.3 of
+Recorded 2027-01-01 on the authoring host. This record supports task Sec. 1.3 of
 `openspec/changes/minicpm5-packed-moe/tasks.md` and nothing else. Every row that
 needs the pinned artifact or the Ada qualification cell is `NOT_RUN` below with a
 named blocker; no row here is a pass for a device, a served graph or a speed.
@@ -64,14 +64,14 @@ predates this change and belongs to that copy, not to the code.
 
 | Task | Disposition | Blocker and owner |
 | --- | --- | --- |
-| §1.3 packed Q4_K path on the cell | NOT_RUN | `crates/rustilio-cuda` has no Q4_K kernel; adding one that has never been compiled or run is not evidence. Owner: GPU lead, next same-cell window. |
-| §1.4 pinned ranges vs the independent reader | NOT_RUN | the pinned 9.1 GB publisher pack is not on the authoring host; nothing downloads. Owner: artifact holder. |
-| §2.2 CPU graph on the pinned pack | NOT_RUN | same missing artifact. |
-| §2.3 graph gated against the reference | NOT_RUN | same missing artifact. |
-| §2.4 served row on the stock device | NOT_RUN | needs the artifact and the Ada qualification cell; the authoring host carries the Pascal research-control cards only. |
-| §3.1 per-layer stored type | already landed through PT-0034; re-run here and still green (`a_down_projection_binds_at_either_stored_type_and_refuses_any_other`). |
-| §3.2 full pinned greedy run | NOT_RUN | same missing artifact. |
+| Sec. 1.3 packed Q4_K path on the cell | NOT_RUN | `crates/rustilio-cuda` has no Q4_K kernel; adding one that has never been compiled or run is not evidence. Owner: GPU lead, next same-cell window. |
+| Sec. 1.4 pinned ranges vs the independent reader | NOT_RUN | the pinned 9.1 GB publisher pack is not on the authoring host; nothing downloads. Owner: artifact holder. |
+| Sec. 2.2 CPU graph on the pinned pack | NOT_RUN | same missing artifact. |
+| Sec. 2.3 graph gated against the reference | NOT_RUN | same missing artifact. |
+| Sec. 2.4 served row on the stock device | NOT_RUN | needs the artifact and the Ada qualification cell; the authoring host carries the Pascal research-control cards only. |
+| Sec. 3.1 per-layer stored type | already landed through PT-0034; re-run here and still green (`a_down_projection_binds_at_either_stored_type_and_refuses_any_other`). |
+| Sec. 3.2 full pinned greedy run | NOT_RUN | same missing artifact. |
 
-A comparison at this stage is F32 unless §1.3's packed path actually runs on the
+A comparison at this stage is F32 unless Sec. 1.3's packed path actually runs on the
 cell. This record does not move that line: the packed class is proven on the
 reference backend, and the device arm is NOT_RUN.

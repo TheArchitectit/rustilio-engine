@@ -285,7 +285,7 @@ remain; none of them is a defect in this tree.
 
 | prior | closure at this SHA |
 | --- | --- |
-| F2 `tests/gguf.rs` over cap and unreported | reported in the record with the true figures (2,522 base, +12, 2,534 now) and reconciled as a reasoned override (§"Size cap reconciliation" below) |
+| F2 `tests/gguf.rs` over cap and unreported | reported in the record with the true figures (2,522 base, +12, 2,534 now) and reconciled as a reasoned override (Sec. "Size cap reconciliation" below) |
 | F3 no helper tests | three tests added and passing (below) |
 | F4 wrong spec id on the new module | `src/minicpm5_identity.rs:1` now `// spec: minicpm5-packed-moe-03`, the binding the moved code carried |
 | F5 adapter spec line not extended | `src/minicpm5_graph.rs:1` now `minicpm5-packed-moe-03, product-efficiency-16` |

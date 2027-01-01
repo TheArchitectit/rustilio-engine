@@ -215,7 +215,7 @@ these results."), which is the required scoping statement, not a reinstatement.
 
 ## Notes, not defects
 
-1. The brief says the tip carries three commits; the range has two. See §0.
+1. The brief says the tip carries three commits; the range has two. See Sec. 0.
 2. The evidence note records that the published PT-0028 binding names the Qwen
    target with an empty spec digest and is not evidence of source identity, and
    substitutes the two file digests. That is self-consistent and the digests were

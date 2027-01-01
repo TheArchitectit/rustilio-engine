@@ -68,7 +68,7 @@ No blocking finding.
 
 1. **Low — the scanner reports the registry regression but exits 0.**
    With the removed comparison restored, `regression_check.py --unstaged` prints
-   `🚫 HIGH - FAIL-RELEASE-NOTE-AT-TAG at scripts/check-release.py:332` with the
+   `[U+1F6AB] HIGH - FAIL-RELEASE-NOTE-AT-TAG at scripts/check-release.py:332` with the
    matched pattern and added line, then still ends `gate-report: regression OK`
    with exit 0. This is pre-existing harness behaviour (the same holds for
    `FAIL-RELEASE-MERGED-TAG`), unchanged by this branch; it means the pattern is

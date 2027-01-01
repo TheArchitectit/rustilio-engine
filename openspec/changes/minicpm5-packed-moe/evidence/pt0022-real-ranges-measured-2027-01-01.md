@@ -1,6 +1,6 @@
-# PT-0022 §1.4 re-measured on the host that carries the pack (2027-01-01)
+# PT-0022 Sec. 1.4 re-measured on the host that carries the pack (2027-01-01)
 
-This record supports task §1.4 of `openspec/changes/minicpm5-packed-moe/tasks.md`
+This record supports task Sec. 1.4 of `openspec/changes/minicpm5-packed-moe/tasks.md`
 and requirement `minicpm5-packed-moe:minicpm5-packed-moe-02`, and nothing else.
 It executes the two halves the earlier record could only state: the independent
 stdlib reader against the pinned publisher file, and the engine's real-range
@@ -9,7 +9,7 @@ speed or model-support result.
 
 ## Why this record exists
 
-`evidence/pt0022-real-ranges.md` and the §1.3 record both carried §1.4 as
+`evidence/pt0022-real-ranges.md` and the Sec. 1.3 record both carried Sec. 1.4 as
 `NOT_RUN` with the blocker "the pinned 9.1 GB pack is not on the authoring host".
 That blocker no longer stands on this host: the pinned file is present, so the
 CPU-side steps were executed against it instead of restated.
@@ -44,7 +44,7 @@ record:
 - selected experts `[76, 18, 46, 30, 86, 84, 97, 14, 153, 49, 20, 139, 47, 130, 155, 6]`
 - normalized weights, first four `0.063161 0.063129 0.063127 0.062773`
 - routed output, first six `-0.08003 -0.27748 -0.12966 0.41503 -0.09298 0.16177`
-- largest router logit magnitude `7.1818` (inside the probe's declared ±8)
+- largest router logit magnitude `7.1818` (inside the probe's declared +/-8)
 - output digest `be14512b03f17dff6cac79c87fb118a8df35a18074951df1e63ad652de5fe7ac`
 
 ## The engine against that JSON ([measured])
@@ -101,7 +101,7 @@ rather than served from a hole.
 ## GPU tests executed
 
 - NOT_RUN. This requirement's CPU legs are the executed evidence; nothing here
-  ran on a device. The device arm of the same question is §1.3's packed Q4_K
+  ran on a device. The device arm of the same question is Sec. 1.3's packed Q4_K
   path, still `NOT_RUN` with its owner, because `crates/rustilio-cuda` declares
   no Q4_K kernel. Owner: GPU lead, next same-cell window. No row in this record
   is a device, served-graph or speed claim.
@@ -110,5 +110,5 @@ rather than served from a hole.
 
 It binds one physical layer's routed transform against an independent reader. It
 is not a session, tokenizer or model-level result; the model-level run is
-recorded separately (§2.2/§3.2), and §2.3's independent graph reference and
-§2.4's device reproduction remain open.
+recorded separately (Sec. 2.2/Sec. 3.2), and Sec. 2.3's independent graph reference and
+Sec. 2.4's device reproduction remain open.
