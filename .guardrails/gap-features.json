@@ -94,10 +94,10 @@
   {
    "id": "p5-nv-03",
    "implementation": {
-    "path": "openspec/changes/product-evidence/gate-contract.md",
-    "sha256": "2225ebc1b84fc5ecf30e75c7affd526be77283cf9c0fceb158f6493a5bedf1a6"
+    "path": "tests/test_gate_values.py",
+    "sha256": "852dcc9a8dbedf4d2921a075f9e1d739c16e9fd1396c84978a706d0e1b37eaca"
    },
-   "note": "gap closed 2027-01-01, re-bound after the independent audit refusal: the gate result contract Sec. 1 states the rule the requirement names - the exact tri-state result domain (which excludes BEHAVIOR-PENDING and every other value), the BLOCKED-to-NOT_RUN mapping with named blocker, owner_role and expiry, the no-fourth-state clause and the no-partial-credit rollup. The earlier binding named docs/GPU-PLAN.md, which registers the rule without stating it and whose blocker paragraph explicitly asserts no owner or expiry; that binding and its note were refused and are corrected here."
+   "note": "gap closed 2027-01-01 as a code binding: the enforcing test tests/test_gate_values.py names this requirement via its spec: marker and rejects any non-gate label recorded as a P5 or nvdriver-arm gate result (F8 content binding; not circular, F3). Re-bound from the gate-contract.md document binding: that document keeps its reviewed baseline bytes verbatim (its line edit degraded the P0.2a reviewed baseline records), and the rule is now enforced by code rather than stated twice. The earlier document binding and the pre-audit docs/GPU-PLAN.md binding are history in this note."
   },
   {
    "id": "p5-nv-04",

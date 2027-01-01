@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2027-01-01T18:51:51Z",
+ "generated": "2027-01-01T20:08:21Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -336,14 +336,14 @@
     "sources": [
      {
       "path": "tests/test_prevention.py",
-      "sha256": "f32d72124f2aa738197cd5508e08204f9b244856c31cfb9287fe344a511d1b4f",
+      "sha256": "3de75020fe04b1edfd8dc6be2a8c91c1af49ecbfc3a2459d34d8263965aad872",
       "lines": [
        2
       ]
      },
      {
       "path": "tests/test_prevention_gate.py",
-      "sha256": "9ffdd11fda856866da2633d2b83b3486ae7790343a4807fa3f3129f52197b8b7",
+      "sha256": "a5e32f4f5827d858b33dc741c159163f934f267c5075593cda9f44ca8dbf681c",
       "lines": [
        2
       ]
@@ -374,7 +374,7 @@
     "sources": [
      {
       "path": "tests/test_prevention.py",
-      "sha256": "f32d72124f2aa738197cd5508e08204f9b244856c31cfb9287fe344a511d1b4f",
+      "sha256": "3de75020fe04b1edfd8dc6be2a8c91c1af49ecbfc3a2459d34d8263965aad872",
       "lines": [
        2
       ]
@@ -386,7 +386,7 @@
     "sources": [
      {
       "path": "tests/test_prevention.py",
-      "sha256": "f32d72124f2aa738197cd5508e08204f9b244856c31cfb9287fe344a511d1b4f",
+      "sha256": "3de75020fe04b1edfd8dc6be2a8c91c1af49ecbfc3a2459d34d8263965aad872",
       "lines": [
        2
       ]
@@ -710,14 +710,14 @@
      },
      {
       "path": "tests/test_prevention.py",
-      "sha256": "f32d72124f2aa738197cd5508e08204f9b244856c31cfb9287fe344a511d1b4f",
+      "sha256": "3de75020fe04b1edfd8dc6be2a8c91c1af49ecbfc3a2459d34d8263965aad872",
       "lines": [
        2
       ]
      },
      {
       "path": "tests/test_prevention_gate.py",
-      "sha256": "9ffdd11fda856866da2633d2b83b3486ae7790343a4807fa3f3129f52197b8b7",
+      "sha256": "a5e32f4f5827d858b33dc741c159163f934f267c5075593cda9f44ca8dbf681c",
       "lines": [
        2
       ]
@@ -729,7 +729,7 @@
     "sources": [
      {
       "path": "tests/test_prevention.py",
-      "sha256": "f32d72124f2aa738197cd5508e08204f9b244856c31cfb9287fe344a511d1b4f",
+      "sha256": "3de75020fe04b1edfd8dc6be2a8c91c1af49ecbfc3a2459d34d8263965aad872",
       "lines": [
        2
       ]
@@ -3933,7 +3933,15 @@
    },
    "p5-nv-03": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/test_gate_values.py",
+      "sha256": "852dcc9a8dbedf4d2921a075f9e1d739c16e9fd1396c84978a706d0e1b37eaca",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "p5-nv-04": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/p5-nvdriver-gate/spec.md",
@@ -5491,7 +5499,7 @@
     "sources": [
      {
       "path": "scripts/partition-scopes.py",
-      "sha256": "f4effff952f002d5cf079d519493900e64ed9874858be758e136e0140ddd1503",
+      "sha256": "49e23d82919b713cc967307616442e121f33ca3afb092167b542169a1ab89dbf",
       "lines": [
        8
       ]
@@ -5502,7 +5510,7 @@
  },
  "summary": {
   "total": 294,
-  "proven": 225,
-  "unproven": 69
+  "proven": 226,
+  "unproven": 68
  }
 }

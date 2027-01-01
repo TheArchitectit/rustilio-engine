@@ -65,7 +65,7 @@ A P5 or nvdriver-arm result SHALL be `PASS`, `FAIL` or `NOT_RUN`. `BLOCKED` SHAL
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| p5-nv-03 | RECORD | `openspec/changes/product-accelerator/specs/accelerated-inference/spec.md`, `openspec/changes/product-accelerator/specs/device-qualification/spec.md` | `openspec/changes/product-evidence/gate-contract.md` is the deliverable and the verification: Sec. 1 states the exact tri-state result domain PASS, FAIL and NOT_RUN, excludes BEHAVIOR-PENDING and every non-gate label from it, and names this requirement id; the gap-manifest entry binds that document. No qualification has run and the row stays RECORD. |
+| p5-nv-03 | PASS | `tests/test_gate_values.py` | `tests.test_gate_values` (4 tests) enforces the rule over the tracked P5/nvdriver-arm result surfaces: no non-gate label is recorded as a result, result cells stay in the tri-state, and every BLOCKED workflow status names its blocker. `openspec/changes/product-evidence/gate-contract.md` Sec. 1 states the rule the tests enforce; the gap-manifest entry binds the test with its sha256. No P5 qualification has run and the rule governs no qualified result yet - the row closes the RULE enforcement, not a qualification. |
 
 
 ### Requirement: Execution stays on HOLD until separately approved
