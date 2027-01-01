@@ -57,6 +57,23 @@ fn packed_fixture(rows: u32, blocks: usize) -> (Vec<u8>, Vec<f32>) {
 /// and both version components; the real module load that supplies the
 /// pair is device-gated and is not covered here.
 // spec: nvrtc-sel-03
+/// The real backend declares its own kind. The trait default answers `Host`, so
+/// a device backend that never overrode `kind` compiled, ran and projected on
+/// the cell while every disclosure row that reads this answer called the work
+/// host work. The unit test beside `minicpm5_device`'s operator row builds a
+/// double that answers `Device` by construction and could not catch it; this
+/// opens the real backend and asks it.
+/// Device-gated: run with `cargo test --lib --features gguf,cuda the_real_backend -- --ignored`.
+#[test]
+#[ignore = "requires a CUDA device: it opens the real backend to read its own answer"]
+fn the_real_backend_declares_the_device_kind() {
+    let gpu = Cuda::new(0).unwrap();
+    assert_eq!(gpu.kind(), BackendKind::Device);
+    // Never the default: the failure this test exists for is exactly the
+    // default being taken silently.
+    assert_ne!(gpu.kind(), BackendKind::Host);
+}
+
 /// A packed Q6_K matrix keeps its rows on the device and reduces them with
 /// the same products as the CPU reference. Device-gated: run with
 /// `cargo test --lib packed_q6k -- --ignored`.

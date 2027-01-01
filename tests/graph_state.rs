@@ -12,8 +12,8 @@ use fixtures::{
 };
 use rustilio_engine::artifact::DType;
 use rustilio_engine::graph_state::{
-    AdmissionError, BackendKind, Budget, GraphError, GraphPlan, MatchError, OperatorCapability,
-    Session, ShapeConstraint, StatePlan, Term, Tier, prepare,
+    AdmissionError, BackendKind, Budget, GraphError, GraphPlan, Kernel, MatchError,
+    OperatorCapability, Session, ShapeConstraint, StatePlan, Term, Tier, prepare,
 };
 use rustilio_engine::{Backend, Cpu, Matrix, Token, greedy_id};
 
@@ -299,6 +299,132 @@ fn a_backend_of_another_kind_than_the_plan_is_refused() {
             ..
         })
     ));
+    assert_eq!(file.held.bytes_read(), 0);
+}
+
+/// A backend that is really the other kind, in the direction that hid a defect:
+/// a device backend that inherited the trait's `Host` default matched a host
+/// plan, prepared, and ran, so every row that reads `kind` called device work
+/// host work.
+struct DeviceBackend;
+impl Backend for DeviceBackend {
+    fn matvec(&self, _weights: Matrix<'_>, _input: &[f32]) -> rustilio_engine::Result<Vec<f32>> {
+        unreachable!("a refused match must not execute")
+    }
+    fn kind(&self) -> BackendKind {
+        BackendKind::Device
+    }
+}
+
+/// Matching is symmetric and the refusal is typed both ways: a plan never
+/// accepts a backend of another kind, and the error names the declared kind and
+/// the found one. Neither direction re-matches the tensor against the other
+/// kind's declarations to make it fit.
+#[test]
+fn a_device_backend_under_a_host_plan_and_a_host_backend_under_a_device_plan_are_refused() {
+    let file = toy_file();
+    let host = GraphPlan {
+        backend: BackendKind::Host,
+        ..plan(&[F32_OP])
+    };
+    let error = refusal(prepare(
+        &DeviceBackend,
+        &file.held,
+        &file.view,
+        &host,
+        &budget(),
+    ));
+    let GraphError::Match(MatchError::PlanKind {
+        tensor,
+        declared,
+        found,
+        ..
+    }) = &error
+    else {
+        panic!("unexpected error: {error}")
+    };
+    assert_eq!(tensor.as_str(), "bigram");
+    assert_eq!(*declared, BackendKind::Host);
+    assert_eq!(*found, BackendKind::Device);
+    assert!(error.to_string().contains("declares backend kind host"));
+    assert!(error.to_string().contains("backend is of kind device"));
+    assert_eq!(file.held.bytes_read(), 0);
+
+    // The reverse direction, and a device plan is not satisfied by a host one.
+    let device = GraphPlan {
+        backend: BackendKind::Device,
+        ..plan(&[F32_OP])
+    };
+    let error = refusal(prepare(
+        &HostBackend,
+        &file.held,
+        &file.view,
+        &device,
+        &budget(),
+    ));
+    assert!(matches!(
+        &error,
+        GraphError::Match(MatchError::PlanKind {
+            declared: BackendKind::Device,
+            found: BackendKind::Host,
+            ..
+        })
+    ));
+    assert_eq!(file.held.bytes_read(), 0);
+}
+
+/// A device-declared Q6_K operator, for a backend that reports the device kind.
+const DEVICE_Q6K_OP: OperatorCapability = OperatorCapability {
+    name: "q6k-q8k",
+    layouts: &[DType::Q6K],
+    shapes: ShapeConstraint::Rank(2),
+    backend: BackendKind::Device,
+    kernel: Kernel::Q6KQ8KMatvec,
+};
+
+/// A device backend that claims the Q6_K kernel. Reporting the device kind does
+/// not by itself earn the kernel: the graph is declared per backend kind, and a
+/// backend that is not the kind the kernel is declared for is refused by kernel
+/// name before any weight byte is read. Publishing a kernel is not the same fact
+/// as being matched to one.
+struct DeviceKernelBackend;
+impl Backend for DeviceKernelBackend {
+    fn matvec(&self, _weights: Matrix<'_>, _input: &[f32]) -> rustilio_engine::Result<Vec<f32>> {
+        unreachable!("a refused match must not execute")
+    }
+    fn kind(&self) -> BackendKind {
+        BackendKind::Device
+    }
+    fn supports_q6k_q8k(&self) -> bool {
+        true
+    }
+}
+
+#[test]
+fn a_device_backend_is_refused_the_kernel_the_graph_declares_per_kind() {
+    let file = graph_file(vec![("block", DType::Q6K, vec![256, 1], q6k_block())]);
+    let plan = GraphPlan {
+        primary: "block".to_owned(),
+        backend: BackendKind::Device,
+        ..plan(&[DEVICE_Q6K_OP])
+    };
+    let error = refusal(prepare(
+        &DeviceKernelBackend,
+        &file.held,
+        &file.view,
+        &plan,
+        &budget(),
+    ));
+    let GraphError::Match(MatchError::Kernel {
+        kernel, backend, ..
+    }) = &error
+    else {
+        panic!("unexpected error: {error}")
+    };
+    assert_eq!(*kernel, Kernel::Q6KQ8KMatvec);
+    assert_eq!(*backend, BackendKind::Device);
+    assert!(error.to_string().contains("q6k-q8k-matvec"));
+    assert!(error.to_string().contains("kind device does not provide"));
     assert_eq!(file.held.bytes_read(), 0);
 }
 

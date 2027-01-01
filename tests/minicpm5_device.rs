@@ -163,12 +163,28 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
         );
     }
     let gpu = Cuda::new(cell).expect("the selected cell opens");
+    // The backend's own answer, before any row is read off it. The trait default
+    // is `Host`; a device backend that keeps it prints a host projection row for
+    // work the kernel did on the cell, which is the failure this run exists to
+    // stop. The double in `minicpm5_device`'s unit tests answers `Device` by
+    // construction and cannot prove this.
+    assert_eq!(
+        gpu.kind(),
+        rustilio_engine::BackendKind::Device,
+        "the real backend does not declare the device kind"
+    );
     let decoded_row = rustilio_engine::minicpm5_device::operator_line(&gpu, WeightPath::Decoded);
     let packed_row = rustilio_engine::minicpm5_device::operator_line(&gpu, WeightPath::Packed);
     // Before any case runs: which steps this backend puts on the cell on each of
     // the two declared paths, read off the backend itself.
     println!("{decoded_row}");
     println!("{packed_row}");
+    // Both rows name the cell as where the projection ran, and neither can be
+    // read as a host projection.
+    for row in [&decoded_row, &packed_row] {
+        assert!(row.contains("projection=device"), "{row}");
+        assert!(!row.contains("projection=host"), "{row}");
+    }
     let has_q4k = if gpu.supports_q4k_q8k() {
         "q4k_weights=device"
     } else {
