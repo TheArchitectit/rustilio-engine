@@ -19,4 +19,4 @@ The bounded answer-only Chat Completions endpoint SHALL complete text JSON and l
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-standard-sdk-interop-01 | PARTIAL | `src/local_chat_api.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-standard-sdk-interop-01 | PARTIAL | `src/local_chat_api.rs` | `tests/gguf.rs` `official_python_sdk_reads_real_qwen_json`, `official_python_sdk_reads_real_qwen_sse`, `official_anthropic_sdk_counts_and_reads_real_qwen_json` and `official_anthropic_sdk_counts_and_reads_real_qwen_sse` - opt-in real-range cases, NOT_RUN in CI |

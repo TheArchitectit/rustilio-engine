@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-first-core-static-01
+//   inkling2-first-core-static-01 - the first core static segment uses both depth queries and is atomic
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

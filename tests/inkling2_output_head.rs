@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-sampled-output-head-01
+//   inkling2-sampled-output-head-01 - output depth and sampled logits stay isolated under unpadded bounds
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

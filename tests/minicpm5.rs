@@ -1,3 +1,9 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: minicpm5-packed-moe-01, minicpm5-packed-moe-02, minicpm5-packed-moe-04
+//   minicpm5-packed-moe-01 - Bounded MiniCPM5 GGUF indexing
+//   minicpm5-packed-moe-02 - Checked MiniCPM5 routed expert transform
+//   minicpm5-packed-moe-04 - A MiniCPM5 layer is read at the quantization type its tensors store
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{Cpu, check_parity, gguf::Index, minicpm5::PackedMoe};

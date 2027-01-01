@@ -14,7 +14,7 @@ The engine SHALL load only the pinned first-party Inkling-2-Mini tokenizer artif
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-raw-tokenizer-01 | PARTIAL | `src/inkling2_tokenizer.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; promotion-stage independent QA review and the guarded authenticated import stay open (tasks 5-6); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-raw-tokenizer-01 | PARTIAL | `src/inkling2_tokenizer.rs` | `tests/inkling2_tokenizer.rs` `real_inkling_tokenizer_matches_strata` and `refuses_unpinned_artifact_before_parsing` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 
 
 ### Requirement: Explicit raw control parsing
@@ -29,7 +29,7 @@ The codec SHALL encode plain text without recognizing type-3 control literals or
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-raw-tokenizer-02 | PARTIAL | `src/inkling2_tokenizer.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the encode-mode comparison is recorded in the package state note but the promotion QA review is open; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-raw-tokenizer-02 | PARTIAL | `src/inkling2_tokenizer.rs` | `tests/inkling2_tokenizer.rs` `real_inkling_tokenizer_matches_strata` compares the explicit raw control-token parsing against the independent tokenizer - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 
 
 ### Requirement: Lossless valid token bytes and checked text decode
@@ -44,5 +44,5 @@ The codec SHALL preserve valid token bytes across ID boundaries, expose Strata-c
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-raw-tokenizer-03 | PARTIAL | `src/inkling2_tokenizer.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the byte/decode comparison is recorded in the package state note but the promotion QA review is open; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-raw-tokenizer-03 | PARTIAL | `src/inkling2_tokenizer.rs` | `tests/inkling2_tokenizer.rs` `real_inkling_tokenizer_matches_strata` round-trips the valid token bytes through the checked text decode - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

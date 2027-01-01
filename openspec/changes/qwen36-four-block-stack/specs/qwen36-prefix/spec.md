@@ -23,4 +23,4 @@ The engine SHALL provide an independently testable bounded path from a checked p
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-four-block-stack-01 | PARTIAL | `src/qwen36_block.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-four-block-stack-01 | PARTIAL | `src/qwen36_block.rs`, `src/qwen36_memory.rs` | `tests/gguf.rs` `real_qwen36_four_block_stack_matches_independent_oracle` and `real_qwen36_four_block_stack_file_backed_matches_independent_oracle` - opt-in real-range cases, NOT_RUN in CI |

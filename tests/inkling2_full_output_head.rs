@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-full-output-head-01
+//   inkling2-full-output-head-01 - every unpadded output score matches the controlled reference
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{Cpu, Error, gguf::Index, inkling2::output_head::OutputHead};

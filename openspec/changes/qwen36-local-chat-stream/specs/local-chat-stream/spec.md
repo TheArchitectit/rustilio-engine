@@ -27,4 +27,4 @@ The existing loopback Chat Completions stream SHALL flush accepted text while sh
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-local-chat-stream-01 | PARTIAL | `src/local_chat_api.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-local-chat-stream-01 | PARTIAL | `src/local_chat_api.rs` | `tests/gguf.rs` `real_live_answer_stream_over_loopback_sse` and `real_answer_stream_matches_two_independent_vocabularies`, plus `tests/local_chat_api.rs` `text_frames_arrive_live_and_finish_with_exact_usage` - opt-in real-range cases, NOT_RUN in CI |

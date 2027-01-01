@@ -1,3 +1,10 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: td-01, td-02, td-03, product-evidence-14
+//   td-01 - doubles inject failures only
+//   td-02 - doubles implement a seam the production type exposes
+//   td-03 - every double type is defined under tests
+//   product-evidence-14 - legacy suites route success through real models
+
 // spec: td-01, td-02, td-03
 //! Policy tests for the test-double scope (D-REV-2).
 //!

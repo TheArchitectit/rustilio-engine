@@ -93,7 +93,7 @@ The engine SHALL install as a versioned binary with one managed user service for
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-release-08 | PARTIAL | registered follow-up; lands through PT-0039 | NOT_RUN until PT-0039's evidence is reviewed |
+| product-release-08 | PARTIAL | `scripts/install-engine.sh`, `scripts/rustilio-engine.service.in` | `tests/test_installer.py` `test_install_lays_down_binary_link_config_and_unit`, `test_a_second_run_keeps_the_operators_config`, `test_a_missing_binary_is_refused` and `test_the_service_is_optional_for_a_file_only_install` |
 
 ### Requirement: The loopback settings surface is complete, validated and persistent
 <!-- id: product-release-09 -->
@@ -119,4 +119,4 @@ The engine SHALL serve a loopback-only web settings surface that lists every ope
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-release-09 | PARTIAL | registered follow-up; lands through PT-0044 | NOT_RUN until PT-0044's evidence is reviewed |
+| product-release-09 | PARTIAL | `src/local_chat_api/settings_ui.rs` | `tests/local_chat_api_settings_ui.rs` `settings_page_reads_validates_and_persists_without_touching_inference` |

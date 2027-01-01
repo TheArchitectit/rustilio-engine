@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: product-loopback-08
+//   product-loopback-08 - Host exposure is explicit, authenticated and bounded
+
 #![cfg(feature = "local-chat-api")]
 //! Explicit, authenticated and bounded host exposure (TK-0096..TK-0102):
 //! loopback stays the default; an exposed scope needs a credential and a Host

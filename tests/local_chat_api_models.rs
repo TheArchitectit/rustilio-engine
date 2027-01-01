@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: qwen36-local-chat-api-04
+//   qwen36-local-chat-api-04 - the models route lists the running model without a backend
+
 #![cfg(feature = "local-chat-api")]
 #[path = "support/loopback.rs"]
 mod wire;

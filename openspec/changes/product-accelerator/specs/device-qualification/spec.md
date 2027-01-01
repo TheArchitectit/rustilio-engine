@@ -33,6 +33,12 @@ Device execution SHALL be single-GPU only, bare metal on the approved machine th
 - **WHEN** the approval, window or power-cycle authority is missing, or the run is not single-GPU bare metal on the approved machine
 - **THEN** the run stops before any GPU step, records NOT_RUN with the blocker, refuses multi-GPU or guest execution, and leaves the host unchanged
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-05 | NOT_RUN | `scripts/run-gpu-workload.sh` | NOT_RUN - single-GPU bare-metal execution is a run-time cell rule; the tree carries the runner but no run, so no test asserts it |
+
 ### Requirement: The stock fixture gate passes before any model step
 <!-- id: product-accelerator-06 -->
 
@@ -41,6 +47,12 @@ It SHALL execute the stock fixture gate before any model or performance step. Th
 #### Scenario: Missing or nonpassing fixture
 - **WHEN** an off-device test supplies a missing, stale, failed or NOT_RUN stock fixture record
 - **THEN** calibration is blocked before device assignment, the original result is preserved and no model or performance step is dispatched
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-accelerator-06 | PARTIAL | `scripts/run-gpu-tests.sh`, `src/local_chat_api/device.rs` | `tests/device_selection.rs` `the_usage_names_the_device_index_of_both_reference_models`, `a_malformed_device_index_is_refused_by_name`, `a_requested_device_never_becomes_a_ready_reference_listener` and `a_run_without_a_device_index_reaches_the_artifact_gate`; the stock fixture gate itself needs the device cell and is NOT_RUN |
 
 ### Requirement: Every qualification cell records device and environment identity
 <!-- id: product-accelerator-15 -->

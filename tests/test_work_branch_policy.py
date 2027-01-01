@@ -1,3 +1,7 @@
+# completion audit wiring (2027-01-01): requirements this file proves.
+# spec: gate-wire-06
+#   gate-wire-06 - Work branches are dated and closed
+
 """Work branch policy: generated names, compare-and-delete retirement and the gate.
 
 Every remote is a disposable local bare repository. The claim-state stub stands

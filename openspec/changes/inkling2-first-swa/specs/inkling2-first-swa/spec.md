@@ -14,7 +14,7 @@ The packed Inkling path SHALL run embedding lookup and the physical layer-zero s
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-first-swa-01 | PARTIAL | `src/inkling2/swa.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; every task box is checked but no promotion review record exists; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-first-swa-01 | PARTIAL | `src/inkling2/swa.rs` | `tests/inkling2_swa.rs` `actual_inkling2_embeddings_and_first_swa_match_at_five_causal_positions` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 
 
 ### Requirement: Failure atomicity
@@ -29,5 +29,5 @@ The attention slice SHALL commit new short-convolution and K/V state only after 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-first-swa-02 | PARTIAL | `src/inkling2/swa.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the atomic commit/rollback half is asserted only in the ignored real-range test; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-first-swa-02 | PARTIAL | `src/inkling2/swa.rs` | `tests/inkling2_swa.rs` `actual_inkling2_embeddings_and_first_swa_match_at_five_causal_positions` asserts the atomic commit and the denied-range rollback in the same run - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

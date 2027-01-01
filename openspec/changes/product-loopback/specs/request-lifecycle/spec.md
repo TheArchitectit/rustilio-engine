@@ -19,7 +19,7 @@ Each admitted request SHALL follow one recorded state path from validation throu
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-loopback-01 | RECORD | `openspec/changes/product-loopback/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-loopback-01 | RECORD | `src/local_chat_api/lifecycle.rs`, `src/local_chat_api/qwen35.rs` | `tests/request_lifecycle.rs` `every_path_records_exactly_one_terminal_outcome`, `a_stream_records_its_stop_once_and_a_failure_once`, `a_stalled_reader_cannot_grow_the_stream_past_the_cancel` |
 
 ### Requirement: Isolated per-session state
 <!-- id: product-loopback-02 -->
@@ -36,7 +36,7 @@ The prepared model SHALL remain immutable and shared, while each session SHALL o
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-loopback-02 | RECORD | `openspec/changes/product-loopback/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-loopback-02 | RECORD | `src/graph_state/session.rs` | `tests/request_isolation.rs` `the_primary_graph_interleaves_a_b_a_without_crossing_state`, `the_second_graph_interleaves_a_b_a_without_crossing_state`, `a_failed_or_dropped_session_leaves_no_residue`, `a_failed_second_graph_session_leaves_no_residue` |
 
 ### Requirement: Bounded admission and backpressure
 <!-- id: product-loopback-03 -->

@@ -19,7 +19,7 @@ The six-layer Inkling prelude SHALL validate and use the global layer-five tenso
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-global-prelude-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; every task box is checked but no promotion review record exists; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-global-prelude-01 | PARTIAL | `src/inkling2/layer_zero.rs` | `tests/inkling2_prelude.rs` `actual_inkling2_complete_prelude_matches_global_dynamic_reference_and_retries` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 
 
 ### Requirement: Raw key-convolution deviation is reported, not absorbed
@@ -38,5 +38,5 @@ A strict end-to-end key-convolution comparison that lands outside the unchanged 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-global-prelude-02 | RECORD | `docs/inkling2-global-prelude.md` | NOT_RUN - the deviation is reported in the document as its own unadjusted clause; the strict end-to-end replay that measures it is `#[ignore]` and was not re-run, and no // spec: marker binds this rule; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-global-prelude-02 | RECORD | `docs/inkling2-global-prelude.md`, `src/inkling2/layer_zero.rs` | NOT_RUN - the deviation is reported in `docs/inkling2-global-prelude.md` as its own unadjusted clause; the strict end-to-end replay that would confirm it is the ignored real-range test `tests/inkling2_prelude.rs` `actual_inkling2_complete_prelude_matches_global_dynamic_reference_and_retries`, which needs external provider artifacts and does not assert the raw key-convolution deviation itself, so no test is named as verification |
 

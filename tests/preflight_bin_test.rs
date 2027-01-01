@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: drv-pf-11
+//   drv-pf-11 - drv-pf-11
+
 //! Process-boundary and real-toolkit observations for the G0 preflight.
 //!
 //! The `drv-pf-07` parity observation needs the built binary, because the

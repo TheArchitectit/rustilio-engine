@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: product-loopback-03
+//   product-loopback-03 - Bounded admission and backpressure
+
 #![cfg(feature = "local-chat-api")]
 //! Admission bounds (TK-0025..TK-0029): accept, queue and reject decided before
 //! allocation; every bound finite; the reviewed beyond-memory packs refused;

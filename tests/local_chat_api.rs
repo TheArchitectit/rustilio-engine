@@ -1,3 +1,11 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: qwen36-local-chat-api-01, qwen36-local-chat-api-02, qwen36-local-chat-stream-01, qwen36-anthropic-local-messages-01, qwen36-local-chat-api-05
+//   qwen36-local-chat-api-01 - the typed envelope carries structured stops, usage and error classes
+//   qwen36-local-chat-api-02 - a body and token budget over the served context is rejected, not truncated
+//   qwen36-local-chat-stream-01 - text frames arrive live and finish with exact usage
+//   qwen36-anthropic-local-messages-01 - plain-text Anthropic messages, count and refusal envelopes
+//   qwen36-local-chat-api-05 - the context-bounded body and token budget reject rather than truncate
+
 #![cfg(feature = "local-chat-api")]
 #[path = "support/loopback.rs"]
 mod wire;

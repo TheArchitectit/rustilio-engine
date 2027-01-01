@@ -17,7 +17,7 @@ The engine SHALL inspect a local little-endian GGUF v3 index within declared hea
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-gguf-foundation-01 | PARTIAL | `src/gguf.rs` | NOT_RUN - no spec marker cites this id; the GGUF/NumPy oracle cases are opt-in and have not been re-run at a recorded head. |
+| qwen36-gguf-foundation-01 | PARTIAL | `src/gguf.rs` | `tests/gguf.rs` `real_qwen36_all_descriptors_and_quant_rows_match_independent_oracle` (metadata, tags, shapes, offsets and extents against the independent reader) and `bounded_index_checks_tensor_alignment_extents_and_types` (overflow, misalignment and span conflict refused before payload) - both opt-in real-range/CPU cases, NOT_RUN in CI |
 
 ### Requirement: Checked common-backend projection
 <!-- id: qwen36-gguf-foundation-02 -->
@@ -38,7 +38,7 @@ The engine SHALL dequantize only bounded rows of supported tensor types and prep
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-gguf-foundation-02 | PARTIAL | `src/qwen36.rs` | NOT_RUN - no spec marker cites this id; the FP64 oracle cases are opt-in and have not been re-run at a recorded head. |
+| qwen36-gguf-foundation-02 | PARTIAL | `src/qwen36.rs`, `src/gguf.rs` | `tests/gguf.rs` `real_qwen36_all_descriptors_and_quant_rows_match_independent_oracle` and `row_limits_check_ranges_before_reading_and_reject_nonfinite` (no fallback tensor and no unbounded allocation past the decode limit) - opt-in real-range case, NOT_RUN in CI |
 
 ### Requirement: Exact routed and shared FFN behavior
 <!-- id: qwen36-gguf-foundation-03 -->
@@ -59,7 +59,7 @@ The Qwen3.6 feed-forward slice SHALL compute a top-k normalized route, selected 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-gguf-foundation-03 | PARTIAL | `src/qwen36.rs` | NOT_RUN - no spec marker cites this id; the tracked tolerance table has no approved value and the real-range case is opt-in. |
+| qwen36-gguf-foundation-03 | PARTIAL | `src/qwen36.rs` | `tests/gguf.rs` `real_qwen36_complete_first_block_matches_independent_oracle` asserts the top-k expert ids, the route parity and the shared-plus-routed FFN vector, and refuses a denied expert read - opt-in real-range case, NOT_RUN in CI |
 
 ### Requirement: Tracked numerical tolerances
 <!-- id: qwen36-gguf-foundation-04 -->
@@ -74,4 +74,4 @@ Every numerical match against an oracle in the Qwen3.6 packages SHALL cite the t
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-gguf-foundation-04 | RECORD | `openspec/changes/qwen36-gguf-foundation/tolerances.md` | NOT_RUN - the table revision is tracked but no approved value exists; the numeric gates stay BLOCKED: architect input. |
+| qwen36-gguf-foundation-04 | RECORD | `openspec/changes/qwen36-gguf-foundation/tolerances.md` | NOT_RUN - the tolerance table revision 2026-12-25a carries no approved value, so every numeric gate in this package stays BLOCKED (architect input) and no test is its verification; the record is review-enforced |

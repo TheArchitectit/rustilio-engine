@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: minicpm5-packed-moe-03
+//   minicpm5-packed-moe-03 - Served MiniCPM5 graph bring-up
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::ModelSession;

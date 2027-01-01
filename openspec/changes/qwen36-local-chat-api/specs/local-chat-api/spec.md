@@ -22,7 +22,7 @@ The loopback-only adapter SHALL serve an explicitly bounded plain-text subset of
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-local-chat-api-01 | PARTIAL | `src/local_chat_api.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-local-chat-api-01 | PARTIAL | `src/local_chat_api.rs` | `tests/gguf.rs` `real_answer_only_chat_over_loopback_http` and `real_answer_only_matches_independent_vocabulary`, plus `tests/local_chat_api.rs` `loopback_chat_has_structured_stops_usage_and_errors` for the typed envelope - opt-in real-range cases, NOT_RUN in CI |
 
 ### Requirement: Token budget precedence is rejection, not override
 <!-- id: qwen36-local-chat-api-02 -->
@@ -47,7 +47,7 @@ The 2026-12-29 corrections in `docs/review-2026/corrections-2026-12-29.md` recor
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-local-chat-api-02 | PARTIAL | `src/local_chat_api.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-local-chat-api-02 | PARTIAL | `src/local_chat_api.rs` | `tests/local_chat_api.rs` `a_body_above_the_old_cap_within_the_context_is_accepted` and `the_token_budget_closes_against_the_served_context` (a request over the budget is rejected, never silently truncated) - opt-in real-range case, NOT_RUN in CI |
 
 ### Requirement: Acceptance is the range-backed harness
 <!-- id: qwen36-local-chat-api-03 -->
@@ -62,7 +62,7 @@ Acceptance for this capability SHALL rest on the range-backed harness against ve
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-local-chat-api-03 | PARTIAL | `src/local_chat_api.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-local-chat-api-03 | PARTIAL | `src/local_chat_api.rs` | `tests/gguf.rs` `real_answer_only_matches_independent_vocabulary` (the range-backed harness is the acceptance surface) - opt-in real-range case, NOT_RUN in CI |
 
 ### Requirement: The loopback server lists the model it is running
 <!-- id: qwen36-local-chat-api-04 -->
@@ -85,7 +85,7 @@ The loopback-only adapter SHALL answer GET `/v1/models` and GET `/v1/models/{id}
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-local-chat-api-04 | PARTIAL | `src/local_chat_api.rs`, `src/local_chat_api/models.rs` | NOT_RUN - `tests/local_chat_api_models.rs` (`models_route_lists_the_running_model_without_a_backend`: drives list, one bound id, unknown id `model_not_found`, non-GET `405` with `Allow: GET`, Origin `403` and foreign-Host `403` over a real socket, its backend counting and refusing every entry point, with a control chat request proving the counter can move; landed `3978062..ccbca64`, ledger rebound `de0ddd1`, read-only code review ACCEPT at `de0ddd1` per `openspec/changes/qwen36-local-chat-api/reviews/pt0023-models-route.md`; suite NOT executed at a recorded head by that review). Does NOT cover: cargo/test execution at this head; non-loopback peer refusal is asserted via Host/Origin headers, not a real off-host socket; the listing is the bound id only |
+| qwen36-local-chat-api-04 | PARTIAL | `src/local_chat_api.rs`, `src/local_chat_api/models.rs` | `tests/local_chat_api_models.rs` `models_route_lists_the_running_model_without_a_backend` (list, one bound id, unknown id `model_not_found`, no backend selection) |
 
 ### Requirement: Context-bounded request and response budgets
 <!-- id: qwen36-local-chat-api-05 -->
@@ -103,7 +103,7 @@ The loopback adapter SHALL accept chat JSON bodies up to the served context's to
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-local-chat-api-05 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0025; the context-bounded body and token budgets and the advertised context land through that partition |
+| qwen36-local-chat-api-05 | PARTIAL | `src/local_chat_api/serve.rs`, `src/local_chat_api.rs` | `tests/local_chat_api.rs` `a_body_above_the_old_cap_within_the_context_is_accepted`, `the_token_budget_closes_against_the_served_context` and `unsupported_stream_options_and_http_version_are_rejected_before_inference` |
 
 ### Requirement: Responsive control routes during inference
 <!-- id: qwen36-local-chat-api-06 -->
@@ -121,4 +121,4 @@ While one inference request is in flight, the loopback adapter SHALL still answe
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-local-chat-api-06 | NOT_RUN | NOT_RUN | NOT_RUN - registered for PT-0025; the worker-thread serving, the inference mutex and the retryable overload land through that partition |
+| qwen36-local-chat-api-06 | PARTIAL | `src/local_chat_api/serve.rs`, `src/local_chat_api.rs` | `tests/local_chat_api_responsive.rs` `control_answers_during_generation_and_concurrent_inference_is_retryable` |

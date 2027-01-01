@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: td-04, product-evidence-14
+//   td-04 - no closure or evidence row rests a claim on a double
+//   product-evidence-14 - a success claim backed by a double is rejected
+
 // spec: td-04
 //! Policy test for `td-04`: no success, parity, throughput, quality or
 //! acceptance claim may rest on a test double.

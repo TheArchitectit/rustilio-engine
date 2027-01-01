@@ -22,7 +22,7 @@ A prepared graph SHALL expose weights, tables and shared constants as immutable 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-core-06 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-core-06 | RECORD | `src/graph_state/graph.rs`, `src/graph_state/session.rs`, `openspec/changes/product-core/design.md` | `tests/graph_state.rs` `two_interleaved_sessions_keep_their_own_outputs`, `an_errored_session_is_unusable_and_perturbs_nothing`, `a_request_beyond_the_admitted_state_is_refused_before_execution`, `a_session_buffer_past_an_admitted_term_is_refused` and `tests/graph_state_family.rs` `two_interleaved_sessions_keep_their_own_state_through_the_seam` |
 
 ### Requirement: Explicit operator capability matching
 <!-- id: product-core-07 -->
@@ -41,7 +41,7 @@ Every operator SHALL declare the dtype or quant layout, shape constraints and ba
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-core-07 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-core-07 | RECORD | `src/graph_state/capability.rs`, `src/graph_state/dispatch.rs`, `openspec/changes/product-core/design.md` | `tests/graph_state.rs` `each_tensor_dispatches_only_to_an_operator_covering_its_dtype`, `an_uncovered_tensor_is_refused_naming_tensor_operators_and_fact`, `a_tensor_with_no_operator_for_the_backend_is_refused`, `an_operator_bound_to_a_kernel_for_another_dtype_covers_nothing` and `tests/graph_state_qwen35.rs` `a_tensor_that_is_not_what_the_family_declares_is_refused_at_zero_bytes` |
 
 ### Requirement: Independent CPU oracle over the owned graph
 <!-- id: product-core-08 -->
@@ -62,7 +62,7 @@ When the later second-graph phase runs, its P1.2b oracle evidence supplies the r
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-core-08 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-core-08 | RECORD | `src/packed_generate.rs`, `tests/oracle_qwen35.rs`, `openspec/changes/product-core/design.md` | `tests/graph_oracle_contract.rs` `the_tolerance_constant_is_the_declared_pair`, `a_pair_exactly_at_the_bound_passes_and_one_step_past_it_fails`, `the_largest_logit_must_be_at_the_same_token`, `a_value_that_is_not_finite_fails` and `tests/oracle_qwen35.rs` `the_oracle_matches_the_pinned_cases` |
 
 ### Requirement: One runtime and session contract extends beyond one graph
 <!-- id: product-core-01 -->
@@ -72,6 +72,12 @@ Graph- and container-specific behavior SHALL stay in adapters. The runtime SHALL
 #### Scenario: Divergence or shared-runtime family branch
 - **WHEN** a token stream, stop or EOS differs, a teacher-forced logit is non-finite or exceeds tolerance, or the runtime needs a family-specific state path
 - **THEN** qualification fails, the result is recorded as a failure, and no capability or support claim is made for that graph
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| product-core-01 | PARTIAL | `src/graph_state/family.rs`, `src/graph_state/graph.rs`, `src/graph_state/executors/qwen35.rs` | `tests/graph_state_family.rs` `two_interleaved_sessions_keep_their_own_state_through_the_seam`, `tests/graph_oracle_qwen35.rs` `the_runtime_matches_the_oracle_on_the_pinned_cases` and `tests/graph_state_qwen35.rs` `the_held_file_prepares_and_scores_through_a_session` (two graphs share one runtime and session contract) |
 
 ### Requirement: The engine is split into a base crate and three leaf crates with no behavior change
 <!-- id: product-core-09 -->

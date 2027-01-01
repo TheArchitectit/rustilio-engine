@@ -1,3 +1,9 @@
+# completion audit wiring (2027-01-01): requirements this file proves.
+# spec: product-evidence-19, product-evidence-05, product-evidence-15
+#   product-evidence-19 - the coverage table names exactly the tracked gate inputs
+#   product-evidence-05 - a gate that cannot run carries a blocker and an owner
+#   product-evidence-15 - the definition of done counts the tracked gate inputs only
+
 """spec: product-evidence-19
 
 The gate coverage check refuses every kind of mismatch, and reports

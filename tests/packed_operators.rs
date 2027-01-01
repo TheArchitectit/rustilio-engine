@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-03
+//   recover-packed-dense-03 - Packed codec rows match pinned geometry and reference bits
+
 // spec: product-efficiency-02, product-efficiency-03
 //! Synthetic mixed-quant GGUF with independent GGML Q6_K output bits.
 //! No real model, device, product CPU backend or serving path is exercised.

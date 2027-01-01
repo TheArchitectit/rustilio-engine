@@ -1,3 +1,14 @@
+# completion audit wiring (2027-01-01): requirements this file proves.
+# spec: gate-wire-01, gate-wire-02, gate-wire-03, alpha-release-discipline-05, product-evidence-05, product-evidence-10, product-evidence-06, product-evidence-07
+#   gate-wire-01 - the CI and local halves invoke the same suite script
+#   gate-wire-02 - one uniform gate-report line per gate, zero checked never reads green
+#   gate-wire-03 - every gate reports NOT_RUN with a named reason, never a silent drop
+#   alpha-release-discipline-05 - the local gate wiring calls the release gate before the rest
+#   product-evidence-05 - a gate that cannot run is NOT_RUN with a named reason
+#   product-evidence-10 - the gate report carries the result, the count and the digests
+#   product-evidence-06 - a PASS line carries the checked count and the digests
+#   product-evidence-07 - a FAIL line keeps its named surfaces and counts
+
 # spec: gate-wire-01, gate-wire-02, gate-wire-03
 """The AIGGP gate suite's wiring and its uniform report contract, run as a
 real process (gate-wire-02, gate-wire-03), plus the CI/local wiring half
@@ -176,6 +187,21 @@ class GateWiring(unittest.TestCase):
             "cargo build --locked --release --all-features",
         ):
             self.assertIn(command, text)
+
+    # spec: alpha-release-discipline-05
+    def test_local_check_runs_the_release_gate_first(self):
+        """The release gate is called first, and only --candidate N is forwarded."""
+        text = (ROOT / "scripts" / "check-local.sh").read_text(encoding="utf-8")
+        release = text.index("python3 -B scripts/check-release.py")
+        for later in (
+            "python3 -B tests/gen_floors.py",
+            "python3 -B scripts/slice_ledger.py check",
+            "bash scripts/run-aiggp-gates.sh",
+        ):
+            with self.subTest(later=later):
+                self.assertLess(release, text.index(later))
+        self.assertIn('python3 -B scripts/check-release.py --candidate "$2"', text)
+        self.assertIn("usage: $0 [--candidate v0.1.0-alpha.N]", text)
 
     def test_ci_workflow_invokes_the_suite(self):
         gates = (ROOT / ".github" / "workflows" / "gates.yml").read_text(encoding="utf-8")

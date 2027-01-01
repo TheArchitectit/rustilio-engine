@@ -1,3 +1,11 @@
+# completion audit wiring (2027-01-01): requirements this file proves.
+# spec: alpha-release-discipline-21, alpha-release-discipline-01, alpha-release-discipline-22, alpha-release-discipline-03, alpha-release-discipline-04
+#   alpha-release-discipline-21 - registry history is append-only and a landed record is accepted
+#   alpha-release-discipline-01 - the AIGGP row shape and its unique failure id
+#   alpha-release-discipline-22 - the moved lane draft stays inert
+#   alpha-release-discipline-03 - the static workflow scan catches a renamed or untriggered copy
+#   alpha-release-discipline-04 - the regression blocks reactivation only
+
 #!/usr/bin/env python3
 """Prevention gate for the RUSTILIO alpha tree.
 

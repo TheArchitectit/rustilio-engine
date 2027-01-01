@@ -1,3 +1,8 @@
+# completion audit wiring (2027-01-01): requirements this file proves.
+# spec: alpha-release-discipline-01, alpha-release-discipline-21
+#   alpha-release-discipline-01 - row shape, unique failure id and the bound regression disproof rules
+#   alpha-release-discipline-21 - edited registry history fails the gate
+
 #!/usr/bin/env python3
 """Negative tests for the prevention gate, on isolated synthetic fixtures only.
 

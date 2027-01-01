@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: product-efficiency-05
+//   product-efficiency-05 - Route locality is traceable to counters
+
 // spec: product-efficiency-17
 //! One request's own RAM/SSD tier delta beside the unchanged cumulative row,
 //! the measured read-ahead fill, and the no-whole-table-promotion bound.

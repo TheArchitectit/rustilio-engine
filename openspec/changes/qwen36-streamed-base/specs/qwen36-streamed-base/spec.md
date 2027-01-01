@@ -19,4 +19,4 @@ The checked Qwen3.6 CPU base decoder SHALL use exactly 40 base blocks in the ind
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-streamed-base-01 | PARTIAL | `src/qwen36_block.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-streamed-base-01 | PARTIAL | `src/qwen36_block.rs`, `src/qwen36_memory.rs` | `tests/gguf.rs` `real_qwen36_four_block_stack_file_backed_matches_independent_oracle` and `real_qwen36_full_base_decoder_matches_independent_oracle` - opt-in real-range cases, NOT_RUN in CI |

@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-coda-continuation-01
+//   inkling2-coda-continuation-01 - packed interior coda keeps the bank and adds the current token
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

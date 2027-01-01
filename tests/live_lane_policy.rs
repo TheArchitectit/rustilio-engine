@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: product-evidence-16
+//   product-evidence-16 - the live-lane manifest, markers and fail-closed plan
+
 //! Always-run enforcement for the direct-inference live lane.
 //!
 //! The default suite must never need a model, a CUDA library or a device. A

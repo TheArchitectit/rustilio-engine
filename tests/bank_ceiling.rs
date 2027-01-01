@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-03
+//   recover-packed-dense-03 - Packed codec rows match pinned geometry and reference bits
+
 //! Bank-ceiling harness arithmetic. Every case is synthetic: no pack, no
 //! checkpoint, no device.
 

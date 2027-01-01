@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-text-output-dialect-01, inkling2-text-output-dialect-02
+//   inkling2-text-output-dialect-01 - token-aware text and reasoning match the independent per-token view
+//   inkling2-text-output-dialect-02 - stop and failure boundaries keep the safety invariants
+
 #![cfg(all(feature = "gguf", feature = "inkling2-tokenizer"))]
 
 use rustilio_engine::{

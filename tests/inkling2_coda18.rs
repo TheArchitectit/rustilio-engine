@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-coda-entry-01
+//   inkling2-coda-entry-01 - the controlled first coda visit commits only after every stage
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

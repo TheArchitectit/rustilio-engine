@@ -16,7 +16,7 @@ The shared Rust engine SHALL construct the pinned Inkling no-tools text prompt u
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-text-chat-prompt-01 | PARTIAL | `src/inkling2_text_chat.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the scoped spec is not sealed by independent review and the candidate gate/hash record is open (tasks 1.3, 2.3-2.4); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-text-chat-prompt-01 | PARTIAL | `src/inkling2_text_chat.rs` | `tests/inkling2_text_chat.rs` `actual_text_chat_matches_independent_bytes_and_ids_and_protects_literal_segments` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 
 
 ### Requirement: Named effort and generation boundary
@@ -38,7 +38,7 @@ The prompt SHALL render the pinned named effort levels 0, 0.1, 0.2, 0.7, 0.9, an
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-text-chat-prompt-02 | PARTIAL | `src/inkling2_text_chat.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the named-effort values are recorded but the independent review and candidate gate remain open; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-text-chat-prompt-02 | PARTIAL | `src/inkling2_text_chat.rs` | `tests/inkling2_text_chat.rs` `actual_text_chat_matches_independent_bytes_and_ids_and_protects_literal_segments` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 
 
 ### Requirement: Structural controls stay separate from literal content
@@ -60,5 +60,5 @@ The tokenizer-backed prompt API SHALL only emit control IDs for renderer-generat
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-text-chat-prompt-03 | PARTIAL | `src/inkling2_text_chat.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the literal-control invariant is asserted only in the ignored real-range test; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-text-chat-prompt-03 | PARTIAL | `src/inkling2_text_chat.rs` | `tests/inkling2_text_chat.rs` `actual_text_chat_matches_independent_bytes_and_ids_and_protects_literal_segments` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

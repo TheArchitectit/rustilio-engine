@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-global-prelude-01, inkling2-global-prelude-02
+//   inkling2-global-prelude-01 - the complete prelude matches the global dynamic reference and retries atomically
+//   inkling2-global-prelude-02 - Raw key-convolution deviation is reported, not absorbed
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

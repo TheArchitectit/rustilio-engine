@@ -15,5 +15,5 @@ The bounded diagnostic SHALL use four separate depth queries over the saved firs
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-repeat-entry-controller-01 | PARTIAL | `src/inkling2/repeat_entry.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; complete repeated-layer execution and cache transaction stay outside this operator cut by design; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-repeat-entry-controller-01 | PARTIAL | `src/inkling2/repeat_entry.rs` | `tests/inkling2_repeat_entry.rs` `checked_repeat_entry_controllers_use_real_predecessor_banks_and_controlled_mlp_input` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

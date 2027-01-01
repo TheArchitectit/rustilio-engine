@@ -21,7 +21,7 @@ Before an artifact is admitted, the engine SHALL validate its manifest, tensor t
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-core-02 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-core-02 | RECORD | `src/artifact/mod.rs`, `src/artifact/gguf.rs`, `openspec/changes/product-core/design.md` | `tests/artifact_lifecycle.rs` `hardlink_aliases_share_one_identity_and_one_digest`, `same_size_same_time_different_inode_is_rejected`, `a_missing_shard_cannot_be_digested_as_a_complete_candidate`, `identity_checks_refuse_a_directory`, `the_identity_tuple_is_stable_across_a_plain_reopen`, `verify_same_rejects_differing_measured_digests` and `a_matching_expected_digest_is_accepted_and_published` |
 
 ### Requirement: Shard joins and tensor-level type truth
 <!-- id: product-core-03 -->
@@ -40,7 +40,7 @@ For a sharded or mixed-type artifact the engine SHALL join shards by declared in
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-core-03 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-core-03 | RECORD | `src/artifact/gguf.rs`, `src/artifact/native.rs`, `openspec/changes/product-core/design.md` | `tests/artifact_lifecycle.rs` `shard_join_accepts_a_complete_declared_set`, `shard_join_reports_missing_duplicate_and_out_of_range_indices`, `shard_join_rejects_duplicate_and_conflicting_tensor_tables`, `tensor_types_come_from_each_table_entry_not_the_file_label`, `a_label_no_tensor_matches_is_reported_as_misleading`, `an_unsupported_tensor_type_is_a_typed_failure` and `gguf_and_native_adapters_produce_the_same_checked_view` |
 
 ### Requirement: One adapter contract and transactional load
 <!-- id: product-core-04 -->
@@ -59,7 +59,7 @@ GGUF and native adapters SHALL produce the same checked artifact view for the ru
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-core-04 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-core-04 | RECORD | `src/artifact/mod.rs`, `src/artifact/gguf.rs`, `src/artifact/native.rs`, `openspec/changes/product-core/design.md` | `tests/artifact_lifecycle.rs` `a_staging_failure_drops_every_staged_buffer_and_leaves_no_artifact`, `a_failure_after_staging_leaves_nothing_registered`, `an_over_budget_load_is_refused_before_any_staging`, `a_late_identity_bookkeeping_failure_does_not_publish`, `measure_whole_file_refuses_a_descriptor_that_changed_before_the_stream` and `tests/artifact_strata_adapter.rs` `the_native_index_maps_to_the_same_view_schema` |
 
 ### Requirement: Absent component tables are declared dependencies, not inferred omissions
 <!-- id: product-core-05 -->
@@ -82,4 +82,4 @@ For an artifact whose tensor table lacks a component the graph may require, the 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-core-05 | RECORD | `openspec/changes/product-core/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-core-05 | RECORD | `src/artifact/mod.rs`, `openspec/changes/product-core/design.md` | `tests/artifact_lifecycle.rs` `an_absent_required_component_records_dependency_unknown_and_fails_closed`, `the_unproven_companion_set_is_not_a_base_and_is_never_scrap`, `a_proven_multi_part_companion_is_admitted_as_one_identity`, `a_companion_with_the_wrong_expected_index_is_refused`, `a_required_companion_with_no_manifest_fails_before_staging` and `a_sidecar_is_a_view_reference_not_a_runtime_dependency` |

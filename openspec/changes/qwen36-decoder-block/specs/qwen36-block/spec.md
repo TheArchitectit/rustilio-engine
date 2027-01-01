@@ -21,4 +21,4 @@ The engine SHALL expose a checked first-block path for the pinned Qwen3.6 packed
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-decoder-block-01 | PARTIAL | `src/qwen36_block.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-decoder-block-01 | PARTIAL | `src/qwen36_block.rs`, `src/qwen36_operators.rs` | `tests/gguf.rs` `real_qwen36_complete_first_block_matches_independent_oracle` - opt-in real-range case, NOT_RUN in CI |

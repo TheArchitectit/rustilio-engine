@@ -1,3 +1,9 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-03, recover-packed-dense-04, recover-packed-dense-05
+//   recover-packed-dense-03 - Packed codec rows match pinned geometry and reference bits
+//   recover-packed-dense-04 - A replay row must match the declared tensor length
+//   recover-packed-dense-05 - IQ and K-quant replay preserves tables and scales
+
 //! Bounded scalar decoder checks for queue item 21.
 //!
 //! Every expectation below is derived from the pinned GGML reference

@@ -21,5 +21,5 @@ The physical layer-19 adapter SHALL keep the four earlier bank states, mix those
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-coda-continuation-01 | PARTIAL | `src/inkling2/coda_entry.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review and exact source-tree gates open (task 1.3); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-coda-continuation-01 | PARTIAL | `src/inkling2/coda_entry.rs` | `tests/inkling2_coda19.rs` `packed_interior_coda_keeps_bank_and_adds_current_in_controlled_and_linked_visits` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

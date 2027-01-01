@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-repeat-entry-controller-01
+//   inkling2-repeat-entry-controller-01 - the cross-pass controller operators use real predecessor banks
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

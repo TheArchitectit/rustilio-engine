@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-07
+//   recover-packed-dense-07 - Dense FFN replay separates exact and order-dependent halves
+
 //! Queue item 34 — dense FFN row-shard operator, synthetic 1/2/4-way.
 //!
 //! The gate has two halves and they are proven differently:

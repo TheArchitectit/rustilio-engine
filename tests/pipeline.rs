@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: session-resident-activations-01
+//   session-resident-activations-01 - Validate the complete FP32 pipeline layout
+
 use rustilio_engine::{
     Backend, Cpu, Error, Matrix, Model, PreparedModel, Result,
     fixtures::Fixture,

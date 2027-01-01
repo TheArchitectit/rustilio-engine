@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-04
+//   recover-packed-dense-04 - A replay row must match the declared tensor length
+
 // spec: product-efficiency-01
 //! Synthetic GGUF only. The independently serialized little-endian fixture
 //! has a 143-byte directory padded to 192, two 210-byte rows and an F32 bias.

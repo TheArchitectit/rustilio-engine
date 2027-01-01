@@ -14,7 +14,7 @@ The shared packed Inkling adapter SHALL execute the embedding, static attention,
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-layer-zero-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; every task box is checked but no promotion review record exists; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-layer-zero-01 | PARTIAL | `src/inkling2/layer_zero.rs` | `tests/inkling2_layer_zero.rs` `actual_inkling2_physical_layer_zero_matches_at_five_positions_and_commits_atomically` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 
 
 ### Requirement: Layer state transaction
@@ -29,5 +29,5 @@ The first-layer adapter SHALL NOT advance its attention or MLP state when any re
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-layer-zero-02 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the state-transaction half is asserted only in the ignored real-range test; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-layer-zero-02 | PARTIAL | `src/inkling2/layer_zero.rs` | `tests/inkling2_layer_zero.rs` `actual_inkling2_physical_layer_zero_matches_at_five_positions_and_commits_atomically` asserts that a denied late range leaves position and history unchanged - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

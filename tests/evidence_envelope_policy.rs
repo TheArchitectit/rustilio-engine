@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: ev-env-02
+//   ev-env-02 - evidence records carry no host identifier and no personal absolute path
+
 // spec: ev-env-02
 //! Policy test for the evidence-envelope rule `ev-env-02`: a tracked evidence
 //! record names its environment by host class and authorization reference,

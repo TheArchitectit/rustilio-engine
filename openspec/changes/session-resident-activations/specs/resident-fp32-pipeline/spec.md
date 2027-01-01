@@ -13,7 +13,7 @@ The backend SHALL prepare only a validated pipeline with an initial linear step,
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| session-resident-activations-01 | PARTIAL | `src/pipeline.rs` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+| session-resident-activations-01 | PARTIAL | `src/pipeline.rs` | `tests/pipeline.rs` `rejects_invalid_layouts_before_any_backend_call`, `shape_changing_skip_pipeline_matches_exact_independent_values`, `execution_error_stops_the_workspace_without_poisoning_the_weights` and `prepared_cpu_logits_match_independent_fixture_reference_for_all_tokens` |
 
 ### Requirement: Keep intermediate CUDA activations in the request workspace
 <!-- id: session-resident-activations-02 -->

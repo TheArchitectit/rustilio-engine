@@ -19,7 +19,7 @@ The engine SHALL decode each replay codec only from its pinned GGML block geomet
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| recover-packed-dense-03 | RECORD | `openspec/changes/recover-packed-dense/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| recover-packed-dense-03 | RECORD | `src/quant_codecs.rs`, `src/quant_codecs/` | `tests/packed_operators.rs` `q6k_rows_match_independent_ggml_output_bits_exactly`, `tests/q4_k_codec.rs` `production_q4_k_decode_matches_the_controlled_block`, `tests/quant_codecs.rs` `block_geometry_matches_the_pinned_layouts` and `tests/bank_ceiling.rs` `banks_follow_the_documented_block_quantum` |
 
 ### Requirement: A replay row must match the declared tensor length
 <!-- id: recover-packed-dense-04 -->
@@ -34,7 +34,7 @@ The engine SHALL consume exactly the row length declared by the tensor geometry 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| recover-packed-dense-04 | RECORD | `openspec/changes/recover-packed-dense/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| recover-packed-dense-04 | RECORD | `src/quant_codecs.rs`, `src/artifact/gguf/packed.rs` | `tests/quant_codecs.rs` `decoders_reject_a_short_block`, `tests/q4_k_row_proof.rs` `block_length_is_enforced`, `tests/iq2_xs_decoder.rs` `block_length_is_enforced` and `tests/packed_descriptors.rs` `bad_ranges_and_partial_rows_fail_without_reading_payload` |
 
 ### Requirement: IQ and K-quant replay preserves tables and scales
 <!-- id: recover-packed-dense-05 -->
@@ -53,7 +53,7 @@ The engine SHALL consume exactly the row length declared by the tensor geometry 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| recover-packed-dense-05 | RECORD | `openspec/changes/recover-packed-dense/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| recover-packed-dense-05 | RECORD | `src/quant_codecs/iq2.rs`, `src/quant_codecs/iq1.rs`, `src/quant_codecs/grid.rs`, `src/quant_codecs.rs` | `tests/iq2_xs_decoder.rs` `grid_table_bytes_match_the_pinned_reference`, `sign_and_mask_tables_match_the_pinned_reference`; `tests/iq1_s_decoder.rs` `grid_table_bytes_match_the_pinned_reference`; `tests/iq1_m_decoder.rs` `the_block_scale_is_stitched_from_four_scale_nibbles`; `tests/q4_k_row_proof.rs` `six_bit_scale_and_min_packing_is_the_reference_formula` and `tests/quant_codecs.rs` `iq2_xs_splits_grid_sign_and_scale` |
 
 ### Requirement: A shard set is closed or refused
 <!-- id: recover-packed-dense-06 -->
@@ -72,7 +72,7 @@ The engine SHALL accept a shard set only when it tiles `[0, intermediate)` in wh
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| recover-packed-dense-06 | RECORD | `openspec/changes/recover-packed-dense/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| recover-packed-dense-06 | RECORD | `src/shard_manifest.rs`, `src/shard_manifest/parse.rs`, `src/shard_manifest/codec.rs` | `tests/shard_manifest.rs` `closes_a_real_glimmer_three_way_manifest`, `closes_a_real_qwen_four_way_manifest_and_round_trips`, `rejects_malformed_manifests`, `tests/shard_manifest/validation.rs` `rejects_partitions_that_do_not_close`, `binds_only_a_complete_and_verified_set` and `binds_only_against_the_declared_geometry_and_target` |
 
 ### Requirement: Dense FFN replay separates exact and order-dependent halves
 <!-- id: recover-packed-dense-07 -->
@@ -91,7 +91,7 @@ The FFN replay SHALL produce bitwise-identical `gate` and `up` results at every 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| recover-packed-dense-07 | RECORD | `openspec/changes/recover-packed-dense/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| recover-packed-dense-07 | RECORD | `src/ffn_shard.rs` | `tests/dense_ffn_slice/execution.rs` `codec_rows_decode_the_ggml_layout`, `real_dense_layer_zero_ffn_slice_matches_the_supplied_oracle` and `oracle_comparison_accepts_a_match_and_refuses_a_mismatch`, plus `tests/ffn_row_shard.rs` `gate_and_up_are_bitwise_across_shard_counts` and `down_matches_fp64_accumulation_within_tolerance` |
 
 ### Requirement: Text, head and ring boundaries fail closed
 <!-- id: recover-packed-dense-08 -->
@@ -106,7 +106,7 @@ The text adapter SHALL assert every config value against the pinned target table
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| recover-packed-dense-08 | RECORD | `openspec/changes/recover-packed-dense/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| recover-packed-dense-08 | RECORD | `src/dense_text.rs`, `src/async_ring.rs` | `tests/dense_text/projection.rs` `tokenizer_boundary_enforces_the_raw_contract`, `head_boundary_scores_the_pinned_vocabulary_without_weights`; `tests/dense_text.rs` `rejects_malformed_config_text`, `rejects_values_that_are_not_pinned`; `tests/async_ring.rs` `geometry_is_validated_up_front` and `memory_source_reads_exact_chunks_and_bounds_its_arguments` |
 
 ### Requirement: The head binds only an exact [vocab, hidden] projection
 <!-- id: recover-packed-dense-01 -->
@@ -117,6 +117,12 @@ The head SHALL bind only a projection whose weight shape is exactly `[vocab, hid
 - **WHEN** the hidden input is short, doubled or non-finite, the projection weight shape is not exactly `[vocab, hidden]`, or the projection returns fewer or more than `vocab` logits, a non-finite logit, or a transposed shape
 - **THEN** the adapter refuses before scoring; it never pads, truncates, reshapes or rescales to fit, and a logit-vector fault is reported as the runtime's logits error
 
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| recover-packed-dense-01 | PARTIAL | `src/dense_text/adapter.rs`, `src/qwen35_head.rs` | `tests/dense_text/projection.rs` `head_rejects_projections_that_do_not_match_the_shape`, `head_shape_is_the_config_and_nothing_else` and `matrix_head_matches_hand_computed_dot_products` |
+
 ### Requirement: The async ring bounds occupancy and emits in source order
 <!-- id: recover-packed-dense-02 -->
 
@@ -125,3 +131,9 @@ The async ring SHALL bound occupancy and emit in source order even when completi
 #### Scenario: Out-of-order completions
 - **WHEN** ring completions arrive newest-first, middle-first or in a seeded order
 - **THEN** emission remains byte-identical in source order, a full ring refuses further admission, and a slot is reused only after its chunk drains
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| recover-packed-dense-02 | PARTIAL | `src/async_ring.rs` | `tests/async_ring.rs` `newest_first_completion_still_emits_in_source_order`, `every_completion_schedule_produces_identical_bytes`, `backpressure_blocks_admission_until_a_slot_drains`, `drain_releases_a_contiguous_completed_prefix_only` and `slot_state_follows_the_documented_lifecycle` |

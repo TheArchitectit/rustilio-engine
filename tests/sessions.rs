@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: smollm2-cpu-02
+//   smollm2-cpu-02 - Isolated decode in the shared runtime
+
 use rustilio_engine::{
     Backend, Cpu, Error, Generation, Model, ModelSession, ModelSpec, Result, Runtime, Stop, Token,
     fixtures::{BOS, Fixture},

@@ -52,7 +52,7 @@ loaded PTX.
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| nvrtc-sel-03 | PARTIAL | `src/cuda.rs` | `src/cuda.rs` (`cuda::tests::description_reports_the_nvrtc_generation`: asserts the `nvrtc=<major>.<minor>` rendering built from the selected toolkit version; a real module load is device-gated) |
+| nvrtc-sel-03 | PARTIAL | `src/cuda.rs`, `src/cuda/tests.rs` | `src/cuda/tests.rs` `description_reports_the_nvrtc_generation` (the `nvrtc=<major>.<minor>` rendering built from the selected toolkit version); a real module load is device-gated and NOT_RUN |
 
 
 ### Requirement: Fail closed

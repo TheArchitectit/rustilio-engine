@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-packed-moe-01, inkling2-packed-moe-02
+//   inkling2-packed-moe-01 - bounded index checks cover the whole-blocks and in-object descriptor rules
+//   inkling2-packed-moe-02 - the routed expert transform matches the independent oracle
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{

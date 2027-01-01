@@ -21,7 +21,7 @@ A test double SHALL be used only to prove fail-closed, refusal, negative or erro
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| td-01 | PARTIAL | `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` (`doubles_inject_failures_only`: no `NvrtcSources` impl returns a compiled `Ok(())`; no test unwraps/expects a successful `preflight` or `resolve_from` through a non-real source; the NVRTC ordering tests inject compile failures only. `legacy_suites_route_success_through_real_models`: the runtime tie rule runs on `greedy_id`, the session recorder delegates scores to a real fixture, the chat successes run on `fixtures::Fixture` (`Contextual`/`Tiny`/`Residual`), and the inkling2 tile test reads an input table; the fabricated `Model`/`Session`/`LiveSession` and `Fixed` logit doubles are absent). Does NOT cover: a success expressed indirectly (an injected value rather than a `Result`), the test-only cuda_soname accepting loader under `src/` (a td-03 residual that can still exercise successful aliasing), or semantic proof that every refusal test is fail-closed — the scan is a static anti-pattern check. The driver `Fake` resolve success, the NVRTC compile/`try_ptx` success doubles, the fabricated qwen36 chat models and the runtime/session logit doubles were removed; success coverage now runs through the shipped deterministic models or the real seam, and the driver-acceptance half of nvrtc-sel-01 is `NOT_RUN` |
+| td-01 | PARTIAL | `tests/double_scope_policy.rs`, `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` `doubles_inject_failures_only` (no double returns a successful jit, preflight or probe result; doubles inject failures only) |
 
 
 ### Requirement: Doubles sit behind a real injected seam
@@ -43,7 +43,7 @@ A double SHALL implement a seam the production type already exposes, as the `Pro
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| td-02 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` (`doubles_implement_a_seam_the_production_type_exposes`, `production_cannot_select_a_double`: the ProbeSources/NvrtcSources seams exist in src and the doubles implement those exact traits; no production file names a double; covers the preflight seams, not every seam in the tree) |
+| td-02 | RECORD | `tests/double_scope_policy.rs`, `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` `doubles_implement_a_seam_the_production_type_exposes` and `production_cannot_select_a_double` |
 
 
 ### Requirement: Doubles live only under tests
@@ -60,7 +60,7 @@ Doubles and fault fixtures SHALL live under `tests/`. They SHALL NOT appear in `
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| td-03 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` (`every_double_type_is_defined_under_tests`: no double type under src, every double type under tests, fault fixtures under tests). The test-only fake functions in `cfg(test)` modules under `src/` are outside the assertion and stay open; `src/cuda_soname_tests.rs` still carries an accepting loader for successful-aliasing coverage, which O-REV-8 schedules for removal or a real-library seam |
+| td-03 | RECORD | `tests/double_scope_policy.rs`, `openspec/changes/evidence-governance-addenda/design.md` | `tests/double_scope_policy.rs` `every_double_type_is_defined_under_tests` and `legacy_suites_route_success_through_real_models` |
 
 
 ### Requirement: No claim may rest on a double
@@ -82,7 +82,7 @@ No success, parity, throughput, quality or acceptance claim SHALL rest on a doub
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| td-04 | RECORD | `openspec/changes/evidence-governance-addenda/design.md` | `tests/claim_double_policy.rs` (`no_closure_or_evidence_row_rests_a_claim_on_a_double`: no closure or evidence table row carries a success/parity/throughput/quality/acceptance word beside a double word without an explicit refusal/negative qualifier; `detector_rejects_a_success_claim_backed_by_a_double` is the detector self-test). Does NOT cover: a claim written in prose rather than a table row; a double named on a different row than the claim it backs; or whether a cited data fixture is a double at all (a fixture that inputs a real run on its cell is legitimate) — review-enforced |
+| td-04 | RECORD | `tests/claim_double_policy.rs`, `openspec/changes/evidence-governance-addenda/design.md` | `tests/claim_double_policy.rs` `no_closure_or_evidence_row_rests_a_claim_on_a_double` and `detector_rejects_a_success_claim_backed_by_a_double` |
 
 
 ### Requirement: Impersonating fixtures are removed

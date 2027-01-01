@@ -1,3 +1,7 @@
+# completion audit wiring (2027-01-01): requirements this file proves.
+# spec: product-evidence-18
+#   product-evidence-18 - work is pushed and clean before any check runs
+
 """spec: evidence-order-01
 
 The push-before-check gate refuses local-only work and passes a pushed commit.

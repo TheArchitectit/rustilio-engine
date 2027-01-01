@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-first-core-visit-01
+//   inkling2-first-core-visit-01 - the first packed loop visit extends the prelude and rolls back seven layers
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{Cpu, check_parity, gguf::Index, inkling2::layer_zero::FirstCoreVisit};

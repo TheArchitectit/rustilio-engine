@@ -26,7 +26,7 @@ The engine SHALL produce typed visible-text and reasoning deltas from a per-repl
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-text-output-dialect-01 | PARTIAL | `src/inkling2_text_output.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review of the exact candidate and the clean-tree check/hash record are open (tasks 3-4); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-text-output-dialect-01 | PARTIAL | `src/inkling2_text_output.rs` | `tests/inkling2_text_output.rs` `actual_ids_match_independent_per_token_reasoning_content_and_stops` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 
 
 ### Requirement: Stop and failure boundaries
@@ -53,5 +53,5 @@ The engine SHALL distinguish a real model stop token from ordinary data spelling
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-text-output-dialect-02 | PARTIAL | `src/inkling2_text_output.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the stop/failure invariants are asserted only in the ignored real-range tests; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-text-output-dialect-02 | PARTIAL | `src/inkling2_text_output.rs` | `tests/inkling2_text_output.rs` `exact_ids_keep_boundary_safety_invariants_separate_from_parity` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

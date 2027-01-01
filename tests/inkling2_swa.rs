@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: inkling2-first-swa-01, inkling2-first-swa-02
+//   inkling2-first-swa-01 - embeddings and the first static sliding attention match at five causal positions
+//   inkling2-first-swa-02 - the attention slice commits state only after every stage and a denied range rolls back
+
 #![cfg(feature = "gguf")]
 
 use rustilio_engine::{Cpu, check_parity, gguf::Index, inkling2::swa::SwaLayer0};

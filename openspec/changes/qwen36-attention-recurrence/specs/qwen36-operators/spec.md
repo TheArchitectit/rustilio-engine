@@ -24,4 +24,4 @@ The project SHALL expose checked token-at-a-time recurrent and full-attention CP
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| qwen36-attention-recurrence-01 | PARTIAL | `src/qwen36_operators.rs` | NOT_RUN - no spec marker cites this id; the real-range gate is opt-in and has not been re-run at a recorded head, and external numerical review remains open. |
+| qwen36-attention-recurrence-01 | PARTIAL | `src/qwen36_operators.rs`, `src/qwen36_block.rs` | `tests/gguf.rs` `real_qwen36_stateful_mixers_match_independent_oracle` - opt-in real-range case, NOT_RUN in CI |

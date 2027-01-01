@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: ops-sha-02
+//   ops-sha-02 - provenance pins are full SHAs and an abbreviated pin is rejected
+
 // spec: ops-sha-02
 //! Policy test for full-SHA evidence citations (`ops-sha-02`).
 //!

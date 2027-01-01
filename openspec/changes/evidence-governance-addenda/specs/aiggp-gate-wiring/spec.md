@@ -31,7 +31,7 @@ Every gate in the AIGGP suite (`openspec-gate-suite.json`, 30 gates) SHALL be wi
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gate-wire-01 | PARTIAL | `scripts/run-aiggp-gates.sh`, `scripts/check-local.sh`, `.github/workflows/gates.yml` | `tests/test_gate_wiring.py` (`test_ci_workflow_wires_the_suite_checks`: fetch-depth 0, the Python floor runner, the slice-ledger check, `DEVGATE_ROOT: .devgate`, the suite script, and the `secrets.TOPOLOGY_DENYLIST` temp-file handoff; `test_local_check_runs_the_same_suite_checks`: the local script runs the same floors, ledger, suite and Rust gates; the existing absent-framework tests assert every declared gate reports `NOT_RUN` with a named reason, never a silent drop). Does NOT cover: that the suite actually executes on the enrolled fleet runner — that half is CI run evidence (a real gate-report line from the runner), not this test; these tests read the wiring and run the absent-framework path, they do not execute the 30 gates on hardware |
+| gate-wire-01 | PARTIAL | `scripts/run-aiggp-gates.sh`, `scripts/check-local.sh`, `.github/workflows/gates.yml` | `tests/test_gate_wiring.py` `test_ci_workflow_wires_the_suite_checks`, `test_local_check_runs_the_same_suite_checks` and `test_ci_workflow_invokes_the_suite` (both halves invoke the same suite script with the framework root); the enrolled-runner execution is CI-run evidence and stays NOT_RUN here |
 
 ### Requirement: Every gate reports the uniform gate-report contract
 <!-- id: gate-wire-02 -->
@@ -57,7 +57,7 @@ Every gate SHALL terminate with a `gate-report: <name> <result> — <N> checked;
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gate-wire-02 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` (`test_every_gate_report_matches_the_uniform_contract`: uniform `gate-report: <name> <result> — <N> checked; … (subject sha256:…, standard sha256:…)` shape, zero checked ⇒ NOT_RUN; asserts the absent-framework run, OK/FAIL lines need the enrolled runner) |
+| gate-wire-02 | PARTIAL | `scripts/run-aiggp-gates.sh`, `scripts/check-gate-lines.py` | `tests/test_gate_wiring.py` `test_every_gate_report_matches_the_uniform_contract` (one uniform gate-report line per gate, zero checked never reads green); the literal matchers the suite uses are proven in `scripts/check-gate-lines.py` |
 
 ### Requirement: NOT_RUN names its reason instead of a silent drop
 <!-- id: gate-wire-03 -->
@@ -78,7 +78,7 @@ A gate a repository cannot run SHALL report `NOT_RUN` with a named reason; it SH
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gate-wire-03 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` (`test_absent_framework_reports_every_gate_with_a_named_reason`: every declared gate plus rust-warnings reported NOT_RUN naming DEVGATE_ROOT, no silent drop, no placeholder reason; the framework not-run-monitor itself is an untracked overlay) |
+| gate-wire-03 | PARTIAL | `scripts/run-aiggp-gates.sh` | `tests/test_gate_wiring.py` `test_absent_framework_reports_every_gate_with_a_named_reason` (every declared gate reports NOT_RUN naming DEVGATE_ROOT, no silent drop, no placeholder) |
 
 ### Requirement: The fleet image carries the Rust and gate toolchain
 <!-- id: gate-wire-04 -->
@@ -104,7 +104,7 @@ The fleet runner image SHALL carry the full per-run stable Rust toolchain and th
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gate-wire-04 | PARTIAL | `ops/ci/fleet-image/Containerfile`, `scripts/rebuild.py` | `tests/fleet_image_policy.rs` binds all 21 contract rows to fail-closed assertions; no defaults exist for `RUST_VERSION`, rustc `RUST_COMMIT` or Cargo `CARGO_COMMIT`, validation precedes install, and rustc/Cargo assert their own identities while non-Rust pins stay unchanged. `tests/test_rebuild.py` proves exact rustc/Cargo/toolchain/target exports. Does NOT cover: image build is `NOT_RUN`; actual tool resolution and CI require a built image and its gate-report lines, not static checks |
+| gate-wire-04 | PARTIAL | `ops/ci/fleet-image/Containerfile`, `scripts/rebuild.py` | `tests/fleet_image_policy.rs` `every_contract_row_has_a_fail_closed_assertion`, `rust_toolchain_is_a_per_run_build_arg_not_a_pin`, `build_arguments_are_validated_before_interpolation`, `containerfile_pins_match_the_requirement_versions`, `the_image_and_lane_use_an_exact_tag_contract` and `the_image_carries_the_rust_gate_surface` (the image contracts fail closed; no build runs in CI here) |
 
 ### Requirement: The boundary gate runs against the declared product-tiers boundary
 <!-- id: gate-wire-05 -->
@@ -183,4 +183,4 @@ Every `work/` branch SHALL carry a date in its name and SHALL be closed once it 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gate-wire-06 | PARTIAL | `scripts/collaboration_claim.sh`, `scripts/retire-work.sh`, `scripts/check-work-branches.py`, `.github/workflows/gates.yml`, `scripts/check-local.sh` | `tests/test_work_branch_policy.py` (10 tests: dated claim name, landed retirement, `--abandon` only for an unlanded tip, live claim refusal for a partition, an `sl-` label as plain work, other labels as plain work, compare-and-delete, each gate finding, `NOT_RUN` without origin) and `tests/test_slice_ledger.py` (a partition claim lands on `refs/claims/ledger`, not a branch; a slice id is refused with exit 2). `scripts/claim-set.sh` was deleted when slice claims were retired. A local run at the implementing head was `FAIL` on one pre-existing undated branch, since renamed; the `gates` CI run at `a13aff3` (run `52347824407`) printed `work-branches OK — 1 checked; 1 open with a live claim`, while the job's rebuild step stopped at its driver-source identity recheck |
+| gate-wire-06 | PARTIAL | `scripts/collaboration_claim.sh`, `scripts/retire-work.sh`, `scripts/check-work-branches.py`, `.github/workflows/gates.yml`, `scripts/check-local.sh` | `tests/test_work_branch_policy.py` (10 tests: dated claim name, landed retirement, `--abandon` only for an unlanded tip, live claim refusal for a partition, an `sl-` label as plain work, other labels as plain work, compare-and-delete, each gate finding, NOT_RUN without origin) and `tests/test_slice_ledger.py` (`test_slice_level_claim_is_refused`: a slice id is refused with exit 2). The claim ledger is data at refs/claims/ledger, not a file this tree can name; the retired claim-set script was deleted when slice claims were retired. The local run at the implementing head was FAIL on one pre-existing undated branch, since renamed; the gates CI run at a13aff3 printed work-branches OK with 1 open live claim while its rebuild step stopped on the driver-source identity recheck |

@@ -17,7 +17,7 @@ The engine SHALL load the pinned configuration, model and tokenizer from explici
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| smollm2-cpu-01 | PARTIAL | `src/smollm2.rs` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+| smollm2-cpu-01 | PARTIAL | `src/smollm2.rs`, `src/smollm2/batch.rs` | `tests/smollm2.rs` `true_checkpoint_same_runtime_full_vocab_and_isolation` and `missing_checkpoint_fails_without_generation` - #[ignore], needs the pinned checkpoint, so NOT_RUN in CI |
 
 ### Requirement: Isolated decode in the shared runtime
 <!-- id: smollm2-cpu-02 -->
@@ -36,4 +36,4 @@ The adapter SHALL dispatch via the shared Rust request loop, retain KV only with
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| smollm2-cpu-02 | PARTIAL | `src/smollm2.rs` | NOT_RUN - no spec marker cites this id; the package suites exist but are not bound to it, and no executed verification is recorded at this head. |
+| smollm2-cpu-02 | PARTIAL | `src/smollm2.rs`, `src/smollm2/batch.rs` | `tests/smollm2.rs` `true_checkpoint_same_runtime_full_vocab_and_isolation`, `tests/sessions.rs` `same_last_token_can_predict_differently_and_requests_are_isolated` and `tests/smollm2_batching.rs` `batched_decode_matches_sequential_ids_on_the_pinned_checkpoint` - the pinned-checkpoint cases are #[ignore], so NOT_RUN in CI |

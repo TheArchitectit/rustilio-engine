@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-packed-dense-06
+//   recover-packed-dense-06 - A shard set is closed or refused
+
 //! Queue item 35 — closed shard manifest and fail-closed loader validation.
 //!
 //! The gate here is negative: malformed, corrupt and fallback cases must be

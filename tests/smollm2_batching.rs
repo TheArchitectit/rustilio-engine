@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-cpu-verification-02, smollm2-cpu-02
+//   recover-cpu-verification-02 - Transactional and per-request-isolated state
+//   smollm2-cpu-02 - Isolated decode in the shared runtime
+
 #![cfg(feature = "smollm2")]
 
 //! Opt-in gate for batched SmolLM2 decode.

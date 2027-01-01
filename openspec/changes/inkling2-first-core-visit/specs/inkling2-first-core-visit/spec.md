@@ -18,5 +18,5 @@ The engine SHALL execute physical layer six on the first pass with no cross-pass
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-first-core-visit-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; every task box is checked but no promotion review record exists; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-first-core-visit-01 | PARTIAL | `src/inkling2/layer_zero.rs` | `tests/inkling2_first_core.rs` `actual_first_core_visit_uses_new_depth_bank_and_rolls_back_all_seven_layers` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

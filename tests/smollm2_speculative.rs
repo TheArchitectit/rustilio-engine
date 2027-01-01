@@ -1,3 +1,9 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: recover-cpu-verification-01, recover-cpu-verification-02, recover-cpu-verification-03
+//   recover-cpu-verification-01 - Verifier-confirmed greedy emission
+//   recover-cpu-verification-02 - Transactional and per-request-isolated state
+//   recover-cpu-verification-03 - Independent exactness gates
+
 #![cfg(feature = "smollm2")]
 
 use rustilio_engine::smollm2::{DraftSource, PromptLookup, SmolLm2};

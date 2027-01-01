@@ -22,5 +22,5 @@ The bounded CPU traversal SHALL execute physical layer 12 with three attention i
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-second-core-block-boundary-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; exact cumulative import, local and real range gates open (task 4); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-second-core-block-boundary-01 | PARTIAL | `src/inkling2/layer_zero.rs` | `tests/inkling2_second_core_static.rs` `actual_second_static_core_checks_new_boundary_bank_and_atomic_rollback` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

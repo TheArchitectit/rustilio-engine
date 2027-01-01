@@ -21,5 +21,5 @@ The head SHALL bind checked external Inkling-2-Mini F32 query and normalizer ten
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-sampled-output-head-01 | PARTIAL | `src/inkling2/output_head.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; independent review and exact-tree gates open (task 1.3); cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-sampled-output-head-01 | PARTIAL | `src/inkling2/output_head.rs` | `tests/inkling2_output_head.rs` `actual_inkling_cpu_output_depth_and_sampled_head_with_unpadded_bounds` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 

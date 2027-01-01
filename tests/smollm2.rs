@@ -1,3 +1,8 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: smollm2-cpu-01, smollm2-cpu-02
+//   smollm2-cpu-01 - Verified CPU checkpoint
+//   smollm2-cpu-02 - Isolated decode in the shared runtime
+
 #![cfg(feature = "smollm2")]
 
 use rustilio_engine::{Error, PreparedModel, Runtime, Stop, check_parity, smollm2::SmolLm2};

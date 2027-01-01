@@ -1,3 +1,25 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: qwen36-gguf-foundation-01, qwen36-gguf-foundation-02, qwen36-gguf-foundation-03, qwen36-attention-recurrence-01, qwen36-chat-continuation-01, qwen36-decoder-block-01, qwen36-file-backed-01, qwen36-four-block-stack-01, qwen36-greedy-generation-01, qwen36-local-chat-api-01, qwen36-local-chat-api-03, qwen36-packed-text-chat-02, qwen36-packed-text-chat-01, qwen36-packed-text-chat-03, qwen36-standard-sdk-interop-01, qwen36-streamed-base-01, qwen36-vocabulary-head-01, minicpm5-packed-moe-01, qwen36-local-chat-stream-01
+//   qwen36-gguf-foundation-01 - bounded index check plus the qwen36 descriptor/quant-row oracle case
+//   qwen36-gguf-foundation-02 - bounded row limits and the qwen36 projection/quant-row oracle case
+//   qwen36-gguf-foundation-03 - complete first block: expert ids, route parity and the combined FFN vector
+//   qwen36-attention-recurrence-01 - stateful mixers match the independent oracle
+//   qwen36-chat-continuation-01 - chat feedback, full logits and the chat prefix share one loop
+//   qwen36-decoder-block-01 - the complete first decoder block matches the independent oracle
+//   qwen36-file-backed-01 - the four-block stack runs file-backed over indexed categories
+//   qwen36-four-block-stack-01 - the four-block stack matches in memory and file-backed
+//   qwen36-greedy-generation-01 - raw greedy uses the shared loop, stops at the context bound and rolls back
+//   qwen36-local-chat-api-01 - answer-only chat over loopback http matches the independent vocabulary
+//   qwen36-local-chat-api-03 - the range-backed harness is the acceptance surface for the served answer
+//   qwen36-packed-text-chat-02 - the plain-text chat renders and encodes against the packed jinja
+//   qwen36-packed-text-chat-01 - the chat adapter refuses malformed input and keeps the raw path
+//   qwen36-packed-text-chat-03 - the chat request drives the shared stop and EOS loop
+//   qwen36-standard-sdk-interop-01 - the official python and anthropic SDKs read the real qwen json and sse
+//   qwen36-streamed-base-01 - the file-backed base decoder state evolves per token
+//   qwen36-vocabulary-head-01 - the real packed head matches the independent vocabulary
+//   minicpm5-packed-moe-01 - Bounded MiniCPM5 GGUF indexing
+//   qwen36-local-chat-stream-01 - Live local SSE text
+
 #![cfg(feature = "gguf")]
 
 #[cfg(feature = "local-chat-api")]

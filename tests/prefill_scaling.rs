@@ -1,3 +1,7 @@
+// completion audit wiring (2027-01-01): requirements this file proves.
+// spec: product-accelerator-20
+//   product-accelerator-20 - Served prefill is measurable with counters and a reference arm
+
 // spec: product-accelerator-18
 //! First-token latency scaling for the packed Qwen3.8 2B served graph.
 //!

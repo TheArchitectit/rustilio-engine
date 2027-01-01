@@ -15,7 +15,7 @@ The engine SHALL derive tokenizer specials, chat template revision, EOS/stop set
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-loopback-04 | RECORD | `openspec/changes/product-loopback/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-loopback-04 | RECORD | `src/chat_template.rs`, `src/local_chat_api/qwen35.rs`, `src/qwen_tokenizer.rs` | `tests/test_text_contract.py` `the_oracle_stop_set_comes_from_the_contract`, `a_disabled_request_carries_no_reasoning_marker`, `declared_specials_map_to_their_exact_ids`, `stop_scan_holds_back_a_partial_prefix` and `no_payload_ever_contains_a_control_marker` |
 
 ### Requirement: Structured tool dialect and malformed input
 <!-- id: product-loopback-05 -->
@@ -32,7 +32,7 @@ The engine SHALL emit a tool call only as one complete, schema-valid typed event
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-loopback-05 | RECORD | `openspec/changes/product-loopback/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-loopback-05 | RECORD | `src/chat_template.rs`, `src/qwen_chat.rs` | `tests/test_text_contract.py` `a_complete_call_becomes_one_typed_event`, `a_complete_call_carries_no_answer_text`, `a_tool_result_renders_back_under_the_same_template`, `malformed_calls_are_typed_rejections_with_no_answer_text` and `tool_surface_is_strict_and_declared` |
 
 ### Requirement: Differential JSON and SSE semantics
 <!-- id: product-loopback-06 -->
@@ -49,7 +49,7 @@ The same accepted request SHALL yield equivalent content, usage, stop reason and
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-loopback-06 | RECORD | `openspec/changes/product-loopback/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-loopback-06 | RECORD | `src/local_chat_api.rs`, `src/local_chat_api/qwen35.rs` | `tests/test_transport_contract.py` `accepted_cases_normalize_equal_across_transports`, `every_case_runs_through_both_transports`, `openai_sse_emits_exactly_one_terminal_marker`, `anthropic_sse_success_has_message_stop_and_no_done`, `disconnect_has_no_terminal_marker_and_no_finish` and `pre_stream_failure_is_json_on_both_transports` |
 
 ### Requirement: Declared API and client limits
 <!-- id: product-loopback-07 -->
@@ -66,4 +66,4 @@ The endpoint SHALL publish and enforce a versioned limits manifest covering rout
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-loopback-07 | RECORD | `openspec/changes/product-loopback/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-loopback-07 | RECORD | `src/local_chat_api.rs` | `tests/test_transport_contract.py` `exactly_three_pinned_clients`, `every_declared_rejection_is_in_the_manifest`, `manifest_routes_cover_every_accepted_corpus_path` and `tests/test_text_contract.py` `context_bound_agrees_with_declared_geometry`, `unmeasured_packs_are_not_ready_and_name_a_blocker` |

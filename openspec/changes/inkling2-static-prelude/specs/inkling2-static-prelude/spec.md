@@ -14,7 +14,7 @@ The Inkling static prelude SHALL run physical layers zero through four and prese
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-static-prelude-01 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; every task box is checked but no promotion review record exists; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-static-prelude-01 | PARTIAL | `src/inkling2/layer_zero.rs` | `tests/inkling2_static.rs` `actual_inkling2_five_static_layers_match_the_independent_causal_stack` - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 
 
 ### Requirement: Atomic static prelude step
@@ -29,5 +29,5 @@ The Inkling static prelude SHALL stage all five layers for a token before commit
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| inkling2-static-prelude-02 | PARTIAL | `src/inkling2/layer_zero.rs` | NOT_RUN - the real-range integration test is `#[ignore]` and needs external provider artifacts; it carries no // spec: marker, so no test is bound; the atomic-stage half is asserted only in the ignored real-range test; cargo validation measured green 2026-12-27 (59 passed / 0 failed); the gap is the unbound test, not the build |
+| inkling2-static-prelude-02 | PARTIAL | `src/inkling2/layer_zero.rs` | `tests/inkling2_static.rs` `actual_inkling2_five_static_layers_match_the_independent_causal_stack` asserts the atomic joint retry at every staged position and layer - an #[ignore] real-range test: it reads the provider artifact ranges named by its RUSTILIO_INK2_*_PROOF environment directory and compares against the independent oracle, so it is NOT_RUN in CI and the row stays PARTIAL |
 
