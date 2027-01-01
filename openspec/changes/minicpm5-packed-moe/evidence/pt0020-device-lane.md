@@ -128,3 +128,22 @@ lane (`gh workflow run gates.yml --ref <branch>`). Named tests added:
 
 `Tests executed:` none in this session. `GPU tests executed:` none. The
 partition is therefore not accepted on this record.
+
+## Gate record
+
+CI lane only (`gh workflow run gates.yml --ref <branch>`), at the branch tip
+`8215e607`. Rust gates, in the order `check-local.sh` runs them: `cargo fmt
+--all -- --check` OK, `cargo test --locked` OK, `cargo test --locked
+--all-features` OK, `cargo clippy --locked --all-targets --all-features -- -D
+warnings` OK, `cargo build --locked --release --all-features` OK, the three
+integer fixtures OK, and the AIGGP fleet reported **25 OK, 6 FAIL, 1 NOT_RUN**.
+
+The six failures name no file in this change and are the set main itself fails
+in run `53108836172` at `99ad0efb`: `secret-scan`
+(`changes/product-loopback/contracts/pack-M-13.json`), `charset`
+(`changes/product-loopback/evidence/p21b/02-suite.txt`), `manifest-join`
+(`test_text_contract`, `test_transport_contract` unwired), `spec-index`
+(`INDEX.md` drift from other changes' rows), `proof-gate` and
+`completion-audit`. `spec-state` is NOT_RUN for the same reason on both. The
+[measured] total for this change is 25 OK; a red count it did not cause is not a
+green one.
