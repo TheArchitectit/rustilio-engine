@@ -17,7 +17,7 @@ The release gate SHALL name one complete owned candidate with device, inode, len
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-release-04 | RECORD | `openspec/changes/product-release/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-release-04 | PARTIAL | `src/daily_acceptance.rs`, `src/daily_acceptance/candidate.rs` (PT-0019) | Candidate completeness, whole-file digest/coverage, header-fact vs measured usable-context/fit separation, P0-P4 evidence presence, and mandatory same-cell GPU P5.2 primary gating (D-LI-06 GPU-only; `BLOCKED` -> `NOT_RUN`) covered in `tests/daily_acceptance.rs` (`evidence/pt0019-daily-acceptance.md`); live Qwen4 35B-A3B and GPU P5.2 primary cells remain `NOT_RUN` pending independent review and authorized hardware windows. |
 
 ### Requirement: Quality, tool and error gates are observed, not inferred
 <!-- id: product-release-05 -->
@@ -34,7 +34,7 @@ The release gate SHALL compare tokens and logits against an independent oracle a
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-release-05 | RECORD | `openspec/changes/product-release/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-release-05 | PARTIAL | `src/daily_acceptance.rs`, `src/daily_acceptance/quality.rs` (PT-0019) | Independent-oracle token/logit parity at context floor and ceiling with real `Stop::Eos`, observed structured tool-call parse/args/stop-token check (rejecting template/header-only claims), and fail-closed error-boundary checks (`malformed_input`, `context_overflow`, `missing_sidecar`, `backend_failure`, zero CPU substitution) covered in `tests/daily_acceptance.rs` (`evidence/pt0019-daily-acceptance.md`); live owned-model runs stay `NOT_RUN`. |
 
 ### Requirement: Sustained performance is measured against declared baselines
 <!-- id: product-release-06 -->
@@ -51,7 +51,7 @@ The release gate SHALL declare baselines, methodology, cold/warm state and perce
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-release-06 | RECORD | `openspec/changes/product-release/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-release-06 | PARTIAL | `src/daily_acceptance.rs`, `src/daily_acceptance/performance.rs` (PT-0019) | Predeclared baseline/methodology/thermal/percentile enforcement, actual-predicted-token decode rate (refusing requested `max_tokens` and projected/sparse/single-warm runs), measured-counter per-tier pre-allocation envelope admission, and conjunction verdict covered in `tests/daily_acceptance.rs` (`evidence/pt0019-daily-acceptance.md`); live sustained GPU runs stay `NOT_RUN`. |
 
 ### Requirement: Packaging and operator controls are tested as shipped
 <!-- id: product-release-07 -->
