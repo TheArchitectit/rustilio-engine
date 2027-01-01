@@ -161,8 +161,18 @@ the same visible set with cell 0 proceeds.
 
 ## Tests executed:
 
-At `e92cf6f7` plus the two policy commits after it, `cargo test --locked` and the
-CI-lane sequence, all green; the numbers above are from that tree.
+At `a4e7c811`, the CI lane's own sequence, wrapped as one rebuild:
+`cargo fmt --all -- --check`, `cargo test --locked`,
+`cargo test --locked --all-features`, `cargo clippy --locked --all-targets
+--all-features -- -D warnings` and `cargo build --locked --release
+--all-features` all pass, and the device numbers above were measured at
+`e92cf6f7`, which this tree contains unchanged. The AIGGP suite run in the same
+sequence reports `23 OK, 7 FAIL, 2 NOT_RUN`; the seven red rows are the
+documented baseline
+([`2026-12-31-aiggp-pin-bump.md`](../../../docs/qa/2026-12-31-aiggp-pin-bump.md)),
+the same set with the same causes, and none of them names a file this change
+touches. openspec-sync, claim-ledger, work-branches and the python floors are
+green.
 
 - `crates/rustilio-cuda/src/cuda.rs`: `kind` returns `BackendKind::Device`.
 - `the_real_backend_declares_the_device_kind` (LQ-027, device-gated).
