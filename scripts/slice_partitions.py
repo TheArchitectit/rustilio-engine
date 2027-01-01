@@ -58,17 +58,235 @@ scope_claim_metadata = _store.scope_claim_metadata
 view = load("collaboration_view")
 sessions = load("slice_sessions")
 session_rules = load("slice_session_state")
-check = load("slice_partition_replay").check
+replay_check = load("slice_partition_replay").check
 
 Refused = ledger.Refused
 VERSION = "claim-ledger/v1"
 ID = re.compile(r"^PT-\d{4}$")
+
+# spec: test-evidence-discipline-01, test-evidence-discipline-04, test-evidence-discipline-05
+# Every record accepted at or after this instant names the tests executed at the
+# accepted commit, on the check path and on the GPU. The boundary is the landing
+# instant recorded here, never a re-reading of history, so an acceptance stamped
+# before it is grandfathered and is never reddened by it. There is no skip, waive
+# or bypass switch.
+EVIDENCE_RULE_FROM = "2026-12-31T23:04:00Z"
+EVIDENCE_SECTION = "tests executed"
+GPU_SECTION = "gpu tests executed"
+TEST_ENTRY = re.compile(r"^(?P<path>[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:py|rs))"
+                        r"(?:::(?P<selector>[A-Za-z0-9_:.]+))?$")
+# The GPU leg has exactly two forms, both bound to the accepted commit: a row of
+# a tracked GPU runner at that SHA, or a recorded battery result carrying the SHA.
+# An ordinary test file is neither and is refused.
+GPU_ENTRY = re.compile(r"^(?P<path>[A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:sh|md|json|txt))"
+                       r"(?:::(?P<selector>[A-Za-z0-9_.:-]+))?$")
+GPU_RUNNERS = ("scripts/run-gpu-tests.sh", "scripts/run-gpu-workload.sh")
+GPU_RESULTS = (".md", ".json", ".txt")
+FULL_SHA = re.compile(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])")
+# A row name the tracked runner emits, derived from scripts/run-gpu-tests.sh:
+# a dotted name (build.cuda-binary, device.identity, live-lane.LQ-009,
+# rows.request-id-join, readiness.clean-tree, model-workload.gpu) or the
+# check-<word> form (check-cuda). A one-character or bare word selector is not a
+# row name and is refused rather than substring-matched.
+ROW_NAME = re.compile(r"^(?:check-[a-z0-9-]+|[a-z][a-z0-9-]*(?:\.[A-Za-z0-9][A-Za-z0-9-]*)+)$")
+PLAIN_HEADING = re.compile(r"^(?:\*\*)?[A-Za-z][A-Za-z0-9 _-]*:(?:\*\*)?$")
 
 
 def valid_id(value):
     if not value or not ID.match(value):
         raise Refused(2, "invalid claim id %r: only a partition (PT-nnnn) is claimable" % value)
     return value
+
+
+def evidence_entries(text, section=EVIDENCE_SECTION):
+    """The entries under a record's named section, in order.
+
+    The section ends at the next heading — a Markdown heading or the plain-text
+    form the contract also allows — or at the first blank line after an entry, so
+    prose and pass counts below it are never read as a test name.
+    """
+    entries, inside = [], False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.lstrip("#").strip().strip("*").strip().rstrip(":").strip().lower() == section:
+            inside = True
+            continue
+        if not inside:
+            continue
+        if not line or line.startswith("#"):
+            if entries or line.startswith("#"):
+                break
+            continue
+        if PLAIN_HEADING.match(line):
+            break
+        # A fence, a rule or a bare bullet names no test: keep it as an entry so
+        # the normal refusal names it, and never index an empty split.
+        words = line.lstrip("-*+ ").strip("`").split()
+        token = words[0].strip("`,") if words else line
+        if token:
+            entries.append(token)
+    return entries
+
+
+def family_list(text, family):
+    """The leaves the runner iterates for a dynamic `<family>.$<var>` row, or None."""
+    emission = re.search(r'(?m)^[ \t]*(?:row|fail)[ \t]+["\']?%s\.\$(?P<var>[A-Za-z_][A-Za-z0-9_]*)'
+                         % re.escape(family), text)
+    if not emission:
+        return None
+    listed = re.search(r"(?m)^\s*for\s+%s\s+in\s+([^;\n]+)" % re.escape(emission.group("var")), text)
+    if not listed:
+        return None
+    items = [item.strip("\"'`") for item in listed.group(1).split()]
+    return [item for item in items if item] or None
+
+
+def row_emitted(text, selector):
+    """True when the runner emits that row name, statically or from its list."""
+    if re.search(r'(?m)^[ \t]*(?:row|fail)[ \t]+["\']?%s(?=["\'\s]|$)'
+                 % re.escape(selector), text):
+        return True
+    # A family the runner builds from a loop variable (`row fixtures.cuda.$fixture`)
+    # is citable only for a leaf drawn from the list that supplies the variable. An
+    # unparseable list refuses rather than falling back to a word match.
+    family, _, leaf = selector.rpartition(".")
+    if not family:
+        return False
+    leaves = family_list(text, family)
+    return leaves is not None and leaf in leaves
+
+
+def gpu_entry_error(commit, path, target, selector, source):
+    """Why one GPU entry does not resolve at commit, or None."""
+    if target in GPU_RUNNERS:
+        if not selector:
+            return ("%s names the GPU runner %s without a row name; name the row "
+                    "the runner emitted at %s" % (path, target, commit[:8]))
+        if not ROW_NAME.match(selector):
+            return ("%s names %r, which is not a row name: name a row of %s as the "
+                    "runner emits it at %s (for example check-cuda or rows.request-id-join)"
+                    % (path, selector, target, commit[:8]))
+        if not row_emitted(source.stdout, selector):
+            return ("%s names %s::%s, and that runner emits no such row at %s"
+                    % (path, target, selector, commit[:8]))
+        return None
+    if target.endswith(GPU_RESULTS):
+        cited = FULL_SHA.findall(source.stdout)
+        if not cited:
+            return ("%s names %s, and that record carries no full commit SHA: name the "
+                    "revision the battery ran at" % (path, target))
+        if not re.search(r"(?i)\bbattery\b", source.stdout):
+            return ("%s names %s, and that record reports no battery result: the file "
+                    "must name the battery it reports" % (path, target))
+        for sha in cited:
+            if ledger.git("cat-file", "-e", sha + "^{commit}", ok=False).returncode:
+                return ("%s names %s, and the record cites %s, which is not a commit in "
+                        "this repository" % (path, target, sha[:12]))
+            if ledger.git("merge-base", "--is-ancestor", sha, commit, ok=False).returncode:
+                return ("%s names %s, and the record cites %s, which is not an ancestor "
+                        "of the accepted commit %s" % (path, target, sha[:12], commit[:12]))
+        return None
+    return ("%s names %s, which is not GPU evidence: a GPU entry is a row of a "
+            "tracked GPU runner (%s) or a recorded battery result carrying %s"
+            % (path, target, " or ".join(GPU_RUNNERS), commit[:12]))
+
+
+def evidence_error(commit, paths, gpu=False):
+    """None when the records name executed tests present at commit, else why.
+
+    A check-path name resolves when its file exists at the commit and, for a
+    `path::selector` entry, the selector's leaf text appears in that file. A GPU
+    name resolves as a row of a tracked GPU runner at that commit, or as a
+    recorded battery result that carries the accepted commit.
+    """
+    section = GPU_SECTION if gpu else EVIDENCE_SECTION
+    kind = "GPU-executed test" if gpu else "executed test"
+    entries = []
+    for path in paths:
+        blob = ledger.git("show", "%s:%s" % (commit, path), ok=False)
+        if blob.returncode:
+            continue
+        entries.append((path, evidence_entries(blob.stdout, section)))
+    if not any(found for _, found in entries):
+        return ("no %ss are named at %s: record a '%s' section naming each %s that ran"
+                % (kind, commit[:8],
+                   "GPU tests executed:" if gpu else "Tests executed:", kind))
+    for path, found in entries:
+        for entry in found:
+            match = (GPU_ENTRY if gpu else TEST_ENTRY).match(entry)
+            if not match:
+                if gpu:
+                    return ("%s names %r, which is not GPU evidence: a GPU entry is a "
+                            "row of a tracked GPU runner (%s) or a recorded battery result "
+                            "carrying %s"
+                            % (path, entry, " or ".join(GPU_RUNNERS), commit[:12]))
+                return ("%s names %r, which is not a test file or path::selector target"
+                        % (path, entry))
+            target, selector = match.group("path"), match.group("selector")
+            source = ledger.git("show", "%s:%s" % (commit, target), ok=False)
+            if source.returncode:
+                return "%s names %s, which does not exist at %s" % (path, target, commit[:8])
+            if gpu:
+                error = gpu_entry_error(commit, path, target, selector, source)
+                if error:
+                    return error
+            elif selector and selector.rsplit(".", 1)[-1] not in source.stdout:
+                return ("%s names %s::%s, and %s holds no such name at %s"
+                        % (path, target, selector, target, commit[:8]))
+    return None
+
+
+def acceptance_stamp(store, tip, pt):
+    """The timestamp of the acceptance event in force for pt."""
+    accepts = [event for event in store.v2_events(tip, pt)
+               if event.get("type") == "accept" and event.get("ts")]
+    return accepts[-1]["ts"] if accepts else None
+
+
+def evidence_findings(store):
+    """Accepted partitions, from the rule onward, whose record misses a leg."""
+    store.led.fetch()
+    reg, parts, _ = store.meta()
+    tip = store.led.tip()
+    if tip is None or not parts:
+        return []
+    _, states = store.all_states(tip, reg, parts)
+    findings = []
+    for pt in sorted(parts):
+        state = states[pt]
+        if state["state"] != "accepted" or not state["commit"] or not state["note"]:
+            continue
+        # The boundary reads the acceptance event's own stamp, not the last
+        # event: a later heartbeat or release must not redden an earlier accept.
+        if (acceptance_stamp(store, tip, pt) or "") < EVIDENCE_RULE_FROM:
+            continue
+        records = [state["note"]] + state["evidence"]
+        for gpu in (False, True):
+            try:
+                error = evidence_error(state["commit"], records, gpu=gpu)
+            except Exception as exc:  # an audit must report, never traceback
+                error = "evidence audit failed on %s: %s" % (state["note"], exc)
+            if error:
+                findings.append("%s: %s (test-evidence-discipline-%s)"
+                                % (pt, error, "05" if gpu else "04"))
+    return findings
+
+
+def check(store):
+    """The replayed gate plus the test-evidence findings it prints."""
+    result = replay_check(store)
+    try:
+        evidence = evidence_findings(store)
+    except (Refused, ValueError, KeyError) as exc:
+        print("[claim-ledger] test-evidence audit could not run: %s" % exc, file=sys.stderr)
+        print("gate-report: claim-ledger FAIL — test-evidence audit not run")
+        return 1
+    for finding in evidence:
+        print("[claim-ledger] " + finding, file=sys.stderr)
+    if evidence:
+        print("gate-report: claim-ledger FAIL — %d test-evidence finding(s)" % len(evidence))
+        return 1
+    return result
 
 
 def line(parts, parts_st, parents, pt):
@@ -173,6 +391,10 @@ def change(store, args, type_):
                 for path in [extra.get("note")] + st["evidence"]:
                     if not path or ledger.git("cat-file", "-e", "%s:%s" % (sha, path), ok=False).returncode:
                         raise Refused(1, "%s does not exist at %s" % (path, sha[:8]))
+                for gpu in (False, True):
+                    error = evidence_error(sha, [extra.get("note")] + st["evidence"], gpu=gpu)
+                    if error:
+                        raise Refused(1, "%s is unclaimable: %s" % (pt, error))
             error = session_rules.completion_error(st, sha)
             if error:
                 raise Refused(1, error)

@@ -48,8 +48,17 @@ class CollaborationTest(unittest.TestCase):
         (seed / ".gitignore").write_text(".devgate/\n", encoding="utf-8")
         (seed / "evidence").mkdir()
         (seed / "evidence" / "review.md").write_text(
-            "Disposable lifecycle fixture. Merger and reviewer roles are separate here.\n",
+            "Disposable lifecycle fixture. Merger and reviewer roles are separate here.\n"
+            "\nTests executed:\n- tests/fixture_workflow.py\n"
+            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::rows.request-id-join\n",
             encoding="utf-8")
+        (seed / "tests").mkdir()
+        (seed / "tests" / "fixture_workflow.py").write_text(
+            "def test_fixture():\n    pass\n", encoding="utf-8")
+        (seed / "scripts").mkdir()
+        (seed / "scripts" / "run-gpu-tests.sh").write_text(
+            "#!/usr/bin/env bash\nrow() { printf '%s|%s\\n' \"$1\" \"$2\"; }\n"
+            "row rows.request-id-join rows PASS\n", encoding="utf-8")
         self.identify(seed)
         git(seed, "add", ".")
         git(seed, "commit", "-qm", "publish declared partition scopes")

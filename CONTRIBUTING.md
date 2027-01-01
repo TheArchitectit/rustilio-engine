@@ -39,6 +39,58 @@ The best contribution narrows one uncertainty: a question small enough to answer
 the right reason, evidence a reviewer can rerun (command, revision, output,
 label), and a statement of what is still open.
 
+## Tested before done
+
+Nothing is deliberately untested here. A behavior is claimed, accepted or
+released only with named tests that were executed and pass at that exact commit,
+on the check path **and on a GPU**. Both legs are mandatory, and the acceptance
+record carries both; a partition missing either one is unaccepted, not accepted
+with a pending note.
+
+```text
+Tests executed:
+- tests/test_slice_ledger.py::LedgerTest.test_accept_without_gpu_tests_is_refused
+- tests/gguf.rs
+
+GPU tests executed:
+- scripts/run-gpu-tests.sh::battery
+```
+
+Every `Tests executed:` entry is a test file (`tests/x.py`, `tests/x.rs`) or a
+`path::selector` whose selector text appears in that file at the accepted commit.
+Every `GPU tests executed:` entry is a row the tracked GPU runner emits at the
+accepted commit, or a recorded GPU battery result carrying the full SHA of an
+ancestor of the accepted commit (`git merge-base --is-ancestor <recorded>
+<accepted>`). A row built from a loop variable must name a leaf the runner lists
+in its own `for <var> in …` at that commit, and a family whose list cannot be
+parsed is refused. The GPU leg is a
+supervised run on a GPU on bare metal under the tracked GPU test procedure; a
+tooling change with no GPU surface satisfies it with the standing battery result
+at an ancestor of its commit.
+
+The partition gate refuses an acceptance whose records miss a leg or name a
+target the commit does not hold, and the claim-ledger check reports an accepted
+partition missing a leg as a `[claim-ledger]` finding. The rule binds from the
+instant it landed: an acceptance made before it is never reddened, and there is
+no skip, waive or bypass switch. The requirements are
+[`test-evidence-discipline-04` and `-05`](openspec/changes/test-evidence-discipline/specs/test-evidence/spec.md).
+
+A behavior that was not executed is unclaimable and becomes an open finding with
+a named owner and resolution criteria, labeled `[measured]`, `[inspected]`,
+`[inferred]` or `[unverified]` with its command and revision. A footnote, a plan,
+the phrase deliberately not tested and a pending GPU row are not a result. The
+open rows for this repository live with the change that requires them, as in
+[`findings.md`](openspec/changes/test-evidence-discipline/findings.md): the
+failure registry holds fixed defects, and `collab block` blocks a claim, so an
+unclaimed gap is a blocking note beside its requirement.
+
+The rule authorizes supervised GPU test execution only. A driver install, a
+module load, a reset, a reboot, a power cycle, a model download and a
+qualification run stay outside agent scope, and a passing GPU test at a commit
+supports that test at that commit and nothing wider. CPU fixtures remain the test
+phase; no CPU product path or fallback is added so a test can reach a behavior.
+
+
 ## Naming on a multi-model platform
 
 This platform serves many models. Qwen3.6, Qwen3.8 2B, Inkling-2, SmolLM2 and

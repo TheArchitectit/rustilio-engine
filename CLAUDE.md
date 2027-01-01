@@ -161,6 +161,17 @@ and hardware topology out of docs, tests, issues and evidence. Do not state
 that nvdriver or any device is supported without a same-cell recorded pass;
 otherwise use `NOT_RUN` or `BEHAVIOR-PENDING` with a real owner.
 
+Tested before done: a behavior is claimed only with named tests that were
+executed and pass at that exact commit — on the check path and on a GPU — and the
+acceptance record carries both in `Tests executed:` and `GPU tests executed:`
+sections the gate resolves in the accepted tree. A missing leg leaves the
+partition unaccepted, never accepted with a pending note. Anything not executed is
+unclaimable and an open finding with an owner — never a footnote and never
+"deliberately not tested". The rule authorizes supervised GPU test execution
+only: driver install, module load, reset, reboot and qualification stay outside
+agent scope
+([spec](openspec/changes/test-evidence-discipline/specs/test-evidence/spec.md)).
+
 The full track contract is the OpenSpec change
 [`openspec/changes/alternate-driver-support/`](openspec/changes/alternate-driver-support/)
 and the priority sequencing in [`docs/GPU-PLAN.md`](docs/GPU-PLAN.md). Neither

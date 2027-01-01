@@ -75,13 +75,20 @@ class PartitionTest(unittest.TestCase):
                                  "partition": p["id"], "slice": p["slice"], "binding_complete": True})
         for name, rows in (("task-map", tasks), ("requirement-tasks", bindings)):
             (sl / (name + ".jsonl")).write_text("".join(json.dumps(r) + "\n" for r in rows))
-        (t / "a/note.md").write_text("PASS\n")
+        (t / "a/note.md").write_text(
+            "PASS\n\nTests executed:\n- tests/fixture_protocol.py\n"
+            "\nGPU tests executed:\n- scripts/run-gpu-tests.sh::rows.request-id-join\n")
+        (t / "a/tests").mkdir()
+        (t / "a/tests/fixture_protocol.py").write_text("def test_fixture():\n    pass\n")
         scripts = t / "a/scripts"
         scripts.mkdir()
         for name in ("slice_ledger.py", "slice_partitions.py", "slice_bridge.py",
                      "slice_routing.py", "slice_partition_store.py", "slice_partition_replay.py",
                      "collaboration_view.py", "slice_sessions.py", "slice_session_state.py"):
             shutil.copy(ROOT / "scripts" / name, scripts / name)
+        (t / "a/scripts/run-gpu-tests.sh").write_text(
+            "#!/usr/bin/env bash\nrow() { printf '%s|%s\\n' \"$1\" \"$2\"; }\n"
+            "row rows.request-id-join rows PASS\n")
         sh(self.a, "git", "add", ".")
         sh(self.a, "git", "commit", "-qm", "registry")
         sh(self.a, "git", "push", "-q", "origin", "main")
