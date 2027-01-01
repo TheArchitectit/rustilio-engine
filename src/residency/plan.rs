@@ -87,13 +87,18 @@ impl TierPlan {
     }
 
     /// One line, stable key order, emitted before the backend and model exist.
+    ///
+    /// The SSD figure prints beside the tier's declared state, from the one
+    /// resolver in `ssd_tier_state`, so a run that left the tier off cannot be
+    /// quoted as evidence that it was on.
     pub fn line(&self) -> String {
         format!(
-            "placement-plan: gpu_bytes={} gpu_scratch_bytes={} ram_cache_budget_bytes={} ssd_backing_bytes={} artifact_bytes={} window_bytes={} reject_threshold_bytes={}",
+            "placement-plan: gpu_bytes={} gpu_scratch_bytes={} ram_cache_budget_bytes={} ssd_backing_bytes={} ssd_tier={} artifact_bytes={} window_bytes={} reject_threshold_bytes={}",
             declared(self.gpu_bytes),
             declared(self.gpu_scratch_bytes),
             self.ram_budget_bytes,
             self.ssd_backing_bytes,
+            super::ssd_tier_state(self.ssd_backing_bytes),
             self.artifact_bytes,
             self.window_bytes,
             self.reject_threshold_bytes

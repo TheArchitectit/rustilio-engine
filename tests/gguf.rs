@@ -1921,7 +1921,7 @@ mod qwen36_generation {
     fn real_answer_case(full_logits: bool, sdk: Option<(crate::loopback::Sdk, &'static str)>) {
         use rustilio_engine::{
             chat_template::{ChatMessage, ChatOptions},
-            local_chat_api::{LoopbackChat, MODEL_ID, QwenAnswer},
+            local_chat_api::{LoopbackChat, MODEL_ID, Qwen36Answer},
             qwen36_generate::bind_chat,
         };
         let root =
@@ -1977,7 +1977,7 @@ mod qwen36_generation {
                 mode,
                 if anthropic { 2 } else { 1 },
             );
-            let backend = QwenAnswer {
+            let backend = Qwen36Answer {
                 model: &model,
                 tokenizer: &tokenizer,
             };
@@ -2027,7 +2027,7 @@ mod qwen36_generation {
             );
         } else {
             let server = LoopbackChat::bind(0).unwrap();
-            let backend = QwenAnswer {
+            let backend = Qwen36Answer {
                 model: &model,
                 tokenizer: &tokenizer,
             };
@@ -2109,7 +2109,7 @@ mod qwen36_generation {
             Stop,
             chat_template::{ChatMessage, ChatOptions},
             local_chat_api::{
-                Answer, ChatBackend, Failure, LoopbackChat, MODEL_ID, QwenAnswer, ServeOutcome,
+                Answer, ChatBackend, Failure, LoopbackChat, MODEL_ID, Qwen36Answer, ServeOutcome,
                 StreamAnswer, StreamFailure,
             },
             qwen36_generate::bind_chat,
@@ -2233,7 +2233,7 @@ mod qwen36_generation {
         }
         let (advance, after_first) = std::sync::mpsc::channel();
         let backend = Gate {
-            real: QwenAnswer {
+            real: Qwen36Answer {
                 model: &model,
                 tokenizer: &tokenizer,
             },

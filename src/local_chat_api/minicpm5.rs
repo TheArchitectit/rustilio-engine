@@ -5,17 +5,15 @@
 //! backend under its name.
 use super::{
     Answer, ChatBackend, ChatMessage, Error, Failure, LoopbackChat, StreamAnswer, StreamFailure,
-    Token,
+    Token, device,
 };
 use crate::{
     Runtime,
     gguf::Index,
     minicpm5_chat::{ChatOptions, MiniCpm5Chat, MiniCpm5Tokenizer},
     minicpm5_graph::{Identity, PreparedMiniCpm5, cached_source, verify_identity},
-    residency::{CacheStats, RangeCache},
+    residency::{CacheStats, TierPlan},
 };
-use std::cell::RefCell;
-use std::rc::Rc;
 
 pub const MINICPM5_MODEL_ID: &str = "minicpm5-15b-a2.5b-q4_k_m";
 
@@ -238,24 +236,37 @@ pub fn serve_verified_minicpm5_device(
     }
 }
 
-/// Serve only the pinned MiniCPM5 publisher pack on the CPU backend through the
-/// loopback server. Identity is verified before the graph binds.
+/// Serve only the pinned MiniCPM5 publisher pack on the CPU reference backend
+/// through the loopback server. Identity is verified before the graph binds.
+///
+/// A device index is refused here by name: this entry point declares no device
+/// backend, and the CUDA arm is `serve_verified_minicpm5_device`. The refusal
+/// comes before the artifact is opened, so an index this arm cannot honour reads
+/// no model it would never run.
 pub fn serve_verified_minicpm5(
     pack: &std::path::Path,
     tokenizer: &std::path::Path,
     port: u16,
     max_context: usize,
     max_new: usize,
+    device: Option<usize>,
 ) -> crate::Result<()> {
     fn input(error: std::io::Error) -> Error {
         Error::Backend(format!("MiniCPM5 local chat setup: {error}"))
     }
+    device::require_declared_backend("MiniCPM5", device)?;
     let identity: Identity = verify_identity(pack)?;
     let tokenizer = MiniCpm5Tokenizer::load(tokenizer)?;
     let index = Index::inspect(pack)?;
     let chat = MiniCpm5Chat::bind(&index)?;
     let backend = crate::Cpu;
-    let cache = Rc::new(RefCell::new(RangeCache::from_env()));
+    let cache = crate::residency::served_cache()?;
+    let artifact_bytes = index.tensors.values().map(|span| span.nbytes()).sum();
+    println!(
+        "{}",
+        TierPlan::for_run(artifact_bytes, &cache.borrow()).line()
+    );
+    let ssd_backing_bytes = cache.borrow().ssd_budget();
     let mut source = cached_source(pack, &cache)?;
     let model = PreparedMiniCpm5::prepare_with_cache(
         &index,
@@ -269,7 +280,7 @@ pub fn serve_verified_minicpm5(
         model: &model,
         tokenizer: &tokenizer,
         chat: &chat,
-        backend: super::served::BackendName::Cpu,
+        backend: device::DECLARED,
     };
     let server = LoopbackChat::bind_minicpm5(port, max_new).map_err(input)?;
     println!(
@@ -279,6 +290,10 @@ pub fn serve_verified_minicpm5(
     println!(
         "MiniCPM5 identity: {} bytes, sha256 {}",
         identity.bytes, identity.sha256
+    );
+    println!(
+        "MiniCPM5 SSD tier: backing_bytes={ssd_backing_bytes} tier={}",
+        crate::residency::ssd_tier_state(ssd_backing_bytes)
     );
     loop {
         server.serve_one(&answer).map_err(input)?;

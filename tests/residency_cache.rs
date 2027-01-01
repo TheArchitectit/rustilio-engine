@@ -1,5 +1,9 @@
+// spec: product-efficiency-17
 //! RAM/SSD tier behavior: hits, misses, demotion, promotion and fail-closed.
-use rustilio_engine::residency::{CacheStats, CachedReader, RangeCache, TierPlan, budget_for_ram};
+use rustilio_engine::residency::{
+    CacheStats, CachedReader, ENV_SSD_BYTES, ENV_SSD_PATH, RangeCache, TierPlan, budget_for_ram,
+    declared_ssd_tier, served_cache_from, served_cache_with, ssd_tier_state,
+};
 use std::cell::RefCell;
 use std::io::{Cursor, Read, Seek, SeekFrom};
 use std::rc::Rc;
@@ -129,7 +133,7 @@ fn the_plan_declares_each_tier_before_the_first_read() {
     assert_eq!(plan.ssd_backing_bytes, 0);
     assert_eq!(
         plan.line(),
-        "placement-plan: gpu_bytes=1543234560 gpu_scratch_bytes=8941600 ram_cache_budget_bytes=1048576 ssd_backing_bytes=0 artifact_bytes=1595361536 window_bytes=4096 reject_threshold_bytes=1544283136"
+        "placement-plan: gpu_bytes=1543234560 gpu_scratch_bytes=8941600 ram_cache_budget_bytes=1048576 ssd_backing_bytes=0 ssd_tier=disabled artifact_bytes=1595361536 window_bytes=4096 reject_threshold_bytes=1544283136"
     );
 }
 
@@ -161,7 +165,7 @@ fn an_undeclared_device_set_prints_a_dash_and_never_a_zero() {
     assert_eq!(unknown.gpu_scratch_bytes, None);
     assert_eq!(
         unknown.line(),
-        "placement-plan: gpu_bytes=- gpu_scratch_bytes=- ram_cache_budget_bytes=1048576 ssd_backing_bytes=0 artifact_bytes=4096 window_bytes=4096 reject_threshold_bytes=1048576"
+        "placement-plan: gpu_bytes=- gpu_scratch_bytes=- ram_cache_budget_bytes=1048576 ssd_backing_bytes=0 ssd_tier=disabled artifact_bytes=4096 window_bytes=4096 reject_threshold_bytes=1048576"
     );
     // A declared none is a different fact from an unknown and prints
     // differently, so neither state can quietly become the other.
@@ -359,4 +363,171 @@ fn the_line_reports_every_counter() {
         stats.line(),
         "residency: scope=cumulative hits=4 misses=5 hit_bytes=6 miss_bytes=7 bytes_read=10 fills=8 evictions=9 used_bytes=3 budget_bytes=1 window_bytes=2 ssd_hits=11 ssd_hit_bytes=12 demoted_ranges=13 demoted_bytes=14 promoted_ranges=15 promoted_bytes=16 ssd_used_bytes=17 discarded_ranges=18 discarded_bytes=19 ssd_spilled_bytes=20 ssd_reread_bytes=21 ssd_spill_events=22 ssd_reread_events=23 read_ahead_bytes=24"
     );
+}
+
+#[test]
+fn a_configured_ssd_tier_declares_enabled_and_an_unconfigured_one_declares_disabled() {
+    // The reason this key exists: a served run that left the tier unconfigured
+    // printed `ssd_backing_bytes=0` beside a RAM budget and read as though the
+    // SSD tier had been exercised. The plan now carries the state, so a zero
+    // budget is the declared "disabled" and never the silent version of it.
+    let path = std::env::temp_dir().join(format!(
+        "rustilio-ssd-plan-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let mut cache = RangeCache::new(1 << 20, 4096);
+    let off = TierPlan::for_run(4096, &cache);
+    assert_eq!(off.ssd_backing_bytes, 0);
+    assert!(off.line().contains("ssd_backing_bytes=0 ssd_tier=disabled"));
+    cache.attach_ssd(&path, 8 << 20).unwrap();
+    let on = TierPlan::for_run(4096, &cache);
+    assert_eq!(on.ssd_backing_bytes, 8 << 20);
+    assert!(
+        on.line()
+            .contains("ssd_backing_bytes=8388608 ssd_tier=enabled")
+    );
+    assert_eq!(on.reject_threshold_bytes, (1 << 20) + (8 << 20));
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn the_served_cache_attaches_the_declared_ssd_tier() {
+    assert_eq!(
+        served_cache_with(None)
+            .expect("the RAM-only cache builds")
+            .borrow()
+            .ssd_budget(),
+        0
+    );
+
+    let dir = tempfile::tempdir().expect("a temporary directory");
+    let tier = served_cache_with(Some((
+        dir.path().join("tier.bin").display().to_string(),
+        4 << 20,
+    )))
+    .expect("the declared tier attaches");
+    assert_eq!(tier.borrow().ssd_budget(), 4 << 20);
+    // The plan restates the attached tier, so the plan and the readiness line
+    // agree about one run.
+    assert_eq!(
+        TierPlan::for_run(1 << 30, &tier.borrow()).ssd_backing_bytes,
+        4 << 20
+    );
+
+    for (path, bytes) in [
+        (Some(String::new()), Some(String::from("1048576"))),
+        (Some(String::from("tier.bin")), None),
+        (None, Some(String::from("1048576"))),
+        (Some(String::from("tier.bin")), Some(String::from("0"))),
+        (Some(String::from("tier.bin")), Some(String::from("4M"))),
+    ] {
+        assert_eq!(
+            declared_ssd_tier(path.clone(), bytes.clone()),
+            None,
+            "{path:?} {bytes:?} declares no tier"
+        );
+    }
+    // One name for the pair: the settings surface and the served cache read the
+    // same keys, so a declared budget can never reach the plan and miss the
+    // adapter that serves the request.
+    assert_eq!(ENV_SSD_PATH, "RUSTILIO_CHAT_SSD_PATH");
+    assert_eq!(ENV_SSD_BYTES, "RUSTILIO_CHAT_SSD_BYTES");
+    // One state word with two readers: the plan line and the adapter readiness
+    // line both take it from `ssd_tier_state`, so the run that declared no pair
+    // says "disabled" at both and neither can be quoted as an exercised tier.
+    assert_eq!(ssd_tier_state(0), "disabled");
+    assert_eq!(ssd_tier_state(4 << 20), "enabled");
+    assert!(
+        TierPlan::for_run(1 << 30, &tier.borrow())
+            .line()
+            .contains("ssd_tier=enabled")
+    );
+}
+
+/// The declaration rule the two CPU-reference listeners reach, exercised through
+/// the same call they make rather than through a resolver they do not. A path
+/// with no ceiling and a ceiling with no path are refused by name, as
+/// `serve-qwen35`'s `validate_ssd` refuses them, so the operator who set half a
+/// pair is told instead of being served from RAM while the row prints
+/// `backing_bytes=0`.
+#[test]
+fn the_served_boundary_refuses_a_half_declared_pair() {
+    let dir = tempfile::tempdir().expect("a temporary directory");
+    let path = dir.path().join("tier.bin").display().to_string();
+
+    // A declared pair attaches through the listeners' own call.
+    let attached = served_cache_from(Some(path.clone()), Some(String::from("4194304")))
+        .expect("a declared pair attaches");
+    assert_eq!(attached.borrow().ssd_budget(), 4 << 20);
+
+    // Nothing stated is the disabled default, not an error.
+    assert_eq!(
+        served_cache_from(None, None)
+            .expect("no declared pair is the disabled default")
+            .borrow()
+            .ssd_budget(),
+        0
+    );
+
+    for (declared_path, declared_bytes) in [
+        (Some(path.clone()), None),
+        (None, Some(String::from("4194304"))),
+        (Some(String::new()), Some(String::from("4194304"))),
+        (Some(path.clone()), Some(String::from("0"))),
+        (Some(path.clone()), Some(String::from("4M"))),
+    ] {
+        let error = match served_cache_from(declared_path.clone(), declared_bytes.clone()) {
+            Ok(_) => panic!("{declared_path:?} {declared_bytes:?} was accepted as a tier"),
+            Err(error) => error.to_string(),
+        };
+        assert!(
+            error.contains("must be set together"),
+            "{declared_path:?} {declared_bytes:?}: {error}"
+        );
+    }
+}
+
+/// The construction above is one half of the wiring; the other half is that the
+/// two CPU-reference adapters call it. A review experiment on the branch that
+/// wrote this test restored both adapter call sites to the base and the
+/// construction-only test still passed, so these assertions are a **source
+/// scan** of the two adapter files at compile time: they read the call text, and
+/// reverting either call site to `RangeCache::from_env()` fails a row. What they
+/// cannot see is stated in the records: an adapter that keeps the call and hands
+/// the model another cache, or a refactor that moves the call behind a local
+/// helper, still passes, because no test executes a listener (each needs a
+/// 22.8 GB or 9.1 GB pinned artifact the CPU gate does not hold).
+#[test]
+fn both_cpu_reference_adapters_build_their_cache_through_the_one_construction() {
+    for (adapter, source) in [
+        ("Qwen3.6", include_str!("../src/local_chat_api/qwen36.rs")),
+        (
+            "MiniCPM5",
+            include_str!("../src/local_chat_api/minicpm5.rs"),
+        ),
+    ] {
+        assert!(
+            source.contains("residency::served_cache()"),
+            "{adapter} no longer builds its cache through the one construction"
+        );
+        assert!(
+            source.contains("residency::ssd_tier_state("),
+            "{adapter} no longer prints the tier state the plan prints"
+        );
+        for own_construction in [
+            "RangeCache::from_env()",
+            "RangeCache::new(",
+            "declared_ssd_tier(",
+        ] {
+            assert!(
+                !source.contains(own_construction),
+                "{adapter} constructs a cache of its own ({own_construction}), \
+                 so a declared pair can miss the model it serves"
+            );
+        }
+    }
 }
