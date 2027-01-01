@@ -46,6 +46,15 @@ evidence for a model.
   resets, reboots or power-cycles; nothing runs in a container, VM or guest.
 - An identity field the engine does not read — for example a CUDA runtime
   version — is recorded `NOT_RUN` with its blocker, never defaulted.
+- **The cell ordinal is the visible one, never the physical slot.** A cell a run
+  names is the argument it passes to the backend (`Cuda::new(cell)`), and the
+  driver answers it from the list `CUDA_VISIBLE_DEVICES` exposes. With exactly
+  one visible card the only legal cell is therefore `0`, whatever that card's
+  slot on the board is: `CUDA_VISIBLE_DEVICES=1` pairs with cell `0`, and a run
+  that passes `1` fails with an ordinal refusal that names the wrong cause.
+  `scripts/check-minicpm5-device.sh` refuses that pair rather than let it look
+  like a device fault. [measured: a MiniCPM5 device row on 2027-01-01 selected
+  the single visible card of the host this way]
 
 ### Readiness record before a run
 
