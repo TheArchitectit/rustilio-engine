@@ -162,6 +162,7 @@ blocker already holds, and it stays `NOT_RUN` with that blocker named.
 | F-MW-04 | **OPEN** | `served.device-request` for `qwen36` | cell `ada-cell-0`: `serve-qwen36` is CPU-only (`FileBackedQwen36` prepares `prepare_file_backed_cpu`) and refuses any pack that is not the pinned 22,853,663,008-byte artifact; the store holds the family tokenizer only | the Qwen3.6 served-model partition (PT-0047's served-model set) | the Qwen3.6 served row answers a request on a device cell, or the row is recorded as CPU-only under an owner ruling; either way the artifact prerequisite is recorded beside it |
 | F-MW-05 | **FIXED** at `8de4399b` | the SSD half of the served path | `serve-qwen36` and `serve-minicpm5` never attached an SSD tier; the pair reached only `serve-qwen35` | product-efficiency PT-0047 (slice SL-0047) | closed when the named test and the CI gate are green and a device row prints a non-zero `ssd_backing_bytes` with a declared pair |
 | F-MW-06 | **OPEN** | the served row's `backend=` key | `ServedRequest::line()` prints the literal `backend=cuda` for every adapter, so a CPU-served Qwen3.6 or MiniCPM5 request prints a device fact it did not measure | product-accelerator PT-0018 evidence owner | either the row names the backend the session actually ran (with a named test) or an owner ruling states that the key means the product backend; the key order and the two-row contract do not change |
+| F-MW-07 | **OPEN** | `checksums` and `openspec-validate`, both red at the base | tree `41f02b2` (and unchanged at `origin/main`): `scripts/partition-scopes.py` records `6a21e82a…` and hashes `c1400d14…`; `change/product-accelerator` adds a requirement whose text is over 500 characters | the partitions that own the workspace tooling and the engine-parity package respectively | the recorded digest matches the script, or the script and the record are re-cut together; and the requirement's text moves into scenarios under the pinned validator's limit. Neither is this branch's change and neither row was turned green by editing the standard |
 
 F-MW-05 is fixed in code with its test; its device row is held by F-MW-02 and
 F-MW-03/04. Nothing else here is green: every device row of this class on this
@@ -172,13 +173,27 @@ cell is `NOT_RUN` with the blocker F-MW-02 names.
 Rust is gated by the [host-04] CPU runner, not by a local build; the device rows
 above are the only device-side work and they executed nothing.
 
-- `gh workflow run gates.yml --ref work/2027-01-01-qwen36-minicpm5-device`
-  (run `53092883782`, tree `8de4399b`): **rc=1**, failed on the rustfmt step
-  only — the new test's tuple and call were over the 100-column width. Its
-  nvdriver line reported the tip moving to `a5809b31`.
-- The formatter follow-up `cb09c142` is re-gated in the same lane; its run's
-  report lines are quoted in the landing commit rather than here, because the
-  only honest place for a gate result is the run that produced it.
+- Run `53092883782` at tree `8de4399b`: **rc=1**, rustfmt only — the new test's
+  tuple and call were over the 100-column width.
+- Run `53093580419` at tree `cb09c142`: **rc=1**, rustfmt again, on the
+  `prepare_with_cache` call in the Qwen3.6 entry point.
+- Run `53094047574` at tree `41f02b2`: the Rust gates are green — `cargo fmt
+  --check`, `cargo test --locked` (224 test-result lines ok, including
+  `the_served_cache_attaches_the_declared_ssd_tier ... ok` in
+  `tests/residency_cache.rs`), `cargo test --locked --all-features` (the same
+  test ok again), `cargo clippy --all-targets --all-features -D warnings` and
+  `cargo build --release --all-features` [measured]. The suite step is **rc=1**
+  with `totals: 22 OK, 9 FAIL, 1 NOT_RUN`, of which the seven red rows are the
+  documented baseline and the two differences from the 2026-12-31 baseline are
+  pre-existing drift on the base, not this branch [measured]:
+
+  | Row | Report line at `41f02b2` | Cause |
+  | --- | --- | --- |
+  | `checksums` | `gen-checksums: VERIFY FAIL — 1 problem(s): scripts/partition-scopes.py: DIGEST MISMATCH` | the tree records `6a21e82a…` for that script and the file at the base hashes `c1400d14…`; `git diff origin/main -- scripts/` is empty, so the drift arrives with the base |
+  | `openspec-validate` | `✗ change/product-accelerator … ADDED "A quantizing engine path is judged under a declared engine-parity class": Requirement text is very long (>500 characters)` | the requirement the engine-parity partition landed at the base; this branch touches no part of that package |
+
+  Both are carried as F-MW-07. Neither was made green here, and no tolerance,
+  requirement or checksum was rewritten to turn a row green.
 
 No local `cargo` command was run for this record: the CPU lane owns the Rust
 gate and this cell is loud.

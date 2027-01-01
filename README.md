@@ -258,6 +258,21 @@ Evidence:
 No qualification, performance, fit or support claim is made, and the FAIL is not
 softened.
 
+2027-01-01: the two served models whose real-weight device rows are still
+`NOT_RUN` were taken back to the one-GPU cell. The headroom row passed again
+(15,902 MiB free, no service stopped, throttled or reconfigured) and the cell
+holds the class's Qwen3.8 2B Q6_K control artifact and the pinned tokenizer, but
+no artifact of Qwen3.6 or MiniCPM5, and both of those served adapters are CPU-only
+— so their device rows keep their blocker and no request was manufactured to make
+one exist. The same session found the SSD tier unreachable from two served
+adapters (the pair reached only the Qwen3.8 entry point) and wired it through one
+shared construction with a named test; the device row that would prove it is held
+by the same artifact and adapter blockers. The cell also could not build the tree
+this session: 61 rustc SIGSEGVs over 28 sequential single-job attempts, debug and
+release. Evidence:
+[record](openspec/changes/product-evidence/evidence/gpu-model-workload-qwen36-minicpm5-2027-01-01.md).
+No qualification, performance, fit or support claim is made.
+
 2026-12-31: the battery ran a third time at the pin-bump merge tip
 `5db8740`, after `origin/main` moved the AIGGP gate-tooling pin and cut
 `v0.1.0-alpha.81`. Every row repeats for the fourth consecutive revision: the
