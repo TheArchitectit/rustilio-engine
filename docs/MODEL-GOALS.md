@@ -4,10 +4,10 @@
 
 RUSTILIO is being built to run models larger than your graphics card on hardware you already have. This page shows which models that means, why they were picked, and how far the engine has got.
 
-*Status as of December 29, 2026. The slice board is generated in the claim ledger, the ref `refs/claims/ledger`; fetch it explicitly (`git fetch origin +refs/claims/ledger:refs/claims/ledger`) and read `BOARD.md`.*
+*Status as of January 1, 2027. The slice board is generated in the claim ledger, the ref `refs/claims/ledger`; fetch it explicitly (`git fetch origin +refs/claims/ledger:refs/claims/ledger`) and read `BOARD.md`.*
 
 <p align="center">
-  <img src="assets/model-ladder.svg" alt="Model ladder: Qwen3.8 2B is on the bench, serving chat through CUDA; parity has not passed. Qwen4-35B-A3B is the target and does not run yet. A second graph comes later, and none is selected." width="100%">
+  <img src="assets/model-ladder.svg" alt="Model ladder: Qwen3.8 2B is on the bench, serving chat through CUDA; strict parity has not passed and the declared engine-parity class judgment is in review. MiniCPM5-15B is the current first model: its graph generates on the device and a served request answers (measured 2027-01-01). Qwen4-35B-A3B remains the target and does not run yet." width="100%">
 </p>
 
 ## The target: Qwen4-35B-A3B

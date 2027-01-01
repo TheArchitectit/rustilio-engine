@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2027-01-01T15:55:58Z",
+ "generated": "2027-01-01T18:51:51Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -302,7 +302,7 @@
      },
      {
       "path": "tests/test_slice_ledger.py",
-      "sha256": "ac1607aff3a1151263b22736118cd0ff10c81e76db8e2ad1c514b274f67eaca5",
+      "sha256": "d106269d47c3919e432f60550af5a53881c1120c7875cf01772ee516a9a6f305",
       "lines": [
        2
       ]
@@ -1062,7 +1062,7 @@
     "sources": [
      {
       "path": "tests/test_slice_ledger.py",
-      "sha256": "ac1607aff3a1151263b22736118cd0ff10c81e76db8e2ad1c514b274f67eaca5",
+      "sha256": "d106269d47c3919e432f60550af5a53881c1120c7875cf01772ee516a9a6f305",
       "lines": [
        2
       ]
@@ -1101,10 +1101,24 @@
       ]
      },
      {
+      "path": "crates/rustilio-cuda/src/cuda_soname_tests.rs",
+      "sha256": "ea83267063dcd788ff8562eb87675e65984db9eb99e0380674e72bdb40ff64ac",
+      "lines": [
+       6
+      ]
+     },
+     {
       "path": "src/cuda_soname.rs",
       "sha256": "3c6dc1b0f468b3f2e6e8d9889cff005cc6298bdff65b8be5e8196ae2110c4c71",
       "lines": [
        1
+      ]
+     },
+     {
+      "path": "src/cuda_soname_tests.rs",
+      "sha256": "ea83267063dcd788ff8562eb87675e65984db9eb99e0380674e72bdb40ff64ac",
+      "lines": [
+       6
       ]
      }
     ]
@@ -1120,10 +1134,24 @@
       ]
      },
      {
+      "path": "crates/rustilio-cuda/src/cuda_soname_tests.rs",
+      "sha256": "ea83267063dcd788ff8562eb87675e65984db9eb99e0380674e72bdb40ff64ac",
+      "lines": [
+       6
+      ]
+     },
+     {
       "path": "src/cuda_soname.rs",
       "sha256": "3c6dc1b0f468b3f2e6e8d9889cff005cc6298bdff65b8be5e8196ae2110c4c71",
       "lines": [
        1
+      ]
+     },
+     {
+      "path": "src/cuda_soname_tests.rs",
+      "sha256": "ea83267063dcd788ff8562eb87675e65984db9eb99e0380674e72bdb40ff64ac",
+      "lines": [
+       6
       ]
      }
     ]
@@ -1317,13 +1345,13 @@
      },
      {
       "path": "crates/rustilio-cuda/src/cuda_soname_tests.rs",
-      "sha256": "d5e30ee4f0a6086659c7bc4a78a03a0d5c292a2c72d6215c1fa4e9234cbf4ac3",
+      "sha256": "ea83267063dcd788ff8562eb87675e65984db9eb99e0380674e72bdb40ff64ac",
       "lines": [
-       74,
-       131,
-       162,
-       197,
-       253
+       75,
+       132,
+       163,
+       198,
+       254
       ]
      },
      {
@@ -1335,13 +1363,13 @@
      },
      {
       "path": "src/cuda_soname_tests.rs",
-      "sha256": "d5e30ee4f0a6086659c7bc4a78a03a0d5c292a2c72d6215c1fa4e9234cbf4ac3",
+      "sha256": "ea83267063dcd788ff8562eb87675e65984db9eb99e0380674e72bdb40ff64ac",
       "lines": [
-       74,
-       131,
-       162,
-       197,
-       253
+       75,
+       132,
+       163,
+       198,
+       254
       ]
      }
     ]
@@ -2285,7 +2313,7 @@
     "sources": [
      {
       "path": "scripts/slice_ledger.py",
-      "sha256": "ef5a475a0fe37e58eacf02cf8a430a22813099f1afbe150dd765d0fb753cb9fd",
+      "sha256": "f0fac59d82b441930c1f78cbbca2c11664ff7473899b9d4476f2ad38aa207396",
       "lines": [
        21
       ]
@@ -5331,7 +5359,7 @@
      },
      {
       "path": "tests/test_slice_ledger.py",
-      "sha256": "ac1607aff3a1151263b22736118cd0ff10c81e76db8e2ad1c514b274f67eaca5",
+      "sha256": "d106269d47c3919e432f60550af5a53881c1120c7875cf01772ee516a9a6f305",
       "lines": [
        2
       ]
@@ -5343,9 +5371,9 @@
     "sources": [
      {
       "path": "tests/test_slice_ledger.py",
-      "sha256": "ac1607aff3a1151263b22736118cd0ff10c81e76db8e2ad1c514b274f67eaca5",
+      "sha256": "d106269d47c3919e432f60550af5a53881c1120c7875cf01772ee516a9a6f305",
       "lines": [
-       245
+       289
       ]
      }
     ]
@@ -5366,7 +5394,7 @@
      },
      {
       "path": "tests/test_slice_ledger.py",
-      "sha256": "ac1607aff3a1151263b22736118cd0ff10c81e76db8e2ad1c514b274f67eaca5",
+      "sha256": "d106269d47c3919e432f60550af5a53881c1120c7875cf01772ee516a9a6f305",
       "lines": [
        2
       ]

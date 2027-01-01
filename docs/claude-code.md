@@ -62,7 +62,7 @@ Device acceptance is a separate sprint decision, run only on an approved host;
 it is not part of this pass. The device-parity record from 2026-12-24 in
 [`qa/`](qa/) states what was measured, but it was produced on a bare-metal host
 outside the device envelope: it is labelled out-of-envelope history, supports no
-acceptance claim, and is not device acceptance. No in-envelope device run exists.
+acceptance claim, and is not device acceptance. In-envelope device rows now exist: the MiniCPM5 device lane (LQ-026/LQ-027) and a real served request ran on the approved cell under the GPU-host policy on 2027-01-01 (the record is in the minicpm5-packed-moe evidence); P5 qualification windows remain their own approval.
 [`ops/ci/nvdriver-lane/README.md`](../ops/ci/nvdriver-lane/README.md) explains
 why the alternate-driver workflow stays inactive.
 

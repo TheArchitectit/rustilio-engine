@@ -8,8 +8,10 @@ The normal installation uses the distribution's NVIDIA kernel driver and CUDA
 userspace. It does **not** install, unload or replace a kernel driver. The
 alternate `nvdriver` path is a separate hardware-bring-up procedure, not an
 installer default. During project bring-up and qualification, the device-opening
-steps in sections 4–5 run inside the approved isolated guest; this installation
-guide is not authorization for a bare-metal experiment.
+steps in sections 4–5 run on the approved bare-metal device host named by
+[`GPU-HOSTS.md`](GPU-HOSTS.md); this installation guide is not itself
+authorization for a device run - the GPU-host policy and the approved window
+are.
 
 ## 1. Prerequisites
 
@@ -186,10 +188,12 @@ as errors; there is no CPU serving mode or silent CPU fallback.
 The initial server is loopback-only. Do not expose it on a LAN or public
 interface as part of installation.
 
-## 6. Alternate `nvdriver`: separate VFIO procedure
+## 6. Alternate `nvdriver`: separate approval procedure
 
 The clean-room `nvdriver` module is experimental and is not a supported default.
-All device work with it requires an isolated disposable QEMU/KVM guest with
+All device work with it runs bare metal on the approved device host under the
+GPU-host policy (no container, VM or passthrough guest is a run target; an
+earlier VFIO-guest draft is retired) and requires an approved window with
 exactly one assigned GPU. Bare-metal driver replacement is outside this
 runbook.
 
