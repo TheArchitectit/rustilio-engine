@@ -192,7 +192,6 @@ fn the_routed_transform_reduces_real_q4k_gate_up_and_q6k_down_spans_when_packed(
     use rustilio_engine::{
         Backend,
         gguf::{Index, Kind},
-        minicpm5::Arithmetic,
     };
 
     const HIDDEN: u64 = 256;
@@ -387,14 +386,10 @@ fn the_routed_transform_reduces_real_q4k_gate_up_and_q6k_down_spans_when_packed(
     let input: Vec<f32> = (0..HIDDEN).map(|_| stream.next() * 3.0).collect();
 
     let mut reference = File::open(&path).unwrap();
-    let want = moe
-        .forward_with(&mut reference, &Cpu, &input, Arithmetic::F32)
-        .unwrap();
+    let want = moe.forward(&mut reference, &Cpu, &input).unwrap();
     assert!(Cpu.supports_q4k_q8k() && Cpu.supports_q6k_q8k());
     let mut packed = File::open(&path).unwrap();
-    let got = moe
-        .forward_with(&mut packed, &Cpu, &input, Arithmetic::Packed)
-        .unwrap();
+    let got = moe.forward_packed(&mut packed, &Cpu, &input).unwrap();
 
     // Routing reads the F32 router, so the selection and the weights are the
     // same values in both arms: the packed class may only move the products.
@@ -433,7 +428,7 @@ fn the_routed_transform_reduces_real_q4k_gate_up_and_q6k_down_spans_when_packed(
         }
     }
     let mut refused = File::open(&path).unwrap();
-    let error = match moe.forward_with(&mut refused, &F32Only, &input, Arithmetic::Packed) {
+    let error = match moe.forward_packed(&mut refused, &F32Only, &input) {
         Err(error) => error.to_string(),
         Ok(_) => panic!("a backend with no packed kernel must refuse"),
     };

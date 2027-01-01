@@ -13,6 +13,20 @@
       "feature": "cuda",
       "id": "cuda-device-q35",
       "status": "HOLD"
+    },
+    {
+      "backend": "cpu",
+      "blocker": "the pinned 9.1 GB MiniCPM5 Q4_K_M pack is not staged on the default check host; the CPU row is the drift control, not the proof",
+      "feature": null,
+      "id": "cpu-reference-minicpm5",
+      "status": "NOT_RUN"
+    },
+    {
+      "backend": "cuda",
+      "blocker": "device execution is on HOLD: it needs the approved bare-metal window, a same-cell P5.2 qualification and the pinned pack staged before the row moves to ACTIVE",
+      "feature": "cuda",
+      "id": "cuda-device-minicpm5",
+      "status": "HOLD"
     }
   ],
   "note": "The direct-inference live lane. Every row is opt-in and names the blocker that keeps it out of the default suite. tests/live_lane_policy.rs enforces the marker/row join; tests/support/live_lane.rs is the only path from a test to a pinned artifact.",
@@ -28,6 +42,12 @@
       "env": "RUSTILIO_CALIBRATION_MODEL",
       "id": "qwen35-q6k-calibration",
       "sha256": "0c9fc69b74d8be52ee28c388518f31787b65be35d3db882a66a0d548eba8d4df"
+    },
+    {
+      "bytes": 9115883936,
+      "env": "RUSTILIO_MINICPM5_MODEL",
+      "id": "minicpm5-q4km",
+      "sha256": "658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523"
     }
   ],
   "rows": [
@@ -342,6 +362,19 @@
       "opt_in": true,
       "pin": "qwen35-q6k-calibration",
       "test": "the_pinned_reference_reproduces_from_the_artifact"
+    },
+    {
+      "blocker": "device NOT_RUN: the pinned pack is absent and device qualification is on HOLD; no cell is opened",
+      "budget": {
+        "max_seconds": 1800,
+        "max_tokens": 64
+      },
+      "cell": "cuda-device-minicpm5",
+      "file": "tests/minicpm5_device.rs",
+      "id": "LQ-026",
+      "opt_in": true,
+      "pin": "minicpm5-q4km",
+      "test": "real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device"
     }
   ],
   "schema": "rustilio-live-lane/v1"

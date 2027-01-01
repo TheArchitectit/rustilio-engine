@@ -106,6 +106,7 @@ where
         cache_misses: cache.misses,
         head,
         counters: metrics::recording().then(|| model.backend().counters().since(&before.counters)),
+        backend: Some(served::BackendName::Cuda),
     }
 }
 

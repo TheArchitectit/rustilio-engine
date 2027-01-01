@@ -324,3 +324,10 @@ claimable and reviewable on this scope alone.
 - **Owned requirements:** product-accelerator-23
 - **Owned tasks:** 17.1, 17.2, 17.3
 - **Acceptance rows:** product-accelerator-23 is proven by PT-0049's reviewed evidence: the engine-parity class row and the strict exact-F32 row both pass on a supervised cell with the pinned artifact, and the anchor identities are recorded beside the digests; no qualification, speed or support claim is made.
+
+
+## SL-0049 (P5.2g) — package: minicpm5-packed-moe
+
+- **Owned requirements:** minicpm5-packed-moe-05
+- **Owned tasks:** 18.1, 18.2, 18.3
+- **Acceptance rows:** minicpm5-packed-moe-05 is proven by PT-0050's reviewed evidence: a served MiniCPM5 request on a supervised cell prints the backend it declared, its placement set and the staging tier's state, and a device declaration the prepared graph cannot honour is refused by name; no qualification, speed, fit or support claim is made.

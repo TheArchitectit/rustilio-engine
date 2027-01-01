@@ -113,6 +113,7 @@ pub struct Cuda {
     matvec_batch: CudaFunction,
     matvec_q6k_batch: CudaFunction,
     matvec_q6k_fused: CudaFunction,
+    matvec_q4k: CudaFunction,
     reduce_q6k: CudaFunction,
     relu: CudaFunction,
     add_input: CudaFunction,
@@ -208,6 +209,7 @@ impl Cuda {
         let matvec_batch = load("matvec_f32_batch")?;
         let matvec_q6k_batch = load("matvec_q6k_q8k_batch")?;
         let matvec_q6k_fused = load("matvec_q6k_q8k_fused")?;
+        let matvec_q4k = load("matvec_q4k_q8k")?;
         let reduce_q6k = load("reduce_q6k_partials")?;
         let relu = load("relu_f32")?;
         let add_input = load("add_input_f32")?;
@@ -219,6 +221,7 @@ impl Cuda {
             matvec_batch,
             matvec_q6k_batch,
             matvec_q6k_fused,
+            matvec_q4k,
             reduce_q6k,
             relu,
             add_input,
@@ -510,6 +513,77 @@ impl Cuda {
             .collect())
     }
 
+    /// The Q4_K x Q8_K projection: the same two-stage shape as the Q6_K split
+    /// path (slice partials, then the ordered reduction), over 144-byte
+    /// super-blocks. The arithmetic per sub-block is the host reference's, so a
+    /// device run is compared with the operator and not with a dequantization.
+    fn apply_packed_q4k(
+        &self,
+        weights_dev: &CudaSlice<u8>,
+        rows: u32,
+        cols: u32,
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        let blocks = crate::gguf::packed_q4k_blocks(rows, cols, weights_dev.len())?;
+        if input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
+            return Err(Error::Shape(
+                "Q4_K projection requires finite declared inputs",
+            ));
+        }
+        let mut q8 = Vec::with_capacity(cols as usize);
+        let mut scales = Vec::with_capacity(blocks);
+        for chunk in input.as_chunks::<256>().0 {
+            let (scale, values) = crate::gguf::quantize_q8k(chunk);
+            scales.push(scale);
+            q8.extend(values);
+        }
+        let q8_dev = self.upload(&q8, "input transfer")?;
+        let scales_dev = self.upload(&scales, "scale transfer")?;
+        let chunks = self.tuning.chunks_for(blocks);
+        let partial_slots = (rows as usize)
+            .checked_mul(chunks as usize)
+            .ok_or(Error::Shape("Q4_K partial buffer element count overflows"))?;
+        let mut partials_dev = self.allocate_scratch_f32(partial_slots, "partial allocation")?;
+        let mut args = self.stream.launch_builder(&self.matvec_q4k);
+        args.arg(&mut partials_dev)
+            .arg(weights_dev)
+            .arg(&q8_dev)
+            .arg(&scales_dev)
+            .arg(&rows)
+            .arg(&cols)
+            .arg(&chunks);
+        // SAFETY: the packed length was checked against the Q4_K shape, the
+        // activation quant covers every column, and each (slice, row) thread
+        // stores exactly one partial slot.
+        self.launch(
+            unsafe { args.launch(packed_grid(rows, chunks)) },
+            "Q4_K launch",
+        )?;
+        let mut output_dev = self.allocate_output_f32(rows as usize, "output allocation")?;
+        let single = 1u32;
+        let mut reduce = self.stream.launch_builder(&self.reduce_q6k);
+        reduce
+            .arg(&mut output_dev)
+            .arg(&partials_dev)
+            .arg(&rows)
+            .arg(&chunks)
+            .arg(&single);
+        // SAFETY: stage one filled every (slice, row) partial, and the ordered
+        // reduction owns each output row exactly once. The reduction kernel is
+        // type-agnostic: it sums one float per slice in slice order.
+        self.launch(
+            unsafe { reduce.launch(packed_grid(rows, single)) },
+            "Q4_K reduction",
+        )?;
+        let mut output = vec![0.0_f32; rows as usize];
+        self.download(&output_dev, &mut output, "output transfer")?;
+        self.synchronize("stream synchronization")?;
+        if output.iter().any(|x| !x.is_finite()) {
+            return Err(Error::InvalidLogits);
+        }
+        Ok(output)
+    }
+
     fn apply_packed(
         &self,
         weights_dev: &CudaSlice<u8>,
@@ -688,6 +762,27 @@ impl Backend for Cuda {
 
     fn prepares_packed_q6k(&self) -> bool {
         retains_packed_q6k()
+    }
+
+    /// The kernel `matvec_q4k_q8k` is compiled into this backend too, so a Q4_K
+    /// span stored in the packed layout reduces on the device instead of being
+    /// decoded and projected as F32. `packed_q4k_weights` is the device path the
+    /// operator row reports.
+    fn supports_q4k_q8k(&self) -> bool {
+        true
+    }
+
+    /// The ad-hoc Q4_K span path, the exact twin of `matvec_q6k_q8k` above.
+    fn matvec_q4k_q8k(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        crate::gguf::packed_q4k_blocks(rows, cols, packed.len())?;
+        let data = self.upload(&transpose_packed(rows, packed), "weight transfer")?;
+        self.apply_packed_q4k(&data, rows, cols, input)
     }
 
     /// The kernel `matvec_q6k_q8k` is compiled into this backend, so Q6_K

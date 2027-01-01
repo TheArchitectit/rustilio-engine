@@ -8,6 +8,7 @@
 use crate::{
     Backend, Error, Result,
     gguf::{Index, Kind, MAX_ROW_ELEMENTS, Metadata, TensorSpan},
+    minicpm5_device::WeightPath,
 };
 use std::io::{Read, Seek};
 
@@ -36,22 +37,6 @@ pub struct MoeOutput {
     pub expert_ids: Vec<usize>,
     pub expert_weights: Vec<f32>,
     pub values: Vec<f32>,
-}
-
-/// Which arithmetic the transform reduces the stored expert spans with.
-///
-/// The two are deliberately not interchangeable. `F32` decodes every stored row
-/// to F32 and reduces in F32; that is the reference path the pinned oracle is
-/// compared on, so a comparison made on it is an F32 comparison. `Packed`
-/// reduces the stored Q4_K and Q6_K rows with Q8_K activations, which is the
-/// kernel a device backend retains: the weights keep their stored type and the
-/// activations are quantized once per block. A backend that does not declare
-/// the kernel for a stored type is refused by name rather than handed the other
-/// arithmetic.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Arithmetic {
-    F32,
-    Packed,
 }
 
 impl<'a> PackedMoe<'a> {
@@ -154,29 +139,34 @@ impl<'a> PackedMoe<'a> {
         backend: &dyn Backend,
         input: &[f32],
     ) -> Result<MoeOutput> {
-        self.forward_with(file, backend, input, Arithmetic::F32)
+        self.transform(file, backend, input, WeightPath::Decoded)
     }
 
-    /// The same transform over a declared arithmetic class.
-    pub fn forward_with(
+    /// The same transform with the stored blocks handed to the backend's packed
+    /// kernels where it publishes one. This is a different operator from
+    /// [`Self::forward`] and carries a different accuracy class — the activation
+    /// is quantized to Q8_K before the product — so the two are never mixed in
+    /// one comparison.
+    pub fn forward_packed(
         &self,
         file: &mut (impl Read + Seek),
         backend: &dyn Backend,
         input: &[f32],
-        arithmetic: Arithmetic,
+    ) -> Result<MoeOutput> {
+        self.transform(file, backend, input, WeightPath::Packed)
+    }
+
+    fn transform(
+        &self,
+        file: &mut (impl Read + Seek),
+        backend: &dyn Backend,
+        input: &[f32],
+        path: WeightPath,
     ) -> Result<MoeOutput> {
         if input.len() != self.hidden as usize || input.iter().any(|v| !v.is_finite()) {
             return Err(bad("expected one finite hidden vector"));
         }
-        let logits = project(
-            self.router,
-            file,
-            0,
-            self.experts,
-            backend,
-            input,
-            Arithmetic::F32,
-        )?;
+        let logits = project(self.router, file, 0, self.experts, backend, path, input)?;
         let bias = self.bias.read_rows(file, 0, 1)?.into_weights();
         if bias.len() != self.experts as usize {
             return Err(bad("routing bias is not one value per expert"));
@@ -185,8 +175,8 @@ impl<'a> PackedMoe<'a> {
         let (expert_ids, expert_weights): (Vec<_>, Vec<_>) = selected.iter().copied().unzip();
         let mut values = vec![0.0; input.len()];
         for &(id, weight) in &selected {
-            let gate = self.expert_rows(self.gate, id, backend, file, input, arithmetic)?;
-            let up = self.expert_rows(self.up, id, backend, file, input, arithmetic)?;
+            let gate = self.expert_rows(self.gate, id, backend, file, path, input)?;
+            let up = self.expert_rows(self.up, id, backend, file, path, input)?;
             let activated = silu_mul(&gate, &up);
             let span = id as u64 * u64::from(self.hidden);
             let output = project(
@@ -195,8 +185,8 @@ impl<'a> PackedMoe<'a> {
                 span,
                 self.hidden,
                 backend,
+                path,
                 &activated,
-                arithmetic,
             )?;
             for (sum, value) in values.iter_mut().zip(output) {
                 *sum += value * weight;
@@ -205,24 +195,8 @@ impl<'a> PackedMoe<'a> {
         for value in values.iter_mut() {
             *value *= self.scale;
         }
-        let gate = project(
-            self.shared_gate,
-            file,
-            0,
-            self.inner,
-            backend,
-            input,
-            arithmetic,
-        )?;
-        let up = project(
-            self.shared_up,
-            file,
-            0,
-            self.inner,
-            backend,
-            input,
-            arithmetic,
-        )?;
+        let gate = project(self.shared_gate, file, 0, self.inner, backend, path, input)?;
+        let up = project(self.shared_up, file, 0, self.inner, backend, path, input)?;
         let activated = silu_mul(&gate, &up);
         let shared = project(
             self.shared_down,
@@ -230,8 +204,8 @@ impl<'a> PackedMoe<'a> {
             0,
             self.hidden,
             backend,
+            path,
             &activated,
-            arithmetic,
         )?;
         for (sum, value) in values.iter_mut().zip(shared) {
             *sum += value;
@@ -255,11 +229,11 @@ impl<'a> PackedMoe<'a> {
         id: usize,
         backend: &dyn Backend,
         file: &mut (impl Read + Seek),
+        path: WeightPath,
         input: &[f32],
-        arithmetic: Arithmetic,
     ) -> Result<Vec<f32>> {
         let span = id as u64 * u64::from(self.inner);
-        project(tensor, file, span, self.inner, backend, input, arithmetic)
+        project(tensor, file, span, self.inner, backend, path, input)
     }
 }
 
@@ -314,45 +288,43 @@ pub(crate) fn project(
     first: u64,
     count: u32,
     backend: &dyn Backend,
+    path: WeightPath,
     input: &[f32],
-    arithmetic: Arithmetic,
 ) -> Result<Vec<f32>> {
     if input.len() as u64 != tensor.shape()[0] || input.iter().any(|v| !v.is_finite()) {
         return Err(bad("invalid projection input"));
     }
+    let cols = input.len() as u32;
     let chunk = (MAX_ROW_ELEMENTS / input.len()).max(1) as u32;
     let mut output = Vec::with_capacity(count as usize);
     for start in (0..count).step_by(chunk as usize) {
         let take = chunk.min(count - start);
-        let values = match arithmetic {
-            Arithmetic::F32 => {
+        // The packed path is taken only when the caller asked for it, the block
+        // layout is the whole-block one and this backend publishes the kernel
+        // for that stored type. A quantized type this backend publishes no
+        // kernel for is refused with the type's own name: the packed class never
+        // slides back to the decoded one mid-transform, where half a projection
+        // would be quantized and half dequantized and neither class could be
+        // claimed. A span that has no packed form at all (the F32 router and its
+        // bias) is not a quantized row and keeps its own projection.
+        let values = match (path, tensor.kind()) {
+            (WeightPath::Packed, Kind::Q4K) if backend.supports_q4k_q8k() => {
+                let blocks = tensor.read_packed_q4k_rows(file, first + u64::from(start), take)?;
+                backend.matvec_q4k_q8k(take, cols, &blocks, input)?
+            }
+            (WeightPath::Packed, Kind::Q6K) if backend.supports_q6k_q8k() => {
+                let blocks = tensor.read_packed_q6k_rows(file, first + u64::from(start), take)?;
+                backend.matvec_q6k_q8k(take, cols, &blocks, input)?
+            }
+            (WeightPath::Packed, kind @ (Kind::Q4K | Kind::Q6K)) => {
+                return Err(bad(format_args!(
+                    "backend has no {kind:?} x Q8_K projection for this stored type"
+                )));
+            }
+            _ => {
                 let rows = tensor.read_rows(file, first + u64::from(start), take)?;
                 rows.prepare(backend)?.apply(input)?
             }
-            // The stored rows stay at their type and the activations are
-            // quantized to Q8_K once per call, the kernel a device backend
-            // retains. A stored type the backend does not declare a kernel for
-            // is refused with the tensor's own type, never decoded into the
-            // other arithmetic.
-            Arithmetic::Packed => match tensor.kind() {
-                Kind::Q4K if backend.supports_q4k_q8k() => backend.matvec_q4k_q8k(
-                    take,
-                    input.len() as u32,
-                    &tensor.read_packed_q4k_rows(file, first + u64::from(start), take)?,
-                    input,
-                )?,
-                Kind::Q6K if backend.supports_q6k_q8k() => backend.matvec_q6k_q8k(
-                    take,
-                    input.len() as u32,
-                    &tensor.read_packed_q6k_rows(file, first + u64::from(start), take)?,
-                    input,
-                )?,
-                kind => {
-                    return Err(bad(format_args!(
-                        "backend has no {kind:?} x Q8_K projection for this stored type"
-                    )));
-                }
-            },
         };
         if values.len() != take as usize || values.iter().any(|v| !v.is_finite()) {
             return Err(bad("backend returned invalid projection"));

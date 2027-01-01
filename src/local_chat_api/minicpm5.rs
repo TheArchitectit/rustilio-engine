@@ -1,6 +1,8 @@
 // spec: minicpm5-packed-moe-03, product-efficiency-17
-//! CPU loopback chat over the identity-gated MiniCPM5 graph. There is no
-//! device path in this partition; the stock-device reproduction is the lead's.
+//! CPU loopback chat over the identity-gated MiniCPM5 graph, and the device lane
+//! beside it. The CPU surface is the test-phase control; the device lane selects
+//! one cell explicitly, states what runs there, and never falls back to the CPU
+//! backend under its name.
 use super::{
     Answer, ChatBackend, ChatMessage, Error, Failure, LoopbackChat, StreamAnswer, StreamFailure,
     Token,
@@ -33,6 +35,9 @@ pub struct MiniCpm5Answer<'a, 'index, 'backend> {
     pub model: &'a PreparedMiniCpm5<'index, 'backend>,
     pub tokenizer: &'a MiniCpm5Tokenizer,
     pub chat: &'a MiniCpm5Chat,
+    /// The backend this adapter runs on, as the served row declares it. A CPU
+    /// row prints `cpu`; the device lane prints `cuda`.
+    pub backend: super::served::BackendName,
 }
 
 fn unsupported_output() -> Failure {
@@ -84,6 +89,7 @@ impl MiniCpm5Answer<'_, '_, '_> {
             before,
             &super::served::request_id(),
         )
+        .declared_on(self.backend)
     }
 }
 
@@ -149,6 +155,89 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
     }
 }
 
+impl super::served::ServedFacts {
+    /// The same facts with the backend that ran the request declared, so the
+    /// served row names the lane instead of a literal in the formatter.
+    pub fn declared_on(mut self, backend: super::served::BackendName) -> Self {
+        self.backend = Some(backend);
+        self
+    }
+}
+
+/// Serve only the pinned MiniCPM5 publisher pack on the CUDA backend through the
+/// loopback server. Identity is verified before the graph binds.
+///
+/// The lane declares its composition before the backend exists: the placement
+/// set places every weight tensor on the RAM tier, so the device keeps nothing,
+/// and the graph-composition line says the projections run on the device while
+/// the activations stay on the host. A requested cell that is absent stops the
+/// run by name; nothing here falls back to the CPU backend.
+#[cfg(feature = "cuda")]
+pub fn serve_verified_minicpm5_device(
+    pack: &std::path::Path,
+    tokenizer: &std::path::Path,
+    port: u16,
+    max_context: usize,
+    max_new: usize,
+    device: usize,
+) -> crate::Result<()> {
+    fn input(error: std::io::Error) -> Error {
+        Error::Backend(format!("MiniCPM5 device chat setup: {error}"))
+    }
+    use crate::cuda::Cuda;
+    let identity: Identity = verify_identity(pack)?;
+    let tokenizer = MiniCpm5Tokenizer::load(tokenizer)?;
+    let index = Index::inspect(pack)?;
+    let chat = MiniCpm5Chat::bind(&index)?;
+    let cache = crate::residency::served_cache()?;
+    let mut source = cached_source(pack, &cache)?;
+    // The declared placement: no weight is resident, every tensor streams.
+    let candidates: Vec<(&str, u64)> = index
+        .tensors
+        .iter()
+        .map(|(name, span)| (name.as_str(), span.nbytes()))
+        .collect();
+    let placement = crate::residency::PlacementSet::admit_within(&candidates, 0);
+    println!(
+        "{}",
+        crate::residency::TierPlan::for_run(index.logical_bytes(), &cache.borrow()).line()
+    );
+    println!(
+        "{}",
+        placement
+            .line(&index)
+            .map_err(|error| Error::Backend(error.to_string()))?
+    );
+    println!("{}", crate::minicpm5_device::composition_line());
+    let backing = cache.borrow().ssd_budget();
+    println!(
+        "residency-tier: state={} backing_bytes={backing}",
+        crate::residency::ssd_tier_state(backing)
+    );
+    let gpu =
+        Cuda::new(device).map_err(|error| crate::minicpm5_device::absent_cell(device, &error))?;
+    let model =
+        PreparedMiniCpm5::prepare_with_cache(&index, pack, &mut source, &gpu, max_context, cache)?;
+    let answer = MiniCpm5Answer {
+        model: &model,
+        tokenizer: &tokenizer,
+        chat: &chat,
+        backend: super::served::BackendName::Cuda,
+    };
+    let server = LoopbackChat::bind_minicpm5(port, max_new).map_err(input)?;
+    println!(
+        "MiniCPM5 device chat ready: http://127.0.0.1:{}/v1/chat/completions cell={device}",
+        server.port()
+    );
+    println!(
+        "MiniCPM5 identity: {} bytes, sha256 {}",
+        identity.bytes, identity.sha256
+    );
+    loop {
+        server.serve_one(&answer).map_err(input)?;
+    }
+}
+
 /// Serve only the pinned MiniCPM5 publisher pack on the CPU backend through the
 /// loopback server. Identity is verified before the graph binds.
 pub fn serve_verified_minicpm5(
@@ -180,6 +269,7 @@ pub fn serve_verified_minicpm5(
         model: &model,
         tokenizer: &tokenizer,
         chat: &chat,
+        backend: super::served::BackendName::Cpu,
     };
     let server = LoopbackChat::bind_minicpm5(port, max_new).map_err(input)?;
     println!(

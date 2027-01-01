@@ -145,3 +145,4 @@ edit targets, not as new ownership. PT-0006 retains `product-loopback-08`.
 | product-efficiency-17 | residency-policy | SL-0047 | Cache attribution and read-ahead stay measured and bounded; carried by PT-0048 |
 
 | product-accelerator-23 | accelerated-inference | SL-0048 | A quantizing engine path is judged under a declared engine-parity class; carried by PT-0049 |
+| minicpm5-packed-moe-05 | minicpm5-packed-moe | SL-0049 | A MiniCPM5 served row names the backend it ran and the operators it placed; carried by PT-0050 |

@@ -29,6 +29,8 @@ mod qwen35;
 mod serve;
 pub mod served;
 pub use lifecycle::{Lifecycle, Phase, Terminal};
+#[cfg(feature = "cuda")]
+pub use minicpm5::serve_verified_minicpm5_device;
 pub use minicpm5::{MINICPM5_MODEL_ID, MiniCpm5Answer, serve_verified_minicpm5};
 #[cfg(feature = "cuda")]
 pub use qwen35::{QWEN35_MODEL_ID, Qwen35Answer, serve_verified_qwen35};

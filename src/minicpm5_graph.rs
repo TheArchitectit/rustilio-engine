@@ -9,7 +9,8 @@
 use crate::{
     Backend, Error, Generation, ModelSession, ModelSpec, PreparedModel, Result, Runtime, Token,
     gguf::{Index, Metadata, TensorSpan},
-    minicpm5::{Arithmetic, PackedMoe, project},
+    minicpm5::{PackedMoe, project},
+    minicpm5_device::WeightPath,
     residency::{CacheStats, CachedReader, RangeCache},
 };
 use std::cell::RefCell;
@@ -59,14 +60,17 @@ impl Linear<'_, '_> {
     }
 
     fn apply(&self, source: &mut (impl Read + Seek), input: &[f32]) -> Result<Vec<f32>> {
+        // The served graph keeps the decoded projection: its parity class is
+        // declared on the F32 path, and the packed operator is exercised by the
+        // device layer row, not by silently moving this graph's class.
         project(
             self.span,
             source,
             0,
             self.rows,
             self.backend,
+            WeightPath::Decoded,
             input,
-            Arithmetic::F32,
         )
     }
 }
@@ -329,8 +333,8 @@ impl Session<'_, '_, '_> {
             0,
             VOCAB,
             model_backend(model),
+            WeightPath::Decoded,
             &terminal,
-            Arithmetic::F32,
         )
     }
 }

@@ -30,6 +30,8 @@ pub mod minicpm5;
 #[cfg(feature = "local-chat-api")]
 pub mod minicpm5_chat;
 #[cfg(feature = "gguf")]
+pub mod minicpm5_device;
+#[cfg(feature = "gguf")]
 pub mod minicpm5_graph;
 #[cfg(feature = "gguf")]
 pub mod minicpm5_identity;

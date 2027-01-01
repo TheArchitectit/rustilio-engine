@@ -112,6 +112,29 @@ pub trait Backend {
         false
     }
 
+    /// Whether this backend can consume GGML Q4_K rows with Q8_K activations.
+    /// Defaulted to `false` because a backend that does not say so has no such
+    /// kernel: the host decode remains the Q4_K path, and the operator row a
+    /// lane prints reads this answer rather than assuming one.
+    fn supports_q4k_q8k(&self) -> bool {
+        false
+    }
+
+    /// The Q4_K twin of `matvec_q6k_q8k`: the same shape of call over 144-byte
+    /// super-blocks. A backend without the kernel keeps the host decode.
+    fn matvec_q4k_q8k(
+        &self,
+        rows: u32,
+        cols: u32,
+        packed: &[u8],
+        input: &[f32],
+    ) -> Result<Vec<f32>> {
+        let _ = (rows, cols, packed, input);
+        Err(Error::Backend(
+            "backend has no Q4_K x Q8_K projection".into(),
+        ))
+    }
+
     fn matvec_q6k_q8k(
         &self,
         rows: u32,
@@ -138,25 +161,6 @@ pub trait Backend {
             .iter()
             .map(|x| self.matvec_q6k_q8k(rows, cols, packed, x))
             .collect()
-    }
-
-    /// Whether this backend can consume GGML Q4_K rows with Q8_K activations.
-    /// Unsupported backends retain their explicit FP32 projection path.
-    fn supports_q4k_q8k(&self) -> bool {
-        false
-    }
-
-    fn matvec_q4k_q8k(
-        &self,
-        rows: u32,
-        cols: u32,
-        packed: &[u8],
-        input: &[f32],
-    ) -> Result<Vec<f32>> {
-        let _ = (rows, cols, packed, input);
-        Err(Error::Backend(
-            "backend has no Q4_K x Q8_K projection".into(),
-        ))
     }
 
     /// Batched Q4_K x Q8_K projection; same one-upload contract as

@@ -77,3 +77,29 @@ The pinned file stores the two types in blocks across its 28 layers; no single t
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
 | minicpm5-packed-moe-04 | PARTIAL | registered follow-up; lands through PT-0034 | NOT_RUN until PT-0034's evidence is reviewed |
+
+### Requirement: A MiniCPM5 served row names the backend it ran and the operators it placed
+<!-- id: minicpm5-packed-moe-05 -->
+The MiniCPM5 listener SHALL print, in every served row, the backend it declared and prepared its graph on, and SHALL refuse a device declaration its prepared backend cannot honour instead of serving the host. It SHALL print the operators it put on the cell and the staging tier's declared state beside the identity.
+
+#### Scenario: A device declaration that cannot be honoured is refused by name
+- **WHEN** a device ordinal is declared and the prepared graph reports a host backend, or the binary was built without the cuda feature
+- **THEN** the listener refuses with a message naming the adapter, the ordinal and the reason, and no request is served from the host
+
+#### Scenario: A reference run is never reported as a device run
+- **WHEN** a request is served with no device ordinal declared
+- **THEN** its row carries the reference backend label and no device backend appears in it
+
+#### Scenario: The row names what the run placed where
+- **WHEN** the bound graph has printed its identity
+- **THEN** the composition line names the operators on the cell and the operators kept on the host, derived from the prepared backend and not from the declaration alone
+
+#### Scenario: The staging tier's state is printed with its ceiling
+- **WHEN** the listener starts with or without a declared SSD pair
+- **THEN** the tier line prints the ceiling the run attached and the state derived from that ceiling, so a zero reads as a disabled tier and never as an exercised one
+
+#### Closure
+
+| Requirement | State | Implementation | Verification |
+| --- | --- | --- | --- |
+| minicpm5-packed-moe-05 | NOT_RUN | registered partition; lands through PT-0050 | NOT_RUN until PT-0050's named tests are executed on both legs |

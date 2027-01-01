@@ -143,25 +143,7 @@ impl TensorSpan {
         first: u64,
         count: u32,
     ) -> Result<Vec<u8>> {
-        if self.kind != Kind::Q6K || !self.shape[0].is_multiple_of(256) {
-            return Err(problem(
-                "packed Q6_K projection requires whole 256-value blocks",
-            ));
-        }
-        if count == 0 || first >= self.rows || u64::from(count) > self.rows - first {
-            return Err(problem("requested rows do not fit tensor"));
-        }
-        let elems = usize::try_from(self.shape[0] * u64::from(count)).map_err(problem)?;
-        if elems > MAX_ROW_ELEMENTS {
-            return Err(problem("row request exceeds decode limit"));
-        }
-        let used = usize::try_from(u64::from(count) * self.row_bytes).map_err(problem)?;
-        let mut raw = vec![0u8; used];
-        source
-            .seek(SeekFrom::Start(self.offset + first * self.row_bytes))
-            .map_err(problem)?;
-        source.read_exact(&mut raw).map_err(problem)?;
-        Ok(raw)
+        self.read_packed(source, first, count, Kind::Q6K, "Q6_K")
     }
 
     /// Read checked Q4_K blocks without dequantizing them. This retains the
@@ -172,10 +154,23 @@ impl TensorSpan {
         first: u64,
         count: u32,
     ) -> Result<Vec<u8>> {
-        if self.kind != Kind::Q4K || !self.shape[0].is_multiple_of(256) {
-            return Err(problem(
-                "packed Q4_K projection requires whole 256-value blocks",
-            ));
+        self.read_packed(source, first, count, Kind::Q4K, "Q4_K")
+    }
+
+    /// The shared body: one stored type only, whole 256-value blocks only, and
+    /// the bytes exactly as the file holds them.
+    fn read_packed(
+        &self,
+        source: &mut (impl Read + Seek + ?Sized),
+        first: u64,
+        count: u32,
+        kind: Kind,
+        name: &str,
+    ) -> Result<Vec<u8>> {
+        if self.kind != kind || !self.shape[0].is_multiple_of(256) {
+            return Err(problem(format_args!(
+                "packed {name} projection requires whole 256-value blocks"
+            )));
         }
         if count == 0 || first >= self.rows || u64::from(count) > self.rows - first {
             return Err(problem("requested rows do not fit tensor"));
@@ -262,9 +257,109 @@ impl TensorSpan {
 
 const QK_K: usize = 256;
 const Q6K_BLOCK_BYTES: usize = 210;
+/// GGML `block_q4_K`: `d`, `dmin`, 12 packed scale/min bytes, 128 quant bytes.
+const Q4K_BLOCK_BYTES: usize = 144;
 
-/// Scalar GGML `ggml_vec_dot_q6_K_q8_K_generic`, including its eight FP32
-/// accumulation lanes. The AVX2 reference may differ only in FP32 reduction.
+/// The Q4_K twin of [`read_packed_q6k_rows`]: whole super-blocks, blocks
+/// retained, nothing dequantized.
+pub fn packed_q4k_blocks(rows: u32, cols: u32, packed_len: usize) -> Result<usize> {
+    if cols == 0
+        || !(cols as usize).is_multiple_of(QK_K)
+        || !packed_len.is_multiple_of(Q4K_BLOCK_BYTES)
+        || packed_len != rows as usize * (cols as usize / QK_K) * Q4K_BLOCK_BYTES
+    {
+        return Err(problem(
+            "Q4_K projection requires whole 256-value blocks and a packed length that matches the declared shape",
+        ));
+    }
+    Ok(cols as usize / QK_K)
+}
+
+/// The eight six-bit scales and mins of one Q4_K super-block, from the twelve
+/// packed bytes. Same rule as `quant_codecs::q4_k_scale_min`, restated here
+/// because the scalar reference and its kernel index it per 32-value group.
+fn q4k_scale_min(scales: &[u8], j: usize) -> (u8, u8) {
+    if j < 4 {
+        (scales[j] & 63, scales[j + 4] & 63)
+    } else {
+        (
+            (scales[j + 4] & 0x0f) | ((scales[j - 4] >> 6) << 4),
+            (scales[j + 4] >> 4) | ((scales[j] >> 6) << 4),
+        )
+    }
+}
+
+/// Scalar GGML `ggml_vec_dot_q4_K_q8_K`: `x = d*sc*q - dmin*m` against
+/// `y = dy*qy`, evaluated as `d*dy*(sc*sum(q*qy) - m*sum(qy))` per 32-value
+/// sub-block with integer partial sums. The kernel in `cuda/matvec.cu`
+/// reproduces this arithmetic term for term, so a device run is compared with
+/// the same operator and not with the dequantizing one.
+pub fn matvec_q4k_q8k(rows: u32, cols: u32, packed: &[u8], input: &[f32]) -> Result<Vec<f32>> {
+    let blocks = packed_q4k_blocks(rows, cols, packed.len())?;
+    if rows == 0 || input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
+        return Err(problem("Q4_K projection requires finite declared inputs"));
+    }
+    let activations: Vec<_> = input
+        .as_chunks::<QK_K>()
+        .0
+        .iter()
+        .map(|chunk| quantize_q8k(chunk))
+        .collect();
+    let output: Vec<f32> = packed
+        .chunks_exact(blocks * Q4K_BLOCK_BYTES)
+        .map(|row| {
+            let mut total = 0.0f32;
+            for (block, activation) in row
+                .as_chunks::<Q4K_BLOCK_BYTES>()
+                .0
+                .iter()
+                .zip(&activations)
+            {
+                total += dot_q4k_q8k(block, activation);
+            }
+            total
+        })
+        .collect();
+    if output.len() != rows as usize || output.iter().any(|x| !x.is_finite()) {
+        return Err(Error::InvalidLogits);
+    }
+    Ok(output)
+}
+
+/// One Q4_K super-block against one Q8_K activation block, in the order the
+/// kernel accumulates: integer partials per 32-value sub-block, then one f32
+/// term per sub-block. `x = d*sc*q - dmin*m` scales the quant and the min with
+/// different stored factors, so both products stay inside the term rather than
+/// being folded into one.
+fn dot_q4k_q8k(block: &[u8], activation: &(f32, [i8; QK_K])) -> f32 {
+    let d = f16_to_f32(u16::from_le_bytes([block[0], block[1]]));
+    let dmin = f16_to_f32(u16::from_le_bytes([block[2], block[3]]));
+    let dy = activation.0;
+    let scales = &block[4..16];
+    let quant = &block[16..144];
+    let mut total = 0.0f32;
+    for group in 0..QK_K / 64 {
+        let codes = &quant[32 * group..32 * group + 32];
+        let base = group * 64;
+        let mut low = (0i32, 0i32);
+        let mut high = (0i32, 0i32);
+        for (l, &code) in codes.iter().enumerate() {
+            let y = &activation.1[base + l..];
+            low.0 += i32::from(code & 0x0f) * i32::from(y[0]);
+            low.1 += i32::from(y[0]);
+            high.0 += i32::from(code >> 4) * i32::from(y[32]);
+            high.1 += i32::from(y[32]);
+        }
+        for (partials, sub) in [(low, 2 * group), (high, 2 * group + 1)] {
+            let (sc, m) = q4k_scale_min(scales, sub);
+            let scaled = i32::from(sc) * partials.0;
+            let minimum = i32::from(m) * partials.1;
+            total += d * dy * scaled as f32 - dmin * dy * minimum as f32;
+        }
+    }
+    total
+}
+
 /// The whole-block count both the packed surface and its kernels require.
 pub fn packed_blocks(rows: u32, cols: u32, packed_len: usize) -> Result<usize> {
     if cols == 0
@@ -373,109 +468,6 @@ fn accumulate_q6k_q8k(block: &[u8], activation: &(f32, [i8; QK_K]), sums: &mut [
     for (sum, value) in sums.iter_mut().zip(accum) {
         *sum += d * value as f32;
     }
-}
-
-const Q4K_BLOCK_BYTES: usize = 144;
-
-/// Scale and offset of one 32-value Q4_K sub-block, or `None` where the block
-/// itself is malformed. A block carries eight sub-blocks, packed two per 12-byte
-/// scale word; `q4_k_scale_min` is the decoder the row proof already pins to the
-/// reference, so the projection and the decoder can never disagree about them.
-fn q4k_sub_block(block: &[u8], sub: usize) -> (f32, f32, u8, u8, usize) {
-    use crate::quant_codecs::{K_SCALE_SIZE, f16_to_f32, q4_k_scale_min};
-    let mut scales = [0u8; K_SCALE_SIZE];
-    scales.copy_from_slice(&block[4..16]);
-    let (sc, m) = q4_k_scale_min(sub, &scales);
-    (
-        f16_to_f32(u16::from_le_bytes([block[0], block[1]])),
-        f16_to_f32(u16::from_le_bytes([block[2], block[3]])),
-        sc,
-        m,
-        sub / 2 * 32,
-    )
-}
-
-/// Whole-block count both the packed Q4_K surface and its kernels require.
-pub fn packed_blocks_q4k(rows: u32, cols: u32, packed_len: usize) -> Result<usize> {
-    if cols == 0
-        || !(cols as usize).is_multiple_of(QK_K)
-        || !packed_len.is_multiple_of(Q4K_BLOCK_BYTES)
-        || packed_len != rows as usize * (cols as usize / QK_K) * Q4K_BLOCK_BYTES
-    {
-        return Err(problem(
-            "Q4_K projection requires whole 256-value blocks and a packed length that matches the declared shape",
-        ));
-    }
-    Ok(cols as usize / QK_K)
-}
-
-/// Scalar GGML `ggml_vec_dot_q4_K_q8_K_generic`: each 32-value sub-block
-/// contributes `d*sc*sum(q*yq) - dmin*m*sum(yq)` in integer accumulation, scaled
-/// once by the activation block scale. The whole-block count and the finite
-/// input requirement are checked before any block is read.
-pub fn matvec_q4k_q8k(rows: u32, cols: u32, packed: &[u8], input: &[f32]) -> Result<Vec<f32>> {
-    if rows == 0 || cols == 0 || !(cols as usize).is_multiple_of(QK_K) {
-        return Err(problem(
-            "Q4_K projection requires a nonzero whole-block matrix",
-        ));
-    }
-    if input.len() != cols as usize || input.iter().any(|x| !x.is_finite()) {
-        return Err(problem("Q4_K projection requires finite declared inputs"));
-    }
-    let blocks = cols as usize / QK_K;
-    let expected = (rows as usize)
-        .checked_mul(blocks)
-        .and_then(|n| n.checked_mul(Q4K_BLOCK_BYTES))
-        .ok_or_else(|| problem("Q4_K packed length overflow"))?;
-    if packed.len() != expected {
-        return Err(problem("Q4_K packed length does not match matrix shape"));
-    }
-    let activations: Vec<_> = input
-        .as_chunks::<QK_K>()
-        .0
-        .iter()
-        .map(|chunk| quantize_q8k(chunk))
-        .collect();
-    let row_stride = blocks * Q4K_BLOCK_BYTES;
-    let output: Vec<f32> = packed
-        .chunks_exact(row_stride)
-        .map(|row| {
-            row.as_chunks::<Q4K_BLOCK_BYTES>()
-                .0
-                .iter()
-                .zip(&activations)
-                .map(|(block, activation)| accumulate_q4k_q8k(block, activation))
-                .fold(0.0, |sum, x| sum + x)
-        })
-        .collect();
-    if output.len() != rows as usize || output.iter().any(|x| !x.is_finite()) {
-        return Err(Error::InvalidLogits);
-    }
-    Ok(output)
-}
-
-fn accumulate_q4k_q8k(block: &[u8], activation: &(f32, [i8; QK_K])) -> f32 {
-    let mut total = 0.0f32;
-    for sub in 0..8 {
-        let (d, dmin, sc, m, base) = q4k_sub_block(block, sub);
-        let mut sum = 0i32;
-        let mut bsum = 0i32;
-        for l in 0..32 {
-            let byte = block[16 + base + l];
-            let code = if sub.is_multiple_of(2) {
-                byte & 0x0f
-            } else {
-                byte >> 4
-            };
-            let yq = i32::from(activation.1[sub * 32 + l]);
-            sum += i32::from(code) * yq;
-            bsum += yq;
-        }
-        let scale = d * f32::from(sc);
-        let offset = dmin * f32::from(m);
-        total += activation.0 * (scale * sum as f32 - offset * bsum as f32);
-    }
-    total
 }
 
 mod nvfp4;

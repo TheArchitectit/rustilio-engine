@@ -409,7 +409,7 @@ fn run(args: &[String]) -> Result<()> {
                 ))
             }
         }
-        Some("serve-minicpm5") if (3..=6).contains(&args.len()) => {
+        Some("serve-minicpm5") if (3..=7).contains(&args.len()) => {
             #[cfg(feature = "local-chat-api")]
             {
                 let port = args.get(3).map_or(Ok(8080), |s| {
@@ -428,13 +428,36 @@ fn run(args: &[String]) -> Result<()> {
                         .filter(|&n| n > 0)
                         .ok_or(Error::Request("max-new must be a positive integer"))
                 })?;
-                rustilio_engine::local_chat_api::serve_verified_minicpm5(
-                    std::path::Path::new(&args[1]),
-                    std::path::Path::new(&args[2]),
-                    port,
-                    context,
-                    max_new,
-                )
+                match args.get(6) {
+                    // A cell was requested: it runs on the device or the run
+                    // stops. Nothing here serves the CPU test-phase backend
+                    // under the device lane's name.
+                    Some(value) => {
+                        #[cfg(feature = "cuda")]
+                        {
+                            rustilio_engine::local_chat_api::serve_verified_minicpm5_device(
+                                std::path::Path::new(&args[1]),
+                                std::path::Path::new(&args[2]),
+                                port,
+                                context,
+                                max_new,
+                                device(Some(value))?,
+                            )
+                        }
+                        #[cfg(not(feature = "cuda"))]
+                        {
+                            let _ = value;
+                            Err(Error::Backend("MiniCPM5 device chat requires rebuilding with --features local-chat-api,cuda; no CPU backend was substituted".into()))
+                        }
+                    }
+                    None => rustilio_engine::local_chat_api::serve_verified_minicpm5(
+                        std::path::Path::new(&args[1]),
+                        std::path::Path::new(&args[2]),
+                        port,
+                        context,
+                        max_new,
+                    ),
+                }
             }
             #[cfg(not(feature = "local-chat-api"))]
             {

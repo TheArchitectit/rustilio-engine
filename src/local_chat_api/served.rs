@@ -52,6 +52,27 @@ pub struct ServedFacts {
     /// The device counter delta over the request, or `None` when the counters
     /// were compiled out.
     pub counters: Option<Counters>,
+    /// The backend that actually ran this request, declared by the adapter that
+    /// ran it. `None` prints `-`: a request whose adapter declared no backend
+    /// never claims one, and a CPU row never prints a device backend.
+    pub backend: Option<BackendName>,
+}
+
+/// The backends an adapter may declare in the served row. The `backend=` key is
+/// the adapter's own fact, never a literal in the formatter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BackendName {
+    Cpu,
+    Cuda,
+}
+
+impl BackendName {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Cpu => "cpu",
+            Self::Cuda => "cuda",
+        }
+    }
 }
 
 /// The tied head's share of one request, taken from its operator rows.
@@ -219,7 +240,7 @@ impl ServedRequest<'_> {
             self.req,
             env_or("-", "RUSTILIO_PROFILE_CELL"),
             env_or("-", "RUSTILIO_PROFILE_LANE"),
-            "cuda",
+            self.facts.backend.map_or("-", BackendName::name),
             self.facts.session.arm.map_or("-", PrefillArm::name),
             count(self.prompt_tokens.map(|n| n as u64)),
             env_or("-", "RUSTILIO_PROFILE_CACHE"),
@@ -324,6 +345,7 @@ mod tests {
                     bytes: 4096,
                 }),
                 counters: None,
+                backend: Some(BackendName::Cuda),
             },
             stop: Some(Stop::Eos),
             generated_tokens: Some(1),
@@ -382,6 +404,24 @@ mod tests {
             let line = probe.line();
             assert!(line.contains(expected), "{arm:?}: {line}");
         }
+    }
+
+    /// The `backend=` key is the adapter's own declaration: a CPU request never
+    /// prints a device backend, and an adapter that declared none prints the
+    /// unknown rather than inheriting the neighbouring lane's answer.
+    #[test]
+    fn a_cpu_row_never_prints_a_device_backend() {
+        let mut probe = request("chatcmpl-cpu");
+        probe.facts.backend = Some(BackendName::Cpu);
+        let cpu = probe.line();
+        assert!(cpu.contains("backend=cpu "), "{cpu}");
+        assert!(!cpu.contains("backend=cuda"), "{cpu}");
+        probe.facts.backend = Some(BackendName::Cuda);
+        assert!(probe.line().contains("backend=cuda "));
+        probe.facts.backend = None;
+        let undeclared = probe.line();
+        assert!(undeclared.contains("backend=- "), "{undeclared}");
+        assert!(!undeclared.contains("backend=cuda"), "{undeclared}");
     }
 
     #[test]

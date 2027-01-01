@@ -40,6 +40,90 @@ pub const DEFAULT_WINDOW_BYTES: usize = 4 << 20;
 
 const ENV_BUDGET: &str = "RUSTILIO_CACHE_RAM_BYTES";
 const ENV_WINDOW: &str = "RUSTILIO_CACHE_WINDOW_BYTES";
+/// The SSD tier's path key. The settings surface reads the same pair, so the
+/// name is declared once here and imported there rather than repeated.
+pub const ENV_SSD_PATH: &str = "RUSTILIO_CHAT_SSD_PATH";
+/// The SSD tier's byte ceiling; the pair is all-or-nothing.
+pub const ENV_SSD_BYTES: &str = "RUSTILIO_CHAT_SSD_BYTES";
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+/// The SSD tier a process declares, from the pair the settings surface also
+/// validates: a non-empty path and a positive byte ceiling. Half a pair, an
+/// empty path, a ceiling that is not a byte count and a zero ceiling all
+/// declare no tier — a bounded file only ever comes from a bound that was
+/// stated, never from a guess. This is the resolver only: `served_cache_from`
+/// is the boundary that refuses a half pair instead of dropping it.
+pub fn declared_ssd_tier(path: Option<String>, bytes: Option<String>) -> Option<(String, u64)> {
+    let path = path.filter(|path| !path.is_empty())?;
+    let ceiling = bytes?.trim().parse::<u64>().ok().filter(|n| *n > 0)?;
+    Some((path, ceiling))
+}
+
+/// The tier's declared state, from the ceiling the run attached. One rule with
+/// three readers — the placement plan line and the served adapter's readiness
+/// line — so a zero ceiling can never print as one state in a plan and the other
+/// at a listener, and neither can be quoted as an exercised tier.
+pub fn ssd_tier_state(backing_bytes: u64) -> &'static str {
+    if backing_bytes == 0 {
+        "disabled"
+    } else {
+        "enabled"
+    }
+}
+
+/// The RAM cache the MiniCPM5 listener reads through, with the SSD tier attached
+/// when this process declares one. Declaring the pair is the only way the
+/// staging tier exists, so a served model reaches the tier the run declared
+/// instead of a RAM-only cache while `ssd_backing_bytes` stays zero (PT-0047).
+pub fn served_cache() -> crate::Result<Rc<RefCell<RangeCache>>> {
+    served_cache_from(
+        std::env::var(ENV_SSD_PATH).ok(),
+        std::env::var(ENV_SSD_BYTES).ok(),
+    )
+}
+
+/// The same construction from the pair as the process stated it, so the
+/// declaration rule is exercised without touching the environment.
+///
+/// Half a pair is refused here, with the wording the settings surface uses: a
+/// path with no ceiling, or a ceiling with no path, stops the listener rather
+/// than serving RAM-only while the row prints `backing_bytes=0` and the operator
+/// believes staging is on. "No pair at all" stays the disabled default and is
+/// not an error.
+pub fn served_cache_from(
+    path: Option<String>,
+    bytes: Option<String>,
+) -> crate::Result<Rc<RefCell<RangeCache>>> {
+    let path_declared = path.as_deref().is_some_and(|path| !path.is_empty());
+    let ceiling = bytes
+        .as_deref()
+        .and_then(|bytes| bytes.trim().parse::<u64>().ok())
+        .filter(|ceiling| *ceiling > 0);
+    if path_declared != ceiling.is_some() {
+        return Err(crate::Error::Backend(String::from(
+            "ssd_path and ssd_bytes must be set together (path and a positive byte count)",
+        )));
+    }
+    served_cache_with(declared_ssd_tier(path, bytes))
+}
+
+/// The same construction from an already-resolved pair, so the wiring is
+/// testable without touching the process environment.
+pub fn served_cache_with(tier: Option<(String, u64)>) -> crate::Result<Rc<RefCell<RangeCache>>> {
+    let cache = Rc::new(RefCell::new(RangeCache::from_env()));
+    if let Some((path, ceiling)) = tier {
+        // A declared tier this process cannot open is refused rather than
+        // silently served from RAM: the operator declared staging, so a listener
+        // that cannot provide it must not report a run that never had it.
+        cache
+            .borrow_mut()
+            .attach_ssd(std::path::Path::new(&path), ceiling)
+            .map_err(|error| crate::Error::Backend(format!("SSD tier: {error}")))?;
+    }
+    Ok(cache)
+}
 
 /// Host RAM from `/proc/meminfo`, or `None` where the file is not readable.
 fn host_ram_bytes() -> Option<u64> {
