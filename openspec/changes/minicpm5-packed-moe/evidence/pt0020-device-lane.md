@@ -43,19 +43,37 @@ The graph is backend-generic, so the device lane is a backend choice plus a
 disclosure. What the device actually executes, printed before the backend
 exists and again in the composition line:
 
-- **projections on the device**: every attention and FFN projection is an F32
-  matvec on the selected cell;
-- **dequant on the host**: each projection reads its rows through the tiered
-  cache and dequantizes them to F32 before the device call. This lane has no
-  packed Q4_K/Q6_K device kernel, and the row must not be read as if it had one;
+- **projections on the device**: every attention and FFN projection ends in a
+  matvec on the selected cell, in F32 on the decoded path and over the stored
+  blocks on the packed path below;
+- **dequant on the host (decoded path only)**: each projection reads its rows
+  through the tiered cache and dequantizes them to F32 before the device call;
+- **packed weights on the device (packed path)**: since this revision the device
+  backend publishes `matvec_q4k_q8k` beside the existing Q6_K kernel, so a
+  Q4_K span reduces on the cell from its stored 144-byte blocks instead of being
+  decoded first. The projection input is quantized to Q8_K **on the host** and
+  uploaded; that quantization is a property of the operator, not a host
+  fallback;
 - **activations on the host**: RMSNorm, rope, softmax, the attention reduction,
   `silu`, the routing arithmetic and the residuals;
 - **residency none**: the placement set places all weight tensors on the RAM
   tier and none on the device, so `device_tensors=0 device_bytes=0`, and the
   streamed count and byte total are the whole pack.
 
-The comparison test's device call is therefore proof of the device projection
-operators, not of a resident device graph.
+Each of those facts is printed as a row before the first case runs, from the
+backend's own answers rather than from a literal:
+
+```text
+graph-operators: path=decoded projection=device q4k_weights=host_dequant q6k_weights=device activation_quant=host routing=host silu=host residual=host routing_bias=host top_k=host
+graph-operators: path=packed projection=device q4k_weights=device q6k_weights=device activation_quant=host routing=host silu=host residual=host routing_bias=host top_k=host
+```
+
+`path=` is the path the caller asked for, so a decoded row never reports a
+packed key; the stored-weight keys are the backend's locale only when that path
+is taken and the backend publishes that kernel; and every activation step is
+named one by one as a host step. The comparison test's device call is therefore
+proof of the device projection operators on each declared path, not of a
+resident device graph.
 
 ## The comparison
 
@@ -64,13 +82,22 @@ each case's layer, runs `PackedMoe::forward` on the cell named by
 `RUSTILIO_MINICPM5_CELL`, and compares selection, logits, mixture weights and
 the full 2048-wide output. The pack is named by `RUSTILIO_MINICPM5_MODEL`, the
 pin `minicpm5-q4km` in `tests/live-lane.json`, and the case file sits beside it.
-The gate bound is the F32 accumulation class (`atol=1e-3`, `rtol=1e-4`), and the
-run prints the *measured* worst error per case. **Measured agreement: NOT_RUN —
+The decoded path's bounds are the pair PT-0022 measured on this transform: the
+selection identical, the mixture weights and the router logits inside
+`2e-4/2e-4`, and the 2048-wide routed output inside `1e-3/1e-4`. The packed path
+is a different operator, the projection input quantized to Q8_K, so it is judged
+under the declared engine-parity class (`ENGINE_PARITY_PEAK_FRACTION = 3.4e-2`,
+the class every quantizing path of this engine is held to) and prints the
+measured peak fraction per case. The run prints the *measured* worst error on
+both paths. **Measured agreement: NOT_RUN —
 no number is claimed.** `scripts/check-minicpm5-device.sh <cell>` is the
 tracked procedure: the oracle first, then the ignored device test.
 
-The lane's live rows are `LQ-026` (device, cell `cuda-device-minicpm5`, HOLD) and
-`LQ-025` (CPU drift control, cell `cpu-reference-minicpm5`, NOT_RUN).
+The lane's live row is `LQ-026` (device, cell `cuda-device-minicpm5`, HOLD); it
+carries both paths. `LQ-025` was registered as the CPU drift control and
+withdrawn: the live-lane policy holds a manifest row for a test that reads a live
+input or opens CUDA, and the drift control is neither, so the row and its marker
+are gone and the control keeps a plain `#[ignore]`.
 
 A separate ignored test runs the same cases on the CPU backend as the
 end-of-change drift control. It is not the proof and does not stand in for the
@@ -85,11 +112,32 @@ device run.
    across a recheck, outside the repository, and refused by `verify_identity`
    before any graph binds. [measured: byte count and stat time; the SHA-256 was
    not computed because the byte count already refuses]
-2. **Device qualification is a HOLD.** No device, runner or driver execution
-   happens from agent work. The row stays `NOT_RUN` with that blocker named.
+2. **The cell is sanctioned and this session cannot reach it.** The owner ruling
+   of 2027-01-01 names bare metal on the approved one-GPU Ada node as the device
+   lane and withdraws the guest requirement; that node is not reachable from this
+   workstation, and this workstation is not a run target (its two cards are
+   display-active and shared, and the host could not clear the free-memory
+   floor). The row stays `NOT_RUN` with that blocker named, and the procedure
+   below is what the operator runs on the node.
 
 No tolerance class, fit figure or speed claim is derived from an unexecuted
 row.
+
+## What the device row will report on the node, and in which class
+
+Stated before the run, so the number cannot pick its class afterwards:
+
+- the two `graph-operators:` rows above, which name every step and where it ran;
+- the decoded path inside the PT-0022 pair (`2e-4/2e-4` selection and weights,
+  `1e-3/1e-4` routed output) — an **f32 comparison**. On that node this is the
+  only class the decoded path can carry until the packed path is exercised
+  there, and the record will say f32 rather than implying a quantized class;
+- the packed path under the declared `3.4e-2` peak-fraction class, printing the
+  measured fraction per case. A packed row that is green while the f32 row is
+  red, or the reverse, is a finding and neither is reported as the other.
+
+Nothing here claims the node will pass. The classes are declared; the values are
+`NOT_RUN`.
 
 ## What still refuses, and why
 
@@ -107,8 +155,24 @@ and when it cannot, the run stops under the device lane's name.
 
 ## Tests
 
-`cargo test --locked` was not run in this session: the check path is the CI
-lane (`gh workflow run gates.yml --ref <branch>`). Named tests added:
+Run at this revision, one wrapped rebuild each
+(`python3 -B scripts/rebuild.py -- COMMAND`, nvdriver identity
+`PASS nvdriver master 111ddbb30bcbd7c7b293b1a7d2cc492bf4fa788e` before and
+after):
+
+```text
+Tests executed:
+  cargo fmt --all -- --check              PASS
+  cargo test --locked                     PASS   (default features)
+  cargo test --locked --features gguf,cuda PASS  (the device target compiles; its two tests are ignored)
+  cargo build --locked --release           PASS
+  cargo test --locked --features gguf --test q4_k_packed_projection PASS 4 passed
+  cargo clippy --locked --all-targets      PASS
+  cargo test --locked --all-features       NOT_RUN  pre-existing: `residency::served_cache` and `ssd_tier_state` are absent at the base, so the all-features build does not link
+  scripts/check-local.sh                   NOT_RUN  refuses on the release cadence (count=6, limit=5) before it reaches the test block; the release is the lead's
+```
+
+Named tests added or repaired:
 
 - `the_case_input_is_the_oracle_fixture` — the two derivations agree and the six
   cases are six distinct inputs;
@@ -124,7 +188,24 @@ lane (`gh workflow run gates.yml --ref <branch>`). Named tests added:
 - `real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device` —
   ignored, the proof, needs the pack and a cell;
 - `real_minicpm5_layer_cases_match_the_oracle_on_the_cpu_control` — ignored, the
-  drift control.
+  drift control;
+- `the_operator_row_splits_the_steps_by_where_they_ran`,
+  `the_decoded_path_never_reports_a_packed_key`,
+  `a_packed_kernel_changes_only_its_own_stored_weight_key`,
+  `the_host_backend_reports_its_own_kernel_set_and_locale` — the operator row;
+- `the_packed_projection_reproduces_the_codecs_own_decode` — the Q4_K operator
+  against `quant_codecs::decode_q4_k`, **measured** worst_abs
+  `5.6048583984375` at peak `1488.0454`, peak fraction `3.766590965694367e-3`
+  against the declared `3.4e-2`;
+- `the_packed_projection_is_a_function_of_the_row_it_reads`,
+  `a_shape_outside_the_packed_layout_is_refused`,
+  `the_packed_reader_refuses_another_stored_type`.
 
-`Tests executed:` none in this session. `GPU tests executed:` none. The
-partition is therefore not accepted on this record.
+Three defects found in the committed device test and fixed here: it did not
+compile (a `BTreeSet` of `Vec<f32>`), two of its five pinned case inputs were
+rounded to a value the fixture does not produce, and its foreign-architecture
+header declared no tensors. A target that does not compile proves nothing, so
+they are named rather than quietly corrected.
+
+`GPU tests executed:` none. The device row LQ-026 is `NOT_RUN` with its blocker,
+so the partition is not accepted on this record.

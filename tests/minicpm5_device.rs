@@ -215,12 +215,15 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
         ranges: oracle.ranges.clone(),
     };
     assert_eq!(oracle.cases.len(), CASES.len());
-    // The declared gate bound, in the f32 accumulation class. The measured
-    // class is what the run prints; this bound only says the run must be inside
-    // f32 accumulation, and an operator that is not is a finding, not a gate to
-    // widen here.
+    // The declared bounds, as PT-0022 measured them on this transform: the
+    // selection is identical, the mixture weights sit inside 2e-4/2e-4, and the
+    // 2048-wide routed output inside 1e-3/1e-4. The measured worst value is what
+    // the run prints; an operator outside a bound is a finding, not a licence to
+    // widen the number here.
+    let (selection_atol, selection_rtol) = (2e-4f32, 2e-4f32);
     let (atol, rtol) = (1e-3f32, 1e-4f32);
     let mut worst = 0.0f32;
+    let mut weights_worst = 0.0f32;
     let mut logits_worst = 0.0f32;
     for (case, want) in oracle.cases.iter().zip(CASES) {
         assert_eq!((case.layer, case.position), want);
@@ -229,10 +232,17 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
         let moe = PackedMoe::bind(&index, case.layer).unwrap();
         let got = moe.forward(&mut file, &gpu, &case.input).unwrap();
         assert_eq!(got.expert_ids, case.ids, "{want:?} selection");
-        logits_worst =
-            logits_worst.max(check_parity(&case.logits, &got.logits, atol, rtol).unwrap());
-        check_parity(&case.weights, &got.expert_weights, atol, rtol)
-            .unwrap_or_else(|e| panic!("{want:?} weights: {e}"));
+        weights_worst = weights_worst.max(
+            check_parity(
+                &case.weights,
+                &got.expert_weights,
+                selection_atol,
+                selection_rtol,
+            )
+            .unwrap_or_else(|e| panic!("{want:?} weights: {e}")),
+        );
+        logits_worst = logits_worst
+            .max(check_parity(&case.logits, &got.logits, selection_atol, selection_rtol).unwrap());
         worst = worst.max(check_parity(&case.values, &got.values, atol, rtol).unwrap());
         let largest = case.values.iter().map(|v| v.abs()).fold(0.0f32, f32::max);
         assert!(largest > 1e-2, "{want:?} has no signal: {largest:e}");
@@ -244,7 +254,7 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
     // The measured agreement, quoted as measured: the class is read off this
     // run, never rounded up to a friendlier figure.
     println!(
-        "MINICPM5_DEVICE_ORACLE cell={cell} cases={} logits_worst={logits_worst:e} values_worst={worst:e} atol={atol:e} rtol={rtol:e}",
+        "MINICPM5_DEVICE_ORACLE cell={cell} cases={} logits_worst={logits_worst:e} weights_worst={weights_worst:e} values_worst={worst:e} pair={selection_atol:e}/{selection_rtol:e} values_pair={atol:e}/{rtol:e}",
         oracle.cases.len()
     );
 
@@ -563,8 +573,15 @@ fn the_case_grid_covers_the_first_and_last_routed_layer() {
 /// widen the number here.
 #[test]
 fn the_comparison_bound_is_the_f32_class() {
-    const ATOL: f32 = 1e-3;
-    const RTOL: f32 = 1e-4;
+    // The pair PT-0022 measured for this transform: the selection and the
+    // mixture weights are held to 2e-4/2e-4, the 2048-wide routed output to
+    // 1e-3/1e-4. Both are the declared class, not a run-time choice.
+    const SELECTION: (f32, f32) = (2e-4, 2e-4);
+    const VALUES: (f32, f32) = (1e-3, 1e-4);
+    assert_eq!(SELECTION.0.to_bits(), 2e-4f32.to_bits());
+    assert_eq!(SELECTION.1.to_bits(), 2e-4f32.to_bits());
+    const ATOL: f32 = VALUES.0;
+    const RTOL: f32 = VALUES.1;
     assert_eq!(ATOL.to_bits(), 1e-3f32.to_bits());
     assert_eq!(RTOL.to_bits(), 1e-4f32.to_bits());
     // A single-precision rounded oracle value is inside this class; a
