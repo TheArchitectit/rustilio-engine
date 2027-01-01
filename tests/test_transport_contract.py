@@ -287,13 +287,13 @@ class LimitsManifestTest(unittest.TestCase):
 
     def test_named_constants_match_source(self):
         expected = {
-            "body_bytes": ("src/local_chat_api.rs", 43, "MAX_TOKEN_BYTES: usize = 256"),
-            "output_tokens": ("src/local_chat_api.rs", 46, "DEFAULT_CONTEXT: usize = 1024"),
+            "body_bytes": ("src/local_chat_api.rs", 46, "MAX_TOKEN_BYTES: usize = 256"),
+            "output_tokens": ("src/local_chat_api.rs", 49, "DEFAULT_CONTEXT: usize = 1024"),
         }
         for key, (relative, line, token) in expected.items():
             self.assertEqual(MANIFEST["bounds"][key]["source"], {"file": relative, "line": line})
             self.assertIn(token, source_line(relative, line), key)
-        self.assertIn("1..=1024", source_line("src/qwen36_generate.rs", 67))
+        self.assertIn("1..=1024", source_line("src/qwen36_generate.rs", 106))
         self.assertIn("MAX_MESSAGES: usize = 128", source_line("src/chat_template.rs", 12))
 
     def test_http_rows_point_at_the_lines_that_carry_the_rule(self):

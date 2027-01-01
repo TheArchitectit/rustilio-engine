@@ -1,9 +1,12 @@
 {
+  "test_check_gate_coverage": 11,
+  "test_check_pushed": 5,
   "test_collaboration_workflow": 3,
   "test_collaborative_slices_protocol": 26,
   "test_collaborative_slices_setup": 20,
   "test_finish_work": 3,
   "test_gate_wiring": 8,
+  "test_installer": 7,
   "test_nvdriver_redaction": 7,
   "test_nvdriver_sync": 60,
   "test_openspec_sync": 11,
@@ -14,9 +17,8 @@
   "test_release": 39,
   "test_slice_ledger": 9,
   "test_slices_tracker": 12,
+  "test_text_contract": 21,
   "test_topology_hygiene": 11,
-  "test_work_branch_policy": 10,
-  "test_check_pushed": 5,
-  "test_check_gate_coverage": 11,
-  "test_installer": 7
+  "test_transport_contract": 28,
+  "test_work_branch_policy": 10
 }
