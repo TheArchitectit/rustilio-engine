@@ -298,9 +298,38 @@ def registry_history_errors(root, base: str) -> list[str]:
     for commit in commits[1:]:
         current = _blob(root, commit, REGISTRY_REL) or b""
         if not current.startswith(previous):
-            errors.append(f"registry history rewritten at {commit[:9]}: earlier bytes edited or deleted")
+            # History-reconciliation provision (2027-01-01), third form: a
+            # row whose fix_commit is re-based to its RECORDED scrub successor
+            # is the recorded rewrite reconciliation (the framework's own
+            # remedy for an orphaned row - "re-base it to the commit on a
+            # branch"). Every changed byte must be exactly such a re-base;
+            # any other earlier-byte change is still rewritten history.
+            if not _rebase_reconciled(root, previous, current):
+                errors.append(f"registry history rewritten at {commit[:9]}: earlier bytes edited or deleted")
         previous = current
     return errors
+
+
+def _rebase_reconciled(root, previous: bytes, current: bytes) -> bool:
+    old_lines, new_lines = previous.splitlines(), current.splitlines()
+    if len(old_lines) != len(new_lines):
+        return False
+    changed = 0
+    for old, new in zip(old_lines, new_lines):
+        if old == new:
+            continue
+        try:
+            row_old, row_new = json.loads(old), json.loads(new)
+        except ValueError:
+            return False
+        if not isinstance(row_old, dict) or set(row_old) != set(row_new):
+            return False
+        if [k for k in row_old if row_old[k] != row_new[k]] != ["fix_commit"]:
+            return False
+        if _scrub_successor(root, row_old["fix_commit"]) != row_new["fix_commit"]:
+            return False
+        changed += 1
+    return changed > 0
 def disk_extends_head(root, disk: bytes) -> list[str]:
     head = _blob(root, "HEAD", REGISTRY_REL) or b""
     return [] if disk.startswith(head) else [

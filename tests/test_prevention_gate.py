@@ -245,6 +245,49 @@ class PreventionGateNegativeTests(unittest.TestCase):
         self.assertEqual(1, code, "\n".join(lines))
         self.assertIn("not an ancestor of HEAD", "\n".join(lines))
 
+    def test_fix_commit_rebase_to_recorded_successor_is_reconciled(self):
+        # The framework's remedy for an orphaned fix_commit is to re-base the
+        # row to the commit on a branch. When the new value is the RECORDED
+        # scrub successor of the old one, the edit is the recorded history
+        # reconciliation, not a rewritten record.
+        row = self.repo.row("PassingCase.test_ok")
+        row["fix_commit"] = "1" * 40
+        self.repo.write([row])
+        self.repo.write_scrub_map({"1" * 40: self.repo.base})
+        self.repo.commit("row carries a displaced fix_commit")
+        row["fix_commit"] = self.repo.base
+        self.repo.write([row])
+        self.repo.commit("re-base the row to its recorded successor")
+        code, lines = self.repo.gate([PassingCase])
+        self.assertEqual(0, code, "\n".join(lines))
+
+    def test_rebase_to_an_unrecorded_commit_still_fails(self):
+        # Negative control: only recorded successors reconcile.
+        row = self.repo.row("PassingCase.test_ok")
+        row["fix_commit"] = "1" * 40
+        self.repo.write([row])
+        self.repo.write_scrub_map({"1" * 40: self.repo.base})
+        self.repo.commit("row carries a displaced fix_commit")
+        row["fix_commit"] = "2" * 40
+        self.repo.write([row])
+        self.repo.commit("re-base to something no map records")
+        code, lines = self.repo.gate([PassingCase])
+        self.assertEqual(1, code, "\n".join(lines))
+        self.assertIn("registry history rewritten", "\n".join(lines))
+
+    def test_other_field_edits_are_still_history_rewrites(self):
+        # Negative control: the provision covers fix_commit re-bases only.
+        row = self.repo.row("PassingCase.test_ok")
+        self.repo.write([row])
+        self.repo.write_scrub_map({})
+        self.repo.commit("resolved row")
+        row["error_message"] = "silently edited after the fact"
+        self.repo.write([row])
+        self.repo.commit("edit an earlier field in place")
+        code, lines = self.repo.gate([PassingCase])
+        self.assertEqual(1, code, "\n".join(lines))
+        self.assertIn("registry history rewritten", "\n".join(lines))
+
     def test_missing_spec_path_fails_the_gate(self):
         row = self.repo.row("PassingCase.test_ok")
         row["spec_path"] = "openspec/does-not-exist.md"
