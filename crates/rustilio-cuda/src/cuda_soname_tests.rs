@@ -3,6 +3,7 @@
 //! Kept in a sibling file so the source-text assertions read the module they
 //! bound, never the assertions themselves.
 
+// spec: cuda-loader-interposer-bound-01, cuda-loader-interposer-bound-02
 use super::{ALIAS_BUFFER_BYTES, DRIVER_ALIAS, anchor, driver_soname_alias, interposed_open};
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::sync::Mutex;
