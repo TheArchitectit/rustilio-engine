@@ -1,4 +1,5 @@
 use super::*;
+use crate::qwen_vocab::TEXT_IDS;
 
 #[test]
 fn text_gate_withholds_fragmented_control_and_incomplete_scalars() {

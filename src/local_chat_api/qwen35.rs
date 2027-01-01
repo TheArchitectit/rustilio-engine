@@ -1,11 +1,13 @@
 // spec: product-loopback-01, product-loopback-04, product-efficiency-17
 //! Explicit-CUDA Qwen3.8 loopback chat; there is no CPU serving fallback.
 use super::{
-    ANSWER, Answer, ChatBackend, ChatMessage, ChatPrompt, Error, Failure, LoopbackChat,
-    PreparedModel, QwenTokenizer, Request, SafeText, Settings, StreamAnswer, StreamFailure, Token,
-    contains_marker, longest_marker, marker_prefix_hold, open_verified_pack, served,
+    ANSWER, Answer, ChatBackend, ChatMessage, Error, Failure, LoopbackChat, QwenTokenizer, Request,
+    SafeText, Settings, StreamAnswer, StreamFailure, contains_marker, longest_marker,
+    marker_prefix_hold, open_verified_pack, served,
 };
 use crate::{
+    PreparedModel, Token,
+    chat_template::ChatPrompt,
     cuda::Cuda,
     gguf::{Index, MAX_HEADER_BYTES},
     metrics,

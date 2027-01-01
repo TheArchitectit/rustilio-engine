@@ -5,10 +5,10 @@
 //! backend under its name.
 use super::{
     Answer, ChatBackend, ChatMessage, Error, Failure, LoopbackChat, StreamAnswer, StreamFailure,
-    Token, device,
+    device,
 };
 use crate::{
-    Runtime,
+    Runtime, Token,
     gguf::Index,
     minicpm5_chat::{ChatOptions, MiniCpm5Chat, MiniCpm5Tokenizer},
     minicpm5_graph::{Identity, PreparedMiniCpm5, cached_source, verify_identity},

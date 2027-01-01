@@ -12,12 +12,13 @@
 //! placement plan and the readiness line state the same tier.
 
 use super::{
-    ANSWER, Answer, ChatBackend, ChatMessage, ChatPrompt, Error, Failure, LoopbackChat, Request,
-    SafeText, StreamAnswer, StreamFailure, Token, contains_marker, device, longest_marker,
-    marker_prefix_hold, open_verified_pack,
+    ANSWER, Answer, ChatBackend, ChatMessage, Error, Failure, LoopbackChat, Request, SafeText,
+    StreamAnswer, StreamFailure, contains_marker, device, longest_marker, marker_prefix_hold,
+    open_verified_pack,
 };
 use crate::{
-    PreparedModel,
+    PreparedModel, Token,
+    chat_template::ChatPrompt,
     gguf::{Index, MAX_HEADER_BYTES},
     qwen_tokenizer::QwenTokenizer,
     qwen_vocab::TEXT_IDS,
@@ -274,6 +275,8 @@ where
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     /// The CPU reference adapter refuses a requested device instead of servicing
     /// it from the host, and a reference run keeps the listener.
     #[test]
