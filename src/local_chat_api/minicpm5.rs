@@ -217,7 +217,9 @@ pub fn serve_verified_minicpm5_device(
         PreparedMiniCpm5::prepare_with_cache(&index, pack, &mut source, &gpu, max_context, cache)?;
     let projections = model.projection_backend();
     if projections.kind() != crate::BackendKind::Device {
-        return Err(Error::Backend("MiniCPM5 requires device projections".into()));
+        return Err(Error::Backend(format!(
+            "MiniCPM5 device {device} refused: prepared graph requires device projections"
+        )));
     }
     println!("{}", crate::minicpm5_device::composition_line());
     use crate::minicpm5_device::{WeightPath, operator_line};
