@@ -30,10 +30,10 @@
   {
    "id": "ev-env-04",
    "implementation": {
-    "path": "openspec/changes/product-evidence/gate-contract.md",
-    "sha256": "2225ebc1b84fc5ecf30e75c7affd526be77283cf9c0fceb158f6493a5bedf1a6"
+    "path": "tests/test_device_result_acceptance.py",
+    "sha256": "baead4f6afa80c6a276cb1c0ca18b34405803abe82b02568f1792b6325843762"
    },
-   "note": "gap closed 2027-01-01: the gate result contract's environment row is the deliverable that names host class and authorization reference as accepted-evidence content."
+   "note": "gap closed 2027-01-01 as a code binding: the enforcing test tests/test_device_result_acceptance.py names this requirement via its spec: marker and enforces the acceptance rule over the tracked device records (F8 content binding; not circular, F3). Re-bound from the gate-contract.md environment-row binding: that document keeps its reviewed baseline bytes verbatim (its line edit degraded the P0.2a reviewed baseline records), and the rule is now enforced by code rather than named in a contract table cell."
   },
   {
    "id": "ev-env-05",

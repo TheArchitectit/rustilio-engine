@@ -92,7 +92,7 @@ A device result SHALL be accepted only when it names the host class, the recorde
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| ev-env-04 | RECORD | `docs/GPU-PLAN.md`, `CONTRIBUTING.md` | NOT_RUN — docs-only acceptance rule; no authorization reference exists and device evidence is hardware-gated; no executable test exists |
+| ev-env-04 | PASS | `tests/test_device_result_acceptance.py` | `tests.test_device_result_acceptance` (2 tests) enforces the acceptance rule over the tracked device records: an accepted device result names its host class, authorization reference, cell and run-start identity, and a record that accepts nothing names its NOT_RUN disposition. The authorization reference now exists (the GPU-host policy in `docs/GPU-HOSTS.md` and the owner rulings it records), and the accepted cell records name the four fields. |
 
 
 ### Requirement: One evidence class per claim

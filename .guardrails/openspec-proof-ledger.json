@@ -1,6 +1,6 @@
 {
  "schema": "devgate.openspec-proof/v1",
- "generated": "2027-01-01T20:08:21Z",
+ "generated": "2027-01-01T20:12:02Z",
  "requirements": {
   "accelerated-inference": {
    "product-accelerator-01": {
@@ -2107,7 +2107,15 @@
    },
    "ev-env-04": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
-    "sources": []
+    "sources": [
+     {
+      "path": "tests/test_device_result_acceptance.py",
+      "sha256": "baead4f6afa80c6a276cb1c0ca18b34405803abe82b02568f1792b6325843762",
+      "lines": [
+       1
+      ]
+     }
+    ]
    },
    "ev-env-05": {
     "spec": "openspec/changes/evidence-governance-addenda/specs/evidence-envelope/spec.md",
@@ -5510,7 +5518,7 @@
  },
  "summary": {
   "total": 294,
-  "proven": 226,
-  "unproven": 68
+  "proven": 227,
+  "unproven": 67
  }
 }
