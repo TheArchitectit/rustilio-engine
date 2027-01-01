@@ -113,7 +113,7 @@ device run.
    `verify_identity` before any graph binds. [measured then: byte count and stat
    time; the SHA-256 was not computed because the byte count already refused]
    **Corrected 2027-01-01** [measured]: the pin is now present at
-   `/mnt/data/[user-01]/tmp/opencode/models/minicpm5-15b-a2.5b/MiniCPM5-15B-A2.5B-Q4_K_M.gguf`
+   `the pinned MiniCPM5 pack in the model store`
    at 9,115,883,936 bytes with the exact pinned digest, and the engine's own
    `Identity::measure` accepted it in the graph run recorded in
    `pt0022-merge-real-pack.md`. This half of the blocker is closed; the cell half

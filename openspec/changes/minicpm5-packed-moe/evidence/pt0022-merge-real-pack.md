@@ -21,7 +21,7 @@ pack absent: it saw a 2,791,874,560-byte GGUF probe and refused before reading.
 That blocker does not hold on this host. [measured]
 
 ```text
-path   /mnt/data/[user-01]/tmp/opencode/models/minicpm5-15b-a2.5b/MiniCPM5-15B-A2.5B-Q4_K_M.gguf
+path   the pinned MiniCPM5 pack in the model store
 bytes  9,115,883,936
 sha256 658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523
 ```
