@@ -2,10 +2,10 @@
   "actor": "writer-agent",
   "api_version": "devgate.verification.claim/v1",
   "audit_commands": [
-    "python3 scripts/seal-gap-acceptance.py --root . --check",
-    "python3 scripts/openspec_proof_gate.py --root . --check",
-    "python3 scripts/openspec_proof_gate.py --root . --gaps",
-    "python3 scripts/evidence-validate.py <each bundle named by the ledger>"
+    "python3 .devgate/scripts/seal-gap-acceptance.py --root . --check",
+    "python3 .devgate/scripts/openspec_proof_gate.py --root . --check",
+    "python3 .devgate/scripts/openspec_proof_gate.py --root . --gaps",
+    "python3 .devgate/scripts/evidence-validate.py <each bundle named by the ledger>"
   ],
   "bindings": [
     {
@@ -25,8 +25,8 @@
     },
     {
       "id": "ev-env-04",
-      "path": "openspec/changes/product-evidence/gate-contract.md",
-      "sha256": "2225ebc1b84fc5ecf30e75c7affd526be77283cf9c0fceb158f6493a5bedf1a6"
+      "path": "tests/test_device_result_acceptance.py",
+      "sha256": "baead4f6afa80c6a276cb1c0ca18b34405803abe82b02568f1792b6325843762"
     },
     {
       "id": "ev-env-05",
@@ -65,8 +65,8 @@
     },
     {
       "id": "p5-nv-03",
-      "path": "openspec/changes/product-evidence/gate-contract.md",
-      "sha256": "2225ebc1b84fc5ecf30e75c7affd526be77283cf9c0fceb158f6493a5bedf1a6"
+      "path": "tests/test_gate_values.py",
+      "sha256": "852dcc9a8dbedf4d2921a075f9e1d739c16e9fd1396c84978a706d0e1b37eaca"
     },
     {
       "id": "p5-nv-04",
@@ -170,7 +170,7 @@
     }
   ],
   "bound_digests": {
-    "entries": "sha256:ed9698a707586cbb84b2923fc0f18c9caeb0a39afafbb4958edce1653e3548e0"
+    "entries": "sha256:c0eaeff32d991d0d477c7cc0dc3d645c7d1124f48615bde87ce67042bf9290c2"
   },
   "claim_id": "gap-manifest-acceptance",
   "evidence_refs": [],
@@ -211,15 +211,15 @@
         "inkling2-global-prelude-02",
         "qwen36-gguf-foundation-04"
       ],
-      "observation": "the audit role re-resolved all 32 entry/entries: each artifact exists, its sha256 matches the entry, the artifact names the requirement id, and no citation is circular; sealed_by=rustilio-auditor \u2014 the claim verifies the bindings only, and independence is process-enforced (the independent audit re-runs the gates), not mechanic"
+      "observation": "independent re-derivation at e3b523de: manifest carries 32 entries (the 33rd gap-surface row is __gap-manifest__ itself), all 32 implemented and all 32 resolve - path exists, sha256 matches the recorded digest, and the artifact bytes carry the requirement id; the two re-bound entries are p5-nv-03 -> tests/test_gate_values.py (# spec: p5-nv-03 at line 1, exercising the tri-state over the tracked result surfaces) and ev-env-04 -> tests/test_device_result_acceptance.py (# spec: ev-env-04 at line 1, enforcing the acceptance fields over the tracked device records), both content bindings, neither circular (no openspec/specs/ path, no gate-own record); openspec/changes/product-evidence/gate-contract.md digests to 0e49462954e90fc08335a51fe2808f29812cdd8e78c766e3593d62da2ed34356, byte-identical to its 2b5c1c70 P0.2a reviewed baseline, the requester-id line edits from 2c0a480e and b3a01603 having been reverted in 13672ef0; sealed_by=claude-sonnet-4-6 (recorded substitute for claude-sonnet-5-5) \u2014 the claim verifies the bindings only, and independence is process-enforced (the independent audit re-runs the gates), not mechanic"
     },
     "ok": true,
     "verifier": "audit_verifier"
   },
   "requirement": "each of the gap manifest's implementation entries cites an artifact that exists, whose sha256 matches the entry, which names the requirement id, with no circular citation",
-  "sealed_by": "rustilio-auditor",
+  "sealed_by": "claude-sonnet-4-6 (recorded substitute for claude-sonnet-5-5)",
   "state": "VERIFIED",
-  "subject_digest": "sha256:ed9698a707586cbb84b2923fc0f18c9caeb0a39afafbb4958edce1653e3548e0",
+  "subject_digest": "sha256:c0eaeff32d991d0d477c7cc0dc3d645c7d1124f48615bde87ce67042bf9290c2",
   "transitions": [
     {
       "reason": "created",
