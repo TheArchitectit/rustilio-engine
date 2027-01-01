@@ -23,7 +23,7 @@ into it:
 
 | Class | Why it is not here |
 | --- | --- |
-| Qualification runs (any P5 row) | Need a recorded safety approval, an approved host and window, and a VFIO guest; a result here never feeds a P5 row |
+| Qualification runs (any P5 row) | Need a recorded safety approval, an approved host and window, and bare metal on that host; a result here never feeds a P5 row |
 | Model-workload runs | Need an open GGUF artifact and are their own class, defined below; neither script downloads anything |
 | Unattended runs | These two classes are attended only |
 
