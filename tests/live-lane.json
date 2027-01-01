@@ -260,7 +260,7 @@
       "pin": "qwen35-q6k-calibration",
       "cell": "cuda-device-q35",
       "opt_in": true,
-      "blocker": "device HOLD: the packed path must reproduce the reference within the declared tolerance on the stock cell, and it needs both the pinned Q6_K artifact and the approved bare-metal window with the same-cell controls",
+      "blocker": "red row, cause established: the product operator set quantizes activations to Q8_K and keys/values to Q4_0 while the reference is exact F32, so the measured distance is 2.4e-2 to 3.4e-2 of the reference peak against a declared rtol 1e-3; the device returns the CPU operator's values exactly, so the row needs an owner ruling on a quantized-operator tolerance class rather than a lower number. Evidence: openspec/changes/product-accelerator/evidence/pt0016-lq018-divergence.md",
       "budget": {
         "max_tokens": 1024,
         "max_seconds": 900
@@ -316,6 +316,20 @@
       "budget": {
         "max_tokens": 1024,
         "max_seconds": 1800
+      }
+    }
+,
+    {
+      "id": "LQ-018d",
+      "file": "tests/lq018_divergence.rs",
+      "test": "the_lq018_divergence_is_quantization_of_activations_and_keys",
+      "pin": "qwen35-q6k-calibration",
+      "cell": "cuda-device-q35",
+      "opt_in": true,
+      "blocker": "diagnostic, not an acceptance row: attributes the LQ-018 difference to the Q8_K activations and the Q4_0 key/value cache against an exact-F32 reference; needs the pinned artifact and the same device window as LQ-018",
+      "budget": {
+        "max_tokens": 1024,
+        "max_seconds": 900
       }
     }
   ]
