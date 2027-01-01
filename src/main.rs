@@ -450,7 +450,9 @@ fn run(args: &[String]) -> Result<()> {
                     // stops. Nothing here serves the CPU test-phase backend
                     // under the device lane's name.
                     Some(value) => {
-                        let ordinal = declared_device(Some(value))?;
+                        let ordinal = value
+                            .parse::<usize>()
+                            .map_err(|_| Error::Request("device must be a non-negative integer"))?;
                         #[cfg(feature = "cuda")]
                         {
                             rustilio_engine::local_chat_api::serve_verified_minicpm5_device(
