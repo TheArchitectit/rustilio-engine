@@ -516,11 +516,11 @@ The reference is built from tagged Strata v0.2.38 (commit `91eb3c22`) scalar CPU
 
 It does not cover the full 10.47 GB pack, long context, sampling, other models or any device. Some intermediate values fall outside the reference criterion and are [recorded as measured](docs/inkling2-global-prelude.md). Full Strata feature parity is [open](docs/parity/strata-v0.2.38.md). The quickstart does not rerun these comparisons; they are opt-in and need reference data you fetch yourself ([details](docs/inkling2-native-index.md)).
 
-## Latest alpha: v0.1.0-alpha.84
+## Latest alpha: v0.1.0-alpha.85
 
-Changed: Brings the MiniCPM5 graph onto its stored types and proves it against an independent reader on the pinned 9.1 GB pack: layer-one routed output within 8.23e-7 at largest magnitude 0.723, all 28 blocks bound with an identical greedy stream across two runs, and a Q4_K x Q8_K projection with both a host reference kernel and a CUDA kernel. Also stops a dispatched gate run being cancelled by the next push, and reconciles the task numbering with the partition registry.
+Changed: Lands the device-index refusal that main was missing: every serve entry point that declares no device backend now refuses a device index by name instead of accepting one, the Qwen3.6 adapter moves to its own module with the served cache and the tier-state line, and a CPU row prints the backend it actually used so no row can claim a device backend it did not run on. Four superseded branches fold in here.
 
-Verify: the release check passes at the tagged commit with count=0, limit=5, remaining=5, latest=v0.1.0-alpha.84; the CI gate run at this tip is reported with its totals rather than as green, and the per-task measurements are in the minicpm5-packed-moe evidence directory. The device row stays NOT_RUN: the sanctioned cell is bare metal on the approved one-GPU node and nothing here has executed on a GPU. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
+Verify: the release check passes at the tagged commit with count=0, limit=5, remaining=5, latest=v0.1.0-alpha.85; the CI gate run at this tip reads the documented baseline with every Rust lane green, and the suite totals are reported as measured rather than as green. The Qwen3.6 and MiniCPM5 device arms stay unlanded and NOT_RUN: no device row exists for either on the sanctioned cell. The pre-tag window reached the cadence limit, which the standing release policy closes by tagging this record.
 
 ## Release history
 

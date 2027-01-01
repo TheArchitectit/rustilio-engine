@@ -1,4 +1,6 @@
 use super::*;
+use crate::qwen_vocab::TEXT_IDS;
+use std::io::Read;
 
 #[test]
 fn text_gate_withholds_fragmented_control_and_incomplete_scalars() {
@@ -228,4 +230,29 @@ fn kv_type_is_a_settings_value_with_the_llama_cpp_names() {
             "{bad}"
         );
     }
+}
+
+/// F-MW-06: the served row carries the adapter's own declaration. A listener
+/// that declares the CPU reference is never reported as a device run, and the
+/// declaration is the one `local_chat_api::device` supplies rather than a
+/// literal in the formatter.
+#[test]
+fn a_reference_listener_never_reports_a_device_backend() {
+    let mut life = Lifecycle::new();
+    life.received();
+    life.body_read();
+    assert!(life.validated() && life.admitted() && life.running());
+    let row = served::ServedRequest {
+        req: "chatcmpl-probe",
+        shape: "json",
+        prompt_tokens: None,
+        timeline: life.timeline(),
+        first_content: None,
+        facts: served::ServedFacts::default().declared_on(device::DECLARED),
+        stop: None,
+        generated_tokens: None,
+    };
+    let line = row.line();
+    assert!(line.contains("backend=cpu "), "{line}");
+    assert!(!line.contains("backend=cuda"), "{line}");
 }

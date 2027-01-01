@@ -1,16 +1,14 @@
 // spec: qwen36-local-chat-api-01, qwen36-local-chat-api-02, qwen36-local-chat-api-04, qwen36-local-chat-stream-01, qwen36-standard-sdk-interop-01, product-efficiency-17
 //! Loopback-only, answer-only chat with a listener-local request budget.
 use crate::{
-    Error, PreparedModel, Stop, Token,
-    chat_template::{ChatMessage, ChatOptions, ChatPrompt},
+    Error, Stop,
+    chat_template::{ChatMessage, ChatOptions},
     qwen_tokenizer::QwenTokenizer,
-    qwen_vocab::TEXT_IDS,
-    qwen36_generate::FileBackedQwen36,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
-    io::{self, Read, Seek, Write},
+    io::{self, Write},
     net::{Ipv4Addr, SocketAddrV4, TcpListener},
     sync::atomic::{AtomicBool, AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
@@ -19,6 +17,7 @@ use tiny_http::{Header, Request, Response, Server, StatusCode};
 
 pub mod admission;
 mod anthropic;
+mod device;
 pub mod exposure;
 pub mod exposure_scope;
 mod lifecycle;
@@ -26,6 +25,7 @@ mod minicpm5;
 mod models;
 #[cfg(feature = "cuda")]
 mod qwen35;
+mod qwen36;
 mod serve;
 pub mod served;
 pub use lifecycle::{Lifecycle, Phase, Terminal};
@@ -34,9 +34,10 @@ pub use minicpm5::serve_verified_minicpm5_device;
 pub use minicpm5::{MINICPM5_MODEL_ID, MiniCpm5Answer, serve_verified_minicpm5};
 #[cfg(feature = "cuda")]
 pub use qwen35::{QWEN35_MODEL_ID, Qwen35Answer, serve_verified_qwen35};
+pub use qwen36::{QWEN36_MODEL_ID, Qwen36Answer, serve_verified_model};
 pub use serve::{inference_loop, serve_responsive, serve_until};
 
-pub const MODEL_ID: &str = "qwen3.6-35b-a3b";
+pub const MODEL_ID: &str = qwen36::QWEN36_MODEL_ID;
 const CHAT_PATH: &str = "/v1/chat/completions";
 /// Declared upper bound, in bytes, of the source text one token can cover for
 /// the pinned byte-level BPE vocabularies. The accepted body bound is derived
@@ -68,11 +69,6 @@ pub struct LoopbackChat {
     /// The loopback settings page, present on the CUDA listener only.
     #[cfg(feature = "cuda")]
     settings_ui: Option<settings_ui::Handle>,
-}
-
-pub struct QwenAnswer<'a, 'i, F> {
-    pub model: &'a FileBackedQwen36<'i, F>,
-    pub tokenizer: &'a QwenTokenizer,
 }
 
 pub trait ChatBackend {
@@ -144,112 +140,6 @@ pub enum ServeOutcome {
     StreamComplete(Stop),
     StreamFailed,
     StreamDisconnected,
-}
-
-impl<F, R> QwenAnswer<'_, '_, F>
-where
-    F: Fn() -> crate::Result<R>,
-    R: Read + Seek + 'static,
-{
-    fn render_prompt(&self, messages: &[ChatMessage<'_>]) -> Result<ChatPrompt, Failure> {
-        self.model
-            .chat_prompt(self.tokenizer, messages, ANSWER)
-            .map_err(|e| match e {
-                Error::Request(msg) => Failure::Invalid(msg),
-                _ => Failure::Backend,
-            })
-    }
-
-    fn prompt(&self, messages: &[ChatMessage<'_>]) -> Result<ChatPrompt, Failure> {
-        let prompt = self.render_prompt(messages)?;
-        if prompt.ids.len() >= self.model.spec().max_context {
-            return Err(Failure::Context);
-        }
-        Ok(prompt)
-    }
-}
-
-impl<F, R> ChatBackend for QwenAnswer<'_, '_, F>
-where
-    F: Fn() -> crate::Result<R>,
-    R: Read + Seek + 'static,
-{
-    fn count_prompt(&self, messages: &[ChatMessage<'_>]) -> Result<usize, Failure> {
-        self.render_prompt(messages).map(|p| p.ids.len())
-    }
-
-    fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
-        let (prompt, before) = (self.prompt(messages)?, self.model.residency_stats());
-        let output = self
-            .model
-            .generate_chat_prompt(self.tokenizer, &prompt, max_new)
-            .map_err(|_| Failure::Backend)?;
-        // Do not represent protocol or reasoning control as assistant content,
-        // including markers assembled from several ordinary generated pieces.
-        // Same verdicts as the stream surface: any non-text row ID (control or
-        // reserved) and any text-level marker/marker-prefix is unsupported.
-        let marked = self
-            .tokenizer
-            .encode(&output.text)
-            .map_err(|_| Failure::Backend)?;
-        if output
-            .generation
-            .tokens
-            .iter()
-            .chain(&marked)
-            .any(|&id| !TEXT_IDS.contains(&id))
-        {
-            return Err(Failure::UnsupportedOutput);
-        }
-        let markers: Vec<String> = self.tokenizer.control_tokens().collect();
-        if contains_marker(&output.text, &markers)
-            || marker_prefix_hold(&output.text, &markers, longest_marker(&markers)) != 0
-        {
-            return Err(Failure::UnsupportedOutput);
-        }
-        Ok(Answer {
-            text: output.text,
-            prompt_tokens: prompt.ids.len(),
-            completion_tokens: output.generation.tokens.len(),
-            stop: output.generation.stop,
-            facts: served::request_facts(
-                &self.model.residency_stats(),
-                &before,
-                &served::request_id(),
-            ),
-        })
-    }
-
-    fn stream(
-        &self,
-        messages: &[ChatMessage<'_>],
-        max_new: usize,
-        emit: &mut dyn FnMut(&str) -> io::Result<()>,
-    ) -> Result<StreamAnswer, StreamFailure> {
-        let (prompt, before) = (self.prompt(messages)?, self.model.residency_stats());
-        let mut tokens = Vec::with_capacity(max_new);
-        let mut text = SafeText::new(self.tokenizer);
-        let generation =
-            self.model
-                .observe_chat_prompt(self.tokenizer, &prompt, max_new, |id: Token| {
-                    if !TEXT_IDS.contains(&id) {
-                        return Err(StreamFailure::from(Failure::UnsupportedOutput));
-                    }
-                    tokens.push(id);
-                    text.send(&self.tokenizer.decode(&tokens)?, false, emit)
-                })?;
-        text.send(&self.tokenizer.decode(&tokens)?, true, emit)?;
-        Ok(StreamAnswer {
-            prompt_tokens: prompt.ids.len(),
-            completion_tokens: generation.tokens.len(),
-            stop: generation.stop,
-            facts: served::request_facts(
-                &self.model.residency_stats(),
-                &before,
-                &served::request_id(),
-            ),
-        })
-    }
 }
 
 fn longest_marker(markers: &[String]) -> usize {
@@ -1296,108 +1186,6 @@ fn open_verified_pack(
         // open a read handle, and each read re-hashes the chunks it serves from.
         VerifiedPack::reopen(&packed, (recorded.0, recorded.1), table.clone())
     })
-}
-
-/// Authorize only the exact whole packed artifact for the CLI. The in-process
-/// adapter can also be constructed from an independently checked range source.
-pub fn serve_verified_model(
-    pack: &std::path::Path,
-    tokenizer: &std::path::Path,
-    port: u16,
-    max_context: usize,
-) -> crate::Result<()> {
-    const PACK_SIZE: u64 = 22_853_663_008;
-    const PACK_SHA: &str = "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1";
-    fn input(error: io::Error) -> Error {
-        Error::Backend(format!("local chat setup: {error}"))
-    }
-    if !(1..=1024).contains(&max_context) {
-        return Err(Error::Request("Qwen3.6 CPU context must be 1 to 1024"));
-    }
-    let open = open_verified_pack(pack, PACK_SIZE, PACK_SHA)?;
-    let tokenizer_path = tokenizer.to_path_buf();
-    let server = LoopbackChat::bind(port)
-        .map_err(input)?
-        .with_context(max_context);
-    // Announce readiness only once the worker has built the model, mirroring
-    // the CUDA path: a bind whose worker never finishes setup is never
-    // advertised and the process exits non-zero.
-    let built = AtomicBool::new(false);
-    let failed = AtomicBool::new(false);
-    let announced = AtomicBool::new(false);
-    let ready_port = server.port();
-    let built_ref = &built;
-    let failed_ref = &failed;
-    let announced_ref = &announced;
-    // The prepared model owns `Rc`/`RefCell` state and is not `Send`, so it is
-    // built and held entirely inside the inference worker thread; only the
-    // `Send` pack opener crosses the thread boundary.
-    serve::serve_until(&server, move |server, requests| {
-        let result = build_and_serve(
-            server,
-            &tokenizer_path,
-            open,
-            PACK_SIZE,
-            max_context,
-            requests,
-            built_ref,
-        );
-        if let Err(err) = &result {
-            eprintln!("Local chat setup failed: {err}");
-            failed_ref.store(true, Ordering::Release);
-        }
-        result
-    }, move || {
-        if failed_ref.load(Ordering::Acquire) {
-            return true;
-        }
-        if built_ref.load(Ordering::Acquire) && !announced_ref.swap(true, Ordering::AcqRel) {
-            println!(
-                "Local text chat ready: http://127.0.0.1:{ready_port}/v1/chat/completions or http://127.0.0.1:{ready_port}/v1/messages"
-            );
-        }
-        false
-    })
-    .map_err(input)
-}
-
-/// Build the pinned Qwen3.6 CPU model on the worker thread, raise `built` once
-/// it exists, then serve inferences; a setup error returns before `built` is
-/// raised so readiness is never announced for a dead worker.
-fn build_and_serve<F, R>(
-    server: &LoopbackChat,
-    tokenizer_path: &std::path::Path,
-    open: F,
-    pack_size: u64,
-    max_context: usize,
-    requests: std::sync::mpsc::Receiver<Request>,
-    built: &AtomicBool,
-) -> io::Result<()>
-where
-    F: Fn() -> crate::Result<R>,
-    R: Read + Seek + 'static,
-{
-    use crate::gguf::{Index, MAX_HEADER_BYTES};
-    use crate::qwen36_generate::bind_chat;
-    fn setup(error: Error) -> io::Error {
-        io::Error::other(format!("local chat setup: {error:?}"))
-    }
-    let tokenizer = QwenTokenizer::load(tokenizer_path).map_err(setup)?;
-    let mut pack = open().map_err(setup)?;
-    let mut prefix = Vec::new();
-    (&mut pack)
-        .take(MAX_HEADER_BYTES as u64)
-        .read_to_end(&mut prefix)?;
-    let index = Index::parse_prefix(&prefix, pack_size).map_err(setup)?;
-    bind_chat(&index).map_err(setup)?;
-    let model = FileBackedQwen36::prepare(&index, open, max_context).map_err(setup)?;
-    let backend = QwenAnswer {
-        model: &model,
-        tokenizer: &tokenizer,
-    };
-    built.store(true, Ordering::Release);
-    serve::inference_loop(server, &backend, requests);
-    Ok(())
 }
 
 #[cfg(feature = "cuda")]
