@@ -364,6 +364,18 @@
       "test": "the_pinned_reference_reproduces_from_the_artifact"
     },
     {
+      "blocker": "device HOLD: the kind a backend reports is readable only from a real cell, and a cell needs the approved bare-metal window",
+      "budget": {
+        "max_seconds": 300,
+        "max_tokens": 8
+      },
+      "cell": "cuda-device-q35",
+      "file": "src/cuda/tests.rs",
+      "id": "LQ-027",
+      "opt_in": true,
+      "test": "the_real_backend_declares_the_device_kind"
+    },
+    {
       "blocker": "device NOT_RUN: the pinned pack is absent and device qualification is on HOLD; no cell is opened",
       "budget": {
         "max_seconds": 1800,

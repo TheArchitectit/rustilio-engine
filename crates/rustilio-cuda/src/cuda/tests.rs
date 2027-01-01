@@ -65,7 +65,7 @@ fn packed_fixture(rows: u32, blocks: usize) -> (Vec<u8>, Vec<f32>) {
 /// opens the real backend and asks it.
 /// Device-gated: run with `cargo test --lib --features gguf,cuda the_real_backend -- --ignored`.
 #[test]
-#[ignore = "requires a CUDA device: it opens the real backend to read its own answer"]
+#[ignore = "live-lane LQ-027: opens the real backend to read the kind it declares"]
 fn the_real_backend_declares_the_device_kind() {
     let gpu = Cuda::new(0).unwrap();
     assert_eq!(gpu.kind(), BackendKind::Device);
