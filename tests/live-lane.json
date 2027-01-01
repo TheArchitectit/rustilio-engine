@@ -377,12 +377,12 @@
       "test": "real_minicpm5_layer_cases_match_the_oracle_on_the_cpu_control"
     },
     {
-      "blocker": "device HOLD: the kind a backend reports is readable only from a real cell, and a cell needs the approved bare-metal window",
+      "blocker": "device-only row: the kind a backend reports is readable only from a real cell; it runs on the approved cell under the GPU-host policy (docs/GPU-HOSTS.md), never in the default check path",
       "budget": {
         "max_seconds": 300,
         "max_tokens": 8
       },
-      "cell": "cuda-device-q35",
+      "cell": "cuda-device-minicpm5",
       "file": "src/cuda/tests.rs",
       "id": "LQ-027",
       "opt_in": true,
@@ -390,7 +390,7 @@
       "test": "the_real_backend_declares_the_device_kind"
     },
     {
-      "blocker": "device HOLD: the pinned pack is staged, but the row needs the sanctioned bare-metal cell; the runs recorded so far are on a display-active shared workstation and feed no P5 qualification",
+      "blocker": "device-only row: runs on the approved cell with the pinned pack under the GPU-host policy (docs/GPU-HOSTS.md); the earlier shared-workstation numbers feed no qualification",
       "budget": {
         "max_seconds": 1800,
         "max_tokens": 64
