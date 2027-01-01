@@ -214,7 +214,7 @@ fn real_minicpm5_layer_cases_match_the_independent_oracle_on_the_device() {
         let largest = case.values.iter().map(|v| v.abs()).fold(0.0f32, f32::max);
         assert!(largest > 1e-2, "{want:?} has no signal: {largest:e}");
         println!(
-            "case layer={} position={} routed_max_error {largest:e}",
+            "case layer={} position={} largest_value {largest:e}",
             case.layer, case.position
         );
     }

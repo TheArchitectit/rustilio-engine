@@ -9,7 +9,6 @@ use super::{
 };
 use crate::{
     Runtime,
-    cuda::Cuda,
     gguf::Index,
     minicpm5_chat::{ChatOptions, MiniCpm5Chat, MiniCpm5Tokenizer},
     minicpm5_graph::{Identity, PreparedMiniCpm5, cached_source, verify_identity},
@@ -185,6 +184,7 @@ pub fn serve_verified_minicpm5_device(
     fn input(error: std::io::Error) -> Error {
         Error::Backend(format!("MiniCPM5 device chat setup: {error}"))
     }
+    use crate::cuda::Cuda;
     let identity: Identity = verify_identity(pack)?;
     let tokenizer = MiniCpm5Tokenizer::load(tokenizer)?;
     let index = Index::inspect(pack)?;
