@@ -101,6 +101,11 @@ graphs through the daily primary and beyond-memory tests. The owned portfolio
 manifest is the identity source for `M-*` rows; the research register is the
 source for `future` rows. No fit, quality, support or download claim is made.
 
+The row order above is readiness order and is **not** the owner's current model
+order: the [2027-01-01 ordering decision](#ordering-decision-2027-01-01-supersedes-the-model-order-above)
+puts MiniCPM5 first, then the Qwen3.8 2B baseline, then Inkling-2-Mini. Row ids
+are registry identities and are not renumbered by an ordering decision.
+
 ## Future MoE and architecture queue
 
 *Transcribed from the owner's 2026-12-27 research note "Tiny MoE candidates for
@@ -215,6 +220,27 @@ is used for research under the end user's licence agreement with the model's cre
 served graph is the publisher-GGUF identity and parity check; the named
 vehicle is the P6.2a second-graph release envelope (PT-0020), which the
 registry sequences after the P6.1 release candidate.
+
+## Ordering decision, 2027-01-01 (supersedes the model order above)
+
+Owner ordering for the prepped models, recorded 2027-01-01: **MiniCPM5-15B-A2.5B
+comes first**, then the **Qwen3.8 2B Q6_K** serving baseline (already serving;
+it keeps that role), then **Inkling-2-Mini**. **Qwen4-35B-A3B** keeps its place
+as the Phase-2 daily-primary jump. This supersedes only the sequence in the
+2026-12-29 record; every intake rule, licence note and support caveat in this
+file stands unchanged.
+
+MiniCPM5 leads on two written facts, not on preference: its routed-expert
+transform already matches an independent reference on the CPU path
+([PT-0022](../openspec/changes/minicpm5-packed-moe/evidence/pt0022-real-ranges.md)),
+and its active footprint is the smallest of the next candidates. Its remaining
+gate is the publisher-GGUF identity and parity check named below, which is now
+the current work.
+
+Qwen3.6-35B-A3B is **not** in this order. It remains a candidate row in the
+over-16 GB table above, and the note there still applies: the tree carries
+Qwen3.6 `qwen35moe` code on the CPU test path, and no GPU path exists for it.
+Nothing here promotes it.
 
 ## Related
 

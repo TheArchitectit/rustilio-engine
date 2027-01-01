@@ -38,10 +38,11 @@ A sparse mixture-of-experts model that mixes attention with recurrent state-spac
 
 Engine first, then models. This is the order in the [phased model record](../openspec/changes/product-evidence/decisions.md#9-owner-record-d-li-02-phased-model-order-2026-12-28) of December 28.
 
-1. **Phase 1, active: small models.** Qwen3.8 2B Q6_K comes first, 1.61 GB on disk, to work the operators, state, serving and qualification paths end to end.
-2. **Then more models, one at a time,** each added as its support is built and qualified, on the same runtime and gates.
-3. **Phase 2: Qwen4-35B-A3B,** the first daily-primary candidate for the measured GPU release.
-4. **Later: a second graph,** Muse 1.5 30B or Inkling-2-Mini. Neither is selected or started.
+1. **Phase 1, active: small models.** Qwen3.8 2B Q6_K is the serving baseline, 1.61 GB on disk, and it worked the operators, state, serving and qualification paths end to end.
+2. **Current model order (owner, 2027-01-01): MiniCPM5-15B-A2.5B first,** then the Qwen3.8 2B serving baseline, then Inkling-2-Mini. MiniCPM5 leads because its routed-expert layer already matches an independent reference on CPU and its active footprint is the smallest of the next candidates; the [register](MODEL-CANDIDATES.md#ordering-decision-2027-01-01) carries the dated record.
+3. **Then more models, one at a time,** each added as its support is built and qualified, on the same runtime and gates.
+4. **Phase 2: Qwen4-35B-A3B,** the first daily-primary candidate for the measured GPU release.
+5. **Later: a second graph,** Muse 1.5 30B or Inkling-2-Mini. Neither is selected or started beyond its place in the order above.
 
 ## Tiny MoE candidates
 
