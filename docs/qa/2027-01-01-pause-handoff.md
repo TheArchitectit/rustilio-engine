@@ -100,7 +100,7 @@ no cross-cell credit is claimed.
 
 ## Operational note
 
-A host-wide `ENOSPC` stopped a gate run: `/mnt/data` reached 100% because stale
+A host-wide `ENOSPC` stopped a gate run: the data volume reached 100% because stale
 cargo target directories from finished review lanes had accumulated (nineteen of
 16–25 GB). 269 GB were recovered. Keep `CARGO_TARGET_DIR` under `/var/tmp` and
 cull stale targets before parallel gate runs. Two further false signals were
