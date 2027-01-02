@@ -14,6 +14,7 @@ pub mod bienenelfe;
 #[cfg(unix)]
 pub mod daily_acceptance;
 pub mod dense_text;
+pub mod expansion_registry;
 pub mod ffn_shard;
 #[cfg(unix)]
 pub mod graph_state;

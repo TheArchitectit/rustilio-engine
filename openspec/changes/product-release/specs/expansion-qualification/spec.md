@@ -41,7 +41,7 @@ Native container, vision embedding parity, speculative verifier-only differentia
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-release-02 | RECORD | `openspec/changes/product-release/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-release-02 | PARTIAL | `src/expansion_registry.rs`, `src/expansion_registry/proofs.rs`, `src/expansion_registry/error.rs`, `tests/expansion_registry.rs` (PT-0021) | NOT_RUN for real-asset expansion tracks until independent review of `openspec/changes/product-release/evidence/pt0021-expansion-tracks.md` and measured per-track cell runs |
 
 ### Requirement: Sidecars and partial assets fail closed
 <!-- id: product-release-03 -->
