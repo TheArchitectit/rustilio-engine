@@ -28,7 +28,7 @@
 | Task | Evidence class | Gate disposition | Summary |
 | --- | --- | --- | --- |
 | `TK-0076` Written split plan and explicit rollback | `inspected` (contract and code); `measured` (off-device CPU unit/integration test execution) | `PASS` (off-device planning & contract checks only; no multi-device execution claimed) | Typed `SplitPlan`, `DeviceSlot`, `PeerAccessAssumption`, `FailurePolicy`, `RollbackTarget`, `ActiveSplit`, and `RollbackOutcome` landed in `src/split_plan.rs` and verified in `tests/split_plan.rs`. |
-| `TK-0077` Multi-device split execution | `unverified` (no multi-device run performed) | `NOT_RUN` | Workflow status `BLOCKED`: no passing single-device P5.2a primary parity or per-cell H2D/D2H transfer evidence exists yet. Owner: `accelerator lead`. Expiry: next approved multi-device window after single-device P5.2a PASS. |
+| `TK-0077` Multi-device split execution | `unverified` (no multi-device run performed) | `NOT_RUN` | Workflow status `BLOCKED: no passing single-device P5.2a primary parity or per-cell H2D/D2H transfer evidence yet`. Owner: `accelerator lead`. Expiry: next approved multi-device window after single-device P5.2a PASS. |
 | `TK-0078` Track and beyond-memory pack boundaries | `inspected` (specs and policy); `measured` (off-device CPU boundary guard tests) | `PASS` (off-device boundary enforcement only) | `nvdriver` kept as a separately approved required track alongside stock controls (never replacing stock, `D-REV-4`); Flash-Next (~94 GB) and DeepSeek (116.84 GB) kept as separate 2/5 admission rejects (DeepSeek requiring an engram manifest); Ling 8.41 GB kept as a MoE isolation test, not beyond memory. |
 
 ## TK-0076 — Written multi-device split plan and single-device rollback
@@ -107,7 +107,7 @@ Multi-device execution is **not executed** in this partition. Evidence class:
 | Task | `TK-0077` |
 | Requirement | `product-accelerator-12` |
 | Gate disposition | `NOT_RUN` |
-| Workflow status | `BLOCKED` (mapped to `NOT_RUN`; never a gate value) |
+| Workflow status | `BLOCKED: no passing same-cell single-device P5.2a primary parity or per-cell H2D/D2H transfer evidence yet (see Blocker row)` |
 | Model / split narrative note | `BEHAVIOR-PENDING` (non-gate label only; never a gate value or evidence class) |
 | Blocker | No passing same-cell single-device P5.2a primary real-model parity (`TK-0073`) or per-cell H2D/D2H transfer evidence (`TK-0075`), and no separately approved multi-device hardware window with current stock + same-cell `nvdriver` PASS (`D-REV-4`). |
 | Owner role | `accelerator lead` (with `owner decision holder` for split scope authorization) |
