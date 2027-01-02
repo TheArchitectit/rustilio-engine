@@ -69,6 +69,7 @@ pub mod residency;
 pub mod shard_manifest;
 #[cfg(feature = "smollm2")]
 pub mod smollm2;
+pub mod split_plan;
 #[cfg(feature = "local-chat-api")]
 mod verified_pack;
 

@@ -137,7 +137,7 @@ Any multi-device execution SHALL be preceded by a written split plan naming the 
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-accelerator-12 | RECORD | `openspec/changes/product-accelerator/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-accelerator-12 | PARTIAL | `src/split_plan.rs`, `src/split_plan/session.rs`, `src/split_plan/boundaries.rs`, `tests/split_plan.rs`, `openspec/changes/product-accelerator/evidence/pt0017-split-plan.md` | NOT_RUN - written split-plan, fail-closed validation, explicit single-device rollback (CPU oracle barred as product fallback), and TK-0078 track/pack boundary guards are implemented and verified off-device in `tests/split_plan.rs`; multi-device execution remains `NOT_RUN` (TK-0077) with named blocker, owner, and expiry in `openspec/changes/product-accelerator/evidence/pt0017-split-plan.md` until single-device P5.2a parity and transfer evidence exist. |
 
 ### Requirement: Gate dispositions and model-status notes use separate vocabularies
 <!-- id: product-accelerator-13 -->
