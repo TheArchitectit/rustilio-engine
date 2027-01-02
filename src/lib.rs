@@ -11,6 +11,8 @@ compile_error!(
 /// The `bienenelfe1` layout pin (Apache 2.0; research use under the end user's licence).
 #[cfg(feature = "gguf")]
 pub mod bienenelfe;
+#[cfg(unix)]
+pub mod daily_acceptance;
 pub mod dense_text;
 pub mod ffn_shard;
 #[cfg(unix)]
