@@ -187,7 +187,7 @@ pub fn serve_verified_minicpm5_device(
     let tokenizer = MiniCpm5Tokenizer::load(tokenizer)?;
     let index = Index::inspect(pack)?;
     let chat = MiniCpm5Chat::bind(&index)?;
-    let cache = crate::residency::served_cache()?;
+    let cache = Rc::new(RefCell::new(RangeCache::from_env()));
     let mut source = cached_source(pack, &cache)?;
     // The declared placement: no weight is resident, every tensor streams.
     let candidates: Vec<(&str, u64)> = index
@@ -208,12 +208,15 @@ pub fn serve_verified_minicpm5_device(
     );
     println!("{}", crate::minicpm5_device::composition_line());
     let backing = cache.borrow().ssd_budget();
-    println!(
-        "residency-tier: state={} backing_bytes={backing}",
-        crate::residency::ssd_tier_state(backing)
-    );
+    // The declared state, from the ceiling the run attached: a zero ceiling is
+    // not an exercised tier, so it can never be reported as one.
+    let state = if backing == 0 { "disabled" } else { "enabled" };
+    println!("residency-tier: state={state} backing_bytes={backing}");
     let gpu =
         Cuda::new(device).map_err(|error| crate::minicpm5_device::absent_cell(device, &error))?;
+    // The operator row reads the cell's own capability answers, so it is
+    // emitted once the backend exists and before the first weight byte.
+    println!("{}", crate::minicpm5_device::operator_line(&gpu));
     let model =
         PreparedMiniCpm5::prepare_with_cache(&index, pack, &mut source, &gpu, max_context, cache)?;
     let answer = MiniCpm5Answer {
