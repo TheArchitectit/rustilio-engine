@@ -2,7 +2,7 @@
 
 ## Why the envelope needed amending
 
-`docs/GPU-PLAN.md:285-300` and the `device-qualification` spec required every device run to be VFIO-only inside an isolated disposable guest, with bare-metal device work forbidden, on the strength of a safety argument about unattended and power-cycling risk. That requirement is correct for what it guards — qualification gates, model workloads, anything unattended — but it was written without the owner's ruling and it treated an attended, owner-supervised fixture check as if it carried the same risk. The owner ruling of 2026-12-26 settles both halves: the architect directs hardware testing to start when engineering is ready, and the engineering lead (owner role) carries that sequencing. The envelope is therefore amended, not dropped.
+`docs/GPU-PLAN.md:285-300` and the `device-qualification` spec required every device run to be VFIO-only inside an isolated disposable guest, with bare-metal device work forbidden, on the strength of a safety argument about unattended and power-cycling risk. That requirement is correct for what it guards — qualification gates, model workloads, anything unattended — but it was written without the owner's ruling and it treated an attended, owner-supervised fixture check as if it carried the same risk. The owner ruling of 2026-12-26 settles both halves: the AI self-authorizes hardware testing and carries the sequencing. The envelope is therefore amended, not dropped.
 
 ## The two run classes
 

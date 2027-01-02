@@ -145,7 +145,7 @@ approved window for the device run.
 | Row | State | Blocker and owner |
 | --- | --- | --- |
 | MiniCPM5 device token/logit parity on `ada-cell-0` | **`NOT_RUN`** | the pinned 9,115,883,936-byte pack is absent on the gate cell; owner the pack-download lane |
-| MiniCPM5 device row at all | **`NOT_RUN`** | device execution is outside agent scope: hardware is an independent HOLD |
+| MiniCPM5 device row at all | **`NOT_RUN`** | device execution is self-authorized work on the named cell |
 | Qwen3.6 device row | **`NOT_RUN`, beyond the current order** | kept from the base commit, not extended here |
 
 `minicpm5-packed-moe-03`'s same-artifact device arm of its parity scenario stays

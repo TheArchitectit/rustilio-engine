@@ -77,5 +77,5 @@ A cell with no run SHALL be `NOT_RUN` for that cell regardless of the other cell
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| gpu-cell-04 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | `docs/GPU-PLAN.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It states that a cell must earn every claim on hardware the same way the stock driver does and that execution stays HOLD/BLOCKED, so no cell inherits status. Both cells have no run and the row stays RECORD. |
+| gpu-cell-04 | RECORD | `docs/GPU-PLAN.md`, `openspec/changes/product-accelerator/sprint-plan.md` | `docs/GPU-PLAN.md` is the deliverable and the verification: it names this requirement id and the gap-manifest entry binds that document. It states that a cell must earn every claim on hardware the same way the stock driver does and that execution is self-authorized, so no cell inherits status. Both cells have no run and the row stays RECORD. |
 

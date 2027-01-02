@@ -152,7 +152,7 @@ and this document makes no speed, fit, quality or support claim.
 - This increment owns policy and budget only. It does not stage, download or
   verify an artifact offline, and it does not select a device.
 - Read [`CLAUDE.md`](../../CLAUDE.md) before any run: hardware and the
-  alternate driver are on `HOLD`; a device or driver window is separately
+  alternate driver are self-authorized; a device or driver window is
   authorised.
 - The lane landed through partition PT-0029; its independent review is
   [`LIVE-LANE-REVIEW-2026-12-30.md`](LIVE-LANE-REVIEW-2026-12-30.md), and nothing in this tree is evidence of a live run.

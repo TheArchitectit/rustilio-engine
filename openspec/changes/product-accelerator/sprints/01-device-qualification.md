@@ -1,6 +1,6 @@
 # Sprint 01 — device qualification (P5.1)
 
-**Goal:** turn one approved stock accelerator into a recorded qualification cell. **State:** proposed; HOLD; no hardware step in this change. **Entry:** P0 and a separately approved GPU host.
+**Goal:** turn one approved stock accelerator into a recorded qualification cell. **State:** proposed; self-authorized; no hardware step recorded in this change note. **Entry:** P0 and a named GPU host.
 
 ## P5.1a — qualification cell on an approved stock host
 

@@ -32,7 +32,7 @@ Rows TK-0124..TK-0128 are the P5.2b batched-prefill rows, the second `## P5.2b` 
 
 - [ ] 4.1 Write the split plan: placement, peer-access assumptions, failure handling and a single-device rollback (the CPU oracle is the test-phase reference of record, never a product fallback).
 - [ ] 4.2 Record the split NOT_RUN with a named blocker, owner and expiry until single-device evidence exists.
-- [ ] 4.3 Keep the alternate kernel driver a separately approved track whose current same-cell PASS is required by every P5 qualification in addition to the stock controls (never replacing them), and keep the ~94 GB / 116.84 GB packs separate 2/5 admission rejects, not cells or P5 tasks; DeepSeek 116.84 GB requires an engram manifest and Ling 8.41 GB is a MoE isolation test, not beyond memory.
+- [ ] 4.3 Keep the alternate kernel driver a separate track whose current same-cell PASS is required by every P5 qualification in addition to the stock controls (never replacing them), and keep the ~94 GB / 116.84 GB packs separate 2/5 admission rejects, not cells or P5 tasks; DeepSeek 116.84 GB requires an engram manifest and Ling 8.41 GB is a MoE isolation test, not beyond memory.
 
 ## P5.2b — batched prefill for the served dense graph (batched-prefill rows TK-0124..TK-0128)
 

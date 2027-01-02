@@ -59,7 +59,7 @@ This is dependency order, not numeric phase order.
 | 8 | P3.2b resource measurement | P3.1b | P1.2, P3.2a, P4.1 |
 | 9 | P4.2 residency policy | — | P1.2, P4.1, P3.2a |
 | 10 | P2 text and request lifecycle | P5.1a if a host is approved | P1.2, P3.2a admission, D-LI-04 |
-| 11 | P5.1a stock fixture | P1.2, P4.x, P2 | P0.2a gate schema and a separately approved host (D-LI-05) |
+| 11 | P5.1a stock fixture | P1.2, P4.x, P2 | P0.2a gate schema and a named GPU host (D-LI-05) |
 | 12 | P5.1b calibration parity | — | P5.1a PASS, P1.1, P1.2 CPU reference, P3.2a, P4.1 plus calibration backend |
 | 13 | P5.2 accelerated inference | P6.1 preparation | P5.1b PASS, P4, P1.2 |
 | 14 | P6.1 release readiness | P6.2 only after core evidence is frozen | P0–P4 actual measurements; measured P5 including the same-cell P5.2 primary qualification |
@@ -108,7 +108,7 @@ P1.2.
 | D-LI-04 | Ratify admission and context tier (8k primary / 32k stress) — **RATIFIED 2026-12-27** (owner) | No admission contract; P2 stays not run | P2 (P2.1, P2.2) |
 | D-LI-05 | Approve GPU host, window and safety prerequisites | No device run; the P5.1a and P5.1b rows stay NOT_RUN | P5.1a, P5.1b |
 | D-LI-06 | Decide whether a release claim includes a GPU envelope (resolved 2026-12-27 for the GPU requirement only) | Resolved: product inference is GPU-only on open GGUF, so every release claim includes the GPU envelope and measured P5 including the same-cell P5.2 primary is required before P6.1; the CPU is a test-phase oracle only, with no CPU product backend, serving or fallback (RAM/SSD staging allowed) | P6.1 scope |
-| D-LI-07 | Confirm the alternate kernel driver stays an independent HOLD | HOLD, not required, no driver work | Nothing |
+| D-LI-07 | Confirm the alternate kernel driver is a separate self-authorized track | HOLD, not required, no driver work | Nothing |
 | D-LI-08 | Ratify which expansions are claimed and in what order | None claimed; all NOT_RUN | P6.2 |
 | D-LI-09 | Ratify packaging, versioning and redistribution terms | No package, no shipped weights | P6.1 packaging |
 | D-LI-10 | Keep the parent active after P6.1 or archive | Keep active for P6.2 | Archive |
@@ -167,7 +167,7 @@ unchanged.
   and P3.2b after P1.2 and P4.1.
 - P1.2 after P1.1 and the P3.2a contract; P4.1 after P1.1, P3.1a and P3.2a,
   parallel to P1.2 and not dependent on it.
-- P5.1a after the P0.2a gate schema on a separately approved host (D-LI-05), with
+- P5.1a after the P0.2a gate schema on a named GPU host (D-LI-05), with
   no dependency on P0.1 or P1–P4; P5.1b after P5.1a PASS and its named core
   contracts.
 - Documentation for a sprint lands with that sprint, not ahead of it.

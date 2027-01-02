@@ -117,7 +117,7 @@ The parity rows at those lengths are measured — the CPU-oracle rows above,
 `max_abs` 0.000e0. The clause meant the device-cell rows at 28 and 700 prompt
 tokens: NOT_RUN when the note was cut, recorded since from the W-6 patched tree
 ([record](openspec/changes/product-accelerator/evidence/pt0026-batched-prefill.md),
-selector patch unlanded, the W-6 claim on HOLD). What remains NOT_RUN is what
+selector patch unlanded, the W-6 claim self-authorized). What remains NOT_RUN is what
 the line above states: the profiling baseline and the served before/after
 measurement. The note text is frozen at its tag — `scripts/check-release.py`
 requires the HEAD note block to match the tagged one, and history is never

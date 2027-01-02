@@ -61,9 +61,9 @@ after this record lands; branches checked out in other worktrees are reported
 and left in place until their checkout moves. No protected ref is touched, no
 force push occurs, and the claim ledger is not edited.
 
-The alternate-driver HOLD is untouched by this bookkeeping: the driver-track
+The alternate-driver track is untouched by this bookkeeping: the driver-track
 research is discarded as superseded, which executes nothing — the
-alternate-driver contract, the device HOLD and every NOT_RUN row stand
+alternate-driver contract, the device track and every NOT_RUN row stand
 unchanged, and this retirement authorizes nothing. Do not recreate
 `openspec/AUTOMATED-RUN-QUEUE.md` or a tracked digest-backlog file; the
 backlog lives in the local, gitignored infra-info drop, and

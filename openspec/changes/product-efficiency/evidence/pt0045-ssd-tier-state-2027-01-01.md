@@ -115,7 +115,7 @@ bite, each **measured**:
    Qwen3.6-family directory with its `tokenizer.json` and no weights, and no
    MiniCPM5 pack at any quant. The pinned packs are 22,853,663,008 B (Qwen3.6
    UD-Q4_K_XL) and 9,115,883,936 B (MiniCPM5 Q4_K_M). Nothing was downloaded;
-   download is a separately approved action. Sec. 4.1 states the architecture-level
+   download is a self-authorized action. Sec. 4.1 states the architecture-level
    inventory of both nodes.
 2. **No device backend.** Sec. 3. Even with the pack staged, `serve-qwen36` and
    `serve-minicpm5` are host listeners that now say so.

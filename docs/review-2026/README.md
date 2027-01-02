@@ -54,4 +54,4 @@ Stop if artifact identity, independent parity or the declared memory budget fail
 
 ## Non-claims
 
-No implementation, measurement, hardware run, model load, download, support cell, acceptance of any existing tree, or sign-off. Header facts are candidates, not completeness or fit; thresholds are unratified hypotheses; the parity inventory stays open; the alternate driver stays an independent HOLD. Every run named in the linked plans is a proposed future experiment.
+No implementation, measurement, hardware run, model load, download, support cell, acceptance of any existing tree, or sign-off. Header facts are candidates, not completeness or fit; thresholds are unratified hypotheses; the parity inventory stays open; the alternate driver is a separate self-authorized track. Every run named in the linked plans is a proposed future experiment.

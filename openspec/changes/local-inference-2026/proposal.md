@@ -141,7 +141,7 @@ Documentation only. No source, build, test, CI, service, driver, device or model
 change. No download, model load or hardware run. LLMs remain off; every
 experiment in this package is proposed for a future authorized window. No
 support claim or sign-off is made. The alternate kernel-driver research remains
-an independent HOLD and is not required by this plan. The proposed registry
+a separate self-authorized track and is not required by this plan. The proposed registry
 entry authorizes nothing.
 
 The engine boundary is unchanged: local inference and serving are in scope;

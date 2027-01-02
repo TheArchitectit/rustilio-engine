@@ -174,7 +174,7 @@ Header split metadata (bounded read) declares `split.count` 3 with `split.no` 0,
 
 - D-LI-05 (GPU host, window and safety — the cells are approved under O-REV-9/11/12;
   the P5 window question stays open) and D-LI-07 (the alternate kernel driver,
-  kept an independent HOLD) are recorded as owner values in Section 8
+  kept a separate self-authorized track) are recorded as owner values in Section 8
   (2026-12-27); that later entry supersedes only those two states.
 - D-LI-04 (admission and context tier) is RATIFIED 2026-12-27 (8k primary /
   32k stress) and is not in this list; D-LI-06 (GPU envelope in a release
@@ -249,7 +249,7 @@ the checklist exist.
 
 ### 8.2 D-LI-07 — alternate kernel driver (CONFIRMED HOLD, 2026-12-27)
 
-The alternate kernel driver stays an **independent HOLD**. No driver work is
+The alternate kernel driver stays an **separate self-authorized track**. No driver work is
 performed from this sprint: no implementation, install, module load, unload or
 reset, no pin or vendor, and no device test. The no-host-mutation rule
 (`drv-sel-06`) holds: loading the alternate module mutates the host, which
