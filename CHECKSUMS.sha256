@@ -1,4 +1,4 @@
-# DevGate release checksums — generated 2027-01-01T20:17:14Z
+# DevGate release checksums — generated 2027-01-02T17:15:31Z
 # Verify before use: python3 scripts/gen-checksums.py verify
 fdc5e3d08ae60421e1729ce5d46f036780927f94ff1b4888225445507e1b9d6f  scripts/bench-smollm2.sh
 131f9c4094d369a8cbf99fe4e16bdbf3a849db0b9db156a1c913573119155f03  scripts/bienenelfe-layer-oracle.py
@@ -31,7 +31,7 @@ fb989bf886aa01157f0a333d4085ebeddae8bed1c281846d120fef404c2fa3fc  scripts/check-
 c18b95d9ce644735583972ade96f85c39d1e425431cae27d9a75f4a25a3336aa  scripts/check-inkling2-text-output.sh
 59dc90858441f452833f006c6dd2f6251836f908b2698dce2809b6abe7fc4bd3  scripts/check-inkling2-tokenizer.sh
 5f16e0ed7767559ef5579dee40ec793bca6846ad795b47ea4dcbf44c51391587  scripts/check-local.sh
-4ea1ef2eb4caa65a234e24e888e74a3c054da9b6e453d687e713d75035a2b865  scripts/check-minicpm5-device.sh
+28b319b9fc8a5f18507c64be183404b27243f26f410b38acd1c6ed7bbade7e37  scripts/check-minicpm5-device.sh
 56d8d61a07f52f411ad8d09bcc0b12b950799d6415156279ef80cdfaffdb11ee  scripts/check-nvdriver.py
 b9760d6e1790d07df1ccc917ca8e6ca52b98a1050aba4b972a5dc66604866e42  scripts/check-openspec-sync.py
 d9805d8af18259e82a47686d4da478e4468059261eb02e4c5d8fc56a3db45e52  scripts/check-product-plan.py
@@ -127,4 +127,5 @@ f0f34dbb88732ad883bbe5940d46bf11888e0c2ee57034e577a922c895d73816  scripts/slice_
 5e85650d34eec7ca781e6784d705ff0f81e5e0041152305a75ba1f9f2d5f5947  scripts/slices-tracker.py
 0a75e9dcf4d11aff15011920a1cdb4ede9b4546971a1d10f108458cf970260aa  scripts/smollm2-oracle.py
 fae1b00f8348a2b3c7eba81e0cceeb05b4615428ed0acd8e76b09fb0a527d6c0  scripts/topology_hygiene.py
+29ae51626c481716b4a8b7c23a3a6b7dae45d320f80bb429119a0a0f2f6789fd  scripts/unionmerge.py
 0ee06d1102824d0f8b27e31c5b3a062dea89420d52ba9158a918426d75369d56  scripts/wc03-calibration-corpus.py

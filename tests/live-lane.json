@@ -283,7 +283,7 @@
       "id": "LQ-018",
       "opt_in": true,
       "pin": "qwen35-q6k-calibration",
-      "test": "the_device_reproduces_the_reference_within_the_declared_tolerance"
+      "test": "the_quantized_path_tracks_the_reference_within_the_engine_parity_class"
     },
     {
       "blocker": "artifact HOLD: served-arm parity requires the pinned Q6_K artifact and the served-reference-path feature",

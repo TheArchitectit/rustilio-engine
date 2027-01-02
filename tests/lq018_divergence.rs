@@ -31,11 +31,11 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use rustilio_engine::artifact::HeldArtifact;
+use rustilio_engine::cuda::Cuda;
 use rustilio_engine::gguf::{Index, MAX_HEADER_BYTES};
 use rustilio_engine::oracle::{Oracle, Pins};
 use rustilio_engine::packed_generate::FileBackedQwen35;
 use rustilio_engine::residency::RangeCache;
-use rustilio_engine::cuda::Cuda;
 use rustilio_engine::{Backend, Cpu, KvType, Matrix, PreparedModel, Result};
 
 const CASE: &str = "S-1";
@@ -278,9 +278,7 @@ fn one_real_q6k_projection_on_the_device_is_the_cpu_operator() {
     assert_eq!(span.kind(), rustilio_engine::gguf::Kind::Q6K);
     let cols = span.shape()[0] as u32;
     let rows = 128_u32;
-    let packed = span
-        .read_packed_q6k_rows(&mut source, 0, rows)
-        .unwrap();
+    let packed = span.read_packed_q6k_rows(&mut source, 0, rows).unwrap();
     // A real activation: the embedding row of the first prompt token, decoded
     // the same way the block chain reads it.
     let embedding = &index.tensors["token_embd.weight"];
@@ -365,14 +363,17 @@ fn the_lq018_divergence_is_quantization_of_activations_and_keys() {
 
 fn the_divergence_is_attributed_to_one_declared_arithmetic_choice() {
     let path = artifact();
-    let pin_file =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/graph_oracle/q35_pins.bin");
+    let pin_file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/graph_oracle/q35_pins.bin");
     let pins = Pins::load(&std::fs::read(&pin_file).unwrap()).unwrap();
     let case = pins.cases.iter().find(|case| case.id == CASE).unwrap();
 
     let held = HeldArtifact::open(&path).unwrap();
     let identity = Oracle::identify(&held).unwrap();
-    assert_eq!(identity.sha256, pins.artifact_sha256, "the artifact is the pin's");
+    assert_eq!(
+        identity.sha256, pins.artifact_sha256,
+        "the artifact is the pin's"
+    );
     let mut oracle = Oracle::open(
         &held,
         &rustilio_engine::oracle::Identity {
@@ -410,26 +411,80 @@ fn the_divergence_is_attributed_to_one_declared_arithmetic_choice() {
             if index == 0 {
                 eprintln!(
                     "ORACLE position={position} sha256={} argmax={} pin={}",
-                    digest.iter().map(|b| format!("{b:02x}")).collect::<String>(),
+                    digest
+                        .iter()
+                        .map(|b| format!("{b:02x}"))
+                        .collect::<String>(),
                     Oracle::largest(reference).unwrap(),
                     match case.logit_digest(position) {
                         Some(pinned) if pinned == digest => "match".to_string(),
                         Some(pinned) => format!(
                             "DIFFERS from {}",
-                            pinned.iter().map(|b| format!("{b:02x}")).collect::<String>()
+                            pinned
+                                .iter()
+                                .map(|b| format!("{b:02x}"))
+                                .collect::<String>()
                         ),
                         None => "empty".to_string(),
                     }
                 );
             }
-            report(name, "engine exact-F32", position, reference, &exact[position]);
-            report(name, "engine Q8_K Cpu", position, reference, &quantized[position]);
-            report(name, "engine Q8_K Cuda", position, reference, &on_device[position]);
-            report(name, "Cuda vs Cpu Q8_K", position, &quantized[position], &on_device[position]);
-            report(name, "Cuda vs exact-F32", position, &exact[position], &on_device[position]);
-            report(name, "Cpu run vs Cpu run", position, &quantized[position], &again[position]);
-            report(name, "Cuda run vs Cuda run", position, &on_device[position], &device_again[position]);
-            report(name, "exact run vs exact run", position, &exact[position], &exact_again[position]);
+            report(
+                name,
+                "engine exact-F32",
+                position,
+                reference,
+                &exact[position],
+            );
+            report(
+                name,
+                "engine Q8_K Cpu",
+                position,
+                reference,
+                &quantized[position],
+            );
+            report(
+                name,
+                "engine Q8_K Cuda",
+                position,
+                reference,
+                &on_device[position],
+            );
+            report(
+                name,
+                "Cuda vs Cpu Q8_K",
+                position,
+                &quantized[position],
+                &on_device[position],
+            );
+            report(
+                name,
+                "Cuda vs exact-F32",
+                position,
+                &exact[position],
+                &on_device[position],
+            );
+            report(
+                name,
+                "Cpu run vs Cpu run",
+                position,
+                &quantized[position],
+                &again[position],
+            );
+            report(
+                name,
+                "Cuda run vs Cuda run",
+                position,
+                &on_device[position],
+                &device_again[position],
+            );
+            report(
+                name,
+                "exact run vs exact run",
+                position,
+                &exact[position],
+                &exact_again[position],
+            );
         }
     }
 }
