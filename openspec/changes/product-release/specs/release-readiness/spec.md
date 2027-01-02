@@ -68,7 +68,7 @@ The release package SHALL pin the runtime and model identity, run offline withou
 
 | Requirement | State | Implementation | Verification |
 | --- | --- | --- | --- |
-| product-release-07 | RECORD | `openspec/changes/product-release/design.md` | NOT_RUN - docs-only proposed contract: no implementation, path, cell or measured result exists and no review record adjudicates this requirement. |
+| product-release-07 | PARTIAL | `src/release_assembly.rs`, `src/release_assembly/candidate.rs`, `src/release_assembly/manifest.rs`, `src/release_assembly/controller.rs`, `src/release_assembly/pin_verify.rs` (PT-0018) | Pinned Qwen4 35B-A3B header-fact separation, P0-P5/P5.2 NOT_RUN ledger enforcement (D-LI-06 GPU-only), and offline packaged operator controls (install/select/start/stop/status/logs/fit-reject/restart/rollback and silent-substitution refusal) covered in `tests/release_assembly.rs` (`evidence/pt0018-release-assembly.md`); real owned-artifact inspection, real P5/P5.2 GPU primary qualification, and live packaged host execution stay NOT_RUN pending independent review and authorized hardware windows. |
 
 ### Requirement: The engine installs as a versioned binary with one managed service
 <!-- id: product-release-08 -->
