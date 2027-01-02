@@ -107,7 +107,7 @@ Multi-device execution is **not executed** in this partition. Evidence class:
 | Task | `TK-0077` |
 | Requirement | `product-accelerator-12` |
 | Gate disposition | `NOT_RUN` |
-| Workflow status | `BLOCKED: mapped to NOT_RUN; never a gate value` |
+| Workflow status | `BLOCKED: no passing same-cell single-device P5.2a primary parity or per-cell H2D/D2H transfer evidence yet (see Blocker row)` |
 | Model / split narrative note | `BEHAVIOR-PENDING` (non-gate label only; never a gate value or evidence class) |
 | Blocker | No passing same-cell single-device P5.2a primary real-model parity (`TK-0073`) or per-cell H2D/D2H transfer evidence (`TK-0075`), and no separately approved multi-device hardware window with current stock + same-cell `nvdriver` PASS (`D-REV-4`). |
 | Owner role | `accelerator lead` (with `owner decision holder` for split scope authorization) |
