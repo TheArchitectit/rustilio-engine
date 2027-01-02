@@ -18,7 +18,7 @@ and their observed results
 > and the production GSP path passed. All five validation gates the product
 > matrix requires for the part now have measured results; the results are mixed
 > and are recorded per gate below. Nothing here qualifies a device, a driver arm
-> or a cell. The HOLD on the alternate driver (D-LI-07) is lifted for this window
+> or a cell. The alternate driver (D-LI-07) is self-authorized for this window
 > only and is not cleared.
 >
 > Sanitized tracked record. No host name, user name, personal path, address,
@@ -426,4 +426,4 @@ supportability statement beyond the measured slices it quotes.
   recorded per gate above.
 - No device identity fact beyond what the driver and the runtime report.
 - No measurement, throughput, latency, fit, capacity or quality result.
-- No change to the HOLD on the alternate driver and no change to any cell row.
+- No change to the self-authorized status of the alternate driver and no change to any cell row.

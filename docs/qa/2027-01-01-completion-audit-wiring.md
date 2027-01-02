@@ -82,7 +82,7 @@ which is the behavior the requirement names. It was not executed here.
   `device-parity-window-2026-12-26-01`, `product-accelerator-05`, `-07`, `-08`,
   `-14`, `-15`, `-16`, `-17`, `-19`, `-22`, `drv-lane-01`, `-03`, `-05`,
   `minicpm5-packed-moe-05`, `session-resident-activations-02`, `-03`. The named
-  verification is a device or runner execution the HOLD forbids here.
+  verification is a device or runner execution the policy excludes here.
 - **Verification that would have to cite from a crate source file (7).**
   `cuda-loader-interposer-bound-01`, `-02`, `drv-sel-01`, `-02`, `-04`, `-05`,
   `-06`. The interposer exercise exists beside the module under

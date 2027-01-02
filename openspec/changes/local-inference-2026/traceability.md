@@ -24,7 +24,7 @@ not re-executed in this package.
 | [`docs/review-2026/platform-charter.md`](../../../docs/review-2026/platform-charter.md) | Scope lens and workload-class gates | inspected proposal |
 | [`docs/review-2026/gaps.md`](../../../docs/review-2026/gaps.md) | Ranked blockers and snapshot notes | inspected |
 | [`openspec/SPRINTS.md`](../../SPRINTS.md) | Dispatch rules; proposed registry entry added | inspected |
-| [`openspec/changes/alternate-driver-support/`](../alternate-driver-support/) | Independent driver HOLD; not a dependency | inspected |
+| [`openspec/changes/alternate-driver-support/`](../alternate-driver-support/) | Independent driver self-authorized; not a dependency | inspected |
 
 ## Product parity rows
 
@@ -88,7 +88,7 @@ core release gate.
 | Terminal/TUI, probes, autotune, updater | CTL-01, CTL-02, CTL-03 | P6.2 control track | No package or update claim before P6.1 packaging |
 | Multi-device split execution | INF-07, DEV-01 | P5.2 then P6.2 device track | A split plan is not a split measurement |
 | AMD / Intel / Apple backends | DEV-02, DEV-03 | P6.2 backend track | No device plan or support is created here |
-| Alternate kernel driver research | DEV-01 note | Independent HOLD | Not required, not a dependency, no driver implementation |
+| Alternate kernel driver research | DEV-01 note | Independent self-authorized | Not required, not a dependency, no driver implementation |
 
 ## Release-evidence requirements
 

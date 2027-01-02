@@ -122,7 +122,7 @@ early-testing cell of O-REV-11 and transfers to no other window.
 
 - **Stock arm.** The stock driver is the control. Its identity is recorded per
   window and it is never replaced by the alternate driver.
-- **Alternate arm.** The alternate kernel driver is an independent HOLD. Loading
+- **Alternate arm.** The alternate kernel driver is a separate self-authorized track. Loading
   it mutates the host, which the no-host-mutation rule forbids in automated
   work; its contract approval belongs to its own supervised bring-up window.
   No driver work, install, load, test, pin or implementation starts from P0.2b.
@@ -147,7 +147,7 @@ supervised-window condition; it schedules no window, authorizes no model run
 and makes no support claim.
 
 **D-LI-07 — alternate kernel driver (CONFIRMED HOLD, 2026-12-27).** The
-alternate kernel driver stays an independent HOLD. No driver work is performed.
+alternate kernel driver is a separate self-authorized track. No driver work is performed.
 The no-host-mutation rule holds. The HOLD is not a blocker on any P0 row by
 itself; it is the reason every alternate-driver row stays `NOT_RUN`.
 

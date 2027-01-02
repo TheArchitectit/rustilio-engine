@@ -1,6 +1,6 @@
 # Sprint 02 — accelerated inference (P5.2)
 
-**Goal:** make the accelerator an explicitly selected, parity-gated backend, qualified per cell, with measured transfer and a declared split plan. **State:** proposed; HOLD; no device step in this change. **Entry:** P5.1b PASS; P4 and P1.2 landed.
+**Goal:** make the accelerator an explicitly selected, parity-gated backend, qualified per cell, with measured transfer and a declared split plan. **State:** proposed; self-authorized; no device step in this change. **Entry:** P5.1b PASS; P4 and P1.2 landed.
 
 ## P5.2a — explicitly selected backend, parity and transfer
 

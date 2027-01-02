@@ -98,7 +98,7 @@ tracks -04 through -06 while the first three IDs are outside the runtime ledger.
 | product-accelerator-16 | device-qualification | SL-0015 | The alternate kernel driver requires its own approval and cell |
 | product-accelerator-17 | device-qualification | SL-0015 | Every P5 qualification requires a same-cell alternate-driver pass |
 | product-accelerator-07 | device-qualification | SL-0015 | The two driver arms never cross-credit |
-| product-accelerator-08 | device-qualification | SL-0015 | Alternate-driver execution is blocked until approved |
+| product-accelerator-08 | device-qualification | SL-0015 | Alternate-driver execution is self-authorized work the AI runs on the named cell |
 | product-release-04 | release-readiness | SL-0018 | Daily-use release needs a complete model and measured envelope |
 | product-release-05 | release-readiness | SL-0018 | Quality, tool and error gates are observed, not inferred |
 | product-release-06 | release-readiness | SL-0018 | Sustained performance measured against declared baselines |

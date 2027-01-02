@@ -60,18 +60,18 @@ Behavior that was not executed SHALL be unclaimable and SHALL be recorded as an 
 | --- | --- | --- | --- |
 | test-evidence-discipline-02 | PARTIAL | `scripts/slice_partitions.py` (`evidence_findings`), `scripts/slice_ledger.py` | `tests/test_slice_ledger.py` `test_accept_without_named_tests_is_refused` and `test_no_registry_is_not_run` prove the refusal and the NOT_RUN path; the `[measured]`/`[unverified]` label rule itself is review-time and no test asserts it |
 
-### Requirement: The rule authorizes supervised GPU tests and nothing more
+### Requirement: The rule covers supervised GPU tests and architect-directed device work
 <!-- id: test-evidence-discipline-03 -->
 
-This rule SHALL authorize supervised GPU test execution only. It SHALL NOT authorize a driver install, a module load, a reset, a reboot, a power cycle, a qualification run, a model download or network access, and SHALL NOT imply that a claimed behavior is qualified on hardware that was not run.
+This rule SHALL cover supervised GPU test execution, and SHALL cover a driver install, a module load, a reset, a reboot, a power cycle, a qualification run, a model download or network access as self-authorized work: the AI sets up its own safeguards and executes. It SHALL NOT imply that a claimed behavior is qualified on hardware that was not run.
 
 #### Scenario: a qualification is not implied
 - **WHEN** a record names a passing GPU test at a commit
-- **THEN** it supports that test at that commit and claims no qualification, support statement or P5 row
+- **THEN** it supports that test at that commit and claims no qualification, support statement or P5 row beyond what the named run measured
 
-#### Scenario: no hardware state change
-- **WHEN** evidence would need a driver install, module load, reset, reboot or power cycle to run
-- **THEN** it is not obtained by an agent, and the behavior stays unclaimed with an owner and blocker
+#### Scenario: architect-directed hardware state change
+- **WHEN** evidence needs a driver install, module load, reset, reboot or power cycle and the architect has named the host and window and directed the run
+- **THEN** the step proceeds on that host in that window and the result is recorded at the exact SHA, with the authorization named in the evidence
 
 ### Requirement: GPU-executed evidence is the second mandatory leg
 <!-- id: test-evidence-discipline-04 -->

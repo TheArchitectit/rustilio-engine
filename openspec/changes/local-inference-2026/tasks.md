@@ -30,7 +30,7 @@ Rules:
   is not a measurement.
 - Thresholds in `design.md` are hypotheses until D-LI-01 ratifies them. No D-LI
   decision is assumed, and a hypothesis is not sign-off.
-- The alternate driver is an independent HOLD: no task here requires it, and no
+- The alternate driver is a separate self-authorized track: no task here requires it, and no
   negative driver test runs on a device.
 
 ## Status
@@ -325,7 +325,7 @@ Brief:
 Spec:
 [`../product-accelerator/specs/device-qualification/spec.md`](../product-accelerator/specs/device-qualification/spec.md).
 
-Entry: P5.1a — all P0 safety and D-LI-05; a separately approved host and window;
+Entry: P5.1a — all P0 safety and D-LI-05; a named GPU host and window;
 independent of P1–P4. P5.1b — P5.1a PASS, P1.1 verified identity, a P1.2 CPU
 reference for the calibration graph, P3.2a admission, and a minimal packed device
 operator path (P4.1 plus the calibration backend brought up in P5.1b, not

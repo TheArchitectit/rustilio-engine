@@ -26,4 +26,4 @@ Proposed seam names only: `TensorDescriptor`, `OperatorCapability`, `ScratchBudg
 
 ## Boundaries
 
-P4.1a descriptor/layout, P4.1b quant/scratch, P4.2a plan/routes/row gathers/read-ahead, P4.2b cancellation/spill/fallback. Local serving stays in scope; cross-model routing, cascades and agent orchestration do not. P5 owns device qualification, including any stock-GPU run after safety approval; the alternate kernel driver remains an independent HOLD, not required and not implemented here.
+P4.1a descriptor/layout, P4.1b quant/scratch, P4.2a plan/routes/row gathers/read-ahead, P4.2b cancellation/spill/fallback. Local serving stays in scope; cross-model routing, cascades and agent orchestration do not. P5 owns device qualification, including any stock-GPU run after the safety preflight; the alternate kernel driver is a separate self-authorized track, not required and not implemented here.

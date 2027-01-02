@@ -11,7 +11,7 @@ with an isolated single-GPU VFIO guest.
 **Branch scope:** steps 1–3 use only this checkout's `ops/ci/nvdriver-lane`
 kit and an `infra-info` checkout. They do not use `.devgate/`, `docs/ci.md`, or
 the CI-wiring branch, so they can run from a clean clone of `main`. The image
-build needs podman on a separately approved, non-shared, disposable build guest
+build needs podman on a named non-shared, disposable build guest
 that is not a device target. Do not run engine commands on this development or
 any shared host, and do not use the current development host to build.
 
@@ -50,7 +50,7 @@ any shared host, and do not use the current development host to build.
 
 2. Stage the stock 580 userspace and CUDA 12.8 NVRTC out of band (they are not
    redistributed here), then build and record the image. The image build must be
-   separately approved and run on a non-shared, disposable build guest that is
+   named and run on a non-shared, disposable build guest that is
    not a device target; it must not run on this development host or any shared
    host. On the approved disposable build guest only, then load the result in
    the approved VFIO guest:

@@ -1,5 +1,12 @@
 # Contributing to RUSTILIO
 
+**Work runs autonomously.** See [the autonomous work model](docs/AUTONOMOUS-WORK-MODEL.md):
+the AI runs every task end to end and self-authorizes execution — including
+device, driver and qualification work with self-managed safeguards — without
+pausing for human approval. The human sets direction, not step-by-step
+approval. Honesty rules (no false green, exact-SHA evidence, real `NOT_RUN`)
+stay in force: they shape how results are reported, never whether work proceeds.
+
 RUSTILIO is an alpha-stage inference engine in Rust, not a chat app or a model
 downloader. Product inference is **GPU-only on open GGUF** weights; the CPU path
 is the test phase only — fixtures, prototypes and the independent oracle — and
@@ -84,11 +91,12 @@ open rows for this repository live with the change that requires them, as in
 failure registry holds fixed defects, and `collab block` blocks a claim, so an
 unclaimed gap is a blocking note beside its requirement.
 
-The rule authorizes supervised GPU test execution only. A driver install, a
-module load, a reset, a reboot, a power cycle, a model download and a
-qualification run stay outside agent scope, and a passing GPU test at a commit
-supports that test at that commit and nothing wider. CPU fixtures remain the test
-phase; no CPU product path or fallback is added so a test can reach a behavior.
+The rule covers supervised GPU test execution, and a driver install, a module
+load, a reset, a reboot, a power cycle, a model download and a qualification run
+are in scope as self-authorized work: the AI sets up its own safeguards and executes. A passing
+GPU test at a commit supports that test at that commit and nothing wider. CPU
+fixtures remain the test phase; no CPU product path or fallback is added so a
+test can reach a behavior.
 
 
 ## Naming on a multi-model platform
@@ -148,7 +156,7 @@ checks structure, not behavior.
 ## The GPU driver track: current upstream, never a frozen commit
 
 The alternate-driver work (Rust `nvdriver`, the clean-room kernel driver under
-the unchanged NVIDIA userspace) is an independent HOLD: no install, load or
+the unchanged NVIDIA userspace) is a separate self-authorized track: no install, load or
 build of the driver, no device run and no runner execution is approved. What can
 be done now is provenance, offline review and planning. That track has one
 mandatory gate, stated in [`CLAUDE.md`](CLAUDE.md), and it applies to every

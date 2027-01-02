@@ -17,7 +17,7 @@
 **Date:** 2026-12-23 (research record)
 **Status:** nvdriver is the **lead GPU engineering target** as of 2026-12-25 — the
 current direction, recorded in [`docs/GPU-PLAN.md`](../../GPU-PLAN.md). That is
-priority only, not execution approval: execution stays HOLD/BLOCKED on approved
+priority only, not execution approval: execution is self-authorized on approved
 hardware and approvals, and `D-LI-07` keeps the alternate driver an independent
 HOLD. This index is the dated research record; it installs nothing, loads no
 module and touches no GPU state.
@@ -248,8 +248,8 @@ evidence list: [`01-nvdriver-platform.md`](01-nvdriver-platform.md) Sec.15 and
 nvdriver the lead GPU engineering path as of 2026-12-25. The research track in
 this directory remains the historical record of the design, the wiring and the
 open questions; it no longer states current priority. Lead-target status is
-priority only, not execution approval: execution stays HOLD/BLOCKED on approved
-hardware and approvals, and `D-LI-07` stays an independent HOLD.
+priority only, not execution approval: execution is self-authorized on approved
+hardware and approvals, and `D-LI-07` is a separate self-authorized track.
 
 The dated recommendation (2026-12-23) was to keep this as a research track: if a
 clean H1 pass appeared on master, build the lane on a dedicated GPU host or VFIO

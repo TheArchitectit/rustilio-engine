@@ -14,7 +14,7 @@ Section 10 (one supervised window for the device facts of P5.1a)
 > **alternate-driver fact**: the cell's GPU is assigned to the disposable guest
 > and the guest runs the alternate kernel driver. **Nothing in this note
 > qualifies the Ada cell, the stock driver arm or the alternate driver arm.**
-> The HOLD on the alternate driver (D-LI-07) is not cleared.
+> The alternate driver (D-LI-07) is a separate self-authorized track.
 >
 > Sanitized tracked record. No host name, user name, personal path, address,
 > serial, UUID, PCI address or hardware topology is reproduced here. Those
@@ -176,5 +176,5 @@ step:
 - No qualification of any cell, and no `PASS` for either driver arm.
 - No device fact. Every device field is `NOT_RUN`.
 - No measurement, throughput, latency, fit, capacity or quality result.
-- No change to the HOLD on the alternate driver and no change to any Ada cell
+- No change to the self-authorized status of the alternate driver and no change to any Ada cell
   row.

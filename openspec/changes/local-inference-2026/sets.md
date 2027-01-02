@@ -39,4 +39,4 @@ on `main`; use `python3 scripts/claims-status.py` for current state.
   mandatory for a platform claim, and each expansion is a separate gate.
 - A CPU result does not satisfy a packed, tiered or device cell. P3
   measurements repeat for each path when it becomes available.
-- The alternate driver stays an independent HOLD; no set here requires it.
+- The alternate driver is a separate self-authorized track; no set here requires it.

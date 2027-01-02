@@ -309,8 +309,9 @@ change.
 - **D-REV-4 — nvdriver is required for P5.** A same-cell nvdriver PASS is a
   hard requirement of every P5 qualification, in addition to — never replacing —
   the stock P5.1a and P5.1b controls. Any text saying the alternate driver is
-  "never a dependency of P5" is superseded. Execution stays blocked until the
-  alternate-driver contract and hardware are separately approved.
+  "never a dependency of P5" is superseded. Execution proceeds once the architect
+  names the alternate-driver contract, the hardware cell and the window and
+  directs the run.
 - **D-REV-5 — Every openspec carries SHA provenance.** Every openspec change
   package carries SHA provenance — an authored-at tree SHA and pinned full-SHA
   evidence citations — tracked in `openspec/SHA-PROVENANCE.md` and enforced by

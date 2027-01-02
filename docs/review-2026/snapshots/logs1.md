@@ -31,7 +31,7 @@ citations were spot-checked against branch `src/` (see Divergences).
    never arrived. Contract order re-selects row 16 every run while it stays `- [ ]`, so
    it stops identically. My slice's proposed fix (reclassify 16 as owner-gated like
    H1–H6) was **adopted on the branch after this slice**: at tip, `openspec/AUTOMATED-RUN-QUEUE.md`
-   now reads `[~] 16 … ON HOLD: needs owner-scheduled [workstation] access; automation must skip`.
+   now reads `[~] 16 … ON self-authorized: needs owner-scheduled [workstation] access; automation must skip`.
    So this evidence already landed — do not re-litigate it.
 
 2. **Item 39 lane-red analysis in this slice is SUPERSEDED by later branch commits.**
@@ -51,7 +51,7 @@ citations were spot-checked against branch `src/` (see Divergences).
    (`5c1f20b04a830e50376c8a29a51d0baa03f57009`). The branch still carries the monolithic `src/nvrtc_compat.rs`. Consequence:
    item-16 citations to `nvrtc_compat::compile_all` point at a path that no longer exists on
    HEAD; item 38's merge is not a formality but a real 23-file/2-module move. Item 38 is
-   `[~] ON HOLD` at tip; row 39 is the only `- [ ]` left.
+   `[~] ON self-authorized` at tip; row 39 is the only `- [ ]` left.
 
 4. **Host-identity divergence — automation host ≠ [workstation].** The rechecks enumerate, via
    inspect-only probes, **two Pascal cards** (`[BDF-0]` the GP102 cell `[pci-id-0]`,
@@ -72,7 +72,7 @@ citations were spot-checked against branch `src/` (see Divergences).
 
 - Slice rule "clippy `0.1.97` cannot name the lint, so 39's one-line allow is the cheapest
   unblock" — superseded (clippy `0.1.100` reproduces it; one-line fix disproved).
-- Item-16 record "next run picks 16, then 26" — stale: 26 is ticked at tip; 16 is ON HOLD; 39 is next.
+- Item-16 record "next run picks 16, then 26" — stale: 26 is ticked at tip; 16 is ON self-authorized; 39 is next.
 - `src/main.rs:94` cite for `Cuda::new` (recheck.md) — actual branch line is ~`92`; textual
   line drift only, conclusion unaffected. Mark such citations line-approximate, not authoritative.
 

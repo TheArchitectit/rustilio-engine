@@ -36,7 +36,8 @@ a merge candidate. P0.1 records the per-file disposition for every overlap.
   CPU product backend, no CPU serving path and no CPU fallback; RAM and SSD
   staging (tiering across GPU memory, RAM and SSD) remains allowed. D-REV-4's
   independent stock and same-cell nvdriver controls, the single-GPU bare-metal
-  safety envelope and the hardware/driver HOLD (H1) are unchanged.
+  safety envelope and the self-authorized hardware/driver track (H1) are
+  unchanged.
 
 ## Phase architecture
 
@@ -121,7 +122,7 @@ The execution order is dependency order, not phase number:
 6. **P2** — text and request lifecycle; needs P1.2 plus the admission/context
    contract from P3.2a.
 7. **P5.1a** — stock fixture device qualification. Independent of P1–P4 after
-   all P0 and D-LI-05, but only on a separately approved host with the safety
+   all P0 and D-LI-05, but only on a named GPU host with the safety
    prerequisites in place. A missing or nonpassing stock fixture always stops;
    it is never substituted.
 8. **P5.1b** — real Qwen3.8 2B Q6_K calibration parity on the device. Needs
@@ -148,8 +149,8 @@ P3 measurements repeat for each path as it becomes available: CPU reference
 first, then packed, tiered, and device paths. A cell measured on one path never
 transfers to another.
 
-The alternate kernel driver (nvdriver, hypothesis H1) is an independent HOLD
-and stays blocked. It is not on this critical path and is not required for any
+The alternate kernel driver (nvdriver, hypothesis H1) is a separate self-authorized track
+and is self-authorized. It is not on this critical path and is not required for any
 release claim. No driver implementation, install, load or negative test is part
 of this plan; a negative driver test is never run on a device.
 
@@ -320,4 +321,4 @@ candidates. The thresholds are hypotheses. No D-LI decision is assumed except
 the GPU-requirement resolution of D-LI-06 (product inference is GPU-only and
 measured P5 including the same-cell P5.2 primary is required before P6.1); the
 remaining D-LI decisions stay undecided. The parity inventory remains open. The
-alternate driver remains a HOLD. The proposed registry entry authorizes nothing.
+alternate driver is a separate self-authorized track. The proposed registry entry authorizes nothing.

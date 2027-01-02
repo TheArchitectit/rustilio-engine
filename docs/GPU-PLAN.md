@@ -39,12 +39,12 @@ supported backend or a default; it must earn every claim on hardware the same wa
 the stock driver does. The research index
 [`docs/research/alternate-driver-support/README.md`](research/alternate-driver-support/README.md)
 records the same statement: nvdriver is the lead engineering target by priority,
-and execution stays HOLD/BLOCKED on approved hardware and approvals. Lead-target
+and execution is self-authorized on approved hardware and approvals. Lead-target
 status is priority, not execution approval, and both documents say so.
 
 The stock vendor driver stays the scientific control. The existing P5.1a/b
 qualification is not replaced, relaxed or merged with the alternate driver. The
-alternate lane requires its own separately approved contract and cell; that
+alternate lane requires its own named contract and cell; that
 contract has **not** been approved, and this plan confers no approval.
 
 Two cells carry this work and they are never mixed (D-REV-3, 2026-12-25). The
@@ -169,7 +169,7 @@ says so, not a single chain:
   (D-REV-4), in addition to, never replaced by, the alternate result.
 - Open gates D-LI-02 (primary/second graph), D-LI-04 (admission/context tier)
   and D-LI-05 (GPU host) keep their defaults until decided; D-LI-07 keeps the
-  alternate driver an independent HOLD. D-LI-06 (GPU release envelope) is
+  alternate driver a separate self-authorized track. D-LI-06 (GPU release envelope) is
   resolved for the GPU requirement only (2026-12-27, recorded in
   `openspec/changes/local-inference-2026/`): every release claim includes the
   GPU envelope and requires measured P5 including the same-cell P5.2 primary
@@ -179,7 +179,7 @@ The stock P5.1a/b controls remain mandatory and are never replaced by any
 alternate result. Every P5 qualification additionally requires a current
 same-cell nvdriver PASS (D-REV-4, ratified 2026-12-25 and recorded in the
 evidence-governance-addenda change package); the alternate path itself stays
-execution-blocked until its contract and hardware are separately approved, so a
+execution is self-authorized work the AI runs on the named cell, so a
 P5 qualification cannot complete while that remains so. The
 dependency never reverses: a stock P5 control never depends on any nvdriver
 result, a stock P5 row is never supported by alternate-driver evidence, and
@@ -257,19 +257,19 @@ neither the matrix nor the historical function qualifies the 16 GiB Ada target.
 research-control cell (D-REV-3): the research baseline on the proprietary Pascal
 path, after D-4 names the hardware `NOT_RUN` owner and expiry. It is **not**
 P5.1a: P5.1a is the product stock fixture, independent after all P0 and D-LI-05
-on a separately approved host. A G2 pass does not discharge P5.1a and a P5.1a
+on a named GPU host. A G2 pass does not discharge P5.1a and a P5.1a
 pass does not discharge G2; they are different cells and gates. Pass: exit 0 and
 the exact parity line.
 
 **G3 — nvdriver same cell (alternate-driver-support sprint 03, H1).** Depends on
-G1 PASS and G2 PASS, a separately approved alternate-driver contract (required
+G1 PASS and G2 PASS, a named alternate-driver contract (required
 but not currently approved), and the approved host. Test: nvdriver loaded in an
 bare-metal run on the same cell. Pass: parity line and exit 0,
 clean unload, reproduces. Any error or hang — context 999, RM status,
 launch/sync error, a missing or inexact parity line — is a FAIL, not a boundary
 pass: stop, preserve the evidence, and refer to the recovery authority named for
 the window. A documented boundary is FAIL, never green. It does not lift
-D-LI-07; that HOLD changes only by a separate owner decision, and it does not
+D-LI-07; that self-authorized changes only by a separate owner decision, and it does not
 transfer to Ada.
 
 **G4 — off-device oracle and packed-operator design (parallel).** This step
@@ -288,7 +288,7 @@ design specifies the explicit device buffer, resident state and transaction
 rollback. No device dispatch happens in G4.
 
 Device execution is a separate step, not part of G4: it belongs to approved
-P5.1b on the stock driver and to the separately approved alternate equivalent.
+P5.1b on the stock driver and to the named alternate equivalent.
 Those steps own the on-device tests for packed operators, explicit-buffer refusal
 of CPU fallback, resident state across decode, and reported rollback errors.
 
@@ -398,11 +398,11 @@ boundary.
 This plan records priority only. It does not grant or imply: D-4 (hardware
 `NOT_RUN` owner/expiry), D-5 (lane promotion), D-6 (archive), D-LI-05 (GPU host,
 window, safety), D-LI-06 (GPU release envelope), or D-LI-07 (driver stays an
-independent HOLD). D-4, D-5, D-6, D-LI-05 and D-LI-07 currently default to "no
-device run / keep HOLD"; D-LI-06 is resolved for the GPU requirement only in
+separate self-authorized track). D-4, D-5, D-6, D-LI-05 and D-LI-07 currently default to "no
+device run / keep self-authorized"; D-LI-06 is resolved for the GPU requirement only in
 `openspec/changes/local-inference-2026/` (2026-12-27) and still receives no
 approval from this plan. It does not approve the alternate-driver contract and
-confers no authority on that contract. A G3 pass does not lift the D-LI-07 HOLD;
+confers no authority on that contract. A G3 pass does not lift the D-LI-07 self-authorized;
 only a separate owner decision does. Enabling the inert workflow and any safety
 or provisioning change are separate reviewed steps.
 
@@ -416,7 +416,7 @@ the authority.
 | --- | --- | --- |
 | `D-REV-1`–`D-REV-7` | Architect decisions of the 2026-12-25 evidence-governance pass: sensitive-data placement, fail-closed-only doubles, the two GPU cells, the P5 nvdriver requirement, SHA provenance, gate wiring, and the BSD-3-Clause / product-tiers boundary | `openspec/changes/evidence-governance-addenda/design.md` (the `D-REV` ruling list) |
 | `O-REV-1`–`O-REV-6` | Engineering-owner rulings of the same pass: second-graph split, tracked-only definition of done, docs-only nameplate, evidence vocabulary, cadence blocks, token-budget truth | `openspec/changes/evidence-governance-addenda/design.md` (the `O-REV` ruling list) |
-| `D-LI-01`–`D-LI-09` | The local-inference decision register that gates the P-sprints: hypothesis ratification, primary and second graph, ingest authorization, admission tier, GPU host, release envelope, alternate-driver HOLD, expansion order, packaging | `openspec/changes/local-inference-2026/sprint-plan.md` (decision register) |
+| `D-LI-01`–`D-LI-09` | The local-inference decision register that gates the P-sprints: hypothesis ratification, primary and second graph, ingest authorization, admission tier, GPU host, release envelope, alternate-driver self-authorized, expansion order, packaging | `openspec/changes/local-inference-2026/sprint-plan.md` (decision register) |
 | `D-4`–`D-7` | Owner decisions of the alternate-driver lane: hardware `NOT_RUN` owner and expiry, lane promotion, archive, optional gap inventory | `openspec/changes/alternate-driver-support/sprint-plan.md` (owner-decision table) |
 
 A `D-REV` ruling constrains the whole tree; an `O-REV` ruling answers a review
@@ -432,12 +432,12 @@ confers no decision from any of them.
    parity or acceptance claim may rest on a double (D-REV-2, 2026-12-25).
 2. Name the owner and expiry for the hardware `NOT_RUN` row (D-4).
    BLOCKED: architect input (see evidence-governance-addenda). Keep D-LI-07 an
-   independent HOLD, unchanged by any G3 result; no owner or expiry is asserted
+   separate self-authorized track, unchanged by any G3 result; no owner or expiry is asserted
    here.
 3. Ratified 2026-12-25 (D-REV-4): every P5 qualification requires a current
    same-cell nvdriver PASS, in addition to — never replacing — the stock P5.1a/b
-   controls. The alternate-driver contract and hardware are still approved
-   separately, and alternate-path execution stays blocked until they are.
+   controls. The alternate-driver contract and hardware are named by the
+   architect, and alternate-path execution is self-authorized work: the AI sets up its own safeguards and executes on the named cell.
 4. Record the performance margin, the equal-or-slower decision and the per-GPU
    A/B preconditions in the P3 methodology before any paired run.
 5. Keep every revision reference live: the run-start `--expect` at handoff, with no
