@@ -17,6 +17,8 @@ use tokenizers::Tokenizer;
 pub const VOCAB: u32 = 130_560;
 const BOS: Token = 0;
 const EOS: Token = 1;
+/// The template's turn-end delimiter, as the pinned tokenizer spells it.
+pub const TURN_END: &str = "<|im_end|>\n";
 const TEMPLATE_SHA: &str = "cc945752db555d60949b16989df4ccfeb52a313d6b4b5c5229dd786e2e9fcf1c";
 const MAX_TOKENIZER_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_MESSAGES: usize = 128;
@@ -49,6 +51,17 @@ impl MiniCpm5Tokenizer {
             return Err(failure("token id exceeds the pack vocabulary"));
         }
         Ok(encoding.get_ids().to_vec())
+    }
+
+    /// The token id of the template's turn-end delimiter. A decode that
+    /// stops here ends at the answer's end and can never carry a marker
+    /// into the answer-only contract.
+    pub fn turn_end_id(&self) -> Result<Token> {
+        self.0
+            .token_to_id(TURN_END)
+            .or_else(|| self.0.token_to_id(TURN_END.trim_end_matches('\n')))
+            .filter(|&id| id < VOCAB)
+            .ok_or_else(|| failure("the pinned tokenizer has no turn-end marker token"))
     }
 
     pub fn decode(&self, ids: &[Token]) -> Result<String> {

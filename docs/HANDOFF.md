@@ -60,7 +60,7 @@ bash scripts/check-local.sh && DEVGATE_ROOT="$PWD/.devgate" python3 -B scripts/r
 python3 -B scripts/check-nvdriver.py --verify-only --expect "$start_sha"
 ```
 
-Quote the full final PASS line at handoff, never pin the driver source in the repo. Record exact revision, commands, outcomes and remaining gaps: PASS, FAIL or NOT_RUN with blocker, owner and expiry. No retry-to-green. No model access, download, LLM execution, GPU, driver or runner action here. Device work requires separate approval, a recovery owner and window, watchdog, switched power and alerts, on the approved device host that owns exactly one GPU ([`GPU-HOSTS.md`](GPU-HOSTS.md); an earlier VFIO-guest draft is retired: no container, VM or passthrough guest is a run target). The alternate driver needs its own approval. P6.1 requires same-cell P5.2 qualification.
+Quote the full final PASS line at handoff, never pin the driver source in the repo. Record exact revision, commands, outcomes and remaining gaps: PASS, FAIL or NOT_RUN with blocker, owner and expiry. No retry-to-green. No model access, download, LLM execution, GPU, driver or runner action here. Device work requires separate approval, a recovery owner and window, watchdog, switched power and alerts, on approved bare metal owning exactly one GPU with the display on integrated graphics. No guest or container is a device target (product-evidence decisions §13). The alternate driver needs its own approval. P6.1 requires same-cell P5.2 qualification.
 
 ## Lead and independent reviewer: finish the branch
 

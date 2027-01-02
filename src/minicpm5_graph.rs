@@ -234,6 +234,12 @@ impl<'index, 'backend> PreparedMiniCpm5<'index, 'backend> {
         self.spec
     }
 
+    #[cfg(all(feature = "local-chat-api", feature = "cuda"))]
+    pub(crate) fn projection_backend(&self) -> &dyn Backend {
+        // Preparation binds all 28 layers to the same backend.
+        layer_backend(&self.layers[0])
+    }
+
     /// Cumulative tiered-residency counters: hits, misses, bytes and occupancy.
     pub fn residency_stats(&self) -> CacheStats {
         self.cache.borrow().stats()

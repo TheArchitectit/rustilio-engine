@@ -1,0 +1,1 @@
+[Measured, branch only] Run `53143898272` at `4055e9affaffee6b2e516d79dec2de1218be735c` stopped at `scripts/check-work-branches.py`: it found PT-0050 claimed rather than live. No Rust suite ran. That branch claim was released during this pre-run review. This is not the post-merge verdict. AIGGP output there names six documented baseline failures; it is not a pass.

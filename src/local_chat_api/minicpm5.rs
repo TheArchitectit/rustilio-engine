@@ -99,10 +99,10 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
     fn complete(&self, messages: &[ChatMessage<'_>], max_new: usize) -> Result<Answer, Failure> {
         let prompt = self.prompt(messages)?;
         let before = self.model.residency_stats();
-        let generation = self
-            .model
-            .generate(&prompt.ids, max_new)
-            .map_err(|_| Failure::Backend)?;
+        let end = self.tokenizer.turn_end_id().map_err(|_| Failure::Backend)?;
+        let generation =
+            Runtime::generate_prepared_with_stops(self.model, &prompt.ids, max_new, &[end])
+                .map_err(|_| Failure::Backend)?;
         let text = self.text(&generation.tokens)?;
         Ok(Answer {
             text,
@@ -123,11 +123,12 @@ impl ChatBackend for MiniCpm5Answer<'_, '_, '_> {
         let before = self.model.residency_stats();
         let mut tokens = Vec::with_capacity(max_new);
         let mut sent = 0usize;
+        let end = self.tokenizer.turn_end_id().map_err(|_| Failure::Backend)?;
         let generation = Runtime::generate_prepared_observed(
             self.model,
             &prompt.ids,
             max_new,
-            &[],
+            &[end],
             |id: Token| {
                 tokens.push(id);
                 let text = self
@@ -165,7 +166,7 @@ impl super::served::ServedFacts {
 /// Serve only the pinned MiniCPM5 publisher pack on the CUDA backend through the
 /// loopback server. Identity is verified before the graph binds.
 ///
-/// The lane declares its composition before the backend exists: the placement
+/// The lane checks the prepared backend before reporting its composition. The placement
 /// set places every weight tensor on the RAM tier, so the device keeps nothing,
 /// and the graph-composition line says the projections run on the device while
 /// the activations stay on the host. A requested cell that is absent stops the
@@ -206,7 +207,6 @@ pub fn serve_verified_minicpm5_device(
             .line(&index)
             .map_err(|error| Error::Backend(error.to_string()))?
     );
-    println!("{}", crate::minicpm5_device::composition_line());
     let backing = cache.borrow().ssd_budget();
     // The declared state, from the ceiling the run attached: a zero ceiling is
     // not an exercised tier, so it can never be reported as one.
@@ -219,6 +219,15 @@ pub fn serve_verified_minicpm5_device(
     println!("{}", crate::minicpm5_device::operator_line(&gpu));
     let model =
         PreparedMiniCpm5::prepare_with_cache(&index, pack, &mut source, &gpu, max_context, cache)?;
+    let projections = model.projection_backend();
+    if projections.kind() != crate::BackendKind::Device {
+        return Err(Error::Backend(format!(
+            "MiniCPM5 device {device} refused: prepared graph requires device projections"
+        )));
+    }
+    println!("{}", crate::minicpm5_device::composition_line());
+    use crate::minicpm5_device::{WeightPath, operator_line};
+    println!("{}", operator_line(projections, WeightPath::Decoded));
     let answer = MiniCpm5Answer {
         model: &model,
         tokenizer: &tokenizer,

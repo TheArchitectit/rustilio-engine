@@ -213,6 +213,7 @@ impl ServedRequest<'_> {
     ///
     /// Printing is gated by `served_recording()`; formatting is not, so the
     /// contract is testable without touching the process environment.
+    // spec: minicpm5-packed-moe-05
     pub fn line(&self) -> String {
         // Design Sec. 5: prefill done to first content frame.
         let first_token_ms = self.first_content.and_then(|at| {

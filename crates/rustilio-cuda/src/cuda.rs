@@ -15,7 +15,7 @@ mod metrics;
 use crate::nvrtc_compat;
 use crate::pipeline::{Layer, Pipeline, PreparedPipeline, check_width};
 use crate::tuning::{CudaTuning, ResolvedTuning};
-use crate::{Backend, Error, Matrix, PreparedMatvec, Result};
+use crate::{Backend, BackendKind, Error, Matrix, PreparedMatvec, Result};
 use cudarc::{
     driver::{CudaContext, CudaFunction, CudaSlice, CudaStream, LaunchConfig, PushKernelArg},
     nvrtc::Ptx,
@@ -754,7 +754,19 @@ pub fn packed_call_scratch_bytes(rows: u32, cols: u32) -> u64 {
 }
 
 impl Backend for Cuda {
-    /// The device counters this backend keeps (design Sec. 3.1). With the counters
+    /// The category this backend is. The trait's default is `Host`, which is the
+    /// right answer for a host-mediated path and the wrong one here: every row
+    /// that discloses where a projection ran reads this answer, so leaving the
+    /// default in place made a real device run print `projection=host` for work
+    /// the kernel did on the cell. Declared, not inferred from a successful
+    /// call, and matched against `GraphPlan::backend` before any weight byte is
+    /// read.
+    #[cfg(unix)]
+    fn kind(&self) -> BackendKind {
+        BackendKind::Device
+    }
+
+    /// The device counters this backend keeps (design §3.1). With the counters
     /// compiled out the carrier answers the zero snapshot.
     fn counters(&self) -> crate::Counters {
         self.counters.snapshot()
